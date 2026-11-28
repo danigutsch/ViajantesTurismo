@@ -98,6 +98,21 @@ public sealed class ImportCustomersCsvProcessorEdgeCaseTests
     }
 
     [Fact]
+    public void ReadForMapping_rejects_column_names_that_differ_only_by_case()
+    {
+        // Arrange
+        var bytes = Encoding.UTF8.GetBytes("Email,FirstName,email\nada@example.com,Ada,other@example.com");
+
+        // Act
+        var result = ImportCustomersCsvProcessor.ReadForMapping(bytes);
+
+        // Assert
+        result.IsSuccess.ShouldBeFalse();
+        var error = result.ErrorDetails.ShouldNotBeNull();
+        error.Detail.ShouldContain("Column names must be unique", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ApplyMixedFieldSelections_when_the_file_has_only_a_header_returns_the_same_bytes()
     {
         // Arrange

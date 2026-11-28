@@ -91,6 +91,36 @@ public sealed class ImportCustomersSuggestionTests : BunitContext
     }
 
     [Fact]
+    public void Choosing_the_alternate_email_column_submits_it_as_the_email_field_and_relabels_the_cleared_match()
+    {
+        // Arrange
+        string? submittedCsv = null;
+        _fakeCustomersApi.SetImportCustomersHandler((content, _, _, _) =>
+        {
+            submittedCsv = Encoding.UTF8.GetString(content.Span);
+            return Task.FromResult(new ImportResultDto(1, 0));
+        });
+        var headers = CustomerImportCsvTestData.AllCanonicalHeaders + ",E-mail";
+        var values = CustomerImportCsvTestData.AllCanonicalValues + ",other@example.test";
+        var file = InputFileContent.CreateFromText(headers + "\n" + values, "customers.csv");
+        var expectedHeaders = CustomerImportCsvTestData.AllCanonicalHeaders.Replace(",Email,", ",Email (unmapped),", StringComparison.Ordinal)
+            + ",Email\n";
+        var cut = Render<ImportCustomers>();
+        cut.FindComponent<InputFile>().UploadFiles(file);
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("Multiple possible columns", StringComparison.Ordinal));
+
+        // Act
+        cut.Find("select[data-field='Email']").Change("E-mail");
+        ImportCustomersTestDomHelper.FindButtonByText(cut, "Preview").Click();
+        ImportCustomersTestDomHelper.WaitForEnabledButton(cut, "Confirm Import");
+        ImportCustomersTestDomHelper.FindButtonByText(cut, "Confirm Import").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.ShouldContain("1 customer(s) imported successfully", StringComparison.Ordinal));
+        submittedCsv.ShouldNotBeNull().ShouldStartWith(expectedHeaders, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Ambiguous_optional_fields_can_be_explicitly_left_unmapped()
     {
         // Arrange
