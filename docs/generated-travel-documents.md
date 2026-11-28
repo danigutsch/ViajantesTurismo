@@ -148,6 +148,43 @@ truth for bookings, customers, tours, pricing, payments, or operational data.
 Document generation should record source identifiers and version signals, not duplicate whole source
 records unless a finalized document needs an immutable customer-facing copy of specific text.
 
+### Required source fields
+
+Decision (owner default, recorded for the required-source issue): the tour service contract requires
+the booking, its tour and its primary customer, plus the companion when the booking names one. Pricing
+and payment state are bound into the draft but never block generation. Generation and regeneration
+read the same sources through the same factory. Each row below blocks generation: nothing is claimed,
+saved or rendered, and the rejection is audited with metadata only. No row only warns.
+
+| Source | Field or record | Required when | Missing or invalid result | Audit reason | Owning record |
+| --- | --- | --- | --- | --- | --- |
+| Booking | Booking record | Always | `404` booking not found | `BookingNotFound` | Booking |
+| Booking | Status `Confirmed` or `Completed` | Always | `409` booking not accepted | `StateConflict` | Booking |
+| Primary customer | Customer record | Always | `404` customer not found | `StateConflict` | Customer |
+| Primary customer | `primary-traveler-name`, non-blank, at most 257 characters | Always | `400`, field `primary-traveler-name` | `ValidationRejected` | Customer |
+| Primary customer | `primary-traveler-bike-type`, a known bike type | Always | `400`, field `primary-traveler-bike-type` | `ValidationRejected` | Booking |
+| Companion | Customer record | The booking names a companion | `404` customer not found | `StateConflict` | Customer |
+| Companion | `companion-traveler-1-name`, non-blank, at most 257 characters | The booking names a companion | `400`, field `companion-traveler-1-name` | `ValidationRejected` | Customer |
+| Companion | `companion-traveler-1-bike-type`, a known bike type | The booking names a companion | `400`, field `companion-traveler-1-bike-type` | `ValidationRejected` | Booking |
+| Tour | Tour record and its aggregate | Always | `404` tour or booking not found | `TourNotFound` or `BookingNotFound` | Tour |
+| Tour | `tour-name`, non-blank, at most 128 characters | Always | `400`, field `tour-name` | `ValidationRejected` | Tour |
+| Tour | `included-services` fit the finalized artifact limit after HTML escaping | Always | `400`, field `artifact` | `ValidationRejected` | Tour |
+| Locale | Omitted, or a locale the template is written in | Always | `400`, field `locale` | `ValidationRejected` | Request |
+| Branding | A usable Branding projection | Always | `503` branding unavailable | `BrandingUnavailable` | Branding projection |
+| Pricing | `total-price` and currency | Never blocks | Bound as today; no check | None | Booking |
+| Payment | `payment-status` | Never blocks | Bound as today; no check | None | Booking |
+
+Validation result shape: a `400` validation problem whose `errors` object has one key, the stable
+field identifier (for example `companion-traveler-1-name`), and a message naming that field and the
+rule. Missing records use the `404` or `409` problem shown above. No result echoes the rejected value,
+a name or any other personal data. The rejection audit stores only the operation, reason code,
+booking identifier and correlation. Staff correct the owning source record and generate again;
+document edits never write back to source records.
+
+`ContractDraftRequiredSourceTests`, `ContractDocumentDraftFactoryTests` and
+`GenerateContractDraftCommandHandlerTests` in `Admin.UnitTests/Application/Documents/` cover the
+eligible, ineligible and missing-source paths of each field group.
+
 ## Editable intermediate format
 
 ADR-036 chooses a structured, versioned, editable document draft as the intermediate format. The PDF
