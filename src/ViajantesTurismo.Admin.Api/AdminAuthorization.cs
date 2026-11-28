@@ -11,6 +11,8 @@ internal static class AdminAuthorization
     public const string BookingWrite = "booking.write";
     /// <summary>Permission to delete bookings.</summary>
     public const string BookingDelete = "booking.delete";
+    /// <summary>Permission to read Branding projection recovery state, begin recovery and authorize its reseed; granted to Admin only.</summary>
+    public const string BrandingRecovery = "operations.branding.recovery";
     /// <summary>Permission to import customers from CSV.</summary>
     public const string CustomerImport = "customer.import";
     /// <summary>Permission to read customers with sensitive fields masked.</summary>
@@ -58,6 +60,7 @@ internal static class AdminAuthorization
                 BookingRead,
                 BookingWrite,
                 BookingDelete,
+                BrandingRecovery,
                 CustomerImport,
                 CustomerRead,
                 CustomerSensitiveRead,

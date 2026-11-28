@@ -22,7 +22,7 @@ public sealed class AdminAuthorizationTests
     }
 
     [Fact]
-    public void Admin_role_can_read_and_control_the_schedule()
+    public void Admin_role_can_read_and_control_the_schedule_and_run_branding_recovery()
     {
         // Arrange
         string[] expectedPermissions =
@@ -30,6 +30,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.BookingRead,
             AdminAuthorization.BookingWrite,
             AdminAuthorization.BookingDelete,
+            AdminAuthorization.BrandingRecovery,
             AdminAuthorization.CustomerImport,
             AdminAuthorization.CustomerRead,
             AdminAuthorization.CustomerSensitiveRead,
@@ -69,6 +70,7 @@ public sealed class AdminAuthorizationTests
         // Assert
         actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
         expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+        actualPermissions.ShouldNotContain(AdminAuthorization.BrandingRecovery);
     }
 
     [Fact]
@@ -100,6 +102,7 @@ public sealed class AdminAuthorizationTests
         actualPermissions.ShouldNotContain(AdminAuthorization.DocumentManage);
         actualPermissions.ShouldNotContain(AdminAuthorization.DocumentHold);
         actualPermissions.ShouldNotContain(AdminAuthorization.PaymentManage);
+        actualPermissions.ShouldNotContain(AdminAuthorization.BrandingRecovery);
     }
 
     [Fact]
@@ -130,5 +133,6 @@ public sealed class AdminAuthorizationTests
         actualPermissions.ShouldNotContain(AdminAuthorization.PaymentManage);
         actualPermissions.ShouldNotContain(AdminAuthorization.PaymentWrite);
         actualPermissions.ShouldNotContain(AdminAuthorization.TourWrite);
+        actualPermissions.ShouldNotContain(AdminAuthorization.BrandingRecovery);
     }
 }

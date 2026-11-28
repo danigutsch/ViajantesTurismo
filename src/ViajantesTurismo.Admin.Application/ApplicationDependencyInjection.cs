@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using ViajantesTurismo.Admin.Application.Payments;
+using ViajantesTurismo.Admin.Application.Branding;
 using Microsoft.Extensions.Hosting;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -30,6 +31,7 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<PaymentCommandIdempotency>();
         builder.Services.AddCustomerImport();
         builder.Services.AddScoped<DocumentBrandingSource>();
+        builder.Services.AddAdminBrandingProjectionRecovery();
         builder.Services.AddScoped<IDocumentSourceVersionReader, DocumentSourceVersionReader>();
         builder.Services.AddScoped<DocumentCommandIdempotency>();
         builder.Services.AddScoped<DocumentAuditWriter>();

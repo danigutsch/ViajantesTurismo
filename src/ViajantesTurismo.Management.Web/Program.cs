@@ -52,6 +52,9 @@ builder.Services.AddHttpClient<IStaffDirectoryApiClient, StaffDirectoryApiClient
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddHttpClient<IMessagingHealthApiClient, MessagingHealthApiClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
+builder.Services.AddHttpClient<IBrandingProjectionRecoveryApiClient, BrandingProjectionRecoveryApiClient>(
+    client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
+    .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddCatalogWorkflows();
 builder.Services.AddHttpClient<IBrandingManagementClient, BrandingManagementClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.CatalogApi}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Branding, scope: ApiAudienceNames.Branding);

@@ -46,6 +46,7 @@ builder.Services.AddApiSecurity(
     .AddPolicy(AdminAuthorization.BookingRead, policy => policy.RequirePermission(AdminAuthorization.BookingRead))
     .AddPolicy(AdminAuthorization.BookingWrite, policy => policy.RequirePermission(AdminAuthorization.BookingWrite))
     .AddPolicy(AdminAuthorization.BookingDelete, policy => policy.RequirePermission(AdminAuthorization.BookingDelete))
+    .AddPolicy(AdminAuthorization.BrandingRecovery, policy => policy.RequirePermission(AdminAuthorization.BrandingRecovery))
     .AddPolicy(AdminAuthorization.CustomerImport, policy => policy.RequirePermission(AdminAuthorization.CustomerImport))
     .AddPolicy(AdminAuthorization.CustomerRead, policy => policy.RequirePermission(AdminAuthorization.CustomerRead))
     .AddPolicy(AdminAuthorization.CustomerSensitiveRead, policy => policy.RequirePermission(AdminAuthorization.CustomerSensitiveRead))
@@ -102,6 +103,7 @@ app.MapBookingEndpoints();
 app.MapDocumentEndpoints();
 app.MapDocumentMaintenanceEndpoints();
 app.MapMessagingHealthEndpoints();
+app.MapBrandingRecoveryEndpoints();
 app.MapDocumentHoldEndpoints();
 app.MapPaymentAccountEndpoints();
 app.MapBookingFinancialEndpoints();

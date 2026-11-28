@@ -297,8 +297,9 @@ The selected platform must provide least-privilege capabilities equivalent to:
 | Branding outbox relay | Claim/update `branding.outbox_messages`; insert `ConsumerName = 'admin'` into Catalog-database `messaging.transport_messages` | Branding settings mutation, Catalog domain tables, Admin data |
 | Admin integration event worker transport | `SELECT`/`UPDATE` Catalog-database `messaging.transport_messages` claims, retry, poison, and `ProcessedAt` | Branding current/history/outbox, Catalog domain tables, schema DDL |
 | Admin integration event worker projection | Branding inbox, projection, epoch/revision watermark, recovery, and replay-audit DML | Unrelated Admin writes, source database reads, schema DDL |
-| Admin API | Read the local Admin Branding projection | Catalog/Branding HTTP credentials and source database credentials |
-| Recovery operator | Audited poison replay, reseed authorization, and source-epoch rotation | Ordinary application runtime access, untracked payload editing |
+| Admin API | Read the local Admin Branding projection; Branding recovery fence and recovery action audit DML for the Admin recovery action | Catalog/Branding HTTP credentials and source database credentials |
+| Admin recovery action | The `Admin` role begins recovery and authorizes the reseed on the Management **Branding recovery** page; the audit records the subject identifier, action and reason | A separate recovery role, a second-person approval, untracked payload editing |
+| Source recovery tooling | Audited poison replay and source-epoch rotation, run with the `Admin` authority | Ordinary application runtime access, untracked payload editing |
 
 These capability labels are requirements, not deployed role names. Co-hosting does not justify one
 broad database owner credential. Runtime credentials do not apply migrations. Production OIDC clients,

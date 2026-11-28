@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128182002_AddDocumentHoldReleaseRequests";
+    public override string LastMigrationId => "20261128192043_AddBrandingRecoveryActions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1025,6 +1025,53 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("settings", "branding_projection");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingRecoveryActionRecord", b =>
+            {
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<Guid?>("EventId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ExpectedEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long?>("ExpectedRevision")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("IncidentReference")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid?>("TargetEpoch")
+                    .HasColumnType("uuid");
+
+                b.Property<long?>("TargetRevision")
+                    .HasColumnType("bigint");
+
+                b.HasKey("RequestId");
+
+                b.ToTable("recovery_actions", "branding_projection");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingRecoveryAuditRecord", b =>

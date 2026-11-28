@@ -145,6 +145,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         builder.Services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
         builder.Services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
+        builder.Services.AddScoped<IBrandingRecoveryActionStore, EfBrandingRecoveryActionStore>();
         AddAdminTourIntegrationEventContracts(builder.Services);
         builder.Services.AddDomainEventProcessing();
         builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();

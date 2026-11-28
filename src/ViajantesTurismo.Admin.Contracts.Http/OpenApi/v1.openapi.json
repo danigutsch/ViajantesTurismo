@@ -6151,6 +6151,157 @@
         ]
       }
     },
+    "/api/v1/operations/branding-recovery": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Gets Branding projection recovery state.",
+        "description": "Reads whether the Admin Branding projection is fenced for recovery, its watermark and any pending reseed authorization.",
+        "operationId": "GetBrandingProjectionRecovery",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBrandingProjectionRecoveryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/branding-recovery/begin": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Begins Branding projection recovery.",
+        "description": "Fences the Admin Branding projection for recovery as a confirmed and audited action. Resending the same request is safe.",
+        "operationId": "BeginBrandingProjectionRecovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrandingProjectionRecoveryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/branding-recovery/reseed-authorization": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Authorizes a Branding reseed.",
+        "description": "Authorizes the one reseed event that ends Branding projection recovery as a confirmed and audited action. Resending the same request is safe.",
+        "operationId": "AuthorizeBrandingReseed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrandingReseedAuthorizationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/payment-accounts": {
       "get": {
         "tags": [
@@ -7449,6 +7600,37 @@
       "BookingStatusDto": {
         "type": "integer"
       },
+      "BrandingReseedAuthorizationDto": {
+        "required": [
+          "eventId",
+          "sourceEpoch",
+          "sourceRevision",
+          "authorizedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceEpoch": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "BrazilianAccountTypeDto": {
         "type": "integer"
       },
@@ -7682,6 +7864,80 @@
             "items": {
               "$ref": "#/components/schemas/InstallmentAllocationDto"
             }
+          }
+        }
+      },
+      "CreateBrandingProjectionRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateBrandingReseedAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "incidentReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedSourceEpoch": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "expectedSourceRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetSourceEpoch": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetSourceRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -9117,6 +9373,50 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "GetBrandingProjectionRecoveryDto": {
+        "required": [
+          "isRecovering"
+        ],
+        "type": "object",
+        "properties": {
+          "isRecovering": {
+            "type": "boolean"
+          },
+          "recoveringSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sourceEpoch": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sourceRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "authorizedReseed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BrandingReseedAuthorizationDto"
+              }
+            ]
           }
         }
       },

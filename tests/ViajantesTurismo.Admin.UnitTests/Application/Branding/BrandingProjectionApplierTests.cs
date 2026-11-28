@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Testing.Builders;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Branding;
 

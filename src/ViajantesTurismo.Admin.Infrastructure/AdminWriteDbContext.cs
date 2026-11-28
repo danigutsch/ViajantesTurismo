@@ -143,6 +143,7 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
         modelBuilder.ApplyConfiguration(new StaffDirectoryAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentHoldReleaseRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new BrandingRecoveryActionConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

@@ -253,9 +253,10 @@ least-privilege capabilities for:
 - an `Admin.IntegrationEventWorker` Catalog-database credential limited to `SELECT`/`UPDATE` on
   `messaging.transport_messages`, plus a separate Admin credential limited to Branding inbox, projection,
   watermark, recovery, and replay-audit DML;
-- Admin API read access to its local Branding projection only;
-- audited operator access for poison inspection, replay, reseed authorization, and source-epoch rotation,
-  separate from ordinary application identities; and
+- Admin API read access to its local Branding projection, plus recovery fence and recovery action audit DML;
+- an audited Admin action, not a separate recovery role: the `Admin` role begins projection recovery and
+  authorizes the reseed, and poison inspection, replay and source-epoch rotation run with the same `Admin`
+  authority through audited tooling kept apart from ordinary application identities; and
 - route identities whose permissions remain scoped to `branding.read` and `branding.write`.
 
 These are requirements for a future deployment design, not evidence that production roles are provisioned.

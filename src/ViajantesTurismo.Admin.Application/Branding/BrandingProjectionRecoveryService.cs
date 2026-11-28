@@ -3,27 +3,31 @@ using SharedKernel.Results;
 namespace ViajantesTurismo.Admin.Application.Branding;
 
 /// <summary>
-/// Operator entry points that fence the Admin Branding projection and authorize the single reseed that ends recovery.
-/// Callers must run from an audited operator workflow; the reseed itself records the operator in the recovery audit.
+/// Recovery entry points that fence the Admin Branding projection and authorize the single reseed that ends recovery.
+/// The audited Admin recovery commands call them; the reseed itself records the authorizing Admin in the recovery audit.
 /// </summary>
 public sealed class BrandingProjectionRecoveryService(IBrandingProjectionStore store, TimeProvider timeProvider)
 {
     /// <summary>Commits the recovery fence; ordinary delivery and projection-sourced documents stop until reseed.</summary>
     /// <param name="reason">Why recovery is needed.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>A task that completes when the fence commits.</returns>
-    public async Task Begin(string reason, CancellationToken ct)
+    /// <returns>
+    /// <see langword="true" /> when this call committed the fence; <see langword="false" /> when recovery was already in
+    /// progress and nothing changed.
+    /// </returns>
+    public async Task<bool> Begin(string reason, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
         var recovery = await store.GetRecovery(ct).ConfigureAwait(false);
         if (!recovery.IsReady)
         {
-            return;
+            return false;
         }
 
         store.SetRecovery(BrandingProjectionRecovery.Start(reason, timeProvider.GetUtcNow()));
         await store.Save(ct).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
