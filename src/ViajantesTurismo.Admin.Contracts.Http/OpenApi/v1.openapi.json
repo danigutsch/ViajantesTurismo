@@ -6172,7 +6172,7 @@
           "Operations"
         ],
         "summary": "Gets Catalog delivery metadata.",
-        "description": "Reads a bounded metadata page for unfinished Admin-to-Catalog deliveries.",
+        "description": "Reads a bounded metadata page for unfinished Admin-to-Catalog deliveries, optionally for one exact workflow.",
         "operationId": "GetCatalogDelivery",
         "parameters": [
           {
@@ -6224,6 +6224,21 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "correlationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "consumer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6260,7 +6275,7 @@
           "Operations"
         ],
         "summary": "Gets Admin outbox metadata.",
-        "description": "Reads bounded pending publication metadata, or retained publication metadata by exact event ID.",
+        "description": "Reads bounded pending publication metadata, optionally for one exact workflow, or retained publication metadata by exact event ID.",
         "operationId": "GetOutboxDelivery",
         "parameters": [
           {
@@ -6318,6 +6333,14 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "correlationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -6475,6 +6498,315 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/messaging/outbox/{eventId}/body": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Loads an Admin outbox message body.",
+        "description": "Loads the stored body of one Admin outbox message for a confirmed and audited request.",
+        "operationId": "ReadOutboxMessageBody",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessagingControlDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingBodyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/messaging/catalog-delivery/{eventId}/body": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Loads a Catalog delivery body.",
+        "description": "Loads the stored body of one unfinished Admin-to-Catalog delivery for a confirmed and audited request.",
+        "operationId": "ReadCatalogDeliveryBody",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessagingControlDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingBodyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/messaging/catalog-delivery/{eventId}/requeue": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Requeues a terminal Catalog delivery.",
+        "description": "Returns one terminal Admin-to-Catalog delivery to ordinary delivery with a fresh attempt budget.",
+        "operationId": "RequeueCatalogDelivery",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessagingControlDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/messaging/events/{eventId}/export": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Exports messaging diagnostics.",
+        "description": "Assembles the metadata-only outbox and Catalog delivery export for one event, without bodies or stored errors.",
+        "operationId": "ExportMessagingDiagnostics",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessagingControlDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingDiagnosticsExportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
           },
           "409": {
             "description": "Conflict",
@@ -8369,6 +8701,13 @@
           "eventType": {
             "type": "string"
           },
+          "workflowCorrelationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "recordedAt": {
             "type": "string",
             "format": "date-time"
@@ -8751,6 +9090,24 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "CreateMessagingControlDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12781,6 +13138,70 @@
           }
         }
       },
+      "MessagingBodyDto": {
+        "required": [
+          "eventId",
+          "eventType",
+          "dataContentType",
+          "payloadEncoding",
+          "payload"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "dataContentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payloadEncoding": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string"
+          }
+        }
+      },
+      "MessagingDiagnosticsExportDto": {
+        "required": [
+          "eventId",
+          "exportedAtUtc",
+          "outbox",
+          "catalogDeliveries"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "exportedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outbox": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OutboxDeliveryRowDto"
+              }
+            ]
+          },
+          "catalogDeliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogDeliveryRowDto"
+            }
+          }
+        }
+      },
       "OutboxDeliveryRowDto": {
         "required": [
           "storageId",
@@ -12802,6 +13223,13 @@
           },
           "eventType": {
             "type": "string"
+          },
+          "workflowCorrelationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "recordedAt": {
             "type": "string",

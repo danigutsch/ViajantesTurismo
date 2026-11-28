@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure;
@@ -106,6 +108,26 @@ internal static class MigrationBaselineFixture
     {
         var verify = await ReadExpansionScript(asset + "-verify", ct);
         return await scope.WriteManifest(asset + "-drift", [new("verify", verify)], ct, context: "admin");
+    }
+
+    /// <summary>
+    /// Finds a migration by its scaffolded name, ignoring the timestamp, and the migration that precedes it in the
+    /// context's history, so a re-scaffolded migration needs no rehearsal change.
+    /// </summary>
+    /// <param name="context">The owning design-time context.</param>
+    /// <param name="name">The migration class name without its timestamp, such as <c>AddMessagingControlAudit</c>.</param>
+    /// <returns>The full identifiers of the predecessor and the named migration.</returns>
+    internal static (string Predecessor, string Target) FindMigration(DbContext context, string name)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var ids = context.GetService<IMigrationsAssembly>().Migrations.Keys.ToArray();
+        var index = Array.FindIndex(ids, id => id.EndsWith("_" + name, StringComparison.Ordinal));
+        if (index < 1)
+        {
+            throw new InvalidOperationException($"The context has no migration named {name} after an earlier migration.");
+        }
+
+        return (ids[index - 1], ids[index]);
     }
 
     /// <summary>Reads a maintained expansion asset copied into the test host.</summary>

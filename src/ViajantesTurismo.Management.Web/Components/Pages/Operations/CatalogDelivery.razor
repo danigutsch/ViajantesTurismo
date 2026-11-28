@@ -19,13 +19,28 @@
         <input id="delivery-event-type" class="form-control" @bind="_eventType" />
     </div>
     <div>
+        <label for="delivery-correlation-id" class="form-label">Workflow ID</label>
+        <input id="delivery-correlation-id" class="form-control" @bind="_workflowId" />
+    </div>
+    <div>
+        <label for="delivery-consumer" class="form-label">Consumer</label>
+        <select id="delivery-consumer" class="form-select" @bind="_consumer">
+            <option value="">All hosted consumers</option>
+            <option value="@ContractConstants.CatalogDeliveryConsumer">Catalog</option>
+        </select>
+    </div>
+    <div>
         <label for="delivery-recorded-since" class="form-label">Recorded since (UTC)</label>
         <input id="delivery-recorded-since" class="form-control" type="date" @bind="_recordedSince" />
     </div>
     <button type="submit" class="btn btn-primary" disabled="@_loading">Search</button>
 </form>
 
-@if (_loading)
+@if (_invalidWorkflow)
+{
+    <p role="alert">Enter a workflow ID in the 00000000-0000-0000-0000-000000000000 format.</p>
+}
+else if (_loading)
 {
     <p role="status">Loading Catalog deliveries…</p>
 }
@@ -46,6 +61,7 @@ else
                 <tr>
                     <th scope="col">Event ID</th>
                     <th scope="col">Event type</th>
+                    <th scope="col">Workflow ID</th>
                     <th scope="col">Status</th>
                     <th scope="col">Last failure</th>
                     <th scope="col">Attempts</th>
@@ -53,6 +69,7 @@ else
                     <th scope="col">Last attempt (UTC)</th>
                     <th scope="col">Next attempt (UTC)</th>
                     <th scope="col">Failed (UTC)</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -61,6 +78,7 @@ else
                     <tr @key="row.StorageId">
                         <td><code>@row.EventId</code></td>
                         <td>@row.EventType</td>
+                        <td>@FormatWorkflow(row.WorkflowCorrelationId)</td>
                         <td>@GetStatus(row)</td>
                         <td>@LastFailure(row)</td>
                         <td>@row.Attempts</td>
@@ -68,6 +86,19 @@ else
                         <td>@FormatTime(row.LastAttemptAt)</td>
                         <td>@FormatTime(row.NextAttemptAt)</td>
                         <td>@FormatTime(row.TerminalAt)</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="@($"Load body for {row.EventId}")"
+                                        @onclick="() => Open(row.EventId, MessagingControlKind.CatalogDeliveryBody)">Load body</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="@($"Export metadata for {row.EventId}")"
+                                        @onclick="() => Open(row.EventId, MessagingControlKind.Export)">Export metadata</button>
+                                @if (row.TerminalAt is not null)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger" aria-label="@($"Requeue {row.EventId}")"
+                                            @onclick="() => Open(row.EventId, MessagingControlKind.Requeue)">Requeue</button>
+                                }
+                            </div>
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -75,12 +106,17 @@ else
     </div>
 }
 
-@if (!_loading && (_page is not null || _loadedFilters.AfterRecordedAt.HasValue))
+@if (!_invalidWorkflow && !_loading && (_page is not null || _loadedFilters.AfterRecordedAt.HasValue))
 {
     <nav aria-label="Catalog delivery pages" class="d-flex gap-3">
         <button type="button" class="btn btn-outline-secondary" disabled="@(!_loadedFilters.AfterRecordedAt.HasValue)" @onclick="FirstPage">First page</button>
         <button type="button" class="btn btn-outline-secondary" disabled="@(!HasNextPage)" @onclick="NextPage">Next page</button>
     </nav>
+}
+
+@if (_control is { } control)
+{
+    <MessagingControlPanel EventId="@control.EventId" Kind="@control.Kind" Changed="Refresh" Closed="CloseControl" />
 }
 
 <section class="mt-4" aria-labelledby="catalog-inbox-heading">
@@ -100,12 +136,16 @@ else
     private GetCatalogDeliveryPageDto? _page;
     private string? _eventId;
     private string? _eventType;
+    private string? _workflowId;
+    private string _consumer = string.Empty;
     private DateOnly? _recordedSince;
     private DateTimeOffset _loadedAt;
     private ElementReference _heading;
     private ElementReference _inboxHeading;
     private bool _loading = true;
     private bool _showInbox;
+    private bool _invalidWorkflow;
+    private (string EventId, MessagingControlKind Kind)? _control;
 
     [SupplyParameterFromQuery(Name = "view")]
     private string? RequestedView { get; set; }
@@ -131,10 +171,20 @@ else
 
     private Task Search()
     {
+        if (!OperationsSearchInput.TryReadWorkflow(_workflowId, out var workflow))
+        {
+            _invalidWorkflow = true;
+            return Task.CompletedTask;
+        }
+
         DateTimeOffset? since = _recordedSince is { } date
             ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
             : null;
-        return Load(new CatalogDeliveryFilters(_eventId?.Trim(), _eventType?.Trim(), since));
+        return Load(new CatalogDeliveryFilters(_eventId?.Trim(), _eventType?.Trim(), since)
+        {
+            WorkflowCorrelationId = workflow,
+            Consumer = string.IsNullOrWhiteSpace(_consumer) ? null : _consumer,
+        });
     }
 
     private Task FirstPage() => Load(_loadedFilters with { AfterRecordedAt = null, AfterStorageId = null }, moveFocus: true);
@@ -143,8 +193,15 @@ else
         ? Load(_loadedFilters with { AfterRecordedAt = recordedAt, AfterStorageId = storageId }, moveFocus: true)
         : Task.CompletedTask;
 
+    private Task Refresh() => Load(_loadedFilters);
+
+    private void Open(string eventId, MessagingControlKind kind) => _control = (eventId, kind);
+
+    private void CloseControl() => _control = null;
+
     private async Task Load(CatalogDeliveryFilters filters, bool moveFocus = false)
     {
+        _invalidWorkflow = false;
         _loading = true;
         _loadedFilters = filters;
         if (moveFocus)
@@ -182,6 +239,8 @@ else
         { Attempts: > 0 } or { LastAttemptAt: not null } => "Consumption failed",
         _ => "—"
     };
+
+    private static string FormatWorkflow(Guid? workflow) => workflow?.ToString("D") ?? "—";
 
     private static string FormatTime(DateTimeOffset? time) =>
         time?.UtcDateTime.ToString("u", CultureInfo.InvariantCulture) ?? "—";

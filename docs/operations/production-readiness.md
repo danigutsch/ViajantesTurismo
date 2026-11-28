@@ -36,12 +36,56 @@ Record each deployment's values and alert delivery in its runbook.
 **Inspect pending outbox** lists unpublished Admin outbox messages and their publishing attempts.
 Filter by exact event ID, event type, and enqueue date in UTC. The Pending outbox card shows
 the oldest pending age across the queue. The details page returns up to 25 rows at a time.
-It exposes event identifiers and attempt metadata. Message bodies, stored errors, and claim
-information stay in storage.
+It exposes event identifiers and attempt metadata. Message bodies stay hidden unless an Admin
+loads one through a confirmed control. Stored errors and claim information stay in storage.
 
 On **Catalog deliveries**, choose **Inspect completed duplicates** to see retained Catalog inbox
 totals and each event's duplicate count and latest observation in UTC. Search by exact event ID,
 an inclusive **Observed since (UTC)** time, or both. Results show up to 25 events at a time.
+
+### Messaging triage controls
+
+Both delivery pages also filter by an exact **Workflow ID**, the workflow correlation identifier
+that SharedKernel records with the envelope. Each row shows that identifier when one was recorded.
+**Catalog deliveries** also filters by consumer. The Admin database transport hosts only the
+`catalog` consumer. The API rejects any other value instead of returning an empty page. A workflow
+ID can't be combined with the retained published outbox lookup, because retained publication
+metadata doesn't carry it.
+
+Each row offers **Load body** and **Export metadata**. Terminal Catalog deliveries also offer
+**Requeue**. Only the `Admin` role holds `operations.messaging.control`, so a single Admin can run
+every control. Each control needs a confirmation, a reason of up to 500 characters and a request ID.
+Controls use the mutation rate limit, and their responses aren't cached.
+
+- **Load body** shows the stored payload, content type and encoding for an outbox message or an
+  unfinished Catalog delivery. The body stays hidden until you confirm. It appears only in that
+  panel and is never part of an export.
+- **Requeue** returns one terminal Catalog delivery to ordinary delivery with a fresh attempt
+  budget. It uses the SharedKernel `IntegrationEventTransportPoison.ReleasePoisoned` operation. The
+  API returns a conflict for a delivery that isn't terminal and not found for a processed delivery.
+- **Export metadata** downloads a JSON file for one event. It contains the retained outbox row and
+  the unfinished Catalog delivery rows. It excludes bodies, stored errors and claim owners.
+
+The `operations.messaging_control_audit` table records each accepted control. Each record holds
+the request ID, action, event ID, actor subject, reason and time. It never holds the body or the
+stored error. Resending the same request returns the same result without a second audit record.
+A request ID reused for a different control is rejected. Apply the governed
+`admin-messaging-control-audit` expansion before starting a release that includes these controls.
+
+The pinned SharedKernel package keeps its outbox and transport message entities internal.
+The body lookup therefore reads only the mapped body columns, taking table and column names from
+the EF model. Message resend and purge aren't available because SharedKernel has no primitive for
+republishing a published outbox message or deleting a terminal delivery. No control receives or
+deletes a message.
+
+Default decisions for this triage scope:
+
+| Decision | Default |
+| --- | --- |
+| Message bodies | Loaded on demand by an Admin, with an audit record |
+| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge wait for SharedKernel primitives |
+| Retention | Unchanged for outbox, transport and inbox rows. The control audit has no purge job, like the maintenance control audit |
+| Filters | Exact event ID, workflow ID, consumer and event type, plus the existing time bound |
 
 ## Document maintenance history
 

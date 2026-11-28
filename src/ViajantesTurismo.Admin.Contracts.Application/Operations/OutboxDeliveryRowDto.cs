@@ -23,6 +23,13 @@ public sealed record OutboxDeliveryRowDto
         get; init;
     }
 
+    /// <summary>Gets the workflow correlation identifier recorded with the message, when one was supplied.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? WorkflowCorrelationId
+    {
+        get; init;
+    }
+
     /// <summary>Gets when the outbox enqueued the message.</summary>
     public required DateTimeOffset RecordedAt
     {

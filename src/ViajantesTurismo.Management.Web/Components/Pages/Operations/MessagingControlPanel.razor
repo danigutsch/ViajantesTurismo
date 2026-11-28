@@ -1,0 +1,230 @@
+@using System.Text
+@using System.Text.Json
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject IMessagingControlApiClient ControlApi
+
+<section id="messaging-control-panel" class="border rounded p-3 mt-3" aria-labelledby="messaging-control-heading">
+    <h2 id="messaging-control-heading" class="h5" tabindex="-1" @ref="_heading">@Title</h2>
+    <p>Event <code>@EventId</code></p>
+    @if (_body is { } body)
+    {
+        <dl>
+            <dt>Event type</dt>
+            <dd>@body.EventType</dd>
+            <dt>Content type</dt>
+            <dd>@(body.DataContentType ?? "—")</dd>
+            <dt>Payload encoding</dt>
+            <dd>@body.PayloadEncoding</dd>
+        </dl>
+        <pre class="border rounded p-2 bg-body-tertiary" tabindex="0" aria-label="Stored message body">@body.Payload</pre>
+    }
+    else if (_exportHref is not null)
+    {
+        <p role="status">The export is ready. It contains delivery metadata only.</p>
+        <a class="btn btn-outline-primary" href="@_exportHref" download="@ExportFileName">Save diagnostics export</a>
+    }
+    else if (_completed)
+    {
+        <p role="status">Requeue accepted. The delivery is eligible for its next attempt with a fresh attempt budget.</p>
+    }
+    else if (!_denied)
+    {
+        <fieldset>
+            <legend class="h6">Confirm messaging control</legend>
+            <p>@Warning</p>
+            @if (_submitted is null)
+            {
+                <label for="messaging-control-reason" class="form-label">Reason</label>
+                <textarea id="messaging-control-reason" class="form-control" rows="3"
+                          maxlength="@ContractConstants.MaxMessagingControlReasonLength" aria-describedby="messaging-control-help"
+                          required @bind="_reason" @bind:event="oninput"></textarea>
+                <p id="messaging-control-help" class="form-text">
+                    Use up to @ContractConstants.MaxMessagingControlReasonLength characters. The private audit records this reason.
+                </p>
+            }
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="Close">Cancel</button>
+                <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="Confirm">
+                    @(_submitted is null ? "Confirm" : "Resend same request")
+                </button>
+            </div>
+        </fieldset>
+    }
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+    }
+</section>
+
+@code {
+    /// <summary>Gets or sets the exact stored event identifier.</summary>
+    [Parameter, EditorRequired]
+    public string EventId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the control the Admin opened.</summary>
+    [Parameter, EditorRequired]
+    public MessagingControlKind Kind { get; set; }
+
+    /// <summary>Notifies the page after an accepted requeue.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    /// <summary>Notifies the page that the Admin dismissed the control.</summary>
+    [Parameter]
+    public EventCallback Closed { get; set; }
+
+    private ElementReference _heading;
+    private CreateMessagingControlDto? _submitted;
+    private MessagingBodyDto? _body;
+    private string? _exportHref;
+    private string _reason = string.Empty;
+    private string? _error;
+    private bool _submitting;
+    private bool _completed;
+    private bool _denied;
+    private (string EventId, MessagingControlKind Kind)? _target;
+
+    private string Title => Kind switch
+    {
+        MessagingControlKind.OutboxBody => "Load outbox body",
+        MessagingControlKind.CatalogDeliveryBody => "Load delivery body",
+        MessagingControlKind.Requeue => "Requeue terminal delivery",
+        _ => "Export delivery metadata",
+    };
+
+    private string Warning => Kind switch
+    {
+        MessagingControlKind.OutboxBody or MessagingControlKind.CatalogDeliveryBody =>
+            "The stored body can contain personal data. It appears only on this page and is not cached or exported.",
+        MessagingControlKind.Requeue =>
+            "Requeue returns this terminal delivery to ordinary delivery with a fresh attempt budget. Fix the cause first.",
+        _ => "The export contains outbox and delivery metadata only. It excludes bodies, stored errors and claim owners.",
+    };
+
+    private string ExportFileName => $"messaging-diagnostics-{new string([.. EventId.Where(char.IsAsciiLetterOrDigit).Take(64)])}.json";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var target = (EventId, Kind);
+        if (_target != target)
+        {
+            _target = target;
+            Reset();
+            await FocusHelper.TryFocus(_heading);
+        }
+    }
+
+    private void Reset()
+    {
+        _submitted = null;
+        _body = null;
+        _exportHref = null;
+        _reason = string.Empty;
+        _error = null;
+        _completed = false;
+        _denied = false;
+    }
+
+    private Task Close() => Closed.InvokeAsync();
+
+    private async Task Confirm()
+    {
+        if (_submitting || _denied)
+        {
+            return;
+        }
+
+        _error = null;
+        if (_submitted is null)
+        {
+            var reason = _reason.Trim();
+            if (reason.Length is 0 or > ContractConstants.MaxMessagingControlReasonLength || reason.Contains('\0', StringComparison.Ordinal))
+            {
+                _error = $"Enter a reason of up to {ContractConstants.MaxMessagingControlReasonLength} characters.";
+                return;
+            }
+
+            _submitted = new CreateMessagingControlDto
+            {
+                RequestId = Guid.CreateVersion7(),
+                Confirmed = true,
+                Reason = reason,
+            };
+            _reason = string.Empty;
+        }
+
+        _submitting = true;
+        try
+        {
+            await Send(_submitted);
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task Send(CreateMessagingControlDto request)
+    {
+        HttpOutcomeKind outcome;
+        try
+        {
+            outcome = Kind switch
+            {
+                MessagingControlKind.OutboxBody => ShowBody(await ControlApi.ReadOutboxBody(EventId, request, CancellationToken.None)),
+                MessagingControlKind.CatalogDeliveryBody => ShowBody(await ControlApi.ReadCatalogDeliveryBody(EventId, request, CancellationToken.None)),
+                MessagingControlKind.Requeue => (await ControlApi.RequeueCatalogDelivery(EventId, request, CancellationToken.None)).Kind,
+                _ => ShowExport(await ControlApi.ExportDiagnostics(EventId, request, CancellationToken.None)),
+            };
+        }
+        catch (UserTokenUnavailableException)
+        {
+            outcome = HttpOutcomeKind.Unauthorized;
+        }
+
+        switch (outcome)
+        {
+            case HttpOutcomeKind.Succeeded:
+                _submitted = null;
+                if (Kind == MessagingControlKind.Requeue)
+                {
+                    _completed = true;
+                    await Changed.InvokeAsync();
+                }
+                break;
+            case HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden:
+                _submitted = null;
+                _denied = true;
+                _error = "Messaging controls are unavailable for this session.";
+                break;
+            case HttpOutcomeKind.Conflict or HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
+                _submitted = null;
+                _error = "The messaging store could not accept this control. Refresh the search before confirming again.";
+                break;
+            default:
+                _error = "The request outcome is unknown. You can resend the same confirmed request.";
+                break;
+        }
+    }
+
+    private HttpOutcomeKind ShowBody(HttpOutcome<MessagingBodyDto> outcome)
+    {
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } body })
+        {
+            _body = body;
+        }
+
+        return outcome.Kind;
+    }
+
+    private HttpOutcomeKind ShowExport(HttpOutcome<MessagingDiagnosticsExportDto> outcome)
+    {
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } export })
+        {
+            var json = JsonSerializer.SerializeToUtf8Bytes(export, JsonSerializerOptions.Web);
+            _exportHref = "data:application/json;base64," + Convert.ToBase64String(json);
+        }
+
+        return outcome.Kind;
+    }
+}

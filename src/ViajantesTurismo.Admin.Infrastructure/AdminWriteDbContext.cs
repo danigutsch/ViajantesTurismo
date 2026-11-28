@@ -14,6 +14,7 @@ using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
+using ViajantesTurismo.Admin.Infrastructure.Operations;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -142,6 +143,7 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentMaintenanceControlAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new MessagingControlAuditConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingProjectionConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingInboxConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryConfiguration());

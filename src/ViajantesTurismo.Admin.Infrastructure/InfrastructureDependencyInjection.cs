@@ -175,6 +175,8 @@ public static class InfrastructureDependencyInjection
             services.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.AdminDatabase),
             DocumentMaintenanceSchedule.DurableSchema));
         builder.Services.AddScoped<IDocumentMaintenanceControlStore, DocumentMaintenanceControlStore>();
+        builder.Services.AddScoped<IMessagingStorage, SharedKernelMessagingStorage>();
+        builder.Services.AddScoped<IMessagingControlStore, MessagingControlStore>();
 
         return builder;
     }

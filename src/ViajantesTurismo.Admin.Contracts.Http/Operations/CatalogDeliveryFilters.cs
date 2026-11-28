@@ -11,4 +11,17 @@ public sealed record CatalogDeliveryFilters(
     string? EventType = null,
     DateTimeOffset? RecordedSince = null,
     DateTimeOffset? AfterRecordedAt = null,
-    Guid? AfterStorageId = null);
+    Guid? AfterStorageId = null)
+{
+    /// <summary>Gets the exact workflow correlation identifier to match, when supplied.</summary>
+    public Guid? WorkflowCorrelationId
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the exact consumer to inspect, when supplied; the Admin transport hosts only <c>catalog</c>.</summary>
+    public string? Consumer
+    {
+        get; init;
+    }
+}
