@@ -3,12 +3,14 @@
 @inject IPaymentInstructionsApiClient InstructionsApi
 @inject IBookingPaymentsApiClient PaymentsApi
 @inject IPaymentAccountsApiClient AccountsApi
+@inject IStaffDirectoryApiClient StaffApi
 @inject AuthenticationStateProvider Authentication
 
 <PageTitle>Payment instructions</PageTitle>
 <h1>Payment instructions</h1>
 <a href="@($"/bookings/{BookingId}/finances")">Back to finances</a>
 @if (_loading || _loadingInstructionPage) { <p role="status">Loading instruction revisions…</p> }
+<StaffDirectoryUnavailableNotice Unavailable="@(_staffing == PaymentStaffingState.Unavailable)" />
 @if (_error is not null) { <p role="alert" class="alert alert-danger">@_error</p> }
 @if (_submission.HasPending) { <p role="alert">Submission outcome unknown. Retry the same command before editing.</p><button type="button" @onclick="Retry" disabled="@_submission.IsBusy">Retry same submission</button> }
 <button type="button" @onclick="Load" disabled="@(_submission.IsBusy || _loading || _loadingInstructionPage || _loadingFinancialChoices)">Refresh</button>
@@ -18,7 +20,7 @@
     <section class="card p-3 my-2" @key="item.Document.Id"><h2>Revision @item.Document.Revision — @item.Document.Status</h2>
         <p>@item.Document.Id; @item.EuroAmount EUR obligation, @item.SettlementAmount @item.SettlementCurrency settlement; recipient @item.MaskedRecipient; account revision @item.AccountRevisionId.</p>
         <p>Reference: @item.PaymentReference. Quote expiry: @item.QuoteExpiresAt. Currently eligible: @item.Eligible.</p>
-        <p>Creator @item.Approval.CreatedBy at @item.Approval.CreatedAt; approver @item.Approval.ApprovedBy at @item.Approval.ApprovedAt. @if (item.Approval.SelfApproved) { <strong>Self-approved</strong> }</p>
+        <p>Creator @item.Approval.CreatedBy at @item.Approval.CreatedAt; approver @item.Approval.ApprovedBy at @item.Approval.ApprovedAt. @if (item.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(item.Approval.ActiveStaffCount)</span> }</p>
         @if (item.Reviews.LastOrDefault()?.ChangesRequested == true) { <strong>Attention requested; approval remains until explicitly withdrawn.</strong> }
         <button type="button" aria-expanded="@(_reviewInstructionId == item.Document.Id ? "true" : "false")"
                 aria-controls="@($"reviews-{item.Document.Id:N}")" @onclick="() => ToggleReviewHistory(item.Document.Id)">Review history</button>
@@ -33,7 +35,7 @@
             @if (item.Document.Status == DocumentStatusDto.Approved) { <button type="button" disabled="@(!item.Eligible)" @onclick='() => Select(item, "finalize")'>Finalize printable HTML</button><button type="button" @onclick='() => Select(item, "withdraw")'>Withdraw approval</button> }
             @if (item.Document.Status == DocumentStatusDto.Finalized && item.Eligible) { <a href="@($"/documents/{item.Document.Id}/download")" download data-enhance-nav="false">Download printable instructions</a> }
             @if (item.Document.Status is not (DocumentStatusDto.Voided or DocumentStatusDto.Superseded)) { <button type="button" @onclick='() => Select(item, "void")'>Void revision</button> }
-            @if (item.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select(item, "review")'>Independent review (optional)</button> }
+            @if (OffersIndependentReview && item.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select(item, "review")'>Independent review</button> }
             <button type="button" @onclick="() => RegenerateSelection(item)">Select for regeneration</button>
         </fieldset>
     </section>

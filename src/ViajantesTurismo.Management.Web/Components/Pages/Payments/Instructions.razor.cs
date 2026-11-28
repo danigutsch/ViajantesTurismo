@@ -31,6 +31,8 @@ public sealed partial class Instructions : IDisposable
     private Guid? _reviewInstructionId;
     private Guid? _quoteId;
     private string? _actor;
+    private PaymentStaffingState? _staffing;
+    private bool OffersIndependentReview => _staffing == PaymentStaffingState.SecondPersonRequired;
     private string? _error;
     private string _action = string.Empty;
     private bool _loading;
@@ -67,6 +69,7 @@ public sealed partial class Instructions : IDisposable
             Cancel();
         }
         _actor = (await Authentication.GetAuthenticationStateAsync()).User.GetSubjectId();
+        _staffing = await PaymentStaffing.Read(StaffApi);
         await Load();
     }
     private async Task Load()

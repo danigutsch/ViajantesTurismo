@@ -2,17 +2,19 @@ using System.Reflection;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.DocumentRendering;
 using SharedKernel.Idempotency;
+using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing.Behavior;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
-[Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
 public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
@@ -31,19 +33,19 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         var installment = PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
         tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         Guid? quoteId = null;
         if (brl)
         {
             quoteId = tour.DraftBookingPaymentQuote(booking.Id, booking.FinancialHistory?.Version ?? 0,
                 AgreedFxQuote.Create(5.55555555m, "recipient", "agreed-bank-reference", now, now.AddHours(1), now).Value, false, "owner", now).Value;
             tour.ApproveBookingPaymentQuote(booking.Id, booking.FinancialHistory?.Version ?? 0, quoteId.Value,
-                FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value).IsSuccess.ShouldBeTrue();
+                FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         }
         var recipient = brl ? PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.test").Value
             : PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create("Recipient", recipient, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         Guid documentId;
         await using (var first = scenario.Open())
         {
@@ -287,5 +289,75 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         instructionAudits.Count(item => item.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(1);
         instructionAudits[^1].Operation.ShouldBe(PaymentInstructionAuditOperation.DownloadRejected);
         instructionAudits[^1].ActorId.ShouldBe("owner");
+    }
+
+    [Fact]
+    public async Task With_two_active_members_the_creator_approves_instructions_only_after_another_member_accepts_a_review()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        var now = scenario.Clock.GetUtcNow();
+        var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
+        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
+        var installment = PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
+        var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
+        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
+        var account = PaymentAccount.Create("Recipient", recipient, "owner", now).Value;
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        await using var session = scenario.Open();
+        await session.Migrate(ct);
+        await session.Seed(tour, ct);
+        await session.SeedAccount(account, ct);
+        await session.SeedStaff(["owner", "reviewer"], now, ct);
+        var generated = await session.Send(new GeneratePaymentInstructionsCommand(booking.Id, null,
+            new GeneratePaymentInstructionsDto
+            {
+                ExpectedVersion = booking.FinancialHistory?.Version ?? 0,
+                AccountId = account.Id,
+                ExpectedAccountVersion = account.Version,
+                InstallmentIds = [installment.Id]
+            }, "owner", IdempotencyKey.From("two-member-generate")), ct);
+        generated.IsSuccess.ShouldBeTrue();
+        var documentId = generated.Value;
+        var generatedInstruction = await session.Instructions.GetById(documentId, ct);
+        var instruction = generatedInstruction.ShouldNotBeNull();
+        var approval = new UpdatePaymentInstructionsDto
+        {
+            ExpectedDocumentVersion = instruction.DocumentVersion,
+            Confirmed = true,
+            Reason = FinancialReasonDto.InstructionApproved
+        };
+
+        // Act
+        var unreviewed = await session.Instructions.Change(documentId, approval, "owner",
+            IdempotencyKey.From("two-member-approve-unreviewed"), PaymentInstructionAuditOperation.Approved, ct);
+        var review = await session.Instructions.Review(documentId,
+            new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = instruction.DocumentVersion, ChangesRequested = false },
+            "reviewer", IdempotencyKey.From("two-member-review"), ct);
+        var reviewed = await session.Instructions.Change(documentId, approval, "owner",
+            IdempotencyKey.From("two-member-approve-reviewed"), PaymentInstructionAuditOperation.Approved, ct);
+
+        // Assert
+        unreviewed.Status.ShouldBe(ResultStatus.Conflict);
+        review.IsSuccess.ShouldBeTrue();
+        reviewed.IsSuccess.ShouldBeTrue();
+        var approvedInstruction = await session.Instructions.GetById(documentId, ct);
+        var current = approvedInstruction.ShouldNotBeNull();
+        current.Document.Status.ShouldBe(DocumentStatusDto.Approved);
+        current.Approval.ApprovedBy.ShouldBe("owner");
+        current.Approval.SelfApproved.ShouldBeTrue();
+        current.Approval.ActiveStaffCount.ShouldBe(2);
+        var acceptedReview = current.Reviews.ShouldHaveSingleItem();
+        acceptedReview.ReviewerId.ShouldBe("reviewer");
+        acceptedReview.ChangesRequested.ShouldBeFalse();
+        var audits = await session.ReadInstructionAudits(documentId, ct);
+        var approved = audits
+            .Where(item => item.Operation == PaymentInstructionAuditOperation.Approved).ShouldHaveSingleItem();
+        approved.ActorId.ShouldBe("owner");
+        approved.SelfApproved.ShouldBeTrue();
+        approved.ActiveStaffCount.ShouldBe(2);
     }
 }

@@ -124,7 +124,8 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
         OccurredAt = metadata.OccurredAt,
         Operation = "Instruction" + metadata.Operation,
         Reason = metadata.Reason.ToString(),
-        SelfApproved = metadata.SelfApproved
+        SelfApproved = metadata.SelfApproved,
+        ActiveStaffCount = metadata.ActiveStaffCount
     });
 
     /// <inheritdoc />
@@ -164,7 +165,7 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
     }
 
     private static PaymentInstructionAuditMetadata ToAudit(Guid documentId, PaymentAuditRow row) => new(documentId, checked((int)row.Revision), row.ActorId, row.OccurredAt,
-        Enum.Parse<PaymentInstructionAuditOperation>(row.Operation["Instruction".Length..]), Enum.Parse<FinancialReason>(row.Reason), row.SelfApproved);
+        Enum.Parse<PaymentInstructionAuditOperation>(row.Operation["Instruction".Length..]), Enum.Parse<FinancialReason>(row.Reason), row.SelfApproved, row.ActiveStaffCount);
 
     /// <inheritdoc />
     public byte[] ProtectArtifact(Guid documentId, byte[] artifact) => protection.InstructionArtifacts.Protect(documentId.ToString("N"), artifact);

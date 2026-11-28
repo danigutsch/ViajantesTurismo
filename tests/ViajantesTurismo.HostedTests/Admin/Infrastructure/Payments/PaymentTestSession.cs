@@ -10,18 +10,21 @@ using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using SharedKernel.AuditTrail;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
@@ -68,6 +71,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.Replace(ServiceDescriptor.Singleton<IDocumentSourceVersionReader, UnexpectedContractSourceVersionReader>());
         services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
         services.AddScoped<IPaymentFinancialQueryService, PaymentFinancialQueryService>();
+        services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();
+        services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         return new PaymentTestSession(services.BuildServiceProvider());
     }
 
@@ -87,6 +92,22 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     public async Task SeedAccount(ViajantesTurismo.Admin.Domain.PaymentAccounts.PaymentAccount account, CancellationToken ct)
     {
         await _provider.GetRequiredService<IPaymentAccountStore>().Save(account, ct);
+        await Context.SaveEntities(ct);
+    }
+    /// <summary>Registers the first subject as the initial staff member and every other subject as an active member, then commits.</summary>
+    public async Task SeedStaff(IReadOnlyList<string> subjects, DateTimeOffset at, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(subjects);
+        var initial = StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value;
+        Context.StaffMembers.Add(initial);
+        var active = new List<string> { subjects[0] };
+        foreach (var subject in subjects.Skip(1))
+        {
+            var member = StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, subjects[0], at, ActiveStaff.Of(active)).Value;
+            Context.StaffMembers.Add(member);
+            active.Add(subject);
+        }
+
         await Context.SaveEntities(ct);
     }
     /// <summary>Resolves the payment instruction workflow.</summary>

@@ -1,6 +1,7 @@
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Shared;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.BehaviorTests.Steps.Payments;
 
@@ -32,7 +33,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
 
     [When("the same Admin approves those payment terms")]
     public void WhenTheAdminApprovesTerms() => tourContext.Tour.ApproveBookingPaymentSchedule(bookingContext.Booking.Id, History.Version,
-        _scheduleId, FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+        _scheduleId, FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
     [Given("EUR payment terms are approved")]
     public void GivenApprovedTerms()
@@ -47,7 +48,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
         var quote = AgreedFxQuote.Create(rate, "recipient agreement", "agreed-quote", Now, Now.AddDays(1), Now).Value;
         _quoteId = tourContext.Tour.DraftBookingPaymentQuote(bookingContext.Booking.Id, History.Version, quote, false, "owner", Now).Value;
         tourContext.Tour.ApproveBookingPaymentQuote(bookingContext.Booking.Id, History.Version, _quoteId.Value,
-            FinancialApproval.Create("owner", Now, FinancialReason.QuoteAgreed, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", Now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
     }
 
     [When("an Operator records actual cash of {decimal} in {word}")]
@@ -66,7 +67,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
         var reconciliation = tourContext.Tour.DraftBookingReceiptReconciliation(bookingContext.Booking.Id, History.Version, _receiptId,
             credit, _quoteId, [InstallmentAllocation.Create(Installment.Id, Math.Min(credit, 100m)).Value], "owner", Now).Value;
         tourContext.Tour.ApproveBookingReceiptReconciliation(bookingContext.Booking.Id, History.Version, reconciliation,
-            FinancialApproval.Create("owner", Now, FinancialReason.MismatchedReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", Now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
     }
 
     [When("the booking is cancelled without an obligation adjustment")]

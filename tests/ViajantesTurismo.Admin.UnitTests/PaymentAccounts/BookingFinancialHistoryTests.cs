@@ -4,11 +4,12 @@ using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 using SharedKernel.BuildingBlocks;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
-[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 public sealed class BookingFinancialHistoryTests
 {
     [Fact]
@@ -40,7 +41,7 @@ public sealed class BookingFinancialHistoryTests
 
         // Act / Assert: the draft is separate from explicit self-approval.
         scenario.History.ApprovedSchedule.ShouldBeNull();
-        tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, schedule, approval).IsSuccess.ShouldBeTrue();
+        tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, schedule, approval, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         scenario.History.ApprovedSchedule.ShouldNotBeNull();
         scenario.History.ApprovedSchedule.SelfApproved.ShouldBeTrue();
         var receipt = tour.RecordBookingReceipt(booking.Id, scenario.History.Version, ReceiptSettlement.Create(Currency.Eur, 120m, 0m).Value,
@@ -50,13 +51,13 @@ public sealed class BookingFinancialHistoryTests
             [InstallmentAllocation.Create(installment.Id, 100m).Value], "owner", now).Value;
         booking.AmountPaid.ShouldBe(0);
         tour.ApproveBookingReceiptReconciliation(booking.Id, scenario.History.Version, reconciliation,
-            FinancialApproval.Create("owner", now, FinancialReason.ExcessReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         booking.RemainingBalance.ShouldBe(0);
         scenario.History.UnallocatedEuroCredit.ShouldBe(20m);
         var refund = tour.DraftBookingPaymentRefund(booking.Id, scenario.History.Version, receipt, 20m, 20m, 20m, null, [], "excess-return", now, "owner", now).Value;
         scenario.History.UnallocatedEuroCredit.ShouldBe(20m);
         tour.ApproveBookingPaymentRefund(booking.Id, scenario.History.Version, refund,
-            FinancialApproval.Create("owner", now, FinancialReason.RefundPerformed, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         booking.RemainingBalance.ShouldBe(0);
         scenario.History.UnallocatedEuroCredit.ShouldBe(0);
         tour.ReverseBookingReceipt(booking.Id, scenario.History.Version, receipt,
@@ -83,13 +84,13 @@ public sealed class BookingFinancialHistoryTests
         var original = PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value;
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [original], "first", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("second", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("second", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var receipt = scenario.Tour.RecordBookingReceipt(booking.Id, scenario.History.Version, ReceiptSettlement.Create(Currency.Eur, 100m, 0m).Value,
             new DateOnly(2030, 1, 5), now, PaymentMethod.BankTransfer, "original", [InstallmentAllocation.Create(original.Id, 100m).Value], "first", now, new DateOnly(2030, 1, 5)).Value;
         var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(booking.Id, scenario.History.Version, receipt, 100m, null,
             [InstallmentAllocation.Create(original.Id, 100m).Value], "first", now).Value;
         scenario.Tour.ApproveBookingReceiptReconciliation(booking.Id, scenario.History.Version, reconciliation,
-            FinancialApproval.Create("second", now, FinancialReason.MismatchedReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("second", now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var historicalAllocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem();
 
         // Act
@@ -97,7 +98,7 @@ public sealed class BookingFinancialHistoryTests
         var revision = scenario.Tour.DraftBookingPaymentSchedule(booking.Id, scenario.History.Version, 80m, [replacement], "second", now).Value;
         scenario.History.CanInstruct(booking.TotalPrice, booking.Status).ShouldBeFalse();
         scenario.Tour.ApproveBookingPaymentSchedule(booking.Id, scenario.History.Version, revision,
-            FinancialApproval.Create("first", now, FinancialReason.TermsChanged, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("first", now, FinancialReason.TermsChanged, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Assert: no automatic allocation migration or deletion.
         booking.AmountPaid.ShouldBe(0);
@@ -121,7 +122,7 @@ public sealed class BookingFinancialHistoryTests
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m,
             [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Act
         scenario.Tour.CancelBooking(scenario.Booking.Id).IsSuccess.ShouldBeTrue();
@@ -132,7 +133,7 @@ public sealed class BookingFinancialHistoryTests
         var adjusted = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, 0m, [], "owner", now).Value;
         scenario.Booking.RemainingBalance.ShouldBe(100m);
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, adjusted,
-            FinancialApproval.Create("owner", now, FinancialReason.CancellationAdjustment, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.CancellationAdjustment, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         scenario.Booking.RemainingBalance.ShouldBe(0);
         scenario.Booking.PaymentStatus.ShouldBe(PaymentStatus.Paid);
         scenario.Tour.Retire(Guid.CreateVersion7(), "admin-subject", now).IsSuccess.ShouldBeTrue();
@@ -148,7 +149,7 @@ public sealed class BookingFinancialHistoryTests
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m,
             [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "first", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("first", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("first", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var originalVersion = scenario.History.Version;
 
         // Act
@@ -177,7 +178,7 @@ public sealed class BookingFinancialHistoryTests
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m,
             [PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value], "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Act / Assert
         scenario.History.IsOverdue(PaymentScenario.DueDate.AddDays(-1)).ShouldBeFalse();
@@ -199,13 +200,13 @@ public sealed class BookingFinancialHistoryTests
         var installments = new[] { PaymentInstallment.Create(0.01m, PaymentScenario.DueDate).Value, PaymentInstallment.Create(0.01m, PaymentScenario.DueDate).Value, PaymentInstallment.Create(0.01m, PaymentScenario.DueDate).Value };
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 0.03m, installments, "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var quote = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version,
             AgreedFxQuote.Create(rate, "agreed", "manual-reference", now, now.AddHours(1), now).Value, false, "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote,
-            FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var account = PaymentAccount.Create("Pix", PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.com").Value, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Act
         var frozen = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [.. installments.Select(item => item.Id)], quote, "reference", now).Value;

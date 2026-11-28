@@ -1,5 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
@@ -65,7 +66,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     /// <summary>Approves a drafted refund.</summary>
-    internal Result<Guid> ApproveRefund(long expectedVersion, Guid refundId, FinancialApproval approval)
+    internal Result<Guid> ApproveRefund(long expectedVersion, Guid refundId, FinancialApproval approval, ActiveStaff staffing)
     {
         var check = CanChange(expectedVersion, approval.ActorId, approval.ApprovedAt);
         if (check.IsFailure)
@@ -82,11 +83,16 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Unavailable().ConvertError<Guid>();
         }
+        var staffed = StaffedApproval(refundId, 1, draft.CreatedBy, approval, staffing);
+        if (staffed.IsFailure)
+        {
+            return staffed.ConvertError<FinancialApproval, Guid>();
+        }
         _state = _state with
         {
-            Refunds = [.. _state.Refunds.Select(item => item.Id == refundId ? item with { Approval = Stamp(approval) } : item)]
+            Refunds = [.. _state.Refunds.Select(item => item.Id == refundId ? item with { Approval = Stamp(staffed.Value) } : item)]
         };
-        Changed(refundId, approval.ActorId, approval.ApprovedAt, "RefundApproved", approval.Reason, draft.CreatedBy == approval.ActorId);
+        Changed(refundId, approval.ActorId, approval.ApprovedAt, "RefundApproved", approval.Reason, draft.CreatedBy == approval.ActorId, staffing.Count);
         return Result.Ok(refundId);
     }
 

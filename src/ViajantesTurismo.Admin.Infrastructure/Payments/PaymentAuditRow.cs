@@ -44,4 +44,9 @@ internal sealed class PaymentAuditRow
     {
         get; set;
     }
+    /// <summary>The active staff count a staffing-aware completion used, or null for other operations.</summary>
+    public int? ActiveStaffCount
+    {
+        get; set;
+    }
 }

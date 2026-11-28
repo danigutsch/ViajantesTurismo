@@ -42,7 +42,8 @@ internal sealed class PaymentHistoryStore(AdminWriteDbContext context, PaymentPr
                 OccurredAt = item.OccurredAt,
                 Operation = item.Operation,
                 Reason = item.Reason.ToString(),
-                SelfApproved = item.SelfApproved
+                SelfApproved = item.SelfApproved,
+                ActiveStaffCount = item.ActiveStaffCount
             });
         }
         history.ClearDomainEvents();

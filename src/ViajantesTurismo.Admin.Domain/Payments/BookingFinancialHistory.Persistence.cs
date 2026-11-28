@@ -62,7 +62,7 @@ public sealed partial class BookingFinancialHistory
         {
             if (schedule.Number != ++scheduleNumber || PaymentScheduleRevision.Restore(schedule).IsFailure || schedule.Superseded && schedule.Approval is null
                 || schedule.CreatedAt > state.LastChangedAt || schedule.Approval is { } approval && (!ValidApproval(approval, schedule.CreatedAt)
-                    || approval.Reason is not (FinancialReason.InitialObligation or FinancialReason.TermsChanged or FinancialReason.CancellationAdjustment)))
+                    || approval.Reason is not (FinancialReason.InitialObligation or FinancialReason.TermsChanged or FinancialReason.CancellationAdjustment) || !ConsistentStaffing(state, schedule.Id, schedule.Number, schedule.CreatedBy, approval)))
             {
                 return false;
             }
@@ -77,7 +77,7 @@ public sealed partial class BookingFinancialHistory
         {
             if (!Creator(quote.CreatedBy, quote.CreatedAt, state.LastChangedAt)
                 || AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).IsFailure
-                || quote.Approval is { } approval && (!ValidApproval(approval, quote.CreatedAt) || approval.Reason != FinancialReason.QuoteAgreed))
+                || quote.Approval is { } approval && (!ValidApproval(approval, quote.CreatedAt) || approval.Reason != FinancialReason.QuoteAgreed || !ConsistentStaffing(state, quote.Id, 1, quote.CreatedBy, approval)))
             {
                 return false;
             }
@@ -111,7 +111,7 @@ public sealed partial class BookingFinancialHistory
                 || receipt.Currency == Currency.Eur && reconciliation.QuoteId is not null
                 || receipt.Currency == Currency.Brl && !state.Quotes.Any(item => item.Id == reconciliation.QuoteId && !item.ForRefund && item.Approval is not null)
                 || reconciliation.Approval is { } approval && (!ValidApproval(approval, reconciliation.CreatedAt)
-                    || approval.Reason is not (FinancialReason.ExactReceipt or FinancialReason.LateReceipt or FinancialReason.ShortReceipt or FinancialReason.ExcessReceipt or FinancialReason.FeeDifference or FinancialReason.MismatchedReceipt)))
+                    || approval.Reason is not (FinancialReason.ExactReceipt or FinancialReason.LateReceipt or FinancialReason.ShortReceipt or FinancialReason.ExcessReceipt or FinancialReason.FeeDifference or FinancialReason.MismatchedReceipt) || !ConsistentStaffing(state, reconciliation.Id, 1, reconciliation.CreatedBy, approval)))
             {
                 return false;
             }
@@ -175,7 +175,7 @@ public sealed partial class BookingFinancialHistory
         && Utc(refund.PerformedAt) && refund.PerformedAt <= refund.CreatedAt && !(receipt.SettledAt is { } instant && refund.PerformedAt < instant)
         && !refund.ReversedAllocations.Any(item => !state.Allocations.Any(allocation => allocation.Id == item.TargetId && allocation.ReceiptId == receipt.Id))
         && refund.ReversedAllocations.Sum(item => item.EuroAmount) <= refund.EuroCreditReversed
-        && !(refund.Approval is { } approval && (!ValidApproval(approval, refund.CreatedAt) || approval.Reason != FinancialReason.RefundPerformed));
+        && !(refund.Approval is { } approval && (!ValidApproval(approval, refund.CreatedAt) || approval.Reason != FinancialReason.RefundPerformed || !ConsistentStaffing(state, refund.Id, 1, refund.CreatedBy, approval)));
 
     private static bool ValidRealRefundQuote(BookingFinancialState state, PaymentRefundState refund)
     {
@@ -264,6 +264,10 @@ public sealed partial class BookingFinancialHistory
     private static bool Creator(string? actorId, DateTimeOffset at, DateTimeOffset latest) => FinancialApproval.ValidActor(actorId) && Utc(at) && at <= latest;
     private static bool ValidApproval(FinancialApprovalState? approval, DateTimeOffset createdAt) => approval is not null && approval.ApprovedAt >= createdAt
         && FinancialApproval.Create(approval.ActorId, approval.ApprovedAt, approval.Reason, true).IsSuccess;
+    private static bool ConsistentStaffing(BookingFinancialState state, Guid targetId, int revision, string creatorId, FinancialApprovalState approval) =>
+        IndependentReview.IsConsistent(approval.ActiveStaffCount, creatorId, approval.ActorId,
+            state.Reviews.LastOrDefault(item => item.TargetId == targetId && item.TargetRevision == revision && item.ReviewedAt <= approval.ApprovedAt) is { ChangesRequested: false } review
+                ? review.ReviewerId : null);
     private static bool ValidStoredSelections(PaymentSelectionState[]? selections) => selections is not null
         && selections.All(item => item is not null && item.TargetId != Guid.Empty && item.EuroAmount > 0 && ExactEuro(item.EuroAmount))
         && selections.Select(item => item.TargetId).Distinct().Count() == selections.Length;

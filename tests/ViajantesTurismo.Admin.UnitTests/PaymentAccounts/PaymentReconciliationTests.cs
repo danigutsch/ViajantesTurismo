@@ -1,10 +1,11 @@
 using TestTraits = ViajantesTurismo.Admin.UnitTests.Infrastructure.TestTraits;
 using ViajantesTurismo.Admin.Domain.Payments;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
-[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 public sealed class PaymentReconciliationTests
 {
     [Fact]
@@ -17,7 +18,7 @@ public sealed class PaymentReconciliationTests
         var first = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 60m, null,
             [InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, first,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.MismatchedReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Act
         var later = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 60m, null,
@@ -26,7 +27,7 @@ public sealed class PaymentReconciliationTests
         // Assert
         later.IsSuccess.ShouldBeTrue();
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, later.Value,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.ExcessReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         scenario.History.GetReceiptApprovedEuro(receipt).ShouldBe(120m);
         scenario.History.GetReceiptUnallocatedEuro(receipt).ShouldBe(20m);
         scenario.History.UnallocatedCashCredit(receipt).ShouldBe(0m);
@@ -43,13 +44,13 @@ public sealed class PaymentReconciliationTests
         var receipt = scenario.RecordReceipt(100m, 0m, installment);
         var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, 50m, 0m, 50m, null, [], "return", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, refund,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.RefundPerformed, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var draft = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 100m, null,
             [InstallmentAllocation.Create(installment.Id, 100m).Value], "owner", PaymentScenario.Now);
 
         // Act
         var result = draft.IsFailure ? draft : scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, draft.Value,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.MismatchedReceipt, true).Value);
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -69,7 +70,7 @@ public sealed class PaymentReconciliationTests
 
         // Act
         var result = scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.QuoteAgreed, true).Value);
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -88,7 +89,7 @@ public sealed class PaymentReconciliationTests
         var reconciliation = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, 95m, null,
             [InstallmentAllocation.Create(installment.Id, 95m).Value], "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, reconciliation,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.FeeDifference, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.FeeDifference, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var allocation = scenario.History.ExportState().Allocations.ShouldHaveSingleItem();
 
         // Act
@@ -98,7 +99,7 @@ public sealed class PaymentReconciliationTests
         // Assert
         refund.IsSuccess.ShouldBeTrue();
         scenario.Tour.ApproveBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, refund.Value,
-            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.RefundPerformed, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         scenario.History.GetReceiptRefundableCash(receipt).ShouldBe(0m);
         scenario.History.UnallocatedCashCredit(receipt).ShouldBe(0m);
         scenario.Booking.RemainingBalance.ShouldBe(100m);

@@ -1,0 +1,11 @@
+@if (Unavailable)
+{
+    <p class="alert alert-info" role="status" data-staff-directory-unavailable>
+        The staff directory could not be read, so independent review is not offered here. The Admin API still requires
+        a second active staff member when two or more are active.
+    </p>
+}
+
+@code {
+    [Parameter] public bool Unavailable { get; set; }
+}

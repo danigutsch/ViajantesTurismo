@@ -1,5 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
@@ -70,7 +71,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     /// <summary>Approves a drafted reconciliation and credits the receipt.</summary>
-    internal Result<Guid> ApproveReconciliation(long expectedVersion, Guid reconciliationId, FinancialApproval approval, FrozenPaymentInstruction? frozenTerms = null, DateOnly? settlementBusinessDate = null)
+    internal Result<Guid> ApproveReconciliation(long expectedVersion, Guid reconciliationId, FinancialApproval approval, ActiveStaff staffing, FrozenPaymentInstruction? frozenTerms = null, DateOnly? settlementBusinessDate = null)
     {
         var check = CanChange(expectedVersion, approval.ActorId, approval.ApprovedAt);
         if (check.IsFailure)
@@ -90,9 +91,14 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Changed().ConvertError<Guid>();
         }
+        var staffed = StaffedApproval(reconciliationId, 1, draft.CreatedBy, approval, staffing);
+        if (staffed.IsFailure)
+        {
+            return staffed.ConvertError<FinancialApproval, Guid>();
+        }
         _state = _state with
         {
-            Reconciliations = [.. _state.Reconciliations.Select(item => item.Id == reconciliationId ? item with { Approval = Stamp(approval) } : item)]
+            Reconciliations = [.. _state.Reconciliations.Select(item => item.Id == reconciliationId ? item with { Approval = Stamp(staffed.Value) } : item)]
         };
         foreach (var item in selected)
         {
@@ -101,7 +107,7 @@ public sealed partial class BookingFinancialHistory
                 Allocations = [.. _state.Allocations, new PaymentAllocationState(Guid.CreateVersion7(), receipt.Id, item.TargetId, item.EuroAmount, approval.ActorId, approval.ApprovedAt)]
             };
         }
-        Changed(reconciliationId, approval.ActorId, approval.ApprovedAt, "ReconciliationApproved", approval.Reason, draft.CreatedBy == approval.ActorId);
+        Changed(reconciliationId, approval.ActorId, approval.ApprovedAt, "ReconciliationApproved", approval.Reason, draft.CreatedBy == approval.ActorId, staffing.Count);
         return Result.Ok(reconciliationId);
     }
 

@@ -3,11 +3,12 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Application.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Executes ApproveBookingPaymentQuote through the owning Tour and an atomic financial transaction.</summary>
-public sealed class ApproveBookingPaymentQuoteCommandHandler(BookingPaymentOperations executor, TimeProvider clock) : ICommandHandler<ApproveBookingPaymentQuoteCommand, Result<Guid>>
+public sealed class ApproveBookingPaymentQuoteCommandHandler(BookingPaymentOperations executor, TimeProvider clock, StaffingReader staffing) : ICommandHandler<ApproveBookingPaymentQuoteCommand, Result<Guid>>
 {
     /// <summary>Validates and applies the explicit financial operation.</summary>
     public ValueTask<Result<Guid>> Handle(ApproveBookingPaymentQuoteCommand command, CancellationToken ct)
@@ -19,15 +20,15 @@ public sealed class ApproveBookingPaymentQuoteCommandHandler(BookingPaymentOpera
             return ValueTask.FromResult(FinancialErrors.Invalid("reason").ConvertError<Guid>());
         }
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, command.QuoteId, command.ActorId, input, PaymentFinancialContractJsonContext.Default.ApproveFinancialRecordDto);
-        return executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
+        return executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, async tour =>
         {
             var now = clock.GetUtcNow();
             var approval = FinancialApproval.Create(command.ActorId, now, FinancialMappings.Map(input.Reason), input.Confirmed);
             if (approval.IsFailure)
             {
-                return Task.FromResult(approval.ConvertError<FinancialApproval, Guid>());
+                return approval.ConvertError<FinancialApproval, Guid>();
             }
-            return Task.FromResult(tour.ApproveBookingPaymentQuote(command.BookingId, input.ExpectedVersion, command.QuoteId, approval.Value));
+            return tour.ApproveBookingPaymentQuote(command.BookingId, input.ExpectedVersion, command.QuoteId, approval.Value, await staffing.ForDecision(command.ActorId, ct));
         }, ct);
     }
 }

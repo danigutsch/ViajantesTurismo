@@ -1,11 +1,12 @@
 using TestTraits = ViajantesTurismo.Admin.UnitTests.Infrastructure.TestTraits;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
-[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 public sealed class PaymentAccountStoredStateTests
 {
     [Theory]
@@ -50,10 +51,10 @@ public sealed class PaymentAccountStoredStateTests
         var now = PaymentScenario.Now;
         var recipient = PaymentRecipientDetails.CreateIban("Checked recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create("Checked account", recipient, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         account.Review(account.Version, "reviewer", now, PaymentAccountReviewOutcome.ChangesRequested).IsSuccess.ShouldBeTrue();
         account.Revise(account.Version, "Replacement", recipient, "owner", now).IsSuccess.ShouldBeTrue();
-        account.Verify(account.Version, "other-admin", now, PaymentAccountVerificationMethod.RecipientConfirmation, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "other-admin", now, PaymentAccountVerificationMethod.RecipientConfirmation, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var state = account.ExportState();
         var first = state.Revisions[0];
         var second = state.Revisions[1];

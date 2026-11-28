@@ -24,6 +24,8 @@ public sealed class BookingFinancialPagingTests : BunitContext
         Services.AddSingleton<BookingFinancialPagingScenario>();
         Services.AddSingleton(services => new HttpClient(services.GetRequiredService<BookingFinancialPagingScenario>().Transport, disposeHandler: false) { BaseAddress = new Uri("https://payments.example.test") });
         Services.AddSingleton<IBookingPaymentsApiClient>(services => new BookingPaymentsApiClient(services.GetRequiredService<HttpClient>()));
+        Services.AddSingleton<StaffDirectoryStub>();
+        Services.AddSingleton(services => services.GetRequiredService<StaffDirectoryStub>().Client);
         Services.AddSingleton(TimeProvider.System);
         var authorization = AddAuthorization();
         authorization.SetAuthorized("owner");

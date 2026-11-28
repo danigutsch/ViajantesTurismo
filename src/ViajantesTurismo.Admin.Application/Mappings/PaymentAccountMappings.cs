@@ -180,6 +180,7 @@ public static class PaymentAccountMappings
             VerificationMethod = Map(account.Current.VerificationMethod),
             CheckedAt = account.Current.CheckedAt,
             SelfApproved = account.Current.IsSelfApproved,
+            ActiveStaffCount = account.Current.VerifiedActiveStaffCount,
             ReviewedBy = account.ReviewedBy,
             ReviewedAt = account.ReviewedAt,
             ReviewOutcome = Map(account.ReviewOutcome),

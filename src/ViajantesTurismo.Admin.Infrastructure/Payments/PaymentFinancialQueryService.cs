@@ -323,7 +323,8 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         ApprovedBy = approval?.ActorId,
         ApprovedAt = approval?.ApprovedAt,
         ApprovalReason = approval is null ? null : FinancialMappings.Map(approval.Reason),
-        SelfApproved = approval?.ActorId == createdBy
+        SelfApproved = approval?.ActorId == createdBy,
+        ActiveStaffCount = approval?.ActiveStaffCount
     };
     private static InstallmentAllocationDto[] Selections(IEnumerable<PaymentSelectionState> selections) => [.. selections.Select(item => new InstallmentAllocationDto { TargetId = item.TargetId, EuroAmount = item.EuroAmount })];
     private static string Display(string value, bool sensitive) => sensitive ? value : value.Length > 4 ? "…" + value[^4..] : new string('*', value.Length);

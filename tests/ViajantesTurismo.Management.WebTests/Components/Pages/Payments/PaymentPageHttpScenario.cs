@@ -23,6 +23,10 @@ internal sealed class PaymentPageHttpScenario : IDisposable
         get;
     }
 
+    /// <summary>JSON body returned for staff directory reads; two active members by default.</summary>
+    public string StaffDirectory { get; set; } = PaymentPageData.TwoActiveStaff;
+    /// <summary>Status code returned for staff directory reads; a failure leaves the active staff unknown to the page.</summary>
+    public HttpStatusCode StaffDirectoryStatus { get; set; } = HttpStatusCode.OK;
     /// <summary>JSON body returned for payment account list reads.</summary>
     public string Accounts { get; set; } = "[]";
     /// <summary>JSON body returned for recipient reads.</summary>
@@ -84,6 +88,10 @@ internal sealed class PaymentPageHttpScenario : IDisposable
                 : path.Contains("payment-instructions", StringComparison.Ordinal) ? PaymentPageData.Instruction
                 : "{\"bookingId\":\"11111111-1111-1111-1111-111111111111\",\"resourceId\":\"22222222-2222-2222-2222-222222222222\"}";
             return HttpResponseFactory.Json(response, SubmissionStatus);
+        }
+        if (string.Equals(path, "/api/v1/staff", StringComparison.Ordinal))
+        {
+            return HttpResponseFactory.Json(StaffDirectoryStatus == HttpStatusCode.OK ? StaffDirectory : "{}", StaffDirectoryStatus);
         }
         const string accountPrefix = "/api/v1/payment-accounts/";
         if (path.StartsWith(accountPrefix, StringComparison.Ordinal) && Guid.TryParse(path.AsSpan(accountPrefix.Length), out var accountId))

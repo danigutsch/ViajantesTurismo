@@ -250,10 +250,11 @@ restore-time suppression are tracked as follow-up work in that policy.
 Keep the confidential Management client, service accounts, database runtime and migration
 principals, and CI credentials scoped to their own workloads.
 
-An Admin can save and explicitly approve the same payment draft. Optional independent review
-still requires a different reviewer. The [payment guide](../payments.md#staff-workflow) describes
-the confirmation and audit evidence. The proposed distinct-subject hold-release workflow
-remains governed by the [legal-hold policy](document-retention-and-legal-hold.md#legal-hold).
+With one active staff member in the **Staff** directory, that Admin saves and explicitly approves
+the same payment draft, and the record stores the count. With two or more, a different active
+member must approve or accept an independent review first. The
+[payment guide](../payments.md#staff-workflow) describes the confirmation and audit evidence.
+The proposed distinct-subject hold-release workflow remains governed by the [legal-hold policy](document-retention-and-legal-hold.md#legal-hold).
 
 ## Management OIDC security store
 

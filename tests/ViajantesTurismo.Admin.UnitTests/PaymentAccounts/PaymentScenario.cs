@@ -3,6 +3,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Testing.Behavior;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
@@ -39,7 +40,7 @@ internal sealed class PaymentScenario
     {
         var installment = PaymentInstallment.Create(amount, DueDate).Value;
         var draft = Tour.DraftBookingPaymentSchedule(Booking.Id, Booking.FinancialHistory?.Version ?? 0, amount, [installment], "owner", Now).Value;
-        Tour.ApproveBookingPaymentSchedule(Booking.Id, History.Version, draft, FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+        Tour.ApproveBookingPaymentSchedule(Booking.Id, History.Version, draft, FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return installment;
     }
     /// <summary>Records a receipt allocated to the installment, capped at its amount, and returns the receipt id.</summary>

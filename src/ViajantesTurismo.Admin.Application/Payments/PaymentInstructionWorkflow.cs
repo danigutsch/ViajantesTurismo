@@ -5,6 +5,7 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Tours;
+using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
@@ -14,7 +15,7 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Coordinates revision-preconditioned instruction approval, protected finalization and revalidated authenticated delivery.</summary>
 public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIdempotency commands, IPaymentInstructionStore instructions,
-    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, ITourCommandStore commandTours, IUnitOfWork unitOfWork, TimeProvider clock)
+    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, ITourCommandStore commandTours, IUnitOfWork unitOfWork, TimeProvider clock, StaffingReader staffing)
 {
     /// <summary>Applies an explicit confirmed lifecycle action; independent review uses a separate operation.</summary>
     /// <remarks>Finalization rechecks eligibility after all preparation, so no expired quote or retired recipient may be finalized.</remarks>
@@ -76,10 +77,21 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return audit.ConvertError<DocumentAuditContext, Guid>();
             }
+            int? activeStaffCount = null;
             Result result;
             switch (operation)
             {
                 case PaymentInstructionAuditOperation.Approved:
+                    var activeStaff = await staffing.ForDecision(actorId, ct);
+                    var latestReview = await instructions.GetLatestAudit(documentId,
+                        [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
+                    var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Document.Revision
+                        ? review.ActorId : null;
+                    if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer))
+                    {
+                        return FinancialErrors.IndependentReviewRequired().ConvertError<Guid>();
+                    }
+                    activeStaffCount = activeStaff.Count;
                     if (current.Document.CanBeginReview)
                     {
                         result = current.Lineage.BeginReview(documentId, now.UtcDateTime, audit.Value);
@@ -132,12 +144,12 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
             instructions.AddAudit(current.Document.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
-                operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy));
+                operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));
             return Result.Ok(documentId);
         }, ct);
     }
 
-    /// <summary>Records optional independent review without invoking document approval withdrawal.</summary>
+    /// <summary>Records an independent review, which a different active member must accept before approval while two or more staff are active.</summary>
     public async ValueTask<Result<Guid>> Review(Guid documentId, ReviewPaymentInstructionsDto input, string actorId, IdempotencyKey key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -332,7 +344,8 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 ApprovedBy = approval?.ActorId,
                 ApprovedAt = approval?.OccurredAt,
                 ApprovalReason = approval is null ? null : FinancialReasonDto.InstructionApproved,
-                SelfApproved = approval?.SelfApproved ?? false
+                SelfApproved = approval?.SelfApproved ?? false,
+                ActiveStaffCount = approval?.ActiveStaffCount
             },
             Reviews = reviews
         };
