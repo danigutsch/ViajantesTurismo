@@ -13,6 +13,8 @@ CI does not maintain a separate library test lane.
 - `ServiceDefaultsPrivacyTelemetryTests` verifies exported traces and logs remove sensitive values
   while preserving operational outcomes.
 - `TelemetryPrivacyConfigurationTests` guards Npgsql tracing privacy registration.
+- `OtlpExportBoundaryTests` fails when production code configures an exporter or OTLP endpoint
+  that would bypass the trusted Collector.
 - Application domain-dispatch tests, HTTP/OpenAPI contract tests, and integration tests verify consumer
   behavior and composition against the pinned candidate.
 

@@ -169,6 +169,15 @@ Exporter wiring remains service-default driven and exporter-neutral:
   `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`, and `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` take precedence over the
   generic endpoint rewritten by AppHost forwarding. Deployment policy must reject or rewrite those
   variables and code-configured exporter endpoints for AppHost-managed workloads.
+- Any export path that skips the Collector exports SQL text. Native Npgsql spans stay on, and the
+  Collector is what removes their SQL, identity fields and exception events. See the
+  [native Npgsql tracing decision](architecture/postgresql-observability.md#native-npgsql-tracing-decision).
+- `OtlpExportBoundaryTests` fails when production code under `src/` configures an exporter of its
+  own (`AddOtlpExporter`, `UseOtlpExporter`, `OtlpExporterOptions` or an `OpenTelemetry.Exporter.*`
+  package), sets a signal-specific `OTEL_EXPORTER_OTLP_*_ENDPOINT` variable, or sets
+  `OTEL_EXPORTER_OTLP_ENDPOINT` anywhere except the AppHost's external Collector routing. Exporter
+  registration stays in the SharedKernel service defaults. The test cannot see deployment
+  environment variables, so deployment policy still owns those.
 - The Collector privacy processors use `error_mode: propagate`. A transform/filter expression failure
   rejects the affected payload rather than forwarding an unsanitized trace. Operators must alert on
   Collector processor and receiver errors because this fail-closed policy can reduce telemetry
