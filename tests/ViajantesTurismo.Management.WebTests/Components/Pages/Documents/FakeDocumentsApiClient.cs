@@ -146,11 +146,21 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     /// <summary>Stores a document, keyed by its id, for later lookups.</summary>
     public void AddDocument(GetDocumentDto document) => _documents.Add(document.Id, document);
 
+    /// <summary>Gets the number of document lookups attempted.</summary>
+    public int DocumentLookupCount
+    {
+        get;
+        private set;
+    }
+
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct) =>
-        GetDocumentException is null
+    public Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct)
+    {
+        DocumentLookupCount++;
+        return GetDocumentException is null
             ? Task.FromResult(DocumentOutcome(_documents.GetValueOrDefault(id)))
             : Task.FromResult(TransportFailure());
+    }
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> GenerateContractDraft(Guid bookingId, string idempotencyKey, CancellationToken ct)

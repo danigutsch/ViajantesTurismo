@@ -1,5 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -8,7 +9,7 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <summary>Creates a new document revision without mutating prior artifacts.</summary>
 public sealed class RegenerateDocumentDraftCommandHandler(
     IDocumentStore documentStore,
-    IQueryService queryService,
+    IDocumentSourceQuery queryService,
     ITourStore tourStore,
     DocumentBrandingSource documentBrandingSource,
     TimeProvider timeProvider,
@@ -41,13 +42,14 @@ public sealed class RegenerateDocumentDraftCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionRegeneration").ConvertError<Guid>();
         }
 
-        var booking = await queryService.GetBookingById(current.BookingId, ct);
-        if (booking is null)
+        var source = await queryService.ReadBooking(current.BookingId, ct);
+        if (source.Result.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.BookingNotFound, current);
-            return BookingErrors.BookingNotFound().ConvertError<Guid>();
+            command.DeferRejectionAudit(source.AuditReasonCode, current);
+            return source.Result.ConvertError<GetBookingDto, Guid>();
         }
 
+        var booking = source.Result.Value;
         var tourAggregate = await tourStore.GetByBookingId(booking.Id, ct);
         if (tourAggregate is null)
         {

@@ -31,7 +31,7 @@ internal static class DocumentEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithAdminMetadata("GenerateDocumentContractDraft", "Generates the server-selected contract draft for an eligible booking.", "Generates a contract draft.");
+            .WithAdminMetadata("GenerateDocumentContractDraft", "Generates the server-selected contract draft for an eligible booking in the optional locale query value, or in the template's declared locale when it is omitted. A locale the template is not written in is rejected without fallback.", "Generates a contract draft.");
 
         documentsGroup.MapGet("/{id:guid}", GetDocumentById)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
@@ -117,6 +117,7 @@ internal static class DocumentEndpoints
     [ObserveDocumentOperation(DocumentOperation.Generate)]
     private static async Task<IResult> GenerateContractDraft(
         [FromRoute] Guid bookingId,
+        [FromQuery] string? locale,
         [Required, FromHeader(Name = IdempotencyKeyHeader.Name)] string? idempotencyKeyHeader,
         [FromServices] ISender sender,
         [FromServices] IDocumentQueryService queryService,
@@ -135,7 +136,10 @@ internal static class DocumentEndpoints
             new GenerateContractDraftCommand(
                 bookingId,
                 auditContext,
-                keyResult.Value),
+                keyResult.Value)
+            {
+                Locale = locale,
+            },
             ct).AsTask(),
             new DocumentCommandAuditMetadata(auditContext, DocumentAuditOperation.Generate, null, bookingId),
             scopeFactory,

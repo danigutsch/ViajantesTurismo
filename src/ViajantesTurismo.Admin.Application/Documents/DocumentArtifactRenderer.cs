@@ -1,4 +1,5 @@
 using SharedKernel.DocumentRendering;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 using DomainPrivacy = ViajantesTurismo.Admin.Domain.Documents.DocumentPrivacyClassification;
 using RenderField = SharedKernel.DocumentRendering.DocumentField;
@@ -11,8 +12,8 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// </summary>
 internal static class DocumentArtifactRenderer
 {
-    /// <summary>Renders the draft as deterministic HTML bytes, ordering fields by sort order.</summary>
-    public static byte[] Render(DocumentDraft document)
+    /// <summary>Renders deterministic HTML within the finalized artifact limit or returns a size validation error.</summary>
+    public static Result<byte[]> Render(DocumentDraft document, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -22,7 +23,7 @@ internal static class DocumentArtifactRenderer
                 .Select(field => new RenderField(field.Label, field.RenderedValue, MapPrivacy(field.PrivacyClassification))),
         ];
         var request = new DocumentRenderRequest(
-            "en",
+            DocumentTemplates.TourServiceContractLocale,
             "Tour service contract",
             [new DocumentSection("Contract details", fields)],
             new DocumentBrandingSnapshot(
@@ -37,7 +38,14 @@ internal static class DocumentArtifactRenderer
                 document.BrandingBodyFontFamily,
                 document.BrandingFooterText));
 
-        return new HtmlDocumentRenderer().Render(request);
+        try
+        {
+            return Result.Ok(HtmlDocumentRenderer.Render(request, DocumentLimits.MaxFinalizedArtifactBytes, ct));
+        }
+        catch (InvalidDataException)
+        {
+            return DocumentErrors.ArtifactContentTooLarge().ConvertError<byte[]>();
+        }
     }
 
     private static RenderPrivacy MapPrivacy(DomainPrivacy classification) => classification switch

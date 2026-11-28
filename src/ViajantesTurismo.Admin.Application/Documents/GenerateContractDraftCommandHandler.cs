@@ -1,5 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -9,7 +10,7 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// Generates a classified customer-facing booking confirmation contract draft.
 /// </summary>
 public sealed class GenerateContractDraftCommandHandler(
-    IQueryService queryService,
+    IDocumentSourceQuery queryService,
     ITourStore tourStore,
     IDocumentStore documentStore,
     DocumentBrandingSource documentBrandingSource,
@@ -21,6 +22,15 @@ public sealed class GenerateContractDraftCommandHandler(
     public ValueTask<Result<Guid>> Handle(GenerateContractDraftCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        // The locale is request input, so reject it before an idempotent replay could answer in another language.
+        var localeResult = DocumentTemplates.SelectTourServiceContractLocale(command.Locale);
+        if (localeResult.IsFailure)
+        {
+            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: command.BookingId));
+            return new(localeResult.ConvertError<string, Guid>());
+        }
+
         return new(documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct));
     }
 
@@ -30,13 +40,14 @@ public sealed class GenerateContractDraftCommandHandler(
         CancellationToken ct)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var booking = await queryService.GetBookingById(command.BookingId, ct);
-        if (booking is null)
+        var source = await queryService.ReadBooking(command.BookingId, ct);
+        if (source.Result.IsFailure)
         {
-            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BookingNotFound, BookingId: command.BookingId));
-            return BookingErrors.BookingNotFound().ConvertError<Guid>();
+            command.DeferRejectionAudit(new DocumentRejectionAudit(source.AuditReasonCode, BookingId: command.BookingId));
+            return source.Result.ConvertError<GetBookingDto, Guid>();
         }
 
+        var booking = source.Result.Value;
         var tourAggregate = await tourStore.GetByBookingId(booking.Id, ct);
         if (tourAggregate is null)
         {

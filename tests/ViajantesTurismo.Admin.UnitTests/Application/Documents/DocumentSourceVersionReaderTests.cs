@@ -1,10 +1,47 @@
+using SharedKernel.Results;
+using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
+using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.UnitTests.Api;
+using ViajantesTurismo.Admin.UnitTests.Infrastructure;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Documents;
 
 public sealed class DocumentSourceVersionReaderTests
 {
+    [Theory]
+    [InlineData(true, ResultStatus.Ok)]
+    [InlineData(false, ResultStatus.NotFound)]
+    [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
+    [TestScope(TestScope.Component)]
+    public async Task Read_returns_unavailable_source_for_a_missing_primary_customer(
+        bool persistCustomer, ResultStatus expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booking = await scenario.AddTourWithSingleBooking(tour, persistCustomer, ct);
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await scenario.Save(ct);
+        var reader = new DocumentSourceVersionReader(scenario.DocumentSources);
+
+        // Act
+        var source = await reader.Read(booking.Id, ct);
+
+        // Assert
+        source.Result.Status.ShouldBe(expected);
+        if (!persistCustomer)
+        {
+            var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
+            source.Result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
+            source.MissingSource.ShouldBe(DocumentSourceKind.PrimaryCustomer);
+            source.AuditReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        }
+    }
+
     [Fact]
     public async Task Read_reports_a_missing_booking_as_not_found()
     {
@@ -15,8 +52,38 @@ public sealed class DocumentSourceVersionReaderTests
         var result = await reader.Read(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.Result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Result.Status.ShouldBe(ResultStatus.NotFound);
         result.MissingSource.ShouldBe(DocumentSourceKind.Booking);
+    }
+
+    [Theory]
+    [InlineData(true, ResultStatus.Ok)]
+    [InlineData(false, ResultStatus.NotFound)]
+    [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
+    [TestScope(TestScope.Component)]
+    public async Task Read_reports_an_unavailable_bound_companion(bool persistCompanion, ResultStatus expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booking = await scenario.AddTourWithDoubleBooking(tour, persistCompanion, ct);
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await scenario.Save(ct);
+        var reader = new DocumentSourceVersionReader(scenario.DocumentSources);
+
+        // Act
+        var source = await reader.Read(booking.Id, ct);
+
+        // Assert
+        source.Result.Status.ShouldBe(expected);
+        if (!persistCompanion)
+        {
+            var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
+            source.Result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
+            source.MissingSource.ShouldBe(DocumentSourceKind.CompanionCustomer);
+            source.AuditReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        }
     }
 
     [Fact]
@@ -31,7 +98,7 @@ public sealed class DocumentSourceVersionReaderTests
         var result = await reader.Read(bookingId, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.Result.Status.ShouldBe(ResultStatus.NotFound);
         result.MissingSource.ShouldBe(DocumentSourceKind.Tour);
     }
 

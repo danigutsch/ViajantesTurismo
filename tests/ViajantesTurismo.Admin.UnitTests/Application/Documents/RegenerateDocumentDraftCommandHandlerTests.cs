@@ -4,12 +4,15 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.UnitTests.Api;
 using ViajantesTurismo.Admin.UnitTests.Documents;
+using ViajantesTurismo.Admin.UnitTests.Infrastructure;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Documents;
 
@@ -427,6 +430,50 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         audit.BookingId.ShouldBe(document.BookingId);
         audit.DocumentRevision.ShouldBe(document.Revision);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
+
+    [Fact]
+    [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
+    [TestScope(TestScope.Component)]
+    public async Task Handle_preserves_the_revision_when_the_primary_customer_is_missing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booking = await scenario.AddTourWithSingleBooking(tour, persistCustomer: false, ct);
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await scenario.Save(ct);
+        var tourStore = new FakeTourStore();
+        tourStore.Add(tour);
+        var document = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime, bookingId: booking.Id);
+        var documentStore = new FakeDocumentStore();
+        documentStore.Documents.Add(document.Id, document);
+        var unitOfWork = new FakeUnitOfWork();
+        var idempotencyStore = new CapturingNewIdempotencyStore(unitOfWork);
+        var handler = new RegenerateDocumentDraftCommandHandler(
+            documentStore, scenario.DocumentSources, tourStore,
+            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            TimeProvider.System,
+            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+        var command = new RegenerateDocumentDraftCommand(
+            document.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+
+        // Act
+        var result = await handler.Handle(command, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.NotFound);
+        var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
+        documentStore.LastLoadedLineage.ShouldNotBeNull().Revisions.ShouldHaveSingleItem().Id.ShouldBe(document.Id);
+        idempotencyStore.TryStartCallCount.ShouldBe(0);
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
+        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        audit.DocumentId.ShouldBe(document.Id);
+        audit.BookingId.ShouldBe(document.BookingId);
+        audit.DocumentRevision.ShouldBe(document.Revision);
     }
 
     [Fact]

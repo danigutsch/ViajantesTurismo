@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Application.Idempotency;
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using SharedKernel.Branding;
@@ -9,12 +10,15 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.UnitTests.Api;
 using ViajantesTurismo.Admin.UnitTests.Documents;
+using ViajantesTurismo.Admin.UnitTests.Infrastructure;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Documents;
 
@@ -295,14 +299,21 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        var customer = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "customer-name");
+        var customer = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "primary-traveler-name");
         customer.Value.ShouldBe("Ada");
         customer.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
         customer.IsEditable.ShouldBeFalse();
-        var companion = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "companion-name");
-        companion.Value.ShouldBe(companionName ?? string.Empty);
-        companion.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
-        companion.IsEditable.ShouldBeFalse();
+        if (companionName is null)
+        {
+            draft.Fields.ShouldNotContain(field => field.FieldId.StartsWith("companion", StringComparison.Ordinal));
+        }
+        else
+        {
+            var companion = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "companion-traveler-1-name");
+            companion.Value.ShouldBe(companionName);
+            companion.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
+            companion.IsEditable.ShouldBeFalse();
+        }
         var tourName = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "tour-name");
         tourName.Value.ShouldBe("Andes");
         tourName.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.Public);
@@ -389,6 +400,49 @@ public sealed class GenerateContractDraftCommandHandlerTests
     }
 
     [Fact]
+    [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
+    [TestScope(TestScope.Component)]
+    public async Task Handle_rejects_a_missing_primary_customer_before_claiming_or_saving()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booking = await scenario.AddTourWithSingleBooking(tour, persistCustomer: false, ct);
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await scenario.Save(ct);
+        var tourStore = new FakeTourStore();
+        tourStore.Add(tour);
+        var documentStore = new FakeDocumentStore();
+        var unitOfWork = new FakeUnitOfWork();
+        var idempotencyStore = new CapturingNewIdempotencyStore(unitOfWork);
+        var handler = new GenerateContractDraftCommandHandler(
+            scenario.DocumentSources,
+            tourStore,
+            documentStore,
+            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            TimeProvider.System,
+            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+        var command = new GenerateContractDraftCommand(
+            booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+
+        // Act
+        var result = await handler.Handle(command, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.NotFound);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(CustomerErrors.CustomerNotFound().ErrorDetails?.Detail);
+        documentStore.AddedLineages.ShouldBeEmpty();
+        idempotencyStore.TryStartCallCount.ShouldBe(0);
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
+        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        audit.BookingId.ShouldBe(booking.Id);
+        audit.DocumentId.ShouldBeNull();
+        audit.DocumentRevision.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Handle_returns_not_found_without_persisting_when_no_tour_aggregate_owns_the_booking()
     {
         // Arrange
@@ -448,18 +502,30 @@ public sealed class GenerateContractDraftCommandHandlerTests
         auditCommand.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.BrandingUnavailable);
     }
 
-    [Fact]
-    public async Task Handle_rejects_included_services_too_large_to_fit_in_a_finalized_artifact()
+    [Theory]
+    [InlineData('é', false)]
+    [InlineData('&', true)]
+    public async Task Handle_rejects_included_services_too_large_to_fit_in_a_finalized_artifact(char textCharacter, bool fitsBeforeHtmlEncoding)
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
-        var serviceText = new string('é', AdminDomainLimits.MaxServiceDescriptionLength - 4);
-        var serviceCount = DocumentLimits.MaxFinalizedArtifactBytes / Encoding.UTF8.GetByteCount(serviceText) + 1;
+        var serviceText = new string(textCharacter, AdminDomainLimits.MaxServiceDescriptionLength - 4);
+        var sizingText = fitsBeforeHtmlEncoding ? WebUtility.HtmlEncode(serviceText) : serviceText;
+        var serviceCount = DocumentLimits.MaxFinalizedArtifactBytes / Encoding.UTF8.GetByteCount(sizingText) + 1;
         var includedServices = Enumerable.Range(0, serviceCount)
             .Select(number => number.ToString("D4", CultureInfo.InvariantCulture) + serviceText)
             .ToArray();
-        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId, includedServices: includedServices);
+        var loadedTour = await tourData.TourStore.GetById(tourData.TourId, ct);
+        var sourceTour = loadedTour.ShouldNotBeNull();
+        sourceTour.UpdateIncludedServices(includedServices);
+        var normalizedServices = sourceTour.IncludedServices.ToArray();
+        var serviceListText = string.Join(", ", normalizedServices);
+        var rawBytes = Encoding.UTF8.GetByteCount(serviceListText);
+        var rawFits = rawBytes <= DocumentLimits.MaxFinalizedArtifactBytes;
+        var encodedBytes = Encoding.UTF8.GetByteCount(WebUtility.HtmlEncode(serviceListText));
+        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId, includedServices: normalizedServices);
         var store = new FakeDocumentStore();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
@@ -478,9 +544,11 @@ public sealed class GenerateContractDraftCommandHandlerTests
             IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await handler.Handle(command, ct);
 
         // Assert
+        rawFits.ShouldBe(fitsBeforeHtmlEncoding);
+        encodedBytes.ShouldBeGreaterThan(DocumentLimits.MaxFinalizedArtifactBytes);
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.ArtifactContentTooLarge().ErrorDetails?.Detail);
         store.AddedLineages.ShouldBeEmpty();
@@ -573,5 +641,86 @@ public sealed class GenerateContractDraftCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         store.AddedDocuments.ShouldHaveSingleItem().BrandingLogoUri.ShouldBeNull();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("en")]
+    public async Task Handle_generates_the_draft_in_the_declared_template_locale_when_omitted_or_requested(string? locale)
+    {
+        // Arrange
+        var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
+        var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
+        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
+        var store = new FakeDocumentStore();
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new GenerateContractDraftCommandHandler(
+            new FakeQueryService(booking, tour),
+            tourData.TourStore,
+            store,
+            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            TimeProvider.System,
+            DocumentIdempotencyTestData.Create(unitOfWork));
+        var command = new GenerateContractDraftCommand(
+            booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
+        {
+            Locale = locale,
+        };
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        var draft = store.AddedDocuments.ShouldHaveSingleItem();
+        draft.TemplateId.ShouldBe(DocumentTemplates.TourServiceContractId);
+        draft.TemplateVersion.ShouldBe(DocumentTemplates.TourServiceContractVersion);
+        command.TakeRejectionAudit().ShouldBeNull();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "The tour service contract template is not available in locale 'pt-BR'.")]
+    [InlineData("<b>pt</b>", "locale must be a language tag of at most 35 letters, digits, or hyphens.")]
+    public async Task Handle_rejects_an_unavailable_locale_before_replay_source_reads_or_saves(string locale, string expectedMessage)
+    {
+        // Arrange
+        var bookingId = Guid.CreateVersion7();
+        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}");
+        var store = new FakeDocumentStore();
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new GenerateContractDraftCommandHandler(
+            new FakeQueryService(null),
+            new FakeTourStore(),
+            store,
+            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            TimeProvider.System,
+            DocumentIdempotencyTestData.CreateCompleted(
+                scope,
+                DocumentCommandIdempotency.DigestKey(key),
+                Guid.CreateVersion7(),
+                DocumentCommandIdempotency.CreateRequestFingerprint(
+                    DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion),
+                unitOfWork));
+        var command = new GenerateContractDraftCommand(bookingId, DocumentAuditTestData.CreateContext(), key)
+        {
+            Locale = locale,
+        };
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors["locale"].ShouldHaveSingleItem().ShouldBe(expectedMessage);
+        store.AddedLineages.ShouldBeEmpty();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        var audit = command.TakeRejectionAudit().ShouldNotBeNull();
+        audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
+        audit.BookingId.ShouldBe(bookingId);
+        audit.DocumentId.ShouldBeNull();
+        audit.DocumentRevision.ShouldBeNull();
     }
 }

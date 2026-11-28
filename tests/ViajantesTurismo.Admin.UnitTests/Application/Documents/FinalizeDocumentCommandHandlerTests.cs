@@ -44,6 +44,34 @@ public sealed class FinalizeDocumentCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_honors_cancellation_before_sealing_the_rendered_artifact()
+    {
+        // Arrange
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var document = DocumentDraftTestData.Create(now);
+        document.BeginReview(now).IsSuccess.ShouldBeTrue();
+        document.Approve(now).IsSuccess.ShouldBeTrue();
+        var store = new FakeDocumentStore();
+        store.Documents.Add(document.Id, document);
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var command = new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext());
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await cancellation.CancelAsync();
+
+        // Act
+        var finalize = () => handler.Handle(command, cancellation.Token).AsTask();
+
+        // Assert
+        var exception = await finalize.ShouldThrow<OperationCanceledException>();
+        exception.CancellationToken.ShouldBe(cancellation.Token);
+        document.Status.ShouldBe(DocumentStatus.Approved);
+        document.HasAvailableFinalizedArtifact.ShouldBeFalse();
+        command.TakeRejectionAudit().ShouldBeNull();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Handle_rejects_a_stale_source_and_defers_rejection_evidence_without_sealing()
     {
         // Arrange

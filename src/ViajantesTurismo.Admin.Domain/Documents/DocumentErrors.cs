@@ -7,6 +7,9 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 /// </summary>
 public static class DocumentErrors
 {
+    private static readonly string LocaleInvalidMessage =
+        $"locale must be a language tag of at most {DocumentLimits.MaxLocaleLength} letters, digits, or hyphens.";
+
     /// <summary>Returns a document-not-found failure.</summary>
     public static Result DocumentNotFound() => Result.NotFound(detail: "Document was not found.");
 
@@ -93,6 +96,19 @@ public static class DocumentErrors
     /// <summary>Returns a conflict when a document revision lineage key already exists.</summary>
     public static Result DocumentRevisionAlreadyExists() => Result.Conflict(
         detail: "A document revision already exists for this booking. Reload and retry.");
+
+    /// <summary>Returns the validation failure for a requested locale that is not a bounded language tag.</summary>
+    public static Result LocaleInvalid() => Result.Invalid(
+        detail: LocaleInvalidMessage,
+        field: "locale",
+        message: LocaleInvalidMessage);
+
+    /// <summary>Returns the validation failure for a well-formed locale the contract template is not written in.</summary>
+    /// <param name="locale">The requested, well-formed language tag.</param>
+    public static Result TemplateLocaleUnavailable(string locale) => Result.Invalid(
+        detail: $"The tour service contract template is not available in locale '{locale}'.",
+        field: "locale",
+        message: $"The tour service contract template is not available in locale '{locale}'.");
 
     /// <summary>Returns a length-validation failure.</summary>
     public static Result ValueTooLong(string field, int maxLength) => Result.Invalid(

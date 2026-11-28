@@ -7,6 +7,7 @@ using SharedKernel.InputNormalization;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Customers;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -15,7 +16,7 @@ namespace ViajantesTurismo.Admin.Infrastructure;
 /// <summary>Read-side query service backed by the Admin read database context.</summary>
 /// <param name="dbContext">The Admin read database context.</param>
 /// <param name="histories">Payment history store used to attach booking financial state.</param>
-internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryStore histories) : IQueryService
+internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryStore histories) : IQueryService, IDocumentSourceQuery
 {
     /// <inheritdoc />
     public async Task<GetTourPageDto> GetTourPage(string? page, TourPageSort sort, bool descending, CancellationToken ct)
@@ -457,26 +458,59 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     /// <inheritdoc />
     public async Task<GetBookingDto?> GetBookingById(Guid id, CancellationToken ct)
     {
+        var (booking, missingCustomer) = await ReadBookingProjection(id, ct);
+        if (missingCustomer is { } customer)
+        {
+            var label = customer.Source == DocumentSourceKind.CompanionCustomer ? "Companion customer" : "Customer";
+            throw new InvalidOperationException($"{label} {customer.Id} not found for booking {id}");
+        }
+
+        return booking;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentBookingSourceRead> ReadBooking(Guid bookingId, CancellationToken ct)
+    {
+        var (booking, missingCustomer) = await ReadBookingProjection(bookingId, ct);
+        return missingCustomer?.Source switch
+        {
+            DocumentSourceKind.PrimaryCustomer => DocumentBookingSourceRead.MissingPrimaryCustomer(),
+            DocumentSourceKind.CompanionCustomer => DocumentBookingSourceRead.MissingCompanionCustomer(),
+            _ => booking is null ? DocumentBookingSourceRead.MissingBooking() : DocumentBookingSourceRead.Found(booking),
+        };
+    }
+
+    private async Task<(GetBookingDto? Booking, (Guid Id, DocumentSourceKind Source)? MissingCustomer)> ReadBookingProjection(
+        Guid id, CancellationToken ct)
+    {
         var booking = await dbContext.Tours
             .SelectMany(t => t.Bookings)
             .FirstOrDefaultAsync(b => b.Id == id, ct);
 
         if (booking is null)
         {
-            return null;
+            return (null, null);
         }
 
         await histories.Attach([booking], ct);
         var tour = await dbContext.Tours.FindAsync([booking.TourId], ct)
                    ?? throw new InvalidOperationException($"Tour {booking.TourId} not found for booking {booking.Id}");
-        var customer = await dbContext.Customers.FindAsync([booking.PrincipalCustomer.CustomerId], ct)
-                       ?? throw new InvalidOperationException($"Customer {booking.PrincipalCustomer.CustomerId} not found for booking {booking.Id}");
-        var companion = booking.CompanionCustomer is not null
-            ? await dbContext.Customers.FindAsync([booking.CompanionCustomer.CustomerId], ct)
-              ?? throw new InvalidOperationException($"Companion customer {booking.CompanionCustomer.CustomerId} not found for booking {booking.Id}")
-            : null;
+        var customer = await dbContext.Customers.FindAsync([booking.PrincipalCustomer.CustomerId], ct);
+        if (customer is null)
+        {
+            return (null, (booking.PrincipalCustomer.CustomerId, DocumentSourceKind.PrimaryCustomer));
+        }
 
-        return new GetBookingDto
+        var companionReference = booking.CompanionCustomer;
+        var companion = companionReference is null
+            ? null
+            : await dbContext.Customers.FindAsync([companionReference.CustomerId], ct);
+        if (companionReference is not null && companion is null)
+        {
+            return (null, (companionReference.CustomerId, DocumentSourceKind.CompanionCustomer));
+        }
+
+        return (new GetBookingDto
         {
             Id = booking.Id,
             TourId = booking.TourId,
@@ -512,7 +546,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             AmountPaid = booking.AmountPaid,
             RemainingBalance = booking.RemainingBalance,
             Currency = tour.Pricing.Currency.Code
-        };
+        }, null);
     }
 
 }
