@@ -32,7 +32,7 @@ public sealed record GenerateContractDraftCommand(
     /// <param name="auditContext">Trusted metadata identifying the caller and request.</param>
     /// <param name="idempotencyKey">The required caller-supplied operation key.</param>
     public GenerateContractDraftCommand(Guid bookingId, DocumentAuditContext auditContext, IdempotencyKey idempotencyKey)
-        : this(bookingId, ContractDocumentDraftFactory.DefaultTemplateId, ContractDocumentDraftFactory.DefaultTemplateVersion, auditContext, idempotencyKey)
+        : this(bookingId, DocumentTemplates.TourServiceContract.Id, DocumentTemplates.TourServiceContract.Version, auditContext, idempotencyKey)
     {
     }
 

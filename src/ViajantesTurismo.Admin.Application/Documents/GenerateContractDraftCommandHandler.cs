@@ -15,16 +15,21 @@ public sealed class GenerateContractDraftCommandHandler(
     IDocumentStore documentStore,
     DocumentBrandingSource documentBrandingSource,
     TimeProvider timeProvider,
-    DocumentCommandIdempotency documentCommandIdempotency)
+    DocumentCommandIdempotency documentCommandIdempotency,
+    DocumentTemplateRegistry? templates = null)
     : ICommandHandler<GenerateContractDraftCommand, Result<Guid>>
 {
+    private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
+
     /// <summary>Generates and persists a new draft revision.</summary>
     public ValueTask<Result<Guid>> Handle(GenerateContractDraftCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         // The locale is request input, so reject it before an idempotent replay could answer in another language.
-        var localeResult = DocumentTemplates.SelectTourServiceContractLocale(command.Locale);
+        // A template without an approved version is rejected after the replay check, when the source is prepared.
+        var currentTemplate = _templates.SelectCurrent(command.TemplateId);
+        var localeResult = currentTemplate.IsSuccess ? currentTemplate.Value.SelectLocale(command.Locale) : Result.Ok(string.Empty);
         if (localeResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: command.BookingId));
@@ -76,13 +81,16 @@ public sealed class GenerateContractDraftCommandHandler(
             return brandingResult.ConvertError<DocumentBrandingSnapshotValues, Guid>();
         }
 
-        var branding = brandingResult.Value;
-        var contentResult = ContractDocumentDraftFactory.Create(
-            booking,
-            tour,
-            command.TemplateId,
-            command.TemplateVersion,
-            branding);
+        var template = _templates.IsCurrent(command.TemplateId, command.TemplateVersion)
+            ? _templates.Find(command.TemplateId, command.TemplateVersion)
+            : null;
+        if (template is null)
+        {
+            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: booking.Id));
+            return DocumentErrors.TemplateNotApproved().ConvertError<Guid>();
+        }
+
+        var contentResult = ContractDocumentDraftFactory.Create(booking, tour, template, brandingResult.Value);
         if (contentResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: booking.Id));

@@ -29,7 +29,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             store, new FakeQueryService(null), new FakeTourStore(),
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(new UnusedIdempotencyStore(), unitOfWork, TimeProvider.System));
+            new DocumentCommandIdempotency(new UnusedIdempotencyStore(), unitOfWork, TimeProvider.System), templates: DocumentTemplateTestData.BumpedRegistry);
 
         var auditCommand = new RegenerateDocumentDraftCommand(Guid.CreateVersion7(), string.Empty, string.Empty, DocumentAuditTestData.CreateContext(), default);
 
@@ -59,11 +59,11 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             new FakeTourStore(),
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey), unitOfWork));
+            DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey), unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
         var auditCommand = new RegenerateDocumentDraftCommand(
             sourceDocumentId,
-            "booking-confirmation",
+            DocumentTemplates.TourServiceContractId,
             "2",
             DocumentAuditTestData.CreateContext(),
             idempotencyKey);
@@ -104,12 +104,12 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
                 idempotencyScope,
                 DocumentCommandIdempotency.DigestKey(idempotencyKey),
                 replacementDocumentId,
-                DocumentCommandIdempotency.CreateRequestFingerprint("booking-confirmation", "2"),
-                unitOfWork));
+                DocumentCommandIdempotency.CreateRequestFingerprint(DocumentTemplates.TourServiceContractId, "2"),
+                unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
         var auditCommand = new RegenerateDocumentDraftCommand(
             sourceDocumentId,
-            "booking-confirmation",
+            DocumentTemplates.TourServiceContractId,
             "2",
             DocumentAuditTestData.CreateContext(),
             idempotencyKey);
@@ -151,18 +151,18 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System), templates: DocumentTemplateTestData.BumpedRegistry);
         var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var auditContext = DocumentAuditTestData.CreateContext();
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "3", auditContext, key);
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "3", auditContext, key);
 
         // Act
         var first = await handler.Handle(
-            new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, key),
+            new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, key),
             CancellationToken.None);
         var replay = await handler.Handle(
-            new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, key),
+            new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, key),
             CancellationToken.None);
         var conflicting = await handler.Handle(auditCommand, CancellationToken.None);
 
@@ -212,11 +212,11 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System), templates: DocumentTemplateTestData.BumpedRegistry);
 
         var auditCommand = new RegenerateDocumentDraftCommand(
             document.Id,
-            "booking-confirmation",
+            DocumentTemplates.TourServiceContractId,
             "2",
             DocumentAuditTestData.CreateContext(),
             key);
@@ -256,9 +256,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);
@@ -284,9 +284,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             new FakeTourStore(),
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(documentId, "booking-confirmation", "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(documentId, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);
@@ -325,11 +325,11 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
         // Act
         var result = await handler.Handle(
-            new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
+            new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
             CancellationToken.None);
 
         // Assert
@@ -369,13 +369,13 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
         // Act
         var result = await handler.Handle(
             new RegenerateDocumentDraftCommand(
                 document.Id,
-                "booking-confirmation",
+                DocumentTemplates.TourServiceContractId,
                 "2",
                 DocumentAuditTestData.CreateContext(),
                 IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))),
@@ -414,9 +414,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);
@@ -455,7 +455,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             documentStore, scenario.DocumentSources, tourStore,
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System), templates: DocumentTemplateTestData.BumpedRegistry);
         var command = new RegenerateDocumentDraftCommand(
             document.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -491,9 +491,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             new FakeTourStore(),
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);
@@ -525,9 +525,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             new FakeTourStore(),
             DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);
@@ -560,9 +560,9 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
             tourData.TourStore,
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create(unitOfWork), templates: DocumentTemplateTestData.BumpedRegistry);
 
-        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, "booking-confirmation", "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var auditCommand = new RegenerateDocumentDraftCommand(document.Id, DocumentTemplates.TourServiceContractId, "2", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
         var result = await handler.Handle(auditCommand, CancellationToken.None);

@@ -13,6 +13,7 @@ choice; this page owns use cases, boundaries, delivery requirements, and first-s
 - [Editable intermediate format](#editable-intermediate-format)
 - [PDF generation requirements](#pdf-generation-requirements)
 - [Manual review and finalization workflow](#manual-review-and-finalization-workflow)
+- [Template registry](#template-registry)
 - [Document authority](#document-authority)
 - [First vertical slice](#first-vertical-slice)
 - [Current evidence and remaining gates](#current-evidence-and-remaining-gates)
@@ -25,7 +26,7 @@ these source/test owners before widening the slice:
 
 | Boundary | Current evidence | Remaining delivery gate |
 | --- | --- | --- |
-| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | More template types, governed template approval, and full source/template freshness enforcement remain separate work |
+| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
 | Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Do not close review/retention hardening from this plan alone; verify reviewer identity, reasons, stale-source behavior, and denied transitions against current tests |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
 | Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` currently captures values via `IBrandingApiClient` and hashes them | ADR-040's Admin-local revisioned projection and recovery fence are planned, not implemented by this document |
@@ -144,7 +145,7 @@ truth for bookings, customers, tours, pricing, payments, or operational data.
 | Localization data | Localization resources or content owner | Render in the requested supported language. A language the template is not written in is a validation result; no other language is substituted. Track language and template version; do not auto-publish machine-translated legal or customer text without human review. |
 | Branding data | Admin-owned local Branding projection under ADR-040 | Capture the projected values and their positive source revision for each draft. Generation and regeneration require a usable projection. Retain the captured values for existing artifacts. |
 | Staff-entered document edits | Document draft | Store only approved document-specific text. Do not write edits back to booking, customer, tour, or payment records. |
-| Template metadata | Document template record or deployed template version | Record template identifier and version used for draft and PDF generation. |
+| Template metadata | In-code template registry entry | Record template identifier and version used for draft and PDF generation. See [Template registry](#template-registry). |
 
 Document generation should record source identifiers and version signals, not duplicate whole source
 records unless a finalized document needs an immutable customer-facing copy of specific text.
@@ -280,6 +281,40 @@ Rules:
 - Finalized artifacts are immutable. Corrections create a new revision.
 - Download and view events are audited without logging document content.
 
+## Template registry
+
+Decision (owner default, recorded for the versioned template issue): templates stay in code. Each
+`DocumentTemplate` entry in `DocumentTemplates.Registry` records an identifier, a positive integer
+version, the document type, the audience, the one locale it is written in, the rendered title and
+section heading, the ordered field identifiers, and an approval state (`Draft`, `Approved` or
+`Retired`). The registry rejects two entries with the same identifier and version.
+
+| Template | Version | Type | Audience | Locale | State |
+| --- | --- | --- | --- | --- | --- |
+| `tour-service-contract` | `1` | `BookingConfirmationContract` | `Customer` | `en` | `Approved` |
+
+Rules:
+
+- Version selection: new drafts use the highest approved version of the template, compared as a
+  number. `Draft` and `Retired` versions never generate drafts. A template without an approved version
+  returns `409 Conflict`, audited as `StateConflict`, and creates nothing. Generation and regeneration
+  reject a requested version that is not the current approved one.
+- Field order: the factory places generated fields in the template's declared order and skips declared
+  fields that are absent, such as the companion field set for a booking without a companion. A field
+  the template does not declare is rejected.
+- Locale: an omitted locale uses the entry's locale. A requested locale must name that locale; any
+  other well-formed locale returns a `400` validation result on `locale` with no fallback.
+- Immutability: a draft records the template identifier and version it was generated from. Approval and
+  finalization require that version to be current, so a retired version needs regeneration. A
+  finalized revision keeps its version and artifact when a later version is approved; regeneration
+  creates a new revision flagged `TemplateChanged`.
+- Rendering uses the locale, title and section heading of the draft's own registry entry.
+
+To change a template, add the next version as `Approved` and set the previous version to `Retired` in
+the same change. `DocumentTemplateRegistryTests`, `DocumentTemplateVersionImmutabilityTests` and
+`ContractDraftTemplateSelectionTests` cover version selection, approval state, field order, locale
+and finalized immutability.
+
 ## Document authority
 
 Decision (owner default, recorded for the document authorization issue): every generated-document
@@ -364,12 +399,12 @@ Approval and finalization check a document in a fixed order and stop at the firs
 3. lifecycle state: `InReview` to approve, `Approved` to finalize (`StateConflict`)
 4. source freshness: the booking's current source version must equal the draft's
    (`DocumentErrors.SourceChangedSinceDraft`)
-5. template freshness: the draft's stored template version must equal the current version in the
-   in-code registry (`DocumentTemplates`, `DocumentErrors.TemplateChangedSinceDraft`)
+5. template freshness: the draft's stored template version must be the highest approved version in
+   the in-code registry (`DocumentTemplates.Registry`, `DocumentErrors.TemplateChangedSinceDraft`)
 6. approval only: the manual review requirement must be acknowledged (`ManualReviewRequired`)
 
-Each rejection is a 409 conflict audited with reason `StateConflict`. Bump the registered template
-version whenever a template changes; generation stamps the same registry version.
+Each rejection is a 409 conflict audited with reason `StateConflict`. To change a template, register
+a new version and retire the old one; see [Template registry](#template-registry).
 
 The Domain enforces the last two cases without a new lifecycle status. When a regenerated revision's
 source version or template version differs from the revision it replaces, the new revision is marked
@@ -435,7 +470,7 @@ Recommended first slice boundaries:
   data is a validation result, and bound traveler data is part of the source version.
 - Locale: generation accepts an optional `locale` query value. When it is omitted, the template's
   declared locale (`en`) is used; an unavailable locale returns a validation result naming it and
-  creates nothing. Template locale selection beyond this fixed template belongs to a later slice.
+  creates nothing. The locale comes from the selected registry entry, and no other locale is substituted.
 - Output: one finalized deterministic HTML artifact payload; PDF rendering follows renderer selection.
 
 ## Implementation status and follow-up backlog

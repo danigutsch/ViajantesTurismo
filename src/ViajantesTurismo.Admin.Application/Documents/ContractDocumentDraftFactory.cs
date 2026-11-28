@@ -14,37 +14,36 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// </summary>
 internal static class ContractDocumentDraftFactory
 {
-    /// <summary>Template identifier of the default tour service contract.</summary>
-    public const string DefaultTemplateId = DocumentTemplates.TourServiceContractId;
-    /// <summary>Version of the default tour service contract template.</summary>
-    public const string DefaultTemplateVersion = DocumentTemplates.TourServiceContractVersion;
-
     private const string PrimaryTravelerFieldPrefix = "primary-traveler";
     private const string FirstCompanionFieldPrefix = "companion-traveler-1";
 
-    /// <summary>Creates the draft content for a booking and tour, or a failure when a field is invalid.</summary>
+    /// <summary>
+    /// Creates the draft content for a booking and tour in the order the registered template declares, or a failure
+    /// when a field is invalid.
+    /// </summary>
     public static Result<DocumentDraftContent> Create(
         GetBookingDto booking,
         GetTourDto tour,
-        string templateId,
-        string templateVersion,
+        DocumentTemplate template,
         DocumentBrandingSnapshotValues branding)
     {
         ArgumentNullException.ThrowIfNull(booking);
         ArgumentNullException.ThrowIfNull(tour);
+        ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(branding);
 
         var fieldsResult = CreateFields(booking, tour);
-        if (fieldsResult.IsFailure)
+        var arrangedResult = fieldsResult.IsSuccess ? template.Arrange(fieldsResult.Value) : fieldsResult;
+        if (arrangedResult.IsFailure)
         {
-            return fieldsResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
+            return arrangedResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
         }
 
         return Result.Ok(new DocumentDraftContent(
-            templateId,
-            templateVersion,
+            template.Id,
+            template.Version,
             CreateSourceVersion(booking, tour),
-            fieldsResult.Value,
+            arrangedResult.Value,
             branding.Version,
             branding.BrandName,
             branding.LogoUri,

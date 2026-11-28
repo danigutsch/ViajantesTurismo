@@ -103,12 +103,24 @@ public static class DocumentErrors
         field: "locale",
         message: LocaleInvalidMessage);
 
-    /// <summary>Returns the validation failure for a well-formed locale the contract template is not written in.</summary>
+    /// <summary>Returns the validation failure for a well-formed locale a template is not written in.</summary>
+    /// <param name="templateName">The lowercase template name, such as <c>tour service contract</c>.</param>
     /// <param name="locale">The requested, well-formed language tag.</param>
-    public static Result TemplateLocaleUnavailable(string locale) => Result.Invalid(
-        detail: $"The tour service contract template is not available in locale '{locale}'.",
+    public static Result TemplateLocaleUnavailable(string templateName, string locale) => Result.Invalid(
+        detail: $"The {templateName} template is not available in locale '{locale}'.",
         field: "locale",
-        message: $"The tour service contract template is not available in locale '{locale}'.");
+        message: $"The {templateName} template is not available in locale '{locale}'.");
+
+    /// <summary>Returns a conflict when a template has no approved version to generate a draft from.</summary>
+    public static Result TemplateNotApproved() => Result.Conflict(
+        detail: "The document template has no approved version.");
+
+    /// <summary>Returns the failure for a generated field that the template does not declare.</summary>
+    /// <param name="fieldId">The undeclared field identifier.</param>
+    public static Result FieldNotInTemplate(string fieldId) => Result.Invalid(
+        detail: $"Document field '{fieldId}' is not declared by the template.",
+        field: "fields",
+        message: "Document fields must be declared by the template.");
 
     /// <summary>Returns a length-validation failure.</summary>
     public static Result ValueTooLong(string field, int maxLength) => Result.Invalid(

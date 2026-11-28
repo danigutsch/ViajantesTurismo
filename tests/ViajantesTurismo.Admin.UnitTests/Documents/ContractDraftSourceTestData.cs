@@ -13,8 +13,7 @@ internal static class ContractDraftSourceTestData
         ContractDocumentDraftFactory.Create(
             booking,
             tour,
-            DocumentTemplates.TourServiceContractId,
-            DocumentTemplates.TourServiceContractVersion,
+            DocumentTemplates.TourServiceContract,
             DocumentBrandingSnapshotFactory.FromProjection(
                 DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1)));
 

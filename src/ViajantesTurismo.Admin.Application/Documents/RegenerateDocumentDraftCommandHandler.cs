@@ -13,9 +13,12 @@ public sealed class RegenerateDocumentDraftCommandHandler(
     ITourStore tourStore,
     DocumentBrandingSource documentBrandingSource,
     TimeProvider timeProvider,
-    DocumentCommandIdempotency documentCommandIdempotency)
+    DocumentCommandIdempotency documentCommandIdempotency,
+    DocumentTemplateRegistry? templates = null)
     : ICommandHandler<RegenerateDocumentDraftCommand, Result<Guid>>
 {
+    private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
+
     /// <summary>Generates and persists the replacement revision.</summary>
     public ValueTask<Result<Guid>> Handle(RegenerateDocumentDraftCommand command, CancellationToken ct)
     {
@@ -78,13 +81,16 @@ public sealed class RegenerateDocumentDraftCommandHandler(
             return brandingResult.ConvertError<DocumentBrandingSnapshotValues, Guid>();
         }
 
-        var branding = brandingResult.Value;
-        var contentResult = ContractDocumentDraftFactory.Create(
-            booking,
-            tour,
-            command.TemplateId,
-            command.TemplateVersion,
-            branding);
+        var template = _templates.IsCurrent(command.TemplateId, command.TemplateVersion)
+            ? _templates.Find(command.TemplateId, command.TemplateVersion)
+            : null;
+        if (template is null)
+        {
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, current);
+            return DocumentErrors.TemplateNotApproved().ConvertError<Guid>();
+        }
+
+        var contentResult = ContractDocumentDraftFactory.Create(booking, tour, template, brandingResult.Value);
         if (contentResult.IsFailure)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.ValidationRejected, current);

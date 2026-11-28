@@ -705,8 +705,13 @@ public sealed class DocumentDraft : IEntity<Guid>
 
     /// <summary>Checks that the template the draft was generated from is still the current version.</summary>
     /// <returns>A success result when the template is current; otherwise, a conflict requiring regeneration.</returns>
-    internal Result EnsureTemplateIsCurrent() =>
-        DocumentTemplates.IsCurrent(TemplateId, TemplateVersion)
+    internal Result EnsureTemplateIsCurrent() => EnsureTemplateIsCurrent(DocumentTemplates.Registry);
+
+    /// <summary>Checks that the template the draft was generated from is the current version in a registry.</summary>
+    /// <param name="registry">The template registry to check against.</param>
+    /// <returns>A success result when the template is current; otherwise, a conflict requiring regeneration.</returns>
+    internal Result EnsureTemplateIsCurrent(DocumentTemplateRegistry registry) =>
+        registry.IsCurrent(TemplateId, TemplateVersion)
             ? Result.Ok()
             : DocumentErrors.TemplateChangedSinceDraft();
 

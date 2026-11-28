@@ -296,6 +296,16 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     public Result EnsureTemplateIsCurrent(Guid documentId) =>
         GetRevision(documentId)?.EnsureTemplateIsCurrent() ?? DocumentErrors.DocumentNotFound();
 
+    /// <summary>Checks that the template one revision was generated from is the current version in a registry.</summary>
+    /// <param name="documentId">The document revision identifier.</param>
+    /// <param name="registry">The template registry to check against.</param>
+    /// <returns>A success result when the revision is fresh; otherwise, a conflict requiring regeneration.</returns>
+    public Result EnsureTemplateIsCurrent(Guid documentId, DocumentTemplateRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return GetRevision(documentId)?.EnsureTemplateIsCurrent(registry) ?? DocumentErrors.DocumentNotFound();
+    }
+
     /// <summary>Approves one revision under active staff review.</summary>
     public Result Approve(Guid documentId, DateTime now, DocumentAuditContext auditContext) =>
         Apply(documentId, revision => revision.Approve(now), DocumentAuditOperation.Approve, auditContext);
