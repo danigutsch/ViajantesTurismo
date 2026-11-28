@@ -146,6 +146,14 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/payment-accounts/{id:guid}/review` | ReviewPaymentAccount | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `POST` | `/api/v1/payment-accounts/{id:guid}/verify` | VerifyPaymentAccount | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `POST` | `/api/v1/payment-accounts/{id:guid}/withdraw-verification` | WithdrawPaymentAccountVerification | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
+| `GET` | `/api/v1/privacy/subject-requests` | ListSubjectRequests | management API | required | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests` | OpenSubjectRequest | management API | required | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `GET` | `/api/v1/privacy/subject-requests/{id:guid}` | GetSubjectRequest | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests/{id:guid}/access-export` | DeliverSubjectAccessExport | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests/{id:guid}/erasure` | RequestSubjectErasure | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests/{id:guid}/erasure/approval` | ApproveSubjectErasure | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests/{id:guid}/identity-verification` | VerifySubjectIdentity | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
+| `POST` | `/api/v1/privacy/subject-requests/{id:guid}/rejection` | RejectSubjectRequest | management API | not declared | `ViajantesTurismo.Admin.Api/Privacy/SubjectRequestEndpoints.cs` |
 | `GET` | `/api/v1/public/branding` | GetPublicBrandingSettings | public API | not declared | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
 | `GET` | `/api/v1/public/catalog/content/{**key}` | GetPublicContent | public API | anonymous | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
 | `GET` | `/api/v1/public/catalog/gallery` | ListPublishedAlbums | public API | anonymous | `ViajantesTurismo.Catalog.Api/Gallery/CatalogGalleryEndpoints.cs` |

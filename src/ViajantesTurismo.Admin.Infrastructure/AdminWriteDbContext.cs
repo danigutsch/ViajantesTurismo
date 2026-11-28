@@ -15,7 +15,9 @@ using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -54,6 +56,10 @@ internal sealed class AdminWriteDbContext(
     public DbSet<StaffDirectoryAuditRecord> StaffDirectoryAuditRecords => Set<StaffDirectoryAuditRecord>();
     /// <summary>Disposition hold release requests and approvals.</summary>
     public DbSet<DocumentHoldReleaseRequest> DocumentHoldReleaseRequests => Set<DocumentHoldReleaseRequest>();
+    /// <summary>Data-subject request cases.</summary>
+    public DbSet<SubjectRequestCase> SubjectRequestCases => Set<SubjectRequestCase>();
+    /// <summary>Data-subject request audit evidence.</summary>
+    public DbSet<SubjectRequestAuditRecord> SubjectRequestAuditRecords => Set<SubjectRequestAuditRecord>();
 
     Task<T> IReadCommittedTransaction.Execute<T>(Func<Task<T>> unit, CancellationToken ct)
     {
@@ -144,6 +150,8 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new StaffDirectoryAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentHoldReleaseRequestConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryActionConfiguration());
+        modelBuilder.ApplyConfiguration(new SubjectRequestCaseConfiguration());
+        modelBuilder.ApplyConfiguration(new SubjectRequestAuditConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

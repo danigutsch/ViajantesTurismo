@@ -1,0 +1,103 @@
+using SharedKernel.Results;
+using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Application.Privacy;
+using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
+
+namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Privacy;
+
+/// <summary>Proves the data-subject request workflow against PostgreSQL, the real hold guard and the Admin transaction.</summary>
+[TestScope(TestScope.Integration)]
+public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+{
+    [Fact]
+    public async Task A_sole_admin_erasure_deletes_the_unfinalized_revision_keeps_the_finalized_one_and_audits_each_step()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
+        await session.Seed(lineage, ct);
+        var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var companionInventory = await session.Locate(companionId, ct);
+        var caseId = await session.OpenVerified("Erasure", principalId, ct);
+
+        // Act
+        var erased = await session.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
+        var after = await session.Locate(principalId, ct);
+        var read = await session.Find(caseId, ct);
+        var list = await session.List(ct);
+        var actions = await session.AuditActions(caseId, ct);
+
+        // Assert
+        companionInventory.Documents.Count.ShouldBe(2);
+        erased.IsSuccess.ShouldBeTrue();
+        after.Documents.ShouldHaveSingleItem().DocumentId.ShouldBe(finalizedId);
+        var subjectCase = read.ShouldNotBeNull();
+        subjectCase.Status.ShouldBe(nameof(SubjectRequestStatus.Completed));
+        subjectCase.ErasedDraftRevisionCount.ShouldBe(1);
+        subjectCase.RetainedFinalizedRevisionCount.ShouldBe(1);
+        subjectCase.ErasureApprovalActiveStaffCount.ShouldBe(1);
+        list.Items.ShouldContain(item => item.Id == caseId);
+        actions.ShouldBe(
+        [
+            SubjectRequestAction.Opened,
+            SubjectRequestAction.IdentityVerified,
+            SubjectRequestAction.ErasureRequested,
+            SubjectRequestAction.ErasureCompleted
+        ]);
+    }
+
+    [Fact]
+    public async Task A_hold_on_the_subjects_lineage_refuses_the_erasure_and_keeps_every_revision()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
+        await session.Seed(lineage, ct);
+        await session.PlaceHold(lineage.Id, ct);
+        var caseId = await session.OpenVerified("Erasure", principalId, ct);
+
+        // Act
+        var result = await session.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
+        var after = await session.Locate(principalId, ct);
+        var read = await session.Find(caseId, ct);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        after.Documents.Count.ShouldBe(2);
+        read.ShouldNotBeNull().Status.ShouldBe(nameof(SubjectRequestStatus.Refused));
+        read.RefusalReason.ShouldBe(nameof(SubjectRequestRefusalReason.DispositionHold));
+    }
+
+    [Fact]
+    public async Task An_access_export_lists_the_subjects_document_revisions()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId), ct);
+        var caseId = await session.OpenVerified("Access", principalId, ct);
+
+        // Act
+        var export = await session.Send(new DeliverSubjectAccessExportCommand(caseId, "admin-1"), ct);
+        var read = await session.Find(caseId, ct);
+
+        // Assert
+        export.Status.ShouldBe(ResultStatus.Ok);
+        export.Value.Documents.Select(document => document.Status).Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            [nameof(DocumentStatus.DraftGenerated), nameof(DocumentStatus.Finalized)]);
+        read.ShouldNotBeNull().ExportDeliveryCount.ShouldBe(1);
+    }
+}

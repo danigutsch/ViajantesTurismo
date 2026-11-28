@@ -35,6 +35,7 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 36, 23, 13 | Project-level reusable. They implement Admin application ports |
 | `ThrowingUnitOfWork`, `CapturingDomainEventDispatcher` | `Admin.Testing/Fakes` | 4, 3 | Project-level reusable. Admin ports, few callers |
 | `FakeBrandingProjectionStore`, `FakeBrandingRecoveryActionStore` | `Admin.Testing/Fakes` | Admin unit and API suites | Project-level reusable. Admin Branding projection ports |
+| `InMemorySubjectRequestCaseStore`, `InMemorySubjectRecordStore`, `SubjectRequestTestData` | `Admin.Testing` | Admin unit and API suites | Project-level reusable. Data-subject request ports and synthetic cases |
 | `EntityBuilders`, `DtoBuilders`, `BookingTestHelpers` | `Admin.Testing` | 46, 15, 20 | Project-level reusable. Domain-specific sample data |
 | `ApiTestExtensions`, `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper`, `PricingHelper` | `Admin.Testing/Integration/Helpers` | shared by Admin API, hosted and UI suites | Project-level reusable. Admin API surface only |
 | `DocumentNoStoreHeaders` | `Admin.Testing` | 5 | Project-level reusable |

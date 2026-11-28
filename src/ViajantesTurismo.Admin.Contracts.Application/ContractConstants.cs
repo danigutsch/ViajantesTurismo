@@ -128,6 +128,27 @@ public static class ContractConstants
     /// <summary>Hold basis: an internal or external investigation.</summary>
     public const string DocumentHoldBasisInvestigation = "Investigation";
 
+    /// <summary>Maximum length of an opaque data-subject request code: case reference, evidence reference or reason code.</summary>
+    public const int MaxSubjectRequestCodeLength = 128;
+
+    /// <summary>Characters an opaque data-subject request code may use: ASCII letters, digits and <c>. _ : -</c>.</summary>
+    public const string SubjectRequestCodePattern = "^[A-Za-z0-9._:-]+$";
+
+    /// <summary>Data-subject request kind: a copy of the subject's personal data.</summary>
+    public const string SubjectRequestKindAccess = "Access";
+
+    /// <summary>Data-subject request kind: erasure of the subject's personal data.</summary>
+    public const string SubjectRequestKindErasure = "Erasure";
+
+    /// <summary>Identity verification through contact details the company already held.</summary>
+    public const string SubjectVerificationKnownContactChannel = "KnownContactChannel";
+
+    /// <summary>Identity verification by sighting an identity document; only a reference is recorded.</summary>
+    public const string SubjectVerificationIdentityDocumentSighted = "IdentityDocumentSighted";
+
+    /// <summary>Identity verification of a representative's authority to act for the subject.</summary>
+    public const string SubjectVerificationRepresentativeAuthority = "RepresentativeAuthority";
+
     /// <summary>
     /// The maximum length for medical information fields (allergies and additional info).
     /// </summary>

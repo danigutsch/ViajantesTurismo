@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128213641_AddTourScopedDocuments";
+    public override string LastMigrationId => "20261128220941_AddSubjectRequestCases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -776,6 +776,161 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("DocumentRetentionPurgeRecords");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Privacy.SubjectRequestAuditRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int?>("ActiveStaffCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<Guid>("CaseId")
+                    .HasColumnType("uuid");
+
+                b.Property<int?>("ErasedRecordCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("OccurredAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("RefusalReason")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int?>("RetainedRecordCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("VerificationMethod")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CaseId", "OccurredAtUtc");
+
+                b.ToTable("subject_request_audit", "privacy");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Privacy.SubjectRequestCase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CaseReference")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ClosedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int?>("ErasedDraftRevisionCount")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("ErasureApprovalActiveStaffCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("ErasureApprovedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ErasureApprovedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int?>("ErasureRequestActiveStaffCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("ErasureRequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ErasureRequestedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int>("ExportDeliveryCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTimeOffset?>("LastExportedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("OpenedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("OpenedBy")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTimeOffset>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("RefusalReason")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("RejectionReasonCode")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int?>("RetainedFinalizedRevisionCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("SubjectCustomerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("VerificationMethod")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("VerificationReference")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTimeOffset?>("VerifiedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("VerifiedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OpenedAt");
+
+                b.HasIndex("SubjectCustomerId");
+
+                b.ToTable("subject_requests", "privacy");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffDirectoryAuditRecord", b =>

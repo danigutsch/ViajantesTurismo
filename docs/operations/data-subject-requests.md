@@ -1,0 +1,111 @@
+# Data-subject requests
+
+| Attribute | Value |
+| --- | --- |
+| Status | Pending legal review |
+| Policy identifier and version | `DSR-1.0` |
+| Supersedes | None |
+| Superseded by | None |
+| Owner | Product |
+| Retention values | The technical defaults of [`DOC-RET-1.0`](document-retention-and-legal-hold.md) |
+
+> This page describes how the application handles a data-subject request. It is not legal advice and
+> makes no claim that the workflow satisfies GDPR, LGPD or any other law. Counsel has not approved the
+> purposes, deadlines, exceptions or subject linkage below. Each decision is a default the owner asked
+> for and is marked for review.
+
+The request itself, the requester's correspondence, the identity evidence and any counsel analysis stay
+in an access-controlled case record outside this application. The application records an opaque
+reference to that record, the decisions, the actors and the counts of what changed.
+
+## Workflow
+
+Management Web lists cases at **Subject requests** (`/privacy/subject-requests`). The Admin API serves
+the same workflow under `/api/v1/privacy/subject-requests`.
+
+1. **Open.** An Admin opens a case with the kind (`Access` or `Erasure`), the Admin customer ID of the
+   subject, an opaque case reference and the date the request arrived. An unknown customer is
+   `404 Not Found`. Resending the same request with the same case ID succeeds without a second case;
+   reusing the ID for a different request is `409 Conflict`.
+2. **Verify identity.** An Admin records the method (`KnownContactChannel`, `IdentityDocumentSighted`
+   or `RepresentativeAuthority`) and an opaque reference to the evidence. Nothing is exported or erased
+   before the identity is verified.
+3. **Fulfil or reject.**
+    - An access case delivers the export: the generated document revisions linked to the subject, with
+      metadata only. Finalized artifacts stay behind their own audited download. Every delivery is
+      audited, and the case completes on the first one.
+    - An erasure case is requested, then approved under the staffing rule below, then carried out or
+      refused in the same transaction as the approval.
+    - Any open case can be rejected with an opaque reason code, for example when the identity cannot be
+      verified.
+
+Statuses: `AwaitingVerification`, `Verified`, `AwaitingErasureApproval`, `Completed`, `Refused` and
+`Rejected`. `Completed`, `Refused` and `Rejected` are final; a completed access case still accepts a
+repeated, audited delivery.
+
+## Authorization and staffing
+
+- Every route requires the `privacy.subject-request` permission. Only the `Admin` role holds it;
+  `Operator`, `Reader` and `OperationsScheduleController` do not. The actor is always the authenticated
+  subject, never a value from the request body.
+- **One active staff member:** the sole Admin requests and approves an erasure alone. The case records
+  the requester, the approver and the active staff count of one.
+- **Two or more active staff members:** the erasure waits in `AwaitingErasureApproval`. A different
+  active member of the [staff directory](production-readiness.md#provision-one-human-admin) approves
+  it. The requester's own approval, and an approval by a deactivated member, is `409 Conflict` and
+  changes nothing.
+
+## Erasure rules
+
+- **Subject linkage.** A subject is an Admin customer. Its documents are the revisions of every booking
+  that names the customer as the principal traveller or the companion. Tour-scoped documents that have no
+  booking name no subject and are not reached.
+- **Disposition holds.** The erasure checks every linked document lineage for a hold once, inside the
+  approval transaction, after the case lock. If any lineage is held, nothing is erased and the case
+  closes as `Refused` with reason `DispositionHold`. A new case can be opened after the hold is
+  released. If hold state cannot be determined, the request fails and nothing changes.
+- **Unfinalized drafts** of the linked lineages are deleted, and lineages left empty are removed. A
+  draft can be regenerated from its booking, so deleting it also removes the companion's copy of the
+  same draft.
+- **Finalized, superseded and voided revisions** are a retention exception. They are kept under
+  `DOC-RET-1.0` and counted in the outcome.
+- **Document audit records** are metadata only and follow their 24-month retention.
+
+## Audit evidence
+
+Each change adds one row to `privacy.subject_request_audit` in the same transaction as the change: the
+case ID, action, resulting status, actor, the active staff count of an erasure decision, the
+verification method, the refusal reason and the erased and retained counts. The audit never holds the
+case reference, the evidence reference, a reason code, the customer ID or any field value. Logs and
+traces carry no case data.
+
+## Default decisions for owner review
+
+| Decision | Default | Status |
+| --- | --- | --- |
+| Who handles requests | Admin only, through the new `privacy.subject-request` permission. | Owner review pending |
+| Identity verification | Three bounded methods and an opaque evidence reference; no evidence copy in the application, its audit or its logs. | Owner review pending |
+| Retention values | Today's technical values of `DOC-RET-1.0`: drafts 30 days, audit records 24 months, finalized revisions indefinitely. | `Pending legal review` |
+| Holds and finalized artifacts | A hold on any linked lineage refuses the erasure; finalized revisions are kept as a retention exception. | `Pending legal review` |
+| Erasure approval | Staffing-aware: alone with one active member, a different active member with two or more. | Owner review pending |
+| Subject linkage | The Admin customer ID, through the bookings that name it. | `Pending legal review` |
+| Deadlines and extensions | Not tracked by the application; the restricted case record owns them. | `Pending legal review` |
+
+## Not done
+
+- Correction requests, which go through the ordinary customer edit.
+- Erasure from backups, replicas and processor copies; see [Copies](document-retention-and-legal-hold.md#copies).
+- Deadlines, reminders and jurisdiction-specific exceptions.
+
+## Implementation evidence
+
+- Domain rules: `src/ViajantesTurismo.Admin.Domain/Privacy/`.
+- Handlers: `src/ViajantesTurismo.Admin.Application/Privacy/`.
+- Tests: `tests/ViajantesTurismo.Admin.UnitTests/Domain/Privacy/`,
+  `tests/ViajantesTurismo.Admin.UnitTests/Application/Privacy/` and
+  `tests/ViajantesTurismo.Admin.ApiServiceTests/Privacy/`.
+- [Privacy classification and redaction](../privacy-classification.md).
+- [EU guidance on requests from individuals][eu-requests].
+- [Brazil LGPD, Articles 18 and 19](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm).
+
+[eu-requests]: https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/dealing-requests-individuals_en

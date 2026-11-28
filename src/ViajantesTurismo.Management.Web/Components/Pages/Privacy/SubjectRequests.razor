@@ -1,0 +1,414 @@
+@page "/privacy/subject-requests"
+@attribute [Authorize(Roles = "Admin")]
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject ISubjectRequestApiClient SubjectRequestApi
+@inject TimeProvider Clock
+
+<PageTitle>Subject requests</PageTitle>
+
+<h1>Subject requests</h1>
+<p>
+    Track access and erasure requests from customers. Verify the requester's identity before any export or erasure.
+    Keep the request, the evidence and any correspondence in the restricted case record and enter only its opaque
+    reference here: letters, digits and <code>. _ : -</code>, never names or e-mail addresses. Each action records your
+    account. With one active staff member you approve an erasure yourself; with two or more, a different active member
+    approves it. A document hold refuses the erasure, and finalized documents are kept.
+</p>
+
+@if (_feedback is not null)
+{
+    <p role="status">@_feedback</p>
+}
+@if (_actionError is not null)
+{
+    <p role="alert">@_actionError</p>
+}
+
+@if (!_denied)
+{
+    <section aria-label="Open a request" class="mb-4">
+        <h2 class="h5">Open a request</h2>
+        <fieldset disabled="@_submitting">
+            <legend class="visually-hidden">New request</legend>
+            <label for="subject-request-kind" class="form-label">Request</label>
+            <select id="subject-request-kind" class="form-select mb-2" @bind="_kind">
+                <option value="@ContractConstants.SubjectRequestKindAccess">Access (copy of the data)</option>
+                <option value="@ContractConstants.SubjectRequestKindErasure">Erasure</option>
+            </select>
+            <label for="subject-request-customer" class="form-label">Customer ID</label>
+            <input id="subject-request-customer" class="form-control mb-2" required @bind="_customerId" @bind:event="oninput" />
+            <label for="subject-request-reference" class="form-label">Case reference</label>
+            <input id="subject-request-reference" class="form-control mb-2" maxlength="@ContractConstants.MaxSubjectRequestCodeLength"
+                   required @bind="_caseReference" @bind:event="oninput" />
+            <label for="subject-request-received" class="form-label">Received on (UTC)</label>
+            <input id="subject-request-received" type="date" class="form-control mb-2" required @bind="_receivedOn" />
+        </fieldset>
+        <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="Open">Open request</button>
+    </section>
+}
+
+<section aria-label="Requests" class="mb-4">
+    <h2 class="h5">Requests</h2>
+    @if (_loading)
+    {
+        <p role="status">Loading the requests…</p>
+    }
+    else if (_cases is null)
+    {
+        <p role="alert">The requests are unavailable.</p>
+    }
+    else if (_cases.Count == 0)
+    {
+        <p>No requests are recorded.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Opened</th>
+                    <th scope="col">Request</th>
+                    <th scope="col">Customer ID</th>
+                    <th scope="col">Case reference</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _cases)
+                {
+                    <tr>
+                        <td>@Timestamp(item.OpenedAt)</td>
+                        <td>@item.Kind</td>
+                        <td>@item.SubjectCustomerId.ToString("D")</td>
+                        <td>@item.CaseReference</td>
+                        <td>@StatusText(item.Status)</td>
+                        <td>@Outcome(item)</td>
+                        <td>
+                            @if (item.Status == "AwaitingVerification")
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_submitting" @onclick="() => Select(item.Id)">Verify identity</button>
+                            }
+                            @if (item.Kind == ContractConstants.SubjectRequestKindAccess && item.Status is "Verified" or "Completed")
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_submitting" @onclick="() => Export(item.Id)">Deliver export</button>
+                            }
+                            @if (item.Kind == ContractConstants.SubjectRequestKindErasure && item.Status == "Verified")
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => RequestErasure(item.Id)">Request erasure</button>
+                            }
+                            @if (item.Status == "AwaitingErasureApproval")
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => ApproveErasure(item.Id)">Approve erasure</button>
+                            }
+                            @if (item.Status is "AwaitingVerification" or "Verified" or "AwaitingErasureApproval")
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_submitting" @onclick="() => SelectRejection(item.Id)">Reject</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <button type="button" class="btn btn-outline-secondary" disabled="@(_loading || _submitting)" @onclick="Load">Refresh</button>
+</section>
+
+@if (_verifyCaseId is { } verifyCaseId)
+{
+    <section aria-label="Verify identity" class="mb-4">
+        <h2 class="h5">Verify identity</h2>
+        <label for="subject-request-method" class="form-label">Method</label>
+        <select id="subject-request-method" class="form-select mb-2" @bind="_method">
+            <option value="@ContractConstants.SubjectVerificationKnownContactChannel">Confirmed through contact details already held</option>
+            <option value="@ContractConstants.SubjectVerificationIdentityDocumentSighted">Identity document seen</option>
+            <option value="@ContractConstants.SubjectVerificationRepresentativeAuthority">Representative's authority proven</option>
+        </select>
+        <label for="subject-request-evidence" class="form-label">Evidence reference</label>
+        <input id="subject-request-evidence" class="form-control mb-2" maxlength="@ContractConstants.MaxSubjectRequestCodeLength"
+               required @bind="_evidenceReference" @bind:event="oninput" />
+        <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="() => Verify(verifyCaseId)">Confirm verification</button>
+        <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="Cancel">Cancel</button>
+    </section>
+}
+
+@if (_rejectCaseId is { } rejectCaseId)
+{
+    <section aria-label="Reject request" class="mb-4">
+        <h2 class="h5">Reject request</h2>
+        <label for="subject-request-rejection" class="form-label">Reason code</label>
+        <input id="subject-request-rejection" class="form-control mb-2" maxlength="@ContractConstants.MaxSubjectRequestCodeLength"
+               required @bind="_rejectionReason" @bind:event="oninput" />
+        <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="() => Reject(rejectCaseId)">Confirm rejection</button>
+        <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="Cancel">Cancel</button>
+    </section>
+}
+
+@if (_export is not null)
+{
+    <section aria-label="Access export" class="mb-4">
+        <h2 class="h5">Access export</h2>
+        <p>Generated @Timestamp(_export.GeneratedAt) for customer @_export.SubjectCustomerId.ToString("D").</p>
+        @if (_export.Documents.Count == 0)
+        {
+            <p>No generated documents are linked to this customer.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var document in _export.Documents)
+                {
+                    <li>@document.Type revision @document.Revision.ToString(CultureInfo.InvariantCulture) · @document.Status · document @document.DocumentId.ToString("D")</li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private IReadOnlyList<GetSubjectRequestDto>? _cases;
+    private GetSubjectAccessExportDto? _export;
+    private bool _loading = true;
+    private bool _submitting;
+    private bool _denied;
+    private string _kind = ContractConstants.SubjectRequestKindAccess;
+    private string _customerId = string.Empty;
+    private string _caseReference = string.Empty;
+    private DateOnly _receivedOn;
+    private Guid? _verifyCaseId;
+    private Guid? _rejectCaseId;
+    private string _method = ContractConstants.SubjectVerificationKnownContactChannel;
+    private string _evidenceReference = string.Empty;
+    private string _rejectionReason = string.Empty;
+    private CreateSubjectRequestDto? _pendingOpen;
+    private string? _feedback;
+    private string? _actionError;
+
+    protected override Task OnInitializedAsync()
+    {
+        _receivedOn = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+        return Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var outcome = await SubjectRequestApi.List(CancellationToken.None);
+            _cases = outcome.Kind == HttpOutcomeKind.Succeeded ? outcome.Value?.Items : null;
+            _denied = outcome.Kind is HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _cases = null;
+            _denied = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task Open()
+    {
+        ClearMessages();
+        if (_pendingOpen is null)
+        {
+            if (!Guid.TryParse(_customerId.Trim(), out var customerId) || customerId == Guid.Empty || !IsCode(_caseReference))
+            {
+                _actionError = "Enter the customer ID and an opaque case reference.";
+                return;
+            }
+
+            _pendingOpen = new CreateSubjectRequestDto
+            {
+                Id = Guid.CreateVersion7(),
+                Kind = _kind,
+                SubjectCustomerId = customerId,
+                CaseReference = _caseReference.Trim(),
+                ReceivedAt = new DateTimeOffset(_receivedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            };
+        }
+
+        var request = _pendingOpen;
+        if (await Submit(ct => SubjectRequestApi.Open(request, ct), "The request was opened. Verify the requester's identity next."))
+        {
+            _customerId = string.Empty;
+            _caseReference = string.Empty;
+        }
+    }
+
+    private void Select(Guid caseId)
+    {
+        ClearMessages();
+        _rejectCaseId = null;
+        _verifyCaseId = caseId;
+    }
+
+    private void SelectRejection(Guid caseId)
+    {
+        ClearMessages();
+        _verifyCaseId = null;
+        _rejectCaseId = caseId;
+    }
+
+    private void Cancel()
+    {
+        _verifyCaseId = null;
+        _rejectCaseId = null;
+        _evidenceReference = string.Empty;
+        _rejectionReason = string.Empty;
+    }
+
+    private async Task Verify(Guid caseId)
+    {
+        ClearMessages();
+        if (!IsCode(_evidenceReference))
+        {
+            _actionError = "Enter an opaque evidence reference.";
+            return;
+        }
+
+        var request = new VerifySubjectIdentityDto { Method = _method, VerificationReference = _evidenceReference.Trim() };
+        if (await Submit(ct => SubjectRequestApi.VerifyIdentity(caseId, request, ct), "The identity was verified."))
+        {
+            Cancel();
+        }
+    }
+
+    private async Task Reject(Guid caseId)
+    {
+        ClearMessages();
+        if (!IsCode(_rejectionReason))
+        {
+            _actionError = "Enter an opaque reason code.";
+            return;
+        }
+
+        var request = new RejectSubjectRequestDto { ReasonCode = _rejectionReason.Trim() };
+        if (await Submit(ct => SubjectRequestApi.Reject(caseId, request, ct), "The request was rejected."))
+        {
+            Cancel();
+        }
+    }
+
+    private async Task Export(Guid caseId)
+    {
+        ClearMessages();
+        _submitting = true;
+        HttpOutcome<GetSubjectAccessExportDto>? outcome = null;
+        try
+        {
+            outcome = await SubjectRequestApi.DeliverExport(caseId, CancellationToken.None);
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _denied = true;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } export })
+        {
+            _export = export;
+            _feedback = "The export was delivered and recorded.";
+            await Load();
+            return;
+        }
+
+        _actionError = _denied ? DeniedMessage : "The export could not be delivered. Review the request status.";
+    }
+
+    private Task RequestErasure(Guid caseId) =>
+        Submit(ct => SubjectRequestApi.RequestErasure(caseId, ct), "The erasure request was recorded. Review its status for the outcome.");
+
+    private Task ApproveErasure(Guid caseId) =>
+        Submit(ct => SubjectRequestApi.ApproveErasure(caseId, ct), "The erasure was approved. Review its status for the outcome.");
+
+    private async Task<bool> Submit(Func<CancellationToken, Task<HttpOutcome>> send, string acceptedMessage)
+    {
+        _submitting = true;
+        HttpOutcomeKind result;
+        try
+        {
+            result = (await send(CancellationToken.None)).Kind;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            result = HttpOutcomeKind.Unauthorized;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        switch (result)
+        {
+            case HttpOutcomeKind.Succeeded:
+                _pendingOpen = null;
+                _feedback = acceptedMessage;
+                await Load();
+                return true;
+            case HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden:
+                _pendingOpen = null;
+                _denied = true;
+                _actionError = DeniedMessage;
+                return false;
+            case HttpOutcomeKind.Conflict:
+                _pendingOpen = null;
+                _actionError = "The request does not allow this action now. With two or more active staff members, a different member approves an erasure.";
+                await Load();
+                return false;
+            case HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
+                _pendingOpen = null;
+                _actionError = "The request was refused. Check the customer ID and the codes you entered.";
+                await Load();
+                return false;
+            default:
+                _actionError = "The outcome is unknown. Refresh before trying again.";
+                return false;
+        }
+    }
+
+    private void ClearMessages()
+    {
+        _feedback = null;
+        _actionError = null;
+    }
+
+    private const string DeniedMessage = "Subject requests are unavailable for this session.";
+
+    private static bool IsCode(string value)
+    {
+        var code = value.Trim();
+        return code.Length is > 0 and <= ContractConstants.MaxSubjectRequestCodeLength
+            && code.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or ':' or '-');
+    }
+
+    private static string StatusText(string status) => status switch
+    {
+        "AwaitingVerification" => "Awaiting identity verification",
+        "Verified" => "Identity verified",
+        "AwaitingErasureApproval" => "Erasure awaiting approval by another staff member",
+        "Completed" => "Completed",
+        "Refused" => "Refused under a retention exception",
+        "Rejected" => "Rejected",
+        _ => status,
+    };
+
+    private static string Outcome(GetSubjectRequestDto item) => item switch
+    {
+        { RefusalReason: "DispositionHold" } => "A document hold applies; nothing was erased.",
+        { Status: "Completed", Kind: ContractConstants.SubjectRequestKindErasure } =>
+            $"{item.ErasedDraftRevisionCount ?? 0} draft revisions erased, {item.RetainedFinalizedRevisionCount ?? 0} finalized revisions kept · approved by {item.ErasureApprovedBy} with {item.ErasureApprovalActiveStaffCount ?? 0} active staff",
+        { Status: "Completed" } => $"Export delivered {item.ExportDeliveryCount.ToString(CultureInfo.InvariantCulture)} time(s)",
+        { Status: "Rejected" } => $"Reason {item.RejectionReasonCode}",
+        _ => "—",
+    };
+
+    private static string Timestamp(DateTimeOffset? value) => value?.UtcDateTime.ToString("u", CultureInfo.InvariantCulture) ?? "—";
+}

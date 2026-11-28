@@ -86,7 +86,8 @@ third party or from the Admin host, and replacing or deleting the logo later doe
 ## Legal hold
 
 Finalized artifacts are kept indefinitely, so a hold has nothing to restrain among them today. A hold restrains the
-purges that do exist: unfinalized drafts, document audit records and document idempotency entries.
+purges that do exist: unfinalized drafts, document audit records and document idempotency entries. A hold on any
+lineage linked to a data subject also refuses that subject's erasure; see [Data-subject requests](data-subject-requests.md).
 
 ### Hold model
 

@@ -44,6 +44,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.PaymentManage,
             AdminAuthorization.PaymentRead,
             AdminAuthorization.PaymentWrite,
+            AdminAuthorization.PrivacySubjectRequest,
             AdminAuthorization.StaffManage,
             AdminAuthorization.TourRead,
             AdminAuthorization.TourDelete,
@@ -134,5 +135,17 @@ public sealed class AdminAuthorizationTests
         actualPermissions.ShouldNotContain(AdminAuthorization.PaymentWrite);
         actualPermissions.ShouldNotContain(AdminAuthorization.TourWrite);
         actualPermissions.ShouldNotContain(AdminAuthorization.BrandingRecovery);
+    }
+
+    [Fact]
+    public void Only_the_admin_role_holds_the_data_subject_request_permission()
+    {
+        // Act
+        var holders = AdminAuthorization.PermissionsByRole
+            .Where(role => role.Value.Contains(AdminAuthorization.PrivacySubjectRequest, StringComparer.Ordinal))
+            .Select(role => role.Key);
+
+        // Assert
+        holders.ShouldBe(["Admin"]);
     }
 }
