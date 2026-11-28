@@ -49,5 +49,11 @@ public enum DocumentAuditReasonCode
     HoldNotFound = 14,
 
     /// <summary>A reviewer manually acknowledged source or template changes in a regenerated revision.</summary>
-    ManualAcknowledgement = 15
+    ManualAcknowledgement = 15,
+
+    /// <summary>A staff member requested a hold release that a different active staff member must approve.</summary>
+    ManualHoldReleaseProposal = 16,
+
+    /// <summary>A release approval was rejected because a different active staff member must approve it.</summary>
+    IndependentApprovalRequired = 17
 }

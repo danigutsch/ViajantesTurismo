@@ -1,23 +1,25 @@
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
 /// <summary>
-/// Releases a disposition hold once, recording the releasing actor and reason code, and records the release or the
-/// rejection in the document audit trail.
+/// Requests the release of a disposition hold and records the request or the rejection in the document audit trail. With
+/// one active staff member the sole Admin's request releases the hold at once. With two or more, the hold stays in effect
+/// until a different active member approves the request through <see cref="ApproveDocumentHoldReleaseCommandHandler" />.
 /// </summary>
 public sealed class ReleaseDocumentHoldCommandHandler(
     IDocumentHoldQuery holdQuery,
     IDispositionHoldStore holdStore,
+    IDocumentHoldReleaseStore releaseStore,
+    StaffingReader staffing,
     TimeProvider timeProvider,
     DocumentAuditWriter auditWriter) : ICommandHandler<ReleaseDocumentHoldCommand, Result<Hold>>
 {
-    private const string ReleasingActorParameter = "releasedBy";
-
-    /// <summary>Releases the hold and returns it; a second release is a conflict and a foreign hold is not found.</summary>
+    /// <summary>Releases the hold, or records a pending request, and returns it; a released or already requested hold is a conflict.</summary>
     public async ValueTask<Result<Hold>> Handle(ReleaseDocumentHoldCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -35,68 +37,54 @@ public sealed class ReleaseDocumentHoldCommandHandler(
         var lineageId = await holdQuery.FindLineageId(command.DocumentId, ct);
         if (lineageId is null)
         {
-            return DeferRejection(DocumentErrors.DocumentNotFound().ConvertError<Hold>(), command, null, DocumentAuditReasonCode.DocumentNotFound);
+            return DocumentHoldRelease.DeferRejection(DocumentErrors.DocumentNotFound().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, null, DocumentAuditReasonCode.DocumentNotFound);
         }
 
         var hold = await holdStore.Find(command.HoldId, ct);
         if (hold is null || hold.Scope != DocumentHoldScopes.ForLineage(lineageId.Value))
         {
-            return DeferRejection(DocumentHoldErrors.HoldNotFound().ConvertError<Hold>(), command, lineageId, DocumentAuditReasonCode.HoldNotFound);
+            return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.HoldNotFound().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.HoldNotFound);
         }
 
         if (hold.IsReleased)
         {
-            return DeferRejection(DocumentHoldErrors.HoldAlreadyReleased().ConvertError<Hold>(), command, lineageId, DocumentAuditReasonCode.StateConflict, hold);
+            return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.HoldAlreadyReleased().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.StateConflict, hold);
         }
 
-        var released = TryRelease(hold, command);
-        if (released.IsFailure)
+        if (await releaseStore.FindPending(hold.Id, ct) is not null)
         {
-            return DeferRejection(released, command, lineageId, DocumentAuditReasonCode.ValidationRejected, hold);
+            return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.ReleaseAlreadyRequested().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.StateConflict, hold);
         }
 
-        var audit = await auditWriter.AddHold(
-            command.AuditContext,
-            DocumentAuditOperation.ReleaseHold,
-            command.DocumentId,
-            hold.Id,
-            hold.Basis.ToString(),
-            DocumentAuditOutcome.Succeeded,
-            DocumentAuditReasonCode.ManualHoldRelease,
-            ct);
-        return audit.IsFailure ? audit.ConvertError<Hold>() : released;
-    }
+        var reason = DocumentHoldRelease.ValidateReasonCode(command.ReasonCode);
+        if (reason.IsFailure)
+        {
+            return DocumentHoldRelease.DeferRejection(reason.ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.ValidationRejected, hold);
+        }
 
-    private static Result<Hold> DeferRejection(
-        Result<Hold> rejection,
-        ReleaseDocumentHoldCommand command,
-        Guid? lineageId,
-        DocumentAuditReasonCode reasonCode,
-        Hold? hold = null)
-    {
-        command.DeferRejectionAudit(new DocumentRejectionAudit(
-            reasonCode,
-            DocumentId: lineageId is null ? null : command.DocumentId,
-            DocumentLineageId: lineageId,
-            HoldBasis: hold?.Basis.ToString(),
-            HoldId: command.HoldId));
-        return rejection;
-    }
+        var now = timeProvider.GetUtcNow();
+        var activeStaff = await staffing.ForDecision(command.AuditContext.ActorId, ct);
+        var request = DocumentHoldReleaseRequest.Request(command.RequestId, hold.Id, lineageId.Value, command.AuditContext.ActorId, command.ReasonCode, now, activeStaff);
+        if (request.IsFailure)
+        {
+            return DocumentHoldRelease.DeferRejection(request.ConvertError<DocumentHoldReleaseRequest, Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.ValidationRejected, hold);
+        }
 
-    private Result<Hold> TryRelease(Hold hold, ReleaseDocumentHoldCommand command)
-    {
-        try
+        releaseStore.Add(request.Value);
+        if (request.Value.IsPending)
         {
-            hold.Release(command.AuditContext.ActorId, command.ReasonCode, timeProvider.GetUtcNow());
-            return Result.Ok(hold);
+            var proposal = await auditWriter.AddHold(
+                command.AuditContext,
+                DocumentAuditOperation.ProposeHoldRelease,
+                command.DocumentId,
+                hold.Id,
+                hold.Basis.ToString(),
+                DocumentAuditOutcome.Succeeded,
+                DocumentAuditReasonCode.ManualHoldReleaseProposal,
+                ct);
+            return proposal.IsFailure ? proposal.ConvertError<Hold>() : Result.Ok(hold);
         }
-        catch (ArgumentException invalid) when (string.Equals(invalid.ParamName, ReleasingActorParameter, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException("Releasing a hold requires an authenticated opaque actor identifier.", invalid);
-        }
-        catch (ArgumentException invalid)
-        {
-            return DocumentHoldErrors.InvalidField(invalid.ParamName ?? "hold").ConvertError<Hold>();
-        }
+
+        return await DocumentHoldRelease.Complete(hold, request.Value, command.DocumentId, command.AuditContext, auditWriter, ct);
     }
 }

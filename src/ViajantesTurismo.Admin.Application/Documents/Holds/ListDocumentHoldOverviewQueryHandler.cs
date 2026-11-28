@@ -54,6 +54,7 @@ public sealed class ListDocumentHoldOverviewQueryHandler(IDocumentHoldQuery hold
         }
 
         var currentDocuments = await holdQuery.FindCurrentDocumentIds([.. pageHolds.Select(entry => entry.LineageId).Distinct()], ct);
+        var pending = await holdQuery.FindPendingReleases([.. pageHolds.Select(entry => entry.Hold.Id)], ct);
         var items = new List<GetDocumentHoldOverviewItemDto>(pageHolds.Count);
         foreach (var (lineageId, hold) in pageHolds)
         {
@@ -61,7 +62,7 @@ public sealed class ListDocumentHoldOverviewQueryHandler(IDocumentHoldQuery hold
             {
                 LineageId = lineageId,
                 DocumentId = currentDocuments.TryGetValue(lineageId, out var documentId) ? documentId : null,
-                Hold = DocumentHoldMapper.MapToGetDocumentHoldDto(hold, now),
+                Hold = DocumentHoldMapper.MapToGetDocumentHoldDto(hold, now, pending.GetValueOrDefault(hold.Id)),
             });
         }
 

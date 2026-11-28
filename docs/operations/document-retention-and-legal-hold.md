@@ -87,19 +87,23 @@ purges that do exist: unfinalized drafts, document audit records and document id
   field accepts only ASCII letters, digits and `. _ : -`. Callers must not derive codes from names, e-mail addresses or
   document numbers. Rejected requests never echo the submitted value.
 - A hold restrains deletion only. It does not freeze edits to a draft.
-- API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds` and
-  `POST /api/v1/documents/{id}/holds/{holdId}/release`, where `{id}` is any revision of the lineage. A second release of the
-  same hold is `409 Conflict`; a hold of another lineage is `404 Not Found`.
+- API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds`,
+  `POST /api/v1/documents/{id}/holds/{holdId}/release` and `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`,
+  where `{id}` is any revision of the lineage. A release of a released hold, a second request while one is pending, and an
+  approval without a pending request are `409 Conflict`; a hold of another lineage is `404 Not Found`. A pending request is
+  returned as `pendingRelease` on the hold.
 
 ### Hold audit evidence
 
-- Placing and releasing a hold each add exactly one `DocumentAuditRecords` row (`PlaceHold`, `ReleaseHold`) in the same
-  transaction as the hold change. An audit record that cannot be formed persists nothing, so no hold changes without its record.
+- Placing a hold, requesting a release that needs approval, and releasing a hold each add exactly one `DocumentAuditRecords`
+  row (`PlaceHold`, `ProposeHoldRelease`, `ReleaseHold`) in the same transaction as the hold change. An audit record that
+  cannot be formed persists nothing, so no hold changes without its record.
 - The row carries the opaque actor, correlation id, document id, hold id, hold basis name and a bounded audit reason code
-  (`ManualHoldPlacement`, `ManualHoldRelease`). It never carries the purpose code, authority reference, release reason code
+  (`ManualHoldPlacement`, `ManualHoldReleaseProposal`, `ManualHoldRelease`). It never carries the purpose code, authority reference, release reason code
   or any request text. `HoldBasis` accepts ASCII letters only, at most 64 characters.
 - A rejected request (unknown document, unknown or foreign hold, double release, invalid field) changes no hold and adds one
-  `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict` or `ValidationRejected`. A request refused by
+  `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
+  that needs a different active staff member, `IndependentApprovalRequired`. A request refused by
   authorization never reaches the handler and adds nothing, like every other document route.
 - Hold placement and release run at read committed. Their rejection audits are written in a fresh scope after rollback.
   Placement and purge use the same scope lock when they operate on the lineage.
@@ -108,30 +112,34 @@ purges that do exist: unfinalized drafts, document audit records and document id
 
 ### Who may place and release
 
-- Permission `document.hold` covers placing, releasing and listing. By default only the `Admin` role holds it; `Operator` and
-  `Reader` do not, and `document.manage` does not imply it.
-- The placing and releasing actor is the opaque subject identifier of the authenticated principal. It is never read from the
-  request body.
+- Permission `document.hold` covers placing, requesting and approving release, and listing. By default only the `Admin`
+  role holds it; `Operator` and `Reader` do not, and `document.manage` does not imply it. No separate hold operator,
+  release reviewer or audit reviewer role exists.
+- The placing, requesting and approving actors are the opaque subject identifier of the authenticated principal. They are
+  never read from the request body.
 
-#### Role design for the next policy version
+#### Release follows the company's staffing
 
-Adopt separate permissions for placement, release approval, and evidence review after Product and counsel
-confirm the operating authority. A hold protects records immediately. Keep it effective while a release
-decision is pending. Release can enable the next scheduled purge, so require two distinct authenticated
-actors for the request and approval. Record each result in the existing hold audit even when release is denied.
+Release can enable the next scheduled purge. Whether it needs a second person depends on how many people the Admin-managed
+**Staff** directory lists as active at decision time. The first Admin sign-in, or the first decision that reads the count,
+registers the initial member, so a fresh installation counts one.
 
-| Proposed role | Permissions and responsibilities |
-| --- | --- |
-| Hold operator | View holds within its authorized scope, place a hold against an approved authority reference, and request release. |
-| Release reviewer | Inspect the hold and authority evidence and decide a pending request from a different actor. Release occurs only after the approved audit record is persisted. |
-| Audit reviewer | Read approved hold, retention and purge evidence within an assigned scope, using opaque identifiers. |
-| Privacy case handler | Manage verified subject requests under the applicable retention decision. Route a hold change to the authorized hold roles. |
+- **One active staff member:** the sole Admin places and releases holds alone. A release still requires an opaque reason
+  code and writes the full audit trail. A self-approval ban isn't applied because no second person exists. The release
+  request is stored as approved by the same actor and records the active staff count of one.
+- **Two or more active staff members:** a release request keeps the hold in effect and records the requester, reason code
+  and count. A different active staff member must approve it through
+  `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`. The proposer's own approval, and an approval by a deactivated
+  member, is `409 Conflict` with a `Rejected` `ReleaseHold` audit row and reason code `IndependentApprovalRequired`; the hold
+  stays in effect.
 
-The identity-provider owner assigns groups to named staff with approval and a review date. The Admin API
-maps the validated claims to application permissions in `AdminAuthorization.PermissionsByRole`. Record role
-assignments and removals at the identity provider. Test the API denial for self-approval, missing release
-authority, and cross-lineage access. Require audited confirmation in Management Web. Preserve existing hold
-records and recalculate purge eligibility only after the release and its audit succeed.
+A hold is released only in the transaction that also persists the approval and its `ReleaseHold` audit row. If the
+approval or the audit cannot be saved, the transaction rolls back and the hold keeps restraining purge. Existing holds keep
+their effect through the migration that adds release requests, and until a release is approved under these rules.
+
+Staff directory changes are audited in `staff.directory_audit` without names or subjects. Assign the application `Admin`
+role at the identity provider and record role assignments and removals there. The Admin API maps validated claims to
+application permissions in `AdminAuthorization.PermissionsByRole`.
 
 The controller owns operational decisions. Consult the data protection officer or other appointed adviser
 on applicable authority, independence and conflicting duties. Counsel confirms hold bases, evidence the
@@ -144,7 +152,9 @@ reviewer needs, expiry or release restrictions, and any travel-specific obligati
 - The document details page (`/documents/{id}`) shows each hold's state, basis, review date and recorded actors, and states
   that an active hold blocks deletion, disposition after voiding and anonymization. Admins place a hold through a form
   (basis, purpose code, authority reference, review date, optional expiry) with an explicit confirmation step, and release
-  one through a modal dialog that restates the document and hold identifiers and requires an opaque reason code.
+  one through a modal dialog that restates the document and hold identifiers and requires an opaque reason code. While
+  two or more staff members are active, the hold shows the pending request and an **Approve release** action for a different
+  active member.
 - The holds overview (`/documents/holds`, Admin only) lists active, overdue-review and recently released holds (the last 30
   days), filterable by basis and paged. It shows the opaque lineage identifier and links each row to the document page
   of the newest revision (`documentId` in the API item). A lineage with no remaining document, for example one already

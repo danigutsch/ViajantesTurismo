@@ -199,7 +199,16 @@
                                                 <td>@(hold.ExpiresAt is { } expires ? FormatDate(expires) : "No expiry")</td>
                                                 <td>@DescribeRecord(hold)</td>
                                                 <td>
-                                                    @if (hold.ReleasedAt is null)
+                                                    @if (hold.PendingRelease is { } pendingRelease)
+                                                    {
+                                                        <p class="small mb-1" data-pending-release>
+                                                            Release requested by @pendingRelease.ProposedBy on @FormatDate(pendingRelease.ProposedAt), reason @pendingRelease.ReasonCode.
+                                                            A different active staff member must approve it; the hold stays in effect.
+                                                        </p>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_holdBusy"
+                                                                aria-label="@($"Approve release of hold {hold.Id}")" @onclick="() => ApproveRelease(hold)">Approve release</button>
+                                                    }
+                                                    else if (hold.ReleasedAt is null)
                                                     {
                                                         <ReleaseHoldButton HoldId="hold.Id"
                                                                            OnRelease="() => OpenReleaseDialog(hold)"
@@ -549,7 +558,9 @@
             var outcome = await DocumentsApi.ReleaseHold(CurrentDocumentId, hold.Id, new ReleaseDocumentHoldDto { ReasonCode = reasonCode }, CancellationToken.None);
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } released })
             {
-                _holdStatusMessage = $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail.";
+                _holdStatusMessage = released.PendingRelease is null
+                    ? $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail."
+                    : $"Release of hold {released.Id} requested and recorded in the audit trail. The hold stays in effect until a different active staff member approves it.";
                 _releasingHold = null;
                 await LoadHolds();
                 _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
@@ -557,6 +568,38 @@
             else
             {
                 _releaseErrorMessage = new HttpOutcomeMessages("The hold could not be released.").For(outcome.Kind);
+            }
+        }
+        finally
+        {
+            _holdBusy = false;
+        }
+    }
+
+    private async Task ApproveRelease(GetDocumentHoldDto hold)
+    {
+        if (_holdBusy)
+        {
+            return;
+        }
+
+        _holdBusy = true;
+        _holdStatusMessage = null;
+        _holdErrorMessage = null;
+        try
+        {
+            var outcome = await DocumentsApi.ApproveHoldRelease(CurrentDocumentId, hold.Id, CancellationToken.None);
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } released })
+            {
+                _holdStatusMessage = $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail.";
+                await LoadHolds();
+                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+            }
+            else
+            {
+                _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
+                    ? "A different active staff member must approve this release. The hold stays in effect."
+                    : new HttpOutcomeMessages("The hold release could not be approved.").For(outcome.Kind);
             }
         }
         finally

@@ -113,6 +113,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/documents/{id:guid}/holds` | PlaceDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `GET` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}` | GetDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}/release` | ReleaseDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
+| `POST` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}/release/approve` | ApproveDocumentHoldRelease | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `GET` | `/api/v1/documents/{id:guid}/payment-instructions` | GetPaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/payment-instructions/approve` | ApprovePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/payment-instructions/finalize` | FinalizePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |

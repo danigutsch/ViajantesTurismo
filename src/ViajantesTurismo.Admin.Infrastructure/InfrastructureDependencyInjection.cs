@@ -138,9 +138,11 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IAfterRollback<RegenerateDocumentDraftCommand, Result<Guid>>, DocumentRejectionRollbackAudit<RegenerateDocumentDraftCommand, Result<Guid>>>();
         builder.Services.AddScoped<IAfterRollback<PlaceDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<PlaceDocumentHoldCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
+        builder.Services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IReadCommittedTransaction>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
+        builder.Services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         builder.Services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
         builder.Services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
         AddAdminTourIntegrationEventContracts(builder.Services);

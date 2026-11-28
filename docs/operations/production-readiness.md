@@ -254,7 +254,9 @@ With one active staff member in the **Staff** directory, that Admin saves and ex
 the same payment draft, and the record stores the count. With two or more, a different active
 member must approve or accept an independent review first. The
 [payment guide](../payments.md#staff-workflow) describes the confirmation and audit evidence.
-The proposed distinct-subject hold-release workflow remains governed by the [legal-hold policy](document-retention-and-legal-hold.md#legal-hold).
+Hold release follows the same staffing rule: the sole Admin releases alone with a reason and audit,
+and with two or more active members a different member approves the request. The
+[legal-hold policy](document-retention-and-legal-hold.md#legal-hold) describes both modes.
 
 ## Management OIDC security store
 

@@ -1,4 +1,5 @@
 using SharedKernel.DispositionHold;
+using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
@@ -31,6 +32,12 @@ public interface IDocumentHoldQuery
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The matching holds.</returns>
     Task<IReadOnlyList<Hold>> Search(DocumentHoldSearch search, int skip, int take, CancellationToken ct);
+
+    /// <summary>Finds the pending release request of each given hold that has one.</summary>
+    /// <param name="holdIds">The holds to look up.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The pending requests by hold identifier.</returns>
+    Task<IReadOnlyDictionary<Guid, DocumentHoldReleaseRequest>> FindPendingReleases(IReadOnlyCollection<Guid> holdIds, CancellationToken ct);
 
     /// <summary>Resolves the newest revision of each lineage in one read.</summary>
     /// <param name="lineageIds">The document lineage identifiers.</param>

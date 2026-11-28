@@ -52,7 +52,16 @@ internal static class DocumentHoldEndpoints
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
-            .WithAdminMetadata("ReleaseDocumentHold", "Releases a disposition hold, recording the releasing actor and reason code.", "Releases a document hold.");
+            .WithAdminMetadata("ReleaseDocumentHold", "Requests the release of a disposition hold with an opaque reason code. With one active staff member the hold is released at once; with two or more it stays in effect and the response carries the pending release until a different active member approves it.", "Requests a document hold release.");
+
+        documentsGroup.MapPost("/{id:guid}/holds/{holdId:guid}/release/approve", ApproveRelease)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .RequireAuthorization(AdminAuthorization.DocumentHold)
+            .Produces<GetDocumentHoldDto>()
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .WithAdminMetadata("ApproveDocumentHoldRelease", "Approves the pending release of a disposition hold and releases it. The approver must be a different active staff member than the requester; a self-approval is a conflict and the hold stays in effect.", "Approves a document hold release.");
     }
 
     private static async Task<IResult> PlaceHold(
@@ -124,6 +133,7 @@ internal static class DocumentHoldEndpoints
         [FromRoute] Guid holdId,
         [FromBody] ReleaseDocumentHoldDto dto,
         [FromServices] ISender sender,
+        [FromServices] IDocumentHoldQuery holdQuery,
         [FromServices] TimeProvider timeProvider,
         HttpContext httpContext,
         CancellationToken ct)
@@ -131,6 +141,24 @@ internal static class DocumentHoldEndpoints
         ArgumentNullException.ThrowIfNull(dto);
 
         var result = await sender.Send(new ReleaseDocumentHoldCommand(id, holdId, dto.ReasonCode, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        if (result.IsFailure)
+        {
+            return ToError(result.ConvertError());
+        }
+
+        var pending = await holdQuery.FindPendingReleases([result.Value.Id], ct);
+        return TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow(), pending.GetValueOrDefault(result.Value.Id)));
+    }
+
+    private static async Task<IResult> ApproveRelease(
+        [FromRoute] Guid id,
+        [FromRoute] Guid holdId,
+        [FromServices] ISender sender,
+        [FromServices] TimeProvider timeProvider,
+        HttpContext httpContext,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(new ApproveDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
         return result.IsFailure
             ? ToError(result.ConvertError())
             : TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow()));

@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128175136_RecordPaymentApprovalStaffCount";
+    public override string LastMigrationId => "20261128182002_AddDocumentHoldReleaseRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -639,6 +639,55 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
 
                 b.ToTable("DocumentDrafts");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentHoldReleaseRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int?>("ApprovalActiveStaffCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ApprovedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<Guid>("DocumentLineageId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("HoldId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("ProposedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ProposedBy")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("ReasonCode")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int>("RequestActiveStaffCount")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DocumentLineageId");
+
+                b.HasIndex("HoldId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_release_requests_HoldId_Pending")
+                    .HasFilter("\"ApprovedAt\" IS NULL");
+
+                b.ToTable("release_requests", "disposition_hold");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentLineage", b =>

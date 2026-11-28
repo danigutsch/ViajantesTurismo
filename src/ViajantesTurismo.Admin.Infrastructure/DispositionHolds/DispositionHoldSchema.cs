@@ -8,4 +8,7 @@ internal static class DispositionHoldSchema
 
     /// <summary>The hold table name inside <see cref="Name" />.</summary>
     public const string HoldsTable = "holds";
+
+    /// <summary>The Admin-owned table of hold release requests and their approvals.</summary>
+    public const string ReleaseRequestsTable = "release_requests";
 }

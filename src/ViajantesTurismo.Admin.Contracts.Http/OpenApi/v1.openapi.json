@@ -4523,8 +4523,8 @@
         "tags": [
           "Documents"
         ],
-        "summary": "Releases a document hold.",
-        "description": "Releases a disposition hold, recording the releasing actor and reason code.",
+        "summary": "Requests a document hold release.",
+        "description": "Requests the release of a disposition hold with an opaque reason code. With one active staff member the hold is released at once; with two or more it stays in effect and the response carries the pending release until a different active member approves it.",
         "operationId": "ReleaseDocumentHold",
         "parameters": [
           {
@@ -4556,6 +4556,89 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDocumentHoldDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/holds/{holdId}/release/approve": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Approves a document hold release.",
+        "description": "Approves the pending release of a disposition hold and releases it. The approver must be a different active staff member than the requester; a self-approval is a conflict and the hold stays in effect.",
+        "operationId": "ApproveDocumentHoldRelease",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "holdId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -9406,6 +9489,16 @@
           },
           "isRestraining": {
             "type": "boolean"
+          },
+          "pendingRelease": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GetDocumentHoldReleaseRequestDto"
+              }
+            ]
           }
         }
       },
@@ -9471,6 +9564,35 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "GetDocumentHoldReleaseRequestDto": {
+        "required": [
+          "proposedBy",
+          "proposedAt",
+          "reasonCode",
+          "activeStaffCount"
+        ],
+        "type": "object",
+        "properties": {
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "activeStaffCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
