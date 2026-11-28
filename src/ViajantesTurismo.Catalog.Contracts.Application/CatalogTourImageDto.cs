@@ -74,6 +74,15 @@ public sealed record CatalogTourImageDto
     }
 
     /// <summary>
+    /// Gets the published photo credit, or <see langword="null" /> when the photo has no published credit.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogPhotoCreditDto? Credit
+    {
+        get; init;
+    }
+
+    /// <summary>
     /// Gets processed rendition metadata for responsive image rendering.
     /// </summary>
     [Required, MinLength(1)]

@@ -51,6 +51,21 @@ public static class ContractConstants
     public const int MaxCopyrightLength = 256;
 
     /// <summary>
+    /// The maximum length for a reviewed photo credit name or original work title.
+    /// </summary>
+    public const int MaxPhotoCreditTextLength = 256;
+
+    /// <summary>
+    /// The maximum length for a reviewed photo credit source or terms address.
+    /// </summary>
+    public const int MaxPhotoCreditUrlLength = 2048;
+
+    /// <summary>
+    /// The maximum length for the opaque actor identifier on a photo credit audit record.
+    /// </summary>
+    public const int MaxPhotoCreditActorIdLength = 256;
+
+    /// <summary>
     /// The maximum accepted image-upload size in bytes.
     /// </summary>
     public const long MaxMediaUploadBytes = 5 * 1024 * 1024;

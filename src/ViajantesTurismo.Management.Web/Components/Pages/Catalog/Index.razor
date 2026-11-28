@@ -53,6 +53,9 @@ else if (_total == 0)
                 <a class="btn btn-sm btn-outline-secondary ms-1" href="@($"/catalog/tours/{context.Id}/gallery-editor")">Edit gallery</a>
                 <a class="btn btn-sm btn-outline-secondary ms-1" href="@($"/catalog/tours/{context.Id}/images/upload")">Upload image</a>
                 <a class="btn btn-sm btn-outline-secondary ms-1" href="@($"/catalog/tours/{context.Id}/images/review")">Review images</a>
+                <AuthorizeView Roles="Admin" Context="photoRights">
+                    <a class="btn btn-sm btn-outline-secondary ms-1" href="@($"/catalog/tours/{context.Id}/photo-credits")">Photo credits</a>
+                </AuthorizeView>
             </TemplateColumn>
         </QuickGrid>
     </div>

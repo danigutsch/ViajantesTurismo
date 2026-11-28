@@ -444,14 +444,6 @@
         "resolved": "0.1.0-alpha.989.1",
         "contentHash": "IuLUxENk19Jos7tOoj6iTXDDrKf+NRS5aof6CHjMEO63gLRR0STB7FTFSETvltU424tOV+BAAsqe6dECF5D6Tg=="
       },
-      "PandaBear.SharedKernel.ContentRights": {
-        "type": "Transitive",
-        "resolved": "0.1.0-alpha.989.1",
-        "contentHash": "PTocS4QKPA8HCdf/oJXOOCtpaP6zCdHZa7HOpKFjlLg7v+fZQ8o+tS6Jkcw8UQ5I8zSwktlBLhbI+0PCVt5B4Q==",
-        "dependencies": {
-          "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.989.1"
-        }
-      },
       "Pipelines.Sockets.Unofficial": {
         "type": "Transitive",
         "resolved": "2.2.16",
@@ -657,6 +649,15 @@
           "PandaBear.SharedKernel.ContentRights": "0.1.0-alpha.989.1",
           "PandaBear.SharedKernel.Domain": "0.1.0-alpha.989.1",
           "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.989.1"
+        }
+      },
+      "PandaBear.SharedKernel.ContentRights": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.989.1, )",
+        "resolved": "0.1.0-alpha.989.1",
+        "contentHash": "PTocS4QKPA8HCdf/oJXOOCtpaP6zCdHZa7HOpKFjlLg7v+fZQ8o+tS6Jkcw8UQ5I8zSwktlBLhbI+0PCVt5B4Q==",
+        "dependencies": {
+          "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.989.1"
         }
       },
       "PandaBear.SharedKernel.Domain": {

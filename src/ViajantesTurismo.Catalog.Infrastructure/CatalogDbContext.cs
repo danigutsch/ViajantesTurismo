@@ -29,6 +29,12 @@ public sealed class CatalogDbContext(
     /// <summary>Gets the public media images with their variants, tour links and accessibility texts.</summary>
     internal DbSet<PublicMediaImage> PublicMediaImages => Set<PublicMediaImage>();
 
+    /// <summary>Gets the reviewed photo credits, one per image.</summary>
+    internal DbSet<PhotoCredit> PhotoCredits => Set<PhotoCredit>();
+
+    /// <summary>Gets the append-only photo credit audit records.</summary>
+    internal DbSet<PhotoCreditAuditRecord> PhotoCreditAuditRecords => Set<PhotoCreditAuditRecord>();
+
     /// <inheritdoc />
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -68,6 +74,8 @@ public sealed class CatalogDbContext(
         });
         modelBuilder.ApplyConfiguration(new PublicMediaImageConfiguration());
         modelBuilder.ApplyConfiguration(new GalleryOperationsAccessAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoCreditConfiguration());
+        modelBuilder.ApplyConfiguration(new PhotoCreditAuditRecordConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

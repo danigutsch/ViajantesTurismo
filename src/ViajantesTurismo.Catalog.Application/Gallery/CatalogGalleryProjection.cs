@@ -1,6 +1,7 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Galleries;
 using ViajantesTurismo.Catalog.Domain;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
@@ -41,15 +42,15 @@ public static class CatalogGalleryProjection
             .PublishedIn(culture, PublicContentCultures.Supported);
     }
 
-    /// <summary>Maps the reviewed accessibility and processed renditions for one tour's photo.</summary>
-    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, Guid tourId, ContentCulture culture)
+    /// <summary>Maps the reviewed accessibility, processed renditions and published credit for one tour's photo.</summary>
+    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, Guid tourId, ContentCulture culture, PhotoCredit? credit = null)
     {
         ArgumentNullException.ThrowIfNull(image);
-        return MapPhoto(image, culture, image.GetDisplayOrderForTour(tourId), image.IsCoverForTour(tourId));
+        return MapPhoto(image, culture, image.GetDisplayOrderForTour(tourId), image.IsCoverForTour(tourId), credit);
     }
 
-    /// <summary>Maps a photo with its effective public display order and cover flag.</summary>
-    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover)
+    /// <summary>Maps a photo with its effective public display order, cover flag and published credit.</summary>
+    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover, PhotoCredit? credit = null)
     {
         ArgumentNullException.ThrowIfNull(image);
 
@@ -60,7 +61,8 @@ public static class CatalogGalleryProjection
 
         return MapImage(image, order, isCover, text.AltText ?? string.Empty, text.IsDecorative, text.Caption) with
         {
-            TextLanguage = text.Language != culture ? text.Language.Value : null
+            TextLanguage = text.Language != culture ? text.Language.Value : null,
+            Credit = credit?.ImageId == image.Id ? PhotoCreditContract.ToPublicDto(credit) : null
         };
     }
 

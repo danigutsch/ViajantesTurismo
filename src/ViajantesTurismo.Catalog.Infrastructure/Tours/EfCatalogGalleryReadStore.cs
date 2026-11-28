@@ -68,11 +68,12 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
             [.. rows.Select(tour => tour.Cover.Id).Distinct()],
             [.. rows.Select(tour => tour.CatalogTourId)],
             ct).ConfigureAwait(false);
+        var coverCredits = await LoadPublishedCredits([.. covers.Keys], ct).ConfigureAwait(false);
         var albums = new List<CatalogGallerySummaryDto>(rows.Length);
         foreach (var tour in rows)
         {
             if (covers.TryGetValue(tour.Cover.Id, out var image) && image.BelongsToTour(tour.CatalogTourId)
-                && CatalogGalleryProjection.MapPhoto(image, culture, tour.Cover.Order, isCover: true) is { } cover)
+                && CatalogGalleryProjection.MapPhoto(image, culture, tour.Cover.Order, isCover: true, coverCredits.GetValueOrDefault(image.Id)) is { } cover)
             {
                 albums.Add(new CatalogGallerySummaryDto(tour.Slug, tour.Title, CatalogGalleryProjection.TitleCulture.Value, tour.PhotoCount, cover));
             }
@@ -128,6 +129,7 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
         }
 
         var photos = await LoadPhotos(albumPage.PhotoIds, [tour.CatalogTourId], ct).ConfigureAwait(false);
+        var credits = await LoadPublishedCredits(albumPage.PhotoIds, ct).ConfigureAwait(false);
         var output = new List<CatalogTourImageDto>(photos.Count);
         for (var index = 0; index < albumPage.PhotoIds.Count; index++)
         {
@@ -138,7 +140,7 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
             }
 
             var order = tour.GalleryPhotoIds is null ? image.GetDisplayOrderForTour(tour.CatalogTourId) : albumPage.Window.Skip + index;
-            if (CatalogGalleryProjection.MapPhoto(image, culture, order, id == published.CoverId) is { } photo)
+            if (CatalogGalleryProjection.MapPhoto(image, culture, order, id == published.CoverId, credits.GetValueOrDefault(id)) is { } photo)
             {
                 output.Add(photo);
             }
@@ -193,6 +195,13 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
             ? ready
             : ready.Where(photo => !photo.AccessibilityTexts.Any(text => text.Language == culture
                 && (text.RequiresHumanReview || (!text.IsDecorative && string.IsNullOrWhiteSpace(text.AltText)))));
+    }
+
+    private async ValueTask<Dictionary<Guid, PhotoCredit>> LoadPublishedCredits(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        return await dbContext.PhotoCredits.AsNoTracking()
+            .Where(credit => ids.Contains(credit.ImageId) && credit.Status == PhotoCreditStatus.Published)
+            .ToDictionaryAsync(credit => credit.ImageId, ct).ConfigureAwait(false);
     }
 
     private async ValueTask<Dictionary<Guid, PublicMediaImage>> LoadPhotos(

@@ -7,10 +7,14 @@ namespace ViajantesTurismo.Management.WebTests.Components.Pages.Catalog;
 public sealed class IndexPageTests : BunitContext
 {
     private readonly FakeCatalogToursApiClient catalogApi = new();
+    private readonly BunitAuthorizationContext authorization;
 
     public IndexPageTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
+        authorization = AddAuthorization();
+        authorization.SetAuthorized("sole-admin");
+        authorization.SetRoles("Admin");
         Services.AddSingleton<ICatalogToursApiClient>(catalogApi);
     }
 
@@ -120,4 +124,34 @@ public sealed class IndexPageTests : BunitContext
         catalogApi.TourPageRequests.ShouldHaveSingleItem().ShouldBe((1, CatalogTourListSort.Title, false));
     }
 
+
+    [Fact]
+    public void An_admin_sees_the_photo_credits_link_of_each_tour()
+    {
+        // Arrange
+        catalogApi.Tours = [IndexPageTestsHelpers.CreateTour("TOUR-1", "First Public Tour", "first-public-tour", isPublished: true)];
+
+        // Act
+        var cut = Render<Index>();
+        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+
+        // Assert
+        cut.Markup.ShouldContain("/photo-credits\"", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_operator_does_not_see_the_photo_credits_link()
+    {
+        // Arrange
+        authorization.SetAuthorized("operator");
+        authorization.SetRoles("Operator");
+        catalogApi.Tours = [IndexPageTestsHelpers.CreateTour("TOUR-1", "First Public Tour", "first-public-tour", isPublished: true)];
+
+        // Act
+        var cut = Render<Index>();
+        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+
+        // Assert
+        cut.Markup.ShouldNotContain("photo-credits", StringComparison.Ordinal);
+    }
 }

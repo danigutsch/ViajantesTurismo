@@ -1,0 +1,280 @@
+@page "/catalog/tours/{Id:guid}/photo-credits"
+@attribute [Authorize(Roles = "Admin")]
+@using CatalogContractConstants = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants
+@using SharedKernel.HttpClients
+@using ViajantesTurismo.Catalog.Contracts.Application
+@inject ICatalogToursApiClient CatalogToursApi
+@inject ICatalogPhotoCreditsApiClient PhotoCreditsApi
+
+<PageTitle>Photo Credits</PageTitle>
+
+<h1>Photo Credits</h1>
+
+<p>
+    Record the credit supplied by the photo's source, then approve and publish it. Only published credits appear in the
+    public Gallery. Withdrawing a credit removes it from the Gallery at once; the photo stays published and the audit history is kept.
+</p>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+@if (_statusMessage is not null)
+{
+    <div class="alert alert-success" role="status">@_statusMessage</div>
+}
+
+@if (_loading)
+{
+    <p><em>Loading photos...</em></p>
+}
+else if (_images.Count == 0)
+{
+    <div class="alert alert-info" role="status">This tour has no photos.</div>
+}
+else
+{
+    <ul class="list-group mb-4" aria-label="Tour photos">
+        @foreach (var image in _images)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>@Label(image)</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_busy"
+                        @onclick="() => Select(image.Id)">Edit credit<span class="visually-hidden"> for @Label(image)</span></button>
+            </li>
+        }
+    </ul>
+}
+
+@if (_selectedImageId is { } selected)
+{
+    <section aria-labelledby="credit-heading">
+        <h2 id="credit-heading">Credit for @Label(_images.First(image => image.Id == selected))</h2>
+        <p id="credit-status">Status: @(_review?.Status.ToString() ?? "Not recorded")</p>
+
+        <div class="mb-3">
+            <label for="creatorName" class="form-label">Credit name</label>
+            <input id="creatorName" class="form-control" @bind="_creatorName" disabled="@_busy" maxlength="@CatalogContractConstants.MaxPhotoCreditTextLength" />
+        </div>
+        <div class="mb-3">
+            <label for="creatorKind" class="form-label">Credited party</label>
+            <select id="creatorKind" class="form-select" @bind="_creatorKind" disabled="@_busy">
+                @foreach (var kind in Enum.GetValues<CatalogPhotoCreditCreatorKind>())
+                {
+                    <option value="@kind">@kind</option>
+                }
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="workTitle" class="form-label">Original work title (optional)</label>
+            <input id="workTitle" class="form-control" @bind="_workTitle" disabled="@_busy" maxlength="@CatalogContractConstants.MaxPhotoCreditTextLength" />
+        </div>
+        <div class="mb-3">
+            <label for="sourceUrl" class="form-label">Source address (optional)</label>
+            <input id="sourceUrl" type="url" class="form-control" @bind="_sourceUrl" disabled="@_busy" maxlength="@CatalogContractConstants.MaxPhotoCreditUrlLength" />
+        </div>
+        <div class="mb-3">
+            <label for="license" class="form-label">License</label>
+            <select id="license" class="form-select" @bind="_license" disabled="@_busy">
+                @foreach (var license in Enum.GetValues<CatalogPhotoCreditLicense>())
+                {
+                    <option value="@license">@license</option>
+                }
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="licenseTermsUrl" class="form-label">Terms address (optional)</label>
+            <input id="licenseTermsUrl" type="url" class="form-control" @bind="_licenseTermsUrl" disabled="@_busy" maxlength="@CatalogContractConstants.MaxPhotoCreditUrlLength" />
+        </div>
+
+        <div class="d-flex gap-2 mb-4">
+            <button type="button" id="record-credit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_creatorName))"
+                    @onclick="Record">Save credit</button>
+            @if (_review?.Status == CatalogPhotoCreditStatus.Recorded)
+            {
+                <button type="button" id="approve-credit" class="btn btn-outline-primary" disabled="@_busy" @onclick="Approve">Approve</button>
+            }
+            @if (_review?.Status == CatalogPhotoCreditStatus.Approved)
+            {
+                <button type="button" id="publish-credit" class="btn btn-success" disabled="@_busy" @onclick="Publish">Publish</button>
+            }
+            @if (_review is { Status: not CatalogPhotoCreditStatus.Withdrawn })
+            {
+                <button type="button" id="withdraw-credit" class="btn btn-outline-danger" disabled="@_busy" @onclick="Withdraw">Withdraw</button>
+            }
+        </div>
+
+        @if (_review is { Audit.Count: > 0 } review)
+        {
+            <h3>Audit history</h3>
+            <table class="table table-sm" aria-label="Credit audit history">
+                <thead>
+                    <tr><th scope="col">Operation</th><th scope="col">Administrator</th><th scope="col">When (UTC)</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in review.Audit)
+                    {
+                        <tr>
+                            <td>@entry.Operation</td>
+                            <td>@entry.ActorId</td>
+                            <td>@entry.OccurredAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>Gets or sets the Catalog tour whose photos are credited.</summary>
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private IReadOnlyList<CatalogMediaImageDto> _images = [];
+    private Guid? _selectedImageId;
+    private CatalogPhotoCreditReviewDto? _review;
+    private string _creatorName = string.Empty;
+    private CatalogPhotoCreditCreatorKind _creatorKind;
+    private string? _workTitle;
+    private string? _sourceUrl;
+    private CatalogPhotoCreditLicense _license;
+    private string? _licenseTermsUrl;
+    private bool _loading = true;
+    private bool _busy;
+    private string? _errorMessage;
+    private string? _statusMessage;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var outcome = await CatalogToursApi.GetTourImages(Id, CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } images })
+        {
+            _images = images;
+        }
+        else
+        {
+            _errorMessage = new HttpOutcomeMessages("Photos could not be loaded. Try again later.").For(outcome.Kind);
+        }
+
+        _loading = false;
+    }
+
+    private static string Label(CatalogMediaImageDto image) =>
+        string.IsNullOrWhiteSpace(image.Caption) ? string.IsNullOrWhiteSpace(image.AltText) ? "Decorative photo" : image.AltText : image.Caption;
+
+    private async Task Select(Guid imageId)
+    {
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        _selectedImageId = imageId;
+        var outcome = await PhotoCreditsApi.GetCredit(imageId, CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } review })
+        {
+            Show(review);
+        }
+        else if (outcome.Kind == HttpOutcomeKind.NotFound)
+        {
+            _review = null;
+            ShowFields(null);
+        }
+        else
+        {
+            _errorMessage = new HttpOutcomeMessages("The credit could not be loaded. Try again later.").For(outcome.Kind);
+        }
+
+        _busy = false;
+    }
+
+    private async Task Record()
+    {
+        if (_selectedImageId is not { } imageId)
+        {
+            return;
+        }
+
+        if (!TryAddress(_sourceUrl, "source", out var source) || !TryAddress(_licenseTermsUrl, "terms", out var terms))
+        {
+            return;
+        }
+
+        var credit = new CatalogPhotoCreditDto
+        {
+            CreatorName = _creatorName,
+            CreatorKind = _creatorKind,
+            WorkTitle = string.IsNullOrWhiteSpace(_workTitle) ? null : _workTitle,
+            SourceUrl = source,
+            License = _license,
+            LicenseTermsUrl = terms,
+        };
+        await Change(ct => PhotoCreditsApi.RecordCredit(imageId, credit, ct), "Credit saved. Approve and publish it to show it in the Gallery.");
+    }
+
+    private Task Approve() => _selectedImageId is { } imageId
+        ? Change(ct => PhotoCreditsApi.ApproveCredit(imageId, ct), "Credit approved.")
+        : Task.CompletedTask;
+
+    private Task Publish() => _selectedImageId is { } imageId
+        ? Change(ct => PhotoCreditsApi.PublishCredit(imageId, ct), "Credit published in the Gallery.")
+        : Task.CompletedTask;
+
+    private Task Withdraw() => _selectedImageId is { } imageId
+        ? Change(ct => PhotoCreditsApi.WithdrawCredit(imageId, ct), "Credit withdrawn from the Gallery.")
+        : Task.CompletedTask;
+
+    private async Task Change(Func<CancellationToken, Task<HttpOutcome<CatalogPhotoCreditReviewDto>>> send, string success)
+    {
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        var outcome = await send(CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } review })
+        {
+            Show(review);
+            _statusMessage = success;
+        }
+        else
+        {
+            _errorMessage = outcome.Kind == HttpOutcomeKind.ValidationProblem
+                ? "Check the credit fields: the name is required and addresses must be absolute web addresses that match the license."
+                : new HttpOutcomeMessages("The credit could not be changed. Reload it and try again.").For(outcome.Kind);
+        }
+
+        _busy = false;
+    }
+
+    private void Show(CatalogPhotoCreditReviewDto review)
+    {
+        _review = review;
+        ShowFields(review.Credit);
+    }
+
+    private void ShowFields(CatalogPhotoCreditDto? credit)
+    {
+        _creatorName = credit?.CreatorName ?? string.Empty;
+        _creatorKind = credit?.CreatorKind ?? CatalogPhotoCreditCreatorKind.Unknown;
+        _workTitle = credit?.WorkTitle;
+        _sourceUrl = credit?.SourceUrl?.OriginalString;
+        _license = credit?.License ?? CatalogPhotoCreditLicense.Unknown;
+        _licenseTermsUrl = credit?.LicenseTermsUrl?.OriginalString;
+    }
+
+    private bool TryAddress(string? value, string name, out Uri? address)
+    {
+        address = null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return true;
+        }
+
+        if (Uri.TryCreate(value.Trim(), UriKind.Absolute, out address))
+        {
+            return true;
+        }
+
+        _errorMessage = $"Enter the {name} address as an absolute web address.";
+        return false;
+    }
+}

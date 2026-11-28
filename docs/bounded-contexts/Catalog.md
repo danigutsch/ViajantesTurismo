@@ -222,6 +222,39 @@ Current implementation:
   reports missing and orphaned objects, preserves recent orphans during a grace period, and deletes
   eligible orphaned objects from the integration-event worker.
 
+### Photo credits
+
+Decided November 28, 2026, as defaults under the owner's standing instruction; owner review pending.
+
+- **Rights actors.** Only `Admin` records, approves, publishes and withdraws a photo credit, through the
+  `catalog.photo-rights` permission. `Operator` gets `403`. One administrator may complete every step; no
+  second reviewer is required.
+- **Scope.** A photo has at most one credit. It applies wherever the photo appears in the Gallery, not per
+  tour placement.
+- **Public fields.** Only the credit name (with an optional person or organization kind), the license kind
+  and terms address, the source address and the approved original work title reach public output. Copyright
+  notices, credit lines and modification notices are not published.
+- **Original title.** `WorkTitle` is the title supplied by the photo's source. Public Web shows it in a
+  `<cite>` inside the credit details, separate from the localized caption or alternative text that labels the
+  photo.
+- **Legacy wording.** The upload's `Attribution` and `Copyright` text stays private and unreviewed. It never
+  supplies a credit name, license or title.
+- **Retained data.** Catalog keeps the reviewed fields, the review state and an append-only audit record per
+  change: operation, opaque administrator subject identifier and time. Proof of permission and other private
+  evidence stay outside Catalog.
+- **Lifecycle.** `PUT /catalog/media/images/{id}/credit` records or revises a credit, and revising returns it to
+  `Recorded`. `POST .../approve`, `.../publish` and `.../withdraw` move it through `Approved`, `Published` and
+  `Withdrawn`. `GET` returns the credit with its audit history. A wrong-state transition is `409`.
+- **Withdrawal.** Withdrawing removes the credit from the next Gallery response, because those responses are
+  `no-store`. The photo stays published, the audit history is kept, and the credit can be recorded again.
+
+The album page renders each published credit with the SharedKernel `PhotoCredit` disclosure in the photo's
+caption. It renders matching Schema.org `ImageObject` metadata through `PhotoLicenseJsonLd`, addressed by the
+photo's public rendition under the canonical origin. Both come from the same validated `ContentAttribution`.
+A credit that fails validation is left out of both. Album covers in the Gallery index and tour pages carry no
+visible credit. The Management **Photo credits** page lists a tour's photos and runs the workflow, and only
+administrators see its link.
+
 Planned/evolving:
 
 - Gallery changes should move behind event-sourced Catalog commands before image read models are

@@ -36,6 +36,7 @@ public static class MediaDependencyInjection
         services.TryAddScoped<CatalogGalleryMutationGuard>();
         services.TryAddScoped<MediaImageUploadIntake>();
         services.TryAddScoped<MediaImageAccessibilityDraftService>();
+        services.TryAddScoped<PhotoCreditReviewService>();
         services.TryAddScoped<MediaObjectReconciliationService>();
         services.TryAddScoped<MediaImageOriginalStoredIntegrationHandler>();
         services.TryAddScoped<IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>>(sp =>

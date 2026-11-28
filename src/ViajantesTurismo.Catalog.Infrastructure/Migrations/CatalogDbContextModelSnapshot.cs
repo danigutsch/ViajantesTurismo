@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128213315_AddGalleryOperationsAccessAudit";
+    public override string LastMigrationId => "20261129003212_AddCatalogPhotoCredits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -314,6 +314,78 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, false, true, true);
 
                 b.ToTable("transport_messages", "messaging");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PhotoCredit", b =>
+            {
+                b.Property<Guid>("ImageId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatorKind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("CreatorName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("License")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("LicenseTermsUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("SourceUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("WorkTitle")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.HasKey("ImageId");
+
+                b.HasIndex("Status");
+
+                b.ToTable("PhotoCredits");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PhotoCreditAuditRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid>("ImageId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Operation")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ImageId", "OccurredAt", "Id");
+
+                b.ToTable("PhotoCreditAuditRecords");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Catalog.Domain.Media.PublicMediaImage", b =>

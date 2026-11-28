@@ -980,6 +980,296 @@
         ]
       }
     },
+    "/api/v1/catalog/media/images/{id}/credit": {
+      "get": {
+        "tags": [
+          "CatalogEndpoints"
+        ],
+        "summary": "Gets a photo's recorded credit, review state and audit history.",
+        "operationId": "GetPhotoCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPhotoCreditReviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "CatalogEndpoints"
+        ],
+        "summary": "Records or revises a photo credit. The credit stays private until approved and published.",
+        "operationId": "RecordPhotoCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogPhotoCreditDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPhotoCreditReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/media/images/{id}/credit/approve": {
+      "post": {
+        "tags": [
+          "CatalogEndpoints"
+        ],
+        "summary": "Approves a photo's recorded credit.",
+        "operationId": "ApprovePhotoCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPhotoCreditReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/media/images/{id}/credit/publish": {
+      "post": {
+        "tags": [
+          "CatalogEndpoints"
+        ],
+        "summary": "Publishes a photo's approved credit in the public Gallery.",
+        "operationId": "PublishPhotoCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPhotoCreditReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/catalog/media/images/{id}/credit/withdraw": {
+      "post": {
+        "tags": [
+          "CatalogEndpoints"
+        ],
+        "summary": "Withdraws a photo credit from public output and keeps its audit history.",
+        "operationId": "WithdrawPhotoCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPhotoCreditReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/catalog/tours/{id}/images": {
       "get": {
         "tags": [
@@ -1998,6 +2288,133 @@
           }
         }
       },
+      "CatalogPhotoCreditAuditEntryDto": {
+        "required": [
+          "operation",
+          "actorId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditOperation"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CatalogPhotoCreditCreatorKind": {
+        "enum": [
+          "Unknown",
+          "Person",
+          "Organization"
+        ]
+      },
+      "CatalogPhotoCreditDto": {
+        "required": [
+          "creatorName"
+        ],
+        "type": "object",
+        "properties": {
+          "creatorName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          },
+          "creatorKind": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditCreatorKind"
+          },
+          "workTitle": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "license": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditLicense"
+          },
+          "licenseTermsUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          }
+        }
+      },
+      "CatalogPhotoCreditLicense": {
+        "enum": [
+          "Unknown",
+          "Copyright",
+          "CustomTerms",
+          "Permission",
+          "CcBy",
+          "CcBySa",
+          "CcByNd",
+          "CcByNc",
+          "CcByNcSa",
+          "CcByNcNd",
+          "Cc0",
+          "PublicDomainMark"
+        ]
+      },
+      "CatalogPhotoCreditOperation": {
+        "enum": [
+          "Record",
+          "Approve",
+          "Publish",
+          "Withdraw"
+        ]
+      },
+      "CatalogPhotoCreditReviewDto": {
+        "required": [
+          "imageId",
+          "status",
+          "credit",
+          "audit"
+        ],
+        "type": "object",
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditStatus"
+          },
+          "credit": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditDto"
+          },
+          "audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPhotoCreditAuditEntryDto"
+            }
+          }
+        }
+      },
+      "CatalogPhotoCreditStatus": {
+        "enum": [
+          "Recorded",
+          "Approved",
+          "Published",
+          "Withdrawn"
+        ]
+      },
       "CatalogTourDto": {
         "required": [
           "id",
@@ -2141,6 +2558,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "credit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CatalogPhotoCreditDto"
+              }
             ]
           },
           "responsiveVariants": {

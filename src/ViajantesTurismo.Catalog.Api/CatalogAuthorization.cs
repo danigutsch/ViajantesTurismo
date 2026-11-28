@@ -13,6 +13,8 @@ internal static class CatalogAuthorization
     public const string CatalogWrite = "catalog.write";
     /// <summary>Permission to publish catalog data.</summary>
     public const string CatalogPublish = "catalog.publish";
+    /// <summary>Permission to record, approve, publish and withdraw photo credits. Only administrators hold it.</summary>
+    public const string PhotoRights = "catalog.photo-rights";
     /// <summary>Permission to use AI-assisted media features.</summary>
     public const string MediaAi = "media.ai";
     /// <summary>Permission to read operational state.</summary>
@@ -25,7 +27,7 @@ internal static class CatalogAuthorization
     } =
         new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
-            ["Admin"] = [CatalogRead, CatalogWrite, CatalogPublish, MediaAi, OperationsRead],
+            ["Admin"] = [CatalogRead, CatalogWrite, CatalogPublish, PhotoRights, MediaAi, OperationsRead],
             ["Operator"] = [CatalogRead, CatalogWrite, MediaAi]
         };
 }

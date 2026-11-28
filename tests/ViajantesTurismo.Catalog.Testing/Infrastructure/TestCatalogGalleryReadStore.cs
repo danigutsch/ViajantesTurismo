@@ -6,7 +6,7 @@ using ViajantesTurismo.Catalog.Contracts.Application;
 namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 /// <summary>Serves gallery contract data from the endpoint test's seeded tour and media stores.</summary>
-internal sealed class TestCatalogGalleryReadStore(TestCatalogTourReadModelStore tours, TestPublicMediaImageStore photos) : ICatalogGalleryReadStore
+internal sealed class TestCatalogGalleryReadStore(TestCatalogTourReadModelStore tours, TestPublicMediaImageStore photos, TestPhotoCreditStore credits) : ICatalogGalleryReadStore
 {
     /// <inheritdoc />
     public async ValueTask<CatalogGalleryIndexDto?> ListAlbums(ContentCulture culture, string? page, CancellationToken ct)
@@ -63,8 +63,11 @@ internal sealed class TestCatalogGalleryReadStore(TestCatalogTourReadModelStore 
 
     private async Task<CatalogTourImageDto[]> ProjectPhotos(CatalogTourDraftReadModel tour, ContentCulture culture, CancellationToken ct)
     {
-        var candidates = (await photos.ListByTour(tour.CatalogTourId, ct))
-            .Select(photo => CatalogGalleryProjection.MapPhoto(photo, tour.CatalogTourId, culture)).OfType<CatalogTourImageDto>();
+        var linked = await photos.ListByTour(tour.CatalogTourId, ct);
+        var published = await credits.ListPublished([.. linked.Select(photo => photo.Id)], ct);
+        var candidates = linked
+            .Select(photo => CatalogGalleryProjection.MapPhoto(photo, tour.CatalogTourId, culture, published.GetValueOrDefault(photo.Id)))
+            .OfType<CatalogTourImageDto>();
         if (tour.GalleryPhotoIds is not { } authored)
         {
             return [.. candidates.OrderBy(photo => photo.SortOrder)];
