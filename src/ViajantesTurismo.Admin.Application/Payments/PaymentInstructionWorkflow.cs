@@ -143,7 +143,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
-            instructions.AddAudit(current.Document.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
+            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
                 operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));
             return Result.Ok(documentId);
         }, ct);
@@ -186,7 +186,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return decision.ConvertError<FinancialReviewDecision, Guid>();
             }
-            instructions.AddAudit(current.Document.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, decision.Value.ReviewedAt,
+            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, decision.Value.ReviewedAt,
                 input.ChangesRequested ? PaymentInstructionAuditOperation.ReviewChangesRequested : PaymentInstructionAuditOperation.ReviewAccepted,
                 input.ChangesRequested ? FinancialReason.ReviewChangesRequested : FinancialReason.ReviewAccepted, false));
             return Result.Ok(documentId);

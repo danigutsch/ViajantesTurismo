@@ -33,6 +33,26 @@ internal static class DocumentEndpoints
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithAdminMetadata("GenerateDocumentContractDraft", "Generates the server-selected contract draft for an eligible booking in the optional locale query value, or in the template's declared locale when it is omitted. A locale the template is not written in is rejected without fallback.", "Generates a contract draft.");
 
+        documentsGroup.MapPost("/bookings/{bookingId:guid}/partner-briefings", GeneratePartnerBriefing)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .RequireAuthorization(AdminAuthorization.DocumentManage)
+            .Produces<GetDocumentDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithAdminMetadata("GenerateDocumentPartnerBriefing", "Generates the server-selected partner briefing draft for an eligible booking. The partner allowlist omits customer personal data. A locale the template is not written in is rejected without fallback.", "Generates a partner briefing.");
+
+        documentsGroup.MapPost("/tours/{tourId:guid}/presentations", GenerateTourPresentation)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .RequireAuthorization(AdminAuthorization.DocumentManage)
+            .Produces<GetDocumentDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithAdminMetadata("GenerateDocumentTourPresentation", "Generates the server-selected tour presentation draft from tour itinerary, inclusions and pricing. It belongs to the tour, not a booking. A locale the template is not written in is rejected without fallback.", "Generates a tour presentation.");
+
         documentsGroup.MapGet("/{id:guid}", GetDocumentById)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
             .Produces<GetDocumentDto>()
@@ -155,6 +175,71 @@ internal static class DocumentEndpoints
             : TypedResults.Created($"/api/v1/documents/{document.Id}", document);
     }
 
+    [ObserveDocumentOperation(DocumentOperation.Generate)]
+    private static async Task<IResult> GeneratePartnerBriefing(
+        [FromRoute] Guid bookingId,
+        [FromQuery] string? locale,
+        [Required, FromHeader(Name = IdempotencyKeyHeader.Name)] string? idempotencyKeyHeader,
+        [FromServices] ISender sender,
+        [FromServices] IDocumentQueryService queryService,
+        [FromServices] IServiceScopeFactory scopeFactory,
+        HttpContext httpContext,
+        CancellationToken ct)
+    {
+        var keyResult = IdempotencyKeyHeader.Create(idempotencyKeyHeader);
+        if (keyResult.IsFailure)
+        {
+            return ToError(keyResult.ConvertError());
+        }
+
+        var auditContext = CreateAuditContext(httpContext);
+        var result = await ExecuteDocumentCommand(
+            () => sender.Send(new GeneratePartnerBriefingCommand(bookingId, auditContext, keyResult.Value) { Locale = locale }, ct).AsTask(),
+            new DocumentCommandAuditMetadata(auditContext, DocumentAuditOperation.Generate, null, bookingId),
+            scopeFactory,
+            ct);
+        return await CreatedDocument(result, queryService, ct);
+    }
+
+    [ObserveDocumentOperation(DocumentOperation.Generate)]
+    private static async Task<IResult> GenerateTourPresentation(
+        [FromRoute] Guid tourId,
+        [FromQuery] string? locale,
+        [Required, FromHeader(Name = IdempotencyKeyHeader.Name)] string? idempotencyKeyHeader,
+        [FromServices] ISender sender,
+        [FromServices] IDocumentQueryService queryService,
+        [FromServices] IServiceScopeFactory scopeFactory,
+        HttpContext httpContext,
+        CancellationToken ct)
+    {
+        var keyResult = IdempotencyKeyHeader.Create(idempotencyKeyHeader);
+        if (keyResult.IsFailure)
+        {
+            return ToError(keyResult.ConvertError());
+        }
+
+        var auditContext = CreateAuditContext(httpContext);
+        var result = await ExecuteDocumentCommand(
+            () => sender.Send(new GenerateTourPresentationCommand(tourId, auditContext, keyResult.Value) { Locale = locale }, ct).AsTask(),
+            new DocumentCommandAuditMetadata(auditContext, DocumentAuditOperation.Generate, null, null, tourId),
+            scopeFactory,
+            ct);
+        return await CreatedDocument(result, queryService, ct);
+    }
+
+    private static async Task<IResult> CreatedDocument(Result<Guid> result, IDocumentQueryService queryService, CancellationToken ct)
+    {
+        if (result.IsFailure)
+        {
+            return ToError(result.ConvertError());
+        }
+
+        var document = await queryService.GetById(result.Value, ct);
+        return document is null
+            ? ToError(DocumentErrors.DocumentNotFound())
+            : TypedResults.Created($"/api/v1/documents/{document.Id}", document);
+    }
+
     [ObserveDocumentOperation(DocumentOperation.Preview)]
     private static async Task<IResult> GetDocumentById(
         [FromRoute] Guid id,
@@ -184,6 +269,7 @@ internal static class DocumentEndpoints
             DocumentAuditOperation.Read,
             document.Id,
             document.BookingId,
+            document.TourId,
             document.Revision,
             DocumentAuditOutcome.Succeeded,
             DocumentAuditReasonCode.None,
@@ -394,6 +480,7 @@ internal static class DocumentEndpoints
                 DocumentAuditOperation.Download,
                 id,
                 metadata?.BookingId,
+                metadata?.TourId,
                 metadata?.Revision,
                 DocumentAuditOutcome.Rejected,
                 GetFailureReasonCode(failure),
@@ -407,6 +494,7 @@ internal static class DocumentEndpoints
             DocumentAuditOperation.Download,
             artifact.DocumentId,
             artifact.BookingId,
+            artifact.TourId,
             artifact.Revision,
             DocumentAuditOutcome.Succeeded,
             DocumentAuditReasonCode.None,
@@ -443,7 +531,8 @@ internal static class DocumentEndpoints
         DocumentAuditContext Context,
         DocumentAuditOperation Operation,
         Guid? DocumentId,
-        Guid? BookingId);
+        Guid? BookingId,
+        Guid? TourId = null);
 
     private static async Task<Result> ExecuteDocumentCommand(
         Func<Task<Result>> operation,
@@ -515,6 +604,7 @@ internal static class DocumentEndpoints
         var serviceProvider = scope.ServiceProvider;
         var documentAuditWriter = serviceProvider.GetRequiredService<DocumentAuditWriter>();
         var bookingId = metadata.BookingId;
+        Guid? tourId = null;
         int? revision = null;
 
         if (metadata.DocumentId is { } documentId)
@@ -524,6 +614,7 @@ internal static class DocumentEndpoints
             if (document is not null)
             {
                 bookingId = document.BookingId;
+                tourId = document.TourId;
                 revision = document.Revision;
             }
         }
@@ -533,6 +624,7 @@ internal static class DocumentEndpoints
             metadata.Operation,
             metadata.DocumentId,
             bookingId,
+            tourId ?? metadata.TourId,
             revision,
             DocumentAuditOutcome.Rejected,
             DocumentAuditReasonCode.StateConflict,

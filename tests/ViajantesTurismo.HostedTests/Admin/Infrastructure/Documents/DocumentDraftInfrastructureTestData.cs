@@ -50,6 +50,21 @@ internal static class DocumentDraftInfrastructureTestData
         return result.Value;
     }
 
+    /// <summary>Creates a tour presentation lineage holding one revision and no pending domain events.</summary>
+    public static DocumentLineage CreateTourLineage(DateTime createdAt, Guid tourId)
+    {
+        var result = DocumentLineage.CreateForTour(
+            tourId,
+            DocumentType.TourPresentation,
+            DocumentAudience.Prospect,
+            CreateContent(),
+            createdAt,
+            CreateAuditContext());
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ClearDomainEvents();
+        return result.Value;
+    }
+
     /// <summary>Creates a lineage whose single revision is approved and ready to finalize.</summary>
     public static DocumentLineage CreateApprovedLineage(DateTime createdAt)
     {

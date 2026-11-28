@@ -15,6 +15,7 @@ internal sealed class DocumentAuditConfiguration : IEntityTypeConfiguration<Docu
         entity.Property(record => record.ActorId).HasMaxLength(DocumentAuditLimits.MaxActorIdLength).IsRequired();
         entity.Property(record => record.DocumentId);
         entity.Property(record => record.BookingId);
+        entity.Property(record => record.TourId);
         entity.Property(record => record.DocumentRevision);
         entity.Property(record => record.Operation).HasConversion<string>().IsRequired();
         entity.Property(record => record.HoldId);

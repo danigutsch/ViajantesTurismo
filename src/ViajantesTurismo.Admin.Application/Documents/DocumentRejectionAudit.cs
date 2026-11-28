@@ -10,6 +10,7 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <param name="DocumentLineageId">The lineage identified by the command before rollback.</param>
 /// <param name="HoldBasis">The bounded basis name when a hold placement was rejected.</param>
 /// <param name="HoldId">The hold identifier when known.</param>
+/// <param name="TourId">The identifier of the tour a tour document belongs to.</param>
 public sealed record DocumentRejectionAudit(
     DocumentAuditReasonCode ReasonCode,
     Guid? DocumentId = null,
@@ -17,4 +18,5 @@ public sealed record DocumentRejectionAudit(
     int? DocumentRevision = null,
     Guid? DocumentLineageId = null,
     string? HoldBasis = null,
-    Guid? HoldId = null);
+    Guid? HoldId = null,
+    Guid? TourId = null);

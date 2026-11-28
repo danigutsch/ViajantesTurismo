@@ -52,6 +52,19 @@ public sealed class DocumentTemplateRegistry
             : Result.Ok(current);
     }
 
+    /// <summary>Selects the highest approved version of the template that produces a document type.</summary>
+    /// <param name="documentType">The document type.</param>
+    /// <returns>The current version, or a conflict when no approved template produces the type.</returns>
+    public Result<DocumentTemplate> SelectCurrent(DocumentType documentType)
+    {
+        var current = _templates
+            .Where(template => template.IsApproved && template.DocumentType == documentType)
+            .MaxBy(template => template.VersionNumber);
+        return current is null
+            ? DocumentErrors.TemplateNotApproved().ConvertError<DocumentTemplate>()
+            : Result.Ok(current);
+    }
+
     /// <summary>Checks that a template version is the current, highest approved version of its template.</summary>
     /// <param name="templateId">The template identifier.</param>
     /// <param name="templateVersion">The template version to check.</param>

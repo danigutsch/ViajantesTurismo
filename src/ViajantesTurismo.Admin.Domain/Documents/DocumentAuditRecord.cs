@@ -19,9 +19,11 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         string correlationId,
         DateTime occurredAtUtc,
         Guid? holdId,
-        string? holdBasis)
+        string? holdBasis,
+        Guid? tourId)
     {
         Id = Guid.CreateVersion7();
+        TourId = tourId;
         ActorId = actorId;
         DocumentId = documentId;
         BookingId = bookingId;
@@ -59,6 +61,12 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
 
     /// <summary>Gets the affected booking identifier when available.</summary>
     public Guid? BookingId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the affected tour identifier of a tour document when available.</summary>
+    public Guid? TourId
     {
         get; private init;
     }
@@ -126,7 +134,8 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         string correlationId,
         DateTime occurredAtUtc,
         Guid? holdId = null,
-        string? holdBasis = null)
+        string? holdBasis = null,
+        Guid? tourId = null)
     {
         if (string.IsNullOrWhiteSpace(actorId) || actorId.Length > DocumentAuditLimits.MaxActorIdLength)
         {
@@ -143,7 +152,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
             return DocumentAuditErrors.InvalidOccurredAtUtc().ConvertError<DocumentAuditRecord>();
         }
 
-        if (documentId == Guid.Empty || bookingId == Guid.Empty)
+        if (documentId == Guid.Empty || bookingId == Guid.Empty || tourId == Guid.Empty)
         {
             return DocumentAuditErrors.InvalidResourceId().ConvertError<DocumentAuditRecord>();
         }
@@ -157,7 +166,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
             !Enum.IsDefined(outcome) ||
             !Enum.IsDefined(reasonCode) ||
             !IsValidReasonCode(operation, outcome, reasonCode) ||
-            !HasValidResourceMetadata(documentId, bookingId, documentRevision, operation, outcome, reasonCode) ||
+            !HasValidResourceMetadata(documentId, bookingId ?? tourId, bookingId is not null && tourId is not null, documentRevision, operation, outcome, reasonCode) ||
             !HasValidHoldMetadata(holdId, holdBasis, operation, outcome))
         {
             return DocumentAuditErrors.InvalidEvidence().ConvertError<DocumentAuditRecord>();
@@ -174,7 +183,8 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
             correlationId,
             occurredAtUtc,
             holdId,
-            holdBasis));
+            holdBasis,
+            tourId));
     }
 
     private static bool IsValidReasonCode(
@@ -248,14 +258,25 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
             _ => false,
         };
 
+    /// <summary>
+    /// Checks the resource identifiers. <paramref name="sourceId"/> is the booking of a booking document or the tour of a
+    /// tour document; a record never names both.
+    /// </summary>
     private static bool HasValidResourceMetadata(
         Guid? documentId,
-        Guid? bookingId,
+        Guid? sourceId,
+        bool namesBookingAndTour,
         int? documentRevision,
         DocumentAuditOperation operation,
         DocumentAuditOutcome outcome,
         DocumentAuditReasonCode reasonCode)
     {
+        if (namesBookingAndTour)
+        {
+            return false;
+        }
+
+        var bookingId = sourceId;
         if (IsUnresolvedDocument(outcome, reasonCode))
         {
             return documentId is null && bookingId is null && documentRevision is null;

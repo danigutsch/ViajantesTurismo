@@ -27,6 +27,7 @@ public static class DocumentMapper
         {
             Id = document.Id,
             BookingId = document.BookingId,
+            TourId = document.TourId,
             Revision = document.Revision,
             TemplateId = document.TemplateId,
             TemplateVersion = document.TemplateVersion,

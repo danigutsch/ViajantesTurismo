@@ -26,7 +26,7 @@ internal sealed class DocumentQueryService(AdminReadDbContext dbContext, IDocume
             return DocumentMapper.MapToGetDocumentDto(document);
         }
 
-        var source = await sourceVersionReader.Read(document.BookingId, ct);
+        var source = await sourceVersionReader.ReadFor(document, ct);
         var currentVersion = source.Result.IsSuccess ? Option.Some(source.Result.Value) : Option.None<string>();
         return DocumentMapper.MapToGetDocumentDto(document, currentVersion);
     }
@@ -36,6 +36,6 @@ internal sealed class DocumentQueryService(AdminReadDbContext dbContext, IDocume
         dbContext.DocumentDrafts
             .AsNoTracking()
             .Where(document => document.Id == id)
-            .Select(document => new DocumentAuditMetadata(document.BookingId, document.Revision))
+            .Select(document => new DocumentAuditMetadata(document.BookingId, document.Revision) { TourId = document.TourId })
             .SingleOrDefaultAsync(ct);
 }

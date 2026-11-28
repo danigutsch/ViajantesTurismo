@@ -229,4 +229,43 @@ public sealed class DocumentTemplateRegistryTests
         DocumentTemplates.IsCurrent(DocumentTemplates.TourServiceContractId, "0").ShouldBeFalse();
         DocumentTemplates.IsCurrent("unknown-template", "1").ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("type")]
+    [InlineData("state")]
+    public void A_template_requires_names_and_defined_metadata(string invalid)
+    {
+        // Act
+        var result = DocumentTemplate.Create(
+            "template",
+            "1",
+            invalid == "name" ? " " : "test document",
+            invalid == "type" ? (DocumentType)99 : DocumentType.TourPresentation,
+            DocumentAudience.Prospect,
+            "en",
+            "Title",
+            "Section",
+            ["field"],
+            invalid == "state" ? (DocumentTemplateApprovalState)99 : DocumentTemplateApprovalState.Approved);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void Selecting_by_document_type_uses_the_highest_approved_template_of_that_type_only()
+    {
+        // Arrange
+        var registry = DocumentTemplateTestData.Registry(("1", DocumentTemplateApprovalState.Approved));
+
+        // Act
+        var contract = registry.SelectCurrent(DocumentType.BookingConfirmationContract);
+        var presentation = registry.SelectCurrent(DocumentType.TourPresentation);
+
+        // Assert
+        contract.Value.Version.ShouldBe("1");
+        presentation.Status.ShouldBe(ResultStatus.Conflict);
+        DocumentTemplates.Registry.SelectCurrent(DocumentType.TourPresentation).Value.ShouldBeSameAs(DocumentTemplates.TourPresentation);
+    }
 }

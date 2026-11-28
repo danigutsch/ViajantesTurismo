@@ -205,6 +205,27 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
     }
 
+    /// <summary>Gives the Admin owner an existing parameterless function that an expansion replaces.</summary>
+    /// <param name="schema">The schema that holds the function.</param>
+    /// <param name="function">The function name.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task GrantAdminFunctionOwnership(string schema, string function, CancellationToken ct)
+    {
+        var define = new NpgsqlBatchCommand("""
+            CREATE OR REPLACE FUNCTION pg_temp.grant_admin_function_ownership(owner_role text, target_schema text, target_function text)
+            RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
+            BEGIN
+                EXECUTE pg_catalog.format('ALTER FUNCTION %I.%I() OWNER TO %I', target_schema, target_function, owner_role);
+            END;
+            $fixture$;
+            """);
+        var grant = new NpgsqlBatchCommand("SELECT pg_temp.grant_admin_function_ownership($1, $2, $3);");
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Owner });
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = schema });
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = function });
+        await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
+    }
+
     /// <summary>Provisions a disposable scheduler login that can append audit but cannot edit or delete it.</summary>
     public async Task ProvisionAdminSchedulerRuntime(CancellationToken ct)
     {

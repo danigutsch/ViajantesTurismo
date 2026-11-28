@@ -18,7 +18,7 @@ public sealed class DocumentDraft : IEntity<Guid>
     private DocumentArtifactBody? _finalizedArtifact;
 
     private DocumentDraft(
-        Guid bookingId,
+        Guid? bookingId,
         DocumentType type,
         DocumentAudience audience,
         string templateId,
@@ -88,8 +88,14 @@ public sealed class DocumentDraft : IEntity<Guid>
         get; private set;
     }
 
-    /// <summary>Gets the source booking identifier.</summary>
-    public Guid BookingId
+    /// <summary>Gets the source booking identifier, or <see langword="null"/> for a document that belongs to a tour.</summary>
+    public Guid? BookingId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the source tour identifier of a tour document, or <see langword="null"/> for a booking document.</summary>
+    public Guid? TourId
     {
         get; private init;
     }
@@ -254,7 +260,7 @@ public sealed class DocumentDraft : IEntity<Guid>
     public bool CanBeginReview => Status is DocumentStatus.DraftGenerated or DocumentStatus.ChangesRequested;
 
     /// <summary>Gets whether this contract revision may be assessed before approval or finalization.</summary>
-    public bool CanAssessReviewFreshness => Type == DocumentType.BookingConfirmationContract
+    public bool CanAssessReviewFreshness => Type != DocumentType.PaymentInstructions
         && Status is DocumentStatus.InReview or DocumentStatus.Approved;
 
     /// <summary>Gets whether this revision is the finalized, customer-issued version.</summary>
@@ -313,7 +319,7 @@ public sealed class DocumentDraft : IEntity<Guid>
 
     /// <summary>Creates the initial document draft revision.</summary>
     internal static Result<DocumentDraft> Create(
-        Guid bookingId,
+        Guid? bookingId,
         DocumentType type,
         DocumentAudience audience,
         string templateId,
@@ -331,13 +337,15 @@ public sealed class DocumentDraft : IEntity<Guid>
         string brandingBodyFontFamily,
         string brandingFooterText,
         long brandingSourceRevision,
-        DateTime createdAt)
+        DateTime createdAt,
+        Guid? tourId = null)
     {
         ArgumentNullException.ThrowIfNull(fields);
 
         var fieldList = fields.ToList();
         var validation = Validate(
             bookingId,
+            tourId,
             type,
             audience,
             templateId,
@@ -383,7 +391,10 @@ public sealed class DocumentDraft : IEntity<Guid>
             brandingBodyFontFamily,
             brandingFooterText,
             brandingSourceRevision,
-            createdAt));
+            createdAt)
+        {
+            TourId = tourId
+        });
     }
 
     /// <summary>Creates a replacement draft with refreshed source data.</summary>
@@ -438,6 +449,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         var fieldList = fields.ToList();
         var validation = Validate(
             BookingId,
+            TourId,
             Type,
             Audience,
             templateId,
@@ -487,13 +499,17 @@ public sealed class DocumentDraft : IEntity<Guid>
             brandingSourceRevision,
             createdAt,
             Id,
-            DocumentLineageId));
+            DocumentLineageId)
+        {
+            TourId = TourId
+        });
     }
 
     /// <summary>Creates the first revision of a draft that belongs to an existing document lineage.</summary>
     internal static Result<DocumentDraft> CreateForLineage(
         Guid documentLineageId,
-        Guid bookingId,
+        Guid? bookingId,
+        Guid? tourId,
         DocumentType type,
         DocumentAudience audience,
         DocumentDraftContent content,
@@ -519,7 +535,8 @@ public sealed class DocumentDraft : IEntity<Guid>
             content.BrandingBodyFontFamily,
             content.BrandingFooterText,
             content.BrandingSourceRevision,
-            createdAt);
+            createdAt,
+            tourId);
         if (result.IsSuccess)
         {
             result.Value.DocumentLineageId = documentLineageId;
@@ -538,6 +555,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         var fieldList = content.Fields.ToList();
         var validation = Validate(
             BookingId,
+            TourId,
             Type,
             Audience,
             content.TemplateId,
@@ -590,6 +608,7 @@ public sealed class DocumentDraft : IEntity<Guid>
             Id,
             DocumentLineageId)
         {
+            TourId = TourId,
             ManualReviewReasons = manualReviewReasons,
             RequiresManualReview = RequiresManualReview || manualReviewReasons != DocumentManualReviewReasons.None
         });
@@ -827,7 +846,8 @@ public sealed class DocumentDraft : IEntity<Guid>
         && retentionExpiresAt <= now;
 
     private static Result Validate(
-        Guid bookingId,
+        Guid? bookingId,
+        Guid? tourId,
         DocumentType type,
         DocumentAudience audience,
         string templateId,
@@ -848,6 +868,7 @@ public sealed class DocumentDraft : IEntity<Guid>
     {
         var metadataValidation = ValidateDocumentMetadata(
             bookingId,
+            tourId,
             type,
             audience,
             templateId,
@@ -879,7 +900,8 @@ public sealed class DocumentDraft : IEntity<Guid>
     }
 
     private static Result ValidateDocumentMetadata(
-        Guid bookingId,
+        Guid? bookingId,
+        Guid? tourId,
         DocumentType type,
         DocumentAudience audience,
         string templateId,
@@ -890,9 +912,14 @@ public sealed class DocumentDraft : IEntity<Guid>
         Uri? brandingLogoUri,
         long brandingSourceRevision)
     {
-        if (bookingId == Guid.Empty)
+        if (bookingId == Guid.Empty || (bookingId is null && tourId is null))
         {
             return DocumentErrors.ValueRequired("bookingId");
+        }
+
+        if (tourId == Guid.Empty || (bookingId is not null && tourId is not null))
+        {
+            return DocumentErrors.InvalidValue("tourId");
         }
 
         if (!Enum.IsDefined(type))

@@ -40,6 +40,9 @@ public sealed class GetFinalizedDocumentArtifactHandler(IDocumentStore documentS
             document.BookingId,
             document.Revision,
             artifactContent.Value,
-            fileName));
+            fileName)
+        {
+            TourId = document.TourId
+        });
     }
 }

@@ -45,11 +45,64 @@ public static class DocumentTemplates
             "support-contact",
         ]);
 
+    /// <summary>
+    /// Gets the approved partner briefing template version. Its field list is the partner allowlist: booking and tour
+    /// operations data only, with no customer names, contact details, notes or prices.
+    /// </summary>
+    public static DocumentTemplate TourPartnerBriefing
+    {
+        get;
+    } = Define(
+        "tour-partner-briefing",
+        "1",
+        "partner briefing",
+        DocumentType.PartnerBriefing,
+        DocumentAudience.Partner,
+        "en",
+        "Partner briefing",
+        "Service details",
+        [
+            "booking-reference",
+            "tour-name",
+            "tour-dates",
+            "included-services",
+            "traveler-count",
+            "regular-bike-count",
+            "e-bike-count",
+            "partner-instructions",
+        ]);
+
+    /// <summary>Gets the approved tour presentation template version for prospective clients.</summary>
+    public static DocumentTemplate TourPresentation
+    {
+        get;
+    } = Define(
+        "tour-presentation",
+        "1",
+        "tour presentation",
+        DocumentType.TourPresentation,
+        DocumentAudience.Prospect,
+        "en",
+        "Tour presentation",
+        "Tour details",
+        [
+            "tour-reference",
+            "tour-name",
+            "tour-dates",
+            "itinerary",
+            "included-services",
+            "price-double-occupancy",
+            "price-single-supplement",
+            "price-regular-bike",
+            "price-e-bike",
+            "call-to-action",
+        ]);
+
     /// <summary>Gets the registry holding every registered template version.</summary>
     public static DocumentTemplateRegistry Registry
     {
         get;
-    } = DocumentTemplateRegistry.Create([TourServiceContract]).Value;
+    } = DocumentTemplateRegistry.Create([TourServiceContract, TourPartnerBriefing, TourPresentation]).Value;
 
     /// <summary>Checks that a template version is the registered current version of that template.</summary>
     /// <param name="templateId">The template identifier.</param>

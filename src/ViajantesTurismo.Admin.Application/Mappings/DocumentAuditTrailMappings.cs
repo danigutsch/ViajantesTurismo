@@ -21,7 +21,8 @@ internal static class DocumentAuditTrailMappings
             DocumentAuditOutcome.Succeeded,
             GetSuccessReasonCode(domainEvent.Operation),
             domainEvent.CorrelationId,
-            occurredAt.UtcDateTime);
+            occurredAt.UtcDateTime,
+            tourId: domainEvent.TourId);
         if (recordResult.IsFailure)
         {
             throw new InvalidOperationException("A successful document lifecycle event produced invalid audit metadata.");

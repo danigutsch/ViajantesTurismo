@@ -22,7 +22,11 @@ internal sealed class DocumentDraftConfiguration : IEntityTypeConfiguration<Docu
         entity.HasKey(document => document.Id);
         entity.Property(document => document.Id).ValueGeneratedNever();
         entity.Property(document => document.DocumentLineageId).IsRequired();
-        entity.Property(document => document.BookingId).IsRequired();
+        entity.Property(document => document.BookingId);
+        entity.Property(document => document.TourId);
+        entity.ToTable(table => table.HasCheckConstraint(
+            DocumentDraftSchema.DraftSourceConstraint,
+            "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)"));
         entity.Property(document => document.Type).HasConversion<string>().IsRequired();
         entity.Property(document => document.Audience).HasConversion<string>().IsRequired();
         entity.Property(document => document.TemplateId).HasMaxLength(DocumentLimits.MaxTemplateIdLength).IsRequired();
@@ -35,6 +39,10 @@ internal sealed class DocumentDraftConfiguration : IEntityTypeConfiguration<Docu
         entity.HasIndex(document => new { document.BookingId, document.Type, document.Revision })
             .IsUnique()
             .HasDatabaseName(DocumentDraftSchema.BookingTypeRevisionUniqueIndex)
+            .HasUniqueRule(DocumentDraftSchema.RevisionUniqueRule);
+        entity.HasIndex(document => new { document.TourId, document.Type, document.Revision })
+            .IsUnique()
+            .HasDatabaseName(DocumentDraftSchema.TourTypeRevisionUniqueIndex)
             .HasUniqueRule(DocumentDraftSchema.RevisionUniqueRule);
         entity.Property(document => document.SourceVersion).HasMaxLength(DocumentLimits.MaxSourceVersionLength).IsRequired();
         entity.Property(document => document.BrandingVersion).HasMaxLength(DocumentLimits.MaxBrandingVersionLength).IsRequired();

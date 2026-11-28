@@ -97,11 +97,13 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/docs/errors` | GetErrorDocumentation | management API | required | `ViajantesTurismo.Admin.Api/Errors/ErrorDocumentationEndpoints.cs` |
 | `GET` | `/api/v1/docs/errors/{identifier}` | GetErrorDocumentationByIdentifier | management API | required | `ViajantesTurismo.Admin.Api/Errors/ErrorDocumentationEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/contract-drafts` | GenerateDocumentContractDraft | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
+| `POST` | `/api/v1/documents/bookings/{bookingId:guid}/partner-briefings` | GenerateDocumentPartnerBriefing | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `GET` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions` | ListBookingPaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions` | GeneratePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `GET` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions/page` | ListBookingPaymentInstructionPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions/{id:guid}/regenerate` | RegeneratePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `GET` | `/api/v1/documents/holds` | ListDocumentHoldOverview | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
+| `POST` | `/api/v1/documents/tours/{tourId:guid}/presentations` | GenerateDocumentTourPresentation | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `GET` | `/api/v1/documents/{id:guid}` | GetDocumentById | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/approve` | ApproveDocument | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/changes-acknowledged` | AcknowledgeDocumentChanges | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |

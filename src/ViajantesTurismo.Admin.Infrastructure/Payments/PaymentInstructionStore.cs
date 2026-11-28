@@ -102,7 +102,7 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
             context.Add(new PaymentInstructionRow
             {
                 DocumentId = document.Id,
-                BookingId = document.BookingId,
+                BookingId = terms.BookingId,
                 AccountId = account.Id,
                 AccountRevisionId = terms.AccountRevisionId,
                 Revision = document.Revision,

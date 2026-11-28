@@ -47,7 +47,7 @@ public sealed class DocumentLifecycleAuditEventTests
             .Order(StringComparer.Ordinal)
             .ToArray();
         propertyNames.ShouldBe(
-            ["ActorId", "BookingId", "CorrelationId", "DocumentId", "DocumentRevision", "Operation"]);
+            ["ActorId", "BookingId", "CorrelationId", "DocumentId", "DocumentRevision", "Operation", "TourId"]);
     }
 
     [Fact]

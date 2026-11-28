@@ -10,4 +10,10 @@ public sealed class UnexpectedContractSourceVersionReader : IDocumentSourceVersi
     {
         throw new InvalidOperationException("Payment tests do not read booking contract sources.");
     }
+
+    /// <inheritdoc />
+    public Task<DocumentSourceVersionRead> ReadTour(Guid tourId, CancellationToken ct)
+    {
+        throw new InvalidOperationException("Payment tests do not read tour document sources.");
+    }
 }
