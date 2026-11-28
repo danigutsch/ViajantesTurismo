@@ -15,18 +15,21 @@ using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Management;
 
-/// <summary>Arranges an upgraded Admin database and an authenticated customer read API.</summary>
+/// <summary>Arranges a fully migrated Admin database and an authenticated customer read API.</summary>
 internal static class CustomerOptionPostgreSqlScenario
 {
     /// <summary>The synthetic Admin bearer token audience.</summary>
     internal const string Audience = "admin-api";
 
-    /// <summary>Creates customers before upgrading the database to the current migration.</summary>
+    /// <summary>
+    /// Applies every Admin migration, then creates customers through the current model so that
+    /// the seed always matches the schema the API reads.
+    /// </summary>
     internal static async Task<IReadOnlyList<Guid>> Seed(string connectionString, int total, int matching, CancellationToken ct)
     {
         await using var context = new AdminWriteDbContextDesignTimeFactory().CreateDbContext([]);
         context.Database.SetConnectionString(connectionString);
-        await context.Database.MigrateAsync("20261119182941_RecordFinalizedArtifactProvenance", ct);
+        await context.Database.MigrateAsync(ct);
 
         var customers = Enumerable.Range(0, total).Select(index => EntityBuilders.BuildCustomer(new CustomerOptions(
             FirstName: index < total - matching ? $"FixtureCustomer{index:D3}" : "José",
@@ -35,7 +38,6 @@ internal static class CustomerOptionPostgreSqlScenario
             PreferredBike: BikeType.EBike))).ToArray();
         context.Customers.AddRange(customers);
         await context.SaveEntities(ct);
-        await context.Database.MigrateAsync(ct);
         return [.. customers.TakeLast(matching).Select(customer => customer.Id).Order()];
     }
 

@@ -102,5 +102,8 @@ public partial class _20261128220941_AddSubjectRequestCases : Migration
         migrationBuilder.DropTable(
             name: "subject_requests",
             schema: "privacy");
+
+        migrationBuilder.DropSchema(
+            name: "privacy");
     }
 }
