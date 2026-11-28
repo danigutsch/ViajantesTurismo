@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Results;
@@ -57,14 +58,21 @@ internal static class ContractDocumentDraftFactory
 
     private static Result<IReadOnlyList<DocumentField>> CreateFields(GetBookingDto booking, GetTourDto tour)
     {
-        // The included services alone must fit in the finalized artifact before HTML encoding.
+        // The included services alone must fit after the HTML renderer escapes their text.
         const string serviceSeparator = ", ";
         var includedServices = tour.IncludedServices;
-        var serviceBytes = (long)Math.Max(0, includedServices.Count - 1) * serviceSeparator.Length;
+        var separatorBytes = (long)Math.Max(0, includedServices.Count - 1) * serviceSeparator.Length;
+        using var serviceBytes = new EscapedTextByteCounter(separatorBytes);
         foreach (var service in includedServices)
         {
-            serviceBytes += Encoding.UTF8.GetByteCount(service.AsSpan());
-            if (serviceBytes > DocumentLimits.MaxFinalizedArtifactBytes)
+            // Reject a service that cannot fit even before encoding it.
+            if (Encoding.UTF8.GetByteCount(service.AsSpan()) > DocumentLimits.MaxFinalizedArtifactBytes - serviceBytes.ByteCount)
+            {
+                return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentField>>();
+            }
+
+            WebUtility.HtmlEncode(service, serviceBytes);
+            if (serviceBytes.ByteCount > DocumentLimits.MaxFinalizedArtifactBytes)
             {
                 return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentField>>();
             }
@@ -121,5 +129,20 @@ internal static class ContractDocumentDraftFactory
             string.Join("\u001f", tour.IncludedServices));
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(source));
         return Convert.ToHexString(hash);
+    }
+
+    private sealed class EscapedTextByteCounter(long initialByteCount) : TextWriter
+    {
+        public override Encoding Encoding => Encoding.UTF8;
+
+        public long ByteCount
+        {
+            get; private set;
+        } = initialByteCount;
+
+        // WebUtility writes the original string or the span of its escaped text.
+        public override void Write(string? value) => Write(value.AsSpan());
+
+        public override void Write(ReadOnlySpan<char> buffer) => ByteCount += Encoding.GetByteCount(buffer);
     }
 }

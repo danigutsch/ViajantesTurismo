@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Application.Idempotency;
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using SharedKernel.Branding;
@@ -494,18 +495,30 @@ public sealed class GenerateContractDraftCommandHandlerTests
         auditCommand.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.BrandingUnavailable);
     }
 
-    [Fact]
-    public async Task Handle_rejects_included_services_too_large_to_fit_in_a_finalized_artifact()
+    [Theory]
+    [InlineData('é', false)]
+    [InlineData('&', true)]
+    public async Task Handle_rejects_included_services_too_large_to_fit_in_a_finalized_artifact(char textCharacter, bool fitsBeforeHtmlEncoding)
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
-        var serviceText = new string('é', AdminDomainLimits.MaxServiceDescriptionLength - 4);
-        var serviceCount = DocumentLimits.MaxFinalizedArtifactBytes / Encoding.UTF8.GetByteCount(serviceText) + 1;
+        var serviceText = new string(textCharacter, AdminDomainLimits.MaxServiceDescriptionLength - 4);
+        var sizingText = fitsBeforeHtmlEncoding ? WebUtility.HtmlEncode(serviceText) : serviceText;
+        var serviceCount = DocumentLimits.MaxFinalizedArtifactBytes / Encoding.UTF8.GetByteCount(sizingText) + 1;
         var includedServices = Enumerable.Range(0, serviceCount)
             .Select(number => number.ToString("D4", CultureInfo.InvariantCulture) + serviceText)
             .ToArray();
-        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId, includedServices: includedServices);
+        var loadedTour = await tourData.TourStore.GetById(tourData.TourId, ct);
+        var sourceTour = loadedTour.ShouldNotBeNull();
+        sourceTour.UpdateIncludedServices(includedServices);
+        var normalizedServices = sourceTour.IncludedServices.ToArray();
+        var serviceListText = string.Join(", ", normalizedServices);
+        var rawBytes = Encoding.UTF8.GetByteCount(serviceListText);
+        var rawFits = rawBytes <= DocumentLimits.MaxFinalizedArtifactBytes;
+        var encodedBytes = Encoding.UTF8.GetByteCount(WebUtility.HtmlEncode(serviceListText));
+        var tour = DtoBuilders.BuildTourDto(id: tourData.TourId, includedServices: normalizedServices);
         var store = new FakeDocumentStore();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
@@ -524,9 +537,11 @@ public sealed class GenerateContractDraftCommandHandlerTests
             IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
-        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+        var result = await handler.Handle(command, ct);
 
         // Assert
+        rawFits.ShouldBe(fitsBeforeHtmlEncoding);
+        encodedBytes.ShouldBeGreaterThan(DocumentLimits.MaxFinalizedArtifactBytes);
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.ArtifactContentTooLarge().ErrorDetails?.Detail);
         store.AddedLineages.ShouldBeEmpty();
