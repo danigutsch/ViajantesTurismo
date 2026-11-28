@@ -12,7 +12,8 @@
     Keep the request, the evidence and any correspondence in the restricted case record and enter only its opaque
     reference here: letters, digits and <code>. _ : -</code>, never names or e-mail addresses. Each action records your
     account. With one active staff member you approve an erasure yourself; with two or more, a different active member
-    approves it. A document hold refuses the erasure, and finalized documents are kept.
+    approves it. A document hold or a pending or confirmed booking refuses the erasure. An erasure anonymizes the
+    customer and clears booking notes; finalized documents and payment records are kept, restricted.
 </p>
 
 @if (_feedback is not null)
@@ -150,6 +151,45 @@
     <section aria-label="Access export" class="mb-4">
         <h2 class="h5">Access export</h2>
         <p>Generated @Timestamp(_export.GeneratedAt) for customer @_export.SubjectCustomerId.ToString("D").</p>
+        @if (_export.Customer is { } profile)
+        {
+            <h3 class="h6">Customer profile</h3>
+            <dl>
+                <dt>Name</dt>
+                <dd>@profile.FirstName @profile.LastName</dd>
+                <dt>Date of birth</dt>
+                <dd>@profile.BirthDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</dd>
+                <dt>Contact</dt>
+                <dd>@profile.Email · @profile.Mobile</dd>
+                <dt>Address</dt>
+                <dd>@profile.Street, @profile.City, @profile.Country</dd>
+                <dt>Identification</dt>
+                <dd>@profile.NationalId (@profile.IdNationality)</dd>
+            </dl>
+            @if (profile.EmergencyContactWithheld || profile.CompanionWithheld)
+            {
+                <p>The emergency contact and companion identify other people and are withheld.</p>
+            }
+        }
+        else
+        {
+            <p>No customer profile remains for this customer.</p>
+        }
+        <h3 class="h6">Bookings</h3>
+        @if (_export.Bookings.Count == 0)
+        {
+            <p>No bookings name this customer.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var booking in _export.Bookings)
+                {
+                    <li>Booking @booking.BookingId.ToString("D") · @booking.Status · @booking.Role@(booking.NotesWithheld ? " · notes withheld" : string.Empty)@(booking.FinancialRecordsRestricted ? " · financial records restricted" : string.Empty)</li>
+                }
+            </ul>
+        }
+        <h3 class="h6">Documents</h3>
         @if (_export.Documents.Count == 0)
         {
             <p>No generated documents are linked to this customer.</p>
@@ -403,8 +443,9 @@
     private static string Outcome(GetSubjectRequestDto item) => item switch
     {
         { RefusalReason: "DispositionHold" } => "A document hold applies; nothing was erased.",
+        { RefusalReason: "ActiveBooking" } => "A pending or confirmed booking still needs the data; nothing was erased.",
         { Status: "Completed", Kind: ContractConstants.SubjectRequestKindErasure } =>
-            $"{item.ErasedDraftRevisionCount ?? 0} draft revisions erased, {item.RetainedFinalizedRevisionCount ?? 0} finalized revisions kept · approved by {item.ErasureApprovedBy} with {item.ErasureApprovalActiveStaffCount ?? 0} active staff",
+            $"{(item.CustomerAnonymized == true ? "Customer anonymized, " : string.Empty)}{item.ErasedDraftRevisionCount ?? 0} draft revisions erased, {item.ErasedBookingNoteCount ?? 0} booking notes cleared, {item.RetainedFinalizedRevisionCount ?? 0} finalized revisions kept, {item.RestrictedFinancialRecordCount ?? 0} financial records restricted · approved by {item.ErasureApprovedBy} with {item.ErasureApprovalActiveStaffCount ?? 0} active staff",
         { Status: "Completed" } => $"Export delivered {item.ExportDeliveryCount.ToString(CultureInfo.InvariantCulture)} time(s)",
         { Status: "Rejected" } => $"Reason {item.RejectionReasonCode}",
         _ => "—",

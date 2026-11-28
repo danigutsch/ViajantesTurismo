@@ -48,7 +48,9 @@ public sealed class SubjectRequestApiClientTests
             {"caseId":"0199f0aa-0000-7000-8000-0000000000c1","subjectCustomerId":"0199f0aa-0000-7000-8000-0000000000a1",
              "generatedAt":"2026-11-28T09:00:00Z","documents":[{"documentId":"0199f0aa-0000-7000-8000-0000000000d1",
              "documentLineageId":"0199f0aa-0000-7000-8000-0000000000d2","bookingId":"0199f0aa-0000-7000-8000-0000000000b1",
-             "type":"BookingConfirmationContract","status":"Finalized","revision":1,"createdAt":"2026-11-01T00:00:00Z"}]}
+             "type":"BookingConfirmationContract","status":"Finalized","revision":1,"createdAt":"2026-11-01T00:00:00Z"}],
+             "bookings":[{"bookingId":"0199f0aa-0000-7000-8000-0000000000b1","status":"Completed","role":"Principal",
+             "notesWithheld":false,"financialRecordsRestricted":true}]}
             """;
         string? request = null;
         using var http = ContractHttpClientTestHelper.CreateClient(message =>
@@ -64,7 +66,10 @@ public sealed class SubjectRequestApiClientTests
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         request.ShouldBe($"POST /api/v1/privacy/subject-requests/{CaseId:D}/access-export");
-        outcome.Value.ShouldNotBeNull().Documents.ShouldHaveSingleItem().Status.ShouldBe("Finalized");
+        var export = outcome.Value.ShouldNotBeNull();
+        export.Documents.ShouldHaveSingleItem().Status.ShouldBe("Finalized");
+        export.Bookings.ShouldHaveSingleItem().FinancialRecordsRestricted.ShouldBeTrue();
+        export.Customer.ShouldBeNull();
     }
 
     [Theory]

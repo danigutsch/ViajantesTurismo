@@ -52,6 +52,9 @@ internal sealed class SubjectRequestQuery(AdminReadDbContext dbContext) : ISubje
         RefusalReason = subjectCase.RefusalReason?.ToString(),
         ErasedDraftRevisionCount = subjectCase.ErasedDraftRevisionCount,
         RetainedFinalizedRevisionCount = subjectCase.RetainedFinalizedRevisionCount,
+        CustomerAnonymized = subjectCase.CustomerAnonymized,
+        ErasedBookingNoteCount = subjectCase.ErasedBookingNoteCount,
+        RestrictedFinancialRecordCount = subjectCase.RestrictedFinancialRecordCount,
         RejectionReasonCode = subjectCase.RejectionReasonCode,
         ClosedAt = subjectCase.ClosedAt,
     };

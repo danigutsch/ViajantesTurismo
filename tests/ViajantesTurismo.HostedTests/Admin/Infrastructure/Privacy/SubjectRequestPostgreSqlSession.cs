@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,6 +10,7 @@ using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -20,6 +22,7 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
@@ -63,6 +66,9 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
             .EnableServiceProviderCaching(false));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         services.AddScoped<IReadCommittedTransaction>(provider => provider.GetRequiredService<AdminWriteDbContext>());
+        services.AddSingleton(new PaymentProtection(new EphemeralDataProtectionProvider()));
+        services.AddScoped<PaymentHistoryStore>();
+        services.AddScoped<IPaymentHistoryStore>(provider => provider.GetRequiredService<PaymentHistoryStore>());
         services.AddTourPersistence();
         services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();
@@ -102,6 +108,37 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<IDispositionHoldStore>().Add(hold, ct);
         await context.SaveEntities(ct);
         await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>Completes a booking and gives it staff notes, so an erasure may proceed and clear them.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task CompleteWithNotes(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        if (tour.CompleteBooking(bookingId).IsFailure || tour.UpdateBookingNotes(bookingId, "Synthetic staff note").IsFailure)
+        {
+            throw new InvalidOperationException("The hosted booking could not be completed.");
+        }
+
+        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+    }
+
+    /// <summary>Reads a customer and the notes of a booking after a change.</summary>
+    /// <param name="customerId">The customer.</param>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The customer's first name, anonymization time and the booking notes.</returns>
+    public async Task<(string FirstName, DateTimeOffset? AnonymizedAt, string? Notes)> ReadSubject(Guid customerId, Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var customer = await scope.ServiceProvider.GetRequiredService<ICustomerStore>().GetById(customerId, ct)
+            ?? throw new InvalidOperationException("The hosted customer was not found.");
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        return (customer.PersonalInfo.FirstName, customer.AnonymizedAt, tour.Bookings.Single(booking => booking.Id == bookingId).Notes);
     }
 
     /// <summary>Sends a command in a fresh scope.</summary>

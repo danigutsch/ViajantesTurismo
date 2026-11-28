@@ -172,6 +172,24 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         get; private set;
     }
 
+    /// <summary>Gets whether the erasure anonymized the customer profile.</summary>
+    public bool? CustomerAnonymized
+    {
+        get; private set;
+    }
+
+    /// <summary>Gets the number of bookings whose notes the erasure cleared.</summary>
+    public int? ErasedBookingNoteCount
+    {
+        get; private set;
+    }
+
+    /// <summary>Gets the number of bookings whose payment and financial records the erasure kept, restricted.</summary>
+    public int? RestrictedFinancialRecordCount
+    {
+        get; private set;
+    }
+
     /// <summary>Gets the opaque reason code of a rejected case.</summary>
     public string? RejectionReasonCode
     {
@@ -451,14 +469,17 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
 
         ErasedDraftRevisionCount = outcome.ErasedDraftRevisions;
         RetainedFinalizedRevisionCount = outcome.RetainedFinalizedRevisions;
+        CustomerAnonymized = outcome.CustomerAnonymized;
+        ErasedBookingNoteCount = outcome.ErasedBookingNotes;
+        RestrictedFinancialRecordCount = outcome.RestrictedFinancialRecords;
         Close(SubjectRequestStatus.Completed, approverId, at);
         Raise(
             SubjectRequestAction.ErasureCompleted,
             approverId,
             at,
             activeStaffCount: staffing.Count,
-            erasedRecordCount: outcome.ErasedDraftRevisions,
-            retainedRecordCount: outcome.RetainedFinalizedRevisions);
+            erasedRecordCount: outcome.ErasedRecords,
+            retainedRecordCount: outcome.RetainedRecords);
         return Result.Ok();
     }
 

@@ -7,6 +7,7 @@ namespace ViajantesTurismo.Admin.Testing.Fakes;
 public sealed class InMemorySubjectRecordStore : ISubjectRecordStore
 {
     private readonly Dictionary<Guid, List<SubjectDocumentRecord>> _documents = [];
+    private readonly Dictionary<Guid, List<SubjectBookingRecord>> _bookings = [];
 
     /// <summary>Gets every document revision an erasure deleted.</summary>
     public Collection<Guid> ErasedDocumentIds { get; } = [];
@@ -25,9 +26,24 @@ public sealed class InMemorySubjectRecordStore : ISubjectRecordStore
         documents.Add(document);
     }
 
+    /// <summary>Links a booking to a subject.</summary>
+    /// <param name="customerId">The subject.</param>
+    /// <param name="booking">The booking.</param>
+    public void Link(Guid customerId, SubjectBookingRecord booking)
+    {
+        if (!_bookings.TryGetValue(customerId, out var bookings))
+        {
+            bookings = [];
+            _bookings[customerId] = bookings;
+        }
+
+        bookings.Add(booking);
+    }
+
     /// <inheritdoc />
     public Task<SubjectRecordInventory> Locate(Guid customerId, CancellationToken ct) =>
-        Task.FromResult(new SubjectRecordInventory(customerId, _documents.TryGetValue(customerId, out var documents) ? [.. documents] : []));
+        Task.FromResult(new SubjectRecordInventory(customerId, _documents.TryGetValue(customerId, out var documents) ? [.. documents] : [],
+            _bookings.TryGetValue(customerId, out var bookings) ? [.. bookings] : []));
 
     /// <inheritdoc />
     public Task<int> EraseUnfinalizedDocumentRevisions(IReadOnlyCollection<Guid> documentIds, CancellationToken ct)

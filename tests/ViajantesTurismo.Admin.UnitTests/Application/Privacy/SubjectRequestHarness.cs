@@ -19,11 +19,11 @@ internal sealed class SubjectRequestHarness
         Customer = EntityBuilders.BuildCustomer(null);
         Customers.Seed(Customer);
         var staffing = new StaffingReader(Staff, Clock);
-        var executor = new SubjectErasureExecutor(Records, new DocumentHoldGate(Guard, Holds, Clock));
+        var executor = new SubjectErasureExecutor(Records, new DocumentHoldGate(Guard, Holds, Clock), Customers, Tours, Clock);
         Open = new OpenSubjectRequestCommandHandler(Cases, Customers, Clock, UnitOfWork);
         Verify = new VerifySubjectIdentityCommandHandler(Cases, Clock, UnitOfWork);
         Reject = new RejectSubjectRequestCommandHandler(Cases, Clock, UnitOfWork);
-        Export = new DeliverSubjectAccessExportCommandHandler(Cases, Records, Clock, UnitOfWork);
+        Export = new DeliverSubjectAccessExportCommandHandler(Cases, Records, Customers, Clock, UnitOfWork);
         RequestErasure = new RequestSubjectErasureCommandHandler(Cases, staffing, executor, Clock, UnitOfWork);
         ApproveErasure = new ApproveSubjectErasureCommandHandler(Cases, staffing, executor, Clock, UnitOfWork);
     }
@@ -36,6 +36,9 @@ internal sealed class SubjectRequestHarness
 
     /// <summary>Gets the customer store.</summary>
     public FakeCustomerStore Customers { get; } = new();
+
+    /// <summary>Gets the tour store.</summary>
+    public FakeTourStore Tours { get; } = new();
 
     /// <summary>Gets the case store.</summary>
     public InMemorySubjectRequestCaseStore Cases { get; } = new();

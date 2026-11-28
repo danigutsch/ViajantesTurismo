@@ -46,6 +46,20 @@ internal sealed class SubjectRequestsScenario : IDisposable
         set;
     } = HttpStatusCode.OK;
 
+    /// <summary>Gets or sets the export payload, or <see langword="null" /> for the default export.</summary>
+    public string? ExportPayload
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets a failure that occurs on the next request.</summary>
+    public Exception? NextFailure
+    {
+        get;
+        set;
+    }
+
     /// <summary>Gets the captured action requests.</summary>
     public IReadOnlyList<CapturedHttpRequest> Actions => [.. _transport.Requests.Where(request => request.Method == HttpMethod.Post)];
 
@@ -71,6 +85,12 @@ internal sealed class SubjectRequestsScenario : IDisposable
 
     private HttpResponseMessage Respond(CapturedHttpRequest request)
     {
+        if (NextFailure is { } failure)
+        {
+            NextFailure = null;
+            throw failure;
+        }
+
         if (request.Method == HttpMethod.Get)
         {
             if (ListStatus != HttpStatusCode.OK)
@@ -88,11 +108,23 @@ internal sealed class SubjectRequestsScenario : IDisposable
 
         if (request.Message.RequestUri?.AbsolutePath.EndsWith("/access-export", StringComparison.Ordinal) == true && ActionStatus == HttpStatusCode.NoContent)
         {
+            if (ExportPayload is { } payload)
+            {
+                return HttpResponseFactory.Json(payload, HttpStatusCode.OK);
+            }
+
             return HttpResponseFactory.Json($$"""
                 {"caseId":"{{CaseId}}","subjectCustomerId":"{{CustomerId}}","generatedAt":"2026-11-28T10:00:00Z","documents":[
                   {"documentId":"0199f0aa-0000-7000-8000-0000000000d1","documentLineageId":"0199f0aa-0000-7000-8000-0000000000d2",
                    "bookingId":"0199f0aa-0000-7000-8000-0000000000b1","type":"BookingConfirmationContract","status":"Finalized",
-                   "revision":1,"createdAt":"2026-11-01T00:00:00Z"}]}
+                   "revision":1,"createdAt":"2026-11-01T00:00:00Z"}],
+                 "customer":{"firstName":"Ana","lastName":"Silva","gender":"Female","birthDate":"1990-01-02","nationality":"Brazilian",
+                  "occupation":"Engineer","nationalId":"A123","idNationality":"BRA","email":"ana@example.test","mobile":"+5511999999999",
+                  "street":"Rua 1","neighborhood":"Centro","postalCode":"01000","city":"Sao Paulo","state":"SP","country":"BR",
+                  "weightKg":60,"heightCentimeters":165,"bikeType":"Regular","roomType":"DoubleOccupancy","bedType":"SingleBed",
+                  "emergencyContactWithheld":true,"companionWithheld":false,"isAnonymized":false},
+                 "bookings":[{"bookingId":"0199f0aa-0000-7000-8000-0000000000b1","status":"Completed","role":"Companion",
+                  "notesWithheld":true,"financialRecordsRestricted":true}]}
                 """, HttpStatusCode.OK);
         }
 

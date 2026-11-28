@@ -12,7 +12,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Privacy;
 public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
     [Fact]
-    public async Task A_sole_admin_erasure_deletes_the_unfinalized_revision_keeps_the_finalized_one_and_audits_each_step()
+    public async Task A_sole_admin_erasure_anonymizes_the_customer_clears_notes_deletes_the_draft_keeps_the_finalized_revision_and_audits_each_step()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -23,6 +23,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
         await session.Seed(lineage, ct);
         var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        await session.CompleteWithNotes(bookingId, ct);
         var companionInventory = await session.Locate(companionId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
 
@@ -31,6 +32,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var after = await session.Locate(principalId, ct);
         var read = await session.Find(caseId, ct);
         var list = await session.List(ct);
+        var (firstName, anonymizedAt, notes) = await session.ReadSubject(principalId, bookingId, ct);
         var actions = await session.AuditActions(caseId, ct);
 
         // Assert
@@ -43,6 +45,12 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         subjectCase.RetainedFinalizedRevisionCount.ShouldBe(1);
         subjectCase.ErasureApprovalActiveStaffCount.ShouldBe(1);
         list.Items.ShouldContain(item => item.Id == caseId);
+        firstName.ShouldBe(ViajantesTurismo.Admin.Domain.Customers.Customer.AnonymizedText);
+        anonymizedAt.ShouldNotBeNull();
+        notes.ShouldBeNull();
+        subjectCase.CustomerAnonymized.ShouldBe(true);
+        subjectCase.ErasedBookingNoteCount.ShouldBe(1);
+        subjectCase.RestrictedFinancialRecordCount.ShouldBe(0);
         actions.ShouldBe(
         [
             SubjectRequestAction.Opened,
@@ -99,5 +107,27 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         export.Value.Documents.Select(document => document.Status).Order(StringComparer.Ordinal).ToArray().ShouldBe(
             [nameof(DocumentStatus.DraftGenerated), nameof(DocumentStatus.Finalized)]);
         read.ShouldNotBeNull().ExportDeliveryCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_confirmed_booking_refuses_the_erasure_and_keeps_the_customer()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, _, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        var caseId = await session.OpenVerified("Erasure", companionId, ct);
+
+        // Act
+        var result = await session.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
+        var read = await session.Find(caseId, ct);
+        var (_, companionAnonymizedAt, _) = await session.ReadSubject(companionId, bookingId, ct);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        read.ShouldNotBeNull().RefusalReason.ShouldBe(nameof(SubjectRequestRefusalReason.ActiveBooking));
+        companionAnonymizedAt.ShouldBeNull();
     }
 }

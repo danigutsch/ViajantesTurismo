@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Testing;
 
@@ -54,4 +55,13 @@ public static class SubjectRequestTestData
             1,
             new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc),
             finalizedAt);
+
+    /// <summary>Creates a linked booking.</summary>
+    /// <param name="status">The booking status.</param>
+    /// <param name="isPrincipal">Whether the subject is the principal traveller.</param>
+    /// <param name="hasNotes">Whether the booking holds notes.</param>
+    /// <param name="hasFinancialRecords">Whether the booking holds financial records.</param>
+    /// <returns>The record.</returns>
+    public static SubjectBookingRecord Booking(BookingStatus status, bool isPrincipal = true, bool hasNotes = false, bool hasFinancialRecords = false) =>
+        new(Guid.CreateVersion7(), status, isPrincipal, hasNotes, hasFinancialRecords);
 }

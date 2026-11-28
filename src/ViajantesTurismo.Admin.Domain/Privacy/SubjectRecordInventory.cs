@@ -6,9 +6,12 @@ public sealed class SubjectRecordInventory
     /// <summary>Creates the inventory.</summary>
     /// <param name="customerId">The Admin customer that is the subject.</param>
     /// <param name="documents">The document revisions of every booking that names the subject as principal or companion.</param>
-    public SubjectRecordInventory(Guid customerId, IReadOnlyList<SubjectDocumentRecord> documents)
+    /// <param name="bookings">Every booking that names the subject as principal or companion.</param>
+    public SubjectRecordInventory(Guid customerId, IReadOnlyList<SubjectDocumentRecord> documents, IReadOnlyList<SubjectBookingRecord> bookings)
     {
         ArgumentNullException.ThrowIfNull(documents);
+        ArgumentNullException.ThrowIfNull(bookings);
+        Bookings = bookings;
         CustomerId = customerId;
         Documents = documents;
         DocumentLineageIds = [.. documents.Select(document => document.DocumentLineageId).Distinct()];
@@ -22,6 +25,12 @@ public sealed class SubjectRecordInventory
 
     /// <summary>Gets the linked document revisions.</summary>
     public IReadOnlyList<SubjectDocumentRecord> Documents
+    {
+        get;
+    }
+
+    /// <summary>Gets the linked bookings.</summary>
+    public IReadOnlyList<SubjectBookingRecord> Bookings
     {
         get;
     }

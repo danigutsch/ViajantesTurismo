@@ -2,6 +2,7 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
@@ -190,5 +191,79 @@ public sealed class SubjectRequestEndpointTests
 
         // Assert
         list.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_sole_admin_erasure_anonymizes_the_customer_and_an_active_booking_refuses_another()
+    {
+        // Arrange
+        var services = new SubjectRequestTestServices();
+        var erased = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "erased@example.test"));
+        var travelling = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "travelling@example.test"));
+        services.Customers.Seed(erased);
+        services.Customers.Seed(travelling);
+        services.Records.Link(travelling.Id, SubjectRequestTestData.Booking(BookingStatus.Confirmed));
+        await using var factory = services.CreateHost();
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var erasedCase = Guid.CreateVersion7();
+        var travellingCase = Guid.CreateVersion7();
+        foreach (var (caseId, customerId) in new[] { (erasedCase, erased.Id), (travellingCase, travelling.Id) })
+        {
+            using var opened = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), SubjectRequestApiTestData.Open(caseId, customerId, "Erasure"), ct);
+            using var verified = await client.PostAsJsonAsync(
+                new Uri($"{Endpoint}/{caseId}/identity-verification", UriKind.Relative), SubjectRequestApiTestData.Verify(), ct);
+        }
+
+        // Act
+        using var first = await client.PostAsync(new Uri($"{Endpoint}/{erasedCase}/erasure", UriKind.Relative), null, ct);
+        using var second = await client.PostAsync(new Uri($"{Endpoint}/{travellingCase}/erasure", UriKind.Relative), null, ct);
+        var completed = await client.GetFromJsonAsync<GetSubjectRequestDto>(new Uri($"{Endpoint}/{erasedCase}", UriKind.Relative), ct);
+        var refused = await client.GetFromJsonAsync<GetSubjectRequestDto>(new Uri($"{Endpoint}/{travellingCase}", UriKind.Relative), ct);
+
+        // Assert
+        first.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        second.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        erased.IsAnonymized.ShouldBeTrue();
+        travelling.IsAnonymized.ShouldBeFalse();
+        completed.ShouldNotBeNull().CustomerAnonymized.ShouldBe(true);
+        refused.ShouldNotBeNull().RefusalReason.ShouldBe("ActiveBooking");
+    }
+
+    [Fact]
+    public async Task A_future_receipt_a_reused_case_identifier_and_unknown_cases_return_typed_problems()
+    {
+        // Arrange
+        var services = new SubjectRequestTestServices();
+        var customer = EntityBuilders.BuildCustomer(null);
+        services.Customers.Seed(customer);
+        await using var factory = services.CreateHost();
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var caseId = Guid.CreateVersion7();
+        var future = SubjectRequestApiTestData.Open(Guid.CreateVersion7(), customer.Id, "Access") with
+        {
+            ReceivedAt = TimeProvider.System.GetUtcNow().AddDays(2)
+        };
+        var reused = SubjectRequestApiTestData.Open(caseId, customer.Id, "Erasure");
+        var unknown = Guid.CreateVersion7();
+
+        // Act
+        using var futureReceipt = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), future, ct);
+        using var opened = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), SubjectRequestApiTestData.Open(caseId, customer.Id, "Access"), ct);
+        using var conflict = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), reused, ct);
+        using var exportUnknown = await client.PostAsync(new Uri($"{Endpoint}/{unknown}/access-export", UriKind.Relative), null, ct);
+        using var verifyUnknown = await client.PostAsJsonAsync(
+            new Uri($"{Endpoint}/{unknown}/identity-verification", UriKind.Relative), SubjectRequestApiTestData.Verify(), ct);
+
+        // Assert
+        futureReceipt.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        opened.StatusCode.ShouldBe(HttpStatusCode.Created);
+        conflict.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        exportUnknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        verifyUnknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        services.Cases.Cases.ShouldHaveSingleItem().Id.ShouldBe(caseId);
     }
 }

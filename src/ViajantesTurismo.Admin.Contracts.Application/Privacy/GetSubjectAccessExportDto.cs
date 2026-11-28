@@ -27,6 +27,18 @@ public sealed record GetSubjectAccessExportDto
         get; init;
     }
 
+    /// <summary>Gets the subject's customer profile, or <see langword="null" /> when the customer no longer exists.</summary>
+    public GetSubjectCustomerExportDto? Customer
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the bookings that name the subject.</summary>
+    public required IReadOnlyList<GetSubjectBookingExportDto> Bookings
+    {
+        get; init;
+    }
+
     /// <inheritdoc />
     public override string ToString() => "GetSubjectAccessExportDto [redacted]";
 }

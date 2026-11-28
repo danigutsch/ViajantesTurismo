@@ -1,19 +1,31 @@
 using Microsoft.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Infrastructure.Payments;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Privacy;
 
-/// <summary>Locates a subject's records through the bookings that name the customer and erases unfinalized document revisions.</summary>
+/// <summary>Locates a subject's bookings and documents through the bookings that name the customer and erases unfinalized document revisions.</summary>
 /// <param name="dbContext">The write context whose transaction the erasure joins.</param>
 internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext) : ISubjectRecordStore
 {
     /// <inheritdoc />
     public async Task<SubjectRecordInventory> Locate(Guid customerId, CancellationToken ct)
     {
-        var bookingIds = dbContext.Tours.SelectMany(tour => tour.Bookings)
+        var linkedBookings = dbContext.Tours.SelectMany(tour => tour.Bookings)
             .Where(booking => booking.PrincipalCustomer.CustomerId == customerId
-                || (booking.CompanionCustomer != null && booking.CompanionCustomer.CustomerId == customerId))
-            .Select(booking => booking.Id);
+                || (booking.CompanionCustomer != null && booking.CompanionCustomer.CustomerId == customerId));
+        var bookingIds = linkedBookings.Select(booking => booking.Id);
+        var financialBookingIds = dbContext.Set<PaymentHistoryRow>().Select(row => row.BookingId);
+        var bookings = await linkedBookings
+            .OrderBy(booking => booking.BookingDate)
+            .ThenBy(booking => booking.Id)
+            .Select(booking => new SubjectBookingRecord(
+                booking.Id,
+                booking.Status,
+                booking.PrincipalCustomer.CustomerId == customerId,
+                booking.Notes != null,
+                financialBookingIds.Contains(booking.Id)))
+            .ToListAsync(ct);
         var documents = await dbContext.DocumentDrafts.AsNoTracking()
             .Where(document => document.BookingId != null && bookingIds.Contains(document.BookingId.Value))
             .OrderBy(document => document.CreatedAt)
@@ -28,7 +40,7 @@ internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext) : ISubje
                 document.CreatedAt,
                 document.FinalizedAt))
             .ToListAsync(ct);
-        return new SubjectRecordInventory(customerId, documents);
+        return new SubjectRecordInventory(customerId, documents, bookings);
     }
 
     /// <inheritdoc />

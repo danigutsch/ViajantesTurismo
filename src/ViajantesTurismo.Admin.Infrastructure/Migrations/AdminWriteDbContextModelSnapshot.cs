@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128220941_AddSubjectRequestCases";
+    public override string LastMigrationId => "20261128221619_AddSubjectRequestCustomerScope";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -347,6 +347,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("AnonymizedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
 
@@ -845,6 +848,12 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<bool?>("CustomerAnonymized")
+                    .HasColumnType("boolean");
+
+                b.Property<int?>("ErasedBookingNoteCount")
+                    .HasColumnType("integer");
+
                 b.Property<int?>("ErasedDraftRevisionCount")
                     .HasColumnType("integer");
 
@@ -897,6 +906,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RejectionReasonCode")
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
+
+                b.Property<int?>("RestrictedFinancialRecordCount")
+                    .HasColumnType("integer");
 
                 b.Property<int?>("RetainedFinalizedRevisionCount")
                     .HasColumnType("integer");

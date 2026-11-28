@@ -11715,7 +11715,8 @@
           "caseId",
           "subjectCustomerId",
           "generatedAt",
-          "documents"
+          "documents",
+          "bookings"
         ],
         "type": "object",
         "properties": {
@@ -11736,6 +11737,194 @@
             "items": {
               "$ref": "#/components/schemas/GetSubjectDocumentExportDto"
             }
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GetSubjectCustomerExportDto"
+              }
+            ]
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetSubjectBookingExportDto"
+            }
+          }
+        }
+      },
+      "GetSubjectBookingExportDto": {
+        "required": [
+          "bookingId",
+          "status",
+          "role",
+          "notesWithheld",
+          "financialRecordsRestricted"
+        ],
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "notesWithheld": {
+            "type": "boolean"
+          },
+          "financialRecordsRestricted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GetSubjectCustomerExportDto": {
+        "required": [
+          "firstName",
+          "lastName",
+          "gender",
+          "birthDate",
+          "nationality",
+          "occupation",
+          "nationalId",
+          "idNationality",
+          "email",
+          "mobile",
+          "street",
+          "neighborhood",
+          "postalCode",
+          "city",
+          "state",
+          "country",
+          "weightKg",
+          "heightCentimeters",
+          "bikeType",
+          "roomType",
+          "bedType",
+          "emergencyContactWithheld",
+          "companionWithheld",
+          "isAnonymized"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "nationality": {
+            "type": "string"
+          },
+          "occupation": {
+            "type": "string"
+          },
+          "nationalId": {
+            "type": "string"
+          },
+          "idNationality": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "mobile": {
+            "type": "string"
+          },
+          "instagram": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "facebook": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": "string"
+          },
+          "complement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "neighborhood": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "weightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "heightCentimeters": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bikeType": {
+            "type": "string"
+          },
+          "roomType": {
+            "type": "string"
+          },
+          "bedType": {
+            "type": "string"
+          },
+          "allergies": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "additionalMedicalInfo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContactWithheld": {
+            "type": "boolean"
+          },
+          "companionWithheld": {
+            "type": "boolean"
+          },
+          "isAnonymized": {
+            "type": "boolean"
           }
         }
       },
@@ -11932,6 +12121,30 @@
             "format": "int32"
           },
           "retainedFinalizedRevisionCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "customerAnonymized": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "erasedBookingNoteCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "restrictedFinancialRecordCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",

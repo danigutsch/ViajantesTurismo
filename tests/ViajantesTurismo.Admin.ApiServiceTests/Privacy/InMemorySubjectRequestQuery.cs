@@ -32,5 +32,8 @@ internal sealed class InMemorySubjectRequestQuery(InMemorySubjectRequestCaseStor
         RefusalReason = subjectCase.RefusalReason?.ToString(),
         ErasedDraftRevisionCount = subjectCase.ErasedDraftRevisionCount,
         RetainedFinalizedRevisionCount = subjectCase.RetainedFinalizedRevisionCount,
+        CustomerAnonymized = subjectCase.CustomerAnonymized,
+        ErasedBookingNoteCount = subjectCase.ErasedBookingNoteCount,
+        RestrictedFinancialRecordCount = subjectCase.RestrictedFinancialRecordCount,
     };
 }

@@ -280,4 +280,25 @@ public sealed class SubjectRequestCaseTests
         raised.ShouldBe(2);
         subjectCase.GetDomainEvents().ShouldBeEmpty();
     }
+
+    [Fact]
+    public void A_completed_customer_erasure_records_the_anonymization_erased_notes_and_restricted_financial_records()
+    {
+        // Arrange
+        var subjectCase = SubjectRequestTestData.Verified(SubjectRequestKind.Erasure);
+        subjectCase.RequestErasure(AdminId, Now, SoleAdmin).IsSuccess.ShouldBeTrue();
+        var outcome = SubjectErasureOutcome.Erased(2, 1, customerAnonymized: true, erasedBookingNotes: 3, restrictedFinancialRecords: 4);
+
+        // Act
+        var result = subjectCase.ApproveErasure(AdminId, Now, SoleAdmin, outcome);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        subjectCase.CustomerAnonymized.ShouldBe(true);
+        subjectCase.ErasedBookingNoteCount.ShouldBe(3);
+        subjectCase.RestrictedFinancialRecordCount.ShouldBe(4);
+        var change = subjectCase.GetDomainEvents().OfType<SubjectRequestChangedDomainEvent>().Last();
+        change.ErasedRecordCount.ShouldBe(6);
+        change.RetainedRecordCount.ShouldBe(5);
+    }
 }

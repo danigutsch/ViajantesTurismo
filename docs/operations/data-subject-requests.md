@@ -31,9 +31,10 @@ the same workflow under `/api/v1/privacy/subject-requests`.
    or `RepresentativeAuthority`) and an opaque reference to the evidence. Nothing is exported or erased
    before the identity is verified.
 3. **Fulfil or reject.**
-    - An access case delivers the export: the generated document revisions linked to the subject, with
-      metadata only. Finalized artifacts stay behind their own audited download. Every delivery is
-      audited, and the case completes on the first one.
+    - An access case delivers the export: the customer profile, the bookings that name the subject and
+      the generated document revisions linked to them, with document metadata only. Finalized artifacts
+      stay behind their own audited download. Every delivery is audited, and the case completes on the
+      first one. See [Customer and booking records](#customer-and-booking-records) for what is withheld.
     - An erasure case is requested, then approved under the staffing rule below, then carried out or
       refused in the same transaction as the approval.
     - Any open case can be rejected with an opaque reason code, for example when the identity cannot be
@@ -70,6 +71,28 @@ repeated, audited delivery.
 - **Finalized, superseded and voided revisions** are a retention exception. They are kept under
   `DOC-RET-1.0` and counted in the outcome.
 - **Document audit records** are metadata only and follow their 24-month retention.
+- **Active bookings.** A pending or confirmed booking that names the subject still needs the data for the
+  trip. It refuses the erasure, after the hold check, and the case closes as `Refused` with reason
+  `ActiveBooking`. Staff cancel or complete the booking first and open a new case.
+
+## Customer and booking records
+
+The inventory below lists every record class a subject request reaches, its owner and what each right does to it.
+
+| Record class | Owner | Access export | Erasure |
+| --- | --- | --- | --- |
+| Customer profile: names, birth date, nationality, occupation, identification, contact, address, measurements, preferences and health data | Admin customers | Included | Irreversibly anonymized: every identifying value is replaced by the `Anonymized` placeholder, the e-mail becomes a unique address in the reserved `.invalid` domain, health data is cleared and `Customers.AnonymizedAt` is set. Only the country and the bike, room and bed choices are kept. An anonymized customer cannot be revised again. |
+| Emergency contact | Admin customers | Withheld: it identifies another person | Anonymized with the profile |
+| Companion link on the profile | Admin customers | Withheld: it identifies another customer | Cleared |
+| Booking: status, role, prices and the other traveller | Admin tours | Booking ID, status and the subject's role only; the other traveller is withheld | Kept; it holds no personal value besides the customer IDs |
+| Booking notes | Admin tours | Withheld: staff free text can name other people | Cleared |
+| Payment and financial records, payment instructions and their audits | Admin payments | Flagged as restricted; details go through the restricted case record | Restricted: kept unchanged as a retention exception and counted in the outcome |
+| Generated documents | Admin documents | Metadata of each revision | Drafts deleted; finalized revisions kept |
+| Derived copies: backups, replicas, exports and processor copies | Operations | Not included | Not reached; see [Copies](document-retention-and-legal-hold.md#copies) |
+
+The outcome of a completed erasure is the deletion and suppression receipt the application records:
+whether the customer was anonymized, and the counts of deleted drafts, cleared booking notes, kept
+finalized revisions and restricted financial records. Downstream copies need their own receipts.
 
 ## Audit evidence
 
@@ -89,6 +112,10 @@ traces carry no case data.
 | Holds and finalized artifacts | A hold on any linked lineage refuses the erasure; finalized revisions are kept as a retention exception. | `Pending legal review` |
 | Erasure approval | Staffing-aware: alone with one active member, a different active member with two or more. | Owner review pending |
 | Subject linkage | The Admin customer ID, through the bookings that name it. | `Pending legal review` |
+| Customer data | Anonymized rather than deleted, so bookings, payments and documents keep a valid reference. | Owner review pending |
+| Payment and financial records | Restricted rather than erased; current behaviour is kept. | `Pending legal review` |
+| Active bookings | A pending or confirmed booking refuses the erasure. | Owner review pending |
+| Other people's data in an export | Emergency contact, companion, the other traveller and booking notes are withheld. | `Pending legal review` |
 | Deadlines and extensions | Not tracked by the application; the restricted case record owns them. | `Pending legal review` |
 
 ## Not done
@@ -99,7 +126,7 @@ traces carry no case data.
 
 ## Implementation evidence
 
-- Domain rules: `src/ViajantesTurismo.Admin.Domain/Privacy/`.
+- Domain rules: `src/ViajantesTurismo.Admin.Domain/Privacy/` and `Customer.Anonymize`.
 - Handlers: `src/ViajantesTurismo.Admin.Application/Privacy/`.
 - Tests: `tests/ViajantesTurismo.Admin.UnitTests/Domain/Privacy/`,
   `tests/ViajantesTurismo.Admin.UnitTests/Application/Privacy/` and

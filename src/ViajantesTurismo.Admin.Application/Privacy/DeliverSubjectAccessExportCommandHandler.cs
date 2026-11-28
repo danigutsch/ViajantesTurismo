@@ -2,14 +2,16 @@ using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
-/// <summary>Delivers the access export of a verified access case and audits every delivery.</summary>
+/// <summary>Delivers the access export of a verified access case, with the profile, bookings and documents of the subject, and audits every delivery.</summary>
 public sealed class DeliverSubjectAccessExportCommandHandler(
     ISubjectRequestCaseStore cases,
     ISubjectRecordStore records,
+    ICustomerStore customers,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<DeliverSubjectAccessExportCommand, Result<GetSubjectAccessExportDto>>
 {
@@ -32,6 +34,7 @@ public sealed class DeliverSubjectAccessExportCommandHandler(
 
         var now = clock.GetUtcNow();
         var inventory = await records.Locate(subjectCase.SubjectCustomerId, ct);
+        var customer = await customers.GetById(subjectCase.SubjectCustomerId, ct);
         var delivered = subjectCase.RecordAccessExport(command.ActorId, now);
         if (delivered.IsFailure)
         {
@@ -39,6 +42,6 @@ public sealed class DeliverSubjectAccessExportCommandHandler(
         }
 
         await unitOfWork.SaveEntities(ct);
-        return Result.Ok(SubjectRequestMappings.ToExport(subjectCase.Id, inventory, now));
+        return Result.Ok(SubjectRequestMappings.ToExport(subjectCase.Id, inventory, customer, now));
     }
 }

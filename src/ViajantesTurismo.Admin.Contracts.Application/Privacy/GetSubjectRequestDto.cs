@@ -123,7 +123,7 @@ public sealed record GetSubjectRequestDto
         get; init;
     }
 
-    /// <summary>Gets the retention exception that refused the approved erasure: <c>DispositionHold</c>.</summary>
+    /// <summary>Gets the retention exception that refused the approved erasure: <c>DispositionHold</c> or <c>ActiveBooking</c>.</summary>
     public string? RefusalReason
     {
         get; init;
@@ -137,6 +137,24 @@ public sealed record GetSubjectRequestDto
 
     /// <summary>Gets the number of finalized document revisions kept as a retention exception.</summary>
     public int? RetainedFinalizedRevisionCount
+    {
+        get; init;
+    }
+
+    /// <summary>Gets whether the erasure anonymized the customer profile.</summary>
+    public bool? CustomerAnonymized
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the number of bookings whose notes the erasure cleared.</summary>
+    public int? ErasedBookingNoteCount
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the number of bookings whose payment and financial records were kept, restricted.</summary>
+    public int? RestrictedFinancialRecordCount
     {
         get; init;
     }

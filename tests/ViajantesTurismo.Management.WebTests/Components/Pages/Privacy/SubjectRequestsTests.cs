@@ -105,7 +105,7 @@ public sealed class SubjectRequestsTests : BunitContext
         scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
             .ShouldBe($"/api/v1/privacy/subject-requests/{SubjectRequestsScenario.CaseId}/erasure");
         var table = page.Find("section[aria-label='Requests']").TextContent;
-        table.ShouldContain("2 draft revisions erased, 1 finalized revisions kept", StringComparison.Ordinal);
+        table.ShouldContain("2 draft revisions erased, 0 booking notes cleared, 1 finalized revisions kept", StringComparison.Ordinal);
         table.ShouldContain("with 1 active staff", StringComparison.Ordinal);
     }
 
@@ -167,6 +167,9 @@ public sealed class SubjectRequestsTests : BunitContext
         var export = page.Find("section[aria-label='Access export']").TextContent;
         export.ShouldContain("BookingConfirmationContract revision 1", StringComparison.Ordinal);
         export.ShouldContain("Finalized", StringComparison.Ordinal);
+        export.ShouldContain("Ana Silva", StringComparison.Ordinal);
+        export.ShouldContain("Companion · notes withheld · financial records restricted", StringComparison.Ordinal);
+        export.ShouldContain("emergency contact and companion identify other people", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -195,5 +198,36 @@ public sealed class SubjectRequestsTests : BunitContext
         // Assert
         page.FindAll("section[aria-label='Open a request']").ShouldBeEmpty();
         page.Find("section[aria-label='Requests']").TextContent.ShouldContain("The requests are unavailable.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_completed_customer_erasure_shows_what_was_anonymized_cleared_kept_and_restricted()
+    {
+        // Arrange
+        using var scenario = new SubjectRequestsScenario(
+            this,
+            SubjectRequestsScenario.List("Erasure", "Completed",
+                ""","customerAnonymized":true,"erasedDraftRevisionCount":0,"erasedBookingNoteCount":2,"retainedFinalizedRevisionCount":1,"restrictedFinancialRecordCount":3,"erasureApprovedBy":"staff-2","erasureApprovalActiveStaffCount":2"""));
+
+        // Act
+        var page = Render<SubjectRequests>();
+        var completed = page.Find("section[aria-label='Requests']").TextContent;
+
+        // Assert
+        completed.ShouldContain("Customer anonymized, 0 draft revisions erased, 2 booking notes cleared", StringComparison.Ordinal);
+        completed.ShouldContain("3 financial records restricted · approved by staff-2 with 2 active staff", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_active_booking_refusal_explains_that_nothing_was_erased()
+    {
+        // Arrange
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Erasure", "Refused", ""","refusalReason":"ActiveBooking" """));
+
+        // Act
+        var page = Render<SubjectRequests>();
+
+        // Assert
+        page.Find("section[aria-label='Requests']").TextContent.ShouldContain("A pending or confirmed booking still needs the data", StringComparison.Ordinal);
     }
 }

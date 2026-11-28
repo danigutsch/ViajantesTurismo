@@ -69,6 +69,20 @@ public sealed partial class Customer : IEntity<Guid>
     /// <summary>Medical information and allergies.</summary>
     public MedicalInfo MedicalInfo { get; private set; } = default!;
 
+    /// <summary>The placeholder that replaces every identifying text value of an anonymized customer.</summary>
+    public const string AnonymizedText = "Anonymized";
+
+    private const string AnonymizedMobile = "+10000000000";
+
+    /// <summary>When the customer was irreversibly anonymized after an approved erasure, or <see langword="null" />.</summary>
+    public DateTimeOffset? AnonymizedAt
+    {
+        get; private set;
+    }
+
+    /// <summary>Gets whether the customer was anonymized.</summary>
+    public bool IsAnonymized => AnonymizedAt is not null;
+
     /// <summary>
     /// Creates a customer after validating every profile value.
     /// </summary>
@@ -157,6 +171,11 @@ public sealed partial class Customer : IEntity<Guid>
     /// <returns>A Result indicating success or every validation failure.</returns>
     public Result Revise(CustomerDefinition definition, DateOnly today)
     {
+        if (IsAnonymized)
+        {
+            return CustomerErrors.AnonymizedCustomerCannotBeRevised();
+        }
+
         var revisedResult = Create(definition, today);
         if (revisedResult.IsFailure)
         {
@@ -172,6 +191,39 @@ public sealed partial class Customer : IEntity<Guid>
         AccommodationPreferences = revised.AccommodationPreferences;
         EmergencyContact = revised.EmergencyContact;
         MedicalInfo = revised.MedicalInfo;
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Irreversibly anonymizes the profile after an approved erasure. Names, identification, contact details, address
+    /// lines, measurements, health data, the emergency contact and the companion link are replaced by fixed placeholders;
+    /// the e-mail address becomes a unique address in the reserved <c>.invalid</c> domain. Only the country, bike, room and
+    /// bed choices are kept, as coarse values that identify nobody.
+    /// </summary>
+    /// <param name="at">The UTC anonymization instant.</param>
+    /// <returns>Success, or a conflict when the customer was already anonymized.</returns>
+    public Result Anonymize(DateTimeOffset at)
+    {
+        if (IsAnonymized)
+        {
+            return CustomerErrors.AlreadyAnonymized();
+        }
+
+        var placeholder = new CustomerDefinition(
+            new PersonalInfoDefinition(AnonymizedText, AnonymizedText, AnonymizedText, new DateOnly(1900, 1, 1), AnonymizedText, AnonymizedText),
+            new IdentificationInfoDefinition(AnonymizedText, AnonymizedText),
+            new ContactInfoDefinition($"anonymized-{Id:N}@anonymized.invalid", AnonymizedMobile, null, null),
+            new AddressDefinition(AnonymizedText, null, AnonymizedText, "00000", AnonymizedText, AnonymizedText, Address.Country.Value),
+            new PhysicalInfoDefinition(AdminDomainLimits.MinWeightKg, AdminDomainLimits.MinHeightCm, PhysicalInfo.BikeType),
+            new AccommodationPreferencesDefinition(AccommodationPreferences.RoomType, AccommodationPreferences.BedType, null),
+            new CustomerHealthDefinition(AnonymizedText, AnonymizedMobile, null, null));
+        var revised = Revise(placeholder, DateOnly.FromDateTime(at.UtcDateTime));
+        if (revised.IsFailure)
+        {
+            return revised;
+        }
+
+        AnonymizedAt = at;
         return Result.Ok();
     }
 

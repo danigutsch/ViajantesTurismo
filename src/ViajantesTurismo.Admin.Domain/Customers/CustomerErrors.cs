@@ -471,4 +471,13 @@ public static class CustomerErrors
     /// <returns>A Result representing the error.</returns>
     public static Result EmailAlreadyExists() => Result.Conflict(
         detail: "A customer with this email already exists.");
+
+    /// <summary>Rejects a second anonymization of a customer.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result AlreadyAnonymized() => Result.Conflict(detail: "The customer was already anonymized.");
+
+    /// <summary>Rejects a revision of an anonymized customer, which would re-identify the erased person.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result AnonymizedCustomerCannotBeRevised() =>
+        Result.Conflict(detail: "An anonymized customer cannot be revised. Create a new customer instead.");
 }
