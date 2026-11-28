@@ -411,10 +411,15 @@ authorized UI responses.
 ### Retention
 
 The [document retention and legal-hold policy](operations/document-retention-and-legal-hold.md)
-(`DOC-RET-1.0`) is accepted. Unfinalized drafts become purge-eligible after 30 days and audit records
-after 24 months. Finalized, superseded, and voided artifacts are kept indefinitely, with no
-automatic expiry or deletion endpoint. No legal-hold workflow exists, so finalized artifacts must not
-be deleted until it does. The policy makes no GDPR/LGPD compliance claim.
+(`DOC-RET-1.0`) is accepted by Product. Unfinalized drafts become purge-eligible after 30 days and audit records
+after 24 months. Active lineage holds restrain the scheduled draft, audit, and idempotency purges.
+Authorized staff can place, review, and release holds in Management Web. Placement and release
+write metadata-only audit evidence. Release follows the staff directory: a sole Admin releases alone,
+and with two or more active staff members a different member approves. Finalized, superseded, and voided
+artifacts are kept indefinitely, with no automatic expiry or deletion endpoint. Jurisdiction-specific
+exceptions are `Pending legal review`. The policy's
+[default decisions](operations/document-retention-and-legal-hold.md#default-decisions-for-owner-review)
+await the owner's review. The policy makes no GDPR/LGPD compliance claim.
 
 ### Audit
 
