@@ -52,6 +52,8 @@ public sealed class DocumentEndpointFailureTests
         {
             services.RemoveAll<IQueryService>();
             services.AddSingleton<IQueryService, MissingDocumentSourceQueries>();
+            services.RemoveAll<IDocumentSourceQuery>();
+            services.AddSingleton<IDocumentSourceQuery, MissingDocumentSourceQueries>();
             services.RemoveAll<IIdempotencyStore>();
             services.AddSingleton<IIdempotencyStore>(idempotencyStore);
             services.RemoveAll<IDocumentStore>();
@@ -107,6 +109,8 @@ public sealed class DocumentEndpointFailureTests
         {
             services.RemoveAll<IQueryService>();
             services.AddSingleton<IQueryService, MissingDocumentSourceQueries>();
+            services.RemoveAll<IDocumentSourceQuery>();
+            services.AddSingleton<IDocumentSourceQuery, MissingDocumentSourceQueries>();
             services.RemoveAll<IIdempotencyStore>();
             services.AddSingleton<IIdempotencyStore>(idempotencyStore);
             services.RemoveAll<IDocumentStore>();

@@ -1,19 +1,22 @@
+using SharedKernel.Results;
+using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>Reads the current source version from the booking and tour read models.</summary>
-internal sealed class DocumentSourceVersionReader(IQueryService queryService) : IDocumentSourceVersionReader
+internal sealed class DocumentSourceVersionReader(IDocumentSourceQuery queryService) : IDocumentSourceVersionReader
 {
     /// <inheritdoc />
     public async Task<DocumentSourceVersionRead> Read(Guid bookingId, CancellationToken ct)
     {
-        var booking = await queryService.GetBookingById(bookingId, ct);
-        if (booking is null)
+        var source = await queryService.ReadBooking(bookingId, ct);
+        if (source.Result.IsFailure)
         {
-            return DocumentSourceVersionRead.Missing(DocumentSourceKind.Booking, BookingErrors.BookingNotFound());
+            return new DocumentSourceVersionRead(source.Result.ConvertError<GetBookingDto, string>(), source.MissingSource);
         }
 
+        var booking = source.Result.Value;
         var tour = await queryService.GetTourById(booking.TourId, ct);
         if (tour is null)
         {

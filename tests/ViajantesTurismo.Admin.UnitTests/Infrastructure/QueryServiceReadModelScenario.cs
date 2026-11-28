@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
@@ -18,6 +19,7 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     private readonly AdminWriteDbContext writeContext;
     private readonly AdminReadDbContext readContext;
     private readonly PaymentProtection protection;
+    private readonly QueryService queryService;
 
     private QueryServiceReadModelScenario()
     {
@@ -35,16 +37,16 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
             .EnableServiceProviderCaching(false)
             .Options);
         protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        QueryService = new QueryService(readContext, new PaymentHistoryStore(writeContext, protection));
+        queryService = new QueryService(readContext, new PaymentHistoryStore(writeContext, protection));
     }
 
     /// <summary>
     /// Gets the query service under test, backed by the in-memory read context.
     /// </summary>
-    public IQueryService QueryService
-    {
-        get;
-    }
+    public IQueryService QueryService => queryService;
+
+    /// <summary>Gets the real query service's document source reader.</summary>
+    public IDocumentSourceQuery DocumentSources => queryService;
 
     /// <summary>
     /// Creates a scenario with fresh in-memory write and read contexts.
@@ -54,16 +56,39 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     /// <summary>
     /// Persists a customer, <paramref name="tour"/> and a single-customer booking, and returns the booking.
     /// </summary>
-    public async Task<Booking> AddTourWithSingleBooking(Tour tour, CancellationToken ct)
+    public Task<Booking> AddTourWithSingleBooking(Tour tour, CancellationToken ct) =>
+        AddTourWithSingleBooking(tour, persistCustomer: true, ct);
+
+    /// <summary>Persists a tour and booking, optionally leaving its referenced customer absent.</summary>
+    public async Task<Booking> AddTourWithSingleBooking(Tour tour, bool persistCustomer, CancellationToken ct)
     {
         var customer = EntityIdTestData.CreateCustomer();
         var bookingResult = BookingTestHelpers.AddSingleCustomerBooking(tour, new SingleBookingOptions(CustomerId: customer.Id));
         bookingResult.IsSuccess.ShouldBeTrue("Failed to add booking for query service setup.");
         var booking = bookingResult.Value;
-        writeContext.Customers.Add(customer);
-        writeContext.Tours.Add(tour);
-        await writeContext.SaveChangesAsync(ct);
-        return booking;
+        if (persistCustomer)
+        {
+            writeContext.Customers.Add(customer);
+        }
+
+        return await PersistBooking(tour, booking, ct);
+    }
+
+    /// <summary>Persists a double-customer booking, optionally leaving its referenced companion absent.</summary>
+    public async Task<Booking> AddTourWithDoubleBooking(Tour tour, bool persistCompanion, CancellationToken ct)
+    {
+        var principal = EntityIdTestData.CreateCustomer();
+        var companion = EntityIdTestData.CreateCustomer();
+        var booking = BookingTestHelpers.AddDoubleCustomerBooking(tour, new DoubleBookingOptions(
+            PrincipalCustomerId: principal.Id, CompanionCustomerId: companion.Id));
+        booking.IsSuccess.ShouldBeTrue("Failed to add booking for query service setup.");
+        writeContext.Customers.Add(principal);
+        if (persistCompanion)
+        {
+            writeContext.Customers.Add(companion);
+        }
+
+        return await PersistBooking(tour, booking.Value, ct);
     }
 
     /// <summary>
@@ -76,6 +101,13 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     {
         writeContext.Entry(booking).Property(static item => item.BasePrice).CurrentValue = basePrice;
         await writeContext.SaveChangesAsync(ct);
+    }
+
+    private async Task<Booking> PersistBooking(Tour tour, Booking booking, CancellationToken ct)
+    {
+        writeContext.Tours.Add(tour);
+        await writeContext.SaveChangesAsync(ct);
+        return booking;
     }
 
     /// <summary>

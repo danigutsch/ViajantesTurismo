@@ -1,10 +1,11 @@
 using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.ApiServiceTests.Infrastructure.Documents;
 
 /// <summary>Query service whose tours, customers and bookings are all missing or empty.</summary>
-internal sealed class MissingDocumentSourceQueries : IQueryService
+internal sealed class MissingDocumentSourceQueries : IQueryService, IDocumentSourceQuery
 {
     /// <inheritdoc />
     public Task<GetTourPageDto> GetTourPage(string? page, TourPageSort sort, bool descending, CancellationToken ct) =>
@@ -40,4 +41,8 @@ internal sealed class MissingDocumentSourceQueries : IQueryService
 
     /// <summary>Returns no booking.</summary>
     public Task<GetBookingDto?> GetBookingById(Guid id, CancellationToken ct) => Task.FromResult<GetBookingDto?>(null);
+
+    /// <inheritdoc />
+    public Task<DocumentBookingSourceRead> ReadBooking(Guid bookingId, CancellationToken ct) =>
+        Task.FromResult(DocumentBookingSourceRead.MissingBooking());
 }

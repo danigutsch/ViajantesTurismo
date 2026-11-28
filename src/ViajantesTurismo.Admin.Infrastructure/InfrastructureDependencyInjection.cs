@@ -109,7 +109,9 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
         builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
-        builder.Services.AddScoped<IQueryService, QueryService>();
+        builder.Services.AddScoped<QueryService>();
+        builder.Services.AddScoped<IQueryService>(sp => sp.GetRequiredService<QueryService>());
+        builder.Services.AddScoped<IDocumentSourceQuery>(sp => sp.GetRequiredService<QueryService>());
         builder.Services.AddScoped<IMessagingHealthQuery, MessagingHealthQuery>();
         builder.Services.AddScoped<ICatalogDeliveryQuery, CatalogDeliveryQuery>();
         builder.Services.AddScoped<IOutboxDeliveryQuery, OutboxDeliveryQuery>();

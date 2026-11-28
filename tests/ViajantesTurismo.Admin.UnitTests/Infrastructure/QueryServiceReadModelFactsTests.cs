@@ -8,6 +8,32 @@ namespace ViajantesTurismo.Admin.UnitTests.Infrastructure;
 [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
 public sealed class QueryServiceReadModelFactsTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [TestScope(TestScope.Component)]
+    public async Task Booking_detail_keeps_its_strict_read_when_a_customer_is_missing(bool missingCompanion)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booking = missingCompanion
+            ? await scenario.AddTourWithDoubleBooking(tour, persistCompanion: false, ct)
+            : await scenario.AddTourWithSingleBooking(tour, persistCustomer: false, ct);
+        var id = missingCompanion
+            ? booking.CompanionCustomer.ShouldNotBeNull().CustomerId
+            : booking.PrincipalCustomer.CustomerId;
+        var label = missingCompanion ? "Companion customer" : "Customer";
+        Func<Task> read = () => scenario.QueryService.GetBookingById(booking.Id, ct);
+
+        // Act
+        var failure = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        failure.Message.ShouldBe($"{label} {id} not found for booking {booking.Id}");
+    }
+
     [Fact]
     public async Task Historical_overdiscounted_bookings_remain_readable_without_clamping_the_stored_total()
     {
