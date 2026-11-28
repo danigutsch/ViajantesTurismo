@@ -140,7 +140,7 @@ Findings:
   import).
 - No concurrency limiter, `MaxConcurrentConnections`, `FormOptions` or `MultipartBodyLengthLimit` override, or
   container memory limit was found in the repository. Realistic production concurrency is an estimate, not a
-  measurement.
+  measurement. The [upload concurrency decision](#upload-concurrency-decision) keeps it that way for now.
 - Limits of the measurement: one run per cell, an approximation host, loopback with the load generator on the same
   machine, and no `dotnet-counters` collection.
 - The stock benchmark host measures only the Kestrel streaming floor because it does not mirror the production intake
@@ -203,6 +203,42 @@ The regression guard for the media gap is a unit test that runs the intake over 
 allocation on the calling thread stays far below the payload. Before the change that run allocated 4,211,544 bytes. Preserve the
 size checks, the scan-before-parse order for CSV, actual-length comparison, cancellation, and the non-seekable path in any later
 change.
+
+### Upload concurrency decision
+
+Decided November 28, 2026, as a default under the owner's standing instruction; owner review pending.
+
+The Catalog media upload and the Admin customer import keep their current admission controls and get no concurrency
+limiter. The API replica memory limit is left to the deployment target, which has not been chosen. When it is, size the
+replica from the measurements below, or derive a concurrency limit from that memory limit. A limiter, if added later,
+needs a failing real-HTTP test first that shows the request over the limit receiving its contract status.
+
+Current admission controls:
+
+| Endpoint | Per remote IP | Request body | Deadline | Other |
+| --- | --- | --- | --- | --- |
+| Catalog tour image upload | 20 requests per minute, shared with Catalog mutations (`CatalogSecurityBaseline`) | 5 MiB + 16 KiB (`RequestSizeLimitAttribute`), file at most 5 MiB | 2 minutes (`multipart-upload` request timeout) | Authorization required |
+| Admin customer import and commit | 5 requests per minute (`AdminSecurityBaseline`) | 1 MiB + 32 KiB, file at most 1 MiB | 2 minutes (`multipart-upload` request timeout) | Authorization required |
+| Both hosts | | 8 MiB Kestrel backstop | Minimum body rate 1 KiB per second after a 5 second grace | |
+
+A slow client cannot hold an upload open past the 2 minute deadline, and one that sends below 1 KiB per second is cut off
+sooner. Within those bounds, the rate limits cap requests started per minute per IP, not requests in flight. A 2 minute
+span touches at most three fixed windows, so one IP can hold at most 60 Catalog uploads or 15 Admin imports in flight.
+More IPs or more authorized users raise that bound.
+
+Measured memory per upload in flight:
+
+- The scratch host above used about 8 to 12 MiB per in-flight 5 MiB upload: about 190 MiB above idle at 16 in flight and
+  535 MiB at 64, with no errors or out-of-memory.
+- Two fresh local Aspire runs on Linux used the real Catalog and Admin APIs with authenticated Kestrel, ClamAV, SeaweedFS
+  and PostgreSQL. They sampled the API process RSS every 10 ms. Catalog uploads of 4.3 MB PNGs rose from about 230 MiB to
+  260 to 266 MiB at 1 in flight, 293 to 302 MiB at 4, and 325 to 327 MiB at 8. Every upload returned `201`.
+- Admin imports of 929,044-byte CSVs with 3,600 rows rose from about 225 MiB to 405 to 451 MiB at 1 in flight, and to
+  921 to 945 MiB at 4. Every import returned `200`. Parsing, validating and saving the rows costs far more than the
+  1 MiB upload buffer, so size the Admin replica from the import figure, not from the upload size.
+
+These are local single-process observations. They do not include the scanner, object store, database or file cache, and
+they cannot set a production concurrency limit by themselves.
 
 ## Catalog media intake flow
 
