@@ -14,6 +14,61 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 public sealed class CatalogGalleryPendingWakePostgreSqlTests(HostedTestFixture shared)
 {
     [Fact]
+    public async Task Workflow_lookup_returns_only_pending_correlated_wakes_owned_by_the_placement()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var foreignTour = await scenario.SeedDraft("foreign-tour", "Foreign tour", authoredGallery: false, ct);
+        var (workflowId, sequence) = await scenario.QueuePhoto(tour.Id, ct);
+        var (foreignWakeId, foreignSequence) = await scenario.QueuePhoto(foreignTour.Id, ct);
+        var legacyWakeId = await scenario.EnqueueUncorrelatedWake(tour.Id, sequence, ct);
+        var bootstrap = await scenario.Writer.BootstrapLegacyGallery(tour.Id, canPublish: false, ct);
+        bootstrap.IsSuccess.ShouldBeTrue();
+        var bootstrapWakeId = await scenario.GetOwnedBootstrapWakeId(tour.Id, sequence, ct);
+        var relational = scenario.Database.Database;
+        var matchedForeign = await relational.ExecuteSqlAsync($"""
+            UPDATE messaging.outbox_messages SET "WorkflowCorrelationId" = {workflowId}
+            WHERE "EventId" = {foreignWakeId.ToString("D")}
+            """, ct);
+        var legacyWorkflow = await scenario.ReadWakeWorkflowId(legacyWakeId, ct);
+
+        // Act
+        var pending = await scenario.GalleryOperations.ReadPendingWakesByWorkflow(workflowId, ct);
+        var unknown = await scenario.GalleryOperations.ReadPendingWakesByWorkflow(Guid.CreateVersion7(), ct);
+        var published = await relational.ExecuteSqlAsync($"""
+            UPDATE messaging.outbox_messages SET "PublishedAt" = "EnqueuedAt"
+            WHERE "EventId" = {workflowId.ToString("D")}
+            """, ct);
+        var afterPublication = await scenario.GalleryOperations.ReadPendingWakesByWorkflow(workflowId, ct);
+        var cleared = await relational.ExecuteSqlAsync($"""
+            UPDATE messaging.outbox_messages SET "WorkflowCorrelationId" = NULL
+            WHERE "EventId" = {bootstrapWakeId.ToString("D")}
+            """, ct);
+        var afterLegacyMetadata = await scenario.GalleryOperations.ReadPendingWakesByWorkflow(workflowId, ct);
+        var placement = await scenario.GalleryOperations.Read(tour.Id, sequence, ct);
+
+        // Assert
+        foreignSequence.ShouldBe(sequence);
+        matchedForeign.ShouldBe(1);
+        legacyWorkflow.ShouldBeNull();
+        bootstrapWakeId.ShouldNotBe(workflowId);
+        Guid[] ownedWakeIds = [workflowId, bootstrapWakeId];
+        var actualIds = pending.Select(row => row.EventId).Order().ToArray();
+        var orderedOwnedWakeIds = ownedWakeIds.Order().ToArray();
+        actualIds.ShouldBe(orderedOwnedWakeIds);
+        unknown.ShouldBeEmpty();
+        published.ShouldBe(1);
+        afterPublication.ShouldHaveSingleItem().EventId.ShouldBe(bootstrapWakeId);
+        cleared.ShouldBe(1);
+        afterLegacyMetadata.ShouldBeEmpty();
+        var retained = placement.ShouldNotBeNull().RelatedPendingWakes.ShouldNotBeNull().ShouldHaveSingleItem();
+        retained.EventId.ShouldBe(bootstrapWakeId);
+    }
+
+    [Fact]
     public async Task Related_pending_wakes_are_scoped_to_the_placement_and_respect_delivery_retention()
     {
         // Arrange

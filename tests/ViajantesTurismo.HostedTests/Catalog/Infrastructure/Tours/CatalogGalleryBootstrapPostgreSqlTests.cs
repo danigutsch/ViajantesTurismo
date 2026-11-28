@@ -16,6 +16,96 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 public sealed class CatalogGalleryBootstrapPostgreSqlTests(HostedTestFixture shared)
 {
     [Fact]
+    public async Task Original_and_owned_bootstrap_wakes_keep_their_exact_placement_workflow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var otherTour = await scenario.SeedDraft("dolomites", "Dolomites", authoredGallery: false, ct);
+        var (otherIntentId, otherSequence) = await scenario.QueuePhoto(otherTour.Id, ct);
+        var (placementIntentId, placementSequence) = await scenario.QueuePhoto(tour.Id, ct);
+        var legacyWakeId = await scenario.EnqueueUncorrelatedWake(tour.Id, placementSequence, ct);
+
+        // Act
+        var bootstrap = await scenario.Writer.BootstrapLegacyGallery(tour.Id, canPublish: false, ct);
+        var otherBootstrap = await scenario.Writer.BootstrapLegacyGallery(otherTour.Id, canPublish: false, ct);
+        var bootstrapWakeId = await scenario.GetOwnedBootstrapWakeId(tour.Id, placementSequence, ct);
+        var otherBootstrapWakeId = await scenario.GetOwnedBootstrapWakeId(otherTour.Id, otherSequence, ct);
+        var originalWorkflowId = await scenario.ReadWakeWorkflowId(placementIntentId, ct);
+        var bootstrapWorkflowId = await scenario.ReadWakeWorkflowId(bootstrapWakeId, ct);
+        var otherOriginalWorkflowId = await scenario.ReadWakeWorkflowId(otherIntentId, ct);
+        var otherBootstrapWorkflowId = await scenario.ReadWakeWorkflowId(otherBootstrapWakeId, ct);
+        var legacyWorkflowId = await scenario.ReadWakeWorkflowId(legacyWakeId, ct);
+
+        // Assert
+        bootstrap.IsSuccess.ShouldBeTrue();
+        otherBootstrap.IsSuccess.ShouldBeTrue();
+        placementSequence.ShouldBe(1);
+        otherSequence.ShouldBe(placementSequence);
+        placementIntentId.ShouldNotBe(otherIntentId);
+        bootstrapWakeId.ShouldNotBe(placementIntentId);
+        otherBootstrapWakeId.ShouldNotBe(otherIntentId);
+        bootstrapWakeId.ShouldNotBe(otherBootstrapWakeId);
+        legacyWorkflowId.ShouldBeNull();
+        originalWorkflowId.ShouldBe(placementIntentId);
+        bootstrapWorkflowId.ShouldBe(placementIntentId);
+        otherOriginalWorkflowId.ShouldBe(otherIntentId);
+        otherBootstrapWorkflowId.ShouldBe(otherIntentId);
+    }
+
+    [Fact]
+    public async Task A_bootstrap_wake_resumed_after_a_failed_enqueue_keeps_the_placement_workflow_once()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var (placementIntentId, placementSequence) = await scenario.QueuePhoto(tour.Id, ct);
+        var relational = scenario.Database.Database;
+        await relational.ExecuteSqlRawAsync("""
+            ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "DeferBootstrapProjection" CHECK ("GalleryPhotoIds" IS NULL)
+            """, ct);
+        Func<Task> bootstrap = async () => await scenario.Writer.BootstrapLegacyGallery(tour.Id, canPublish: false, ct);
+        await bootstrap.ShouldThrow<CatalogTourProjectionPendingException>();
+        await relational.ExecuteSqlRawAsync("""
+            ALTER TABLE "CatalogTourReadModels" DROP CONSTRAINT "DeferBootstrapProjection"
+            """, ct);
+        await relational.ExecuteSqlRawAsync("""
+            ALTER TABLE messaging.outbox_messages ADD CONSTRAINT "RejectBootstrapWake" CHECK (false) NOT VALID
+            """, ct);
+        scenario.Database.ChangeTracker.Clear();
+
+        // Act
+        Func<Task> failedResume = async () => await scenario.Runner.Project(ct);
+        await failedResume.ShouldThrow<DbUpdateException>();
+        var wakesAfterFailure = await scenario.CountOutbox(ct);
+        await relational.ExecuteSqlRawAsync("""
+            ALTER TABLE messaging.outbox_messages DROP CONSTRAINT "RejectBootstrapWake"
+            """, ct);
+        scenario.Database.ChangeTracker.Clear();
+        var resumed = await scenario.Runner.Project(ct);
+        var bootstrapWakeId = await scenario.GetOwnedBootstrapWakeId(tour.Id, placementSequence, ct);
+        await scenario.Intents.ResumeBootstrap(tour.Id, placementSequence, bootstrapWakeId, ct);
+        var wakesAfterReplay = await scenario.CountOutbox(ct);
+        var bootstrapWorkflowId = await scenario.ReadWakeWorkflowId(bootstrapWakeId, ct);
+        var pending = await scenario.GalleryOperations.ReadPendingWakesByWorkflow(placementIntentId, ct);
+
+        // Assert
+        wakesAfterFailure.ShouldBe(1L);
+        resumed.ShouldBe(1);
+        bootstrapWakeId.ShouldNotBe(placementIntentId);
+        wakesAfterReplay.ShouldBe(2L);
+        bootstrapWorkflowId.ShouldBe(placementIntentId);
+        Guid[] ownedWakeIds = [placementIntentId, bootstrapWakeId];
+        var orderedOwnedWakeIds = ownedWakeIds.Order().ToArray();
+        var pendingIds = pending.Select(static wake => wake.EventId).Order().ToArray();
+        pendingIds.ShouldBe(orderedOwnedWakeIds);
+    }
+
+    [Fact]
     public async Task Draft_initialization_retries_an_already_committed_baseline_until_projection_recovers()
     {
         // Arrange

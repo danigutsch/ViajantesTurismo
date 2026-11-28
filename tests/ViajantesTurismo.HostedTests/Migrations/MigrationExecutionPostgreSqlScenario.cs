@@ -226,6 +226,13 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
     }
 
+    /// <summary>
+    /// Grants the Catalog owner the rights to create one expansion's own schema and to append and verify the Catalog
+    /// migration history, which uses the same history table name in its own database.
+    /// </summary>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public Task GrantCatalogSchemaExpansion(CancellationToken ct) => GrantAdminExpansion([], [], createsSchema: true, ct);
+
     /// <summary>Provisions a disposable scheduler login that can append audit but cannot edit or delete it.</summary>
     public async Task ProvisionAdminSchedulerRuntime(CancellationToken ct)
     {

@@ -21,6 +21,13 @@ internal sealed class StubCatalogGalleryOperationsQuery(
         private set;
     }
 
+    /// <summary>Gets the workflow identifier passed by the pending wake lookup endpoint.</summary>
+    internal Guid? PendingWakesWorkflowRequest
+    {
+        get;
+        private set;
+    }
+
     /// <summary>Gets the server observation time passed by the health endpoint.</summary>
     internal DateTimeOffset? RetryHealthRequest
     {
@@ -42,6 +49,17 @@ internal sealed class StubCatalogGalleryOperationsQuery(
         ct.ThrowIfCancellationRequested();
         OriginalWakeRequest = eventId;
         return ValueTask.FromResult(result);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        PendingWakesWorkflowRequest = workflowCorrelationId;
+        IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto> pending = result is { } placement && placement.IntentId == workflowCorrelationId
+            ? placement.RelatedPendingWakes ?? []
+            : [];
+        return ValueTask.FromResult(pending);
     }
 
     /// <inheritdoc />

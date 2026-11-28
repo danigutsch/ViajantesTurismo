@@ -110,6 +110,23 @@ internal static class MigrationBaselineFixture
         return await scope.WriteManifest(asset + "-drift", [new("verify", verify)], ct, context: "admin");
     }
 
+    /// <summary>Writes a synthetic Catalog manifest from one maintained expansion asset and its verification asset.</summary>
+    internal static async Task<string> WriteCatalogExpansionManifest(
+        MigrationExecutionPostgreSqlScenario scope, string asset, CancellationToken ct)
+    {
+        var expand = await ReadExpansionScript(asset, ct);
+        var verify = await ReadExpansionScript(asset + "-verify", ct);
+        return await scope.WriteManifest(asset, [new("expand", expand), new("verify", verify)], ct, context: "catalog");
+    }
+
+    /// <summary>Writes a synthetic Catalog manifest that runs only the maintained verification asset.</summary>
+    internal static async Task<string> WriteCatalogVerificationManifest(
+        MigrationExecutionPostgreSqlScenario scope, string asset, CancellationToken ct)
+    {
+        var verify = await ReadExpansionScript(asset + "-verify", ct);
+        return await scope.WriteManifest(asset + "-drift", [new("verify", verify)], ct, context: "catalog");
+    }
+
     /// <summary>
     /// Finds a migration by its scaffolded name, ignoring the timestamp, and the migration that precedes it in the
     /// context's history, so a re-scaffolded migration needs no rehearsal change.

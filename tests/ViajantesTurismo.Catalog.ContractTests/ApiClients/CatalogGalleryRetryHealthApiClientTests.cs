@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
@@ -6,7 +8,7 @@ using ViajantesTurismo.Catalog.Contracts.Http;
 
 namespace ViajantesTurismo.Catalog.ContractTests.ApiClients;
 
-/// <summary>Verifies the Catalog Gallery retry summary HTTP contract.</summary>
+/// <summary>Verifies the Catalog Gallery retry summary HTTP contract and shared read telemetry.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraitValues.ContractCategory)]
 [TestScope(TestScope.Component)]
 public sealed class CatalogGalleryRetryHealthApiClientTests
@@ -61,6 +63,69 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
         outcome.Value.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(false, """{"duePlacementCount":0,"oldestDueAt":null}""", HttpOutcomeKind.Succeeded, "succeeded", null)]
+    [InlineData(false, """{"duePlacementCount":2,"oldestDueAt":null}""", HttpOutcomeKind.MalformedBody, "malformed_body",
+        "Catalog Gallery response contained invalid retry health metadata.")]
+    [InlineData(false, "{", HttpOutcomeKind.MalformedBody, "malformed_body", "HTTP response body was malformed.")]
+    [InlineData(true, "11111111-1111-1111-1111-111111111111", HttpOutcomeKind.Succeeded, "succeeded", null)]
+    [InlineData(true, "22222222-2222-2222-2222-222222222222", HttpOutcomeKind.MalformedBody, "malformed_body",
+        "Catalog Gallery response contained invalid placement metadata.")]
+    public async Task Records_the_final_gallery_observation_outcome(
+        bool readPlacement, string input, HttpOutcomeKind expected, string expectedTag, string? expectedMessage)
+    {
+        // Arrange
+        var body = readPlacement
+            ? $$"""
+                {"catalogTourId":"33333333-3333-3333-3333-333333333333","sequence":1,"intentId":"{{input}}",
+                 "status":0,"revision":null,"acceptedAt":null,"terminalAt":null}
+                """
+            : input;
+        var wakeId = new Guid("11111111-1111-1111-1111-111111111111");
+        var ct = TestContext.Current.CancellationToken;
+        var stopped = new ConcurrentQueue<Activity>();
+        using var parent = new Activity("catalog-gallery-observation-test");
+        parent.SetIdFormat(ActivityIdFormat.W3C).Start();
+        var parentContext = parent.Context;
+        using var listener = new ActivityListener
+        {
+            // The mapper's source is private. Only sample this test's own request.
+            ShouldListenTo = static _ => true,
+            Sample = (ref options) =>
+                options.Parent.TraceId == parentContext.TraceId
+                && options.Parent.SpanId == parentContext.SpanId
+                && string.Equals(options.Source.Name, HttpOutcomeMapper.ActivitySourceName, StringComparison.Ordinal)
+                    ? ActivitySamplingResult.AllDataAndRecorded
+                    : ActivitySamplingResult.None,
+            ActivityStopped = stopped.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
+        var sut = new CatalogGalleryOperationsApiClient(client);
+
+        // Act
+        HttpOutcomeKind kind;
+        string? message;
+        if (readPlacement)
+        {
+            var outcome = await sut.ReadByOriginalWake(wakeId, ct);
+            (kind, message) = (outcome.Kind, outcome.Message);
+        }
+        else
+        {
+            var outcome = await sut.GetRetryHealth(ct);
+            (kind, message) = (outcome.Kind, outcome.Message);
+        }
+
+        // Assert
+        kind.ShouldBe(expected);
+        message.ShouldBe(expectedMessage);
+        var activity = stopped.ShouldHaveSingleItem(candidate => candidate.TraceId == parent.TraceId && candidate.ParentSpanId == parent.SpanId);
+        activity.OperationName.ShouldBe("http_client.outcome");
+        var outcomeTag = activity.GetTagItem("sharedkernel.http_client.outcome") as string;
+        outcomeTag.ShouldBe(expectedTag);
     }
 
     [Theory]

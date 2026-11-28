@@ -20,6 +20,7 @@ namespace ViajantesTurismo.Catalog.Contracts.Http;
 [JsonSerializable(typeof(PublicMediaImageAccessibilityReviewRequest))]
 [JsonSerializable(typeof(CatalogGalleryEditorStateDto))]
 [JsonSerializable(typeof(GetCatalogGalleryPlacementStatusDto))]
+[JsonSerializable(typeof(IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>))]
 [JsonSerializable(typeof(GetCatalogGalleryRetryHealthDto))]
 [JsonSerializable(typeof(GetCatalogInboxHealthDto))]
 [JsonSerializable(typeof(GetCatalogInboxDuplicatePageDto))]

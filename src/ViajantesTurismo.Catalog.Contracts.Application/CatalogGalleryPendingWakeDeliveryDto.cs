@@ -8,4 +8,8 @@ namespace ViajantesTurismo.Catalog.Contracts.Application;
 /// <param name="NextAttemptAt">The next scheduled delivery attempt, when available.</param>
 public sealed record CatalogGalleryPendingWakeDeliveryDto(
     Guid EventId, DateTimeOffset RecordedAt, int FailedAttempts,
-    DateTimeOffset? LastAttemptAt, DateTimeOffset? NextAttemptAt);
+    DateTimeOffset? LastAttemptAt, DateTimeOffset? NextAttemptAt)
+{
+    /// <summary>The maximum number of pending wakes for one placement.</summary>
+    public const int MaximumPerPlacement = 2;
+}

@@ -18,6 +18,12 @@ public interface ICatalogGalleryOperationsQuery
     /// <returns>The retained placement metadata, if present.</returns>
     ValueTask<GetCatalogGalleryPlacementStatusDto?> ReadByOriginalWake(Guid eventId, CancellationToken ct);
 
+    /// <summary>Reads pending wakes owned by the placement and carrying its exact recorded workflow identifier.</summary>
+    /// <param name="workflowCorrelationId">The placement journal identifier used as the workflow identifier.</param>
+    /// <param name="ct">Cancellation token for the read.</param>
+    /// <returns>The bounded pending delivery metadata, or an empty list when no matching delivery remains.</returns>
+    ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct);
+
     /// <summary>Summarizes unresolved placements with repeated wake attempts and retries due at the observation time.</summary>
     /// <param name="observedAt">The UTC snapshot time against which retry due times are compared.</param>
     /// <param name="ct">Cancellation token for the read.</param>

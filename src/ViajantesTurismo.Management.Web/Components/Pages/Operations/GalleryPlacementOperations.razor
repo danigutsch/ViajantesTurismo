@@ -50,7 +50,8 @@ else if (_placement is { } placement)
     var triggeringWakeEventId = placement.TriggeringWakeEventId
         ?? (placement.TriggeringWake is null ? null : placement.CausationEventId);
     <p><a href="@GalleryPlacementDiagnosticsEndpoints.DownloadPath(placement.CatalogTourId, placement.Sequence)"
-          download data-enhance-nav="false">Download redacted diagnostics</a></p>
+          download data-enhance-nav="false">Download redacted diagnostics</a>
+       · <a href="@($"operations/workflows?workflowId={placement.IntentId:D}")">Trace this workflow</a></p>
     @if (placement.HasRepeatedWakeRetryDue(_loadedAt))
     {
         <p class="alert alert-warning" role="status">Repeated Gallery wake retry is due.</p>

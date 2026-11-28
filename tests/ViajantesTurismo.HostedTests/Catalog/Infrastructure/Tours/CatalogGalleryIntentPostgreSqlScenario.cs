@@ -64,6 +64,16 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Gets the operations query used by the authenticated Gallery lookup.</summary>
     internal ICatalogGalleryOperationsQuery GalleryOperations => scope.ServiceProvider.GetRequiredService<ICatalogGalleryOperationsQuery>();
 
+    /// <summary>Gets the registered audit for read-only Gallery operations.</summary>
+    internal IGalleryOperationsAccessAudit AccessAudit => scope.ServiceProvider.GetRequiredService<IGalleryOperationsAccessAudit>();
+
+    /// <summary>Reads the stored Gallery operations audit rows ordered by their access text.</summary>
+    internal Task<List<GalleryAccessAuditRow>> ReadAccessAudits(CancellationToken ct) =>
+        Database.Database.SqlQuery<GalleryAccessAuditRow>($"""
+            SELECT "Access", "ActorId", "CatalogTourId", "Sequence", "WorkflowCorrelationId", "Found"
+            FROM operations.gallery_access_audit ORDER BY "Access"
+            """).ToListAsync(ct);
+
     /// <summary>Gets the runner that applies pending Catalog projections.</summary>
     public CatalogProjectionRunner Runner => scope.ServiceProvider.GetRequiredService<CatalogProjectionRunner>();
 
@@ -217,6 +227,41 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Counts durable outbox rows in the scenario database.</summary>
     public Task<long> CountOutbox(CancellationToken ct) =>
         Database.Database.SqlQueryRaw<long>("""SELECT COUNT(*) AS "Value" FROM messaging.outbox_messages""").SingleAsync(ct);
+
+    /// <summary>Writes an unset-metadata control through the original Catalog outbox overload.</summary>
+    public async Task<Guid> EnqueueUncorrelatedWake(Guid tourId, long sequence, CancellationToken ct)
+    {
+        var services = scope.ServiceProvider;
+        var outbox = services.GetRequiredService<IIntegrationEventOutbox>();
+        var clock = services.GetRequiredService<TimeProvider>();
+        var wake = new CatalogGalleryPlacementQueuedIntegrationEvent(Guid.CreateVersion7(), clock.GetUtcNow(), tourId, sequence);
+        await outbox.Enqueue(wake, ct);
+        _ = await Database.SaveChangesAsync(ct);
+        return wake.EventId;
+    }
+
+    /// <summary>Reads the bootstrap wake receipt from the exact owning placement journal row.</summary>
+    public async Task<Guid> GetOwnedBootstrapWakeId(Guid tourId, long sequence, CancellationToken ct)
+    {
+        var receipt = await Database.Set<CatalogGalleryPlacementIntentEntity>().AsNoTracking()
+            .Where(intent => intent.CatalogTourId == tourId && intent.Sequence == sequence)
+            .Select(intent => intent.BootstrapWakeId)
+            .SingleAsync(ct);
+        return receipt ?? throw new InvalidOperationException("The placement has no durable bootstrap wake receipt.");
+    }
+
+    /// <summary>Reads the stored workflow column by exact wake identity and type, including on an older schema.</summary>
+    public Task<Guid?> ReadWakeWorkflowId(Guid wakeId, CancellationToken ct)
+    {
+        var eventId = wakeId.ToString("D");
+        var eventType = CatalogGalleryPlacementQueuedIntegrationEvent.EventType;
+        var eventVersion = CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion;
+        return Database.Database.SqlQuery<Guid?>($"""
+            SELECT (to_jsonb(wake) ->> 'WorkflowCorrelationId')::uuid AS "Value"
+            FROM messaging.outbox_messages AS wake
+            WHERE wake."EventId" = {eventId} AND wake."EventType" = {eventType} AND wake."EventVersion" = {eventVersion}
+            """).SingleAsync(ct);
+    }
 
     /// <summary>Reads the actual queued wake by its persistent outbox identity and contract type.</summary>
     public async Task<CatalogGalleryPlacementQueuedIntegrationEvent> GetWake(Guid intentId, CancellationToken ct)

@@ -67,6 +67,7 @@ public sealed class CatalogDbContext(
             retirement.Property(row => row.AdminTourId).ValueGeneratedNever();
         });
         modelBuilder.ApplyConfiguration(new PublicMediaImageConfiguration());
+        modelBuilder.ApplyConfiguration(new GalleryOperationsAccessAuditConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

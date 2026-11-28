@@ -259,6 +259,7 @@ internal static class CatalogApiTestHost
                 services.Replace(ServiceDescriptor.Singleton<IMediaImageUploadStore>(new DelegatingMediaImageUploadStore(images)));
                 services.Replace(ServiceDescriptor.Singleton<IObjectStore>(objectStore ?? MediaObjectStoreTestFactory.Create()));
                 services.Replace(ServiceDescriptor.Singleton<IIntegrationEventOutbox, TestIntegrationEventOutbox>());
+                services.Replace(ServiceDescriptor.Singleton<IGalleryOperationsAccessAudit>(new TestGalleryOperationsAccessAudit()));
                 if (imageTextGenerator is not null)
                 {
                     services.Replace(ServiceDescriptor.Singleton(imageTextGenerator));

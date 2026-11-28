@@ -22,6 +22,7 @@ internal static class CatalogTourInfrastructure
             services => services.GetRequiredService<EfCatalogGalleryPlacementIntentStore>());
         builder.Services.TryAddScoped<CatalogGalleryProcessStatusReader>();
         builder.Services.TryAddScoped<ICatalogGalleryOperationsQuery, CatalogGalleryOperationsQuery>();
+        builder.Services.TryAddScoped<IGalleryOperationsAccessAudit, EfGalleryOperationsAccessAudit>();
         builder.Services.TryAddScoped<ICatalogGalleryReadStore, EfCatalogGalleryReadStore>();
         builder.Services.TryAddScoped<ICatalogGalleryPhotoOptionsQuery, EfCatalogGalleryPhotoOptionsQuery>();
         builder.Services.TryAddScoped<ICatalogTourRetirementStore, EfCatalogTourRetirementStore>();

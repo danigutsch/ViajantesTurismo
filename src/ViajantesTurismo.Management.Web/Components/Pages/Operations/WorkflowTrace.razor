@@ -1,0 +1,170 @@
+@page "/operations/workflows"
+@attribute [Authorize(Roles = "Admin")]
+@using SharedKernel.AspNetCore.Authentication.Bff
+@using ViajantesTurismo.Catalog.Contracts.Application
+@using ViajantesTurismo.Catalog.Contracts.Http
+@inject ICatalogGalleryOperationsApiClient GalleryApi
+@inject IMessagingHealthApiClient MessagingApi
+@inject TimeProvider Clock
+
+<PageTitle>Workflow trace</PageTitle>
+
+<h1 tabindex="-1" @ref="_heading">Workflow trace</h1>
+<p><a href="operations">Back to operations</a></p>
+<p>Trace one workflow across the Gallery placement, its wakes and Admin messaging. The trace is read-only and audited. It shows metadata only.</p>
+
+<form class="d-flex flex-wrap align-items-end gap-3 mb-3" @onsubmit="Search" @onsubmit:preventDefault>
+    <div>
+        <label for="workflow-trace-id" class="form-label">Workflow ID</label>
+        <input id="workflow-trace-id" class="form-control" required @bind="_workflowText" />
+    </div>
+    <button type="submit" class="btn btn-primary" disabled="@_loading">Trace workflow</button>
+</form>
+
+@if (_invalid)
+{
+    <p role="alert">Enter a workflow ID in the 00000000-0000-0000-0000-000000000000 format.</p>
+}
+else if (_loading)
+{
+    <p role="status">Tracing workflow…</p>
+}
+else if (_trace is { } trace)
+{
+    <section aria-labelledby="workflow-saga-heading" class="mb-4">
+        <h2 id="workflow-saga-heading" class="h4">Gallery placement</h2>
+        @if (trace.Placement is { } placement)
+        {
+            <p><a href="@GalleryPlacementDiagnosticsEndpoints.DownloadPath(placement.CatalogTourId, placement.Sequence)"
+                  download data-enhance-nav="false">Download redacted diagnostics</a></p>
+            <dl>
+                <dt>Correlation ID</dt>
+                <dd><code>@placement.IntentId</code></dd>
+                <dt>Business ID</dt>
+                <dd>Catalog tour <code>@placement.CatalogTourId</code>, placement @placement.Sequence</dd>
+                <dt>Current state</dt>
+                <dd>@WorkflowTraceDisplay.StateLabel(placement.Status)</dd>
+                <dt>Last event</dt>
+                <dd>@(placement.TerminalEventId is { } terminal ? terminal.ToString("D") : "No committed outcome")</dd>
+                <dt>Pending timeout</dt>
+                <dd>@WorkflowTraceDisplay.FormatTime(trace.NextWakeAttemptAt)</dd>
+                <dt>Updated age</dt>
+                <dd><OperationsAge Timestamp="@(placement.TerminalAt ?? placement.AcceptedAt)" ObservedAt="@trace.ObservedAt" /></dd>
+            </dl>
+        }
+        else
+        {
+            <p role="status">@(trace.PlacementAvailable ? "No Gallery placement uses this workflow ID." : "Gallery placement status is unavailable.")</p>
+        }
+    </section>
+
+    <section aria-labelledby="workflow-candidates-heading" class="mb-4">
+        <h2 id="workflow-candidates-heading" class="h4">Stuck candidates</h2>
+        @if (trace.Candidates.Count == 0)
+        {
+            <p role="status">No candidate signals for this workflow.</p>
+        }
+        else
+        {
+            <p>Candidates need review. Operations never repairs them automatically.</p>
+            <ul>
+                @foreach (var candidate in trace.Candidates)
+                {
+                    <li>@candidate</li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section aria-labelledby="workflow-timeline-heading" class="mb-4">
+        <h2 id="workflow-timeline-heading" class="h4">Timeline</h2>
+        @if (trace.Unavailable.Count > 0)
+        {
+            <p role="alert">Some sources are unavailable: @string.Join(", ", trace.Unavailable).</p>
+        }
+        @if (trace.Timeline.Count == 0)
+        {
+            <p role="status">No retained events for this workflow.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <caption class="visually-hidden">Retained events for the workflow</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Time (UTC)</th>
+                            <th scope="col">Source</th>
+                            <th scope="col">Event</th>
+                            <th scope="col">Event ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in trace.Timeline)
+                        {
+                            <tr>
+                                <td>@WorkflowTraceDisplay.FormatTime(entry.OccurredAt)</td>
+                                <td>@entry.Source</td>
+                                <td>@entry.Description</td>
+                                <td><code>@entry.EventId</code></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private ElementReference _heading;
+    private string? _workflowText;
+    private WorkflowTraceResult? _trace;
+    private bool _loading;
+    private bool _invalid;
+    private int _version;
+
+    [SupplyParameterFromQuery(Name = "workflowId")]
+    private string? RequestedWorkflowId { get; set; }
+
+    protected override Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(RequestedWorkflowId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _workflowText = RequestedWorkflowId;
+        return Search();
+    }
+
+    private async Task Search()
+    {
+        var version = ++_version;
+        _trace = null;
+        if (!OperationsSearchInput.TryReadWorkflow(_workflowText, out var workflow) || workflow is not { } workflowId)
+        {
+            _invalid = true;
+            return;
+        }
+
+        _invalid = false;
+        _loading = true;
+        try
+        {
+            var trace = await WorkflowTraceResult.Load(workflowId, GalleryApi, MessagingApi, Clock.GetUtcNow());
+            if (version == _version)
+            {
+                _trace = trace;
+            }
+        }
+        finally
+        {
+            if (version == _version)
+            {
+                _loading = false;
+                await FocusHelper.TryFocus(_heading);
+            }
+        }
+    }
+}
