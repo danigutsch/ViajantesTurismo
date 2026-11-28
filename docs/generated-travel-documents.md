@@ -140,7 +140,7 @@ truth for bookings, customers, tours, pricing, payments, or operational data.
 | Tour data | Admin/Catalog-owned tour data exposed through existing contracts | Read public itinerary and operational fields through the owning boundary. Do not query another context's database directly. |
 | Pricing and payment state | Admin pricing/payment model | Use booking price snapshots and coarse payment state. Do not include payment secrets, card data, or processor payloads. |
 | Discount data | Admin pricing/discount model | Read discount labels or totals only when required for customer-facing explanation or finance traceability. Do not expose internal approval notes or rules. |
-| Localization data | Localization resources or content owner | Render in the requested supported language with safe fallback rules. Track language and template version; do not auto-publish machine-translated legal or customer text without human review. |
+| Localization data | Localization resources or content owner | Render in the requested supported language. A language the template is not written in is a validation result; no other language is substituted. Track language and template version; do not auto-publish machine-translated legal or customer text without human review. |
 | Branding data | Admin-owned local Branding projection under ADR-040 | Capture the projected values and their positive source revision for each draft. Generation and regeneration require a usable projection. Retain the captured values for existing artifacts. |
 | Staff-entered document edits | Document draft | Store only approved document-specific text. Do not write edits back to booking, customer, tour, or payment records. |
 | Template metadata | Document template record or deployed template version | Record template identifier and version used for draft and PDF generation. |
@@ -360,7 +360,16 @@ Recommended first slice boundaries:
 - Audience: customer.
 - Source: one booking with linked customer, optional companion, tour summary, and payment state.
 - Editable fields: customer-facing greeting, optional trip note, and support contact text.
-- Non-editable fields: booking reference, tour dates, price summary, and payment state.
+- Non-editable fields: booking reference, per-traveler fields, tour dates, price summary, and payment
+  state.
+- Traveler fields: one field set for the primary customer (`primary-traveler-name`,
+  `primary-traveler-bike-type`) and one numbered set per companion (`companion-traveler-1-name`,
+  `companion-traveler-1-bike-type`), emitted only when the booking has that companion. Each is
+  personal data bound to the booking and customer records. Missing or oversized traveler or tour
+  data is a validation result, and bound traveler data is part of the source version.
+- Locale: generation accepts an optional `locale` query value. When it is omitted, the template's
+  declared locale (`en`) is used; an unavailable locale returns a validation result naming it and
+  creates nothing. Template locale selection beyond this fixed template belongs to a later slice.
 - Output: one finalized deterministic HTML artifact payload; PDF rendering follows renderer selection.
 
 ## Implementation status and follow-up backlog

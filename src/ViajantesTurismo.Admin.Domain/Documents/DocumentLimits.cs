@@ -32,6 +32,15 @@ public static class DocumentLimits
     /// <summary>The maximum field label length.</summary>
     public const int MaxFieldLabelLength = 128;
 
+    /// <summary>
+    /// The maximum generated traveler name length: a customer's first and last names at their own limits, joined
+    /// by one space.
+    /// </summary>
+    public const int MaxTravelerNameLength = (2 * AdminDomainLimits.MaxNameLength) + 1;
+
+    /// <summary>The maximum requested document locale length, the practical BCP 47 language tag limit.</summary>
+    public const int MaxLocaleLength = 35;
+
     /// <summary>The maximum staff-entered field override length.</summary>
     public const int MaxStaffOverrideLength = 4_000;
 

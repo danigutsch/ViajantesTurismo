@@ -3450,7 +3450,7 @@
           "Documents"
         ],
         "summary": "Generates a contract draft.",
-        "description": "Generates the server-selected contract draft for an eligible booking.",
+        "description": "Generates the server-selected contract draft for an eligible booking in the optional locale query value, or in the template's declared locale when it is omitted. A locale the template is not written in is rejected without fallback.",
         "operationId": "GenerateDocumentContractDraft",
         "parameters": [
           {
@@ -3460,6 +3460,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {

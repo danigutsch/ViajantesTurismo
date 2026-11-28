@@ -22,6 +22,15 @@ public sealed class GenerateContractDraftCommandHandler(
     public ValueTask<Result<Guid>> Handle(GenerateContractDraftCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        // The locale is request input, so reject it before an idempotent replay could answer in another language.
+        var localeResult = DocumentTemplates.SelectTourServiceContractLocale(command.Locale);
+        if (localeResult.IsFailure)
+        {
+            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: command.BookingId));
+            return new(localeResult.ConvertError<string, Guid>());
+        }
+
         return new(documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct));
     }
 

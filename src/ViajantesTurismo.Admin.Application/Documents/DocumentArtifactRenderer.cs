@@ -23,7 +23,7 @@ internal static class DocumentArtifactRenderer
                 .Select(field => new RenderField(field.Label, field.RenderedValue, MapPrivacy(field.PrivacyClassification))),
         ];
         var request = new DocumentRenderRequest(
-            "en",
+            DocumentTemplates.TourServiceContractLocale,
             "Tour service contract",
             [new DocumentSection("Contract details", fields)],
             new DocumentBrandingSnapshot(

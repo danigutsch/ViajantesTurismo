@@ -134,6 +134,56 @@ public sealed class DocumentEndpointFailureTests
     }
 
     [Theory]
+    [InlineData("pt-BR", "The tour service contract template is not available in locale 'pt-BR'.")]
+    [InlineData("en-US", "The tour service contract template is not available in locale 'en-US'.")]
+    [InlineData("", "locale must be a language tag of at most 35 letters, digits, or hyphens.")]
+    public async Task Generating_a_contract_draft_in_an_unavailable_locale_returns_validation_and_creates_nothing(
+        string locale, string expectedMessage)
+    {
+        // Arrange
+        var bookingId = Guid.CreateVersion7();
+        var missingDocuments = new MissingDocumentServices();
+        var auditStore = new CapturingDocumentAuditStore();
+        var idempotencyStore = new UnstartedDocumentIdempotencyStore();
+        var unitOfWork = new FakeUnitOfWork();
+        await using var factory = AdminApiTestHost.Create(services =>
+        {
+            services.RemoveAll<IQueryService>();
+            services.AddSingleton<IQueryService, MissingDocumentSourceQueries>();
+            services.RemoveAll<IDocumentSourceQuery>();
+            services.AddSingleton<IDocumentSourceQuery, MissingDocumentSourceQueries>();
+            services.RemoveAll<IIdempotencyStore>();
+            services.AddSingleton<IIdempotencyStore>(idempotencyStore);
+            services.RemoveAll<IDocumentStore>();
+            services.AddSingleton<IDocumentStore>(missingDocuments);
+            services.RemoveAll<IDocumentQueryService>();
+            services.AddSingleton<IDocumentQueryService>(missingDocuments);
+            services.RemoveAll<IDocumentAuditStore>();
+            services.AddSingleton<IDocumentAuditStore>(auditStore);
+            services.RemoveAll<IUnitOfWork>();
+            services.AddSingleton<IUnitOfWork>(unitOfWork);
+        });
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            new Uri($"/api/v1/documents/bookings/{bookingId}/contract-drafts?locale={Uri.EscapeDataString(locale)}", UriKind.Relative));
+        request.Headers.TryAddWithoutValidation("Idempotency-Key", "locale-key").ShouldBeTrue();
+
+        // Act
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
+        problem.ShouldNotBeNull().Errors["locale"].ShouldHaveSingleItem().ShouldBe(expectedMessage);
+        idempotencyStore.RequestedOperations.ShouldBeEmpty();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
+
+    [Theory]
     [InlineData("GET", "", DocumentAuditOperation.Read)]
     [InlineData("GET", "/download", DocumentAuditOperation.Download)]
     public async Task Missing_document_operations_return_not_found_and_persist_rejected_audits(
