@@ -2,7 +2,6 @@ using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.AspNetCore.Authentication.Bff;
-using SharedKernel.HttpCaching.AspNetCore;
 using Polly.Timeout;
 
 namespace ViajantesTurismo.Management.Web;
@@ -39,7 +38,6 @@ internal static class DocumentArtifactProxyEndpoints
                 return TypedResults.NotFound();
             }
 
-            HttpCacheHeaders.SetNoStore(httpContext);
             httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
             return TypedResults.Bytes(artifact.Content, DocumentArtifactResponse.ContentType, artifact.FileName, enableRangeProcessing: false);
         }

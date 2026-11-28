@@ -76,6 +76,42 @@ public sealed class DocumentArtifactProxyEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    [Theory]
+    [InlineData("Operator", HttpStatusCode.Forbidden)]
+    [InlineData("anonymous", HttpStatusCode.Unauthorized)]
+    public async Task Denied_document_download_disables_response_storage_without_fetching_an_artifact(
+        string role,
+        HttpStatusCode expectedStatusCode)
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var downloadCalls = 0;
+        var documentsApiClient = new FakeDocumentsApiClient
+        {
+            DownloadArtifactHandler = (_, _) =>
+            {
+                Interlocked.Increment(ref downloadCalls);
+                return Task.FromResult<DocumentArtifactResponse?>(null);
+            },
+        };
+        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(
+            ct,
+            documentsApiClient: documentsApiClient);
+        using var client = host.GetTestClient();
+        client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        // Act
+        using var response = await client.GetAsync(new Uri($"/documents/{Guid.CreateVersion7()}/download", UriKind.Relative), ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(expectedStatusCode);
+        downloadCalls.ShouldBe(0);
+        response.Content.Headers.ContentDisposition.ShouldBeNull();
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+        response.Headers.Pragma.ShouldContain(header => string.Equals(header.Name, "no-cache", StringComparison.OrdinalIgnoreCase));
+        response.Content.Headers.GetValues("Expires").ShouldBe(["Thu, 01 Jan 1970 00:00:00 GMT"]);
+    }
+
     [Fact]
     public async Task Document_artifact_proxy_preserves_downstream_conflict()
     {
@@ -97,6 +133,7 @@ public sealed class DocumentArtifactProxyEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 
     [Fact]
@@ -120,6 +157,7 @@ public sealed class DocumentArtifactProxyEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.GatewayTimeout);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 
     [Fact]
@@ -143,6 +181,7 @@ public sealed class DocumentArtifactProxyEndpointTests
 
         // Assert
         timeoutResponse.StatusCode.ShouldBe(HttpStatusCode.GatewayTimeout);
+        timeoutResponse.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
 
         // Arrange
         var requestEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -183,6 +222,7 @@ public sealed class DocumentArtifactProxyEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         response.Headers.Location.ShouldBeNull();
         response.Content.Headers.ContentDisposition.ShouldBeNull();
     }
@@ -218,6 +258,7 @@ public sealed class DocumentArtifactProxyEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         body.ShouldContain("The document artifact could not be retrieved.", StringComparison.Ordinal);
         body.ShouldNotContain("Downstream unavailable.", StringComparison.Ordinal);
         body.ShouldNotContain("Unsafe upstream filename.", StringComparison.Ordinal);

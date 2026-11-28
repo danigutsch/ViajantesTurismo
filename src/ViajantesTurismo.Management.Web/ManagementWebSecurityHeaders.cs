@@ -19,7 +19,7 @@ internal static class ManagementWebSecurityHeaders
 
     /// <summary>
     /// Adds the security headers middleware with a sandbox policy for document artifacts and the Management Web
-    /// content security policy for other requests. Document previews and Operations responses use no-store.
+    /// content security policy for other requests. Document previews, downloads and Operations responses use no-store.
     /// Inline scripts and styles, and the
     /// third-party stylesheet, need the response's nonce
     /// (<see cref="ICspNonce" />, registered with <see cref="CspNonceServiceCollectionExtensions.AddCspNonce" />).
@@ -29,6 +29,7 @@ internal static class ManagementWebSecurityHeaders
         return app
             .UseWhen(
                 static context => context.Request.Path.StartsWithSegments("/operations", StringComparison.OrdinalIgnoreCase)
+                    || IsDocumentArtifactDownload(context)
                     || context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type == typeof(Components.Pages.Documents.Details),
                 static branch => branch.Use(static (context, next) =>
                 {
