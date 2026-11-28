@@ -65,8 +65,10 @@ public sealed class FinalizeDocumentCommandHandler(
             return templateResult;
         }
 
-        var result = lineage.Finalize(
-            document.Id, DocumentArtifactRenderer.Render(document), now, auditContext, DocumentArtifactRendererVersion.Current);
+        var artifactResult = DocumentArtifactRenderer.Render(document, ct);
+        var result = artifactResult.IsSuccess
+            ? lineage.Finalize(document.Id, artifactResult.Value, now, auditContext, DocumentArtifactRendererVersion.Current)
+            : artifactResult.ConvertError();
         if (result.IsFailure)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);

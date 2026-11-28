@@ -93,7 +93,8 @@ public sealed class DocumentBrandingSourceTests
         var draft = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime, logoUri);
 
         // Act
-        var html = Encoding.UTF8.GetString(DocumentArtifactRenderer.Render(draft));
+        var artifact = DocumentArtifactRenderer.Render(draft, TestContext.Current.CancellationToken);
+        var html = Encoding.UTF8.GetString(artifact.Value);
         var embedded = Convert.FromBase64String(logoUri.OriginalString["data:image/webp;base64,".Length..]);
         using var decoded = new MagickImage(embedded);
 

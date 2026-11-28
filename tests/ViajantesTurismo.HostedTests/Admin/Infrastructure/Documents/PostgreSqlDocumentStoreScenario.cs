@@ -193,6 +193,34 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return booking.Id;
     }
 
+    /// <summary>Seeds a confirmed double booking with both referenced customers.</summary>
+    public async ValueTask<(Guid BookingId, Guid PrincipalCustomerId, Guid CompanionCustomerId)> SeedConfirmedDoubleBooking(
+        DateTime createdAt, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.MigrateAsync(ct);
+        var principal = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "document-principal@example.test"));
+        var companion = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "document-companion@example.test"));
+        var tour = EntityBuilders.BuildTour();
+        var booking = tour.AddBooking(
+            TourBookingRequest.CreateDouble(principal.Id, BikeType.Regular, companion.Id, BikeType.Regular, RoomType.DoubleOccupancy),
+            createdAt).Value;
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        dbContext.Customers.AddRange(principal, companion);
+        dbContext.Tours.Add(tour);
+        _ = await dbContext.SaveChangesAsync(ct);
+        return (booking.Id, principal.Id, companion.Id);
+    }
+
+    /// <summary>Removes a synthetic customer from the fixture database while retaining its booking reference.</summary>
+    public async Task DeleteCustomerRow(Guid customerId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        var deleted = await dbContext.Database.ExecuteSqlAsync(
+            $"""DELETE FROM "Customers" WHERE "Id" = {customerId};""", ct);
+        deleted.ShouldBe(1);
+    }
+
     /// <summary>Seeds a reviewed draft using the current version computed from its PostgreSQL booking and tour.</summary>
     public async ValueTask<DocumentDraft> SeedReviewedDraft(DateTime createdAt, CancellationToken ct)
     {

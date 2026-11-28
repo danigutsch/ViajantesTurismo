@@ -1,8 +1,11 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
+using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
@@ -48,6 +51,72 @@ public sealed class DocumentGenerationTransactionPostgreSqlTests(PostgreSqlTestS
         rejection.DocumentRevision.ShouldBeNull();
         Guid? expectedBookingId = operation == DocumentAuditOperation.Generate ? id : null;
         rejection.BookingId.ShouldBe(expectedBookingId);
+    }
+
+    [Theory]
+    [InlineData(DocumentAuditOperation.Generate, false)]
+    [InlineData(DocumentAuditOperation.Regenerate, true)]
+    public async Task Missing_bound_customer_leaves_the_reviewed_revision_and_rejects_before_claiming(
+        DocumentAuditOperation operation, bool missingCompanion)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await scenario.SeedDocumentBranding(ct);
+        var setupAudit = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var initialDraft = await scenario.GenerateDocument(
+            DocumentAuditOperation.Generate, bookingId, setupAudit, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")), ct);
+        initialDraft.IsSuccess.ShouldBeTrue();
+        var documentId = initialDraft.Value;
+        var reviewed = await scenario.BeginReview(new BeginDocumentReviewCommand(documentId, setupAudit), ct);
+        reviewed.IsSuccess.ShouldBeTrue();
+        var initialProjection = await scenario.GetDocumentProjectionById(documentId, ct);
+        initialProjection.ShouldNotBeNull();
+        initialProjection.ReviewFreshnessWarnings.ShouldBe(DocumentReviewFreshnessWarningsDto.None);
+
+        var missingCustomerId = missingCompanion ? companionId : principalId;
+        await scenario.DeleteCustomerRow(missingCustomerId, ct);
+        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
+        var auditContext = DocumentAuditContext.Create(setupAudit.ActorId, Guid.CreateVersion7().ToString("N")).Value;
+        var generating = operation == DocumentAuditOperation.Generate;
+        var resourceId = generating ? bookingId : documentId;
+        var scope = generating
+            ? new GenerateContractDraftCommand(resourceId, auditContext, key).Scope
+            : new RegenerateDocumentDraftCommand(resourceId, auditContext, key).Scope;
+
+        // Act
+        var result = await scenario.GenerateDocument(operation, resourceId, auditContext, key, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.NotFound);
+        var expectedError = CustomerErrors.CustomerNotFound().ErrorDetails;
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedError?.Detail);
+        var state = await scenario.GetIdempotencyState(scope, key, ct);
+        state.ShouldBeNull();
+        var documents = await scenario.GetDocuments(ct);
+        var stored = documents.ShouldHaveSingleItem();
+        stored.Id.ShouldBe(documentId);
+        stored.Revision.ShouldBe(initialProjection.Revision);
+        stored.Status.ShouldBe(DocumentStatus.InReview);
+        var projection = await scenario.GetDocumentProjectionById(documentId, ct);
+        projection.ShouldNotBeNull().ReviewFreshnessWarnings.ShouldBe(DocumentReviewFreshnessWarningsDto.SourceUnavailable);
+
+        var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
+        var rejection = audits.ShouldHaveSingleItem();
+        rejection.Operation.ShouldBe(operation);
+        rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
+        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        rejection.ActorId.ShouldBe(auditContext.ActorId);
+        rejection.BookingId.ShouldBe(bookingId);
+        Guid? expectedDocumentId = generating ? null : documentId;
+        int? expectedRevision = generating ? null : stored.Revision;
+        rejection.DocumentId.ShouldBe(expectedDocumentId);
+        rejection.DocumentRevision.ShouldBe(expectedRevision);
+        var metadata = JsonSerializer.Serialize(rejection);
+        var customerId = missingCustomerId.ToString("D");
+        metadata.ShouldNotContain(customerId, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

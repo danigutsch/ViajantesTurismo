@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Net;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.Http;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.HostedTests.Admin.Api.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Integration.Helpers;
@@ -390,6 +392,57 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         var reloadedField = reloadedDocument.Fields.ShouldHaveSingleItem(field => field.FieldId == "included-services");
         generatedField.RenderedValue.ShouldBe(expectedValue);
         reloadedField.RenderedValue.ShouldBe(expectedValue);
+    }
+
+    [Fact]
+    public async Task Finalizing_an_over_budget_document_returns_validation_and_keeps_the_revision_approved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        const int PrefixLength = 4;
+        const int SeparatorLength = 2;
+        var escapedAmpersandLength = WebUtility.HtmlEncode("&").Length;
+        var serviceText = new string('&', ContractConstants.MaxServiceDescriptionLength - PrefixLength);
+        var escapedServiceLength = PrefixLength + serviceText.Length * escapedAmpersandLength + SeparatorLength;
+        var includedServicesBudget = DocumentLimits.MaxFinalizedArtifactBytes + SeparatorLength;
+        var completeServiceCount = includedServicesBudget / escapedServiceLength;
+        var tailLength = (includedServicesBudget % escapedServiceLength - SeparatorLength) / escapedAmpersandLength;
+        // Leave room for the joined services alone. The HTML shell also needs bytes.
+        var services = Enumerable.Range(0, completeServiceCount)
+            .Select(index => index.ToString("D4", CultureInfo.InvariantCulture) + serviceText)
+            .Append(new string('&', tailLength))
+            .ToArray();
+        var tour = await fixture.Client.CreateTestTour("document-artifact-limit", "Document artifact limit", services, ct);
+        var customer = await fixture.Client.CreateTestCustomer("Document", "Artifact limit", ct);
+        var booking = await fixture.Client.CreateTestBooking(tour.Id, customer.Id, null, ct);
+        using var confirm = await fixture.Client.ConfirmBooking(booking.Id, ct);
+        confirm.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var documents = new DocumentsApiClient(fixture.Client);
+        var draft = await documents.GenerateContractDraft(booking.Id, Guid.CreateVersion7().ToString("N"), ct).RequireSucceededValue();
+        await documents.BeginReview(draft.Id, ct).RequireSucceededValue();
+        var approved = await documents.Approve(draft.Id, ct).RequireSucceededValue();
+
+        // Act
+        using var response = await fixture.Client.PostAsync(new Uri($"/api/v1/documents/{draft.Id}/finalize", UriKind.Relative), null, ct);
+        using var problem = await response.Content.ReadFromJsonAsync<JsonDocument>(ct);
+        var current = await documents.GetDocumentById(draft.Id, ct).RequireSucceededValue();
+        var audits = await fixture.GetDocumentAuditMetadata(draft.Id, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
+        var body = problem.ShouldNotBeNull().RootElement;
+        body.GetProperty("detail").GetString().ShouldBe("The finalized artifact exceeds the size limit.");
+        body.GetProperty("errors").GetProperty("artifact")[0].GetString().ShouldBe("Artifact content exceeds the maximum size.");
+        current.Status.ShouldBe(DocumentStatusDto.Approved);
+        current.Revision.ShouldBe(approved.Revision);
+        current.HasFinalizedArtifact.ShouldBeFalse();
+        current.FinalizedAt.ShouldBeNull();
+        var audit = audits.ShouldHaveSingleItem(entry => entry.Operation == "Finalize");
+        audit.Outcome.ShouldBe("Rejected");
+        audit.ReasonCode.ShouldBe("StateConflict");
+        audit.ActorId.ShouldBe(fixture.ConformanceUserId);
+        Guid.TryParseExact(audit.CorrelationId, "N", out _).ShouldBeTrue();
     }
 
     [Fact]
