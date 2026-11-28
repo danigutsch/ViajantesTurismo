@@ -84,6 +84,9 @@ namespace ViajantesTurismo.Admin.Infrastructure.Migrations
             migrationBuilder.DropTable(
                 name: "control_audit",
                 schema: "document_maintenance");
+
+            migrationBuilder.DropSchema(
+                name: "document_maintenance");
         }
     }
 }
