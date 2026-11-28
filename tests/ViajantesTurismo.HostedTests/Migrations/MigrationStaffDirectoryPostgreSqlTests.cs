@@ -77,6 +77,7 @@ public sealed class MigrationStaffDirectoryPostgreSqlTests(PostgreSqlTestServerF
         var migrator = ef.GetService<IMigrator>();
         await migrator.MigrateAsync(Predecessor, ct);
         var before = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var schemasBefore = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
         var history = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Act
@@ -84,10 +85,13 @@ public sealed class MigrationStaffDirectoryPostgreSqlTests(PostgreSqlTestServerF
         var expanded = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
         await migrator.MigrateAsync(Predecessor, ct);
         var contracted = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var schemasAfter = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
 
         // Assert
+        schemasBefore.ShouldNotContain("staff");
         expanded.ShouldNotBe(before);
         contracted.ShouldBe(before);
+        schemasAfter.ShouldBe(schemasBefore);
         (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(history);
     }
 }

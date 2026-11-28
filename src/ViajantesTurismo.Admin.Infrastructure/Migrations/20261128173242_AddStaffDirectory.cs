@@ -78,5 +78,8 @@ public partial class _20261128173242_AddStaffDirectory : Migration
         migrationBuilder.DropTable(
             name: "members",
             schema: "staff");
+
+        migrationBuilder.DropSchema(
+            name: "staff");
     }
 }
