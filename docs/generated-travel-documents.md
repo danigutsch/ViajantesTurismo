@@ -13,6 +13,7 @@ choice; this page owns use cases, boundaries, delivery requirements, and first-s
 - [Editable intermediate format](#editable-intermediate-format)
 - [PDF generation requirements](#pdf-generation-requirements)
 - [Manual review and finalization workflow](#manual-review-and-finalization-workflow)
+- [Document authority](#document-authority)
 - [First vertical slice](#first-vertical-slice)
 - [Current evidence and remaining gates](#current-evidence-and-remaining-gates)
 
@@ -263,7 +264,8 @@ Rules:
   its own audit record with the actor and timestamp.
 - Customer-facing contract drafts can be generated or regenerated only for `Confirmed` or `Completed`
   bookings; `Pending` and `Cancelled` bookings are ineligible.
-- Authorization must evaluate the actor role, document audience, operation, and booking/document scope.
+- Authorization must evaluate the actor role, document audience, operation, and booking/document scope;
+  [Document authority](#document-authority) records how the current routes do this.
 - Review shows the captured source version and template version. For in-review and approved
   contract revisions, the details projection includes `reviewFreshnessWarnings` when it finds
   a problem with the current source or template. The Management Web page displays the warnings
@@ -277,6 +279,33 @@ Rules:
 - Finalization must be explicit; opening or saving a draft cannot finalize an artifact.
 - Finalized artifacts are immutable. Corrections create a new revision.
 - Download and view events are audited without logging document content.
+
+## Document authority
+
+Decision (owner default, recorded for the document authorization issue): every generated-document
+route is Admin-only. Each route requires an authenticated staff identity and one permission. The
+`Admin` role is the only built-in role that holds any of the three permissions below.
+
+| Scope | Decision |
+| --- | --- |
+| Role | `Admin` only. `Operator` and `Reader` receive `403` on every document route; anonymous callers receive `401`. A rejection happens before any audit, write, or log of request content. |
+| Purpose | `document.manage` covers generate, preview (`GET /api/v1/documents/{id}`), review, change requests, change acknowledgement, field edits, approval, finalization, regeneration, voiding and download. `document.hold` covers holds; `payment.manage` covers payment instructions. |
+| Audience | Every document audience uses the same Admin-only permission. Customer-facing and staff-only documents have no separate audience permission until a non-Admin role needs document access. |
+| Booking or document scope | Global. An Admin can act on any booking's or tour's documents; there is no per-booking assignment model. The same Admin can generate, review, approve and finalize one revision, and each step is audited separately. |
+| Audit read | No audit-read endpoint is exposed. Operations reads the metadata-only audit records directly under the [retention policy](operations/document-retention-and-legal-hold.md). |
+
+The audit store is append-only. `IDocumentAuditStore` adds and purges records but has no read path,
+and the Admin read model does not map `DocumentAuditRecords`. A listing endpoint would need a new
+read projection, paging and a PostgreSQL-backed query test. Without those, an endpoint could show
+actor identifiers to a broader audience than the records need. A future audit-read route must
+require `document.manage` and join the route inventory in `DocumentEndpointRouteCase`. The inventory
+test fails for any document route without an expected policy.
+
+The Management Web document pages and download proxy also require the `Admin` role. Logs, telemetry
+and audit records carry only the operation, outcome, reason code, correlation and opaque
+identifiers. `DocumentRouteAuthorityTests`, `DocumentPrivacySafeguardTests` and
+`DocumentHoldEndpointTests` in `Admin.ApiServiceTests/Documents/` cover the denied roles, the
+anonymous and unknown-role cases, the sole-Admin principal and the content-free logs.
 
 ## Storage, retention, audit, and regeneration
 
