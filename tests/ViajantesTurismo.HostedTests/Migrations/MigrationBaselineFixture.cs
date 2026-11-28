@@ -91,6 +91,23 @@ internal static class MigrationBaselineFixture
             ct, context: context, journalSchema: journalSchema);
     }
 
+    /// <summary>Writes a synthetic Admin manifest from one maintained expansion asset and its verification asset.</summary>
+    internal static async Task<string> WriteAdminExpansionManifest(
+        MigrationExecutionPostgreSqlScenario scope, string asset, CancellationToken ct)
+    {
+        var expand = await ReadExpansionScript(asset, ct);
+        var verify = await ReadExpansionScript(asset + "-verify", ct);
+        return await scope.WriteManifest(asset, [new("expand", expand), new("verify", verify)], ct, context: "admin");
+    }
+
+    /// <summary>Writes a synthetic Admin manifest that runs only the maintained verification asset.</summary>
+    internal static async Task<string> WriteAdminVerificationManifest(
+        MigrationExecutionPostgreSqlScenario scope, string asset, CancellationToken ct)
+    {
+        var verify = await ReadExpansionScript(asset + "-verify", ct);
+        return await scope.WriteManifest(asset + "-drift", [new("verify", verify)], ct, context: "admin");
+    }
+
     /// <summary>Reads a maintained expansion asset copied into the test host.</summary>
     internal static Task<string> ReadExpansionScript(string asset, CancellationToken ct) =>
         File.ReadAllTextAsync(

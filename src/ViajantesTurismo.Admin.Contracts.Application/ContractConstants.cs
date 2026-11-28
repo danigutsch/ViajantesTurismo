@@ -65,6 +65,12 @@ public static class ContractConstants
     /// <summary>The maximum length of a confirmed maintenance control reason.</summary>
     public const int MaxDocumentMaintenanceControlReasonLength = 500;
 
+    /// <summary>The maximum length of a staff member's authenticated subject identifier.</summary>
+    public const int MaxStaffSubjectIdLength = 128;
+
+    /// <summary>The maximum length of a staff member display name.</summary>
+    public const int MaxStaffDisplayNameLength = 128;
+
     /// <summary>The required HTTP header identifying an idempotent financial or document command.</summary>
     public const string IdempotencyKeyHeaderName = "Idempotency-Key";
 

@@ -1,0 +1,26 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace ViajantesTurismo.Admin.Contracts.Application;
+
+/// <summary>Registers a new active staff member. The registering Admin comes from the authenticated principal.</summary>
+public sealed record CreateStaffMemberDto
+{
+    /// <summary>Gets the member's authenticated opaque subject identifier at the identity provider.</summary>
+    [Required]
+    [StringLength(ContractConstants.MaxStaffSubjectIdLength, MinimumLength = 1)]
+    public required string SubjectId
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the display name shown to Admins.</summary>
+    [Required]
+    [StringLength(ContractConstants.MaxStaffDisplayNameLength, MinimumLength = 1)]
+    public required string DisplayName
+    {
+        get; init;
+    }
+
+    /// <inheritdoc />
+    public override string ToString() => "CreateStaffMemberDto [redacted]";
+}

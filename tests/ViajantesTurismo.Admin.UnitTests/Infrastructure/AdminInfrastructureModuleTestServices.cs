@@ -16,6 +16,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Resources;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.UnitTests.Infrastructure;
 
@@ -29,6 +31,7 @@ internal static class AdminInfrastructureModuleTestServices
         builder.AddApplication();
         builder.Services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, CapturingDocumentAuditTrailSink>();
         builder.Services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        builder.Services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
 
         return CreateScope(builder.Services.BuildServiceProvider());
     }
@@ -134,6 +137,7 @@ internal static class AdminInfrastructureModuleTestServices
         builder.AddApplication();
         builder.Services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, CapturingDocumentAuditTrailSink>();
         builder.Services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        builder.Services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         builder.Services.AddDbContext<AdminWriteDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")));
 
         return builder;

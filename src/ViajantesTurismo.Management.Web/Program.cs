@@ -48,6 +48,8 @@ builder.Services.AddHttpClient<IDocumentMaintenanceExecutionsApiClient, Document
 builder.Services.AddHttpClient<IDocumentMaintenanceControlApiClient, DocumentMaintenanceControlApiClient>(
     client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
+builder.Services.AddHttpClient<IStaffDirectoryApiClient, StaffDirectoryApiClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
+    .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddHttpClient<IMessagingHealthApiClient, MessagingHealthApiClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddCatalogWorkflows();

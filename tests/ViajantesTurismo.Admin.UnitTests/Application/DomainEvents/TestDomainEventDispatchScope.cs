@@ -10,6 +10,8 @@ using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.UnitTests.Application.IntegrationEvents;
 using ViajantesTurismo.Admin.UnitTests.Infrastructure;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.DomainEvents;
 
@@ -42,6 +44,7 @@ internal sealed class TestDomainEventDispatchScope(
         builder.Services.AddSingleton<IDomainEventIntegrationEventOutbox>(_ => outbox);
         builder.Services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, CapturingDocumentAuditTrailSink>();
         builder.Services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        builder.Services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
 
         var serviceProvider = builder.Services.BuildServiceProvider();

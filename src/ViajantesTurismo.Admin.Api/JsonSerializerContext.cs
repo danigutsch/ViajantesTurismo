@@ -28,6 +28,8 @@ namespace ViajantesTurismo.Admin.Api;
 [JsonSerializable(typeof(GetMessagingHealthDto))]
 [JsonSerializable(typeof(GetCatalogDeliveryPageDto))]
 [JsonSerializable(typeof(GetOutboxDeliveryPageDto))]
+[JsonSerializable(typeof(CreateStaffMemberDto))]
+[JsonSerializable(typeof(GetStaffDirectoryDto))]
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(Guid?[]))]
 internal sealed partial class AppJsonSerializerContext : JsonSerializerContext;

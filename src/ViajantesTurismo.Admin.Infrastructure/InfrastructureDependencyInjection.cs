@@ -25,6 +25,9 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Application.Tours;
+using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -118,6 +121,8 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IDocumentQueryService, DocumentQueryService>();
         builder.Services.AddTourPersistence();
         builder.Services.TryAddScoped<ICustomerStore, CustomerStore>();
+        builder.Services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();
+        builder.Services.AddScoped<IStaffDirectoryQuery, StaffDirectoryQuery>();
         builder.Services.AddScoped<IDocumentStore, DocumentStore>();
         builder.Services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         builder.Services.AddSingleton<DocumentOperationTelemetry>();
@@ -263,6 +268,7 @@ public static class InfrastructureDependencyInjection
     {
         builder.Services.TryAddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
         builder.Services.TryAddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        builder.Services.TryAddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         builder.Services.AddDomainEventDispatch<AdminWriteDbContext>();
         builder.Services.AddIdempotencyStore<AdminWriteDbContext>();
         builder.Services.AddAdminDispositionHolds();

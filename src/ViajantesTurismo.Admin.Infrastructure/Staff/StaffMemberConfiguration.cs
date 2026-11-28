@@ -1,0 +1,23 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ViajantesTurismo.Admin.Domain.Staff;
+
+namespace ViajantesTurismo.Admin.Infrastructure.Staff;
+
+/// <summary>Maps staff members; one entry per authenticated subject.</summary>
+internal sealed class StaffMemberConfiguration : IEntityTypeConfiguration<StaffMember>
+{
+    /// <inheritdoc />
+    public void Configure(EntityTypeBuilder<StaffMember> entity)
+    {
+        entity.ToTable(StaffSchema.MembersTable, StaffSchema.Name);
+        entity.HasKey(member => member.Id);
+        entity.Property(member => member.Id).ValueGeneratedNever();
+        entity.Property(member => member.SubjectId).HasMaxLength(StaffDirectoryLimits.MaxSubjectIdLength).IsRequired();
+        entity.Property(member => member.DisplayName).HasMaxLength(StaffDirectoryLimits.MaxDisplayNameLength).IsRequired();
+        entity.Property(member => member.IsActive).IsRequired();
+        entity.Property(member => member.RegisteredAt).IsRequired();
+        entity.HasIndex(member => member.SubjectId).IsUnique();
+        entity.HasIndex(member => member.IsActive);
+    }
+}

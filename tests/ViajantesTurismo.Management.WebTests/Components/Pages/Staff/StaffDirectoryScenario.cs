@@ -1,0 +1,65 @@
+using System.Net;
+using SharedKernel.Testing.Http;
+
+namespace ViajantesTurismo.Management.WebTests.Components.Pages.Staff;
+
+/// <summary>Registers the staff directory client over an inspectable in-memory Admin API.</summary>
+internal sealed class StaffDirectoryScenario : IDisposable
+{
+    /// <summary>A directory with only the signed-in Admin.</summary>
+    public const string SingleAdmin = """
+        {"activeStaffCount":1,"requiresSecondPerson":false,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"}]}
+        """;
+
+    /// <summary>A directory with two active members.</summary>
+    public const string TwoMembers = """
+        {"activeStaffCount":2,"requiresSecondPerson":true,"members":[
+          {"id":"01938a6e-0000-7000-8000-000000000001","subjectId":"admin-0001","displayName":"Ana","isActive":true,"registeredAt":"2026-11-28T09:00:00Z"},
+          {"id":"01938a6e-0000-7000-8000-000000000002","subjectId":"staff-0002","displayName":"Bruno","isActive":true,"registeredAt":"2026-11-28T09:05:00Z"}]}
+        """;
+
+    private readonly RecordingHttpMessageHandler _transport;
+    private readonly HttpClient _client;
+
+    /// <summary>Registers the client for an authorized Admin.</summary>
+    public StaffDirectoryScenario(BunitContext context)
+    {
+        var authorization = context.AddAuthorization();
+        authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
+        authorization.SetRoles("Admin");
+        _transport = new RecordingHttpMessageHandler(Respond);
+        _client = new HttpClient(_transport, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
+        context.Services.AddSingleton<IStaffDirectoryApiClient>(new StaffDirectoryApiClient(_client));
+    }
+
+    /// <summary>Gets or sets the directory the API returns.</summary>
+    public string Directory
+    {
+        get;
+        set;
+    } = SingleAdmin;
+
+    /// <summary>Gets the captured requests in order, as method and path.</summary>
+    public IReadOnlyList<string> Requests =>
+        [.. _transport.Requests.Select(request => $"{request.Method} {request.Message.RequestUri?.AbsolutePath}")];
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _client.Dispose();
+        _transport.Dispose();
+    }
+
+    private HttpResponseMessage Respond(CapturedHttpRequest request)
+    {
+        if (request.Method == HttpMethod.Get)
+        {
+            return HttpResponseFactory.Json(Directory, HttpStatusCode.OK);
+        }
+
+        return request.Message.RequestUri?.AbsolutePath == "/api/v1/staff"
+            ? new HttpResponseMessage(HttpStatusCode.Created) { Headers = { Location = new Uri("/api/v1/staff/01938a6e-0000-7000-8000-000000000003", UriKind.Relative) } }
+            : new HttpResponseMessage(HttpStatusCode.NoContent);
+    }
+}

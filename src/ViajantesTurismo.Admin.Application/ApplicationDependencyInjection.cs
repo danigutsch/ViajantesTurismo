@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Application.Staff;
 
 namespace ViajantesTurismo.Admin.Application;
 
@@ -32,6 +33,7 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<IDocumentSourceVersionReader, DocumentSourceVersionReader>();
         builder.Services.AddScoped<DocumentCommandIdempotency>();
         builder.Services.AddScoped<DocumentAuditWriter>();
+        builder.Services.AddScoped<StaffingReader>();
         builder.Services.AddScoped<GetFinalizedDocumentArtifactHandler>();
         builder.Services.AddScoped<DocumentHoldGate>();
         builder.Services.AddScoped<ListDocumentHoldsQueryHandler>();

@@ -43,6 +43,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.PaymentManage,
             AdminAuthorization.PaymentRead,
             AdminAuthorization.PaymentWrite,
+            AdminAuthorization.StaffManage,
             AdminAuthorization.TourRead,
             AdminAuthorization.TourDelete,
             AdminAuthorization.TourWrite

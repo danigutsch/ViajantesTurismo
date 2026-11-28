@@ -1,0 +1,127 @@
+using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Staff;
+
+namespace ViajantesTurismo.Admin.UnitTests.Application.Staff;
+
+public sealed class StaffDirectoryCommandHandlerTests
+{
+    [Fact]
+    public async Task A_fresh_single_admin_installation_reports_one_active_staff_member()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var ensured = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
+        var again = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
+        var staff = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
+
+        // Assert
+        ensured.IsSuccess.ShouldBeTrue();
+        again.IsSuccess.ShouldBeTrue();
+        harness.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe("Ana Admin");
+        staff.Count.ShouldBe(1);
+        staff.RequiresSecondPerson.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task First_use_by_a_decision_creates_the_initial_entry()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+
+        // Act
+        var staff = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, TestContext.Current.CancellationToken);
+
+        // Assert
+        staff.Count.ShouldBe(1);
+        var member = harness.Store.Members.ShouldHaveSingleItem();
+        member.SubjectId.ShouldBe(StaffDirectoryHarness.AdminId);
+        member.DisplayName.ShouldBe(StaffingReader.InitialDisplayName);
+    }
+
+    [Fact]
+    public async Task Adding_and_deactivating_members_changes_the_count_used_by_later_decisions()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var added = await harness.Register.Handle(
+            new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId), ct);
+        var afterAdd = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
+        var deactivated = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+        var afterDeactivation = await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct);
+
+        // Assert
+        added.IsSuccess.ShouldBeTrue();
+        deactivated.IsSuccess.ShouldBeTrue();
+        afterAdd.Count.ShouldBe(2);
+        afterAdd.RequiresSecondPerson.ShouldBeTrue();
+        afterDeactivation.Count.ShouldBe(1);
+        afterDeactivation.SatisfiesSecondPersonRule(StaffDirectoryHarness.AdminId, StaffDirectoryHarness.SecondStaffId).ShouldBeTrue();
+        afterDeactivation.Includes(StaffDirectoryHarness.SecondStaffId).ShouldBeFalse();
+        harness.UnitOfWork.SaveEntitiesCallCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Every_directory_change_is_audited_without_names_or_subjects()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        var added = await harness.Register.Handle(
+            new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, "Bruno Private", StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+        var changes = harness.Store.Members.SelectMany(member => member.GetDomainEvents()).OfType<StaffDirectoryChangedDomainEvent>().ToArray();
+
+        // Act
+        var records = changes.Select(change => StaffDirectoryAuditTrailMappings.Map(change, harness.Clock.GetUtcNow())).ToArray();
+
+        // Assert
+        records.Select(record => record.Change).ShouldBe([StaffDirectoryChange.Initialized, StaffDirectoryChange.Added, StaffDirectoryChange.Deactivated]);
+        records.Select(record => record.ActiveStaffCount).ShouldBe([1, 2, 1]);
+        records.ShouldAllSatisfy(record => record.ToString().ShouldNotContain("Bruno", StringComparison.Ordinal));
+        records.ShouldAllSatisfy(record => record.ToString().ShouldNotContain(StaffDirectoryHarness.SecondStaffId, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Registering_a_known_subject_again_is_a_conflict_even_after_deactivation()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        var added = await harness.Register.Handle(
+            new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId), ct);
+        _ = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(added.Value, StaffDirectoryHarness.AdminId), ct);
+
+        // Act
+        var again = await harness.Register.Handle(
+            new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId), ct);
+
+        // Assert
+        again.Status.ShouldBe(ResultStatus.Conflict);
+    }
+
+    [Fact]
+    public async Task Deactivating_an_unknown_member_is_not_found_and_the_sole_member_stays_active()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+
+        // Act
+        var unknown = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId), ct);
+        var sole = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(StaffMember.InitialMemberId, StaffDirectoryHarness.AdminId), ct);
+
+        // Assert
+        unknown.Status.ShouldBe(ResultStatus.NotFound);
+        sole.Status.ShouldBe(ResultStatus.Conflict);
+        (await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct)).Count.ShouldBe(1);
+    }
+}

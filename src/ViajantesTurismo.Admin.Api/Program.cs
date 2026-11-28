@@ -14,6 +14,7 @@ using ViajantesTurismo.Admin.Api.Documents;
 using ViajantesTurismo.Admin.Api.Payments;
 using ViajantesTurismo.Admin.Api.Errors;
 using ViajantesTurismo.Admin.Api.Operations;
+using ViajantesTurismo.Admin.Api.Staff;
 using ViajantesTurismo.Admin.Api.Tours;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Infrastructure;
@@ -58,6 +59,7 @@ builder.Services.AddApiSecurity(
     .AddPolicy(AdminAuthorization.PaymentManage, policy => policy.RequirePermission(AdminAuthorization.PaymentManage))
     .AddPolicy(AdminAuthorization.PaymentRead, policy => policy.RequirePermission(AdminAuthorization.PaymentRead))
     .AddPolicy(AdminAuthorization.PaymentWrite, policy => policy.RequirePermission(AdminAuthorization.PaymentWrite))
+    .AddPolicy(AdminAuthorization.StaffManage, policy => policy.RequirePermission(AdminAuthorization.StaffManage))
     .AddPolicy(AdminAuthorization.TourRead, policy => policy.RequirePermission(AdminAuthorization.TourRead))
     .AddPolicy(AdminAuthorization.TourDelete, policy => policy.RequirePermission(AdminAuthorization.TourDelete))
     .AddPolicy(AdminAuthorization.TourWrite, policy => policy.RequirePermission(AdminAuthorization.TourWrite));
@@ -104,6 +106,7 @@ app.MapDocumentHoldEndpoints();
 app.MapPaymentAccountEndpoints();
 app.MapBookingFinancialEndpoints();
 app.MapPaymentInstructionEndpoints();
+app.MapStaffDirectoryEndpoints();
 app.MapErrorDocumentationEndpoints();
 app.MapRobotsTxt(ApiCrawlerPolicy.RobotsText);
 
