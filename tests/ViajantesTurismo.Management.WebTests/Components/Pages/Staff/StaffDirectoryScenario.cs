@@ -1,4 +1,5 @@
 using System.Net;
+using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing.Http;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Staff;
@@ -40,6 +41,27 @@ internal sealed class StaffDirectoryScenario : IDisposable
         set;
     } = SingleAdmin;
 
+    /// <summary>Gets or sets the API response status for a directory read.</summary>
+    public HttpStatusCode ReadStatus
+    {
+        get;
+        set;
+    } = HttpStatusCode.OK;
+
+    /// <summary>Gets or sets the API response status for a registration or deactivation; success when unset.</summary>
+    public HttpStatusCode? ChangeStatus
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets whether every request fails because the signed-in session has no access token.</summary>
+    public bool SessionExpired
+    {
+        get;
+        set;
+    }
+
     /// <summary>Gets the captured requests in order, as method and path.</summary>
     public IReadOnlyList<string> Requests =>
         [.. _transport.Requests.Select(request => $"{request.Method} {request.Message.RequestUri?.AbsolutePath}")];
@@ -53,9 +75,21 @@ internal sealed class StaffDirectoryScenario : IDisposable
 
     private HttpResponseMessage Respond(CapturedHttpRequest request)
     {
+        if (SessionExpired)
+        {
+            throw new UserTokenUnavailableException();
+        }
+
         if (request.Method == HttpMethod.Get)
         {
-            return HttpResponseFactory.Json(Directory, HttpStatusCode.OK);
+            return ReadStatus == HttpStatusCode.OK
+                ? HttpResponseFactory.Json(Directory, HttpStatusCode.OK)
+                : HttpResponseFactory.Json("""{"detail":"synthetic-private-staff-detail"}""", ReadStatus);
+        }
+
+        if (ChangeStatus is { } status && request.Message.RequestUri?.AbsolutePath != "/api/v1/staff/initial-member")
+        {
+            return HttpResponseFactory.Json("""{"detail":"synthetic-private-staff-detail"}""", status);
         }
 
         return request.Message.RequestUri?.AbsolutePath == "/api/v1/staff"

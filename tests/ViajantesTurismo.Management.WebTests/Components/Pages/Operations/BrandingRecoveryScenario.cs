@@ -50,6 +50,20 @@ internal sealed class BrandingRecoveryScenario : IDisposable
         set;
     }
 
+    /// <summary>Gets or sets the API response status for a status read.</summary>
+    public HttpStatusCode ReadStatus
+    {
+        get;
+        set;
+    } = HttpStatusCode.OK;
+
+    /// <summary>Gets or sets a failure that occurs on the next status read.</summary>
+    public Exception? NextReadFailure
+    {
+        get;
+        set;
+    }
+
     /// <summary>Gets the captured action requests.</summary>
     public IReadOnlyList<CapturedHttpRequest> Actions => [.. _transport.Requests.Where(request => request.Method == HttpMethod.Post)];
 
@@ -67,6 +81,17 @@ internal sealed class BrandingRecoveryScenario : IDisposable
     {
         if (request.Method == HttpMethod.Get)
         {
+            if (NextReadFailure is { } readFailure)
+            {
+                NextReadFailure = null;
+                throw readFailure;
+            }
+
+            if (ReadStatus != HttpStatusCode.OK)
+            {
+                return HttpResponseFactory.Json("""{"detail":"synthetic-private-recovery-detail"}""", ReadStatus);
+            }
+
             if (Statuses.TryDequeue(out var next))
             {
                 _lastStatus = next;

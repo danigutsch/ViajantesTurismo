@@ -1,3 +1,4 @@
+using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
@@ -123,5 +124,73 @@ public sealed class StaffDirectoryCommandHandlerTests
         unknown.Status.ShouldBe(ResultStatus.NotFound);
         sole.Status.ShouldBe(ResultStatus.Conflict);
         (await harness.Reader.ForDecision(StaffDirectoryHarness.AdminId, ct)).Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("Ana\u0000Admin")]
+    public async Task The_initial_member_falls_back_to_the_default_name_when_the_identity_name_is_unusable(string? displayName)
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+
+        // Act
+        var ensured = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, displayName!), TestContext.Current.CancellationToken);
+
+        // Assert
+        ensured.IsSuccess.ShouldBeTrue();
+        harness.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe(StaffingReader.InitialDisplayName);
+        harness.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_initial_member_trims_the_identity_name_and_rejects_an_oversized_one()
+    {
+        // Arrange
+        var trimmed = new StaffDirectoryHarness();
+        var oversized = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        _ = await trimmed.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "  Ana Admin  "), ct);
+        _ = await oversized.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, new string('A', StaffDirectoryLimits.MaxDisplayNameLength + 1)), ct);
+
+        // Assert
+        trimmed.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe("Ana Admin");
+        oversized.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe(StaffingReader.InitialDisplayName);
+    }
+
+    [Fact]
+    public async Task A_subject_that_cannot_form_a_directory_entry_fails_the_decision_instead_of_counting_nobody()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        Func<Task> read = () => harness.Reader.ForDecision(" padded-subject", TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("initial staff member", StringComparison.Ordinal);
+        harness.Store.Members.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Every_staff_directory_change_serializes_on_the_one_directory_lock()
+    {
+        // Arrange
+        ITransactionLockDeclaration[] commands =
+        [
+            new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"),
+            new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId),
+            new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId),
+        ];
+
+        // Act
+        var locks = commands.Select(command => command.TransactionLocks.ShouldHaveSingleItem()).ToArray();
+
+        // Assert
+        locks.Distinct().ShouldHaveSingleItem().ShouldBe("admin:staff-directory");
     }
 }

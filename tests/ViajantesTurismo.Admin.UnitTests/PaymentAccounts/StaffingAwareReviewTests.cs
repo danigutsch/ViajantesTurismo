@@ -242,4 +242,25 @@ public sealed class StaffingAwareReviewTests
         // Assert
         satisfied.ShouldBe(expected);
     }
+
+    [Theory]
+    [InlineData(null, "owner", null, true)]
+    [InlineData(0, "reviewer", null, false)]
+    [InlineData(1, "owner", null, true)]
+    [InlineData(2, "owner", null, false)]
+    [InlineData(2, "owner", "owner", false)]
+    [InlineData(2, "owner", "reviewer", true)]
+    [InlineData(3, "reviewer", null, true)]
+    public void A_stored_completion_is_consistent_only_with_the_active_count_it_recorded(
+        int? recordedCount, string approver, string? acceptedReviewer, bool expected)
+    {
+        // Arrange
+        const string creator = "owner";
+
+        // Act
+        var consistent = IndependentReview.IsConsistent(recordedCount, creator, approver, acceptedReviewer);
+
+        // Assert
+        consistent.ShouldBe(expected);
+    }
 }

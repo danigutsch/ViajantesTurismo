@@ -63,4 +63,38 @@ public sealed class ActiveStaffTests
         // Assert
         staff.Count.ShouldBe(2);
     }
+
+    [Fact]
+    public void A_missing_subject_is_never_an_active_member()
+    {
+        // Arrange
+        var staff = ActiveStaff.Of(["admin-0001", " ", ""]);
+
+        // Act
+        var includesNull = staff.Includes(null);
+        var includesBlank = staff.Includes(" ");
+
+        // Assert
+        staff.Count.ShouldBe(1);
+        includesNull.ShouldBeFalse();
+        includesBlank.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Snapshots_of_the_same_members_are_equal_in_any_order()
+    {
+        // Arrange
+        var first = ActiveStaff.Of(["admin-0001", "admin-0002"]);
+        var reordered = ActiveStaff.Of(["admin-0002", "admin-0001"]);
+        var other = ActiveStaff.Of(["admin-0001", "admin-0003"]);
+
+        // Act
+        var same = first.Equals(reordered);
+        var different = first.Equals(other);
+
+        // Assert
+        same.ShouldBeTrue();
+        first.GetHashCode().ShouldBe(reordered.GetHashCode());
+        different.ShouldBeFalse();
+    }
 }

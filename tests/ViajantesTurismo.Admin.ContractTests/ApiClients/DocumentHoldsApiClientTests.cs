@@ -110,6 +110,47 @@ public sealed class DocumentHoldsApiClientTests
     }
 
     [Fact]
+    public async Task ApproveHoldRelease_posts_without_a_body_to_the_approval_route_and_reads_the_released_hold()
+    {
+        // Arrange
+        HttpRequestMessage? captured = null;
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            captured = request;
+            return ContractHttpClientTestHelper.JsonResponse(HoldJson.Replace("\"isRestraining\":true", "\"isRestraining\":false", StringComparison.Ordinal), HttpStatusCode.OK);
+        });
+        var sut = new DocumentsApiClient(httpClient);
+        var documentId = Guid.CreateVersion7();
+        var holdId = Guid.CreateVersion7();
+
+        // Act
+        var outcome = await sut.ApproveHoldRelease(documentId, holdId, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Value.ShouldNotBeNull().IsRestraining.ShouldBeFalse();
+        var request = captured.ShouldNotBeNull();
+        request.Method.ShouldBe(HttpMethod.Post);
+        request.RequestUri!.PathAndQuery.ShouldBe($"/api/v1/documents/{documentId}/holds/{holdId}/release/approve");
+        request.Content.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ApproveHoldRelease_maps_a_self_approval_refusal_to_a_conflict_outcome()
+    {
+        // Arrange
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse("{}", HttpStatusCode.Conflict));
+        var sut = new DocumentsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.ApproveHoldRelease(Guid.CreateVersion7(), Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task ListHoldOverview_sends_only_the_given_filters_escaped_and_reads_the_page()
     {
         // Arrange

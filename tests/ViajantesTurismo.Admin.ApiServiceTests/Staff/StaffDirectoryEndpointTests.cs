@@ -81,6 +81,45 @@ public sealed class StaffDirectoryEndpointTests
         store.Members.ShouldHaveSingleItem().IsActive.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task Registering_a_blank_subject_or_name_is_a_validation_problem_and_adds_no_member()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        var input = new CreateStaffMemberDto { SubjectId = "", DisplayName = " " };
+
+        // Act
+        using var response = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
+        store.Members.ShouldHaveSingleItem().SubjectId.ShouldBe("test-user");
+    }
+
+    [Fact]
+    public async Task Deactivating_an_unknown_member_is_not_found()
+    {
+        // Arrange
+        var store = new InMemoryStaffDirectoryStore();
+        await using var factory = StaffDirectoryTestHost.Create(store);
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+        using var ensured = await client.PostAsync(new Uri(Endpoint + "/initial-member", UriKind.Relative), null, ct);
+
+        // Act
+        using var response = await client.PostAsync(new Uri($"{Endpoint}/{Guid.CreateVersion7()}/deactivate", UriKind.Relative), null, ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        store.Members.ShouldHaveSingleItem().IsActive.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("Operator", "GET", "")]
     [InlineData("Reader", "POST", "")]
