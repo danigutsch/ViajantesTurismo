@@ -89,6 +89,30 @@ public sealed class HostedTestFixtureOnDemandTests
     }
 
     [Fact]
+    public void Fixture_starts_one_application_stack_at_a_time()
+    {
+        // Arrange
+        var fixture = HostedTestFixtureSource.Read();
+
+        // Act
+        var start = HostedTestFixtureSource.Body(fixture, "private async Task<RunningStack> StartStack(");
+        var gates = HostedTestFixtureSource.Count(fixture, "private readonly SemaphoreSlim stackStarts = new(1, 1);");
+        var applicationStarts = HostedTestFixtureSource.Count(fixture, ".Application(stack, ct)");
+        var entered = start.IndexOf("await stackStarts.WaitAsync(ct);", StringComparison.Ordinal);
+        var started = start.IndexOf("await host.Application(stack, ct);", StringComparison.Ordinal);
+        var released = start.IndexOf("finally", StringComparison.Ordinal);
+        var releasedGate = start.IndexOf("stackStarts.Release();", StringComparison.Ordinal);
+
+        // Assert
+        gates.ShouldBe(1, "one process-wide gate orders the stack starts");
+        applicationStarts.ShouldBe(1, "a stack started outside the gate could run Aspire's .NET build of the shared projects concurrently");
+        entered.ShouldBeGreaterThan(-1);
+        started.ShouldBeGreaterThan(entered);
+        released.ShouldBeGreaterThan(started);
+        releasedGate.ShouldBeGreaterThan(released, "a failed start must release the gate");
+    }
+
+    [Fact]
     public void Fixture_starts_every_resource_with_the_token_its_gate_hands_out()
     {
         // Arrange

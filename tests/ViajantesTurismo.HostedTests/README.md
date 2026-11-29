@@ -73,6 +73,12 @@ The tests of the isolated collection run one after another, in parallel with the
 `IsolatedSystemStackFixture` stops the stack and drops its databases when the collection finishes. At most three
 stacks run at once.
 
+Stacks start one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
+[coordinated .NET build](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)
+into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. When two
+stacks started together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. A later start finds the
+outputs current and its build skips them. The wait for an earlier start does not count against a stack's start budget.
+
 ### Parallelism and PostgreSQL connections
 
 `ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It runs
