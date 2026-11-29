@@ -82,7 +82,7 @@ runs:
           ${{ inputs.sparse-extra }}
 
     - name: Set up the SDK and build SharedKernel tool
-      uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@8ef74a2c5f12f1367c81745a3e9647fc42ae9efd
+      uses: danigutsch/PandaBear.SharedKernel/.github/actions/setup-dotnet-tool@fa8e57b3da77c043de4f30b3ef33137b59ef845c
       with:
         project: tools/${{ inputs.tool }}
         global-json-file: global.json

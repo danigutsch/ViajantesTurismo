@@ -282,9 +282,8 @@ through public package interfaces. This test-only commit does not change the pin
 
 Generic CI pieces come from SharedKernel's
 [reusable workflows and actions](
-https://github.com/danigutsch/PandaBear.SharedKernel/blob/691b489eb98b4114ff5bc6e76c8899f10cca9222/docs/ci/reusable-workflows.md),
-referenced by full commit SHA. The workflow references currently use
-`691b489eb98b4114ff5bc6e76c8899f10cca9222`, which equals the `libraryRevision` in
+https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/docs/ci/reusable-workflows.md),
+referenced by full commit SHA. Each workflow reference uses the `libraryRevision` of
 `.config/sharedkernel-candidate.json`. Every pin bump must change all of these in the same commit, and
 `SharedKernelConsumerWorkflowTests` fails when they disagree:
 
