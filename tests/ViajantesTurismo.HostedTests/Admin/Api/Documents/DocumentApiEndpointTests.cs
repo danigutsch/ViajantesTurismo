@@ -14,6 +14,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Api.Documents;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Collection(IsolatedSystemStackGroup.Name)]
 [TestScope(TestScope.Integration)]
 public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClassFixture<DocumentApiFixture>
 {

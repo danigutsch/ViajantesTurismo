@@ -10,6 +10,9 @@ using ViajantesTurismo.Resources;
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 
 /// <summary>Verifies authenticated Catalog inbox operations using completed PostgreSQL deliveries.</summary>
+/// <remarks>
+/// The shared Admin stack runs no Catalog event consumer, so these deliveries are the only Catalog inbox entries it holds.
+/// </remarks>
 [TestScope(TestScope.Integration)]
 [TestHost(TestHost.Aspire)]
 public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
@@ -19,7 +22,7 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        const string stack = HostedTestFixture.CatalogInboxOperationsStack;
+        const string stack = HostedTestFixture.AdminStack;
         var app = await shared.GetApplication(HostedProfile.Admin, stack, ct);
         var authority = await shared.GetIdentityProviderEndpoint(ct);
         var token = await KeycloakConformanceClient.RequestAccessToken(authority, shared.Configuration.ConformanceUserPassword,
@@ -113,7 +116,7 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        const string stack = HostedTestFixture.CatalogInboxOperationsStack;
+        const string stack = HostedTestFixture.AdminStack;
         const string path = "/api/v1/catalog/operations/messaging/inbox";
         var app = await shared.GetApplication(HostedProfile.Admin, stack, ct);
         var authority = await shared.GetIdentityProviderEndpoint(ct);

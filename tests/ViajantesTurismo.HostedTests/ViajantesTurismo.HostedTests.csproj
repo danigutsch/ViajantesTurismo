@@ -14,6 +14,9 @@
         <Using Include="ViajantesTurismo.Testing" />
     </ItemGroup>
     <ItemGroup>
+        <!-- xUnit reads this assembly-specific file instead of the shared tests/xunit.runner.json: it caps the hosted run at the
+             four test classes a 4-core CI runner runs, whatever the host core count. -->
+        <Content Include="ViajantesTurismo.HostedTests.xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/admin.sql"
                  Link="Fixtures/MigrationBaselines/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />

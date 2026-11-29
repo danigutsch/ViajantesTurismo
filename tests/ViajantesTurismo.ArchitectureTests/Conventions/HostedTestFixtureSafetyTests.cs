@@ -35,6 +35,25 @@ public sealed class HostedTestFixtureSafetyTests
     }
 
     [Fact]
+    public void Fixture_bounds_the_postgresql_pools_of_tests_and_application_stacks()
+    {
+        // Arrange
+        var fixture = HostedTestFixtureSource.ReadNormalized();
+        string[] databases = ["AdminDatabase", "CatalogDatabase", "SecurityDatabase"];
+
+        // Act
+        var boundedStacks = databases.Count(database => fixture.Contains(
+            $$"""[$"ConnectionStrings:{ResourceNames.{{database}}}"] = BoundedPool(""", StringComparison.Ordinal));
+
+        // Assert
+        boundedStacks.ShouldBe(databases.Length, "an unbounded application pool can hold 100 connections");
+        fixture.ShouldContain("ApplicationPoolSize = 3;", StringComparison.Ordinal);
+        fixture.ShouldContain("TestPoolSize = 5;", StringComparison.Ordinal);
+        fixture.ShouldContain("ConnectionIdleSeconds = 15;", StringComparison.Ordinal);
+        fixture.ShouldContain(".Application.GetConnectionString(FixtureDatabaseName, ct), TestPoolSize,", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Fixture_keeps_the_run_files_in_a_test_workspace_it_removes()
     {
         // Arrange

@@ -7,9 +7,10 @@ The assembly fixture owns six infrastructure containers: PostgreSQL, Redis, Keyc
 SeaweedFS and the OpenTelemetry Collector. It starts none of them up front: a container starts the
 first time a selected test needs it (see [Demand-driven infrastructure](#demand-driven-infrastructure)).
 Garage evaluation tests have been removed.
-Application stacks start on demand and share those services, while keeping independent databases,
-Keycloak realms and media buckets. Each test scenario owns its data. The assembly stops application
-instances before disposing database leases and infrastructure. No custom runner is required.
+At most three application stacks share those services (see [Shared application stacks](#shared-application-stacks)).
+Each stack starts on demand with its own databases, Keycloak realm and media bucket, and each test scenario owns its
+data. The assembly stops application instances before disposing database leases and infrastructure. No custom runner
+is required.
 
 Namespaces follow the folder layout under `ViajantesTurismo.HostedTests`; class names and traits are unchanged. Use `--filter-namespace`,
 `--filter-class` or `--filter-trait` to select a seam. Playwright browser installation is required only when browser
@@ -37,13 +38,51 @@ SharedKernel owns PostgreSQL database leasing and bounded cleanup; application-s
 configuration, authentication and business assertions stay in this project.
 
 Use `--filter-trait Scope=system` to run the cross-deployable workflows. Unit tests of the
-hosted test helpers live next to those helpers and use `Scope=unit`. All System cases use
+hosted test helpers live next to those helpers and use `Scope=unit`. The System cases share
 the `system` application stack owned by the assembly fixture.
 
 Local and CI runs use the same assembly-owned lifecycle. Every application stack leases fresh
 Admin, Catalog, and security databases and receives its own Keycloak realm and media bucket.
 The scanner, telemetry collector, and cache are owned by the test run. The concurrent AppHost
-test creates a customer through one Admin API and verifies that the sibling API cannot read it.
+test creates a customer through the shared Admin API and verifies that the isolated stack's API cannot read it.
+
+## Shared application stacks
+
+Each application stack is a full AppHost run with its own DCP, so the run starts as few as it can and reuses them.
+A test that only needs its own data uses a shared stack. Only a test that needs app-wide state of its own uses the
+isolated stack, and then it joins the `IsolatedSystemStackGroup` collection.
+
+| Stack | Profile | Lifetime | Consumers |
+| --- | --- | --- | --- |
+| `api` | Admin | First demand to assembly end | `ApiFixture` classes and the Catalog inbox HTTP inspection |
+| `system` | System | First demand to assembly end | `AspireSystemTestFixture` and its browser and HTTP workflows |
+| `system-isolated` | System | First demand to the end of its collection | Document endpoints, Management dashboard counts, concurrent AppHosts |
+
+The isolated stack exists for app-wide state that a test cannot scope to its own rows:
+
+- The Admin API limits mutations per remote address, and every hosted test calls it from loopback. The document
+  scenarios would otherwise spend the shared Admin stack's budget, so they run on the isolated stack.
+- The Management Operations cards count all Catalog inbox duplicates and pending Gallery wakes. The shared System stack
+  replays deliveries in other tests, so those two browser checks count only their own evidence on the isolated stack.
+
+The Catalog inbox HTTP inspection asserts an empty inbox on the shared `api` stack. The Admin profile runs no Catalog
+event consumer, so the inspection's own deliveries are the only Catalog inbox entries there. Keep it that way, or move
+the inspection to the isolated collection.
+
+The tests of the isolated collection run one after another, in parallel with the other collections.
+`IsolatedSystemStackFixture` stops the stack and drops its databases when the collection finishes. At most three
+stacks run at once.
+
+### Parallelism and PostgreSQL connections
+
+`ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It runs
+at most four test classes at once with the conservative algorithm, as a 4-core CI runner does, whatever the host
+core count. A command-line `--max-threads` still overrides it.
+
+`HostedTestFixture` bounds every Npgsql pool. A test-owned database's pools hold at most five connections, and each
+application pool of a stack holds at most three. Idle connections close after 15 seconds. Each connection names its
+owner in `pg_stat_activity.application_name`: `vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about
+39 application pools, so the worst case stays well below the AppHost's `max_connections=200`.
 
 ## Isolated local Podman validation
 

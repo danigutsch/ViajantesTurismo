@@ -98,6 +98,26 @@ public sealed partial class AdminTestArchitectureGuardTests
     }
 
     [Fact]
+    public void Hosted_tests_should_cap_parallel_classes_whatever_the_host_core_count()
+    {
+        // Arrange
+        var hostedRoot = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "tests", "ViajantesTurismo.HostedTests");
+        var project = File.ReadAllText(Path.Combine(hostedRoot, "ViajantesTurismo.HostedTests.csproj"));
+
+        // Act
+        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(hostedRoot, "ViajantesTurismo.HostedTests.xunit.runner.json")));
+        var settings = configuration.RootElement;
+
+        // Assert
+        settings.GetProperty("parallelizeTestCollections").GetBoolean().ShouldBeTrue();
+        settings.GetProperty("maxParallelThreads").GetInt32().ShouldBe(4, "a hosted run uses what a 4-core CI runner uses");
+        settings.GetProperty("parallelAlgorithm").GetString().ShouldBe("conservative");
+        project.ShouldContain(
+            "<Content Include=\"ViajantesTurismo.HostedTests.xunit.runner.json\" CopyToOutputDirectory=\"PreserveNewest\" />",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Management_web_should_render_routes_only_after_interactive_server_connection()
     {
         // Arrange

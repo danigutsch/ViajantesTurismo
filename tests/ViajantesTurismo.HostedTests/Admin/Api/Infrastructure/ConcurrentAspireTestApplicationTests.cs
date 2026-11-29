@@ -7,11 +7,13 @@ using ViajantesTurismo.Resources;
 namespace ViajantesTurismo.HostedTests.Admin.Api.Infrastructure;
 
 /// <summary>
-/// Verifies DCP isolation when multiple test AppHosts start concurrently.
+/// Verifies DCP isolation when multiple test AppHosts start concurrently: the shared Admin stack and the isolated System stack each
+/// run their own DCP, endpoints and databases.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.SmokeCategory)]
 [TestHost(TestHost.Aspire)]
 [TestScope(TestScope.Integration)]
+[Collection(IsolatedSystemStackGroup.Name)]
 public sealed class ConcurrentAspireTestApplicationTests(HostedTestFixture shared)
 {
     [Fact]
@@ -19,8 +21,8 @@ public sealed class ConcurrentAspireTestApplicationTests(HostedTestFixture share
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var first = shared.GetApplication(HostedProfile.Admin, "concurrent-a", cancellationToken);
-        var second = shared.GetApplication(HostedProfile.Admin, "concurrent-b", cancellationToken);
+        var first = shared.GetApplication(HostedProfile.Admin, HostedTestFixture.AdminStack, cancellationToken);
+        var second = shared.GetApplication(HostedProfile.System, HostedTestFixture.IsolatedSystemStack, cancellationToken);
         await Task.WhenAll(first, second);
         var firstApp = await first;
         var secondApp = await second;
@@ -37,9 +39,9 @@ public sealed class ConcurrentAspireTestApplicationTests(HostedTestFixture share
         using var firstCatalogClient = firstApp.CreateHttpClient(ResourceNames.CatalogApi);
         using var secondCatalogClient = secondApp.CreateHttpClient(ResourceNames.CatalogApi);
         var firstToken = await KeycloakConformanceClient.RequestAccessToken(
-            authority, password, [ApiAudienceNames.Admin], cancellationToken, realm: shared.Realm("concurrent-a"));
+            authority, password, [ApiAudienceNames.Admin], cancellationToken, realm: shared.Realm(HostedTestFixture.AdminStack));
         var secondToken = await KeycloakConformanceClient.RequestAccessToken(
-            authority, password, [ApiAudienceNames.Admin], cancellationToken, realm: shared.Realm("concurrent-b"));
+            authority, password, [ApiAudienceNames.Admin], cancellationToken, realm: shared.Realm(HostedTestFixture.IsolatedSystemStack));
         firstClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", firstToken);
         secondClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secondToken);
 

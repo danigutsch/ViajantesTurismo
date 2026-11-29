@@ -7,7 +7,7 @@ using ViajantesTurismo.Resources;
 namespace ViajantesTurismo.HostedTests.Admin.System.Operations;
 
 /// <summary>Owns synthetic Gallery wakes for the real Operations dashboard.</summary>
-/// <param name="ManagementUrl">The Management address of the isolated Catalog browser stack.</param>
+/// <param name="ManagementUrl">The Management address of the isolated System stack.</param>
 /// <param name="ConnectionString">The test-owned Catalog database connection.</param>
 /// <param name="DueWakeIds">The two exact wake identifiers to make due.</param>
 /// <param name="OldestDueAt">The first persisted retry deadline.</param>
@@ -17,7 +17,7 @@ internal sealed record CatalogGalleryDashboardScenario(
     /// <summary>Queues two due candidates and a future retry on distinct tours with the same placement sequence.</summary>
     internal static async Task<CatalogGalleryDashboardScenario> Create(AspireSystemTestFixture fixture, CancellationToken ct)
     {
-        var app = await fixture.GetCatalogGalleryDashboardBrowserApplication(ct);
+        var app = await fixture.GetIsolatedApplication(ct);
         var managementUrl = app.GetEndpoint(ResourceNames.WebApp, "https");
         var connection = await app.GetConnectionString(ResourceNames.CatalogDatabase, ct);
         await using var catalog = await CatalogGalleryIntentPostgreSqlScenario.Create(connection, ct);

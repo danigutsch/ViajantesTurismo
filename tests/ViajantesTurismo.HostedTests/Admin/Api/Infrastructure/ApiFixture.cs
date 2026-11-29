@@ -18,8 +18,11 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
     private string? _databaseConnectionString;
     private string? _operatorConformanceUserPassword;
 
-    /// <summary>Gets the hosted Admin stack used by this fixture.</summary>
-    protected virtual string Stack => "api";
+    /// <summary>Gets the assembly fixture that starts the hosted stacks.</summary>
+    protected HostedTestFixture Shared => shared;
+
+    /// <summary>Gets the hosted stack used by this fixture.</summary>
+    protected virtual string Stack => HostedTestFixture.AdminStack;
 
     /// <summary>Gets the conformance user's identifier in the fixture's realm.</summary>
     internal string ConformanceUserId => shared.ConformanceUserId(Stack);
@@ -39,7 +42,7 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
     public async ValueTask InitializeAsync()
     {
         var testConfiguration = shared.Configuration;
-        _app = await shared.GetApplication(HostedProfile.Admin, Stack, TestContext.Current.CancellationToken);
+        _app = await GetApplication(TestContext.Current.CancellationToken);
         _client = _app.CreateHttpClient(ResourceNames.Api);
         _databaseConnectionString = await _app.GetConnectionString(ResourceNames.AdminDatabase, TestContext.Current.CancellationToken);
         await WaitForBrandingProjection(_databaseConnectionString, TestContext.Current.CancellationToken);
@@ -52,6 +55,10 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
             TestContext.Current.CancellationToken, realm: shared.Realm(Stack));
         _client.DefaultRequestHeaders.Authorization = new global::System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
     }
+
+    /// <summary>Gets the started stack of this fixture, starting the shared Admin stack on the first demand.</summary>
+    protected virtual Task<AspireTestApplication> GetApplication(CancellationToken ct) =>
+        shared.GetApplication(HostedProfile.Admin, Stack, ct);
 
     public Task<PostgreSqlTestDatabase> CreateIsolatedPostgreSqlDatabase(CancellationToken ct)
     {
