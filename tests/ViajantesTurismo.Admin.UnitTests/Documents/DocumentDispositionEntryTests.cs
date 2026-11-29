@@ -39,6 +39,24 @@ public sealed class DocumentDispositionEntryTests
     }
 
     [Fact]
+    public void HoldPlaced_keeps_a_UTC_expiry()
+    {
+        // Arrange
+        var expiresAt = Now.AddDays(365);
+        var placement = DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with
+        {
+            ExpiresAt = expiresAt
+        };
+
+        // Act
+        var result = DocumentDispositionEntry.HoldPlaced(placement);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ExpiresAt.ShouldBe(expiresAt);
+    }
+
+    [Fact]
     public void HoldReleased_keeps_the_releasing_actor_reason_and_time()
     {
         // Act
@@ -91,11 +109,19 @@ public sealed class DocumentDispositionEntryTests
             DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { Basis = new string('B', DocumentDispositionLimits.MaxBasisLength + 1) }).ConvertError(),
             DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { PlacedAt = local }).ConvertError(),
             DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { ExpiresAt = local }).ConvertError(),
+            DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { AuthorityReference = " " }).ConvertError(),
+            DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { PlacedBy = "" }).ConvertError(),
+            DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { EffectiveFrom = local }).ConvertError(),
+            DocumentDispositionEntry.HoldPlaced(DocumentDispositionTestData.Placement(HoldId, LineageId, Now) with { ReviewDueAt = local }).ConvertError(),
             DocumentDispositionEntry.HoldReleased(HoldId, LineageId, "actor-0002", new string('r', DocumentDispositionLimits.MaxCodeLength + 1), Now).ConvertError(),
             DocumentDispositionEntry.HoldReleased(HoldId, LineageId, "", "reason.case-closed", Now).ConvertError(),
+            DocumentDispositionEntry.HoldReleased(Guid.Empty, LineageId, "actor-0002", "reason.case-closed", Now).ConvertError(),
+            DocumentDispositionEntry.HoldReleased(HoldId, Guid.Empty, "actor-0002", "reason.case-closed", Now).ConvertError(),
+            DocumentDispositionEntry.HoldReleased(HoldId, LineageId, "actor-0002", "reason.case-closed", local).ConvertError(),
             DocumentDispositionEntry.DraftRevisionPurged(Guid.Empty, LineageId, Now).ConvertError(),
             DocumentDispositionEntry.DraftRevisionErased(Guid.CreateVersion7(), Guid.Empty, Now).ConvertError(),
             DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), null, local).ConvertError(),
+            DocumentDispositionEntry.AuditRecordPurged(Guid.Empty, LineageId, Now).ConvertError(),
         ];
 
         // Assert
@@ -141,5 +167,23 @@ public sealed class DocumentDispositionEntryTests
             $"remove-audit {recordId:N}",
         ]);
         target.RestoredPlacement.ShouldBe(placement);
+    }
+
+    [Fact]
+    public async Task ApplyTo_rejects_an_entry_of_an_unknown_kind_without_calling_the_target()
+    {
+        // Arrange
+        var target = new RecordingDocumentReplayTarget();
+        var entry = DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), LineageId, Now).Value;
+        var kind = typeof(DocumentDispositionEntry).GetProperty(nameof(DocumentDispositionEntry.Kind)).ShouldNotBeNull();
+        kind.SetValue(entry, (DocumentDispositionKind)99);
+        Func<Task> apply = () => entry.ApplyTo(target, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await apply.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("unknown kind", StringComparison.Ordinal);
+        target.Calls.ShouldBeEmpty();
     }
 }
