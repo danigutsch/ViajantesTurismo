@@ -10,6 +10,8 @@ using ViajantesTurismo.Catalog.Api.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
+using ViajantesTurismo.ServiceDefaults.RateLimiting;
+using ViajantesTurismo.Resources;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -17,6 +19,7 @@ builder.WebHost.UseKestrelHttpsConfiguration();
 builder.WebHost.ConfigureApiRequestLimits();
 builder.AddApplicationDefaults(ViajantesTurismoServiceDefaults.Configure).AddViajantesTurismoTelemetry();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.AddSharedRateLimitStore(ResourceNames.Cache);
 builder.Services.AddUnhandledExceptionHandler();
 builder.Services.AddAuthenticationEventTelemetry();
 builder.Services.AddRateLimitEventTelemetry();

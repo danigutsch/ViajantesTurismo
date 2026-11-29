@@ -331,6 +331,10 @@ internal static class AppHostResourceExtensions
     /// <param name="clamAv">The optional private ClamAV scanner resource.</param>
     /// <param name="seaweedFs">The optional private SeaweedFS object-storage resource.</param>
     /// <param name="identityProvider">The local identity-provider resource.</param>
+    /// <param name="cache">
+    /// The Redis cache whose shared quota store every Catalog replica spends public-read allowances from; without it, as in the Admin
+    /// profile, each process enforces its allowance alone.
+    /// </param>
     /// <returns>The configured Catalog API resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddCatalogApi(
         this IDistributedApplicationBuilder builder,
@@ -339,9 +343,10 @@ internal static class AppHostResourceExtensions
         IResourceBuilder<DotnetProjectResource> migrationService,
         IResourceBuilder<ClamAvResource>? clamAv,
         IResourceBuilder<SeaweedFsResource>? seaweedFs,
-        IResourceBuilder<ContainerResource>? identityProvider)
+        IResourceBuilder<ContainerResource>? identityProvider,
+        IResourceBuilder<IResourceWithConnectionString>? cache)
     {
-        return builder.AddDevelopmentAspNetCoreProject(
+        var catalogApi = builder.AddDevelopmentAspNetCoreProject(
                 ResourceNames.CatalogApi,
                 "../ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj")
             .WithReference(adminDatabase)
@@ -352,6 +357,7 @@ internal static class AppHostResourceExtensions
             .WithLocalIdentityProvider(identityProvider)
             .WithMalwareScanner(clamAv)
             .WithMediaObjectStorage(seaweedFs);
+        return cache is null ? catalogApi : catalogApi.WithReference(cache).WaitFor(cache);
     }
 
     /// <summary>
@@ -560,10 +566,12 @@ internal static class AppHostResourceExtensions
     /// </summary>
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="catalogApi">The Catalog API resource, which also hosts the Branding routes.</param>
+    /// <param name="cache">The Redis cache whose shared quota store every Public Web replica spends visitor allowances from.</param>
     /// <returns>The configured public web resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddPublicWeb(
         this IDistributedApplicationBuilder builder,
-        IResourceBuilder<DotnetProjectResource> catalogApi)
+        IResourceBuilder<DotnetProjectResource> catalogApi,
+        IResourceBuilder<IResourceWithConnectionString> cache)
     {
         var replicas = builder.Configuration.GetValue(PublicWebReplicasConfigurationKey, 1);
         if (replicas < 1)
@@ -578,6 +586,8 @@ internal static class AppHostResourceExtensions
             .WithExternalHttpEndpoints()
             .WithSelfOrigin(PublicWebSitemapCanonicalOriginEnvironmentVariable)
             .WithReference(catalogApi)
+            .WithReference(cache)
+            .WaitFor(cache)
             .WaitForHttpDependency(catalogApi);
     }
 }

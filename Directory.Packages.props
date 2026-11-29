@@ -17,6 +17,8 @@
     <PackageVersion Include="Aspire.Npgsql" Version="17.0.0" />
     <!-- Keep the stable Aspire EF adapter while its Aspire 17 successor is in preview. -->
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
+    <!-- Already resolved through the output-cache integration; Public Web and Catalog share visitor quotas through it. -->
+    <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.0" />
     <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.0" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
     <!-- ASP.NET Core authentication and EF-backed Data Protection -->

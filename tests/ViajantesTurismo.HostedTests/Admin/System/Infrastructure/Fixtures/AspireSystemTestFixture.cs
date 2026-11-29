@@ -3,6 +3,7 @@ using ViajantesTurismo.Admin.Testing.Integration.Helpers;
 using Npgsql;
 using SharedKernel.IntegrationTesting;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
+using ViajantesTurismo.HostedTests.Admin.System.PublicVisitors;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Admin.System.Infrastructure.Fixtures;
@@ -17,6 +18,17 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
     public Uri WebAppUrl { get; private set; } = null!;
 
     public Uri PublicWebAppUrl { get; private set; } = null!;
+
+    /// <summary>Gets the plain HTTP endpoint of Public Web, which a test reaches as the ingress in front of it would.</summary>
+    internal Uri PublicWebAppHttpUrl { get; private set; } = null!;
+
+    /// <summary>Starts a second Public Web replica in the test process that shares the stack's Redis cache and Catalog API.</summary>
+    internal async Task<InProcessPublicWebReplica> StartPublicWebReplica(CancellationToken ct)
+    {
+        var app = _app ?? throw new InvalidOperationException("Fixture is not initialized.");
+        var cache = await app.GetConnectionString(ResourceNames.Cache, ct);
+        return new InProcessPublicWebReplica(cache, app.GetEndpoint(ResourceNames.CatalogApi, "http"));
+    }
 
     public string ConformanceUserPassword { get; private set; } = string.Empty;
 
@@ -62,6 +74,7 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
 
         WebAppUrl = _app.GetEndpoint(ResourceNames.WebApp, "https");
         PublicWebAppUrl = _app.GetEndpoint(ResourceNames.PublicWebApp, "https");
+        PublicWebAppHttpUrl = _app.GetEndpoint(ResourceNames.PublicWebApp, "http");
         _databaseConnectionString = await _app.GetConnectionString(ResourceNames.AdminDatabase, TestContext.Current.CancellationToken);
         _catalogDatabaseConnectionString = await _app.GetConnectionString(ResourceNames.CatalogDatabase, TestContext.Current.CancellationToken);
 

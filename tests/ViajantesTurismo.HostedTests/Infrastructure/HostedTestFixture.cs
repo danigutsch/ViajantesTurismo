@@ -105,6 +105,16 @@ public sealed class HostedTestFixture : IAsyncLifetime
     public async Task<Uri> GetSeaweedFsEndpoint(CancellationToken ct) =>
         (await containers.Get(ResourceNames.SeaweedFs, ct)).Application.GetEndpoint(ResourceNames.SeaweedFs, SeaweedFsResource.S3EndpointName);
 
+    /// <summary>
+    /// Gets the connection string of the run's Redis container in a logical database no application stack uses, so a test can own
+    /// its keys there.
+    /// </summary>
+    public async Task<string> GetTestCacheConnectionString(CancellationToken ct)
+    {
+        var cache = await (await containers.Get(ResourceNames.Cache, ct)).Application.GetConnectionString(ResourceNames.Cache, ct);
+        return string.Create(CultureInfo.InvariantCulture, $"{cache},defaultDatabase={Stacks.Length}");
+    }
+
     /// <summary>Gets the application stack, starting it on the first demand; every later caller shares it until it is stopped.</summary>
     public async Task<AspireTestApplication> GetApplication(HostedProfile profile, string stack, CancellationToken ct)
     {
@@ -260,8 +270,8 @@ public sealed class HostedTestFixture : IAsyncLifetime
     private async Task<StackLaunch> PrepareLaunch(string stack, CancellationToken ct)
     {
         var profile = Profile(stack);
-        // Every stack is configured with these services; only the Management web app of the System and Full profiles uses the
-        // cache (see SharedProductResourceExtensions in the AppHost), so an Admin stack never starts it.
+        // Every stack is configured with these services; only the web apps and Catalog of the System and Full profiles use the cache
+        // (see AppHostComposition), so an Admin stack never starts it.
         var includesCache = profile is not HostedProfile.Admin;
         var server = GetPostgreSqlConnectionString(ct);
         var authority = GetIdentityProviderEndpoint(ct);
@@ -311,7 +321,10 @@ public sealed class HostedTestFixture : IAsyncLifetime
         };
         if (redis is not null)
         {
-            values[$"ConnectionStrings:{ResourceNames.Cache}"] = await (await redis).Application.GetConnectionString(ResourceNames.Cache, ct);
+            // The run owns one Redis container; each stack keeps its keys, such as visitor quotas, in a logical database of its own.
+            var cache = await (await redis).Application.GetConnectionString(ResourceNames.Cache, ct);
+            values[$"ConnectionStrings:{ResourceNames.Cache}"] = string.Create(
+                CultureInfo.InvariantCulture, $"{cache},defaultDatabase={Array.IndexOf(Stacks, stack)}");
         }
 
         return new StackLaunch(profile, values, leases);

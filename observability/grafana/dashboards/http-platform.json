@@ -476,6 +476,51 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Shared quota fallbacks",
+      "description": "rate_limit_shared_quota_fallbacks_total from ViajantesTurismo.RateLimiting in decisions/s by service and policy. Question: are Public Web or Catalog visitor quotas enforced per process because the shared Redis quota store is not answering?",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "Prometheus"
+      },
+      "verify": "idle-ok",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 45
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "Prometheus"
+          },
+          "expr": "sum by (exported_job, rate_limit_policy) (rate(rate_limit_shared_quota_fallbacks_total{exported_job=~\"$service\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "{{exported_job}} {{rate_limit_policy}}",
+          "refId": "A"
+        }
+      ]
     }
   ],
   "refresh": "1m",

@@ -5,6 +5,7 @@ using ViajantesTurismo.Catalog.Api;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Public.Web.Components;
+using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.Catalog.ApiServiceTests.Infrastructure;
 
@@ -18,25 +19,41 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalogRoot;
     private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalog;
     private readonly List<WebApplicationFactory<App>> frontends = [];
+    private readonly List<WebApplicationFactory<CatalogApiHostEntryPoint>> catalogReplicas = [];
     private readonly bool sensitiveCircuitBreaker;
     private readonly IReadOnlyDictionary<string, string?>? frontendConfiguration;
+    private readonly ISharedQuotaCounter? sharedQuota;
     private int catalogRequestCount;
 
-    /// <summary>Creates the Catalog host, optionally with a sensitive circuit breaker and extra configuration.</summary>
+    /// <summary>
+    /// Creates the Catalog host, optionally with a sensitive circuit breaker, extra configuration and a quota store that every
+    /// frontend and Catalog replica shares, as replicas share Redis.
+    /// </summary>
     public PublicCatalogProxyTestScope(
         bool sensitiveCircuitBreaker = false,
         IReadOnlyDictionary<string, string?>? frontendConfiguration = null,
-        IReadOnlyDictionary<string, string?>? catalogConfiguration = null)
+        IReadOnlyDictionary<string, string?>? catalogConfiguration = null,
+        ISharedQuotaCounter? sharedQuota = null)
     {
         this.sensitiveCircuitBreaker = sensitiveCircuitBreaker;
         this.frontendConfiguration = frontendConfiguration;
+        this.sharedQuota = sharedQuota;
         catalogRoot = CatalogApiTestHost.Create(tours, media, objects, credits);
         // Catalog co-hosts the Branding routes Public.Web reads; give them settings without a database.
         var withBranding = BrandingApiTestHost.WithBranding(catalogRoot, TestBrandingSettingsStore.Seeded());
-        catalog = catalogConfiguration is null
-            ? withBranding
-            : withBranding.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration(
-                (_, configuration) => configuration.AddInMemoryCollection(catalogConfiguration)));
+        catalog = withBranding.WithWebHostBuilder(builder =>
+        {
+            if (catalogConfiguration is not null)
+            {
+                builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(catalogConfiguration));
+            }
+
+            if (sharedQuota is not null)
+            {
+                builder.ConfigureServices(services => services.AddSingleton(sharedQuota));
+            }
+        });
+        catalogReplicas.Add(catalog);
     }
 
     /// <summary>Number of requests that reached the Catalog host.</summary>
@@ -59,12 +76,18 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         };
     }
 
-    /// <summary>Creates a client that calls the Catalog host directly from the given IP address.</summary>
-    public HttpClient CreateDirectCatalogCaller(IPAddress address)
+    /// <summary>Creates a client that calls the given Catalog replica directly from the given IP address.</summary>
+    /// <remarks>Every replica reads the same stores, as replicas read one database.</remarks>
+    public HttpClient CreateDirectCatalogCaller(IPAddress address, int catalogReplica = 0)
     {
         ArgumentNullException.ThrowIfNull(address);
+        ArgumentOutOfRangeException.ThrowIfNegative(catalogReplica);
+        while (catalogReplicas.Count <= catalogReplica)
+        {
+            catalogReplicas.Add(catalog.WithWebHostBuilder(static _ => { }));
+        }
 
-        return new HttpClient(CreateCatalogHandler(address))
+        return new HttpClient(CreateCatalogHandler(address, catalogReplicas[catalogReplica]))
         {
             BaseAddress = new Uri("http://catalog.test")
         };
@@ -138,6 +161,12 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             await frontend.DisposeAsync();
         }
 
+        foreach (var replica in catalogReplicas.Skip(1))
+        {
+            await replica.DisposeAsync();
+        }
+
+        await catalog.DisposeAsync();
         await catalogRoot.DisposeAsync();
     }
 
@@ -156,6 +185,11 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
                 services.AddHttpClient<IBrandingApiClient, BrandingApiClient>(
                         client => client.BaseAddress = new Uri("http://catalog.test"))
                     .ConfigurePrimaryHttpMessageHandler(() => CreateCatalogHandler(IPAddress.Loopback));
+                if (sharedQuota is not null)
+                {
+                    services.AddSingleton(sharedQuota);
+                }
+
                 services.ConfigureAll<HttpStandardResilienceOptions>(options =>
                 {
                     // Keep the real retry predicates and circuit breaker without wall-clock retry delays.
@@ -170,9 +204,11 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             configuration: configuration);
     }
 
-    private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress)
+    private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress) => CreateCatalogHandler(peerAddress, catalog);
+
+    private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress, WebApplicationFactory<CatalogApiHostEntryPoint> replica)
     {
-        return catalog.Server.CreateHandler(context =>
+        return replica.Server.CreateHandler(context =>
         {
             Interlocked.Increment(ref catalogRequestCount);
             context.Connection.RemoteIpAddress = peerAddress;

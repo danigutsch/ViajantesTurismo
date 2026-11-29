@@ -44,8 +44,14 @@ internal static class AppHostComposition
         var seaweedFs = profile.IncludesMediaInfrastructure() && ExternalInfrastructure.SeaweedFs(configuration) is null
             ? builder.AddMediaObjectStorage()
             : null;
+        // Management Web caches output in Redis; Public Web and Catalog share visitor quotas there across replicas.
+        IResourceBuilder<IResourceWithConnectionString>? cache = profile is HostedProfile.Admin
+            ? null
+            : ExternalInfrastructure.HasCache(configuration)
+                ? builder.AddConnectionString(ResourceNames.Cache)
+                : builder.AddCache(includeRedisInsight: includeDeveloperTooling);
 
-        var catalogApi = builder.AddCatalogApi(adminDatabase, catalogDatabase, migrationService, clamAv, seaweedFs, identityProvider);
+        var catalogApi = builder.AddCatalogApi(adminDatabase, catalogDatabase, migrationService, clamAv, seaweedFs, identityProvider, cache);
         builder.AddAdminIntegrationEventWorker(adminDatabase, catalogDatabase, migrationService);
         var adminApi = builder.AddAdminApi(adminDatabase, migrationService, clamAv, identityProvider);
 
@@ -54,9 +60,7 @@ internal static class AppHostComposition
             return;
         }
 
-        IResourceBuilder<IResourceWithConnectionString> cache = ExternalInfrastructure.HasCache(configuration)
-            ? builder.AddConnectionString(ResourceNames.Cache)
-            : builder.AddCache(includeRedisInsight: includeDeveloperTooling);
+        var webCache = cache ?? throw new InvalidOperationException("Every profile with a web frontend composes the cache.");
 
         if (includeDeveloperTooling && databaseServer is not null && builder.EnablesDatabaseObservability())
         {
@@ -64,8 +68,8 @@ internal static class AppHostComposition
         }
 
         builder.AddCatalogIntegrationEventWorker(adminDatabase, catalogDatabase, migrationService, clamAv, seaweedFs);
-        builder.AddManagementWeb(cache, securityDatabase, migrationService, identityProvider, managementWebClientSecret, adminApi, catalogApi);
-        builder.AddPublicWeb(catalogApi);
+        builder.AddManagementWeb(webCache, securityDatabase, migrationService, identityProvider, managementWebClientSecret, adminApi, catalogApi);
+        builder.AddPublicWeb(catalogApi, webCache);
         if (includeDeveloperTooling && identityProvider is not null)
         {
             builder.AddAdminPerformanceSmoke(adminApi, identityProvider);
