@@ -23,7 +23,7 @@ internal static class MessagingHealthEndpoints
                 "Gets Catalog delivery metadata.");
         operations.MapGet("/messaging/outbox", GetOutboxDelivery)
             .WithAdminMetadata("GetOutboxDelivery",
-                "Reads bounded pending publication metadata, optionally for one exact workflow, or retained publication metadata by exact event ID.",
+                "Reads bounded pending publication metadata, or retained publication metadata by exact event ID, optionally for one exact workflow.",
                 "Gets Admin outbox metadata.");
     }
 
@@ -63,7 +63,7 @@ internal static class MessagingHealthEndpoints
         if (pageSize is < 1 or > ContractConstants.MaxOutboxDeliveryPageSize
             || afterRecordedAt.HasValue != afterStorageId.HasValue
             || correlationId == Guid.Empty
-            || (includePublished is true && (string.IsNullOrWhiteSpace(eventId) || afterRecordedAt.HasValue || correlationId.HasValue)))
+            || (includePublished is true && (string.IsNullOrWhiteSpace(eventId) || afterRecordedAt.HasValue)))
         {
             return TypedResults.BadRequest();
         }

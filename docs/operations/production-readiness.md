@@ -48,9 +48,9 @@ an inclusive **Observed since (UTC)** time, or both. Results show up to 25 event
 Both delivery pages also filter by an exact **Workflow ID**, the workflow correlation identifier
 that SharedKernel records with the envelope. Each row shows that identifier when one was recorded.
 **Catalog deliveries** also filters by consumer. The Admin database transport hosts only the
-`catalog` consumer. The API rejects any other value instead of returning an empty page. A workflow
-ID can't be combined with the retained published outbox lookup, because retained publication
-metadata doesn't carry it.
+`catalog` consumer. The API rejects any other value instead of returning an empty page. The
+retained published outbox lookup also takes a workflow ID and returns the row only when its
+recorded workflow matches.
 
 Each row offers **Load body** and **Export metadata**. Terminal Catalog deliveries also offer
 **Requeue**. Only the `Admin` role holds `operations.messaging.control`, so a single Admin can run
@@ -59,7 +59,8 @@ Controls use the mutation rate limit, and their responses aren't cached.
 
 - **Load body** shows the stored payload, content type and encoding for an outbox message or an
   unfinished Catalog delivery. The body stays hidden until you confirm. It appears only in that
-  panel and is never part of an export.
+  panel and is never part of an export. A body longer than 8,388,608 characters, as the database
+  counts them, returns a conflict and isn't transferred.
 - **Requeue** returns one terminal Catalog delivery to ordinary delivery with a fresh attempt
   budget. It uses the SharedKernel `IntegrationEventTransportPoison.ReleasePoisoned` operation. The
   API returns a conflict for a delivery that isn't terminal and not found for a processed delivery.
@@ -72,18 +73,16 @@ stored error. Resending the same request returns the same result without a secon
 A request ID reused for a different control is rejected. Apply the governed
 `admin-messaging-control-audit` expansion before starting a release that includes these controls.
 
-The pinned SharedKernel package keeps its outbox and transport message entities internal.
-The body lookup therefore reads only the mapped body columns, taking table and column names from
-the EF model. Message resend and purge aren't available because SharedKernel has no primitive for
-republishing a published outbox message or deleting a terminal delivery. No control receives or
-deletes a message.
+Body reads use the SharedKernel `IntegrationEventPayloadReader`. The database compares the stored
+length with that bound, so an oversized body isn't read. Message resend and purge aren't offered,
+following the default decisions below. No control receives or deletes a message.
 
 Default decisions for this triage scope:
 
 | Decision | Default |
 | --- | --- |
 | Message bodies | Loaded on demand by an Admin, with an audit record |
-| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge wait for SharedKernel primitives |
+| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge aren't offered |
 | Retention | Unchanged for outbox, transport and inbox rows. The control audit has no purge job, like the maintenance control audit |
 | Filters | Exact event ID, workflow ID, consumer and event type, plus the existing time bound |
 

@@ -80,6 +80,11 @@ public static class ContractConstants
     /// <summary>The maximum length of an event identifier accepted by a messaging control.</summary>
     public const int MaxMessagingEventIdLength = 256;
 
+    /// <summary>
+    /// The largest stored message body, in characters as the database counts them, that a messaging control returns.
+    /// </summary>
+    public const int MaxMessagingBodyLength = 8 * 1024 * 1024;
+
     /// <summary>The only consumer whose delivery transport the Admin database hosts.</summary>
     public const string CatalogDeliveryConsumer = "catalog";
 

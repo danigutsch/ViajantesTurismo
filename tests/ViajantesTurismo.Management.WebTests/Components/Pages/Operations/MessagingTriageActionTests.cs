@@ -20,6 +20,15 @@ public sealed class MessagingTriageActionTests : BunitContext
          "nextRecordedAt":null,"nextStorageId":null}
         """;
 
+    private const string RetainedWorkflow = "0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091";
+
+    private const string RetainedOutboxPage = """
+        {"rows":[{"storageId":"33333333-3333-3333-3333-333333333333","eventId":"event-pending","eventType":"Tours.Created+V1",
+          "workflowCorrelationId":"0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091","recordedAt":"2026-11-20T12:00:00Z","attempts":0,
+          "lastAttemptAt":"2026-11-20T12:01:00Z","nextAttemptAt":null,"publishedAt":"2026-11-20T12:01:00Z"}],
+         "nextRecordedAt":null,"nextStorageId":null,"includesPublished":true}
+        """;
+
     public MessagingTriageActionTests()
     {
         Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 13, 30, 0, TimeSpan.Zero)));
@@ -85,9 +94,9 @@ public sealed class MessagingTriageActionTests : BunitContext
     }
 
     [Theory]
-    [InlineData("not-a-workflow", false)]
-    [InlineData("0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091", true)]
-    public async Task The_outbox_rejects_an_invalid_workflow_or_a_workflow_on_the_retained_lookup(string workflow, bool retained)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_outbox_rejects_an_invalid_workflow(bool retained)
     {
         // Arrange
         using var scenario = new MessagingTriagePageScenario(this, OutboxPage);
@@ -97,12 +106,36 @@ public sealed class MessagingTriageActionTests : BunitContext
         // Act
         await page.Find("#outbox-event-id").ChangeAsync(new ChangeEventArgs { Value = "event-pending" });
         await page.Find("#outbox-include-published").ChangeAsync(new ChangeEventArgs { Value = retained });
-        await page.Find("#outbox-correlation-id").ChangeAsync(new ChangeEventArgs { Value = workflow });
+        await page.Find("#outbox-correlation-id").ChangeAsync(new ChangeEventArgs { Value = "not-a-workflow" });
         await page.Find("form").SubmitAsync();
 
         // Assert
         scenario.Queries.Count.ShouldBe(initialRequests);
         page.Find("[role='alert']").TextContent.ShouldContain("workflow ID", StringComparison.Ordinal);
         page.FindAll("nav button").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_retained_outbox_lookup_sends_the_workflow_with_the_exact_event()
+    {
+        // Arrange
+        using var scenario = new MessagingTriagePageScenario(this, RetainedOutboxPage);
+        var page = Render<OutboxDelivery>();
+        var initialRequests = scenario.Queries.Count;
+
+        // Act
+        await page.Find("#outbox-event-id").ChangeAsync(new ChangeEventArgs { Value = "event-pending" });
+        await page.Find("#outbox-include-published").ChangeAsync(new ChangeEventArgs { Value = true });
+        await page.Find("#outbox-correlation-id").ChangeAsync(new ChangeEventArgs { Value = RetainedWorkflow });
+        await page.Find("form").SubmitAsync();
+
+        // Assert
+        scenario.Queries.Count.ShouldBe(initialRequests + 1);
+        var query = scenario.Queries[^1];
+        query.ShouldContain("eventId=event-pending", StringComparison.Ordinal);
+        query.ShouldContain($"correlationId={RetainedWorkflow}", StringComparison.Ordinal);
+        query.ShouldContain("includePublished=true", StringComparison.Ordinal);
+        page.FindAll("[role='alert']").ShouldBeEmpty();
+        page.Find("tbody").TextContent.ShouldContain(RetainedWorkflow, StringComparison.Ordinal);
     }
 }
