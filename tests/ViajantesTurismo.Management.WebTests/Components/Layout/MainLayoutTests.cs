@@ -51,6 +51,19 @@ public sealed class MainLayoutTests : BunitContext
     }
 
     [Fact]
+    public void Offers_a_sign_out_form_that_posts_to_the_logout_endpoint()
+    {
+        // Act
+        var cut = Render<MainLayout>();
+
+        // Assert
+        var form = cut.Find("form[action='/logout']");
+        form.GetAttribute("method").ShouldBe("post");
+        form.QuerySelector("button[type=submit]").ShouldNotBeNull().TextContent.ShouldContain("Sign out", StringComparison.Ordinal);
+        cut.FindComponent<Microsoft.AspNetCore.Components.Forms.AntiforgeryToken>().ShouldNotBeNull();
+    }
+
+    [Fact]
     public void Renders_page_container()
     {
         // Act

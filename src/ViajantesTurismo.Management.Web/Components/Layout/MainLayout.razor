@@ -23,6 +23,11 @@
                 <span>© @DateTime.Now.Year</span>
                 <span class="mx-2">•</span>
                 <NavLink href="/about" class="text-decoration-none">About</NavLink>
+                <span class="mx-2">•</span>
+                <form method="post" action="@ManagementAuthenticationDefaults.LogoutPath" class="d-inline">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none">Sign out</button>
+                </form>
             </div>
         </div>
 

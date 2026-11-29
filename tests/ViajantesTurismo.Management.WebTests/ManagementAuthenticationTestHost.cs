@@ -43,6 +43,10 @@ internal sealed class ManagementAuthenticationTestHost : IAsyncDisposable
     /// <summary>Configured authorization options.</summary>
     public AuthorizationOptions AuthorizationOptions => _provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value;
 
+    /// <summary>Evaluates a policy for a principal with the registered authorization service.</summary>
+    public async Task<bool> Admits(System.Security.Claims.ClaimsPrincipal user, AuthorizationPolicy policy) =>
+        (await _provider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, null, policy)).Succeeded;
+
     /// <summary>Resolves the registered advisory lock data source so its pool metrics are reported.</summary>
     public void ResolveAdvisoryLockDataSource()
     {

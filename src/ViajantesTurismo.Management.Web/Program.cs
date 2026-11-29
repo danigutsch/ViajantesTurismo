@@ -18,6 +18,7 @@ builder.AddRedisOutputCache(ResourceNames.Cache);
 builder.Services.AddOutputCache();
 builder.AddConfiguredTrustedForwardedHeaders();
 builder.Services.AddManagementAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddManagementWebRateLimiting();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -79,6 +80,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseManagementWebSecurityHeaders();
+app.UseRateLimiter();
 app.UseHttpMaintenance(maintenanceEnabled, browser: true);
 
 app.UseAuthentication();

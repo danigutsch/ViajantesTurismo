@@ -269,6 +269,43 @@ public sealed class ManagementWebEndpointTests
         redirectUri.ShouldBe(expectedRedirect);
     }
 
+    [Theory]
+    [InlineData("Admin", HttpStatusCode.OK)]
+    [InlineData("Reader", HttpStatusCode.OK)]
+    [InlineData("Visitor", HttpStatusCode.Forbidden)]
+    public async Task Management_media_preview_admits_only_staff_roles(string role, HttpStatusCode status)
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        using var catalogResponse = new HttpResponseMessage(HttpStatusCode.OK);
+        var catalogApi = new FakeCatalogToursApiClient
+        {
+            Media = new PublicMediaObjectResponse(catalogResponse, new MemoryStream("image"u8.ToArray()), "image/jpeg")
+        };
+        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(ct, catalogApi);
+        using var client = host.GetTestClient();
+        client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        // Act
+        using var response = await client.GetAsync(new Uri($"/catalog/media/images/{Guid.CreateVersion7()}/preview/640/jpg", UriKind.Relative), ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(status);
+    }
+
+    [Fact]
+    public async Task Login_declares_the_login_rate_limit_policy()
+    {
+        // Arrange
+        using var host = await ManagementWebEndpointTestHost.StartWithRecordingAuthentication(Xunit.TestContext.Current.CancellationToken);
+
+        // Act
+        var login = ManagementWebEndpointTestHost.FindEndpoints(host, "/login").ShouldHaveSingleItem();
+
+        // Assert
+        login.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>().ShouldNotBeNull().PolicyName.ShouldBe("management-login");
+    }
+
     [Fact]
     public async Task Logout_clears_the_local_session_before_signing_out_of_OIDC()
     {

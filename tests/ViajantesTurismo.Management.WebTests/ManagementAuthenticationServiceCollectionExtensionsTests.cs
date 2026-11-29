@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using SharedKernel.Testing;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AspNetCore.Authentication;
@@ -214,6 +215,54 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
         ticketStoreOptions.AbsoluteLifetime.ShouldBe(TimeSpan.FromHours(8));
         ticketStoreOptions.SlidingExpiration.ShouldBeNull();
         authorization.FallbackPolicy.ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Admin", true)]
+    [InlineData("Operator", true)]
+    [InlineData("Reader", true)]
+    [InlineData("OperationsScheduleController", true)]
+    [InlineData("Visitor", false)]
+    [InlineData(null, false)]
+    public async Task Fallback_policy_admits_only_authenticated_users_with_a_staff_role(string? role, bool admitted)
+    {
+        // Arrange
+        var configuration = ManagementAuthenticationTestConfiguration.Create();
+        var environment = new TestHostEnvironment("ViajantesTurismo.Management.WebTests") { EnvironmentName = Environments.Development };
+        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        var identity = new System.Security.Claims.ClaimsIdentity("test", "name", "roles");
+        if (role is not null)
+        {
+            identity.AddClaim(new System.Security.Claims.Claim("roles", role));
+        }
+
+        // Act
+        var result = await host.Admits(new System.Security.Claims.ClaimsPrincipal(identity), host.AuthorizationOptions.FallbackPolicy.ShouldNotBeNull());
+
+        // Assert
+        result.ShouldBe(admitted);
+    }
+
+    [Fact]
+    public async Task A_denied_request_ends_with_forbidden_instead_of_a_redirect()
+    {
+        // Arrange
+        var configuration = ManagementAuthenticationTestConfiguration.Create();
+        var environment = new TestHostEnvironment("ViajantesTurismo.Management.WebTests") { EnvironmentName = Environments.Development };
+        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+        var options = host.CookieOptions;
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        var scheme = new Microsoft.AspNetCore.Authentication.AuthenticationScheme(
+            CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
+        var redirect = new Microsoft.AspNetCore.Authentication.RedirectContext<CookieAuthenticationOptions>(
+            httpContext, scheme, options, new Microsoft.AspNetCore.Authentication.AuthenticationProperties(), "/Account/AccessDenied");
+
+        // Act
+        await options.Events.RedirectToAccessDenied(redirect);
+
+        // Assert
+        httpContext.Response.StatusCode.ShouldBe(403);
+        httpContext.Response.Headers.Location.ShouldBeEmpty();
     }
 
     [Fact]

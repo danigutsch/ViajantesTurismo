@@ -96,6 +96,15 @@ internal static class ManagementWebEndpointTestHost
             .StartAsync(ct);
     }
 
+    /// <summary>Returns the mapped route endpoints with the given raw route pattern.</summary>
+    public static IReadOnlyList<Microsoft.AspNetCore.Routing.RouteEndpoint> FindEndpoints(IHost host, string pattern)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return [.. host.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
+            .Where(endpoint => string.Equals(endpoint.RoutePattern.RawText, pattern, StringComparison.Ordinal))];
+    }
+
     /// <summary>Creates a POST request carrying a valid antiforgery cookie and token header.</summary>
     public static async Task<HttpRequestMessage> CreateAntiforgeryPost(HttpClient client, string path, CancellationToken ct)
     {

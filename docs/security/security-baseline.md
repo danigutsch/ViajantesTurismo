@@ -13,6 +13,16 @@ Public Web and Management Web emit:
 Management Web allows `connect-src 'self' ws: wss:` for Blazor Server SignalR. Public Web keeps `connect-src`
 to `self`. Both browser clients reject inline styles and scripts by default.
 
+A stylesheet or script loaded from another origin carries a subresource integrity hash and `crossorigin="anonymous"`;
+an architecture test rejects markup without them.
+
+## Management Web access
+
+Management Web admits only an authenticated user who holds a staff role: `Admin`, `Operator`, `Reader` or
+`OperationsScheduleController`. The fallback policy, the Blazor pages and the media preview apply it; pages and
+endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
+the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
+
 ## CORS
 
 API CORS policies deny cross-origin browser access by default. Environment-specific allowed origins are read
@@ -27,6 +37,7 @@ Named policies separate endpoint risk:
 - `catalog-mutation`: Catalog management writes and AI draft generation.
 - `admin-mutation`: Admin API mutation baseline.
 - `admin-import`: customer CSV import and commit endpoints.
+- `management-login`: starting a Management Web sign-in, 20 per minute for one remote address.
 
 Remote-IP policies depend on trusted forwarded-header configuration when an API runs behind a reverse proxy or
 load balancer. Configure `Security:ForwardedHeaders:KnownProxies` or

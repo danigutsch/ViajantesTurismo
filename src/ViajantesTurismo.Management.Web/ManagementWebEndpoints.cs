@@ -38,7 +38,8 @@ internal static class ManagementWebEndpoints
                 {
                     RedirectUri = IsLocalReturnUrl(returnUrl) ? returnUrl : "/"
                 }))
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting(ManagementWebRateLimiting.LoginPolicy);
 
         app.MapAntiforgeryProtectedSignOut(
             ManagementAuthenticationDefaults.LogoutPath,
@@ -49,7 +50,7 @@ internal static class ManagementWebEndpoints
         app.MapGet("/catalog/media/images/{id:guid}/preview/{width:int}/{format}", (Guid id, int width, string format, [FromServices] ICatalogToursApiClient catalogToursApi, HttpContext context, CancellationToken ct) =>
                 GetMediaPreview(id, width, format, catalogToursApi, context, ct))
             .WithName(MediaPreviewByRenditionEndpointName)
-            .RequireAuthorization();
+            .RequireAuthorization(ManagementAuthorization.StaffPolicy);
 
         app.MapDocumentArtifactProxy();
         app.MapGalleryPlacementDiagnostics();
@@ -59,7 +60,7 @@ internal static class ManagementWebEndpoints
 
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode()
-            .RequireAuthorization();
+            .RequireAuthorization(ManagementAuthorization.StaffPolicy);
 
         return app;
     }
