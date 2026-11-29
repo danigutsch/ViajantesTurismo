@@ -32,8 +32,8 @@ internal static class CatalogSecurityBaseline
             CorsPolicyName,
             configuration.GetSection("Security:Cors:AllowedOrigins")));
 
-        services.AddRateLimiter(options => options
-            .AddSharedRemoteIpFixedWindowPolicy(PublicReadRateLimitPolicy, PublicReadPermitLimit, TimeSpan.FromMinutes(1))
+        services.AddRateLimiter(options => SharedRateLimitingExtensions
+            .AddSharedRemoteIpFixedWindowPolicy(options, PublicReadRateLimitPolicy, PublicReadPermitLimit, TimeSpan.FromMinutes(1))
             .AddRemoteIpFixedWindowPolicy(MutationRateLimitPolicy, 20, TimeSpan.FromMinutes(1)));
 
         return services;

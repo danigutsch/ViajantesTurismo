@@ -23,7 +23,7 @@ internal static class PublicWebSecurityBaseline
 
         services.AddRateLimiter(options =>
         {
-            options.AddSharedRemoteIpFixedWindowPolicy(PublicReadRateLimitPolicy, 120, TimeSpan.FromMinutes(1));
+            SharedRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy(options, PublicReadRateLimitPolicy, 120, TimeSpan.FromMinutes(1));
             options.UseNoStoreRetryAfterRejection();
         });
 

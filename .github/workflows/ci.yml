@@ -565,7 +565,7 @@ jobs:
         uses: ./.github/actions/build-sharedkernel-tool
         with:
           tool: SharedKernel.RepoConfig.Tool
-          revision: 4ad05ce05c0542e92eeb1d18bfea3ab1e6a0f2e0
+          revision: 77efecd5b643953384271e18daf55e36ed98edb0
           sparse-extra: .github
 
       - name: Verify action pins
