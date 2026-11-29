@@ -126,6 +126,36 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
     }
 
+    /// <summary>Gives a booking a discount with a staff-written reason and no notes, then completes it.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task CompleteWithDiscountReason(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        if (tour.UpdateBookingDiscount(bookingId, ViajantesTurismo.Admin.Domain.Tours.DiscountType.Percentage, 10m, "Synthetic discount reason").IsFailure
+            || tour.CompleteBooking(bookingId).IsFailure)
+        {
+            throw new InvalidOperationException("The hosted booking could not be completed.");
+        }
+
+        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+    }
+
+    /// <summary>Reads the discount of a booking after a change.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The discount amount and reason.</returns>
+    public async Task<(decimal Amount, string? Reason)> ReadDiscount(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        var discount = tour.Bookings.Single(booking => booking.Id == bookingId).Discount;
+        return (discount.Amount, discount.Reason);
+    }
+
     /// <summary>Reads a customer and the notes of a booking after a change.</summary>
     /// <param name="customerId">The customer.</param>
     /// <param name="bookingId">The booking.</param>
