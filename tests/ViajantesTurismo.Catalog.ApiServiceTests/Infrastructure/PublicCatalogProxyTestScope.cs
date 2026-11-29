@@ -1,3 +1,4 @@
+using SharedKernel.AspNetCore.RateLimiting;
 using SharedKernel.Testing.ObjectStorage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Http.Resilience;
@@ -5,7 +6,6 @@ using ViajantesTurismo.Catalog.Api;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Public.Web.Components;
-using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.Catalog.ApiServiceTests.Infrastructure;
 
@@ -22,7 +22,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     private readonly List<WebApplicationFactory<CatalogApiHostEntryPoint>> catalogReplicas = [];
     private readonly bool sensitiveCircuitBreaker;
     private readonly IReadOnlyDictionary<string, string?>? frontendConfiguration;
-    private readonly ISharedQuotaCounter? sharedQuota;
+    private readonly ISharedFixedWindowStore? sharedQuota;
     private int catalogRequestCount;
 
     /// <summary>
@@ -33,7 +33,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         bool sensitiveCircuitBreaker = false,
         IReadOnlyDictionary<string, string?>? frontendConfiguration = null,
         IReadOnlyDictionary<string, string?>? catalogConfiguration = null,
-        ISharedQuotaCounter? sharedQuota = null)
+        ISharedFixedWindowStore? sharedQuota = null)
     {
         this.sensitiveCircuitBreaker = sensitiveCircuitBreaker;
         this.frontendConfiguration = frontendConfiguration;

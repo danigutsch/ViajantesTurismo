@@ -43,14 +43,23 @@ public sealed class HostedTestFixtureSafetyTests
 
         // Act
         var boundedStacks = databases.Count(database => fixture.Contains(
-            $$"""[$"ConnectionStrings:{ResourceNames.{{database}}}"] = BoundedPool(""", StringComparison.Ordinal));
+            $$"""[$"ConnectionStrings:{ResourceNames.{{database}}}"] = stackPools.ApplyTo(""", StringComparison.Ordinal));
 
         // Assert
         boundedStacks.ShouldBe(databases.Length, "an unbounded application pool can hold 100 connections");
         fixture.ShouldContain("ApplicationPoolSize = 3;", StringComparison.Ordinal);
         fixture.ShouldContain("TestPoolSize = 5;", StringComparison.Ordinal);
         fixture.ShouldContain("ConnectionIdleSeconds = 15;", StringComparison.Ordinal);
-        fixture.ShouldContain(".Application.GetConnectionString(FixtureDatabaseName, ct), TestPoolSize,", StringComparison.Ordinal);
+        fixture.ShouldContain(
+            "TestPools = new() { MaximumPoolSize = TestPoolSize, ConnectionIdleLifetime = TimeSpan.FromSeconds(ConnectionIdleSeconds),",
+            StringComparison.Ordinal);
+        fixture.ShouldContain(
+            "var stackPools = TestPools with { MaximumPoolSize = ApplicationPoolSize, ApplicationName = $\"vt-stack-{stack}\", };",
+            StringComparison.Ordinal);
+        fixture.ShouldContain(
+            "TestPools.ApplyTo( await (await containers.Get(ResourceNames.DatabaseServer, ct)).Application.GetConnectionString(FixtureDatabaseName, ct));",
+            StringComparison.Ordinal,
+            "tests that connect through the server connection string get the bounded test pool too");
     }
 
     [Fact]
@@ -61,16 +70,18 @@ public sealed class HostedTestFixtureSafetyTests
 
         // Act
         var infrastructure = HostedTestFixtureSource.Body(HostedTestFixtureSource.Read(), "private Task<AspireTestApplication> CreateInfrastructure(");
+        var nonDurableServers = HostedTestFixtureSource.Count(fixture, ".WithoutDurability()");
 
         // Assert
         fixture.ShouldContain(
-            "DisposableServerArguments = [\"-c\", \"max_connections=500\", \"-c\", \"fsync=off\", \"-c\", \"synchronous_commit=off\", "
-            + "\"-c\", \"full_page_writes=off\"];",
+            "ConnectionLimitArguments = [\"-c\", \"max_connections=500\"];",
             StringComparison.Ordinal,
-            "uncapped parallel tests need more than the AppHost's 200 connections, and each DROP DATABASE forces a checkpoint");
+            "uncapped parallel tests need more than the AppHost's 200 connections");
         infrastructure.ShouldContain(
-            "builder.AddDatabaseServer(includePgWeb: false).WithArgs(DisposableServerArguments).WithExplicitStart();",
-            StringComparison.Ordinal);
+            "builder.AddDatabaseServer(includePgWeb: false).WithoutDurability().WithArgs(ConnectionLimitArguments).WithExplicitStart();",
+            StringComparison.Ordinal,
+            "each DROP DATABASE forces a checkpoint, which durability makes wait for every concurrent test's writes");
+        nonDurableServers.ShouldBe(1, "only the run's own server skips durability");
         fixture.ShouldNotContain("PersistentDataConfigurationKey", StringComparison.Ordinal, "fsync=off is safe only for a server the run throws away");
     }
 

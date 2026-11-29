@@ -79,11 +79,13 @@ The tests of the isolated collection run one after another, in parallel with the
 `IsolatedSystemStackFixture` stops the stack and drops its databases when the collection finishes. At most three
 stacks run at once.
 
-Stacks start one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
+Stacks build one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
 [coordinated .NET build](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)
 into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. When two
-stacks started together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. A later start finds the
-outputs current and its build skips them. The wait for an earlier start does not count against a stack's start budget.
+stacks built together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. Each stack start
+therefore holds SharedKernel's `CoordinatedBuildGate.Shared` until its build resources end, and the rest of the starts
+run concurrently. The wait for the gate counts against the stack's start budget. The infrastructure application runs only
+containers, so it builds nothing and takes no gate.
 
 ### Parallelism and PostgreSQL connections
 
@@ -93,24 +95,19 @@ still overrides it. Twelve is the measured knee on a 24-core host: the full proj
 201 to 211 seconds at 24, but one of three runs at 24 peaked above 12 GB. Memory follows the three stacks more than the
 thread count, and the tests mostly wait on HTTP and PostgreSQL. Runs at 12 used about six cores on average.
 
-`HostedTestFixture` bounds every Npgsql pool. A test-owned database's pools hold at most five connections, and each
-application pool of a stack holds at most three. Idle connections close after 15 seconds. Each connection names its
-owner in `pg_stat_activity.application_name`: `vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about
-39 application pools, 117 connections at most. If each running test saturated two test pools, 12 tests would add 120.
+`HostedTestFixture` bounds every Npgsql pool with SharedKernel's `PostgreSqlConnectionPoolOptions`. A test-owned
+database's pools hold at most five connections, and each application pool of a stack holds at most three. Idle
+connections close after 15 seconds. Each connection names its owner in `pg_stat_activity.application_name`:
+`vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about 39 application pools, 117 connections at most.
+If each running test saturated two test pools, 12 tests would add 120.
 
 The fixture starts its own server through the AppHost's `AddDatabaseServer` and appends arguments that apply to it
-alone. They replace `max_connections=200` with 500, so the worst case above fits even at 24 threads, and they turn
-off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empty and is thrown away with the run.
+alone. They replace `max_connections=200` with 500, so the worst case above fits even at 24 threads, and SharedKernel's
+`WithoutDurability()` turns off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empty and is
+thrown away with the run.
 Every `DROP DATABASE` forces an immediate checkpoint, so with durability on, dropping a test's databases waited for
 every concurrent test's writes to reach the disk: drops took three quarters of the server's active connection time.
 Runs peaked at 60 connections at 12 threads and 75 at 24.
-
-Tests that start the Admin runtime workers inside the test process join the `InProcessAdminWorkersGroup` collection, and
-the scenario helpers refuse to compose those workers for any other test. The workers' drains publish through the static
-`SharedKernel.Scheduling` meter, whose batch-age gauge reports every running drain of a service name in the process as one
-series. A durable maintenance test that reads the gauge would otherwise read the workers of a test running in parallel.
-.NET [documents](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation#test-custom-metrics) that tests
-of code with a shared static `Meter` must not run in parallel.
 
 ## Isolated local Podman validation
 
@@ -125,7 +122,8 @@ checkout=$(pwd -P)
 mkdir -p "${checkout}/.local/hosted-podman"
 podman_scratch=$(mktemp -d "${checkout}/.local/hosted-podman/storage.XXXXXX")
 podman_image_store=$(podman --remote=false info --format '{{.Store.GraphRoot}}')
-TMPDIR="${podman_scratch}" dotnet repo run-isolated-podman \
+TMPDIR="${podman_scratch}" UseSharedCompilation=false MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=false \
+  dotnet repo run-isolated-podman \
   --image-store "${podman_image_store}" --network-helper pasta \
   --runtime-parent "${XDG_RUNTIME_DIR:?Set XDG_RUNTIME_DIR to the user runtime directory}" -- \
   dotnet test --project tests/ViajantesTurismo.HostedTests -c Release -- \
@@ -135,6 +133,13 @@ TMPDIR="${podman_scratch}" dotnet repo run-isolated-podman \
 
 The focused run covers malware scanning, signed and unsigned S3 operations, and TLS workload
 identity. The runner shares the image store read-only and verifies teardown of its private runtime.
+The child inherits the environment, which turns off the compiler server and MSBuild node reuse. After the child
+exits, the runner fails the run when a process it owns, such as a `VBCSCompiler` that a build started, is still running.
+Aspire restores and builds the stacks' projects inside the child even when the tests themselves run with `--no-build`.
+That restore is a no-op and nothing recompiles when the child sees the restore inputs of the build before it, so
+build and run from the same shell. `Directory.Build.props` adds the trailing separator to `NUGET_PACKAGES`, so only
+the folder itself has to match. A changed input makes the child rewrite every `project.assets.json` of the stacks'
+projects and recompile them before the first stack starts.
 If teardown reports a retained runtime directory, use that path to inspect the failed run.
 
 For the full Hosted suite, use a candidate with managed child logs. Supply a caller-owned log
@@ -149,7 +154,8 @@ run_directory=$(mktemp -d "${checkout}/.local/hosted-podman/run.XXXXXX")
 mkdir "${run_directory}/tmp"
 
 podman_image_store=$(podman --remote=false info --format '{{.Store.GraphRoot}}')
-TMPDIR="${run_directory}/tmp" dotnet repo run-isolated-podman \
+TMPDIR="${run_directory}/tmp" UseSharedCompilation=false MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=false \
+  dotnet repo run-isolated-podman \
   --image-store "${podman_image_store}" --network-helper pasta \
   --runtime-parent "${XDG_RUNTIME_DIR:?Set XDG_RUNTIME_DIR to the user runtime directory}" \
   --timeout-seconds 1800 --log-directory "${run_directory}" --max-log-bytes 67108864 -- \
@@ -164,7 +170,9 @@ go to the caller's standard error. Partial logs remain available if the child fa
 Use the [committed Linux recipe](../../.config/consumer-verification-podman.json) with a published
 candidate that supports both recipe inputs and managed child logs. Supply the existing image store
 and runtime parent, plus separate directories for the full solution and focused storage results.
-Keep the verifier scratch on ext4. Use the existing Hosted and browser prerequisites for the full suite.
+Keep the verifier scratch on ext4. Use the existing Hosted and browser prerequisites for the full suite, including
+`VT_WCAG_ENGINE_PATH` from [Web quality](../../docs/testing/WEB_QUALITY.md). Run under `umask 022`: rootless
+containers read the clone's bind-mounted configuration as another user.
 
 ```bash
 checkout=$(pwd -P)
@@ -184,7 +192,8 @@ TMPDIR="${scratch}" timeout --signal=INT --kill-after=180s 1800s \
   --recipe-input "storage-results=${results}/storage-results"
 ```
 
-Both test steps use the same built clone and start their own engine in order. The solution
+Both test steps use the same built clone and start their own engine in order. Each step runs its child
+through `env` with the same compiler server and node reuse settings, and so does OpenAPI generation. The solution
 child has 1,260 seconds and runs one test module at a time. The focused child has 180 seconds
 and requires all six storage tests. The entire verification has a 30-minute deadline, with a
 three-minute grace period for cleanup after interruption. Both engines read from the caller's

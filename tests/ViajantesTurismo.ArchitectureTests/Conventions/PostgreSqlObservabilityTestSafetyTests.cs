@@ -39,7 +39,7 @@ public sealed class PostgreSqlObservabilityTestSafetyTests
         project.ShouldContain("PandaBear.SharedKernel.Npgsql.Testing", StringComparison.Ordinal);
         fixture.ShouldContain("PostgreSqlTestDatabasePool", StringComparison.Ordinal);
         fixture.ShouldContain(
-            "new PostgreSqlTestDatabasePool(GetPostgreSqlConnectionString)",
+            "new PostgreSqlTestDatabasePool(GetPostgreSqlConnectionString, TestPools)",
             StringComparison.Ordinal,
             "the pool takes its server from the on-demand PostgreSQL start, so a run without database tests never starts one");
         duplicateDatabaseImplementations.ShouldBeEmpty();

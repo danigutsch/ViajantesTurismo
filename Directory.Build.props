@@ -55,6 +55,13 @@
 		<AdditionalFiles Include="$(MSBuildThisFileDirectory).config/GovernedLiterals.txt" />
 	</ItemGroup>
 
+	<!-- Restore records the package folder spelled as NUGET_PACKAGES spells it. A caller that adds or drops the trailing
+	     separator changes every restore input, and Aspire's restore inside a hosted test run then rewrites the assets files and
+	     recompiles the stacks' projects. -->
+	<PropertyGroup Condition="'$(RestorePackagesPath)' == '' and '$(NUGET_PACKAGES)' != '' and $([System.IO.Path]::IsPathRooted('$(NUGET_PACKAGES)'))">
+		<RestorePackagesPath>$([MSBuild]::EnsureTrailingSlash('$(NUGET_PACKAGES)'))</RestorePackagesPath>
+	</PropertyGroup>
+
 	<PropertyGroup Condition="'$(CI)' == 'true' or '$(TF_BUILD)' == 'True' or '$(GITHUB_ACTIONS)' == 'true'">
 		<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
 		<RestoreLockedMode>true</RestoreLockedMode>

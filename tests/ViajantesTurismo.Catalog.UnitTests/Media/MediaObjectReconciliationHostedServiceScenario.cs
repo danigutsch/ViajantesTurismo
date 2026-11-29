@@ -1,4 +1,5 @@
 using SharedKernel.ObjectStorage;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -22,6 +23,7 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
         ObjectStore = objectStore;
         service = new MediaObjectReconciliationHostedService(
             provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<IMeterFactory>(),
             NullLogger<MediaObjectReconciliationHostedService>.Instance);
     }
 
@@ -42,6 +44,7 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
 
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var services = new ServiceCollection();
+        services.AddMetrics();
         services.AddScoped<IObjectStore>(_ => objectStore);
         services.AddScoped<IPublicMediaImageStore>(_ => imageStore);
         services.AddScoped<MediaObjectReconciliationService>();
@@ -71,6 +74,7 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
     {
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var services = new ServiceCollection();
+        services.AddMetrics();
         services.AddScoped<IObjectStore>(_ => objectStore);
         services.AddScoped<IPublicMediaImageStore>(_ => imageStore);
         services.AddScoped<MediaObjectReconciliationService>();

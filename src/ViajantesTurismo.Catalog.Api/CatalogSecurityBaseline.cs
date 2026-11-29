@@ -1,6 +1,5 @@
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.RateLimiting;
-using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.Catalog.Api;
 

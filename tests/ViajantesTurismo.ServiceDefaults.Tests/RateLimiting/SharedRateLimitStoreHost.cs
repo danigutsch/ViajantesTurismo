@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SharedKernel.AspNetCore.RateLimiting;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.ServiceDefaults.Tests.RateLimiting;
@@ -23,19 +24,16 @@ internal sealed class SharedRateLimitStoreHost : IDisposable
         host = builder.Build();
     }
 
-    /// <summary>Gets whether the host registered a shared quota store.</summary>
-    public bool HasSharedStore => host.Services.GetService<ISharedQuotaCounter>() is not null;
+    /// <summary>Gets whether the host registered a shared fixed-window store.</summary>
+    public bool HasSharedStore => host.Services.GetService<ISharedFixedWindowStore>() is not null;
 
     /// <summary>Gets the names of the registered health checks.</summary>
     public IReadOnlyList<string> HealthCheckNames =>
         [.. host.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Select(registration => registration.Name)];
 
     /// <summary>Asks the registered store for one permit of the given key.</summary>
-    public ValueTask<SharedQuotaCount> Increment(string key, CancellationToken ct) =>
-        host.Services.GetRequiredService<ISharedQuotaCounter>().Increment(key, 1, TimeSpan.FromMinutes(1), ct);
-
-    /// <summary>Asks the registered process-local telemetry to report the given policy.</summary>
-    public void ReportProcessLocal(string policyName) => host.Services.GetRequiredService<SharedQuotaTelemetry>().ProcessLocal(policyName);
+    public ValueTask<SharedFixedWindowCount> Increment(string key, CancellationToken ct) =>
+        host.Services.GetRequiredService<ISharedFixedWindowStore>().Increment(key, 1, TimeSpan.FromMinutes(1), ct);
 
     /// <inheritdoc />
     public void Dispose() => host.Dispose();

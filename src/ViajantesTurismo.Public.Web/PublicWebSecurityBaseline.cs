@@ -1,5 +1,4 @@
 using SharedKernel.AspNetCore.RateLimiting;
-using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.Public.Web;
 

@@ -481,7 +481,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "Shared quota fallbacks",
-      "description": "rate_limit_shared_quota_fallbacks_total from ViajantesTurismo.RateLimiting in decisions/s by service and policy. Question: are Public Web or Catalog visitor quotas enforced per process because the shared Redis quota store is not answering?",
+      "description": "sharedkernel_aspnetcore_rate_limit_shared_store_fallbacks_total from SharedKernel.AspNetCore.RateLimiting in decisions/s by service and policy. Question: are Public Web or Catalog visitor quotas enforced per process because the shared Redis store is not answering?",
       "datasource": {
         "type": "prometheus",
         "uid": "Prometheus"
@@ -516,8 +516,8 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "sum by (exported_job, rate_limit_policy) (rate(rate_limit_shared_quota_fallbacks_total{exported_job=~\"$service\"}[$__rate_interval])) or vector(0)",
-          "legendFormat": "{{exported_job}} {{rate_limit_policy}}",
+          "expr": "sum by (exported_job, sharedkernel_aspnetcore_rate_limit_policy) (rate(sharedkernel_aspnetcore_rate_limit_shared_store_fallbacks_total{exported_job=~\"$service\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "{{exported_job}} {{sharedkernel_aspnetcore_rate_limit_policy}}",
           "refId": "A"
         }
       ]

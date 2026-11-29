@@ -7,17 +7,16 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ViajantesTurismo.ServiceDefaults.Tests" />
-    <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
   </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="JetBrains.Annotations" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.GrpcNetClient" />
     <PackageReference Include="PandaBear.SharedKernel.AspNetCore" />
+    <PackageReference Include="PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis" />
     <PackageReference Include="PandaBear.SharedKernel.Observability" />
     <PackageReference Include="PandaBear.SharedKernel.ServiceDefaults" />
     <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />

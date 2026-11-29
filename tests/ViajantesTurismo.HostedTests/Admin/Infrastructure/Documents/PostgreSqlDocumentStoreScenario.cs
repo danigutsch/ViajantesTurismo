@@ -406,11 +406,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     private static IHost CreateDocumentCommandHost(
         string databaseConnectionString, Action<IServiceCollection>? configure, bool addRuntimeBackgroundServices)
     {
-        if (addRuntimeBackgroundServices)
-        {
-            InProcessAdminWorkersGroup.EnsureCurrentTestBelongs();
-        }
-
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = databaseConnectionString;
         builder.Services.AddSingleton(TimeProvider.System);
@@ -1512,6 +1507,34 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             $"""
             INSERT INTO "messaging"."idempotency_keys" ("Scope", "Key", "State", "StartedAt", "CompletedAt", "RetentionOwner")
             VALUES ({scope}, {key}, {state}, {startedAt}, {completedAt}, {retentionOwner})
+            """,
+            ct);
+    }
+
+    /// <summary>
+    /// Migrates the database to the latest and inserts <paramref name="count"/> raw idempotency entries of one scope and
+    /// owner in one statement, keyed <c>{keyPrefix}000</c>, <c>{keyPrefix}001</c> and so on.
+    /// </summary>
+    public async Task SeedIdempotencyEntries(
+        string scope,
+        string keyPrefix,
+        int count,
+        DateTimeOffset startedAt,
+        DateTimeOffset? completedAt,
+        string? retentionOwner,
+        CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.MigrateAsync(ct);
+
+        var state = completedAt is null ? "Started" : "Completed";
+        _ = await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "messaging"."idempotency_keys" ("Scope", "Key", "State", "StartedAt", "CompletedAt", "RetentionOwner")
+            SELECT {scope}, {keyPrefix} || lpad(entry::text, 3, '0'), {state}, {startedAt}, {completedAt}, {retentionOwner}
+            FROM generate_series(0, {count} - 1) AS entry
             """,
             ct);
     }

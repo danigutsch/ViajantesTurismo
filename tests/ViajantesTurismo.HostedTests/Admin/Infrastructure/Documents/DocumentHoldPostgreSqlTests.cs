@@ -332,13 +332,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var heldScope = $"admin.documents.regenerate-draft:{documentId:N}";
         var heldOwner = lineage.Id.ToString("N");
         var otherOwner = Guid.CreateVersion7().ToString("N");
-        for (var index = 0; index < 501; index++)
-        {
-            await Scenario.SeedIdempotencyEntry(heldScope, $"held-{index:D3}", cutoff.AddDays(-40), cutoff.AddDays(-39), heldOwner, ct);
-        }
-
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "free-1", cutoff.AddDays(-5), cutoff.AddDays(-4), otherOwner, ct);
-        await Scenario.SeedIdempotencyEntry("admin.documents.generate-contract-draft:booking", "free-2", cutoff.AddDays(-5), cutoff.AddDays(-4), otherOwner, ct);
+        await Scenario.SeedIdempotencyEntries(heldScope, "held-", 501, cutoff.AddDays(-40), cutoff.AddDays(-39), heldOwner, ct);
+        await Scenario.SeedIdempotencyEntries("admin.documents.generate-contract-draft:booking", "free-", 2, cutoff.AddDays(-5), cutoff.AddDays(-4), otherOwner, ct);
 
         // Act
         var counts = await Harness.PurgeIdempotency(cutoff, ct);

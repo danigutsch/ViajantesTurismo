@@ -1,5 +1,8 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.AspNetCore.RateLimiting;
+using SharedKernel.IntegrationTesting;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Public.Web.Components;
 using ViajantesTurismo.Resources;
@@ -11,8 +14,9 @@ namespace ViajantesTurismo.HostedTests.Admin.System.PublicVisitors;
 /// and the stack's Catalog API.
 /// </summary>
 /// <remarks>
-/// The stack keeps one Public Web process. Aspire replicas would also work, but the log tail of the pinned SharedKernel test
-/// application cannot stop watching a replicated resource, so stopping such a stack never finishes.
+/// The stack keeps one Public Web process. With Aspire replicas, the endpoint proxy chooses the replica of each connection, so a
+/// test could not send a request to a chosen replica, and every request reaching one replica would still pass the shared
+/// allowance check. Two replicas on the shared System stack would also run a second Public Web for every System test.
 /// </remarks>
 internal sealed class InProcessPublicWebReplica : IAsyncDisposable
 {
@@ -42,6 +46,31 @@ internal sealed class InProcessPublicWebReplica : IAsyncDisposable
         {
             BaseAddress = new Uri("https://public.test")
         };
+
+    /// <summary>
+    /// Waits until the replica's shared rate-limit store answers from Redis. The store connects on its first decision and counts
+    /// that connection in its 250 millisecond budget, so a slow first connection would send that decision to the process-local window.
+    /// </summary>
+    public async Task WaitForSharedStore(CancellationToken ct)
+    {
+        var store = host.Services.GetRequiredService<ISharedFixedWindowStore>();
+        var key = $"hosted-test:warm-up:{Guid.CreateVersion7():N}";
+        _ = await Eventually.Until(
+            async ct =>
+            {
+                try
+                {
+                    _ = await store.Increment(key, 0, TimeSpan.FromSeconds(1), ct);
+                    return "connected";
+                }
+                catch (SharedFixedWindowStoreUnavailableException)
+                {
+                    return null;
+                }
+            },
+            TimeSpan.FromSeconds(30),
+            ct);
+    }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => host.DisposeAsync();

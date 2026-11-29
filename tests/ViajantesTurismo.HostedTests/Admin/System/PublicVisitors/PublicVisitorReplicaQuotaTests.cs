@@ -35,6 +35,9 @@ public sealed class PublicVisitorReplicaQuotaTests(AspireSystemTestFixture fixtu
         var visitor = PublicVisitorTraffic.NewVisitor(0);
         var otherVisitor = PublicVisitorTraffic.NewVisitor(1);
         var statuses = new List<HttpStatusCode>();
+        // Each replica's store connects to Redis on its first decision; warm both up before the visitor spends its allowance.
+        await secondReplica.WaitForSharedStore(ct);
+        _ = await firstTraffic.Status(otherVisitor, ct);
 
         // Act
         for (var requestNumber = 0; requestNumber < 2 * PermitLimit; requestNumber++)

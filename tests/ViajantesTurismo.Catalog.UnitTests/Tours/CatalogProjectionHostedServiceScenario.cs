@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.EventSourcing;
@@ -25,6 +26,7 @@ internal sealed class CatalogProjectionHostedServiceScenario : IAsyncDisposable
         this.checkpointStore = checkpointStore;
         service = new CatalogProjectionHostedService(
             provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<IMeterFactory>(),
             NullLogger<CatalogProjectionHostedService>.Instance);
     }
 
@@ -45,6 +47,7 @@ internal sealed class CatalogProjectionHostedServiceScenario : IAsyncDisposable
         eventStore.AddReplayEvent(CatalogProjectionRunnerTestsHelpers.CreateEnvelope(1, draftCreated, TimeProvider.System.GetUtcNow()));
 
         var services = new ServiceCollection();
+        services.AddMetrics();
         services.AddScoped<IEventStore>(_ => eventStore);
         services.AddScoped<IProjectionCheckpointStore>(_ => checkpointStore);
         services.AddScoped<IProjection>(_ => projection);

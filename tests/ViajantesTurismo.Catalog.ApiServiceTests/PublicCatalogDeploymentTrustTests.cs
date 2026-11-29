@@ -131,7 +131,7 @@ public sealed class PublicCatalogDeploymentTrustTests
             ["Security:ForwardedHeaders:KnownProxies:0"] = "192.0.2.10",
             ["Security:ForwardedHeaders:ForwardLimit"] = "1"
         };
-        await using var proxy = new PublicCatalogProxyTestScope(frontendConfiguration: configuration, sharedQuota: new InMemorySharedQuotaCounter());
+        await using var proxy = new PublicCatalogProxyTestScope(frontendConfiguration: configuration, sharedQuota: new InMemorySharedFixedWindowStore());
         using var firstFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"));
         using var secondFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 1);
         using var thirdFrontend = proxy.CreateVisitor(IPAddress.Parse("192.0.2.10"), frontendReplica: 2);
@@ -167,7 +167,7 @@ public sealed class PublicCatalogDeploymentTrustTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var proxy = new PublicCatalogProxyTestScope(sharedQuota: new InMemorySharedQuotaCounter());
+        await using var proxy = new PublicCatalogProxyTestScope(sharedQuota: new InMemorySharedFixedWindowStore());
         using var firstReplica = proxy.CreateDirectCatalogCaller(IPAddress.Parse("203.0.113.10"));
         using var secondReplica = proxy.CreateDirectCatalogCaller(IPAddress.Parse("203.0.113.10"), catalogReplica: 1);
         using var thirdReplica = proxy.CreateDirectCatalogCaller(IPAddress.Parse("203.0.113.10"), catalogReplica: 2);
@@ -194,7 +194,7 @@ public sealed class PublicCatalogDeploymentTrustTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var store = new InMemorySharedQuotaCounter { Available = false };
+        var store = new InMemorySharedFixedWindowStore { Available = false };
         await using var proxy = new PublicCatalogProxyTestScope(sharedQuota: store);
         var address = IPAddress.Parse("203.0.113.10");
         using var firstFrontend = proxy.CreateVisitor(address);

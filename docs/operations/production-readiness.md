@@ -462,16 +462,18 @@ Signals:
 
 - Management Web `/health` fails if cache is required.
 - Management UI sessions or cached data fail.
-- Public Web and Catalog stay healthy: their Redis client adds no health check. Visitor quotas fall back to each
-  process's own allowance; `rate_limit.shared_quota.fallbacks` rises and `SharedQuotaTelemetry/2` is logged once per
-  outage. See [shared visitor quotas](public-visitor-deployment-validation.md#shared-visitor-quotas).
+- Public Web and Catalog stay healthy: their shared rate-limit store adds no health check. Visitor quotas fall back to
+  each process's own allowance; `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` rises and
+  `SharedKernel.AspNetCore.RateLimiting/4402` is logged once per outage.
+  See [shared visitor quotas](public-visitor-deployment-validation.md#shared-visitor-quotas).
 
 Actions:
 
 1. Check cache platform health and connection-secret validity.
 2. Restart only the cache resource if the platform supports safe restart.
 3. Restart Management Web after cache recovery if stale connections persist.
-   Public Web and Catalog reconnect on their own and log `SharedQuotaTelemetry/3` when shared quotas resume.
+   Public Web and Catalog reconnect on their own and log `SharedKernel.AspNetCore.RateLimiting/4403` when shared
+   quotas resume.
 
 ### API dependency unavailable
 

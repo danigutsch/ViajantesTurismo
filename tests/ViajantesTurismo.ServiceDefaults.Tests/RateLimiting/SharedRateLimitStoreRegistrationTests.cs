@@ -1,5 +1,5 @@
+using SharedKernel.AspNetCore.RateLimiting;
 using SharedKernel.Testing;
-using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.ServiceDefaults.Tests.RateLimiting;
 
@@ -15,7 +15,6 @@ public sealed class SharedRateLimitStoreRegistrationTests
 
         // Act
         var hasSharedStore = host.HasSharedStore;
-        host.ReportProcessLocal("visitors");
 
         // Assert
         hasSharedStore.ShouldBeFalse();
@@ -47,7 +46,7 @@ public sealed class SharedRateLimitStoreRegistrationTests
         var increment = async () => await host.Increment("visitor", ct);
 
         // Assert
-        var unavailable = await increment.ShouldThrow<SharedQuotaUnavailableException>();
+        var unavailable = await increment.ShouldThrow<SharedFixedWindowStoreUnavailableException>();
         unavailable.InnerException.ShouldNotBeNull();
     }
 }

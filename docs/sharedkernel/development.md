@@ -288,6 +288,27 @@ Use an existing private `VALIDATION_RUNTIME_PARENT` under the user runtime direc
 `VALIDATION_COMPATIBILITY_REPORT`, `VALIDATION_SOLUTION_RESULTS` and `VALIDATION_STORAGE_RESULTS`
 outside disposable engine paths. Use fresh, separate directories for the two sets of results.
 
+The command also needs these prerequisites:
+
+- **Readable clone:** run it under `umask 022`. The verifier clones the application into the scratch directory, and
+  rootless containers read bind-mounted configuration, such as the collector's `privacy.yaml`, as another user. Under
+  `umask 077`, every Hosted test that starts the collector fails with `permission denied`.
+- **WCAG engine:** export `VT_WCAG_ENGINE_PATH` to the verified browser bundle, as in
+  [Web quality](../testing/WEB_QUALITY.md). Without it, the full solution step fails the WCAG smoke tests.
+- **Budget slice:** start the slice with its caps before the guard. `systemd-run` cannot start a slice on its own, so
+  ask the user manager for a transient one:
+
+```sh
+busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+  org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' "$VALIDATION_BUDGET_SLICE" fail \
+  4 MemoryAccounting b true MemoryHigh t "$VALIDATION_SLICE_MEMORY_HIGH_BYTES" \
+  MemoryMax t "$VALIDATION_SLICE_MEMORY_MAX_BYTES" MemorySwapMax t 0 0
+```
+
+The recipe turns off the compiler server, MSBuild node reuse and the MSBuild server for OpenAPI generation and for
+each isolated child. The caller's environment does not need those settings. The restore and Release build steps run
+without build servers.
+
 ```sh
 systemd-run --user --scope --slice="$VALIDATION_BUDGET_SLICE" \
   dotnet repo run-with-budget --working-directory "$PWD" --scratch "$VALIDATION_SCRATCH" \

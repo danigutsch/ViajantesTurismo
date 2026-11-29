@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Scheduling;
@@ -8,8 +9,9 @@ namespace ViajantesTurismo.Branding.Infrastructure;
 internal sealed class BrandingLogoReclamationHostedService(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
+    IMeterFactory meterFactory,
     ILogger<BrandingLogoReclamationHostedService> logger)
-    : PollingBackgroundService(logger, "branding-logo-reclamation", TimeSpan.FromHours(1))
+    : PollingBackgroundService(logger, "branding-logo-reclamation", TimeSpan.FromHours(1), meterFactory)
 {
     private const int BatchSize = 128;
     private static readonly TimeSpan OrphanGracePeriod = TimeSpan.FromDays(1);
