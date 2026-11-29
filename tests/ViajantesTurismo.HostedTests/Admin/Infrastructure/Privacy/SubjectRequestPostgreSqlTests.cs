@@ -23,6 +23,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
         await session.Seed(lineage, ct);
         var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var draftId = lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
         await session.CompleteWithNotes(bookingId, ct);
         var companionInventory = await session.Locate(companionId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
@@ -34,6 +35,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var list = await session.List(ct);
         var (firstName, anonymizedAt, notes) = await session.ReadSubject(principalId, bookingId, ct);
         var actions = await session.AuditActions(caseId, ct);
+        var dispositions = await session.DispositionEntries(ct);
 
         // Assert
         companionInventory.Documents.Count.ShouldBe(2);
@@ -58,6 +60,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
             SubjectRequestAction.ErasureRequested,
             SubjectRequestAction.ErasureCompleted
         ]);
+        dispositions.ShouldBe([(DocumentDispositionKind.DraftRevisionErased, draftId, lineage.Id)]);
     }
 
     [Fact]

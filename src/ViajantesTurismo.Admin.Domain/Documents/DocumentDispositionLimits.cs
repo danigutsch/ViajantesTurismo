@@ -1,0 +1,20 @@
+namespace ViajantesTurismo.Admin.Domain.Documents;
+
+/// <summary>Bounds the persisted document disposition history and its completeness watermark.</summary>
+public static class DocumentDispositionLimits
+{
+    /// <summary>The maximum length of an opaque actor, purpose, authority or reason code in a history entry.</summary>
+    public const int MaxCodeLength = 128;
+
+    /// <summary>The maximum length of a hold basis name in a history entry.</summary>
+    public const int MaxBasisLength = 48;
+
+    /// <summary>The maximum length of the stored disposition kind name.</summary>
+    public const int MaxKindLength = 32;
+
+    /// <summary>
+    /// How long a history entry may take to commit after it occurred. A watermark may only claim completeness up to this
+    /// long before it is recorded, and a replay reads history from this long before the backup point.
+    /// </summary>
+    public static readonly TimeSpan WatermarkSettlingPeriod = TimeSpan.FromMinutes(15);
+}

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using SharedKernel.Idempotency.EntityFrameworkCore;
+using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.AuditTrail;
 using SharedKernel.Results;
@@ -39,11 +40,12 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         this.provider = provider;
     }
 
-    /// <summary>Creates the harness over the given database; the schema must already be migrated. Retry must be off to hold a transaction open. A given failure replaces the real hold guard with one that always throws it.</summary>
-    public static DocumentHoldPostgreSqlHarness Create(string connectionString, bool enableRetryOnFailure = true, Exception? holdGuardFailure = null)
+    /// <summary>Creates the harness over the given database; the schema must already be migrated. Retry must be off to hold a transaction open. A given failure replaces the real hold guard with one that always throws it. A given clock replaces the system clock.</summary>
+    public static DocumentHoldPostgreSqlHarness Create(
+        string connectionString, bool enableRetryOnFailure = true, Exception? holdGuardFailure = null, TimeProvider? timeProvider = null)
     {
         var services = new ServiceCollection();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(timeProvider ?? TimeProvider.System);
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
@@ -82,6 +84,10 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<GetDocumentHoldQueryHandler>();
         services.AddScoped<ListDocumentHoldOverviewQueryHandler>();
         services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
+        services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
+        services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
+        services.AddScoped<ReplayDocumentDispositionHistoryCommandHandler>();
+        services.AddScoped<RecordDocumentDispositionWatermarkCommandHandler>();
         services.AddScoped<DocumentPurgeRunner>();
         services.AddScoped<PurgeExpiredDraftsCommandHandler>();
         services.AddScoped<PurgeExpiredDocumentIdempotencyEntriesCommandHandler>();
@@ -97,7 +103,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     /// <summary>Places a hold on the lineage of the document as a synthetic actor and returns its identifier.</summary>
     public async Task<Guid> Place(Guid documentId, CancellationToken ct)
     {
-        var now = TimeProvider.System.GetUtcNow();
+        var now = provider.GetRequiredService<TimeProvider>().GetUtcNow();
         var command = new PlaceDocumentHoldCommand(documentId, HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(90), null, AuditContext("actor-0001"));
         var result = await TryPlace(command, ct);
         result.IsSuccess.ShouldBeTrue();
@@ -246,6 +252,50 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         var gate = scope.ServiceProvider.GetRequiredService<DocumentHoldGate>();
         return await scope.ServiceProvider.GetRequiredService<IReadCommittedTransaction>()
             .Execute(() => gate.FindHeldLineages([lineageId], ct), ct);
+    }
+
+    /// <summary>Records a completeness watermark through the Admin transaction as a synthetic exporter.</summary>
+    public Task<Result<DocumentDispositionWatermark>> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct) =>
+        RunResultCommand<RecordDocumentDispositionWatermarkCommand, DocumentDispositionWatermark, RecordDocumentDispositionWatermarkCommandHandler>(
+            new RecordDocumentDispositionWatermarkCommand(completeThrough, "system:history-export"), ct);
+
+    /// <summary>Replays an authoritative history snapshot into this database through the Admin transaction.</summary>
+    public Task<Result<DocumentRestoreReplayReport>> Replay(
+        DateTimeOffset backupPoint, DocumentDispositionHistorySnapshot authoritative, CancellationToken ct) =>
+        RunResultCommand<ReplayDocumentDispositionHistoryCommand, DocumentRestoreReplayReport, ReplayDocumentDispositionHistoryCommandHandler>(
+            new ReplayDocumentDispositionHistoryCommand(backupPoint, authoritative), ct);
+
+    /// <summary>Reads this database's disposition history from <paramref name="since" /> with its latest watermark.</summary>
+    public async Task<DocumentDispositionHistorySnapshot> ReadHistory(DateTimeOffset since, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IDocumentDispositionHistoryStore>().ReadSnapshot(since, ct);
+    }
+
+    /// <summary>Reads every hold of the database as its identifier and released state, ordered by identifier.</summary>
+    public async Task<(Guid Id, bool IsReleased)[]> ReadHolds(CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var holds = await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().Set<Hold>().AsNoTracking()
+            .OrderBy(hold => hold.Id)
+            .Select(hold => new { hold.Id, Released = hold.ReleasedAt != null })
+            .ToArrayAsync(ct);
+        return [.. holds.Select(hold => (hold.Id, hold.Released))];
+    }
+
+    private async Task<Result<T>> RunResultCommand<TCommand, T, THandler>(TCommand command, CancellationToken ct)
+        where T : notnull
+        where TCommand : ICommand<Result<T>>
+        where THandler : ICommandHandler<TCommand, Result<T>>
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var handler = services.GetRequiredService<THandler>();
+        var behavior = new AdminTransactionBehavior<TCommand, Result<T>>(
+            services.GetRequiredService<AdminWriteDbContext>(),
+            services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<AdminTransactionBehavior<TCommand, Result<T>>>.Instance);
+        return await behavior.Handle(command, () => handler.Handle(command, ct), ct);
     }
 
     /// <inheritdoc />

@@ -306,9 +306,11 @@ Restore validation:
 
 1. Restore database and media into an isolated environment.
 2. Run migration status checks without applying unapproved forward migrations.
-3. Start APIs and web frontends against the restored data.
-4. Run the smoke-test strategy.
-5. Record restore duration, restored artifact IDs, backup timestamp, and validation result.
+3. Keep document maintenance paused and replay the document disposition history recorded after the
+   backup point. See [restore suppression](document-retention-and-legal-hold.md#restore-suppression).
+4. Start APIs and web frontends against the restored data.
+5. Run the smoke-test strategy.
+6. Record restore duration, restored artifact IDs, backup timestamp, replay report and validation result.
 
 Treat the Management security database and its key-encryption certificate as a recovery set. Restoring
 the database alone cannot recover sessions protected by a missing certificate. Keep the matching
@@ -323,8 +325,12 @@ chosen. No hard RPO, RTO, frequency, retention period, or backup product is enco
 are product and operations decisions.
 
 The [document retention and legal-hold policy](document-retention-and-legal-hold.md) sets the
-retention periods for generated artifacts and audit records. Held data, backup expiry and
-restore-time suppression are tracked as follow-up work in that policy.
+retention periods for generated artifacts and audit records. Its restore suppression section describes
+the append-only disposition history, its completeness watermark and the replay after a restore. Apply
+the governed `admin-document-disposition-history` expansion before starting a release that includes the
+history. Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
+copy and a protected restore rehearsal remain
+[external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
 
 ## Provision one human Admin
 

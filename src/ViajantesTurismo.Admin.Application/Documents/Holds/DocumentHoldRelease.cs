@@ -28,6 +28,7 @@ internal static class DocumentHoldRelease
     /// <param name="documentId">The document revision the caller named.</param>
     /// <param name="auditContext">The trusted actor and correlation of the deciding actor.</param>
     /// <param name="auditWriter">The audit writer that saves the release and its evidence together.</param>
+    /// <param name="history">The disposition history that records the release in the same save.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The released hold, or the audit failure; any failure rolls the release back with the transaction.</returns>
     public static async Task<Result<Hold>> Complete(
@@ -36,8 +37,10 @@ internal static class DocumentHoldRelease
         Guid documentId,
         DocumentAuditContext auditContext,
         DocumentAuditWriter auditWriter,
+        IDocumentDispositionHistoryStore history,
         CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(history);
         if (request is not { IsPending: false, ApprovedBy: { } approver, ApprovedAt: { } approvedAt })
         {
             throw new InvalidOperationException("Only an approved release request can release a hold.");
@@ -51,6 +54,8 @@ internal static class DocumentHoldRelease
         {
             throw new InvalidOperationException("Releasing a hold requires an authenticated opaque actor identifier.", invalid);
         }
+
+        history.Add(DocumentDispositionHistoryRecords.Released(hold, request.DocumentLineageId));
 
         var audit = await auditWriter.AddHold(
             auditContext,

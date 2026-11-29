@@ -16,7 +16,8 @@ public sealed class ApproveDocumentHoldReleaseCommandHandler(
     IDocumentHoldReleaseStore releaseStore,
     StaffingReader staffing,
     TimeProvider timeProvider,
-    DocumentAuditWriter auditWriter) : ICommandHandler<ApproveDocumentHoldReleaseCommand, Result<Hold>>
+    DocumentAuditWriter auditWriter,
+    IDocumentDispositionHistoryStore history) : ICommandHandler<ApproveDocumentHoldReleaseCommand, Result<Hold>>
 {
     /// <summary>Approves the pending release and returns the released hold, or a typed rejection that keeps the hold.</summary>
     public async ValueTask<Result<Hold>> Handle(ApproveDocumentHoldReleaseCommand command, CancellationToken ct)
@@ -64,7 +65,7 @@ public sealed class ApproveDocumentHoldReleaseCommandHandler(
             return Reject(approved, command, lineageId, reason, hold);
         }
 
-        return await DocumentHoldRelease.Complete(hold, request, command.DocumentId, command.AuditContext, auditWriter, ct);
+        return await DocumentHoldRelease.Complete(hold, request, command.DocumentId, command.AuditContext, auditWriter, history, ct);
     }
 
     private static Result<Hold> Reject(
