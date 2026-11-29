@@ -1,6 +1,8 @@
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.UnitTests.Documents;
@@ -10,6 +12,9 @@ internal sealed class DocumentHoldHarness
 {
     /// <summary>The synthetic actor id used by default.</summary>
     public const string ActorId = "actor-0001";
+
+    /// <summary>The synthetic id of a second active staff member.</summary>
+    public const string SecondActorId = "actor-0002";
 
     /// <summary>The synthetic correlation id used by default.</summary>
     public const string CorrelationId = "9a3ca841b4354928861c660a6e4e1b99";
@@ -23,9 +28,12 @@ internal sealed class DocumentHoldHarness
         Query.LineageByDocument[DocumentId] = LineageId;
         UnitOfWork = new FakeUnitOfWork();
         AuditStore = new FakeDocumentAuditStore();
+        Query.Releases = Releases;
+        StaffReader = new StaffingReader(StaffStore, Clock);
         var auditWriter = new DocumentAuditWriter(AuditStore, UnitOfWork, Clock);
         Place = new PlaceDocumentHoldCommandHandler(Query, Store, Clock, auditWriter);
-        Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Clock, auditWriter);
+        Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter);
+        ApproveRelease = new ApproveDocumentHoldReleaseCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter);
         List = new ListDocumentHoldsQueryHandler(Query, Clock);
         Get = new GetDocumentHoldQueryHandler(Query, Clock);
         Overview = new ListDocumentHoldOverviewQueryHandler(Query, Clock);
@@ -85,6 +93,24 @@ internal sealed class DocumentHoldHarness
         get;
     }
 
+    /// <summary>Gets the release approval handler.</summary>
+    public ApproveDocumentHoldReleaseCommandHandler ApproveRelease
+    {
+        get;
+    }
+
+    /// <summary>Gets the in-memory release request store.</summary>
+    public InMemoryDocumentHoldReleaseStore Releases { get; } = new();
+
+    /// <summary>Gets the in-memory staff directory, empty until a decision or a test adds members.</summary>
+    public InMemoryStaffDirectoryStore StaffStore { get; } = new();
+
+    /// <summary>Gets the staffing reader the release handlers use.</summary>
+    public StaffingReader StaffReader
+    {
+        get;
+    }
+
     /// <summary>Gets the list handler.</summary>
     public ListDocumentHoldsQueryHandler List
     {
@@ -122,6 +148,25 @@ internal sealed class DocumentHoldHarness
         holdId,
         "reason.case-closed",
         CreateAuditContext(actorId));
+
+    /// <summary>Creates a release approval command for a hold on the synthetic document.</summary>
+    public ApproveDocumentHoldReleaseCommand CreateApproveReleaseCommand(Guid holdId, string actorId) => new(
+        DocumentId,
+        holdId,
+        CreateAuditContext(actorId));
+
+    /// <summary>Registers the given subjects as active staff members.</summary>
+    public void AddActiveStaff(params string[] subjectIds)
+    {
+        ArgumentNullException.ThrowIfNull(subjectIds);
+        var initial = StaffMember.RegisterInitial(subjectIds[0], "Admin 1", Now).Value;
+        StaffStore.Add(initial);
+        foreach (var subject in subjectIds.Skip(1))
+        {
+            var current = ActiveStaff.Of(StaffStore.Members.Where(member => member.IsActive).Select(member => member.SubjectId));
+            StaffStore.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Staff " + subject, subjectIds[0], Now, current).Value);
+        }
+    }
 
     /// <summary>Creates a document audit context for the given actor.</summary>
     public static DocumentAuditContext CreateAuditContext(string actorId) => DocumentAuditContext.Create(actorId, CorrelationId).Value;

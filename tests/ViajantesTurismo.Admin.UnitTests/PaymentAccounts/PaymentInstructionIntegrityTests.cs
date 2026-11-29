@@ -2,11 +2,12 @@ using TestTraits = ViajantesTurismo.Admin.UnitTests.Infrastructure.TestTraits;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
-[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 public sealed class PaymentInstructionIntegrityTests
 {
     [Fact]
@@ -19,9 +20,9 @@ public sealed class PaymentInstructionIntegrityTests
         var two = PaymentInstallment.Create(50m, PaymentScenario.DueDate.AddDays(1)).Value;
         var schedule = scenario.Tour.DraftBookingPaymentSchedule(scenario.Booking.Id, 0, 100m, [one, two], "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentSchedule(scenario.Booking.Id, scenario.History.Version, schedule,
-            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var original = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [one.Id, two.Id], null, "reference", now).Value.ExportState();
         var corrupt = original with
         {
@@ -43,7 +44,7 @@ public sealed class PaymentInstructionIntegrityTests
         var installment = scenario.ApproveSchedule();
         var now = PaymentScenario.Now;
         var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
 
         // Act
@@ -69,7 +70,7 @@ public sealed class PaymentInstructionIntegrityTests
         var installment = scenario.ApproveSchedule();
         var now = PaymentScenario.Now;
         var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var instruction = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, account, [installment.Id], null, "reference", now).Value;
 
         // Act

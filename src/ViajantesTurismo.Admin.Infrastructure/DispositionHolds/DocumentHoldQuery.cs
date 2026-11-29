@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 
@@ -34,6 +35,21 @@ internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext) : IDocume
             .AsNoTracking()
             .Where(hold => hold.Id == holdId && hold.Scope == scope)
             .SingleOrDefaultAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, DocumentHoldReleaseRequest>> FindPendingReleases(IReadOnlyCollection<Guid> holdIds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(holdIds);
+        if (holdIds.Count == 0)
+        {
+            return new Dictionary<Guid, DocumentHoldReleaseRequest>();
+        }
+
+        return await dbContext.DocumentHoldReleaseRequests
+            .AsNoTracking()
+            .Where(request => holdIds.Contains(request.HoldId) && request.ApprovedAt == null)
+            .ToDictionaryAsync(request => request.HoldId, ct);
     }
 
     /// <inheritdoc />

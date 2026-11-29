@@ -20,8 +20,12 @@ public sealed class GetDocumentHoldQueryHandler(IDocumentHoldQuery holdQuery, Ti
         }
 
         var hold = await holdQuery.FindForLineage(lineageId.Value, query.HoldId, ct);
-        return hold is null
-            ? DocumentHoldErrors.HoldNotFound().ConvertError<GetDocumentHoldDto>()
-            : Result.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(hold, timeProvider.GetUtcNow()));
+        if (hold is null)
+        {
+            return DocumentHoldErrors.HoldNotFound().ConvertError<GetDocumentHoldDto>();
+        }
+
+        var pending = await holdQuery.FindPendingReleases([hold.Id], ct);
+        return Result.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(hold, timeProvider.GetUtcNow(), pending.GetValueOrDefault(hold.Id)));
     }
 }

@@ -194,6 +194,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                 DocumentAuditOperation.Void => reasonCode == DocumentAuditReasonCode.ManualVoid,
                 DocumentAuditOperation.PlaceHold => reasonCode == DocumentAuditReasonCode.ManualHoldPlacement,
                 DocumentAuditOperation.ReleaseHold => reasonCode == DocumentAuditReasonCode.ManualHoldRelease,
+                DocumentAuditOperation.ProposeHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseProposal,
                 DocumentAuditOperation.AcknowledgeChanges => reasonCode == DocumentAuditReasonCode.ManualAcknowledgement,
                 DocumentAuditOperation.Read or DocumentAuditOperation.Download => reasonCode == DocumentAuditReasonCode.None,
                 _ => false,
@@ -240,7 +241,8 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                     DocumentAuditReasonCode.DocumentNotFound or
                     DocumentAuditReasonCode.HoldNotFound or
                     DocumentAuditReasonCode.StateConflict or
-                    DocumentAuditReasonCode.ValidationRejected,
+                    DocumentAuditReasonCode.ValidationRejected or
+                    DocumentAuditReasonCode.IndependentApprovalRequired,
                 _ => false,
             },
             _ => false,
@@ -287,7 +289,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         outcome == DocumentAuditOutcome.Rejected && reasonCode == DocumentAuditReasonCode.DocumentNotFound;
 
     private static bool IsHoldOperation(DocumentAuditOperation operation) =>
-        operation is DocumentAuditOperation.PlaceHold or DocumentAuditOperation.ReleaseHold;
+        operation is DocumentAuditOperation.PlaceHold or DocumentAuditOperation.ReleaseHold or DocumentAuditOperation.ProposeHoldRelease;
 
     private static bool HasValidHoldMetadata(
         Guid? holdId,

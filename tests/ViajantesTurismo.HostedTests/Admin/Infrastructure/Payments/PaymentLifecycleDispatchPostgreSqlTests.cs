@@ -5,11 +5,12 @@ using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Testing.Behavior;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
-[Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
 public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
@@ -117,7 +118,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
         var now = scenario.Clock.GetUtcNow();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create("Original", recipient, "owner", now).Value;
-        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await session.SeedAccount(account, ct);
 
         // Act

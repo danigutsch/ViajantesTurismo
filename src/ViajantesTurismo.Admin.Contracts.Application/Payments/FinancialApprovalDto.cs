@@ -33,6 +33,11 @@ public sealed record FinancialApprovalDto
     {
         get; init;
     }
+    /// <summary>Gets the active staff count the approval used; one means the sole member approved alone.</summary>
+    public int? ActiveStaffCount
+    {
+        get; init;
+    }
     /// <inheritdoc />
     public override string ToString() => "FinancialApprovalDto [redacted]";
 }

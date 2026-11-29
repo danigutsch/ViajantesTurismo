@@ -83,6 +83,11 @@ public sealed record GetPaymentAccountDto
     {
         get; init;
     }
+    /// <summary>Gets the active staff count the approval used; one means the sole member approved alone.</summary>
+    public int? ActiveStaffCount
+    {
+        get; init;
+    }
     /// <summary>Gets ReviewedBy.</summary>
     public string? ReviewedBy
     {

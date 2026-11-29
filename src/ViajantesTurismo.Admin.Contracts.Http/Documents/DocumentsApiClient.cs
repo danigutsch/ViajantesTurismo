@@ -158,6 +158,16 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
     }
 
     /// <inheritdoc />
+    public async Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(
+            httpClient,
+            new HttpRequestMessage(HttpMethod.Post, new Uri($"{RoutePrefix}/{documentId}/holds/{holdId}/release/approve", UriKind.Relative)),
+            HttpStatusCode.OK,
+            Json.GetDocumentHoldDto,
+            Json.ContractValidationProblemDto,
+            ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<HttpOutcome<GetDocumentHoldOverviewPageDto>> ListHoldOverview(DocumentHoldOverviewQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);

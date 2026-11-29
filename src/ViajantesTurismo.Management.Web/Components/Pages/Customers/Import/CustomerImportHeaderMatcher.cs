@@ -43,7 +43,6 @@ internal static class CustomerImportHeaderMatcher
     ];
 
     private static readonly string[] CanonicalHeaders = [.. Fields.Select(field => field.Name)];
-    private static readonly HashSet<string> FieldNames = CanonicalHeaders.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Matches each import field to a CSV header by case-insensitive name, leaving unmatched fields without a header.</summary>
     public static IReadOnlyList<CustomerImportFieldMapping> AutoMatch(IReadOnlyList<string> csvHeaders)
@@ -52,46 +51,31 @@ internal static class CustomerImportHeaderMatcher
         return matches.Select((match, index) => new CustomerImportFieldMapping(Fields[index], match.SourceHeader)).ToList().AsReadOnly();
     }
 
-    /// <summary>Rewrites the CSV header row using automatic and user mappings, with user mappings taking precedence.</summary>
-    public static ReadOnlyMemory<byte> ApplyMapping(
-        ReadOnlyMemory<byte> fileBytes,
-        IReadOnlyList<CustomerImportFieldMapping> autoMappings,
-        IReadOnlyDictionary<string, string?> userMappings
-    )
-    {
-        ArgumentNullException.ThrowIfNull(userMappings);
-        if (!ImportCustomersCsvProcessor.TryParse(fileBytes, out var document))
-        {
-            return fileBytes;
-        }
-
-        var headers = GetMappedHeaders(document.Headers, autoMappings, userMappings);
-        return headers is null
-            ? fileBytes
-            : ImportCustomersCsvProcessor.WriteImportFile(headers, document.Rows);
-    }
-
     /// <summary>Resolves the effective header names once, returning null when no rewrite is necessary.</summary>
+    /// <remarks>
+    /// The field mappings are used as given, with user mappings taking precedence, so a match the advisor cleared stays
+    /// cleared unless the user confirms a source. A canonical header that no field selects is relabeled as unmapped.
+    /// </remarks>
     internal static IReadOnlyList<string>? GetMappedHeaders(
         IReadOnlyList<string> headers,
-        IReadOnlyList<CustomerImportFieldMapping> autoMappings,
+        IReadOnlyList<CustomerImportFieldMapping> fieldMappings,
         IReadOnlyDictionary<string, string?> userMappings)
     {
-        var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var mapping in autoMappings)
+        ArgumentNullException.ThrowIfNull(headers);
+        ArgumentNullException.ThrowIfNull(fieldMappings);
+        ArgumentNullException.ThrowIfNull(userMappings);
+        if (headers.Count == 0)
         {
-            var fieldName = mapping.Field.Name;
-            var csvHeader = userMappings.GetValueOrDefault(fieldName, mapping.MatchedCsvHeader);
-            if (csvHeader is not null)
-            {
-                lookup[csvHeader] = fieldName;
-            }
+            return null;
         }
 
-        string[] newHeaders = [.. headers.Select(header => lookup.TryGetValue(header, out var field)
-            ? field
-            : FieldNames.Contains(header) ? $"{header} (unmapped)" : header)];
+        (string TargetHeader, string? SourceHeader)[] matches =
+        [
+            .. fieldMappings.Select(mapping => (mapping.Field.Name, userMappings.GetValueOrDefault(mapping.Field.Name, mapping.MatchedCsvHeader))),
+        ];
+        var headerRow = CsvDocument.Create(headers, []).Value;
+        var mapped = CsvHeaderMapping.Remap(headerRow, matches, header => $"{header} (unmapped)");
 
-        return newHeaders.SequenceEqual(headers, StringComparer.Ordinal) ? null : newHeaders;
+        return ReferenceEquals(mapped, headerRow) ? null : mapped.Headers;
     }
 }

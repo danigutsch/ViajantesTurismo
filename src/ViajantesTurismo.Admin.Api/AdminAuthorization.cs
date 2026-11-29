@@ -11,6 +11,8 @@ internal static class AdminAuthorization
     public const string BookingWrite = "booking.write";
     /// <summary>Permission to delete bookings.</summary>
     public const string BookingDelete = "booking.delete";
+    /// <summary>Permission to read Branding projection recovery state, begin recovery and authorize its reseed; granted to Admin only.</summary>
+    public const string BrandingRecovery = "operations.branding.recovery";
     /// <summary>Permission to import customers from CSV.</summary>
     public const string CustomerImport = "customer.import";
     /// <summary>Permission to read customers with sensitive fields masked.</summary>
@@ -37,6 +39,8 @@ internal static class AdminAuthorization
     public const string PaymentRead = "payment.read";
     /// <summary>Permission to record payment-related changes.</summary>
     public const string PaymentWrite = "payment.write";
+    /// <summary>Permission to read and change the staff directory that decides two-person controls; granted to Admin only.</summary>
+    public const string StaffManage = "staff.manage";
     /// <summary>Permission to read tours.</summary>
     public const string TourRead = "tour.read";
     /// <summary>Permission to retire tours and read their retirement status.</summary>
@@ -56,6 +60,7 @@ internal static class AdminAuthorization
                 BookingRead,
                 BookingWrite,
                 BookingDelete,
+                BrandingRecovery,
                 CustomerImport,
                 CustomerRead,
                 CustomerSensitiveRead,
@@ -69,6 +74,7 @@ internal static class AdminAuthorization
                 PaymentManage,
                 PaymentRead,
                 PaymentWrite,
+                StaffManage,
                 TourRead,
                 TourDelete,
                 TourWrite

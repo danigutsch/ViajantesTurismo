@@ -71,7 +71,8 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
                 OccurredAt = item.OccurredAt,
                 Operation = "AccountLifecycle",
                 Reason = item.Reason.ToString(),
-                SelfApproved = item.SelfApproved
+                SelfApproved = item.SelfApproved,
+                ActiveStaffCount = item.ActiveStaffCount
             });
         }
         account.ClearDomainEvents();

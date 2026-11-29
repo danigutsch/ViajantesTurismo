@@ -2,11 +2,12 @@ using TestTraits = ViajantesTurismo.Admin.UnitTests.Infrastructure.TestTraits;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.UnitTests.PaymentAccounts;
 
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
-[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
+[Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 public sealed class PaymentAccountTests
 {
     [Fact]
@@ -21,8 +22,8 @@ public sealed class PaymentAccountTests
         // Act / Assert: saving never approves; verification is explicit and self-approval stays visible.
         account.Status.ShouldBe(PaymentAccountStatus.Draft);
         account.CanDeliver(revision).ShouldBeFalse();
-        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, false).IsFailure.ShouldBeTrue();
-        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, false, TestStaffing.SoleAdmin).IsFailure.ShouldBeTrue();
+        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         account.Current.IsSelfApproved.ShouldBeTrue();
         account.CanDeliver(revision).ShouldBeTrue();
         account.WithdrawVerification(account.Version, "admin", now, true).IsSuccess.ShouldBeTrue();
@@ -41,7 +42,7 @@ public sealed class PaymentAccountTests
         var account = PaymentAccount.Create("Pix account", recipient, "first", now).Value;
 
         // Act
-        var verified = account.Verify(account.Version, "second", now, PaymentAccountVerificationMethod.RecipientConfirmation, now, true, true);
+        var verified = account.Verify(account.Version, "second", now, PaymentAccountVerificationMethod.RecipientConfirmation, now, true, true, TestStaffing.SoleAdmin);
         var reviewed = account.Review(account.Version, "second", now, PaymentAccountReviewOutcome.ChangesRequested);
 
         // Assert
@@ -61,7 +62,7 @@ public sealed class PaymentAccountTests
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
         var recipient = PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payments@example.com").Value;
         var account = PaymentAccount.Create("Pix account", recipient, "first", now).Value;
-        account.Verify(account.Version, "first", now, PaymentAccountVerificationMethod.BankConfirmation, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "first", now, PaymentAccountVerificationMethod.BankConfirmation, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         account.Review(account.Version, "second", now, PaymentAccountReviewOutcome.Approved).IsSuccess.ShouldBeTrue();
         var previous = account.Current.Id;
 
@@ -88,7 +89,7 @@ public sealed class PaymentAccountTests
 
         // Act
         var review = account.Review(originalVersion, "admin", now, PaymentAccountReviewOutcome.Approved);
-        account.Verify(originalVersion, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(originalVersion, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var edit = account.Revise(originalVersion, "Changed", recipient, "admin", now);
 
         // Assert
@@ -105,7 +106,7 @@ public sealed class PaymentAccountTests
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create("EUR account", recipient, "admin", now).Value;
-        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var revision = account.Current.Id;
 
         // Act
@@ -125,7 +126,7 @@ public sealed class PaymentAccountTests
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
         var account = PaymentAccount.Create("EUR account", recipient, "admin", now).Value;
-        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true).IsSuccess.ShouldBeTrue();
+        account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var state = account.ExportState();
 
         // Act
@@ -159,7 +160,7 @@ public sealed class PaymentAccountTests
         var account = PaymentAccount.Create("Pix account", recipient, "admin", now).Value;
 
         // Act
-        var result = account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, attested, confirmed);
+        var result = account.Verify(account.Version, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, attested, confirmed, TestStaffing.SoleAdmin);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

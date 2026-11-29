@@ -76,65 +76,71 @@ public sealed class CustomerImportHeaderMatcherTests
     }
 
     [Fact]
-    public void ApplyMapping_renames_caseinsensitive_match_to_canonical_form()
+    public void GetMappedHeaders_renames_a_case_insensitive_match_to_the_canonical_name()
     {
-        var bytes = Encoding.UTF8.GetBytes("firstname,lastname\njohn,doe\n");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["firstname", "lastname"]);
+        // Arrange
+        string[] headers = ["firstname", "lastname"];
+        var mappings = CustomerImportHeaderMatcher.AutoMatch(headers);
 
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, new Dictionary<string, string?>());
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, new Dictionary<string, string?>());
 
-        var text = Encoding.UTF8.GetString(result.Span);
-        text.ShouldStartWith("FirstName,LastName", StringComparison.Ordinal);
+        // Assert
+        mapped.ShouldBe(["FirstName", "LastName"]);
     }
 
     [Fact]
-    public void ApplyMapping_applies_user_assignment_when_no_automatch()
+    public void GetMappedHeaders_applies_user_assignment_when_no_automatch()
     {
-        var bytes = Encoding.UTF8.GetBytes("Full Name,email_col\nJohn Doe,john@test.com\n");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["Full Name", "email_col"]);
+        // Arrange
+        string[] headers = ["Full Name", "email_col"];
+        var mappings = CustomerImportHeaderMatcher.AutoMatch(headers);
         var userMappings = new Dictionary<string, string?>
         {
             ["FirstName"] = "Full Name",
             ["Email"] = "email_col",
         };
 
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, userMappings);
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, userMappings);
 
-        var text = Encoding.UTF8.GetString(result.Span);
-        text.ShouldStartWith("FirstName,Email", StringComparison.Ordinal);
+        // Assert
+        mapped.ShouldBe(["FirstName", "Email"]);
     }
 
     [Fact]
-    public void ApplyMapping_keeps_unrecognized_extra_columns_as_is()
-    {
-        var bytes = Encoding.UTF8.GetBytes("FirstName,SomeExtra,Email\n");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["FirstName", "SomeExtra", "Email"]);
-
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, new Dictionary<string, string?>());
-
-        var text = Encoding.UTF8.GetString(result.Span);
-        text.ShouldStartWith("FirstName,SomeExtra,Email", StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ApplyMapping_preserves_data_rows()
-    {
-        var bytes = Encoding.UTF8.GetBytes("FirstName,LastName\njohn,doe\njane,smith\n");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["FirstName", "LastName"]);
-
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, new Dictionary<string, string?>());
-
-        var text = Encoding.UTF8.GetString(result.Span);
-        text.ShouldContain("john,doe", StringComparison.Ordinal);
-        text.ShouldContain("jane,smith", StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Confirmed_mapping_replaces_the_default_source_and_omits_a_cleared_optional_field()
+    public void GetMappedHeaders_returns_null_when_canonical_and_unrecognized_headers_need_no_rewrite()
     {
         // Arrange
-        var bytes = Encoding.UTF8.GetBytes("FirstName,AlternateName,Instagram\nAlice,Sam,profile\n");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["FirstName", "AlternateName", "Instagram"]);
+        string[] headers = ["FirstName", "SomeExtra", "Email"];
+        var mappings = CustomerImportHeaderMatcher.AutoMatch(headers);
+
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, new Dictionary<string, string?>());
+
+        // Assert
+        mapped.ShouldBeNull();
+    }
+
+    [Fact]
+    public void GetMappedHeaders_returns_null_when_there_are_no_headers()
+    {
+        // Arrange
+        var mappings = CustomerImportHeaderMatcher.AutoMatch([]);
+
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders([], mappings, new Dictionary<string, string?>());
+
+        // Assert
+        mapped.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Confirmed_mapping_replaces_the_default_source_and_relabels_a_cleared_optional_field()
+    {
+        // Arrange
+        string[] headers = ["FirstName", "AlternateName", "Instagram"];
+        var mappings = CustomerImportHeaderMatcher.AutoMatch(headers);
         var userMappings = new Dictionary<string, string?>
         {
             ["FirstName"] = "AlternateName",
@@ -142,24 +148,99 @@ public sealed class CustomerImportHeaderMatcherTests
         };
 
         // Act
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, userMappings);
-        var headers = ImportCustomersCsvProcessor.ReadHeaders(result);
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, userMappings);
 
         // Assert
-        headers.Where(header => header.Equals("FirstName", StringComparison.OrdinalIgnoreCase)).ShouldHaveSingleItem();
-        headers[1].ShouldBe("FirstName");
-        headers.ShouldNotContain("Instagram");
+        mapped.ShouldBe(["FirstName (unmapped)", "FirstName", "Instagram (unmapped)"]);
     }
 
     [Fact]
-    public void ApplyMapping_file_with_no_newline_only_remaps_headers()
+    public void A_match_cleared_by_the_advisor_relabels_the_canonical_header_instead_of_matching_it_again()
     {
+        // Arrange
+        string[] headers = ["Email", "E-mail"];
+        CustomerImportFieldMapping[] mappings =
+        [
+            .. CustomerImportHeaderMatcher.AutoMatch(headers)
+                .Select(mapping => mapping.Field.Name == CustomerImportFieldNames.Email ? mapping with { MatchedCsvHeader = null } : mapping),
+        ];
+
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, new Dictionary<string, string?>());
+
+        // Assert
+        mapped.ShouldBe(["Email (unmapped)", "E-mail"]);
+    }
+
+    [Fact]
+    public void A_match_cleared_by_the_advisor_takes_the_confirmed_alternate_source()
+    {
+        // Arrange
+        string[] headers = ["Email", "E-mail"];
+        CustomerImportFieldMapping[] mappings =
+        [
+            .. CustomerImportHeaderMatcher.AutoMatch(headers)
+                .Select(mapping => mapping.Field.Name == CustomerImportFieldNames.Email ? mapping with { MatchedCsvHeader = null } : mapping),
+        ];
+        var userMappings = new Dictionary<string, string?> { [CustomerImportFieldNames.Email] = "E-mail" };
+
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, userMappings);
+
+        // Assert
+        mapped.ShouldBe(["Email (unmapped)", "Email"]);
+    }
+
+    [Fact]
+    public void When_two_fields_select_one_source_the_later_field_names_it()
+    {
+        // Arrange
+        string[] headers = ["FirstName", "Alias"];
+        var mappings = CustomerImportHeaderMatcher.AutoMatch(headers);
+        var userMappings = new Dictionary<string, string?>
+        {
+            [CustomerImportFieldNames.FirstName] = "Alias",
+            [CustomerImportFieldNames.LastName] = "alias",
+        };
+
+        // Act
+        var mapped = CustomerImportHeaderMatcher.GetMappedHeaders(headers, mappings, userMappings);
+
+        // Assert
+        mapped.ShouldBe(["FirstName (unmapped)", "LastName"]);
+    }
+
+    [Fact]
+    public void Mapped_headers_rewrite_the_upload_and_preserve_data_rows()
+    {
+        // Arrange
+        var bytes = Encoding.UTF8.GetBytes("firstname,lastname\njohn,doe\njane,smith\n");
+        string[] headers = ["firstname", "lastname"];
+        var mappedHeaders = CustomerImportHeaderMatcher.GetMappedHeaders(
+            headers, CustomerImportHeaderMatcher.AutoMatch(headers), new Dictionary<string, string?>());
+
+        // Act
+        var (written, _) = new ImportCustomersCsvPayload(mappedHeaders).Prepare(bytes, []);
+
+        // Assert
+        var text = Encoding.UTF8.GetString(written.Span);
+        text.ShouldBe("FirstName,LastName\njohn,doe\njane,smith\n");
+    }
+
+    [Fact]
+    public void Mapped_headers_rewrite_a_header_only_file_without_a_newline()
+    {
+        // Arrange
         var bytes = Encoding.UTF8.GetBytes("firstname");
-        var mappings = CustomerImportHeaderMatcher.AutoMatch(["firstname"]);
+        string[] headers = ["firstname"];
+        var mappedHeaders = CustomerImportHeaderMatcher.GetMappedHeaders(
+            headers, CustomerImportHeaderMatcher.AutoMatch(headers), new Dictionary<string, string?>());
 
-        var result = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, new Dictionary<string, string?>());
+        // Act
+        var (written, _) = new ImportCustomersCsvPayload(mappedHeaders).Prepare(bytes, []);
 
-        var text = Encoding.UTF8.GetString(result.Span);
+        // Assert
+        var text = Encoding.UTF8.GetString(written.Span);
         text.ShouldStartWith("FirstName", StringComparison.Ordinal);
     }
 }

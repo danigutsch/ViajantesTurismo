@@ -80,4 +80,10 @@ public sealed record GetDocumentHoldDto
     {
         get; init;
     }
+
+    /// <summary>Gets the pending release request, while a different active staff member must still approve it.</summary>
+    public GetDocumentHoldReleaseRequestDto? PendingRelease
+    {
+        get; init;
+    }
 }

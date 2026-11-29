@@ -1,5 +1,7 @@
 using SharedKernel.Domain;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Payments;
+using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Domain.PaymentAccounts;
 
@@ -84,10 +86,14 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         return Result.Ok();
     }
 
-    /// <summary>Explicitly attests an independent bank/recipient check; the entering Admin may attest.</summary>
+    /// <summary>
+    /// Explicitly attests an independent bank/recipient check. With one active staff member the entering Admin verifies alone;
+    /// with two or more, a different active member must verify or must have accepted an independent review of the revision.
+    /// </summary>
     public Result Verify(long expectedVersion, string actorId, DateTimeOffset now,
-        PaymentAccountVerificationMethod method, DateTimeOffset checkedAt, bool independentCheckAttested, bool confirmed)
+        PaymentAccountVerificationMethod method, DateTimeOffset checkedAt, bool independentCheckAttested, bool confirmed, ActiveStaff staffing)
     {
+        ArgumentNullException.ThrowIfNull(staffing);
         var check = CanChange(expectedVersion, actorId, now);
         if (check.IsFailure)
         {
@@ -102,16 +108,21 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         {
             return PaymentAccountErrors.Invalid("attestation");
         }
+        if (!IndependentReview.IsSatisfied(staffing, Current.CreatedBy, actorId, CurrentReview is { Outcome: PaymentAccountReviewOutcome.Approved } review ? review.ReviewerId : null))
+        {
+            return PaymentAccountErrors.IndependentReviewRequired();
+        }
         var state = Current.State with
         {
             VerifiedBy = actorId,
             VerifiedAt = now,
             Method = method,
-            CheckedAt = checkedAt
+            CheckedAt = checkedAt,
+            VerifiedActiveStaffCount = staffing.Count
         };
         _revisions[^1] = PaymentAccountRevision.FromState(state, Current.Recipient);
         Status = PaymentAccountStatus.Verified;
-        Record(actorId, now, PaymentAccountReason.BankCheckConfirmed);
+        Record(actorId, now, PaymentAccountReason.BankCheckConfirmed, staffing.Count);
         return Result.Ok();
     }
 
@@ -205,8 +216,9 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
                 || account._revisions.Count > 0 && revision.CreatedAt < account.Current.CreatedAt
                 || verified && (!ValidActor(revision.VerifiedBy) || !revision.VerifiedAt.HasValue || !Utc(revision.VerifiedAt.Value)
                     || revision.VerifiedAt < revision.CreatedAt || !revision.CheckedAt.HasValue || !Utc(revision.CheckedAt.Value)
-                    || revision.CheckedAt > revision.VerifiedAt || revision.Method == PaymentAccountVerificationMethod.None || !Enum.IsDefined(revision.Method))
-                || !verified && (revision.VerifiedAt is not null || revision.CheckedAt is not null || revision.Method != PaymentAccountVerificationMethod.None))
+                    || revision.CheckedAt > revision.VerifiedAt || revision.Method == PaymentAccountVerificationMethod.None || !Enum.IsDefined(revision.Method)
+                    || !IndependentReview.IsConsistent(revision.VerifiedActiveStaffCount, revision.CreatedBy, revision.VerifiedBy ?? string.Empty, AcceptedReviewer(state, revision)))
+                || !verified && (revision.VerifiedAt is not null || revision.CheckedAt is not null || revision.Method != PaymentAccountVerificationMethod.None || revision.VerifiedActiveStaffCount is not null))
             {
                 return PaymentAccountErrors.Invalid("storedRevision").ConvertError<PaymentAccount>();
             }
@@ -231,6 +243,10 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         return Result.Ok(account);
     }
 
+    private static string? AcceptedReviewer(PaymentAccountState state, PaymentAccountRevisionState revision) =>
+        state.Reviews.FirstOrDefault(review => review is not null && review.Revision == revision.Number && review.Outcome == PaymentAccountReviewOutcome.Approved
+            && review.ReviewedAt <= revision.VerifiedAt && !string.Equals(review.ReviewerId, revision.CreatedBy, StringComparison.Ordinal))?.ReviewerId;
+
     private Result CanChange(long expectedVersion, string actorId, DateTimeOffset now)
     {
         if (Version != expectedVersion)
@@ -251,10 +267,10 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         Status = PaymentAccountStatus.Draft;
     }
 
-    private void Record(string actorId, DateTimeOffset now, PaymentAccountReason reason)
+    private void Record(string actorId, DateTimeOffset now, PaymentAccountReason reason, int? activeStaffCount = null)
     {
         Version++;
-        _events.Add(new PaymentAccountLifecycleDomainEvent(Guid.CreateVersion7(), Id, Current.Number, actorId, now, reason, Current.IsSelfApproved));
+        _events.Add(new PaymentAccountLifecycleDomainEvent(Guid.CreateVersion7(), Id, Current.Number, actorId, now, reason, Current.IsSelfApproved, activeStaffCount));
     }
 
     private static bool ValidLabel(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= AdminDomainLimits.MaxNameLength

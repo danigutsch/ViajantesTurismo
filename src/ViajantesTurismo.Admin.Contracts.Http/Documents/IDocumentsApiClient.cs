@@ -53,8 +53,11 @@ public interface IDocumentsApiClient
     /// <summary>Lists every hold, released or not, on the lineage of a document.</summary>
     Task<HttpOutcome<IReadOnlyList<GetDocumentHoldDto>>> ListHolds(Guid documentId, CancellationToken ct);
 
-    /// <summary>Releases a disposition hold with an opaque reason code.</summary>
+    /// <summary>Requests the release of a disposition hold with an opaque reason code; with two or more active staff members it stays pending.</summary>
     Task<HttpOutcome<GetDocumentHoldDto>> ReleaseHold(Guid documentId, Guid holdId, ReleaseDocumentHoldDto dto, CancellationToken ct);
+
+    /// <summary>Approves the pending release of a disposition hold; the approver must be a different active staff member.</summary>
+    Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct);
 
     /// <summary>Lists one bounded page of holds across documents.</summary>
     /// <param name="query">The state, basis, released-since and paging filters.</param>

@@ -21,7 +21,8 @@ public sealed class ListDocumentHoldsQueryHandler(IDocumentHoldQuery holdQuery, 
 
         var now = timeProvider.GetUtcNow();
         var holds = await holdQuery.ListForLineage(lineageId.Value, ct);
-        IReadOnlyList<GetDocumentHoldDto> dtos = [.. holds.Select(hold => DocumentHoldMapper.MapToGetDocumentHoldDto(hold, now))];
+        var pending = await holdQuery.FindPendingReleases([.. holds.Select(hold => hold.Id)], ct);
+        IReadOnlyList<GetDocumentHoldDto> dtos = [.. holds.Select(hold => DocumentHoldMapper.MapToGetDocumentHoldDto(hold, now, pending.GetValueOrDefault(hold.Id)))];
         return Result.Ok(dtos);
     }
 }

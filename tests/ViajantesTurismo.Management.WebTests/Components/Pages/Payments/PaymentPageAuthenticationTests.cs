@@ -20,6 +20,7 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
         Services.AddSingleton<IBookingsApiClient>(_bookings);
         Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
+        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IPaymentInstructionsApiClient>(provider => PaymentInstructionsApiClient.WithLatestReviewOnly(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<AuthenticationStateProvider>(_authentication);
@@ -37,13 +38,13 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
         _authentication.Change(new RecordingClaimsPrincipal("other-admin"));
         var page = Render<Accounts>();
         page.WaitForAssertion(() => page.FindAll("tbody tr").Count.ShouldBe(3));
-        PaymentPageAuthentication.ReviewButtons(page, "Independent review (optional)").Count.ShouldBe(0);
+        PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBe(0);
 
         // Act
         _authentication.Change(new RecordingClaimsPrincipal("owner"));
 
         // Assert
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Independent review (optional)").Count.ShouldBeGreaterThan(0));
+        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBeGreaterThan(0));
     }
 
     [Fact]
@@ -59,13 +60,13 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
         _authentication.Change(new RecordingClaimsPrincipal("other-admin"));
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.Find("#schedule-obligation"));
-        PaymentPageAuthentication.ReviewButtons(page, "Optional independent review").Count.ShouldBe(0);
+        PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBe(0);
 
         // Act
         _authentication.Change(new RecordingClaimsPrincipal("owner"));
 
         // Assert
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Optional independent review").Count.ShouldBeGreaterThan(0));
+        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBeGreaterThan(0));
     }
 
     [Fact]
@@ -76,13 +77,13 @@ public sealed class PaymentPageAuthenticationTests : BunitContext
         _authentication.Change(new RecordingClaimsPrincipal("other-admin"));
         var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, Guid.CreateVersion7()));
         page.WaitForAssertion(() => page.Find("#instruction-account"));
-        PaymentPageAuthentication.ReviewButtons(page, "Independent review (optional)").Count.ShouldBe(0);
+        PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBe(0);
 
         // Act
         _authentication.Change(new RecordingClaimsPrincipal("owner"));
 
         // Assert
-        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Independent review (optional)").Count.ShouldBeGreaterThan(0));
+        page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Independent review").Count.ShouldBeGreaterThan(0));
     }
 
     [Fact]

@@ -1,0 +1,300 @@
+@page "/operations/branding-recovery"
+@attribute [Authorize(Roles = "Admin")]
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject IBrandingProjectionRecoveryApiClient RecoveryApi
+
+<PageTitle>Branding recovery</PageTitle>
+
+<h1>Branding recovery</h1>
+<p>
+    Recover the Admin copy of the Branding settings after a restore or a lost projection. Begin recovery, publish the
+    reseed from the Branding source, then authorize that exact reseed. Each confirmed action records your account,
+    the action and its reason. Do not enter personal data.
+</p>
+
+<section aria-label="Projection status" class="mb-4">
+    <h2 class="h5">Projection status</h2>
+    @if (_loading)
+    {
+        <p role="status">Loading the projection status…</p>
+    }
+    else if (_status is null)
+    {
+        <p role="alert">The projection status is unavailable.</p>
+    }
+    else
+    {
+        <dl class="mb-2">
+            <dt>State</dt>
+            <dd>@(_status.IsRecovering ? $"Recovering since {Timestamp(_status.RecoveringSince)}" : "Ready")</dd>
+            <dt>Applied source epoch</dt>
+            <dd>@(_status.SourceEpoch?.ToString("D") ?? "No projection held")</dd>
+            <dt>Applied source revision</dt>
+            <dd>@(_status.SourceRevision?.ToString(CultureInfo.InvariantCulture) ?? "No projection held")</dd>
+            <dt>Authorized reseed</dt>
+            <dd>@(_status.AuthorizedReseed is { } reseed ? $"Event {reseed.EventId:D} · epoch {reseed.SourceEpoch:D} · revision {reseed.SourceRevision.ToString(CultureInfo.InvariantCulture)} · authorized {Timestamp(reseed.AuthorizedAt)}" : "None")</dd>
+        </dl>
+        @if (_status.IsRecovering)
+        {
+            <p>Document generation from the Branding projection waits until the authorized reseed is delivered.</p>
+        }
+    }
+    <button type="button" class="btn btn-outline-secondary" disabled="@(_loading || _submitting)" @onclick="Load">Refresh status</button>
+</section>
+
+@if (_feedback is not null)
+{
+    <p role="status">@_feedback</p>
+}
+@if (_actionError is not null)
+{
+    <p role="alert">@_actionError</p>
+}
+
+@if (CanAct && _status is { IsRecovering: false })
+{
+    <section aria-label="Begin recovery" class="mb-4">
+        <h2 class="h5">Begin recovery</h2>
+        <p>Beginning recovery stops ordinary Branding delivery and document generation from the projection until a reseed is authorized and delivered.</p>
+        @if (_beginRequest is null)
+        {
+            <label for="branding-recovery-begin-reason" class="form-label">Reason</label>
+            <textarea id="branding-recovery-begin-reason" class="form-control mb-2" rows="3" maxlength="@ContractConstants.MaxBrandingRecoveryTextLength"
+                      aria-describedby="branding-recovery-text-help" required @bind="_reason" @bind:event="oninput"></textarea>
+        }
+        <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="ConfirmBegin">
+            @(_beginRequest is null ? "Confirm begin recovery" : "Resend same request")
+        </button>
+        @if (_beginRequest is not null)
+        {
+            <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="Discard">Discard request</button>
+        }
+    </section>
+}
+
+@if (CanAct && _status is { IsRecovering: true })
+{
+    <section aria-label="Authorize reseed" class="mb-4">
+        <h2 class="h5">Authorize reseed</h2>
+        <p>
+            Enter the reseed identity the Branding source published. The authorization expects the applied watermark shown
+            above; refresh the status if it changed.
+        </p>
+        @if (_reseedRequest is null)
+        {
+            <fieldset>
+                <legend class="visually-hidden">Reseed identity</legend>
+                <label for="branding-reseed-event" class="form-label">Reseed event ID</label>
+                <input id="branding-reseed-event" class="form-control mb-2" required @bind="_eventId" @bind:event="oninput" />
+                <label for="branding-reseed-epoch" class="form-label">Reseed source epoch</label>
+                <input id="branding-reseed-epoch" class="form-control mb-2" required @bind="_targetEpoch" @bind:event="oninput" />
+                <label for="branding-reseed-revision" class="form-label">Reseed source revision</label>
+                <input id="branding-reseed-revision" class="form-control mb-2" inputmode="numeric" required @bind="_targetRevision" @bind:event="oninput" />
+                <label for="branding-reseed-incident" class="form-label">Incident or backup reference</label>
+                <input id="branding-reseed-incident" class="form-control mb-2" maxlength="@ContractConstants.MaxBrandingRecoveryTextLength"
+                       aria-describedby="branding-recovery-text-help" required @bind="_incidentReference" @bind:event="oninput" />
+                <label for="branding-reseed-reason" class="form-label">Reason</label>
+                <textarea id="branding-reseed-reason" class="form-control mb-2" rows="3" maxlength="@ContractConstants.MaxBrandingRecoveryTextLength"
+                          aria-describedby="branding-recovery-text-help" required @bind="_reason" @bind:event="oninput"></textarea>
+            </fieldset>
+        }
+        <button type="button" class="btn btn-primary" disabled="@_submitting" @onclick="ConfirmReseed">
+            @(_reseedRequest is null ? "Confirm reseed authorization" : "Resend same request")
+        </button>
+        @if (_reseedRequest is not null)
+        {
+            <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="Discard">Discard request</button>
+        }
+    </section>
+}
+
+@if (CanAct)
+{
+    <p id="branding-recovery-text-help" class="form-text">
+        Use up to @ContractConstants.MaxBrandingRecoveryTextLength characters. The audit records this text.
+    </p>
+}
+
+@code {
+    private GetBrandingProjectionRecoveryDto? _status;
+    private CreateBrandingProjectionRecoveryDto? _beginRequest;
+    private CreateBrandingReseedAuthorizationDto? _reseedRequest;
+    private bool _loading = true;
+    private bool _submitting;
+    private bool _denied;
+    private string _reason = string.Empty;
+    private string _incidentReference = string.Empty;
+    private string _eventId = string.Empty;
+    private string _targetEpoch = string.Empty;
+    private string _targetRevision = string.Empty;
+    private string? _feedback;
+    private string? _actionError;
+
+    private bool CanAct => !_loading && !_denied && _status is not null;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var outcome = await RecoveryApi.Read(CancellationToken.None);
+            _status = outcome.Kind == HttpOutcomeKind.Succeeded ? outcome.Value : null;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _status = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ConfirmBegin()
+    {
+        if (!CanAct || _submitting)
+        {
+            return;
+        }
+
+        _actionError = null;
+        _feedback = null;
+        if (_beginRequest is null)
+        {
+            if (!TryReadText(_reason, out var reason))
+            {
+                _actionError = TextError;
+                return;
+            }
+
+            _beginRequest = new CreateBrandingProjectionRecoveryDto
+            {
+                RequestId = Guid.CreateVersion7(),
+                Confirmed = true,
+                Reason = reason,
+            };
+            _reason = string.Empty;
+        }
+
+        var request = _beginRequest;
+        await Submit(ct => RecoveryApi.Begin(request, ct), "Recovery began. Publish the reseed from the Branding source, then authorize it here.");
+    }
+
+    private async Task ConfirmReseed()
+    {
+        if (!CanAct || _submitting || _status is not { } status)
+        {
+            return;
+        }
+
+        _actionError = null;
+        _feedback = null;
+        if (_reseedRequest is null)
+        {
+            if (!Guid.TryParse(_eventId.Trim(), out var eventId) || eventId == Guid.Empty
+                || !Guid.TryParse(_targetEpoch.Trim(), out var targetEpoch) || targetEpoch == Guid.Empty
+                || !long.TryParse(_targetRevision.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var targetRevision) || targetRevision <= 0)
+            {
+                _actionError = "Enter the reseed event ID, source epoch and a positive source revision.";
+                return;
+            }
+
+            if (!TryReadText(_incidentReference, out var incidentReference) || !TryReadText(_reason, out var reason))
+            {
+                _actionError = TextError;
+                return;
+            }
+
+            _reseedRequest = new CreateBrandingReseedAuthorizationDto
+            {
+                RequestId = Guid.CreateVersion7(),
+                Confirmed = true,
+                Reason = reason,
+                IncidentReference = incidentReference,
+                ExpectedSourceEpoch = status.SourceEpoch,
+                ExpectedSourceRevision = status.SourceRevision,
+                EventId = eventId,
+                TargetSourceEpoch = targetEpoch,
+                TargetSourceRevision = targetRevision,
+            };
+            ClearFields();
+        }
+
+        var request = _reseedRequest;
+        await Submit(ct => RecoveryApi.AuthorizeReseed(request, ct), "Reseed authorized. Recovery ends when the worker applies that reseed.");
+    }
+
+    private async Task Submit(Func<CancellationToken, Task<HttpOutcome>> send, string acceptedMessage)
+    {
+        _submitting = true;
+        HttpOutcomeKind result;
+        try
+        {
+            result = (await send(CancellationToken.None)).Kind;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            result = HttpOutcomeKind.Unauthorized;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        switch (result)
+        {
+            case HttpOutcomeKind.Succeeded:
+                ClearIntent();
+                _feedback = acceptedMessage;
+                await Load();
+                break;
+            case HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden:
+                ClearIntent();
+                _denied = true;
+                _actionError = "Branding recovery is unavailable for this session.";
+                break;
+            case HttpOutcomeKind.Conflict or HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
+                ClearIntent();
+                _actionError = "The projection could not accept this action. Review the current status before confirming again.";
+                await Load();
+                break;
+            default:
+                _actionError = "The request outcome is unknown. You can resend the same confirmed request.";
+                break;
+        }
+    }
+
+    private void Discard()
+    {
+        ClearIntent();
+        _actionError = null;
+    }
+
+    private void ClearIntent()
+    {
+        _beginRequest = null;
+        _reseedRequest = null;
+        ClearFields();
+    }
+
+    private void ClearFields()
+    {
+        _reason = string.Empty;
+        _incidentReference = string.Empty;
+        _eventId = string.Empty;
+        _targetEpoch = string.Empty;
+        _targetRevision = string.Empty;
+    }
+
+    private static string TextError => $"Enter a reason and reference of up to {ContractConstants.MaxBrandingRecoveryTextLength} characters.";
+
+    private static bool TryReadText(string value, out string normalized)
+    {
+        normalized = value.Trim();
+        return normalized.Length is > 0 and <= ContractConstants.MaxBrandingRecoveryTextLength && !normalized.Contains('\0', StringComparison.Ordinal);
+    }
+
+    private static string Timestamp(DateTimeOffset? value) => value?.UtcDateTime.ToString("u", CultureInfo.InvariantCulture) ?? "—";
+}

@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Payments;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.BehaviorTests.Context;
 
@@ -37,13 +38,13 @@ public sealed class BookingContext
         var installment = PaymentInstallment.Create(Booking.TotalPrice, today).Value;
         var schedule = tour.DraftBookingPaymentSchedule(Booking.Id, 0, Booking.TotalPrice, [installment], "admin", now).Value;
         tour.ApproveBookingPaymentSchedule(Booking.Id, Booking.FinancialHistory.ShouldNotBeNull().Version, schedule,
-            FinancialApproval.Create("admin", now, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("admin", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         InstallmentAllocation[] allocations = [InstallmentAllocation.Create(installment.Id, amount).Value];
         var receipt = tour.RecordBookingReceipt(Booking.Id, Booking.FinancialHistory.Version,
             ReceiptSettlement.Create(Currency.Eur, amount, 0).Value, today, now, PaymentMethod.Cash, "receipt", allocations, "operator", now, today).Value;
         var reconciliation = tour.DraftBookingReceiptReconciliation(Booking.Id, Booking.FinancialHistory.Version,
             receipt, amount, null, allocations, "admin", now).Value;
         tour.ApproveBookingReceiptReconciliation(Booking.Id, Booking.FinancialHistory.Version, reconciliation,
-            FinancialApproval.Create("admin", now, FinancialReason.MismatchedReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("admin", now, FinancialReason.MismatchedReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
     }
 }

@@ -114,9 +114,10 @@ public sealed class ImportCustomersCsvRoundTripTests
         var bytes = Encoding.UTF8.GetBytes(QuotedFile);
         var mappings = CustomerImportHeaderMatcher.AutoMatch(["Last, Name", "Email", "Notes"]);
         var userMappings = new Dictionary<string, string?> { ["LastName"] = "Last, Name" };
+        var mappedHeaders = CustomerImportHeaderMatcher.GetMappedHeaders(["Last, Name", "Email", "Notes"], mappings, userMappings);
 
         // Act
-        var written = CustomerImportHeaderMatcher.ApplyMapping(bytes, mappings, userMappings);
+        var (written, _) = new ImportCustomersCsvPayload(mappedHeaders).Prepare(bytes, []);
         var rows = ImportCustomersCsvProcessor.ParseMappedRowsByEmail(written);
 
         // Assert

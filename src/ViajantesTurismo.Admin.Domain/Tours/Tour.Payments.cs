@@ -2,6 +2,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Domain.Tours;
 
@@ -11,33 +12,36 @@ public sealed partial class Tour
     public Result<Guid> DraftBookingPaymentSchedule(Guid bookingId, long expectedVersion, decimal obligation, IReadOnlyList<PaymentInstallment> installments, string actorId, DateTimeOffset now) =>
         ApplyBookingFinancialChange(bookingId, now, (booking, history) => history.DraftSchedule(expectedVersion, obligation, booking.TotalPrice, installments, actorId, now));
 
-    /// <summary>Applies ApproveBookingPaymentSchedule through the owning Tour with a required financial revision precondition.</summary>
-    public Result<Guid> ApproveBookingPaymentSchedule(Guid bookingId, long expectedVersion, Guid scheduleId, FinancialApproval approval)
+    /// <summary>Applies ApproveBookingPaymentSchedule through the owning Tour with a required financial revision precondition and the staffing-aware independent review rule.</summary>
+    public Result<Guid> ApproveBookingPaymentSchedule(Guid bookingId, long expectedVersion, Guid scheduleId, FinancialApproval approval, ActiveStaff staffing)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveSchedule(expectedVersion, scheduleId, booking.TotalPrice, booking.Status, approval));
+        ArgumentNullException.ThrowIfNull(staffing);
+        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveSchedule(expectedVersion, scheduleId, booking.TotalPrice, booking.Status, approval, staffing));
     }
 
     /// <summary>Applies DraftBookingPaymentQuote through the owning Tour with a required financial revision precondition.</summary>
     public Result<Guid> DraftBookingPaymentQuote(Guid bookingId, long expectedVersion, AgreedFxQuote quote, bool forRefund, string actorId, DateTimeOffset now) =>
         ApplyBookingFinancialChange(bookingId, now, (booking, history) => history.DraftQuote(expectedVersion, quote, forRefund, actorId, now));
 
-    /// <summary>Applies ApproveBookingPaymentQuote through the owning Tour with a required financial revision precondition.</summary>
-    public Result<Guid> ApproveBookingPaymentQuote(Guid bookingId, long expectedVersion, Guid quoteId, FinancialApproval approval)
+    /// <summary>Applies ApproveBookingPaymentQuote through the owning Tour with a required financial revision precondition and the staffing-aware independent review rule.</summary>
+    public Result<Guid> ApproveBookingPaymentQuote(Guid bookingId, long expectedVersion, Guid quoteId, FinancialApproval approval, ActiveStaff staffing)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveQuote(expectedVersion, quoteId, approval));
+        ArgumentNullException.ThrowIfNull(staffing);
+        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveQuote(expectedVersion, quoteId, approval, staffing));
     }
 
     /// <summary>Applies DraftBookingReceiptReconciliation through the owning Tour with a required financial revision precondition.</summary>
     public Result<Guid> DraftBookingReceiptReconciliation(Guid bookingId, long expectedVersion, Guid receiptId, decimal euroCredit, Guid? quoteId, IReadOnlyList<InstallmentAllocation> allocations, string actorId, DateTimeOffset now, Guid? instructionId = null) =>
         ApplyBookingFinancialChange(bookingId, now, (booking, history) => history.DraftReconciliation(expectedVersion, receiptId, euroCredit, quoteId, allocations, actorId, now, instructionId));
 
-    /// <summary>Applies ApproveBookingReceiptReconciliation through the owning Tour with a required financial revision precondition.</summary>
-    public Result<Guid> ApproveBookingReceiptReconciliation(Guid bookingId, long expectedVersion, Guid reconciliationId, FinancialApproval approval, FrozenPaymentInstruction? frozenTerms = null, DateOnly? settlementBusinessDate = null)
+    /// <summary>Applies ApproveBookingReceiptReconciliation through the owning Tour with a required financial revision precondition and the staffing-aware independent review rule.</summary>
+    public Result<Guid> ApproveBookingReceiptReconciliation(Guid bookingId, long expectedVersion, Guid reconciliationId, FinancialApproval approval, ActiveStaff staffing, FrozenPaymentInstruction? frozenTerms = null, DateOnly? settlementBusinessDate = null)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveReconciliation(expectedVersion, reconciliationId, approval, frozenTerms, settlementBusinessDate));
+        ArgumentNullException.ThrowIfNull(staffing);
+        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveReconciliation(expectedVersion, reconciliationId, approval, staffing, frozenTerms, settlementBusinessDate));
     }
 
     /// <summary>Applies AllocateBookingPayment through the owning Tour with a required financial revision precondition.</summary>
@@ -65,11 +69,12 @@ public sealed partial class Tour
     public Result<Guid> DraftBookingPaymentRefund(Guid bookingId, long expectedVersion, Guid receiptId, decimal originalCashBasis, decimal euroCreditReversed, decimal euroCashPayable, Guid? quoteId, IReadOnlyList<InstallmentAllocation> reversedAllocations, string reference, DateTimeOffset performedAt, string actorId, DateTimeOffset now, decimal? actualSettlement = null) =>
         ApplyBookingFinancialChange(bookingId, now, (booking, history) => history.DraftRefund(expectedVersion, receiptId, originalCashBasis, euroCreditReversed, euroCashPayable, quoteId, reversedAllocations, reference, performedAt, actorId, now, actualSettlement));
 
-    /// <summary>Applies ApproveBookingPaymentRefund through the owning Tour with a required financial revision precondition.</summary>
-    public Result<Guid> ApproveBookingPaymentRefund(Guid bookingId, long expectedVersion, Guid refundId, FinancialApproval approval)
+    /// <summary>Applies ApproveBookingPaymentRefund through the owning Tour with a required financial revision precondition and the staffing-aware independent review rule.</summary>
+    public Result<Guid> ApproveBookingPaymentRefund(Guid bookingId, long expectedVersion, Guid refundId, FinancialApproval approval, ActiveStaff staffing)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveRefund(expectedVersion, refundId, approval));
+        ArgumentNullException.ThrowIfNull(staffing);
+        return ApplyBookingFinancialChange(bookingId, approval.ApprovedAt, (booking, history) => history.ApproveRefund(expectedVersion, refundId, approval, staffing));
     }
 
     /// <summary>Applies CorrectBookingPaymentRefund through the owning Tour with a required financial revision precondition.</summary>

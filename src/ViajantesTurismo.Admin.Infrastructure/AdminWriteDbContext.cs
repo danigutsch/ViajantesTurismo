@@ -13,7 +13,10 @@ using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
@@ -45,6 +48,12 @@ internal sealed class AdminWriteDbContext(
     public DbSet<DocumentAuditPurgeRecord> DocumentAuditPurgeRecords => Set<DocumentAuditPurgeRecord>();
     /// <summary>Draft and idempotency purge evidence.</summary>
     public DbSet<DocumentRetentionPurgeRecord> DocumentRetentionPurgeRecords => Set<DocumentRetentionPurgeRecord>();
+    /// <summary>Staff directory members.</summary>
+    public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+    /// <summary>Staff directory audit evidence.</summary>
+    public DbSet<StaffDirectoryAuditRecord> StaffDirectoryAuditRecords => Set<StaffDirectoryAuditRecord>();
+    /// <summary>Disposition hold release requests and approvals.</summary>
+    public DbSet<DocumentHoldReleaseRequest> DocumentHoldReleaseRequests => Set<DocumentHoldReleaseRequest>();
 
     Task<T> IReadCommittedTransaction.Execute<T>(Func<Task<T>> unit, CancellationToken ct)
     {
@@ -131,6 +140,10 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new BrandingInboxConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
+        modelBuilder.ApplyConfiguration(new StaffDirectoryAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new DocumentHoldReleaseRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new BrandingRecoveryActionConfiguration());
         if (configurations is not null)
         {
             foreach (var configuration in configurations)

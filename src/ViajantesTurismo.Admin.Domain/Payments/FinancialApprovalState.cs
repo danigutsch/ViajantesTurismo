@@ -4,7 +4,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="ActorId">Identifier of the approving actor.</param>
 /// <param name="ApprovedAt">UTC approval instant.</param>
 /// <param name="Reason">Reason code of the approval.</param>
-internal sealed record FinancialApprovalState(string ActorId, DateTimeOffset ApprovedAt, FinancialReason Reason)
+/// <param name="ActiveStaffCount">Active staff count the completion used, or <see langword="null" /> when no staffing rule applied.</param>
+internal sealed record FinancialApprovalState(string ActorId, DateTimeOffset ApprovedAt, FinancialReason Reason, int? ActiveStaffCount = null)
 {
     public override string ToString() => "FinancialApprovalState [redacted]";
 }

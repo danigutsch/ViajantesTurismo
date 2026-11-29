@@ -3,11 +3,12 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Application.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Executes ApproveBookingReceiptReconciliation through the owning Tour and an atomic financial transaction.</summary>
-public sealed class ApproveBookingReceiptReconciliationCommandHandler(BookingPaymentOperations executor, TimeProvider clock, IPaymentInstructionStore instructions, PaymentBusinessCalendar calendar) : ICommandHandler<ApproveBookingReceiptReconciliationCommand, Result<Guid>>
+public sealed class ApproveBookingReceiptReconciliationCommandHandler(BookingPaymentOperations executor, TimeProvider clock, IPaymentInstructionStore instructions, PaymentBusinessCalendar calendar, StaffingReader staffing) : ICommandHandler<ApproveBookingReceiptReconciliationCommand, Result<Guid>>
 {
     /// <summary>Validates and applies the explicit financial operation.</summary>
     public ValueTask<Result<Guid>> Handle(ApproveBookingReceiptReconciliationCommand command, CancellationToken ct)
@@ -41,7 +42,7 @@ public sealed class ApproveBookingReceiptReconciliationCommandHandler(BookingPay
                 return FinancialErrors.Invalid("frozenReceiptEvidence").ConvertError<Guid>();
             }
             var settlementInstant = booking.FinancialHistory?.GetReconciliationSettlementInstant(command.ReconciliationId);
-            return tour.ApproveBookingReceiptReconciliation(command.BookingId, input.ExpectedVersion, command.ReconciliationId, approval.Value, snapshot?.Terms, settlementInstant is { } instant ? calendar.At(instant) : null);
+            return tour.ApproveBookingReceiptReconciliation(command.BookingId, input.ExpectedVersion, command.ReconciliationId, approval.Value, await staffing.ForDecision(command.ActorId, ct), snapshot?.Terms, settlementInstant is { } instant ? calendar.At(instant) : null);
         }, ct);
     }
 }

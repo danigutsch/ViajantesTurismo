@@ -45,6 +45,9 @@ public sealed class PaymentAccountRevision
     /// <summary>Gets the attested check instant.</summary>
     public DateTimeOffset? CheckedAt => State.CheckedAt;
 
+    /// <summary>Gets the active staff count the verification used.</summary>
+    public int? VerifiedActiveStaffCount => State.VerifiedActiveStaffCount;
+
     /// <summary>Gets whether the entering Admin also explicitly verified this revision.</summary>
     public bool IsSelfApproved => VerifiedBy is not null && string.Equals(CreatedBy, VerifiedBy, StringComparison.Ordinal);
 

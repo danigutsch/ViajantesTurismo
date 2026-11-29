@@ -7,6 +7,8 @@ using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
@@ -28,6 +30,8 @@ internal sealed class AdminReadDbContext(
     public DbSet<DocumentAuditPurgeRecord> DocumentAuditPurgeRecords => Set<DocumentAuditPurgeRecord>();
     /// <summary>Metadata evidence from the draft and idempotency retention jobs.</summary>
     public DbSet<DocumentRetentionPurgeRecord> DocumentRetentionPurgeRecords => Set<DocumentRetentionPurgeRecord>();
+    /// <summary>Staff directory members queried without tracking.</summary>
+    public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +49,7 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
+        modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
 
         foreach (var configuration in configurations ?? [])
         {

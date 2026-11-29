@@ -116,6 +116,21 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>When set, a release call leaves the hold pending approval, as with two or more active staff members.</summary>
+    public bool ReleaseRequiresApproval
+    {
+        get; set;
+    }
+
+    /// <summary>When set, an approve-release call returns this failure kind.</summary>
+    public HttpOutcomeKind? ApproveReleaseFailure
+    {
+        get; set;
+    }
+
+    /// <summary>Holds whose pending release was approved, in call order.</summary>
+    public List<Guid> ApprovedReleases { get; } = [];
+
     /// <summary>When set, a list-holds call returns this failure kind.</summary>
     public HttpOutcomeKind? ListHoldsFailure
     {
@@ -257,6 +272,23 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
         }
 
+        if (ReleaseRequiresApproval)
+        {
+            var pendingIndex = Holds.FindIndex(hold => hold.Id == holdId);
+            var pending = Holds[pendingIndex] with
+            {
+                PendingRelease = new GetDocumentHoldReleaseRequestDto
+                {
+                    ProposedBy = "actor-release",
+                    ProposedAt = TimeProvider.System.GetUtcNow(),
+                    ReasonCode = dto.ReasonCode,
+                    ActiveStaffCount = 2,
+                },
+            };
+            Holds[pendingIndex] = pending;
+            return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, pending));
+        }
+
         var index = Holds.FindIndex(hold => hold.Id == holdId);
         var released = Holds[index] with
         {
@@ -264,6 +296,28 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             ReleasedBy = "actor-release",
             ReleasedAt = TimeProvider.System.GetUtcNow(),
             ReleaseReasonCode = dto.ReasonCode
+        };
+        Holds[index] = released;
+        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released));
+    }
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
+    {
+        ApprovedReleases.Add(holdId);
+        if (ApproveReleaseFailure is { } failure)
+        {
+            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+        }
+
+        var index = Holds.FindIndex(hold => hold.Id == holdId);
+        var released = Holds[index] with
+        {
+            IsRestraining = false,
+            ReleasedBy = "actor-approver",
+            ReleasedAt = TimeProvider.System.GetUtcNow(),
+            ReleaseReasonCode = Holds[index].PendingRelease?.ReasonCode,
+            PendingRelease = null,
         };
         Holds[index] = released;
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released));

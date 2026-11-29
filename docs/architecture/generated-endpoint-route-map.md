@@ -26,6 +26,8 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 
 | Method | Route | Endpoint | Audience | Auth metadata | Source |
 | --- | --- | --- | --- | --- | --- |
+| `GET` | `/` | GetStaffDirectory | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
+| `POST` | `/` | RegisterStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
 | `GET` | `/Error` | inline | public web | not declared | `ViajantesTurismo.Public.Web/PublicWebEndpoints.cs` |
 | `POST` | `/api/v1/bookings` | CreateBooking | management API | required | `ViajantesTurismo.Admin.Api/Bookings/CreateBooking/BookingsCreateBookingEndpoint.cs` |
 | `GET` | `/api/v1/bookings/customer/{customerId:guid}/page` | GetCustomerBookingPage | management API | required | `ViajantesTurismo.Admin.Api/Bookings/BookingEndpoints.cs` |
@@ -111,6 +113,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/documents/{id:guid}/holds` | PlaceDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `GET` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}` | GetDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}/release` | ReleaseDocumentHold | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
+| `POST` | `/api/v1/documents/{id:guid}/holds/{holdId:guid}/release/approve` | ApproveDocumentHoldRelease | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentHoldEndpoints.cs` |
 | `GET` | `/api/v1/documents/{id:guid}/payment-instructions` | GetPaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/payment-instructions/approve` | ApprovePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/payment-instructions/finalize` | FinalizePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
@@ -121,6 +124,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/documents/{id:guid}/regenerate` | RegenerateDocument | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/review` | BeginDocumentReview | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/{id:guid}/void` | VoidDocument | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
+| `GET` | `/api/v1/operations/branding-recovery` | GetBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
+| `POST` | `/api/v1/operations/branding-recovery/begin` | BeginBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
+| `POST` | `/api/v1/operations/branding-recovery/reseed-authorization` | AuthorizeBrandingReseed | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance` | GetDocumentMaintenanceHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}` | GetDocumentMaintenanceTimeline | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}/executions` | GetDocumentMaintenanceExecutions | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
@@ -156,7 +162,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/catalog/media/images/{id:guid}/preview/{width:int}/{format}` | inline | management web | required | `ViajantesTurismo.Management.Web/ManagementWebEndpoints.cs` |
 | `GET` | `/catalog/media/{id:guid}/{width:int}/{format}` | GetPublicMedia | public web | not declared | `ViajantesTurismo.Public.Web/PublicWebEndpoints.cs` |
 | `GET` | `/documents/{id:guid}/download` | Download | management web | required | `ViajantesTurismo.Management.Web/DocumentArtifactProxyEndpoints.cs` |
+| `POST` | `/initial-member` | EnsureInitialStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
 | `GET` | `/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics` | DownloadGalleryPlacementDiagnostics | management web | required | `ViajantesTurismo.Management.Web/GalleryPlacementDiagnosticsEndpoints.cs` |
+| `POST` | `/{id:guid}/deactivate` | DeactivateStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
 <!-- generated:api-endpoints:end -->
 
 ## Notes

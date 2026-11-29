@@ -22,6 +22,8 @@ internal static class AdminRouteGroupExtensions
     private const string DocumentsGroupName = "Documents";
     private const string OperationsRoutePrefix = "operations";
     private const string OperationsGroupName = "Operations";
+    private const string StaffRoutePrefix = "staff";
+    private const string StaffGroupName = "Staff";
 
     /// <summary>
     /// Gets the OpenAPI document names used by the Admin API.
@@ -109,6 +111,14 @@ internal static class AdminRouteGroupExtensions
         app.MapRouteGroup(OperationsRoutePrefix, OperationsGroupName)
             .RequireAuthorization(readPermission)
             .WithNoStoreResponses($"/api/{CurrentApiVersion.RouteSegment}/{OperationsRoutePrefix}");
+
+    /// <summary>Maps the staff directory routes, all requiring the staff management permission, with no-store responses.</summary>
+    /// <param name="app">The web application to configure.</param>
+    /// <returns>The configured staff group.</returns>
+    public static RouteGroupBuilder MapStaffGroup(this WebApplication app) =>
+        app.MapRouteGroup(StaffRoutePrefix, StaffGroupName)
+            .RequireAuthorization(AdminAuthorization.StaffManage)
+            .WithNoStoreResponses($"/api/{CurrentApiVersion.RouteSegment}/{StaffRoutePrefix}");
 
     /// <summary>
     /// Maps the API error documentation route group with the current API version prefix.

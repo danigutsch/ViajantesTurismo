@@ -1,7 +1,7 @@
 using SharedKernel.Branding;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.UnitTests.Application.Branding;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.UnitTests.Documents;
 

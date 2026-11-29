@@ -25,6 +25,7 @@ public sealed class PaymentPagesTests : BunitContext
         Services.AddSingleton<IBookingsApiClient>(_bookings);
         Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
+        Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IPaymentInstructionsApiClient>(provider => PaymentInstructionsApiClient.WithLatestReviewOnly(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton(TimeProvider.System);
         _authorization = AddAuthorization();
@@ -74,7 +75,7 @@ public sealed class PaymentPagesTests : BunitContext
         var reconciliationChoices = page.FindAll("#reconcile-receipt option").Count - 1;
         var allocationChoices = page.FindAll("#allocation-receipt option").Count - 1;
         var refundChoices = page.FindAll("#refund-receipt option").Count - 1;
-        var requests = Handler.Transport.Requests.Select(request => request.Message.RequestUri?.PathAndQuery).ToArray();
+        var requests = Handler.Transport.Requests.Select(request => request.Message.RequestUri?.PathAndQuery).Where(path => path != "/api/v1/staff").ToArray();
         Xunit.TestContext.Current.TestOutputHelper?.WriteLine(
             $"Financial reads {string.Join(", ", requests)}. Receipt cards {receiptCards}. Reconciliation choices {reconciliationChoices}. Allocation choices {allocationChoices}. Refund choices {refundChoices}.");
 
@@ -110,7 +111,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.Find("nav[aria-label='Allocation receipt choice pages']").TextContent.ShouldContain("Page 2 of 3", StringComparison.Ordinal);
         page.FindAll("h3").ShouldNotContain(heading => heading.TextContent.Contains(firstReceipt, StringComparison.Ordinal));
         page.Find($"#allocation-receipt option[value='{firstReceipt}']").TextContent.ShouldContain("Selected", StringComparison.Ordinal);
-        var requests = Handler.Transport.Requests.Select(request => request.Message.RequestUri?.PathAndQuery).ToArray();
+        var requests = Handler.Transport.Requests.Select(request => request.Message.RequestUri?.PathAndQuery).Where(path => path != "/api/v1/staff").ToArray();
         requests.ShouldBe([
             $"/api/v1/bookings/{booking.Id}/finances/projection",
             $"/api/v1/bookings/{booking.Id}/finances/projection?section=Receipts&page=2&pageSize=25",
@@ -774,7 +775,7 @@ public sealed class PaymentPagesTests : BunitContext
     [InlineData("Verify", "verify", 200)]
     [InlineData("Withdraw verification", "withdraw-verification", 200)]
     [InlineData("Retire", "retire", 200)]
-    [InlineData("Independent review (optional)", "review", 200)]
+    [InlineData("Independent review", "review", 200)]
     [InlineData("Verify", "verify", 409)]
     [InlineData("Retire", "retire", 400)]
     public void Account_actions_require_confirmation_and_submit_the_displayed_revision(string button, string operation, int status)
@@ -879,7 +880,7 @@ public sealed class PaymentPagesTests : BunitContext
     [InlineData("Correct erroneous refund record", "correct")]
     [InlineData("Reverse erroneous receipt", "reverse")]
     [InlineData("Withdraw approval", "withdraw")]
-    [InlineData("Optional independent review", "review")]
+    [InlineData("Independent review", "review")]
     [InlineData("Review allocation", "allocate")]
     [InlineData("Review release", "release")]
     public void Financial_actions_submit_only_after_confirming_the_current_summary(string button, string operation)
@@ -958,7 +959,7 @@ public sealed class PaymentPagesTests : BunitContext
     [InlineData("Finalize printable HTML", "finalize", 3)]
     [InlineData("Withdraw approval", "withdraw", 3)]
     [InlineData("Void revision", "void", 4)]
-    [InlineData("Independent review (optional)", "review", 4)]
+    [InlineData("Independent review", "review", 4)]
     public void Instruction_actions_pin_the_displayed_document_revision_and_explicit_confirmation(string button, string operation, int documentStatus)
     {
         // Arrange

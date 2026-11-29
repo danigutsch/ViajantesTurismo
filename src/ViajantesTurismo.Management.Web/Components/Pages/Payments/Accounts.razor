@@ -3,12 +3,14 @@
 @page "/payment-accounts"
 @attribute [Authorize(Roles = "Admin,Operator")]
 @inject IPaymentAccountsApiClient AccountsApi
+@inject IStaffDirectoryApiClient StaffApi
 @inject AuthenticationStateProvider Authentication
 @inject TimeProvider Clock
 
 <PageTitle>Payment accounts</PageTitle>
 <h1>Payment accounts</h1>
 @if (_loading) { <p role="status">Loading payment accounts…</p> }
+<StaffDirectoryUnavailableNotice Unavailable="@(_staffing == PaymentStaffingState.Unavailable)" />
 @if (_error is not null) { <p class="alert alert-danger" role="alert">@_error</p> }
 @if (_submission.HasPending)
 {
@@ -25,7 +27,7 @@
         <tr @key="account.Id">
             <th scope="row">@account.Label</th><td>@account.MaskedIdentifier</td><td>@account.SettlementCurrency</td><td>@account.Revision</td><td>@account.Status</td>
             <td>
-                @if (account.SelfApproved) { <strong class="badge bg-info text-dark">Self-approved</strong> }
+                @if (account.SelfApproved) { <strong class="badge bg-info text-dark">Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(account.ActiveStaffCount)</span> }
                 @if (account.VerifiedBy is not null) { <span>Verified by @account.VerifiedBy at @account.VerifiedAt</span> }
                 @if (account.ReviewedBy is not null) { <span>Independent review: @account.ReviewOutcome by @account.ReviewedBy</span> }
                 @if (account.RequiresAttention) { <strong>Attention requested; approval remains active until explicitly withdrawn.</strong> }
@@ -38,7 +40,7 @@
                         @if (account.Status == PaymentAccountStatusDto.Draft) { <button type="button" class="btn btn-sm btn-success" @onclick='() => Select(account, "verify")'>Verify</button> }
                         @if (account.Status == PaymentAccountStatusDto.Verified) { <button type="button" class="btn btn-sm btn-outline-warning" @onclick='() => Select(account, "withdraw")'>Withdraw verification</button> }
                         <button type="button" class="btn btn-sm btn-outline-danger" @onclick='() => Select(account, "retire")'>Retire</button>
-                        @if (account.CreatedBy != _actorId) { <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => Select(account, "review")'>Independent review (optional)</button> }
+                        @if (OffersIndependentReview && account.CreatedBy != _actorId) { <button type="button" class="btn btn-sm btn-outline-secondary" @onclick='() => Select(account, "review")'>Independent review</button> }
                     </fieldset>
                 </AuthorizeView>
             </td>
@@ -105,7 +107,7 @@
                 }
                 @if (_action == "review")
                 {
-                    <p>Independent review is optional and does not withdraw an existing verification.</p>
+                    <p>While two or more staff are active, the creator can verify only after another active member accepts this review. A request for changes does not withdraw an existing verification.</p>
                     <label for="account-review-outcome">Outcome</label><InputSelect id="account-review-outcome" class="form-select" @bind-Value="_reviewOutcome"><option value="@PaymentAccountReviewOutcomeDto.Approved">Accept</option><option value="@PaymentAccountReviewOutcomeDto.ChangesRequested">Request changes</option></InputSelect>
                 }
                 @if (_action == "retire")
@@ -128,6 +130,8 @@
     private GetPaymentAccountDto? _selected;
     private string _action = string.Empty;
     private string? _actorId;
+    private PaymentStaffingState? _staffing;
+    private bool OffersIndependentReview => _staffing == PaymentStaffingState.SecondPersonRequired;
     private string? _error;
     private bool _loading;
     private bool _confirmed;
@@ -155,6 +159,7 @@
         Authentication.AuthenticationStateChanged += OnAuthenticationStateChanged;
         _actorId = (await Authentication.GetAuthenticationStateAsync()).User.GetSubjectId();
         _checkedAt = Clock.GetUtcNow().UtcDateTime;
+        _staffing = await PaymentStaffing.Read(StaffApi);
         await Load();
     }
     private Task Load() => LoadPage(_accountPage?.Page ?? 1);

@@ -18,6 +18,7 @@ using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
+using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -137,7 +138,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var installment = PaymentInstallment.Create(100m, DateOnly.FromDateTime(now.AddDays(10).UtcDateTime)).Value;
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "payments-admin", now).Value;
         var approval = FinancialApproval.Create("payments-admin", now, FinancialReason.InitialObligation, true).Value;
-        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule, approval).IsSuccess.ShouldBeTrue();
+        tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule, approval, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await services.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id, ct);
         await db.SaveEntities(ct);
 

@@ -1,5 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Branding;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Branding;
 
@@ -20,6 +21,24 @@ public sealed class BrandingProjectionRecoveryServiceTests
         var recovery = store.Recovery.ShouldNotBeNull();
         recovery.Status.ShouldBe(BrandingProjectionStatus.Recovering);
         recovery.Reason.ShouldBe("source-restore");
+    }
+
+    [Fact]
+    public async Task Begin_reports_only_the_call_that_raised_the_fence()
+    {
+        // Arrange
+        var store = new FakeBrandingProjectionStore();
+        var service = new BrandingProjectionRecoveryService(store, TimeProvider.System);
+
+        // Act
+        var first = await service.Begin("source-restore", TestContext.Current.CancellationToken);
+        var second = await service.Begin("another-reason", TestContext.Current.CancellationToken);
+
+        // Assert
+        first.ShouldBeTrue();
+        second.ShouldBeFalse();
+        store.Recovery.ShouldNotBeNull().Reason.ShouldBe("source-restore");
+        store.SaveCount.ShouldBe(1);
     }
 
     [Fact]

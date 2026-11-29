@@ -1,0 +1,104 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using SharedKernel.AspNetCore.Authentication;
+using SharedKernel.Mediator;
+using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Contracts.Application;
+
+namespace ViajantesTurismo.Admin.Api.Staff;
+
+/// <summary>Maps the Admin-managed staff directory that decides whether two-person controls need a second person.</summary>
+internal static class StaffDirectoryEndpoints
+{
+    private const string NameClaim = "name";
+    private const string PreferredUsernameClaim = "preferred_username";
+
+    /// <summary>Registers the staff directory routes; every route requires <see cref="AdminAuthorization.StaffManage" />.</summary>
+    /// <param name="app">The Admin API under configuration.</param>
+    public static void MapStaffDirectoryEndpoints(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var staff = app.MapStaffGroup();
+        staff.MapGet("/", Read)
+            .WithAdminMetadata("GetStaffDirectory",
+                "Reads every staff member, active members first, and the active staff count that two-person controls use.",
+                "Gets the staff directory.");
+        staff.MapPost("/initial-member", EnsureInitialMember)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .WithAdminMetadata("EnsureInitialStaffMember",
+                "Registers the signed-in Admin as the initial active member when the directory is empty; otherwise changes nothing.",
+                "Ensures the initial staff member.");
+        staff.MapPost("/", Register)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .WithAdminMetadata("RegisterStaffMember",
+                "Registers a new active staff member by authenticated subject and display name. The change is audited without the name or subject.",
+                "Registers a staff member.");
+        staff.MapPost("/{id:guid}/deactivate", Deactivate)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .Produces(StatusCodes.Status429TooManyRequests)
+            .WithAdminMetadata("DeactivateStaffMember",
+                "Deactivates a staff member, who then no longer counts as active staff or satisfies a second-person control. The last active member cannot be deactivated.",
+                "Deactivates a staff member.");
+    }
+
+    private static async Task<Ok<GetStaffDirectoryDto>> Read([FromServices] IStaffDirectoryQuery query, CancellationToken ct) =>
+        TypedResults.Ok(await query.Read(ct));
+
+    private static async Task<Results<NoContent, UnauthorizedHttpResult>> EnsureInitialMember(
+        [FromServices] ISender sender, HttpContext context, CancellationToken ct)
+    {
+        var actorId = context.User.GetSubjectId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var displayName = context.User.FindFirst(NameClaim)?.Value ?? context.User.FindFirst(PreferredUsernameClaim)?.Value ?? string.Empty;
+        var result = await sender.Send(new EnsureInitialStaffMemberCommand(actorId, displayName), ct);
+        return result.IsSuccess ? TypedResults.NoContent() : throw new InvalidOperationException("Unexpected initial staff member result.");
+    }
+
+    private static async Task<Results<Created, UnauthorizedHttpResult, ValidationProblem, Conflict<ProblemDetails>>> Register(
+        [FromBody] CreateStaffMemberDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var actorId = context.User.GetSubjectId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await sender.Send(new RegisterStaffMemberCommand(input.SubjectId ?? string.Empty, input.DisplayName ?? string.Empty, actorId), ct);
+        return result.Status switch
+        {
+            ResultStatus.Ok => TypedResults.Created(new Uri($"/api/v1/staff/{result.Value}", UriKind.Relative)),
+            ResultStatus.Invalid => result.ToValidationProblem(),
+            ResultStatus.Conflict => result.ToConflict(),
+            _ => throw new InvalidOperationException("Unexpected staff registration result."),
+        };
+    }
+
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Deactivate(
+        [FromRoute] Guid id, [FromServices] ISender sender, HttpContext context, CancellationToken ct)
+    {
+        var actorId = context.User.GetSubjectId();
+        if (string.IsNullOrWhiteSpace(actorId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await sender.Send(new DeactivateStaffMemberCommand(id, actorId), ct);
+        return result.Status switch
+        {
+            ResultStatus.Ok => TypedResults.NoContent(),
+            ResultStatus.Invalid => result.ToValidationProblem(),
+            ResultStatus.NotFound => result.ToNotFound(),
+            ResultStatus.Conflict => result.ToConflict(),
+            _ => throw new InvalidOperationException("Unexpected staff deactivation result."),
+        };
+    }
+}

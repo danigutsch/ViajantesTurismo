@@ -53,6 +53,30 @@ internal static class MigrationBaselineSchema
         FROM definitions ORDER BY 1;
         """;
 
+    private const string ReadSchemaNames = """
+        SELECT schema.nspname::text
+        FROM pg_catalog.pg_namespace AS schema
+        WHERE schema.nspname NOT IN ('information_schema', 'migration_fixture', 'branding_fixture')
+          AND schema.nspname !~ '^(pg_|governed_migration)'
+        ORDER BY 1;
+        """;
+
+    /// <summary>Returns the ordered application schema names, which <see cref="Read" /> does not compare.</summary>
+    internal static async Task<string[]> ReadSchemas(string connectionString, CancellationToken ct)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        await using var command = new NpgsqlCommand(ReadSchemaNames, connection);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var result = new List<string>();
+        while (await reader.ReadAsync(ct))
+        {
+            result.Add(reader.GetString(0));
+        }
+
+        return [.. result];
+    }
+
     /// <summary>Returns an ordered set of EF-owned relation definitions.</summary>
     internal static async Task<string[]> Read(string connectionString, CancellationToken ct)
     {

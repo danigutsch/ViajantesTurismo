@@ -1,5 +1,6 @@
 using SharedKernel.Domain;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
@@ -65,7 +66,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     /// <summary>Approves the latest drafted schedule, superseding earlier approved ones.</summary>
-    internal Result<Guid> ApproveSchedule(long expectedVersion, Guid scheduleId, decimal bookingPrice, BookingStatus bookingStatus, FinancialApproval approval)
+    internal Result<Guid> ApproveSchedule(long expectedVersion, Guid scheduleId, decimal bookingPrice, BookingStatus bookingStatus, FinancialApproval approval, ActiveStaff staffing)
     {
         var check = CanChange(expectedVersion, approval.ActorId, approval.ApprovedAt);
         if (check.IsFailure)
@@ -79,12 +80,17 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Changed().ConvertError<Guid>();
         }
-        var updated = PaymentScheduleRevision.Restore(draft).Value.Approve(approval).ExportState();
+        var staffed = StaffedApproval(scheduleId, draft.Number, draft.CreatedBy, approval, staffing);
+        if (staffed.IsFailure)
+        {
+            return staffed.ConvertError<FinancialApproval, Guid>();
+        }
+        var updated = PaymentScheduleRevision.Restore(draft).Value.Approve(staffed.Value).ExportState();
         _state = _state with
         {
             Schedules = [.. _state.Schedules.Select(item => item.Id == scheduleId ? updated : item.Approval is null ? item : item with { Superseded = true })]
         };
-        Changed(scheduleId, approval.ActorId, approval.ApprovedAt, "ScheduleApproved", approval.Reason, approval.ActorId == draft.CreatedBy);
+        Changed(scheduleId, approval.ActorId, approval.ApprovedAt, "ScheduleApproved", approval.Reason, approval.ActorId == draft.CreatedBy, staffing.Count);
         return Result.Ok(scheduleId);
     }
 
@@ -111,7 +117,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     /// <summary>Approves a drafted quote.</summary>
-    internal Result<Guid> ApproveQuote(long expectedVersion, Guid quoteId, FinancialApproval approval)
+    internal Result<Guid> ApproveQuote(long expectedVersion, Guid quoteId, FinancialApproval approval, ActiveStaff staffing)
     {
         var check = CanChange(expectedVersion, approval.ActorId, approval.ApprovedAt);
         if (check.IsFailure)
@@ -123,11 +129,16 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Unavailable().ConvertError<Guid>();
         }
+        var staffed = StaffedApproval(quoteId, 1, quote.CreatedBy, approval, staffing);
+        if (staffed.IsFailure)
+        {
+            return staffed.ConvertError<FinancialApproval, Guid>();
+        }
         _state = _state with
         {
-            Quotes = [.. _state.Quotes.Select(item => item.Id == quoteId ? item with { Approval = Stamp(approval) } : item)]
+            Quotes = [.. _state.Quotes.Select(item => item.Id == quoteId ? item with { Approval = Stamp(staffed.Value) } : item)]
         };
-        Changed(quoteId, approval.ActorId, approval.ApprovedAt, "QuoteApproved", approval.Reason, approval.ActorId == quote.CreatedBy);
+        Changed(quoteId, approval.ActorId, approval.ApprovedAt, "QuoteApproved", approval.Reason, approval.ActorId == quote.CreatedBy, staffing.Count);
         return Result.Ok(quoteId);
     }
 
@@ -185,17 +196,27 @@ public sealed partial class BookingFinancialHistory
     /// <summary>Clears the raised domain events.</summary>
     internal void ClearDomainEvents() => _events.Clear();
     private bool Withdrawn(Guid id) => _state.Withdrawals.Any(item => item.TargetId == id);
-    private static FinancialApprovalState Stamp(FinancialApproval approval) => new(approval.ActorId, approval.ApprovedAt, approval.Reason);
+    private static FinancialApprovalState Stamp(FinancialApproval approval) => new(approval.ActorId, approval.ApprovedAt, approval.Reason, approval.ActiveStaffCount);
+
+    private Result<FinancialApproval> StaffedApproval(Guid targetId, int revision, string creatorId, FinancialApproval approval, ActiveStaff staffing)
+    {
+        ArgumentNullException.ThrowIfNull(staffing);
+        var accepted = _state.Reviews.LastOrDefault(item => item.TargetId == targetId && item.TargetRevision == revision) is { ChangesRequested: false } review
+            ? review.ReviewerId : null;
+        return IndependentReview.IsSatisfied(staffing, creatorId, approval.ActorId, accepted)
+            ? Result.Ok(approval.WithActiveStaffCount(staffing.Count))
+            : FinancialErrors.IndependentReviewRequired().ConvertError<FinancialApproval>();
+    }
     private static AgreedFxQuote QuoteTerms(BookingQuoteState quote) => AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value;
     private Result CanChange(long expectedVersion, string actorId, DateTimeOffset now) => expectedVersion != Version ? FinancialErrors.Changed()
         : !FinancialApproval.ValidActor(actorId) || now == default || now.Offset != TimeSpan.Zero || now < _state.LastChangedAt ? FinancialErrors.Invalid("action") : Result.Ok();
-    private void Changed(Guid targetId, string actorId, DateTimeOffset now, string operation, FinancialReason reason, bool selfApproved)
+    private void Changed(Guid targetId, string actorId, DateTimeOffset now, string operation, FinancialReason reason, bool selfApproved, int? activeStaffCount = null)
     {
         _state = _state with
         {
             Version = Version + 1,
             LastChangedAt = now
         };
-        _events.Add(new FinancialLifecycleDomainEvent(Guid.CreateVersion7(), BookingId, Version, targetId, actorId, now, operation, reason, selfApproved));
+        _events.Add(new FinancialLifecycleDomainEvent(Guid.CreateVersion7(), BookingId, Version, targetId, actorId, now, operation, reason, selfApproved, activeStaffCount));
     }
 }

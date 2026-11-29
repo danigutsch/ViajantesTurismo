@@ -69,6 +69,9 @@ internal sealed class AdminInfrastructureModuleTestScope(ServiceProvider service
     /// <summary>Gets the branding projection store resolved from the scope.</summary>
     public IBrandingProjectionStore BrandingProjectionStore => scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>();
 
+    /// <summary>Gets the Branding recovery action audit store resolved from the scope.</summary>
+    public IBrandingRecoveryActionStore BrandingRecoveryActionStore => scope.ServiceProvider.GetRequiredService<IBrandingRecoveryActionStore>();
+
     /// <summary>Gets the idempotency store, or null when none is registered.</summary>
     public IIdempotencyStore? IdempotencyStore => scope.ServiceProvider.GetService<IIdempotencyStore>();
 

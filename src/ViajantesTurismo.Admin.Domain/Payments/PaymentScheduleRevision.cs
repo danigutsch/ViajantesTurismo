@@ -93,7 +93,7 @@ public sealed class PaymentScheduleRevision
     /// <summary>Exports the revision for persistence.</summary>
     internal PaymentScheduleState ExportState() => new(Id, Number, Obligation.Amount, BookingPrice.Amount,
         [.. _installments.Select(item => new PaymentInstallmentState(item.Id, item.Amount.Amount, item.DueDate))], CreatedBy, CreatedAt,
-        Approval is null ? null : new FinancialApprovalState(Approval.ActorId, Approval.ApprovedAt, Approval.Reason), Superseded);
+        Approval is null ? null : new FinancialApprovalState(Approval.ActorId, Approval.ApprovedAt, Approval.Reason, Approval.ActiveStaffCount), Superseded);
 
     /// <summary>Rebuilds a revision from a stored snapshot, failing when it is inconsistent.</summary>
     internal static Result<PaymentScheduleRevision> Restore(PaymentScheduleState state)
@@ -125,7 +125,7 @@ public sealed class PaymentScheduleRevision
             {
                 return FinancialErrors.Invalid("storedApproval").ConvertError<PaymentScheduleRevision>();
             }
-            approval = approved.Value;
+            approval = approved.Value.WithActiveStaffCount(stored.ActiveStaffCount);
         }
         var value = result.Value;
         return Result.Ok(new PaymentScheduleRevision(state.Id, state.Number, value.Obligation, value.BookingPrice, [.. installments], state.CreatedBy, state.CreatedAt, approval, state.Superseded));

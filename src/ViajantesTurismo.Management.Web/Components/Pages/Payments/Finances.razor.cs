@@ -22,6 +22,8 @@ public sealed partial class Finances : IDisposable
     private GetBookingFinancialHistoryDto? _history;
     private string? _error;
     private string? _actor;
+    private PaymentStaffingState? _staffing;
+    private bool OffersIndependentReview => _staffing == PaymentStaffingState.SecondPersonRequired;
     private bool _loading;
     private readonly IdempotentSubmission<GetPaymentCommandResultDto> _submission = new();
     private readonly PaymentScheduleFormModel _schedule = new();
@@ -73,6 +75,7 @@ public sealed partial class Finances : IDisposable
     protected override async Task OnParametersSetAsync()
     {
         _actor = (await Authentication.GetAuthenticationStateAsync()).User.GetSubjectId();
+        _staffing = await PaymentStaffing.Read(StaffApi);
         await Load();
     }
     private async Task Load()

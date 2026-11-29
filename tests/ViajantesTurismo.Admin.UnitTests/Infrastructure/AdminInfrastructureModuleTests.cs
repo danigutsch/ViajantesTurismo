@@ -165,6 +165,7 @@ public sealed class AdminInfrastructureModuleTests
         var outbox = services.Outbox;
         var idempotencyStore = services.IdempotencyStore;
         var brandingProjectionStore = services.BrandingProjectionStore;
+        var brandingRecoveryActionStore = services.BrandingRecoveryActionStore;
         var hostedServices = services.HostedServices;
 
         // Assert
@@ -177,6 +178,7 @@ public sealed class AdminInfrastructureModuleTests
         outbox.ShouldNotBeNull();
         idempotencyStore.ShouldNotBeNull();
         brandingProjectionStore.ShouldBeOfType<EfBrandingProjectionStore>();
+        brandingRecoveryActionStore.ShouldBeOfType<EfBrandingRecoveryActionStore>();
         hostedServices.OfType<DurableDocumentMaintenanceHostedService>().ShouldHaveSingleItem();
         services.HasOutboxRelay.ShouldBeTrue();
     }

@@ -20,7 +20,12 @@ public static class PaymentAccountErrors
     public static Result Unavailable() => Result.Conflict(detail: "This action is unavailable for the current payment account state.");
 
     /// <summary>Rejects a creator's attempt to provide an independent review.</summary>
-    /// <returns>A conflict; self-verification remains available.</returns>
+    /// <returns>A conflict.</returns>
     public static Result IndependentReviewerRequired() =>
-        Result.Conflict(detail: "The revision creator cannot provide an independent review. Explicit self-verification remains available.");
+        Result.Conflict(detail: "The revision creator cannot provide an independent review.");
+
+    /// <summary>Rejects a verification that needs a different active staff member while two or more are active.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result IndependentReviewRequired() =>
+        Result.Conflict(detail: "Two or more staff members are active. A different active member must accept an independent review or verify this revision.");
 }

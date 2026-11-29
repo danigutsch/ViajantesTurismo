@@ -16,6 +16,7 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Resources;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 
@@ -81,6 +82,41 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
             _ = await timer.WaitForNextTickAsync(budget.Token);
         }
     }
+    /// <summary>Blocks staff member inserts until the returned lock is committed or disposed.</summary>
+    public Task<StaffMemberInsertLock> HoldStaffMemberInserts(CancellationToken ct) => StaffMemberInsertLock.Take(ConnectionString, ct);
+
+    /// <summary>Waits until at least <paramref name="count" /> sessions of the scenario database wait on a lock.</summary>
+    public async Task WaitForLockWaiters(int count, CancellationToken ct)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await using var command = dataSource.CreateCommand("""
+            SELECT count(*) FROM pg_catalog.pg_stat_activity
+            WHERE datname = pg_catalog.current_database() AND wait_event_type = 'Lock'
+            """);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(10));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
+        while ((long)(await command.ExecuteScalarAsync(budget.Token) ?? 0L) < count)
+        {
+            _ = await timer.WaitForNextTickAsync(budget.Token);
+        }
+    }
+
+    /// <summary>Reads the subjects of every staff member.</summary>
+    public async Task<IReadOnlyList<string>> ReadStaffMemberSubjects(CancellationToken ct)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await using var command = dataSource.CreateCommand("""SELECT "SubjectId" FROM staff.members ORDER BY "SubjectId";""");
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var subjects = new List<string>();
+        while (await reader.ReadAsync(ct))
+        {
+            subjects.Add(reader.GetString(0));
+        }
+
+        return subjects;
+    }
+
     /// <summary>Seeds a tour with an approved schedule and a 120 euro receipt against a 100 euro installment, leaving 20 euro of customer credit, and returns the booking, receipt and installment ids.</summary>
     public async Task<(Guid BookingId, Guid ReceiptId, Guid InstallmentId)> SeedCustomerCredit(CancellationToken ct)
     {
@@ -91,13 +127,13 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         var installment = ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
         tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var receipt = tour.RecordBookingReceipt(booking.Id, booking.FinancialHistory?.Version ?? 0,
             ViajantesTurismo.Admin.Domain.Payments.ReceiptSettlement.Create(Currency.Eur, 120m, 0m).Value, new DateOnly(2030, 1, 5), now,
             ViajantesTurismo.Admin.Domain.Tours.PaymentMethod.BankTransfer, "receipt", [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, 100m).Value], "owner", now, new DateOnly(2030, 1, 5)).Value;
         var reconciliation = tour.DraftBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, receipt, 120m, null, [], "owner", now).Value;
         tour.ApproveBookingReceiptReconciliation(booking.Id, booking.FinancialHistory?.Version ?? 0, reconciliation,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await using var session = Open();
         await session.Migrate(ct);
         await session.Seed(tour, ct);
@@ -113,21 +149,21 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         var installment = ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", now).Value;
         tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var history = booking.FinancialHistory.ShouldNotBeNull();
         var receipt = RecordReceipt(tour, booking, installment, 120m, now);
         var reconciliation = history.DraftReconciliation(history.Version, receipt, 120m, null,
             [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", now).Value;
         history.ApproveReconciliation(history.Version, reconciliation,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var quote = history.DraftQuote(history.Version, ViajantesTurismo.Admin.Domain.Payments.AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value, false, "owner", now).Value;
         history.ApproveQuote(history.Version, quote,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.QuoteAgreed, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var allocation = history.ExportState().Allocations.Single();
         var refund = tour.DraftBookingPaymentRefund(booking.Id, history.Version, receipt, 20m, 20m, 20m, null,
             [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(allocation.Id, 10m).Value], "refund", now, "owner", now).Value;
         history.ApproveRefund(history.Version, refund,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.RefundPerformed, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         history.CorrectRefund(history.Version, refund,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.RefundRecordError, true).Value).IsSuccess.ShouldBeTrue();
         history.ReleaseAllocations(history.Version, [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(allocation.Id, 5m).Value],
@@ -138,7 +174,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         var erroneousSelection = ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, 10m).Value;
         var erroneousReconciliation = history.DraftReconciliation(history.Version, erroneous, 10m, null, [erroneousSelection], "owner", now).Value;
         history.ApproveReconciliation(history.Version, erroneousReconciliation,
-            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.LateReceipt, true).Value).IsSuccess.ShouldBeTrue();
+            ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.LateReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         history.ReverseReceipt(history.Version, erroneous,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ReceiptError, true).Value).IsSuccess.ShouldBeTrue();
         await using var session = Open();

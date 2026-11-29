@@ -1,11 +1,13 @@
 using ViajantesTurismo.Admin.Application.Branding;
 
-namespace ViajantesTurismo.Admin.UnitTests.Application.Branding;
+namespace ViajantesTurismo.Admin.Testing.Fakes;
 
 /// <summary>In-memory branding projection store whose staged changes only apply on <c>Save</c>.</summary>
-internal sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
+public sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
 {
     private readonly List<BrandingInboxEntry> _pending = [];
+    private readonly List<BrandingInboxEntry> _inbox = [];
+    private readonly List<BrandingRecoveryAuditEntry> _audit = [];
     private BrandingProjectionState? _pendingState;
     private BrandingProjectionRecovery? _pendingRecovery;
     private readonly List<BrandingRecoveryAuditEntry> _pendingAudit = [];
@@ -17,7 +19,7 @@ internal sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
     }
 
     /// <summary>Gets the persisted inbox entries.</summary>
-    public List<BrandingInboxEntry> Inbox { get; } = [];
+    public IReadOnlyList<BrandingInboxEntry> Inbox => _inbox;
 
     /// <summary>Gets or sets the persisted recovery state.</summary>
     public BrandingProjectionRecovery? Recovery
@@ -26,7 +28,7 @@ internal sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
     }
 
     /// <summary>Gets the persisted recovery audit entries.</summary>
-    public List<BrandingRecoveryAuditEntry> Audit { get; } = [];
+    public IReadOnlyList<BrandingRecoveryAuditEntry> Audit => _audit;
 
     /// <summary>Gets how many times <c>Save</c> was called.</summary>
     public int SaveCount
@@ -35,19 +37,19 @@ internal sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
     }
 
     /// <summary>Returns the persisted current state.</summary>
-    public Task<BrandingProjectionState?> GetCurrent(CancellationToken ct) => Task.FromResult(Current);
+    Task<BrandingProjectionState?> IBrandingProjectionStore.GetCurrent(CancellationToken ct) => Task.FromResult(Current);
 
     /// <summary>Returns whether the inbox holds the event id.</summary>
     public Task<bool> WasProcessed(Guid eventId, CancellationToken ct) =>
-        Task.FromResult(Inbox.Exists(entry => entry.EventId == eventId));
+        Task.FromResult(_inbox.Exists(entry => entry.EventId == eventId));
 
     /// <summary>Returns the persisted recovery, or ready when none.</summary>
-    public Task<BrandingProjectionRecovery> GetRecovery(CancellationToken ct) =>
+    Task<BrandingProjectionRecovery> IBrandingProjectionStore.GetRecovery(CancellationToken ct) =>
         Task.FromResult(Recovery ?? BrandingProjectionRecovery.Ready);
 
     /// <summary>Returns whether an epoch transition audit entry retired the epoch.</summary>
     public Task<bool> IsRetiredEpoch(Guid sourceEpoch, CancellationToken ct) =>
-        Task.FromResult(Audit.Exists(entry => entry.Kind == BrandingRecoveryAuditKind.EpochTransition && entry.OldEpoch == sourceEpoch));
+        Task.FromResult(_audit.Exists(entry => entry.Kind == BrandingRecoveryAuditKind.EpochTransition && entry.OldEpoch == sourceEpoch));
 
     /// <summary>Stages a recovery state until save.</summary>
     public void SetRecovery(BrandingProjectionRecovery recovery) => _pendingRecovery = recovery;
@@ -66,9 +68,9 @@ internal sealed class FakeBrandingProjectionStore : IBrandingProjectionStore
     {
         SaveCount++;
         Current = _pendingState ?? Current;
-        Inbox.AddRange(_pending);
+        _inbox.AddRange(_pending);
         Recovery = _pendingRecovery ?? Recovery;
-        Audit.AddRange(_pendingAudit);
+        _audit.AddRange(_pendingAudit);
         _pending.Clear();
         _pendingAudit.Clear();
         _pendingState = null;

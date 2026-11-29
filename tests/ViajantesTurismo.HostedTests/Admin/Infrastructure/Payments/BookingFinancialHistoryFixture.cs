@@ -2,6 +2,7 @@ using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 
@@ -26,7 +27,7 @@ internal static class BookingFinancialHistoryFixture
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, booking.TotalPrice, installments, "owner", termsAt).Value;
         var history = booking.FinancialHistory.ShouldNotBeNull();
         tour.ApproveBookingPaymentSchedule(booking.Id, history.Version, schedule,
-            FinancialApproval.Create("owner", termsAt, FinancialReason.InitialObligation, true).Value).IsSuccess.ShouldBeTrue();
+            FinancialApproval.Create("owner", termsAt, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         var settlement = ReceiptSettlement.Create(Currency.Eur, 5m, 0m).Value;
         var proposed = InstallmentAllocation.Create(installments[0].Id, 5m).Value;

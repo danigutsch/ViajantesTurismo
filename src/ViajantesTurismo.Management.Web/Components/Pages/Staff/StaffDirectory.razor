@@ -1,0 +1,166 @@
+@page "/staff"
+@attribute [Authorize(Roles = "Admin")]
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject IStaffDirectoryApiClient StaffApi
+
+<PageTitle>Staff</PageTitle>
+
+<h1>Staff</h1>
+
+<p>
+    Active staff decide two-person controls. With one active member, that member completes payment reviews and hold
+    releases alone and each decision records the count. With two or more, a different active member must take part.
+</p>
+
+@if (_loading)
+{
+    <p role="status">Loading staff…</p>
+}
+else if (_directory is null)
+{
+    <p role="alert">The staff directory is unavailable.</p>
+    <button type="button" class="btn btn-primary" @onclick="Load">Retry</button>
+}
+else
+{
+    <p data-active-count role="status">
+        @(_directory.ActiveStaffCount == 1 ? "1 active staff member" : $"{_directory.ActiveStaffCount} active staff members").
+        @(_directory.RequiresSecondPerson ? "Two-person controls require a second active member." : "Two-person controls are completed by the sole member.")
+    </p>
+
+    @if (_message is not null)
+    {
+        <p role="alert" class="@(_failed ? "text-danger" : "text-success")">@_message</p>
+    }
+
+    <table class="table">
+        <caption>Staff members</caption>
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Status</th>
+                <th scope="col">Registered</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in _directory.Members)
+            {
+                <tr data-member="@member.Id">
+                    <td>@member.DisplayName</td>
+                    <td><code>@member.SubjectId</code></td>
+                    <td>@(member.IsActive ? "Active" : "Inactive")</td>
+                    <td>@member.RegisteredAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                    <td>
+                        @if (member.IsActive && _directory.RequiresSecondPerson)
+                        {
+                            <button type="button" class="btn btn-outline-danger btn-sm" disabled="@_busy"
+                                    aria-label="@($"Deactivate {member.DisplayName}")" @onclick="() => Deactivate(member.Id)">Deactivate</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h2 id="add-staff-title">Add a staff member</h2>
+    <form novalidate aria-labelledby="add-staff-title" @onsubmit="Register">
+        <div class="mb-3">
+            <label for="staff-subject" class="form-label">Subject identifier</label>
+            <input id="staff-subject" class="form-control" required aria-required="true" autocomplete="off"
+                   maxlength="@ContractConstants.MaxStaffSubjectIdLength" @bind="_form.SubjectId" />
+        </div>
+        <div class="mb-3">
+            <label for="staff-name" class="form-label">Display name</label>
+            <input id="staff-name" class="form-control" required aria-required="true" autocomplete="off"
+                   maxlength="@ContractConstants.MaxStaffDisplayNameLength" @bind="_form.DisplayName" />
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">Add member</button>
+    </form>
+}
+
+@code {
+    private readonly StaffMemberFormModel _form = new();
+    private GetStaffDirectoryDto? _directory;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _failed;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _ = await StaffApi.EnsureInitialMember(CancellationToken.None);
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _directory = null;
+        }
+
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var outcome = await StaffApi.Read(CancellationToken.None);
+            _directory = outcome is { Kind: HttpOutcomeKind.Succeeded } ? outcome.Value : null;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _directory = null;
+        }
+
+        _loading = false;
+    }
+
+    private async Task Register()
+    {
+        _message = null;
+        if (string.IsNullOrWhiteSpace(_form.SubjectId) || string.IsNullOrWhiteSpace(_form.DisplayName))
+        {
+            Report("Enter a subject identifier and a display name.", failed: true);
+            return;
+        }
+
+        _busy = true;
+        var outcome = await StaffApi.Register(new CreateStaffMemberDto { SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() }, CancellationToken.None);
+        _busy = false;
+        if (outcome.Kind == HttpOutcomeKind.Succeeded)
+        {
+            _form.SubjectId = string.Empty;
+            _form.DisplayName = string.Empty;
+            await Load();
+            Report("The staff member was added.", failed: false);
+            return;
+        }
+
+        Report(outcome.Kind == HttpOutcomeKind.Conflict ? "This subject is already registered." : "The staff member could not be added.", failed: true);
+    }
+
+    private async Task Deactivate(Guid memberId)
+    {
+        _message = null;
+        _busy = true;
+        var outcome = await StaffApi.Deactivate(memberId, CancellationToken.None);
+        _busy = false;
+        if (outcome.Kind == HttpOutcomeKind.Succeeded)
+        {
+            await Load();
+            Report("The staff member was deactivated.", failed: false);
+            return;
+        }
+
+        Report("The staff member could not be deactivated.", failed: true);
+    }
+
+    private void Report(string message, bool failed)
+    {
+        _message = message;
+        _failed = failed;
+    }
+}

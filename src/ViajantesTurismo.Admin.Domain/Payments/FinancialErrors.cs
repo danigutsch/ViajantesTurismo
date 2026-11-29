@@ -11,4 +11,7 @@ public static class FinancialErrors
     public static Result Changed() => Result.Conflict(detail: "Financial terms or balances changed. Reload and confirm the current revision.");
     /// <summary>Rejects an unavailable action without exposing financial payloads.</summary>
     public static Result Unavailable() => Result.Conflict(detail: "The financial action is unavailable in the current state.");
+    /// <summary>Rejects a completion that needs a different active staff member while two or more are active.</summary>
+    public static Result IndependentReviewRequired() =>
+        Result.Conflict(detail: "Two or more staff members are active. A different active member must accept an independent review or approve this record.");
 }

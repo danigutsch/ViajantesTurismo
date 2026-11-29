@@ -5,6 +5,12 @@ namespace ViajantesTurismo.Management.WebTests.Components.Pages.Payments;
 /// <summary>Canned JSON payloads returned by the fake payment HTTP handler.</summary>
 internal static class PaymentPageData
 {
+    /// <summary>A staff directory with two active members, so independent review is offered.</summary>
+    public const string TwoActiveStaff = """{"activeStaffCount":2,"requiresSecondPerson":true,"members":[]}""";
+
+    /// <summary>A staff directory with one active member, so the sole Admin approves alone.</summary>
+    public const string SoleActiveStaff = """{"activeStaffCount":1,"requiresSecondPerson":false,"members":[]}""";
+
     /// <summary>Builds retained synthetic instruction revisions in newest-first order.</summary>
     public static string InstructionRevisions(Guid bookingId, int count)
     {

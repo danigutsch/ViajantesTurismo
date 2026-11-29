@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = "Admin,Operator")]
 @inject IBookingPaymentsApiClient PaymentsApi
 @inject IBookingsApiClient BookingsApi
+@inject IStaffDirectoryApiClient StaffApi
 @inject AuthenticationStateProvider Authentication
 
 <PageTitle>Booking finances</PageTitle>
@@ -9,6 +10,7 @@
 <a href="@($"/bookings/{BookingId}")">Back to booking</a>
 <AuthorizeView Roles="Admin"><a class="ms-3" href="@($"/bookings/{BookingId}/payment-instructions")">Payment instructions</a></AuthorizeView>
 @if (_loading) { <p role="status">Loading financial history…</p> }
+<StaffDirectoryUnavailableNotice Unavailable="@(_staffing == PaymentStaffingState.Unavailable)" />
 @if (_error is not null) { <p class="alert alert-danger" role="alert">@_error</p> }
 @if (_submission.HasPending) { <p role="alert">The submission outcome is unknown. Retry the same command before editing.</p><button type="button" @onclick="Retry" disabled="@_submission.IsBusy">Retry same submission</button> }
 <button type="button" @onclick="Load" disabled="@_submission.IsBusy">Refresh</button>
@@ -27,7 +29,7 @@ else if (_booking is not null)
             <section class="card p-3 my-2" @key="schedule.Id"><h2>Schedule @schedule.Revision — @schedule.Status</h2>
                 @if (RequiresAttention(schedule.Id)) { <strong>Attention requested; approval remains until explicitly withdrawn.</strong> }
                 <p>@schedule.ObligationEuro EUR; booking price snapshot @schedule.BookingPriceEuro EUR. Withdrawn: @schedule.ApprovalWithdrawn.</p>
-                <p>Creator @schedule.Approval.CreatedBy at @schedule.Approval.CreatedAt; approver @schedule.Approval.ApprovedBy at @schedule.Approval.ApprovedAt. @if (schedule.Approval.SelfApproved) { <strong>Self-approved</strong> }</p>
+                <p>Creator @schedule.Approval.CreatedBy at @schedule.Approval.CreatedAt; approver @schedule.Approval.ApprovedBy at @schedule.Approval.ApprovedAt. @if (schedule.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(schedule.Approval.ActiveStaffCount)</span> }</p>
                 <table class="table"><caption>Immutable installment terms</caption><thead><tr><th scope="col">Installment</th><th scope="col">Due date</th><th scope="col">EUR</th><th scope="col">Allocated EUR</th><th scope="col">Outstanding EUR</th></tr></thead><tbody>
                     @foreach (var item in schedule.Installments) { <tr><th scope="row">@item.Id</th><td>@item.DueDate</td><td>@item.EuroAmount</td><td>@item.AllocatedEuro</td><td>@item.OutstandingEuro</td></tr> }
                 </tbody></table>
@@ -35,7 +37,7 @@ else if (_booking is not null)
                 <AuthorizeView Roles="Admin" Context="scheduleAdmin">
                     @if (schedule.Status == PaymentScheduleStatusDto.Draft) { <button type="button" @onclick='() => Select("schedule", schedule.Id, $"Schedule {schedule.Revision}: {schedule.ObligationEuro} EUR", FinancialReasonDto.InitialObligation)'>Approve terms</button> }
                     @if (schedule.Status == PaymentScheduleStatusDto.Approved && !schedule.ApprovalWithdrawn) { <button type="button" @onclick='() => Select("withdraw", schedule.Id, $"Schedule {schedule.Revision}", FinancialReasonDto.ApprovalWithdrawn)'>Withdraw approval</button> }
-                    @if (schedule.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", schedule.Id, $"Schedule {schedule.Revision}", FinancialReasonDto.ReviewAccepted)'>Optional independent review</button> }
+                    @if (OffersIndependentReview && schedule.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", schedule.Id, $"Schedule {schedule.Revision}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
                 </AuthorizeView>
             </section>
         }
@@ -45,11 +47,11 @@ else if (_booking is not null)
         @foreach (var quote in _history.Quotes)
         {
             <div class="card p-2 my-2" @key="quote.Id">@if (RequiresAttention(quote.Id)) { <strong>Attention requested; approval remains until explicitly withdrawn.</strong> }<p>Source: @QuoteSource(quote). Reference: @QuoteReference(quote).</p><p>@quote.Id: @quote.BrlPerEuro BRL/EUR; agreed @quote.AgreedAt; expires @quote.ExpiresAt. Refund: @quote.ForRefund. Withdrawn: @quote.ApprovalWithdrawn.</p>
-                <p>Creator @quote.Approval.CreatedBy; approver @quote.Approval.ApprovedBy. @if (quote.Approval.SelfApproved) { <strong>Self-approved</strong> }</p>
+                <p>Creator @quote.Approval.CreatedBy; approver @quote.Approval.ApprovedBy. @if (quote.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(quote.Approval.ActiveStaffCount)</span> }</p>
                 <AuthorizeView Roles="Admin" Context="quoteAdmin">
                     @if (quote.Approval.ApprovedAt is null) { <button type="button" @onclick='() => Select("quote", quote.Id, $"Quote {quote.BrlPerEuro} BRL/EUR, expiry {quote.ExpiresAt}", FinancialReasonDto.QuoteAgreed)'>Approve quote</button> }
                     else if (!quote.ApprovalWithdrawn) { <button type="button" @onclick='() => Select("withdraw", quote.Id, $"Quote {quote.Id}", FinancialReasonDto.ApprovalWithdrawn)'>Withdraw approval</button> }
-                    @if (quote.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", quote.Id, $"Quote {quote.Id}", FinancialReasonDto.ReviewAccepted)'>Optional independent review</button> }
+                    @if (OffersIndependentReview && quote.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", quote.Id, $"Quote {quote.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
                 </AuthorizeView>
             </div>
         }
@@ -69,10 +71,10 @@ else if (_booking is not null)
         @foreach (var reconciliation in _history.Reconciliations)
         {
             @if (RequiresAttention(reconciliation.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
-            <p>@reconciliation.Id: receipt @reconciliation.ReceiptId, @reconciliation.EuroCredit EUR; creator @reconciliation.Approval.CreatedBy; approved @reconciliation.Approval.ApprovedAt. @if (reconciliation.Approval.SelfApproved) { <strong>Self-approved</strong> }</p>
+            <p>@reconciliation.Id: receipt @reconciliation.ReceiptId, @reconciliation.EuroCredit EUR; creator @reconciliation.Approval.CreatedBy; approved @reconciliation.Approval.ApprovedAt. @if (reconciliation.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(reconciliation.Approval.ActiveStaffCount)</span> }</p>
             <AuthorizeView Roles="Admin" Context="reconciliationAdmin">
                 @if (reconciliation.Approval.ApprovedAt is null) { <button type="button" @onclick="() => SelectReconciliation(reconciliation)">Approve reconciliation</button> }
-                @if (reconciliation.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", reconciliation.Id, $"Reconciliation {reconciliation.Id}", FinancialReasonDto.ReviewAccepted)'>Optional independent review</button> }
+                @if (OffersIndependentReview && reconciliation.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", reconciliation.Id, $"Reconciliation {reconciliation.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
             </AuthorizeView>
             <ul>@foreach (var selection in reconciliation.Allocations) { <li>@selection.TargetId: @selection.EuroAmount EUR</li> }</ul>
             <BookingFinancialPager Label="@($"Reconciliation {reconciliation.Id} selection pages")" Window="Window(BookingFinancialSection.ReconciliationSelections, reconciliation.Id)" Changed="page => Browse(BookingFinancialSection.ReconciliationSelections, page, reconciliation.Id)" Disabled="@Blocked" />
@@ -86,11 +88,11 @@ else if (_booking is not null)
         @foreach (var refund in _history.Refunds)
         {
             @if (RequiresAttention(refund.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
-            <p>Transfer reference: @RefundReference(refund).</p><p>@refund.Id: receipt @refund.ReceiptId; original cash basis @refund.OriginalCashBasis; EUR credit reversed @refund.EuroCreditReversed; actual settlement @refund.ActualSettlement; FX difference @refund.FxDifference; performed @refund.PerformedAt. Corrected: @refund.Corrected. Creator @refund.Approval.CreatedBy; approver @refund.Approval.ApprovedBy. @if (refund.Approval.SelfApproved) { <strong>Self-approved</strong> }</p>
+            <p>Transfer reference: @RefundReference(refund).</p><p>@refund.Id: receipt @refund.ReceiptId; original cash basis @refund.OriginalCashBasis; EUR credit reversed @refund.EuroCreditReversed; actual settlement @refund.ActualSettlement; FX difference @refund.FxDifference; performed @refund.PerformedAt. Corrected: @refund.Corrected. Creator @refund.Approval.CreatedBy; approver @refund.Approval.ApprovedBy. @if (refund.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(refund.Approval.ActiveStaffCount)</span> }</p>
             <AuthorizeView Roles="Admin" Context="refundAdmin">
                 @if (refund.Approval.ApprovedAt is null) { <button type="button" @onclick='() => Select("refund", refund.Id, $"Refund {refund.Id}: actual {refund.ActualSettlement}, reverse {refund.EuroCreditReversed} EUR credit", FinancialReasonDto.RefundPerformed)'>Approve refund record</button> }
                 else if (!refund.Corrected) { <button type="button" @onclick='() => Select("correct", refund.Id, $"Correct refund record {refund.Id}. This does not perform a return transfer. Release conflicting allocations before restoring reversed credit.", FinancialReasonDto.RefundRecordError)'>Correct erroneous refund record</button> }
-                @if (refund.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", refund.Id, $"Refund {refund.Id}", FinancialReasonDto.ReviewAccepted)'>Optional independent review</button> }
+                @if (OffersIndependentReview && refund.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", refund.Id, $"Refund {refund.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
             </AuthorizeView>
             @if (refund.ReversedAllocations.Count > 0)
             {
@@ -109,7 +111,7 @@ else if (_booking is not null)
                 </li>
             }
         </ul>
-        <h2>Independent reviews</h2><p>A request for changes flags attention and does not withdraw approval.</p>
+        <h2>Independent reviews</h2><p>While two or more staff are active, a creator approves only after another active member accepts a review. With one active member, approvals are self-approved and record the count. A request for changes flags attention and does not withdraw approval.</p>
         <BookingFinancialPager Label="Financial review history pages" Window="Window(BookingFinancialSection.Reviews)" Changed="page => Browse(BookingFinancialSection.Reviews, page)" Disabled="@Blocked" />
         <ul>@foreach (var review in _history.Reviews) { <li>@review.TargetId revision @review.TargetRevision: @review.ReviewerId at @review.ReviewedAt; changes requested: @review.ChangesRequested.</li> }</ul>
     }

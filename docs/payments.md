@@ -6,16 +6,31 @@ or BRL settlement through the same financial history.
 
 ## Staff workflow
 
-An Admin can perform every payment action alone, including creating and explicitly approving the
-same record. Saving a draft never approves it. Confirmation summaries show the current revision,
-amounts, recipient and relevant expiry before approval. Creator, approver, timestamps and reason
-codes remain in the history; self-approved records are visibly marked.
+Independent review follows the company's staffing. The Admin-managed **Staff** directory decides how
+many active staff members exist. The first Admin sign-in, or the first decision that reads the
+count, registers the initial member, so a fresh installation counts one.
 
-Two Admins can finish each other's drafts. Optional independent review records the reviewer,
-immutable revision and outcome. The creator cannot independently review their own revision.
-A request for changes flags attention without withdrawing an existing approval. A changed recipient
-or replacement terms require a new revision and fresh review. Version preconditions reject stale
-concurrent changes; no staffing or presence check blocks progress.
+- **One active staff member:** independent review isn't possible and isn't required. The sole Admin
+  creates and explicitly approves the same record. The record is marked self-approved and stores the
+  staff count it used, and Management doesn't offer a review that nobody could give.
+- **Two or more active staff members:** a different active member must take part before an account,
+  schedule, quote, reconciliation, refund or payment instruction completes. That member either
+  approves the record or accepts an independent review of the current revision, after which the
+  creator may approve. A creator's own review is rejected. A review by a member who has since been
+  deactivated doesn't count.
+
+When Management can't read the staff directory, it hides independent review and shows a notice
+instead. The Admin API still applies the rule to every completion.
+
+Saving a draft never approves it. Confirmation summaries show the current revision, amounts,
+recipient and relevant expiry before approval. Creator, approver, timestamps, reason codes and the
+active staff count remain in the history; self-approved records are visibly marked. Restoring a
+stored record rejects a self-approval that claims two or more active members without an accepted
+independent review.
+
+Reviews record the reviewer, immutable revision and outcome. A request for changes flags attention
+without withdrawing an existing approval. A changed recipient or replacement terms require a new
+revision and fresh review. Version preconditions reject stale concurrent changes.
 
 Operators can read masked payment information and record actual receipts pending reconciliation.
 Only Admins access complete recipient details or evidence references, manage accounts, approve,
@@ -144,7 +159,7 @@ and [key-management guidance](https://learn.microsoft.com/aspnet/core/security/d
 ### Rollout and retention
 
 Deploy persistent encryption configuration and migrations before enabling the workflow. Verify a
-single Admin lifecycle, shared drafts, optional review, permissions, EUR/BRL settlement, concurrency,
+single Admin lifecycle, the two-member review rule, shared drafts, permissions, EUR/BRL settlement, concurrency,
 restart and key recovery in the target environment. The migration refuses rollback that would erase
 new financial records; use a reviewed forward recovery or restore procedure.
 

@@ -1,0 +1,18 @@
+using SharedKernel.Domain;
+
+namespace ViajantesTurismo.Admin.Domain.Staff;
+
+/// <summary>Records one staff directory change for the metadata-only audit.</summary>
+/// <param name="AuditId">The stable identifier of the audit entry.</param>
+/// <param name="MemberId">The changed member.</param>
+/// <param name="Change">The kind of change.</param>
+/// <param name="ActorId">The authenticated opaque subject that made the change.</param>
+/// <param name="ActiveStaffCount">The number of active members after the change.</param>
+/// <param name="OccurredAt">The UTC instant of the change.</param>
+public sealed record StaffDirectoryChangedDomainEvent(
+    Guid AuditId,
+    Guid MemberId,
+    StaffDirectoryChange Change,
+    string ActorId,
+    int ActiveStaffCount,
+    DateTimeOffset OccurredAt) : IDomainEvent;

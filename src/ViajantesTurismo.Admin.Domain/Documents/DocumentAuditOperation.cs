@@ -40,5 +40,8 @@ public enum DocumentAuditOperation
     ReleaseHold = 11,
 
     /// <summary>A reviewer acknowledged that the source or template changed since the replaced revision.</summary>
-    AcknowledgeChanges = 12
+    AcknowledgeChanges = 12,
+
+    /// <summary>A staff member requested the release of a hold, which stays in effect until approved.</summary>
+    ProposeHoldRelease = 13
 }

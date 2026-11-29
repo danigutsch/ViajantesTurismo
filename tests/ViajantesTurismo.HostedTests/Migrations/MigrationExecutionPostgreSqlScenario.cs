@@ -158,6 +158,53 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
     }
 
+    /// <summary>
+    /// Grants the Admin owner the schema rights and table ownership one expansion needs, plus the separate rights to append
+    /// and verify the Admin migration history.
+    /// </summary>
+    /// <param name="schemas">Existing schemas in which the expansion creates objects.</param>
+    /// <param name="tables">Existing tables, as schema and name, that the expansion alters.</param>
+    /// <param name="createsSchema">Whether the expansion creates its own schema.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task GrantAdminExpansion(
+        IReadOnlyList<string> schemas, IReadOnlyList<(string Schema, string Table)> tables, bool createsSchema, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(schemas);
+        ArgumentNullException.ThrowIfNull(tables);
+        var define = new NpgsqlBatchCommand("""
+            CREATE OR REPLACE FUNCTION pg_temp.grant_admin_expansion(
+                owner_role text, verifier_role text, target_schemas text[], table_schemas text[], table_names text[],
+                creates_schema boolean)
+            RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
+            DECLARE
+                target_schema text;
+                position integer;
+            BEGIN
+                IF creates_schema THEN
+                    EXECUTE pg_catalog.format('GRANT CREATE ON DATABASE %I TO %I', current_database(), owner_role);
+                END IF;
+                FOREACH target_schema IN ARRAY target_schemas LOOP
+                    EXECUTE pg_catalog.format('GRANT USAGE, CREATE ON SCHEMA %I TO %I', target_schema, owner_role);
+                END LOOP;
+                FOR position IN 1 .. pg_catalog.cardinality(table_names) LOOP
+                    EXECUTE pg_catalog.format('ALTER TABLE %I.%I OWNER TO %I',
+                        table_schemas[position], table_names[position], owner_role);
+                END LOOP;
+                EXECUTE pg_catalog.format('GRANT INSERT ON public."__EFMigrationsHistory" TO %I', owner_role);
+                EXECUTE pg_catalog.format('GRANT SELECT ON public."__EFMigrationsHistory" TO %I', verifier_role);
+            END;
+            $fixture$;
+            """);
+        var grant = new NpgsqlBatchCommand("SELECT pg_temp.grant_admin_expansion($1, $2, $3, $4, $5, $6);");
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Owner });
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Verifier });
+        grant.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = [.. schemas] });
+        grant.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = [.. tables.Select(static table => table.Schema)] });
+        grant.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = [.. tables.Select(static table => table.Table)] });
+        grant.Parameters.Add(new NpgsqlParameter<bool> { TypedValue = createsSchema });
+        await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
+    }
+
     /// <summary>Provisions a disposable scheduler login that can append audit but cannot edit or delete it.</summary>
     public async Task ProvisionAdminSchedulerRuntime(CancellationToken ct)
     {

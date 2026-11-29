@@ -1,5 +1,6 @@
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Testing.Fakes;
 
@@ -8,6 +9,9 @@ namespace ViajantesTurismo.Admin.Testing.Fakes;
 public sealed class FakeDocumentHoldQuery(InMemoryDispositionHoldStore store) : IDocumentHoldQuery
 {
     private readonly List<IReadOnlyCollection<Guid>> lookups = [];
+
+    /// <summary>Gets or sets the release requests whose pending entries the reads report.</summary>
+    public InMemoryDocumentHoldReleaseStore Releases { get; set; } = new();
 
     /// <summary>Gets the lineage of each known document id.</summary>
     public Dictionary<Guid, Guid> LineageByDocument { get; } = [];
@@ -32,6 +36,16 @@ public sealed class FakeDocumentHoldQuery(InMemoryDispositionHoldStore store) : 
     {
         var scope = DocumentHoldScopes.ForLineage(lineageId);
         return Task.FromResult(store.Holds.FirstOrDefault(hold => hold.Id == holdId && hold.Scope == scope));
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyDictionary<Guid, DocumentHoldReleaseRequest>> FindPendingReleases(IReadOnlyCollection<Guid> holdIds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(holdIds);
+        IReadOnlyDictionary<Guid, DocumentHoldReleaseRequest> pending = Releases.Requests
+            .Where(request => request.IsPending && holdIds.Contains(request.HoldId))
+            .ToDictionary(request => request.HoldId);
+        return Task.FromResult(pending);
     }
 
     /// <inheritdoc />
