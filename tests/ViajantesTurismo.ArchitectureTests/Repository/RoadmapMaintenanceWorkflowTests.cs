@@ -51,6 +51,33 @@ public sealed class RoadmapMaintenanceWorkflowTests
     }
 
     [Fact]
+    public void Apply_verifies_required_reviewers_and_disabled_admin_bypass_before_using_the_plan()
+    {
+        // Arrange
+        var workflow = RoadmapMaintenanceWorkflowTestFile.Content;
+
+        // Act
+        var applyIndex = workflow.IndexOf("\n  apply:\n", StringComparison.Ordinal);
+        var setupIndex = workflow.LastIndexOf("      - name: Set up repository tool\n", StringComparison.Ordinal);
+        var guardIndex = workflow.IndexOf("      - name: Verify roadmap environment protection\n", StringComparison.Ordinal);
+        var downloadIndex = workflow.IndexOf("      - name: Download reviewed plan\n", StringComparison.Ordinal);
+
+        // Assert
+        applyIndex.ShouldBeGreaterThan(-1);
+        setupIndex.ShouldBeGreaterThan(applyIndex);
+        guardIndex.ShouldBeGreaterThan(setupIndex);
+        downloadIndex.ShouldBeGreaterThan(guardIndex);
+        var guard = workflow[guardIndex..downloadIndex];
+        guard.ShouldContain("dotnet repo \\\n            github verify-environment-protection \\\n", StringComparison.Ordinal);
+        guard.ShouldContain("--repository \"$GITHUB_REPOSITORY\" \\\n", StringComparison.Ordinal);
+        guard.ShouldContain("--environment roadmap-maintenance", StringComparison.Ordinal);
+        guard.ShouldNotContain("continue-on-error:", StringComparison.Ordinal);
+        guard.ShouldNotContain("        if:", StringComparison.Ordinal);
+        guard.ShouldNotContain("|| true", StringComparison.Ordinal);
+        guard.ShouldNotContain("GITHUB_TOKEN:", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void External_actions_are_pinned_to_reviewed_full_commit_shas()
     {
         // Arrange
