@@ -10,7 +10,6 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-[Collection(InProcessAdminWorkersGroup.Name)]
 public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServerFixture fixture)
     : IClassFixture<PostgreSqlTestServerFixture>
 {
@@ -127,14 +126,15 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         DateTimeOffset renewedDeadline;
         PostgreSqlJobLease? competing;
         double[] activeDraftAges;
-        await using (var first = scenario.CreateDurableMaintenanceHost())
+        var first = scenario.CreateDurableMaintenanceHost();
+        await using (first)
         {
             await first.Start(ct);
             original = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(
                 scheduler, DocumentMaintenanceJob.Drafts, PostgreSqlScheduleRunStatus.Running, ct);
             initialDeadline = await PostgreSqlDocumentStoreScenario.ReadMaintenanceLeaseDeadline(pool, original.RunId, ct);
             await scenario.WaitForBlockedSession(ct);
-            activeDraftAges = DurableDocumentMaintenanceTestHost.ReadBatchAges(draftServiceName);
+            activeDraftAges = first.ReadBatchAges(draftServiceName);
             renewedDeadline = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceLeaseRenewal(pool, original.RunId, initialDeadline, ct);
             _ = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(
                 scheduler, DocumentMaintenanceJob.Audit, PostgreSqlScheduleRunStatus.Succeeded, ct);
@@ -144,7 +144,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         }
 
         var shutdownHistory = await scheduler.ReadHistory(jobName, null, 1, ct);
-        var stoppedDraftAges = DurableDocumentMaintenanceTestHost.ReadBatchAges(draftServiceName);
+        var stoppedDraftAges = first.ReadBatchAges(draftServiceName);
         await held.RollbackAsync(ct);
         var expiredLeases = await PostgreSqlDocumentStoreScenario.ExpireMaintenanceLease(pool, original.RunId, ct);
         PostgreSqlScheduleRun recovered;
@@ -154,7 +154,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
             await second.Start(ct);
             recovered = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(
                 scheduler, DocumentMaintenanceJob.Drafts, PostgreSqlScheduleRunStatus.Succeeded, ct);
-            idleDraftAges = DurableDocumentMaintenanceTestHost.ReadBatchAges(draftServiceName);
+            idleDraftAges = second.ReadBatchAges(draftServiceName);
         }
 
         // Assert
@@ -173,7 +173,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
     }
 
     [Fact]
-    public async Task A_stopped_host_reads_the_idle_drain_of_another_running_maintenance_host()
+    public async Task A_stopped_host_does_not_read_the_idle_drain_of_another_running_maintenance_host()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -182,7 +182,8 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         await using var running = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await stopped.MigrateTo(null, ct);
         await running.MigrateTo(null, ct);
-        await using (var own = stopped.CreateDurableMaintenanceHost())
+        var own = stopped.CreateDurableMaintenanceHost();
+        await using (own)
         {
             await own.Start(ct);
         }
@@ -195,11 +196,12 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
             otherScheduler, DocumentMaintenanceJob.Drafts, PostgreSqlScheduleRunStatus.Succeeded, ct);
 
         // Act
-        var stoppedDraftAges = DurableDocumentMaintenanceTestHost.ReadBatchAges(draftServiceName);
+        var stoppedDraftAges = own.ReadBatchAges(draftServiceName);
+        var runningDraftAges = other.ReadBatchAges(draftServiceName);
 
         // Assert
-        stoppedDraftAges.ShouldBe(
-            [0d], "SharedKernel.Scheduling reports every drain of a service name in the process as one series, so these tests run apart");
+        stoppedDraftAges.ShouldBeEmpty("each host reports its drains on the scheduling meter of its own meter factory");
+        runningDraftAges.ShouldHaveSingleItem().ShouldBe(0d);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Scheduling;
 
@@ -7,21 +8,26 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 /// <summary>Owns the lifetime of the application host used for durable maintenance tests.</summary>
 internal sealed class DurableDocumentMaintenanceTestHost(IHost host) : IAsyncDisposable
 {
+    // The host's meter factory is the scope of every meter it creates. It outlives the host here: the factory then has disposed
+    // its meters, so a later read observes nothing. The host's service provider owns the factory.
+    private readonly object meterScope = host.Services.GetRequiredService<IMeterFactory>();
+
     /// <summary>Starts the application's registered maintenance worker.</summary>
     internal Task Start(CancellationToken ct) => host.StartAsync(ct);
 
-    /// <summary>Collects the current batch-age gauge for the requested stable service label.</summary>
+    /// <summary>Collects the current batch-age gauge of this host for the requested stable service label.</summary>
     /// <remarks>
-    /// The gauge is process-wide: it reports every running drain of the label in the process, not only this host's. Its readers belong
-    /// to <see cref="InProcessAdminWorkersGroup"/>, which keeps the workers of other tests out of the process while they run.
+    /// The maintenance worker creates its scheduling meter through the host's <see cref="IMeterFactory"/>, so the listener reads only
+    /// the meters whose scope is that factory and never the drains of another host in the process.
     /// </remarks>
-    internal static double[] ReadBatchAges(string serviceName)
+    internal double[] ReadBatchAges(string serviceName)
     {
         using var listener = new MeterListener();
         var durations = new List<double>();
         listener.InstrumentPublished = (instrument, recorder) =>
         {
-            if (instrument.Meter.Name == SchedulingTelemetry.Name
+            if (ReferenceEquals(instrument.Meter.Scope, meterScope)
+                && instrument.Meter.Name == SchedulingTelemetry.Name
                 && instrument.Name == SchedulingTelemetry.MetricPollingBatchActiveDuration)
             {
                 recorder.EnableMeasurementEvents(instrument);
