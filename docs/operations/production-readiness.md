@@ -414,6 +414,15 @@ Before the first production deployment of the co-hosted topology:
    by itself require public backend ingress; and
 2. record the platform-specific roles, alert thresholds, and operator owners in the deployment runbook.
 
+## Privacy incidents
+
+Follow the [privacy incident response runbook](privacy-incident-response.md). The Admin owns each
+incident. With two or more active staff members, a different active member acts as second
+responder. Record each tabletop drill with the
+[drill template](../templates/privacy-incident-tabletop-record.md). The
+[records of processing](records-of-processing.md) list the activities, owners and pending processor
+and region decisions.
+
 ## Common failures
 
 ### Migration failure

@@ -55,7 +55,7 @@ contacts separately. The approved document schedule applies to the record classe
 | Customer identity and contact details | When does each booking, service, or customer-support purpose end? Can an active booking retain a narrower contact record? | Resolve the subject through an approved identifier and distinguish erasable profile fields from records covered by an approved exception. |
 | Health, accommodations and emergency contacts | Which fields are needed for the trip and for how long? Who owns third-party contact information? | Separate the review of sensitive or third-party fields from the ordinary customer profile. Redact them from unrelated exports. |
 | Booking, payment, and finalized documents | What transaction, accounting or claims evidence must be retained, with which trigger, jurisdiction and authority? | Evaluate each class at its owning boundary. Record an active hold or legal exception where approved and review it on its own schedule. |
-| Staff and derived copies | Which processors, replicas, exports and backups hold a copy, and who can verify disposition? | Inventory owners and propagation targets. Keep a durable suppression receipt and verify it before restored data serves traffic. |
+| Staff and derived copies | Which processors, replicas, exports and backups hold a copy, and who can verify disposition? | Inventory owners and propagation targets in the [records of processing](operations/records-of-processing.md). Before restored data serves traffic, replay the [document disposition history](operations/document-retention-and-legal-hold.md#restore-suppression). |
 
 Handle requests through a restricted case with a verified subject or representative, authorized case owner,
 scope, applicable dates and disposition. Locate records and downstream copies through approved subject links.
@@ -71,6 +71,19 @@ Counsel and Product confirm applicable deadlines, scope, exceptions and authoriz
 automatic disposition. An active deletion hold protects the affected scope. A data-subject restriction can
 also require limiting how it is accessed or processed. Review those controls separately in the case.
 [EU individual rights guidance](https://commission.europa.eu/law/law-topic/data-protection/information-individuals_en)
+
+## Privacy governance records
+
+These records apply the classification above to processing decisions. Each one is `Pending legal
+review`. The Admin owns them, and with two or more active staff members a different active member
+reviews each change.
+
+| Record | Covers |
+| --- | --- |
+| [Records of processing](operations/records-of-processing.md) | Purposes, categories, retention, owners and recipients for each activity. The processor, region and transfer inventory is pending a production platform choice |
+| [DPIA and RIPD triggers](operations/dpia-ripd-triggers.md) | When a change needs an impact assessment, and the approval evidence |
+| [Privacy incident response](operations/privacy-incident-response.md) | Triage, evidence preservation, communication ownership and notification timing |
+| [Tabletop drill record](templates/privacy-incident-tabletop-record.md) | The template for each recorded incident drill |
 
 ## Auditing sensitive actions
 
@@ -165,5 +178,6 @@ downstream transport.
 - Microsoft Learn data redaction: <https://learn.microsoft.com/en-us/dotnet/core/extensions/data-redaction>
 - [API I/O and streaming](API_IO_AND_STREAMING.md)
 - [Document retention and legal-hold policy](operations/document-retention-and-legal-hold.md)
+- [Records of processing](operations/records-of-processing.md)
 - GDPR Article 5, 9, 25, and 32: <https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng>
 - Brazil LGPD law: <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>
