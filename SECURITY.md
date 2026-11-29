@@ -40,3 +40,7 @@ be prepared privately when appropriate and disclosed in a coordinated manner.
 
 For non-sensitive bugs or hardening suggestions that are **not** security vulnerabilities, use the
 normal issue tracker.
+
+Conduct concerns that are not security vulnerabilities follow the
+[code of conduct](CODE_OF_CONDUCT.md#reporting). `CODEOWNERS` requires owner review for changes to
+this policy.

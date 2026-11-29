@@ -60,9 +60,11 @@
   "links": {
     "include": [
       "AGENTS.md",
+      "CODE_OF_CONDUCT.md",
       "CONTRIBUTING.md",
       "README.md",
       "SECURITY.md",
+      "SUPPORT.md",
       "LICENSE.txt",
       ".agents/*.md",
       ".devcontainer/*.md",

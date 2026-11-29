@@ -141,7 +141,9 @@ files, composite actions, and repository configuration.
 
 Any pull request that modifies `.github/workflows/**`, `.github/actions/**`, or `.config/**`
 (the SharedKernel pin, local tool manifest, and license exceptions) will request review from the
-designated code owners. See `CODEOWNERS` for the current ownership mapping.
+designated code owners. The same review covers `SECURITY.md`, `CODE_OF_CONDUCT.md`,
+`Directory.Build.props` (build and NuGet audit policy) and `NuGet.Config` (package and audit
+sources). See `CODEOWNERS` for the current ownership mapping.
 
 ## Dependabot configuration
 

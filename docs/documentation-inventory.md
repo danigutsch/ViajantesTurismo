@@ -22,7 +22,7 @@ historical ADRs are classified separately. This is a curated disposition invento
 | API and async contracts | [Request shapes](API_REQUEST_SHAPES.md), [Client boundaries](API_CLIENT_BOUNDARIES.md), [Async contracts](ASYNC_CONTRACTS.md) | Keep OpenAPI/AsyncAPI as generated or maintained machine contracts; client READMEs explain generation rather than restating schema |
 | Current architecture and migration | [Architecture index](architecture/README.md), [Flows](architecture/FLOWS.md), [Slice plan](vertical-slice-migration-plan.md) | Keep current implementation separate from proposed target; ADRs preserve decisions and supersession rather than duplicate runtime inventory |
 | CI and dependencies | [CI index](ci/overview.md), [Quality gates](ci/quality-gates.md), [Contributing](../CONTRIBUTING.md#dependency-graph-and-lock-file-maintenance) | Keep CODE_QUALITY as tool invocation/reference; link CI severity, warning exceptions, and pin review to their canonical CI guides |
-| Community and support | [Support](../SUPPORT.md), [Security disclosure](../SECURITY.md), [FOSS compliance](FOSS_COMPLIANCE.md#community-and-support-docs) | Keep public questions separate from private vulnerability reporting; community conduct remains explicitly deferred pending a maintained policy |
+| Community and support | [Support](../SUPPORT.md), [Security disclosure](../SECURITY.md), [Code of conduct](../CODE_OF_CONDUCT.md), [FOSS compliance](FOSS_COMPLIANCE.md#community-and-support-docs) | Keep public questions separate from private vulnerability and conduct reports; the dedicated conduct contact is pending owner decision |
 | Privacy and security | [Privacy classification](privacy-classification.md), [Threat model](security/threat-model.md), [Security baseline](security/security-baseline.md), [Error handling and OWASP alignment](security/error-handling-and-owasp.md) | Keep operational safeguards near workflows; do not invent a second legal or sensitive-field catalogue in feature docs |
 | Generated travel documents | [Travel document specification](generated-travel-documents.md) and [ADR-036](adr/20260710-generated-travel-document-format-and-workflow.md) | Keep use cases/current-vs-target delivery in the specification; keep format rationale in the ADR and retention rules in the retention policy |
 | Operations and retention | [Production readiness](operations/production-readiness.md), [Retention policy](operations/document-retention-and-legal-hold.md) | Keep policy status explicit; the policy is not legal advice. Link runbooks from the operations entrypoint |
@@ -51,8 +51,8 @@ rewrite unrelated historical decisions or delete operational instructions during
 Review considered existing exception guidance, FOSS community/support documentation, file/stream
 intake policy, generated document use-case planning, and manual review/finalization work before
 suggesting anything new. Exception guidance and governance already have canonical homes. Support
-routing lives in SUPPORT.md; SECURITY.md owns private disclosure, and FOSS compliance explicitly
-defers a conduct policy. Preserve that decision instead of creating a conflicting conduct page. Stream
+routing lives in SUPPORT.md; SECURITY.md owns private disclosure, and CODE_OF_CONDUCT.md owns
+community conduct. Keep one conduct page rather than repeating it in other files. Stream
 benchmark results are not a complete intake policy; leave that implementation-independent policy
 work with its existing owner rather than treating navigation as completion.
 

@@ -7,3 +7,6 @@ versions and private disclosure guidance.
 
 This repository is maintained on a best-effort basis. Maintainers may close questions that are not tied to
 an actionable repository change.
+
+Participation follows the [code of conduct](CODE_OF_CONDUCT.md). Report conduct concerns privately as it
+describes, not in public issues.

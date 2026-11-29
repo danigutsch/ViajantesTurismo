@@ -62,6 +62,37 @@ introduced dependency changes. NuGet audit remains at `high` in `Directory.Build
 for all projects during restore/build and may include advisory noise unrelated to the current change.
 The preview license corrections do not disable vulnerability checks.
 
+### NuGet audit policy
+
+Decision (owner default, recorded November 29, 2026 for owner review): keep
+`NuGetAuditLevel=high` with `NuGetAudit=true` and `NuGetAuditMode=all` in `Directory.Build.props`.
+The audit source stays `nuget.org` in `NuGet.Config`. Revisit this decision when the application
+publishes its first stable release.
+
+`NuGetAuditLevel` is the minimum severity that restore reports. Restore reports a high advisory as
+`NU1903` and a critical one as `NU1904`. The repository sets `TreatWarningsAsErrors`, so either
+fails every local and CI restore. A moderate (`NU1902`) or low (`NU1901`) advisory is not reported
+by restore at this level.
+[NuGet audit configuration and warning codes](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages#configuring-nuget-audit)
+
+Why `high` stays:
+
+- Restore audits all projects on every build. An advisory published against an unchanged package
+  would fail every pull request and `main`, including unrelated fixes. NuGet's guidance warns
+  against new advisories blocking unrelated work. At `high`, only high and critical advisories
+  block, and blocking is the intended outcome for them.
+- Moderate advisories are still gated where a change introduces them. Dependency Review fails a
+  pull request that adds a dependency with a `moderate` or higher advisory.
+- The current graph has no hidden moderate advisories. The recorded comparison below found no
+  advisory diagnostics at either `high` or `moderate`.
+- Do not use `NuGetAuditSuppress` or `WarningsNotAsErrors` for `NU1903` or `NU1904` to unblock a
+  build. Update the package, or add a documented transitive security pin. See
+  [CODE_QUALITY](CODE_QUALITY.md).
+
+Re-run the `moderate` comparison below when you update dependencies or the SharedKernel pin. Fix a
+moderate advisory it reports by updating the package, and record the result. A change to the
+default threshold is a separate owner decision.
+
 ### Full-solution audit comparison
 
 On November 21, 2026, locked restores at both thresholds passed for all 53 projects with SDK `11.0.100`.
@@ -111,10 +142,56 @@ A future application distribution workflow must define its own component invento
 provenance, and applicable native-source or relinking obligations before claiming those artifacts.
 Public artifact attestations are not provided; no application attestation guarantee is made here.
 
+## Magick.NET native provenance
+
+The pinned `Magick.NET-Q8-AnyCPU` `15.1.1` package bundles eight native ImageMagick libraries. A
+static review on November 27, 2026 traced each one to its vendor build. The archive and member
+digests were rechecked against the restored package on November 29. No native code ran during
+either check.
+
+- The package archive SHA-256 is `0b7948aac734b12557ff0c496690a1ab62f3f16a0cf8fbe7bd3780e1ecd741c8`.
+  It matches the approved digest. All 11 lock contexts resolve this version with the same content
+  hash.
+- The package names Magick.NET commit `971fff54`. Its native version file pins Magick.Native
+  release `2026.1124.1839`, whose tag names commit `aba23cde`.
+- The eight native release archives and the metadata archive match, by digest and size, the
+  uploads of the successful
+  [native build run `45461873947`](https://github.com/dlemstra/Magick.Native/actions/runs/45461873947).
+- All four Linux members and the macOS arm64 member match their released binaries byte for byte.
+- The three Windows members match after two PE signing fields are restored and the certificate
+  table is removed. Their CodeView identities also match.
+- All three Windows jobs provisioned the same 38 static libraries from ImageMagick
+  [Dependencies `2026.11.16.0952`](https://github.com/ImageMagick/Dependencies/releases/tag/2026.11.16.0952).
+  The 38 vendor source headings in the native notice match the notice in the package.
+
+The [dependency license evidence](ci/dependency-license-evidence.md#magicknet-q8-anycpu-1511-native-provenance)
+lists each member and its digest. The audited artifacts publish no full PDB, linker map or
+equivalent record. This evidence therefore proves build lineage, not which object files the static
+link included.
+
+## Pending external compliance inputs
+
+These items stay open and cannot be completed inside this repository:
+
+- **Magick.NET vendor records:** an exact linker map, a full PDB or a vendor inventory to attribute
+  the statically linked objects.
+- **Distribution artifact:** the owner selects the shipped application artifact and its runtime
+  platforms. That choice fixes which native members, notices and source or relinking obligations
+  apply.
+- **Hosted attestation:** the owner authorizes provenance and SBOM attestation of that artifact's
+  digest in a hosted workflow. Until then, the application makes no attestation guarantee.
+- **Conduct contact:** the owner publishes a dedicated enforcement contact for the
+  [code of conduct](../CODE_OF_CONDUCT.md).
+
+The audit policy decision above is an owner default and waits only on owner review.
+
 ## Community and support docs
 
 Support routing is documented in [Support](../SUPPORT.md). Security disclosure stays in
-[Security](../SECURITY.md).
+[Security](../SECURITY.md). Community conduct is in the [code of conduct](../CODE_OF_CONDUCT.md).
 
-There is intentionally no `CODE_OF_CONDUCT.md`. Adding one needs a maintainer-chosen public community
-conduct policy and enforcement contact.
+Decision (owner default, recorded November 29, 2026 for owner review): the repository has a
+`CODE_OF_CONDUCT.md` at the root, where GitHub recognizes it. Its text is original to this
+project, so no third-party text needs a license or attribution. Reports go privately to the
+repository owner until a dedicated conduct contact exists. Security reports still follow
+`SECURITY.md`. `CODEOWNERS` requires owner review for both files.
