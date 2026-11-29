@@ -60,7 +60,7 @@ public sealed class MainLayoutTests : BunitContext
         var form = cut.Find("form[action='/logout']");
         form.GetAttribute("method").ShouldBe("post");
         form.QuerySelector("button[type=submit]").ShouldNotBeNull().TextContent.ShouldContain("Sign out", StringComparison.Ordinal);
-        cut.FindComponent<Microsoft.AspNetCore.Components.Forms.AntiforgeryToken>().ShouldNotBeNull();
+        cut.FindComponent<AntiforgeryToken>().ShouldNotBeNull();
     }
 
     [Fact]

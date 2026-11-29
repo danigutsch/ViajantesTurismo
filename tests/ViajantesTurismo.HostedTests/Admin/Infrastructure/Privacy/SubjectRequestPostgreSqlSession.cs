@@ -134,7 +134,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await using var scope = _provider.CreateAsyncScope();
         var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
             ?? throw new InvalidOperationException("The hosted booking was not found.");
-        if (tour.UpdateBookingDiscount(bookingId, ViajantesTurismo.Admin.Domain.Tours.DiscountType.Percentage, 10m, "Synthetic discount reason").IsFailure
+        if (tour.UpdateBookingDiscount(bookingId, DiscountType.Percentage, 10m, "Synthetic discount reason").IsFailure
             || tour.CompleteBooking(bookingId).IsFailure)
         {
             throw new InvalidOperationException("The hosted booking could not be completed.");
