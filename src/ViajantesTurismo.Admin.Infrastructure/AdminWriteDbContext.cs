@@ -51,6 +51,10 @@ internal sealed class AdminWriteDbContext(
     public DbSet<DocumentAuditPurgeRecord> DocumentAuditPurgeRecords => Set<DocumentAuditPurgeRecord>();
     /// <summary>Draft and idempotency purge evidence.</summary>
     public DbSet<DocumentRetentionPurgeRecord> DocumentRetentionPurgeRecords => Set<DocumentRetentionPurgeRecord>();
+    /// <summary>Append-only document disposition history entries.</summary>
+    public DbSet<DocumentDispositionEntry> DocumentDispositionEntries => Set<DocumentDispositionEntry>();
+    /// <summary>Append-only completeness watermarks of the document disposition history.</summary>
+    public DbSet<DocumentDispositionWatermark> DocumentDispositionWatermarks => Set<DocumentDispositionWatermark>();
     /// <summary>Staff directory members.</summary>
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     /// <summary>Staff directory audit evidence.</summary>
@@ -142,6 +146,8 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new DocumentAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
+        modelBuilder.ApplyConfiguration(new DocumentDispositionEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new DocumentDispositionWatermarkConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentMaintenanceControlAuditConfiguration());
         modelBuilder.ApplyConfiguration(new MessagingControlAuditConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingProjectionConfiguration());

@@ -148,6 +148,8 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
+        builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
+        builder.Services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
         builder.Services.AddScoped<IReadCommittedTransaction>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         builder.Services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
@@ -175,7 +177,6 @@ public static class InfrastructureDependencyInjection
             services.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.AdminDatabase),
             DocumentMaintenanceSchedule.DurableSchema));
         builder.Services.AddScoped<IDocumentMaintenanceControlStore, DocumentMaintenanceControlStore>();
-        builder.Services.AddScoped<IMessagingStorage, SharedKernelMessagingStorage>();
         builder.Services.AddScoped<IMessagingControlStore, MessagingControlStore>();
 
         return builder;

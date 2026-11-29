@@ -1,17 +1,19 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Operations;
 
 /// <summary>Applies messaging controls to the Admin-hosted message storage and appends their private audit.</summary>
-/// <param name="database">The Admin write context that maps the audit.</param>
-/// <param name="storage">The SharedKernel message storage adapter.</param>
+/// <param name="database">The Admin write context that maps the audit, the outbox and the Catalog transport.</param>
 /// <param name="timeProvider">The clock for release and audit times.</param>
-internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessagingStorage storage, TimeProvider timeProvider)
-    : IMessagingControlStore
+internal sealed class MessagingControlStore(AdminWriteDbContext database, TimeProvider timeProvider) : IMessagingControlStore
 {
+    private const int MaximumDeliveries = 100;
+
     /// <inheritdoc />
     public async ValueTask<Result<MessagingControlResult>> Apply(ApplyMessagingControlCommand command, string reason, CancellationToken ct)
     {
@@ -31,10 +33,13 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessa
         return command.Action switch
         {
             MessagingControlAction.ReadOutboxBody => await Record(audit, ToBody(
-                await storage.ReadOutboxBody(command.EventId, ct).ConfigureAwait(false),
+                await IntegrationEventPayloadReader.ReadOutbox(
+                    database, command.EventId, ContractConstants.MaxMessagingBodyLength, ct).ConfigureAwait(false),
                 "No retained Admin outbox message matches this event."), ct).ConfigureAwait(false),
             MessagingControlAction.ReadCatalogDeliveryBody => await Record(audit, ToBody(
-                await storage.ReadCatalogDeliveryBody(command.EventId, ct).ConfigureAwait(false),
+                await IntegrationEventPayloadReader.ReadTransport(
+                    database, IntegrationEventConsumerNames.Catalog, command.EventId, ContractConstants.MaxMessagingBodyLength, ct)
+                    .ConfigureAwait(false),
                 "No unfinished Catalog delivery matches this event."), ct).ConfigureAwait(false),
             MessagingControlAction.RequeueCatalogDelivery => audit is null
                 ? Result.Ok(MessagingControlResult.Completed)
@@ -57,20 +62,25 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessa
         return outcome;
     }
 
-    private static Result<MessagingControlResult> ToBody(StoredMessageBody? message, string missing) => message is null
-        ? Result.NotFound(detail: missing).ConvertError<MessagingControlResult>()
-        : Result.Ok(MessagingControlResult.WithBody(new MessagingBodyDto
-        {
-            EventId = message.EventId,
-            EventType = message.EventType,
-            DataContentType = message.DataContentType,
-            PayloadEncoding = message.PayloadEncoding,
-            Payload = message.Payload,
-        }));
+    private static Result<MessagingControlResult> ToBody(IntegrationEventPayloadRead read, string missing) => read switch
+    {
+        { Status: IntegrationEventPayloadReadStatus.Found, Metadata: { } metadata } => Result.Ok(MessagingControlResult.WithBody(
+            new MessagingBodyDto
+            {
+                EventId = metadata.EventId,
+                EventType = metadata.EventType,
+                DataContentType = metadata.DataContentType,
+                PayloadEncoding = metadata.PayloadEncoding.ToString(),
+                Payload = read.Payload ?? string.Empty,
+            })),
+        { Status: IntegrationEventPayloadReadStatus.TooLarge } => Result.Conflict(
+            detail: "The stored message body exceeds the readable size.").ConvertError<MessagingControlResult>(),
+        _ => Result.NotFound(detail: missing).ConvertError<MessagingControlResult>(),
+    };
 
     private async ValueTask<Result<MessagingControlResult>> Requeue(MessagingControlAudit audit, CancellationToken ct)
     {
-        var deliveries = await storage.ReadCatalogDeliveries(audit.EventId, ct).ConfigureAwait(false);
+        var deliveries = await ReadCatalogDeliveries(audit.EventId, ct).ConfigureAwait(false);
         if (deliveries.Count == 0)
         {
             return Result.NotFound(detail: "No unfinished Catalog delivery matches this event.").ConvertError<MessagingControlResult>();
@@ -79,7 +89,8 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessa
         // Track the audit first so the release saved by SharedKernel commits with it.
         var entry = database.Set<MessagingControlAudit>().Add(audit);
         if (deliveries.All(static row => row.TerminalAt is null)
-            || !await storage.ReleaseTerminalCatalogDelivery(audit.EventId, audit.OccurredAtUtc, ct).ConfigureAwait(false))
+            || !await IntegrationEventTransportPoison.ReleasePoisoned(
+                database, IntegrationEventConsumerNames.Catalog, audit.EventId, audit.OccurredAtUtc, ct).ConfigureAwait(false))
         {
             entry.State = EntityState.Detached;
             return Result.Conflict(detail: "The Catalog delivery is not a terminal failure.").ConvertError<MessagingControlResult>();
@@ -91,8 +102,8 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessa
 
     private async ValueTask<Result<MessagingControlResult>> Export(string eventId, DateTimeOffset exportedAt, CancellationToken ct)
     {
-        var outbox = await storage.ReadRetainedOutbox(eventId, ct).ConfigureAwait(false);
-        var deliveries = await storage.ReadCatalogDeliveries(eventId, ct).ConfigureAwait(false);
+        var outbox = await IntegrationEventDeliveryInspection.ReadRetainedOutbox(database, eventId, ct).ConfigureAwait(false);
+        var deliveries = await ReadCatalogDeliveries(eventId, ct).ConfigureAwait(false);
         return outbox is null && deliveries.Count == 0
             ? Result.NotFound(detail: "No retained outbox message or unfinished Catalog delivery matches this event.")
                 .ConvertError<MessagingControlResult>()
@@ -100,8 +111,38 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessa
             {
                 EventId = eventId,
                 ExportedAtUtc = exportedAt,
-                Outbox = outbox,
+                Outbox = outbox is null ? null : new OutboxDeliveryRowDto
+                {
+                    StorageId = outbox.StorageId,
+                    EventId = outbox.EventId,
+                    EventType = outbox.EventType,
+                    WorkflowCorrelationId = outbox.WorkflowCorrelationId,
+                    RecordedAt = outbox.RecordedAt,
+                    Attempts = outbox.FailedAttempts,
+                    LastAttemptAt = outbox.LastAttemptAt,
+                    NextAttemptAt = outbox.NextAttemptAt,
+                    PublishedAt = outbox.PublishedAt,
+                },
                 CatalogDeliveries = deliveries,
             }));
+    }
+
+    private async ValueTask<IReadOnlyList<CatalogDeliveryRowDto>> ReadCatalogDeliveries(string eventId, CancellationToken ct)
+    {
+        var page = await IntegrationEventDeliveryInspection.ReadTransport(
+            database, IntegrationEventConsumerNames.Catalog, new IntegrationEventDeliveryFilter(eventId, null, null),
+            MaximumDeliveries, cursor: null, ct).ConfigureAwait(false);
+        return [.. page.Entries.Select(static row => new CatalogDeliveryRowDto
+        {
+            StorageId = row.StorageId,
+            EventId = row.EventId,
+            EventType = row.EventType,
+            WorkflowCorrelationId = row.WorkflowCorrelationId,
+            RecordedAt = row.RecordedAt,
+            Attempts = row.Attempts,
+            LastAttemptAt = row.LastAttemptAt,
+            NextAttemptAt = row.NextAttemptAt,
+            TerminalAt = row.TerminalAt,
+        })];
     }
 }

@@ -101,6 +101,50 @@ public sealed class MessagingControlPostgreSqlTests(PostgreSqlTestServerFixture 
     }
 
     [Fact]
+    public async Task A_delivery_body_above_the_read_limit_is_a_conflict_and_adds_no_audit()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await fixture.CreateDatabase(ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var eventId = Guid.CreateVersion7().ToString();
+        var payload = $$"""{"note":"{{new string('x', ViajantesTurismo.Admin.Contracts.Application.ContractConstants.MaxMessagingBodyLength)}}"}""";
+        await scenario.SeedCatalogDelivery(eventId, payload, null, poisoned: true, processed: false, ct);
+
+        // Act
+        var result = await scenario.Apply(MessagingControlAction.ReadCatalogDeliveryBody, eventId, Guid.CreateVersion7(), ct);
+        var audits = await scenario.ReadAudits(eventId, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The stored message body exceeds the readable size.");
+        audits.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Requeue_of_a_retrying_delivery_is_a_conflict_and_adds_no_audit()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await fixture.CreateDatabase(ct);
+        await using var scenario = await MessagingControlPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var eventId = Guid.CreateVersion7().ToString();
+        await scenario.SeedCatalogDelivery(eventId, """{"note":"retrying"}""", null, poisoned: false, processed: false, ct);
+
+        // Act
+        var result = await scenario.Apply(MessagingControlAction.RequeueCatalogDelivery, eventId, Guid.CreateVersion7(), ct);
+        var (poisonedAt, attempts, processedAt) = await scenario.ReadDeliveryState(eventId, ct);
+        var audits = await scenario.ReadAudits(eventId, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        poisonedAt.ShouldBeNull();
+        attempts.ShouldBe(5);
+        processedAt.ShouldBeNull();
+        audits.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_rejected_requeue_audit_rolls_back_the_release_in_the_same_transaction()
     {
         // Arrange

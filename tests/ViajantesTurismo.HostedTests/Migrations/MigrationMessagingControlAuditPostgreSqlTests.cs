@@ -31,18 +31,18 @@ public sealed class MigrationMessagingControlAuditPostgreSqlTests(PostgreSqlTest
         var (previous, target) = MigrationBaselineFixture.FindMigration(ef, MigrationName);
         await predecessor.GetService<IMigrator>().MigrateAsync(previous, ct);
         await ef.GetService<IMigrator>().MigrateAsync(previous, ct);
-        var originalShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expectedPredecessorShape = await MigrationBaselineSchema.Read(expected.ConnectionString, ct);
+        var originalShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expectedPredecessorShape = await MigrationBaselineFixture.Capture(expected, ct);
         await ef.GetService<IMigrator>().MigrateAsync(target, ct);
         await scope.GrantAdminExpansion([], [], createsSchema: true, ct);
 
         // Act
         var (expansionCode, _, expansionError) = await scope.Run(manifest, ct);
-        var expandedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expandedShape = await MigrationBaselineFixture.Capture(database, ct);
         var (retryCode, retryOutput, retryError) = await scope.Run(manifest, ct);
-        var retriedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expandedSchemas = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
-        var expectedSchemas = await MigrationBaselineSchema.ReadSchemas(expected.ConnectionString, ct);
+        var retriedShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expandedSchemas = retriedShape.Schemas;
+        var expectedSchemas = (await MigrationBaselineFixture.Capture(expected, ct)).Schemas;
         var history = (await predecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray();
         var expectedHistory = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
@@ -53,10 +53,10 @@ public sealed class MigrationMessagingControlAuditPostgreSqlTests(PostgreSqlTest
         retryCode.ShouldBe(0);
         retryOutput.ShouldContain("expand 1 already completed", StringComparison.Ordinal);
         retryOutput.ShouldContain("verify 2 already completed", StringComparison.Ordinal);
-        originalShape.ShouldBe(expectedPredecessorShape);
+        originalShape.DescribeDifferences(expectedPredecessorShape).ShouldBe(string.Empty);
         expandedShape.ShouldNotBe(originalShape);
-        retriedShape.ShouldBe(expandedShape);
-        retriedShape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        retriedShape.DescribeDifferences(expandedShape).ShouldBe(string.Empty);
+        retriedShape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
         expandedSchemas.ShouldBe(expectedSchemas);
         expandedSchemas.ShouldContain("operations");
         history.ShouldBe(expectedHistory);
@@ -85,22 +85,22 @@ public sealed class MigrationMessagingControlAuditPostgreSqlTests(PostgreSqlTest
         var (previous, target) = MigrationBaselineFixture.FindMigration(ef, MigrationName);
         var migrator = ef.GetService<IMigrator>();
         await migrator.MigrateAsync(previous, ct);
-        var before = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var schemasBefore = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
+        var before = await MigrationBaselineFixture.Capture(database, ct);
+        var schemasBefore = before.Schemas;
         var history = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Act
         await migrator.MigrateAsync(target, ct);
-        var expanded = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expanded = await MigrationBaselineFixture.Capture(database, ct);
         await migrator.MigrateAsync(previous, ct);
-        var contracted = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var schemasAfter = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
+        var contracted = await MigrationBaselineFixture.Capture(database, ct);
+        var schemasAfter = contracted.Schemas;
         var contractedHistory = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Assert
         schemasBefore.ShouldNotContain("operations");
         expanded.ShouldNotBe(before);
-        contracted.ShouldBe(before);
+        contracted.DescribeDifferences(before).ShouldBe(string.Empty);
         schemasAfter.ShouldBe(schemasBefore);
         contractedHistory.ShouldBe(history);
     }

@@ -48,6 +48,34 @@ passed Linux and Windows package consumption and NativeAOT for all 157 package h
 [Publisher release](https://github.com/dlemstra/Magick.NET/releases/tag/15.1.1) ·
 [Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45862186309)
 
+### Magick.NET-Q8-AnyCPU 15.1.1 native provenance
+
+All eight native members changed from `15.1.0`. Each one traces to Magick.Native release
+`2026.1124.1839`, built by
+[run `45461873947`](https://github.com/dlemstra/Magick.Native/actions/runs/45461873947). The review
+read archives, signed source metadata, hosted logs and file headers, and executed no native member.
+The [FOSS compliance record](../FOSS_COMPLIANCE.md#magicknet-native-provenance) summarizes the
+lineage and lists the inputs that are still pending.
+
+| Runtime member under `runtimes/` | Packaged SHA-256 | Released binary SHA-256 | Match |
+| --- | --- | --- | --- |
+| `linux-x64/native/Magick.Native-Q8-x64.dll.so` | `27fd033b3cf3e8f19c4dab4cea69010a8a80097588cba0fe234246b117dee8d5` | Same | Exact bytes |
+| `linux-arm64/native/Magick.Native-Q8-arm64.dll.so` | `d67bca26ff20e463da3f44329f2649505373638031ea3062c1bec6299a7a86d9` | Same | Exact bytes |
+| `linux-musl-x64/native/Magick.Native-Q8-x64.dll.so` | `3e2c90719ce608966f35ea1722b20571972757dfb2def19e7c5ef971ccada524` | Same | Exact bytes |
+| `linux-musl-arm64/native/Magick.Native-Q8-arm64.dll.so` | `d9196c93b8de479305f3d6afb352e8a4708ca718b408cec7fd36bcf92eebfffe` | Same | Exact bytes |
+| `osx-arm64/native/Magick.Native-Q8-arm64.dll.dylib` | `95568b4fc7d64ad2532fd84773c0ef86da9f61882c673dc325e6cf6cd5689efb` | Same | Exact bytes |
+| `win-x64/native/Magick.Native-Q8-x64.dll` | `9023952362d3a9eec20639b554564e11457da6eac37f9ea1354c54f4379df5fe` | `162fe771d167e7e4ca07fa09b6d0b2d230fd571a47643d57b61c375bcee8d51a` | After PE signing fields; same CodeView |
+| `win-x86/native/Magick.Native-Q8-x86.dll` | `7d5939231bfc87015564abbfc2177fe128fac0c6f85120a83a37a6d71b543ee2` | `d52325c7506cf278105c951af398f2b28a58639f1a9f42d0ed205ed92c836678` | After PE signing fields; same CodeView |
+| `win-arm64/native/Magick.Native-Q8-arm64.dll` | `0649ba1be6ce31d9002d82c855534b39b748488f0a385edac180753267d8b94d` | `53bc22028864c75353f8d97babd65c08d800133752e93e1d9348425b60bbe7d6` | After PE signing fields; same CodeView |
+
+The three Windows build jobs provisioned the same 38 static libraries from ImageMagick
+[Dependencies `2026.11.16.0952`](https://github.com/ImageMagick/Dependencies/releases/tag/2026.11.16.0952)
+with the `/static /Q8 /noOpenMP /linkRuntime` configuration. The native notice contains the same 38
+vendor source headings as the package notice. The audited artifacts include no full PDB, linker map
+or vendor inventory, so static object attribution and native redistribution obligations remain open.
+[Native release](https://github.com/dlemstra/Magick.Native/releases/tag/2026.1124.1839) ·
+[Native version pin](https://github.com/dlemstra/Magick.NET/blob/971fff54d619b8bba4e600e6706c70f18fc5e7f6/src/Magick.Native/Magick.Native.version)
+
 ## Local resource guard candidate
 
 Candidate `0.1.0-alpha.963.1` uses clean library revision

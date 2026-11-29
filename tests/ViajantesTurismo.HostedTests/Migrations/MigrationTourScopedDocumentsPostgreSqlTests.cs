@@ -31,8 +31,8 @@ public sealed class MigrationTourScopedDocumentsPostgreSqlTests(PostgreSqlTestSe
         await using var ef = MigrationBaselineFixture.CreateContext("admin", expected.ConnectionString);
         await predecessor.GetService<IMigrator>().MigrateAsync(Predecessor, ct);
         await ef.GetService<IMigrator>().MigrateAsync(Predecessor, ct);
-        var originalShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expectedPredecessorShape = await MigrationBaselineSchema.Read(expected.ConnectionString, ct);
+        var originalShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expectedPredecessorShape = await MigrationBaselineFixture.Capture(expected, ct);
         await ef.GetService<IMigrator>().MigrateAsync(Target, ct);
         await scope.GrantAdminExpansion(
             ["public"],
@@ -43,9 +43,9 @@ public sealed class MigrationTourScopedDocumentsPostgreSqlTests(PostgreSqlTestSe
 
         // Act
         var (expansionCode, _, expansionError) = await scope.Run(manifest, ct);
-        var expandedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expandedShape = await MigrationBaselineFixture.Capture(database, ct);
         var (retryCode, retryOutput, retryError) = await scope.Run(manifest, ct);
-        var retriedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var retriedShape = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         expansionError.ShouldBe(string.Empty);
@@ -54,10 +54,10 @@ public sealed class MigrationTourScopedDocumentsPostgreSqlTests(PostgreSqlTestSe
         retryCode.ShouldBe(0);
         retryOutput.ShouldContain("expand 1 already completed", StringComparison.Ordinal);
         retryOutput.ShouldContain("verify 2 already completed", StringComparison.Ordinal);
-        originalShape.ShouldBe(expectedPredecessorShape);
+        originalShape.DescribeDifferences(expectedPredecessorShape).ShouldBe(string.Empty);
         expandedShape.ShouldNotBe(originalShape);
-        retriedShape.ShouldBe(expandedShape);
-        retriedShape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        retriedShape.DescribeDifferences(expandedShape).ShouldBe(string.Empty);
+        retriedShape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
         (await predecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(
             (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray());
         (await predecessor.Database.GetAppliedMigrationsAsync(ct)).Last().ShouldBe(Target);
@@ -84,20 +84,20 @@ public sealed class MigrationTourScopedDocumentsPostgreSqlTests(PostgreSqlTestSe
         await using var ef = MigrationBaselineFixture.CreateContext("admin", database.ConnectionString);
         var migrator = ef.GetService<IMigrator>();
         await migrator.MigrateAsync(Predecessor, ct);
-        var before = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var before = await MigrationBaselineFixture.Capture(database, ct);
         var history = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Act
         await migrator.MigrateAsync(Target, ct);
-        var expanded = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expanded = await MigrationBaselineFixture.Capture(database, ct);
         var tourDocuments = await CountTourDocuments(database.ConnectionString, ct);
         await migrator.MigrateAsync(Predecessor, ct);
-        var contracted = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var contracted = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         expanded.ShouldNotBe(before);
         tourDocuments.ShouldBe(0L);
-        contracted.ShouldBe(before);
+        contracted.DescribeDifferences(before).ShouldBe(string.Empty);
         (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(history);
     }
 

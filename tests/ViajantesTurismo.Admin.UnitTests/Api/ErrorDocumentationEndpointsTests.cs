@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using ViajantesTurismo.Admin.Api;
+using ViajantesTurismo.Admin.Api.Errors;
 using ViajantesTurismo.Admin.Contracts.Http;
 
 namespace ViajantesTurismo.Admin.UnitTests.Api;
@@ -13,6 +14,9 @@ public sealed class ErrorDocumentationEndpointsTests
         .GetType("ViajantesTurismo.Admin.Api.Errors.ErrorDocumentationEndpoints")
         ?? throw new InvalidOperationException("Could not locate ErrorDocumentationEndpoints type.");
 
+    private static readonly IReadOnlyList<GetErrorDocumentationDto> Entries =
+        ErrorDocumentationCatalog.Read(ErrorDocumentationCatalog.Assemblies);
+
     [Fact]
     public void GetAllErrorDocumentation_returns_all_entries()
     {
@@ -21,7 +25,7 @@ public sealed class ErrorDocumentationEndpointsTests
         _ = method.ShouldNotBeNull();
 
         // Act
-        var result = method.Invoke(null, [new DefaultHttpContext()]);
+        var result = method.Invoke(null, [new DefaultHttpContext(), Entries]);
 
         // Assert
         var union = result.ShouldBeOfType<Results<Ok<IReadOnlyList<GetErrorDocumentationDto>>, StatusCodeHttpResult>>();
@@ -40,7 +44,7 @@ public sealed class ErrorDocumentationEndpointsTests
         _ = method.ShouldNotBeNull();
 
         // Act
-        var result = method.Invoke(null, [new DefaultHttpContext(), identifier]);
+        var result = method.Invoke(null, [new DefaultHttpContext(), identifier, Entries]);
 
         // Assert
         var union = result.ShouldBeOfType<Results<Ok<GetErrorDocumentationDto>, NotFound<ProblemDetails>, StatusCodeHttpResult>>();
@@ -54,13 +58,7 @@ public sealed class ErrorDocumentationEndpointsTests
     public void GetErrorDocumentationByIdentifier_returns_entry_for_known_identifier()
     {
         // Arrange
-        var entries = typeof(ResultExtensions).Assembly
-            .GetType("ViajantesTurismo.Admin.Api.Errors.ErrorDocumentationCatalog")?
-            .GetMethod("GetEntries", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)?
-            .Invoke(null, []) as IReadOnlyList<GetErrorDocumentationDto>;
-        _ = entries.ShouldNotBeNull();
-
-        var knownIdentifier = entries.ShouldHaveSingleItem(static entry =>
+        var knownIdentifier = Entries.ShouldHaveSingleItem(static entry =>
             string.Equals(entry.ProviderType, "ViajantesTurismo.Admin.Domain.Tours.TourErrors", StringComparison.Ordinal)
             && string.Equals(entry.MemberName, "TourNotFound", StringComparison.Ordinal)).Identifier;
 
@@ -68,7 +66,7 @@ public sealed class ErrorDocumentationEndpointsTests
         _ = method.ShouldNotBeNull();
 
         // Act
-        var result = method.Invoke(null, [new DefaultHttpContext(), knownIdentifier]);
+        var result = method.Invoke(null, [new DefaultHttpContext(), knownIdentifier, Entries]);
 
         // Assert
         var union = result.ShouldBeOfType<Results<Ok<GetErrorDocumentationDto>, NotFound<ProblemDetails>, StatusCodeHttpResult>>();

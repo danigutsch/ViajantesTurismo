@@ -14,6 +14,7 @@ public sealed class CiSelectionTests
     [InlineData("observability/README.md", "false", "true", "[]")]
     [InlineData("LICENSE.txt", "false", "true", "[]")]
     [InlineData("SUPPORT.md", "false", "true", "[]")]
+    [InlineData("CODE_OF_CONDUCT.md", "false", "true", "[]")]
     [InlineData("ViajantesTurismo.code-workspace", "false", "true", "[]")]
     [InlineData("ViajantesTurismo.sln.DotSettings", "false", "true", "[]")]
     [InlineData(".gitignore", "false", "true", "[]")]

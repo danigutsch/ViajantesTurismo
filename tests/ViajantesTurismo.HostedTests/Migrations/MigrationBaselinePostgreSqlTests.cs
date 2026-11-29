@@ -31,18 +31,18 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         await using var existing = MigrationBaselineFixture.CreateContext("management-security", database.ConnectionString);
         await existing.GetService<IMigrator>().MigrateAsync("20261111091545_InitialManagementSecurity", ct);
         var history = (await existing.Database.GetAppliedMigrationsAsync(ct)).ToArray();
-        var original = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var original = await MigrationBaselineFixture.Capture(database, ct);
         var manifest = await MigrationBaselineFixture.WriteManifest(scope, "management-security", ct);
 
         // Act
         var baseline = await scope.Run(manifest, ct);
-        var after = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var after = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         baseline.ExitCode.ShouldBe(1);
         baseline.Error.ShouldContain("expand 1 failed", StringComparison.Ordinal);
         (await existing.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(history);
-        after.ShouldBe(original);
+        after.DescribeDifferences(original).ShouldBe(string.Empty);
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         var repeated = await scope.Run(manifest, ct);
         await using var applied = MigrationBaselineFixture.CreateContext(context, database.ConnectionString);
         var history = (await applied.Database.GetAppliedMigrationsAsync(ct)).ToArray();
-        var shape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var shape = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         baseline.Error.ShouldBe(string.Empty);
@@ -74,7 +74,7 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         repeated.Error.ShouldBe(string.Empty);
         repeated.ExitCode.ShouldBe(0);
         history.ShouldBe((await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray());
-        shape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        shape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
     }
 
     [Fact]
@@ -128,8 +128,8 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         denied.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
         (await predecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(
             (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray());
-        (await MigrationBaselineSchema.Read(database.ConnectionString, ct)).ShouldBe(
-            await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        (await MigrationBaselineFixture.Capture(database, ct)).DescribeDifferences(
+            await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
     }
 
     [Fact]
@@ -142,21 +142,21 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         const string predecessor = "20261123164511_IndexPaymentAuditsByTargetAndSequence";
         var migrator = ef.GetService<IMigrator>();
         await migrator.MigrateAsync(predecessor, ct);
-        var before = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var schemasBefore = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
+        var before = await MigrationBaselineFixture.Capture(database, ct);
+        var schemasBefore = before.Schemas;
         var history = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Act
         await migrator.MigrateAsync(SchedulerMigration, ct);
-        var expanded = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expanded = await MigrationBaselineFixture.Capture(database, ct);
         await migrator.MigrateAsync(predecessor, ct);
-        var contracted = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var schemasAfter = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
+        var contracted = await MigrationBaselineFixture.Capture(database, ct);
+        var schemasAfter = contracted.Schemas;
 
         // Assert
         schemasBefore.ShouldNotContain("document_maintenance");
         expanded.ShouldNotBe(before);
-        contracted.ShouldBe(before);
+        contracted.DescribeDifferences(before).ShouldBe(string.Empty);
         schemasAfter.ShouldBe(schemasBefore);
         (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(history);
     }
@@ -251,7 +251,7 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         var retained = await readLegacyEvent.ExecuteScalarAsync(ct);
         await using var appliedCatalog = MigrationBaselineFixture.CreateContext("catalog", database.ConnectionString);
         await using var appliedBranding = MigrationBaselineFixture.CreateContext("branding", database.ConnectionString);
-        var shape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var shape = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         catalogResult.Error.ShouldBe(string.Empty);
@@ -276,6 +276,6 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
             .ShouldBe((await efCatalog.Database.GetAppliedMigrationsAsync(ct)).ToArray());
         (await appliedBranding.Database.GetAppliedMigrationsAsync(ct)).ToArray()
             .ShouldBe((await efBranding.Database.GetAppliedMigrationsAsync(ct)).ToArray());
-        shape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        shape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
     }
 }

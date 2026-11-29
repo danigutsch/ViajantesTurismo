@@ -1,0 +1,23 @@
+namespace ViajantesTurismo.Admin.Domain.Documents;
+
+/// <summary>Names a change to document disposition state that a restore must replay to stay consistent.</summary>
+public enum DocumentDispositionKind
+{
+    /// <summary>A disposition hold was placed on a document lineage.</summary>
+    HoldPlaced,
+
+    /// <summary>A disposition hold on a document lineage was released.</summary>
+    HoldReleased,
+
+    /// <summary>The draft retention purge removed an unfinalized document revision.</summary>
+    DraftRevisionPurged,
+
+    /// <summary>An approved data-subject erasure removed an unfinalized document revision.</summary>
+    DraftRevisionErased,
+
+    /// <summary>The audit retention purge removed a document audit record.</summary>
+    AuditRecordPurged,
+
+    /// <summary>The idempotency retention purge removed a document command idempotency entry.</summary>
+    IdempotencyEntryPurged
+}

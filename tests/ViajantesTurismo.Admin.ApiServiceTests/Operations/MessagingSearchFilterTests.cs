@@ -76,10 +76,8 @@ public sealed class MessagingSearchFilterTests
         request.WorkflowCorrelationId.ShouldBe(WorkflowId);
     }
 
-    [Theory]
-    [InlineData("correlationId=00000000-0000-0000-0000-000000000000")]
-    [InlineData("includePublished=true&eventId=event-1&correlationId=0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091")]
-    public async Task Outbox_search_rejects_an_empty_workflow_or_a_workflow_on_the_retained_lookup(string queryString)
+    [Fact]
+    public async Task Retained_outbox_lookup_passes_the_exact_workflow_to_the_query()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -89,7 +87,30 @@ public sealed class MessagingSearchFilterTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{OutboxRoute}?{queryString}", UriKind.Relative), ct);
+        using var response = await client.GetAsync(
+            new Uri($"{OutboxRoute}?includePublished=true&eventId=event-1&correlationId={WorkflowId:D}", UriKind.Relative), ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var request = query.Request.ShouldNotBeNull();
+        request.IncludePublished.ShouldBeTrue();
+        request.EventId.ShouldBe("event-1");
+        request.WorkflowCorrelationId.ShouldBe(WorkflowId);
+    }
+
+    [Fact]
+    public async Task Outbox_search_rejects_an_empty_workflow()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var query = new StubOutboxDeliveryQuery(MessagingOperationsFixtures.EmptyOutboxPage());
+        await using var factory = AdminApiTestHost.Create(services => services.AddSingleton<IOutboxDeliveryQuery>(query));
+        using var client = factory.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+
+        // Act
+        using var response = await client.GetAsync(
+            new Uri($"{OutboxRoute}?correlationId=00000000-0000-0000-0000-000000000000", UriKind.Relative), ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);

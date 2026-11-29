@@ -225,15 +225,109 @@ taking ownership until the processing window expires.
   retained, counted as unattributed and logged as a count (fail-closed) instead of being purged. Such entries can only exist in
   development databases that predate the owner column, because nothing is published (see the initial migration squash); they
   stay until removed by hand. Entries outside document scopes are never touched by this purge.
-- Open follow-up: SharedKernel `IIdempotencyRetentionStore.PurgeExpired` is not used yet. It purges the expired entries of every
-  scope, including the payment entries that share the table, so it needs a scope restriction in SharedKernel first. This
-  repository keeps a document-scoped purge over the same owner column until then.
+- The purge calls SharedKernel `IIdempotencyRetentionStore.PurgeExpiredThroughReporting` with the document scope prefix, so
+  the payment entries that share the table are never read, counted or deleted. The store reports each deleted entry inside the
+  purge transaction, and the purge records it in the [disposition history](#disposition-history).
 
 ### Not done
 
-- Backup rotation and restore suppression for held data.
+- Backup rotation, backup and WAL expiry, and the production operator surface for the restore replay. See
+  [External prerequisites](#external-prerequisites).
 - A finite retention period or a deletion workflow for finalized artifacts. A future deletion workflow must check holds.
 - Retention periods, jurisdiction-specific rules and review reminders.
+
+## Restore suppression
+
+A restored backup brings back every record that a purge, an erasure or a hold change removed or
+altered after the backup was taken. Matching purge counts don't prove that the same records survived.
+A local PostgreSQL rehearsal showed this: a source and a stale restore both purged two audit records
+and skipped one held record at the same cutoff, yet they kept different audit records. Replaying only
+the later hold changes is also not enough. A hold placed after a purge then protects a record that the
+source had already removed.
+
+### Disposition history
+
+The Admin database keeps an append-only history of document dispositions in the
+`disposition_history` schema. Each change writes its entry in the same transaction as the change:
+
+| Entry kind | Written by | Records |
+| --- | --- | --- |
+| `HoldPlaced` | Hold placement | Hold ID, lineage, basis, purpose code, authority reference, placing actor, placement, effective, review and expiry times |
+| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, lineage, releasing actor, release reason code and time |
+| `DraftRevisionPurged` | Draft retention purge | Removed revision ID, lineage and time |
+| `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
+| `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
+| `IdempotencyEntryPurged` | Idempotency retention purge | Stored scope and key of the removed entry, its owning lineage (or none) and time |
+
+Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
+They never hold document content, names or request text. An idempotency entry's stored key is already the
+SHA-256 digest of the caller key, and its target ID is derived from the stored scope and key. The
+idempotency purge receives the entries it deleted from SharedKernel `PurgeExpiredThroughReporting` and
+saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
+triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
+of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
+`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. Apply the governed
+`admin-document-disposition-history` and then `admin-document-idempotency-purge-history` expansions
+before starting a release that includes the history.
+
+The history doesn't yet cover these changes:
+
+- **Customer anonymization and cleared booking notes from an erasure.** Only the erased draft revisions
+  are recorded. After a restore, repeat each erasure completed after the backup point from the
+  restricted case record.
+- **Hold release requests and audit records written after the backup point.** These are lost with the
+  restore. A replayed release doesn't restore its request or approval row.
+
+### Completeness watermark
+
+A watermark in `disposition_history.watermarks` states that the history holds every entry that
+occurred at or before its `CompleteThrough` instant. It also records who verified that and when. A
+watermark must be at least the settling period (`DocumentDispositionLimits.WatermarkSettlingPeriod`,
+15 minutes) older than its recording time, so no entry before it can still be uncommitted. A watermark
+can never move earlier than the latest one. The `RecordDocumentDispositionWatermarkCommand` records it.
+
+### Replay after a restore
+
+`ReplayDocumentDispositionHistoryCommand` takes the backup point from the backup's own metadata. It
+also takes a snapshot of the authoritative history: every entry since a start point, plus the latest
+watermark. The replay refuses and changes nothing in these cases:
+
+- The snapshot has no watermark, or its watermark ends before the backup point.
+- The snapshot starts later than one settling period before the earlier of the backup point and the
+  newest entry the restore already holds. This protects against a stated backup point that is later
+  than the real one.
+- The restore holds a history entry from the snapshot period that the authoritative copy lacks. The
+  copy is then not authoritative.
+- The restore contradicts the history. For example, it lacks a hold that the history releases, or it
+  finalized a revision that the history removed.
+
+Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
+It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
+emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
+It copies the applied entries and the watermark into the restore's own history in the same transaction.
+Entries after the watermark are counted and left unapplied; record a later watermark and run the replay
+again. A repeated replay changes nothing. The report contains counts only.
+
+Run the replay on the restored database while document maintenance is paused. Then resume maintenance
+so the normal purges run under the replayed hold state. Hosted PostgreSQL tests restore file-level
+copies of a source database. They show that a stale restore and a restore that replays only the hold
+changes keep different records, and that the full replay reproduces the source's surviving records,
+holds and history. They also show that an idempotency entry purged after the backup point comes back with
+the restore until the replay removes it again: `DocumentDispositionReplayPostgreSqlTests`.
+
+### External prerequisites
+
+The history makes suppression possible. Production suppression also depends on these deployment
+decisions, which stay open until the hosting platform is chosen:
+
+| Prerequisite | Open decision |
+| --- | --- |
+| Authoritative copy | Where the continuously copied history lives outside the backup it must correct, who records its watermark and how the copy's completeness is checked |
+| Operator surface | The command or job that reads that copy and sends the replay against a restored database |
+| Backup and WAL expiry | Backup frequency, retention of base backups and WAL, and how expired records leave backups |
+| Encryption and recovery access | Backup encryption, key custody and rotation, and who may restore or read a backup |
+| Copy owners | Owners, deletion latency and verification for replicas, indexes, caches and exports |
+| Rehearsal | A protected restore rehearsal on the chosen configuration, with recorded results |
 
 ## Default decisions for owner review
 
@@ -248,19 +342,24 @@ exceptions and finalized retention is still open, so this policy makes no legal 
 | Regeneration | Regeneration compares the recorded source and template versions with the current ones before it creates a revision. A changed source or template requires staff to acknowledge the changes before approval. An older finalized revision becomes superseded only when the newer revision is finalized. | Owner review pending |
 | Hold release authority | Follows the staff directory: with one active staff member the sole Admin releases alone, with the full audit trail; with two or more a different active member approves. See [Release follows the company's staffing](#release-follows-the-companys-staffing). | Owner review pending |
 | Jurisdiction-specific exceptions | None applied. Counsel decides them as part of the retention policy approval. | `Pending legal review` |
+| Disposition history retention | Kept indefinitely, like purge evidence, until backup and WAL expiry is approved. Entries hold opaque identifiers and codes only. | Owner review pending |
+| Watermark settling period | 15 minutes. A watermark can claim completeness only up to 15 minutes before it is recorded. | Owner review pending |
+| Replay authority | The Admin runs the replay on the restored database before maintenance resumes. With two or more active staff members, a different active member reviews the replay report before maintenance resumes. | Owner review pending |
+| Replay refusal | A missing or uncovering watermark, a late snapshot, an unknown restored entry or a contradiction refuses the whole replay and changes nothing. | Owner review pending |
 
 ## Copies
 
 Replicas, indexes, caches, exports, processor copies and backups follow the same periods. The
 generic [backup and restore guidance](production-readiness.md#backup-restore-and-disaster-recovery)
-applies; no document-specific rotation, selective deletion or restore suppression exists yet.
+applies. A restored Admin database is corrected by the [restore suppression](#restore-suppression)
+replay. Document-specific backup rotation and selective deletion from backups don't exist yet.
 Deletion is not complete until every covered store and copy has the approved outcome.
 
 ## Follow-up work
 
 Each gap above is tracked as an issue instead of a placeholder in this policy:
 
-- Document-specific backup rotation and restore suppression.
+- Document-specific backup rotation, the authoritative history copy and the replay operator surface.
 - Finalized-artifact retention.
 
 ## Implementation evidence and references
@@ -269,6 +368,8 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 - Audit limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentAuditLimits.cs`.
 - Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs`.
 - Hold, purge and release tests: `tests/ViajantesTurismo.Admin.UnitTests/Application/Documents/Holds/`.
+- Disposition history and replay tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentRestoreReplayPlanTests.cs` and
+  `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
 - Regeneration review tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).
 - [Generated document workflow ADR](../adr/20260710-generated-travel-document-format-and-workflow.md).

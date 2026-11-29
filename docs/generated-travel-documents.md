@@ -14,6 +14,7 @@ choice; this page owns use cases, boundaries, delivery requirements, and first-s
 - [PDF generation requirements](#pdf-generation-requirements)
 - [Manual review and finalization workflow](#manual-review-and-finalization-workflow)
 - [Template registry](#template-registry)
+- [Legal contract text](#legal-contract-text)
 - [Document authority](#document-authority)
 - [First vertical slice](#first-vertical-slice)
 - [Current evidence and remaining gates](#current-evidence-and-remaining-gates)
@@ -28,6 +29,7 @@ these source/test owners before widening the slice:
 | --- | --- | --- |
 | Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
 | Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Do not close review/retention hardening from this plan alone; verify reviewer identity, reasons, stale-source behavior, and denied transitions against current tests |
+| Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.UnitTests/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
 | Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` currently captures values via `IBrandingApiClient` and hashes them | ADR-040's Admin-local revisioned projection and recovery fence are planned, not implemented by this document |
 | Delivery | Admin document endpoints, contract-owned client, Management download proxy | Governed object storage and legal hold are separate work; see the retention policy |
@@ -87,7 +89,7 @@ one path without blocking later document types.
 | Partner briefing | Partner | Implemented | Booking operations data for a service partner, without customer personal data. See [Partner and tour-presentation documents](#partner-and-tour-presentation-documents). |
 | Tour presentation | Prospective client | Implemented | Belongs to a tour, not a booking: itinerary, inclusions, pricing and a call to action. |
 | Voucher | Customer or supplier | Later slice | Needs supplier-facing privacy rules and redemption/audit policy. |
-| Approved legal contract template | Customer and staff | Later slice | Needs legal text ownership, version approval, and stronger retention rules before production use. |
+| Approved legal contract template | Customer and staff | Placeholder only | The contract carries versioned, non-editable placeholder clauses. Production use needs counsel-approved Portuguese text and stronger retention rules. See [Legal contract text](#legal-contract-text). |
 | Proposal | Customer | Later slice | Needs expiration, pricing validity, and conversion-to-booking rules. |
 | Invoice or receipt | Customer and finance staff | Later slice | Needs accounting ownership, payment/tax policy, and retention confirmation. |
 | Internal operations packet | Staff | Later slice | Needs staff-only audience rules and stricter operational-data authorization. |
@@ -318,6 +320,85 @@ To change a template, add the next version as `Approved` and set the previous ve
 the same change. `DocumentTemplateRegistryTests`, `DocumentTemplateVersionImmutabilityTests` and
 `ContractDraftTemplateSelectionTests` cover version selection, approval state, field order, locale
 and finalized immutability.
+
+## Legal contract text
+
+Decision (owner default, pending owner and counsel review): legal text stays in code next to the
+template registry. Each contract template version carries one `DocumentLegalText` entry from
+`DocumentLegalTexts`, which records:
+
+- the jurisdiction as an ISO 3166-1 alpha-2 code
+- the one locale the text is written in, which must be the template's locale
+- a legal-text version identifier
+- an approval state
+- the required clauses, in rendering order
+
+The only registered text is an English placeholder for Brazil. Portuguese (`pt-BR`) legal text is
+pending counsel, so no contract template is written in Portuguese yet.
+
+| Template | Version | Jurisdiction | Locale | Legal-text version | State | Clauses |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tour-service-contract` | `1` | `BR` | `en` | `BR-en-placeholder-1` | `PlaceholderPendingCounselReview` | 6 |
+
+Rules:
+
+- Approval states: `NotApproved` text cannot generate contracts.
+  `PlaceholderPendingCounselReview` text generates contracts whose every clause and evidence section
+  read `Pending counsel review`. It is not approved for production customer use.
+  `CounselApproved` text is the only state intended for production.
+- Refusal: generation and regeneration of a contract whose template version carries no legal text,
+  or text that is `NotApproved`, return a `400` validation result on `legalText` naming the
+  jurisdiction and locale. They are audited as `ValidationRejected` and create nothing. A request
+  for `pt-BR` still returns the `locale` validation result, with no fallback to English.
+- Required clauses: the factory appends one field per clause after the template's declared fields.
+  Each clause field (`legal-clause-<id>`) is `Public` and not editable. A staff edit returns
+  `409 Conflict`, audited as `StateConflict`. A clause field identifier can never also be a declared
+  template field.
+- Rendering: the finalized artifact renders the clauses from the draft's own registered version,
+  never from draft field values, in a `Legal terms` section. It then renders a
+  `Legal text evidence` section with these entries:
+    - the template identifier and version
+    - the jurisdiction
+    - the legal-text version
+    - the review status
+    - the clause identifiers
+    - the clause set SHA-256 digest of the clause identifiers, headings and text, in order
+- Evidence: the sealed artifact bytes, whose SHA-256 the draft already stores, carry that evidence,
+  and the draft keeps its template identifier and version. No new column is needed.
+- Immutability: a registered legal-text version never changes.
+  `ContractTemplateLegalTextTests` pins the placeholder clause set digest
+  `b73a91556c094073555dbc0d659ade2af37095ae4f5e2538818d00fceab9242d`. New or counsel-approved text is
+  a new legal-text version on a new template version, with the previous version `Retired`. A
+  finalized artifact keeps the legal-text version and clauses it was rendered with.
+- The evidence labels are English. Translated labels arrive with the first non-English legal text.
+
+Owner defaults, marked for review:
+
+- Version `1` of `tour-service-contract` gained its legal text in place rather than through a
+  version `2`. No production publication exists yet, so no stored draft or artifact used version `1`
+  without legal text. After the first production publication, every legal-text change needs a new
+  template version.
+- The placeholder may generate contracts, so the single-Admin contract workflow keeps working
+  before counsel delivers text. Production use waits for `CounselApproved` text.
+- Brazil (`BR`) is the jurisdiction, and the six placeholder clauses cover these subjects:
+    - booking and payment
+    - cancellation and refunds
+    - traveler responsibilities
+    - liability
+    - personal data
+    - governing law
+
+  Counsel confirms or replaces these subjects.
+
+Still external (counsel):
+
+- the approved Portuguese source text
+- any English translation counsel approves
+- the final clause list
+- confirmation of the jurisdiction
+
+`ContractTemplateLegalTextTests`, `DocumentLegalTextTests`, `ContractLegalTextGenerationTests` and
+`ContractLegalTextArtifactTests` cover these rules.
 
 ## Partner and tour-presentation documents
 

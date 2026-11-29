@@ -48,9 +48,9 @@ an inclusive **Observed since (UTC)** time, or both. Results show up to 25 event
 Both delivery pages also filter by an exact **Workflow ID**, the workflow correlation identifier
 that SharedKernel records with the envelope. Each row shows that identifier when one was recorded.
 **Catalog deliveries** also filters by consumer. The Admin database transport hosts only the
-`catalog` consumer. The API rejects any other value instead of returning an empty page. A workflow
-ID can't be combined with the retained published outbox lookup, because retained publication
-metadata doesn't carry it.
+`catalog` consumer. The API rejects any other value instead of returning an empty page. The
+retained published outbox lookup also takes a workflow ID and returns the row only when its
+recorded workflow matches.
 
 Each row offers **Load body** and **Export metadata**. Terminal Catalog deliveries also offer
 **Requeue**. Only the `Admin` role holds `operations.messaging.control`, so a single Admin can run
@@ -59,7 +59,8 @@ Controls use the mutation rate limit, and their responses aren't cached.
 
 - **Load body** shows the stored payload, content type and encoding for an outbox message or an
   unfinished Catalog delivery. The body stays hidden until you confirm. It appears only in that
-  panel and is never part of an export.
+  panel and is never part of an export. A body longer than 8,388,608 characters, as the database
+  counts them, returns a conflict and isn't transferred.
 - **Requeue** returns one terminal Catalog delivery to ordinary delivery with a fresh attempt
   budget. It uses the SharedKernel `IntegrationEventTransportPoison.ReleasePoisoned` operation. The
   API returns a conflict for a delivery that isn't terminal and not found for a processed delivery.
@@ -72,18 +73,16 @@ stored error. Resending the same request returns the same result without a secon
 A request ID reused for a different control is rejected. Apply the governed
 `admin-messaging-control-audit` expansion before starting a release that includes these controls.
 
-The pinned SharedKernel package keeps its outbox and transport message entities internal.
-The body lookup therefore reads only the mapped body columns, taking table and column names from
-the EF model. Message resend and purge aren't available because SharedKernel has no primitive for
-republishing a published outbox message or deleting a terminal delivery. No control receives or
-deletes a message.
+Body reads use the SharedKernel `IntegrationEventPayloadReader`. The database compares the stored
+length with that bound, so an oversized body isn't read. Message resend and purge aren't offered,
+following the default decisions below. No control receives or deletes a message.
 
 Default decisions for this triage scope:
 
 | Decision | Default |
 | --- | --- |
 | Message bodies | Loaded on demand by an Admin, with an audit record |
-| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge wait for SharedKernel primitives |
+| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge aren't offered |
 | Retention | Unchanged for outbox, transport and inbox rows. The control audit has no purge job, like the maintenance control audit |
 | Filters | Exact event ID, workflow ID, consumer and event type, plus the existing time bound |
 
@@ -307,9 +306,11 @@ Restore validation:
 
 1. Restore database and media into an isolated environment.
 2. Run migration status checks without applying unapproved forward migrations.
-3. Start APIs and web frontends against the restored data.
-4. Run the smoke-test strategy.
-5. Record restore duration, restored artifact IDs, backup timestamp, and validation result.
+3. Keep document maintenance paused and replay the document disposition history recorded after the
+   backup point. See [restore suppression](document-retention-and-legal-hold.md#restore-suppression).
+4. Start APIs and web frontends against the restored data.
+5. Run the smoke-test strategy.
+6. Record restore duration, restored artifact IDs, backup timestamp, replay report and validation result.
 
 Treat the Management security database and its key-encryption certificate as a recovery set. Restoring
 the database alone cannot recover sessions protected by a missing certificate. Keep the matching
@@ -324,8 +325,12 @@ chosen. No hard RPO, RTO, frequency, retention period, or backup product is enco
 are product and operations decisions.
 
 The [document retention and legal-hold policy](document-retention-and-legal-hold.md) sets the
-retention periods for generated artifacts and audit records. Held data, backup expiry and
-restore-time suppression are tracked as follow-up work in that policy.
+retention periods for generated artifacts and audit records. Its restore suppression section describes
+the append-only disposition history, its completeness watermark and the replay after a restore. Apply
+the governed `admin-document-disposition-history` and then `admin-document-idempotency-purge-history`
+expansions before starting a release that includes the history. Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
+copy and a protected restore rehearsal remain
+[external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
 
 ## Provision one human Admin
 
@@ -408,6 +413,15 @@ Before the first production deployment of the co-hosted topology:
 1. confirm the Catalog API remains privately exposed as intended; an anonymous Branding route does not
    by itself require public backend ingress; and
 2. record the platform-specific roles, alert thresholds, and operator owners in the deployment runbook.
+
+## Privacy incidents
+
+Follow the [privacy incident response runbook](privacy-incident-response.md). The Admin owns each
+incident. With two or more active staff members, a different active member acts as second
+responder. Record each tabletop drill with the
+[drill template](../templates/privacy-incident-tabletop-record.md). The
+[records of processing](records-of-processing.md) list the activities, owners and pending processor
+and region decisions.
 
 ## Common failures
 

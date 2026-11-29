@@ -273,6 +273,53 @@ hashes. For a safe preflight control, repeat with a new report path and set
 `VALIDATION_HOST_FLOOR_MIB` above the host's `MemTotal` converted to MiB. Expect exit 125,
 `reason` set to `HostMemoryFloor`, and `childStarted` set to `false` in the report.
 
+#### Cooperate with private Podman teardown
+
+The pinned candidate's guard supports `--cooperative-podman-cleanup`. Add it to the outer
+guard before `--`. The nested `run-isolated-podman` commands inherit the guard's
+cleanup request through the verifier. The launcher and each engine share the active, caller-owned
+user slice named by `VALIDATION_BUDGET_SLICE`. Keep its existing memory and zero-swap caps, and
+pass the existing host, disk and pressure limits to the guard.
+[Budgeted Podman recipe](../../.config/consumer-verification-podman-budget.json) ·
+[SharedKernel resource guard](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.RepoConfig.Tool/README.md#command-resource-budgets)
+
+Set `VALIDATION_IMAGE_STORE` to the existing read-only image store for the private engines.
+Use an existing private `VALIDATION_RUNTIME_PARENT` under the user runtime directory. Put
+`VALIDATION_COMPATIBILITY_REPORT`, `VALIDATION_SOLUTION_RESULTS` and `VALIDATION_STORAGE_RESULTS`
+outside disposable engine paths. Use fresh, separate directories for the two sets of results.
+
+```sh
+systemd-run --user --scope --slice="$VALIDATION_BUDGET_SLICE" \
+  dotnet repo run-with-budget --working-directory "$PWD" --scratch "$VALIDATION_SCRATCH" \
+  --report "$VALIDATION_REPORT" --minimum-host-memory-mib "$VALIDATION_HOST_FLOOR_MIB" \
+  --minimum-scratch-mib "$VALIDATION_SCRATCH_FLOOR_MIB" --reject-memory-filesystem \
+  --maximum-memory-pressure-percent "$VALIDATION_PRESSURE_PERCENT" \
+  --pressure-samples "$VALIDATION_PRESSURE_SAMPLES" --sample-seconds "$VALIDATION_SAMPLE_SECONDS" \
+  --cooperative-podman-cleanup -- dotnet release verify-consumer \
+  --candidate .local/sharedkernel-feed/candidate.json --output "$VALIDATION_COMPATIBILITY_REPORT" \
+  --recipe .config/consumer-verification-podman-budget.json \
+  --recipe-input "image-store=$VALIDATION_IMAGE_STORE" --recipe-input "runtime-parent=$VALIDATION_RUNTIME_PARENT" \
+  --recipe-input "cgroup-parent-slice=$VALIDATION_BUDGET_SLICE" \
+  --recipe-input "cgroup-parent-environment=VT_TEST_PODMAN_CGROUP_PARENT_SLICE=$VALIDATION_BUDGET_SLICE" \
+  --recipe-input "solution-results=$VALIDATION_SOLUTION_RESULTS" \
+  --recipe-input "storage-results=$VALIDATION_STORAGE_RESULTS"
+```
+
+On a guard stop, the original reason and exit status still apply. Check `cleanup.isolatedPodmanTeardown`
+separately from the observed process count. `Completed` means enrolled engines finished verified teardown
+or stopped before allocation. `NoActiveEngine` means no active engine was enrolled when the guard stopped.
+For `Retained`, `Unacknowledged`, `TimedOut` or `Unavailable`, keep the report, wrapper output and any retained
+cleanup directory. Look for `run-isolated-podman: retained private engine files at` and
+`run-isolated-podman: retained private runtime files at` in the wrapper's standard error.
+
+Keep the slice caps in force during cleanup. Verify the recorded private engine processes, runtime paths
+and mounts before recovering any retained workspace. Retire the exact caller-owned scope and slice, and
+remove its scratch only after the owned processes, paths and mounts are gone. Once the scope has exited
+and the slice's `cgroup.events` reports `populated 0`, stop it with
+`systemctl --user stop "$VALIDATION_BUDGET_SLICE"` and confirm that its cgroup directory is gone.
+If the slice is still populated, it holds a process the guard did not observe. Leave the slice
+running under its caps and inspect that process before removing anything.
+
 Generic outbox and idempotency implementation tests live in the library persistence test project.
 The transfer preserves 37 guards in library test commit `3752abb54681e28f4d16abd29966bab3819dd0ea`;
 application tests continue to verify domain dispatch, saved envelopes, registration, and schema policy
@@ -282,9 +329,8 @@ through public package interfaces. This test-only commit does not change the pin
 
 Generic CI pieces come from SharedKernel's
 [reusable workflows and actions](
-https://github.com/danigutsch/PandaBear.SharedKernel/blob/691b489eb98b4114ff5bc6e76c8899f10cca9222/docs/ci/reusable-workflows.md),
-referenced by full commit SHA. The workflow references currently use
-`691b489eb98b4114ff5bc6e76c8899f10cca9222`, which equals the `libraryRevision` in
+https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/docs/ci/reusable-workflows.md),
+referenced by full commit SHA. Each workflow reference uses the `libraryRevision` of
 `.config/sharedkernel-candidate.json`. Every pin bump must change all of these in the same commit, and
 `SharedKernelConsumerWorkflowTests` fails when they disagree:
 

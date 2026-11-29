@@ -118,6 +118,14 @@ internal sealed class DocumentStore(AdminWriteDbContext dbContext) : IDocumentSt
 
         if (removedCount > 0)
         {
+            var remaining = removedCount == purgeIds.Length
+                ? []
+                : await dbContext.DocumentDrafts.Where(document => purgeIds.Contains(document.Id)).Select(document => document.Id).ToArrayAsync(ct);
+            DocumentDispositionHistoryLog.RecordRemovals(
+                dbContext,
+                purgeCandidates.Where(candidate => !remaining.Contains(candidate.Id)).Select(candidate => (candidate.Id, (Guid?)candidate.DocumentLineageId)),
+                DocumentDispositionHistoryLog.DraftPurged,
+                now);
             _ = await dbContext.DocumentLineages
                 .Where(lineage => affectedLineageIds.Contains(lineage.Id) && lineage.Revisions.Any())
                 .ExecuteUpdateAsync(

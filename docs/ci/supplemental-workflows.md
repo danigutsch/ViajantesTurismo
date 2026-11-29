@@ -143,6 +143,65 @@ The current optimization stance is intentionally conservative: the workflow keep
 Dev Container CLI path, but broader startup work stays deferred unless devcontainer latency
 becomes a demonstrated contributor pain point.
 
+## Roadmap maintenance workflow
+
+A manual workflow (`.github/workflows/roadmap-maintenance.yml`) reconciles GitHub execution state
+into `roadmap/` changes and opens a reviewable pull request. It never writes to `main`.
+
+### Roadmap Maintenance
+
+| Attribute | Value |
+| --- | --- |
+| Workflow file | `.github/workflows/roadmap-maintenance.yml` |
+| Job names | `Plan Roadmap Maintenance`, `Apply Roadmap Maintenance` |
+| Runner | Repository CI baseline |
+| Merge gate | Not required |
+| Trigger | `workflow_dispatch` with one boolean input, `apply_changes` (default `false`) |
+
+The read-only Plan job writes an integrity-bound plan and uploads it with one-day retention.
+Apply runs only when `apply_changes` is set and the plan has changes. It uses the protected
+`roadmap-maintenance` environment.
+
+After the repository tool is set up, and before Apply downloads the plan, writes files or mints
+the GitHub App token, Apply runs:
+
+```bash
+dotnet repo github verify-environment-protection \
+  --repository "$GITHUB_REPOSITORY" \
+  --environment roadmap-maintenance
+```
+
+The command reads the environment with one GET request and fails the job unless all of these
+hold:
+
+- the response names exactly `roadmap-maintenance`;
+- `can_admins_bypass` is explicitly `false`;
+- there is exactly one required reviewer rule, listing at least one valid user or team.
+
+A non-200 response, a malformed or oversized response, or a request timeout also fails the job.
+The check runs after GitHub admits the job, so it confirms the settings in force when the plan is
+used. The step sends no token. Anonymous requests are rate limited per runner address, and a
+rate-limited response fails Apply rather than skipping the check.
+
+The check does not inspect prevent self-review. A sole maintainer can be the required reviewer
+and approve their own run. Turning on prevent self-review would leave nobody able to approve
+until a second reviewer is added.
+
+### Owner actions before protected Apply
+
+1. Configure a required reviewer on the `roadmap-maintenance` environment. The sole maintainer
+   is enough. Leave prevent self-review off.
+2. Turn off "Allow administrators to bypass configured protection rules" for that environment.
+3. Approve the sandbox scope for one Apply dispatch: the transitions in the reviewed plan, the
+   GitHub App permissions and the expected roadmap-only pull request.
+4. Run the hosted checks: dispatch with `apply_changes: false` and confirm Plan passes and
+   Apply is skipped, then dispatch the approved Apply. Confirm the environment review, the App
+   token's permissions, branch protection and the generated pull request's CI.
+
+Until steps 1 and 2 are done, Apply fails at the protection check before it reads the plan.
+[GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) ·
+[Get an environment](https://docs.github.com/en/rest/deployments/environments#get-an-environment)
+
 ## Release prep workflow
 
 A separate workflow (`.github/workflows/release-prep.yml`) validates the versioned Aspire resource

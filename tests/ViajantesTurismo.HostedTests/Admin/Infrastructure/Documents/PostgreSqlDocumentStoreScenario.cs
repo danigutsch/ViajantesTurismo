@@ -70,6 +70,142 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return new PostgreSqlDocumentStoreScenario(database);
     }
 
+    /// <summary>
+    /// Creates a scenario over a new fixture-issued database that holds a file-level copy of this database as of now, the
+    /// state a restore of a consistent backup taken now would recover.
+    /// </summary>
+    [SuppressMessage(
+        "Reliability",
+        "CA2000:Dispose objects before losing scope",
+        Justification = "The returned scenario owns and disposes the fixture-issued copy.")]
+    public async ValueTask<PostgreSqlDocumentStoreScenario> CaptureBackup(PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+
+        var copy = await fixture.CreateDatabase(ct);
+        try
+        {
+            await ReplaceWithCopy(database, copy, ct);
+        }
+        catch
+        {
+            await copy.DisposeAsync();
+            throw;
+        }
+
+        return new PostgreSqlDocumentStoreScenario(copy);
+    }
+
+    /// <summary>
+    /// Replaces <paramref name="target" /> with a file-level copy of <paramref name="source" />. The copy keeps the
+    /// target's fixture-issued name, so the target lease still drops it.
+    /// </summary>
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "DROP and CREATE DATABASE take no parameters; both names are fixture-issued and checked against a strict pattern first.")]
+    private static async Task ReplaceWithCopy(PostgreSqlTestDatabase source, PostgreSqlTestDatabase target, CancellationToken ct)
+    {
+        var sourceName = QuoteFixtureDatabaseName(source.DatabaseName);
+        var targetName = QuoteFixtureDatabaseName(target.DatabaseName);
+        NpgsqlConnection.ClearAllPools();
+        var server = new NpgsqlConnectionStringBuilder(source.ConnectionString) { Database = "postgres", Pooling = false };
+        await using var connection = new NpgsqlConnection(server.ConnectionString);
+        await connection.OpenAsync(ct);
+        await using (var terminate = new NpgsqlCommand(
+            "SELECT count(pg_catalog.pg_terminate_backend(pid)) FROM pg_catalog.pg_stat_activity WHERE datname = $1 AND pid <> pg_catalog.pg_backend_pid();",
+            connection))
+        {
+            terminate.Parameters.Add(new NpgsqlParameter<string> { TypedValue = source.DatabaseName });
+            _ = await terminate.ExecuteScalarAsync(ct);
+        }
+
+        await using (var drop = new NpgsqlCommand($"DROP DATABASE {targetName} WITH (FORCE);", connection))
+        {
+            _ = await drop.ExecuteNonQueryAsync(ct);
+        }
+
+        await using var create = new NpgsqlCommand($"CREATE DATABASE {targetName} TEMPLATE {sourceName};", connection);
+        _ = await create.ExecuteNonQueryAsync(ct);
+    }
+
+    private static string QuoteFixtureDatabaseName(string name) =>
+        name.Length is > 0 and <= 63 && name.All(character => char.IsAsciiLetterOrDigit(character) || character == '_')
+            ? $"\"{name}\""
+            : throw new InvalidOperationException("The fixture issued an unexpected database name.");
+
+    /// <summary>Returns the ordered identifiers of the audit records that carry the infrastructure test data correlation.</summary>
+    public async Task<Guid[]> GetSeededAuditIds(CancellationToken ct) =>
+        [.. (await GetDocumentAuditsForCorrelation("9a3ca841b4354928861c660a6e4e1b99", ct)).Select(record => record.Id).Order()];
+
+    /// <summary>Inserts one synthetic audit removal entry directly, bypassing the application.</summary>
+    public async Task InsertDispositionEntry(CancellationToken ct)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        await using var insert = new NpgsqlCommand("""
+            INSERT INTO disposition_history.entries ("Id", "Kind", "TargetId", "OccurredAt")
+            VALUES ('0193f0c0-0000-7000-8000-000000000011', 'AuditRecordPurged', '0193f0c0-0000-7000-8000-000000000012', now());
+            """, connection);
+        _ = await insert.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Attempts every row and table mutation on both history tables and returns the SQL state of each refusal.</summary>
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "Each statement is a fixed test SQL literal.")]
+    public async Task<string[]> AttemptDispositionHistoryMutations(CancellationToken ct)
+    {
+        string[] mutations =
+        [
+            """UPDATE disposition_history.entries SET "TargetId" = '0193f0c0-0000-7000-8000-000000000013';""",
+            "DELETE FROM disposition_history.entries;",
+            "TRUNCATE disposition_history.entries;",
+            """UPDATE disposition_history.watermarks SET "RecordedBy" = 'someone-else';""",
+            "DELETE FROM disposition_history.watermarks;",
+            "TRUNCATE disposition_history.watermarks;",
+        ];
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        var states = new List<string>();
+        foreach (var mutation in mutations)
+        {
+            await using var command = new NpgsqlCommand(mutation, connection);
+            try
+            {
+                _ = await command.ExecuteNonQueryAsync(ct);
+                states.Add("accepted");
+            }
+            catch (PostgresException refused)
+            {
+                states.Add(refused.SqlState);
+            }
+        }
+
+        return [.. states];
+    }
+
+    /// <summary>Counts the rows of both history tables.</summary>
+    public async Task<long> CountDispositionHistoryRows(CancellationToken ct)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(ct);
+        await using var count = new NpgsqlCommand(
+            "SELECT (SELECT count(*) FROM disposition_history.entries) + (SELECT count(*) FROM disposition_history.watermarks);", connection);
+        return (long)(await count.ExecuteScalarAsync(ct))!;
+    }
+
+    /// <summary>Loads the disposition history entries in the order they occurred.</summary>
+    public async ValueTask<DocumentDispositionEntry[]> GetDispositionEntries(CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        return await dbContext.DocumentDispositionEntries.AsNoTracking()
+            .OrderBy(entry => entry.OccurredAt)
+            .ThenBy(entry => entry.Id)
+            .ToArrayAsync(ct);
+    }
+
     /// <summary>Migrates the database, seeds confirmed bookings and stores the drafts grouped into lineages.</summary>
     public async ValueTask Seed(params DocumentDraft[] documents)
     {

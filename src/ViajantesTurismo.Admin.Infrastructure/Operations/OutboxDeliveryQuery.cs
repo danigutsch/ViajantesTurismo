@@ -51,7 +51,8 @@ internal sealed class OutboxDeliveryQuery(AdminReadDbContext dbContext) : IOutbo
         OutboxDeliveryRowDto[] rows = [];
         if (delivery is not null
             && (request.EventType is null || string.Equals(delivery.EventType, request.EventType, StringComparison.Ordinal))
-            && (request.RecordedSince is not { } recordedSince || delivery.RecordedAt >= recordedSince))
+            && (request.RecordedSince is not { } recordedSince || delivery.RecordedAt >= recordedSince)
+            && (request.WorkflowCorrelationId is not { } workflow || delivery.WorkflowCorrelationId == workflow))
         {
             rows =
             [
@@ -60,6 +61,7 @@ internal sealed class OutboxDeliveryQuery(AdminReadDbContext dbContext) : IOutbo
                     StorageId = delivery.StorageId,
                     EventId = delivery.EventId,
                     EventType = delivery.EventType,
+                    WorkflowCorrelationId = delivery.WorkflowCorrelationId,
                     RecordedAt = delivery.RecordedAt,
                     Attempts = delivery.FailedAttempts,
                     LastAttemptAt = delivery.LastAttemptAt,

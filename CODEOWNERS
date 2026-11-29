@@ -9,3 +9,9 @@
 # Composite actions build cross-repository tools; .config holds pins and license approvals
 .github/actions/ @danigutsch
 .config/ @danigutsch
+
+# Security and community policy, and the repository-wide build and NuGet audit policy
+/SECURITY.md @danigutsch
+/CODE_OF_CONDUCT.md @danigutsch
+/Directory.Build.props @danigutsch
+/NuGet.Config @danigutsch

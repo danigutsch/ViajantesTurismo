@@ -221,6 +221,18 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
             .Select(record => record.Action).ToArrayAsync(ct);
     }
 
+    /// <summary>Reads the disposition history entries as their kind, removed record and lineage.</summary>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The entries in the order they occurred.</returns>
+    public async Task<(DocumentDispositionKind Kind, Guid TargetId, Guid? LineageId)[]> DispositionEntries(CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var entries = await context.DocumentDispositionEntries.OrderBy(entry => entry.OccurredAt).ThenBy(entry => entry.Id)
+            .Select(entry => new { entry.Kind, entry.TargetId, entry.DocumentLineageId }).ToArrayAsync(ct);
+        return [.. entries.Select(entry => (entry.Kind, entry.TargetId, entry.DocumentLineageId))];
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _provider.DisposeAsync();
 }

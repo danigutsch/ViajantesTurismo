@@ -1,5 +1,8 @@
 # Contributing
 
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). Report security
+vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Workflow
 
 1. Install local tooling with `./setup-dev.ps1` on Windows or `bash ./setup-dev.sh` on Unix.

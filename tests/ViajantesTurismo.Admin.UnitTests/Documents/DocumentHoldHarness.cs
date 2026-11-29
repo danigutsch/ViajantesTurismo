@@ -28,12 +28,13 @@ internal sealed class DocumentHoldHarness
         Query.LineageByDocument[DocumentId] = LineageId;
         UnitOfWork = new FakeUnitOfWork();
         AuditStore = new FakeDocumentAuditStore();
+        History = new FakeDocumentDispositionHistoryStore();
         Query.Releases = Releases;
         StaffReader = new StaffingReader(StaffStore, Clock);
         var auditWriter = new DocumentAuditWriter(AuditStore, UnitOfWork, Clock);
-        Place = new PlaceDocumentHoldCommandHandler(Query, Store, Clock, auditWriter);
-        Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter);
-        ApproveRelease = new ApproveDocumentHoldReleaseCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter);
+        Place = new PlaceDocumentHoldCommandHandler(Query, Store, Clock, auditWriter, History);
+        Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
+        ApproveRelease = new ApproveDocumentHoldReleaseCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
         List = new ListDocumentHoldsQueryHandler(Query, Clock);
         Get = new GetDocumentHoldQueryHandler(Query, Clock);
         Overview = new ListDocumentHoldOverviewQueryHandler(Query, Clock);
@@ -65,6 +66,12 @@ internal sealed class DocumentHoldHarness
 
     /// <summary>Gets the document audit store fake.</summary>
     public FakeDocumentAuditStore AuditStore
+    {
+        get;
+    }
+
+    /// <summary>Gets the disposition history store fake.</summary>
+    public FakeDocumentDispositionHistoryStore History
     {
         get;
     }

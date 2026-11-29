@@ -39,7 +39,7 @@
 }
 else if (_invalidWorkflow)
 {
-    <p role="alert">Enter a workflow ID in the 00000000-0000-0000-0000-000000000000 format, or clear it to include retained published messages.</p>
+    <p role="alert">Enter a workflow ID in the 00000000-0000-0000-0000-000000000000 format, or clear it.</p>
 }
 else if (_loading)
 {
@@ -182,7 +182,7 @@ else
             return Task.CompletedTask;
         }
 
-        if (!OperationsSearchInput.TryReadWorkflow(_workflowId, out var workflow) || (_includePublished && workflow.HasValue))
+        if (!OperationsSearchInput.TryReadWorkflow(_workflowId, out var workflow))
         {
             ++_loadVersion;
             _needsExactEventId = false;

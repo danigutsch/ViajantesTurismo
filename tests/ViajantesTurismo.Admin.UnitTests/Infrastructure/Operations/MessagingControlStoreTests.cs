@@ -1,13 +1,15 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Operations;
+using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 
 namespace ViajantesTurismo.Admin.UnitTests.Infrastructure.Operations;
 
 [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
 public sealed class MessagingControlStoreTests
 {
-    private const string EventId = "event-1";
+    private static readonly Guid Workflow = Guid.Parse("0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091");
 
     [Fact]
     public async Task A_request_ID_reused_for_another_intent_is_a_conflict_and_adds_no_audit()
@@ -28,12 +30,11 @@ public sealed class MessagingControlStoreTests
     }
 
     [Fact]
-    public async Task An_exact_requeue_replay_succeeds_without_a_second_release_or_audit()
+    public async Task An_exact_requeue_replay_succeeds_without_reading_the_delivery_or_adding_an_audit()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var storage = new RecordingMessagingStorage { Deliveries = [RecordingMessagingStorage.Delivery(EventId, terminal: true)] };
-        await using var scenario = MessagingControlStoreScenario.Create(storage);
+        await using var scenario = MessagingControlStoreScenario.Create();
         var command = MessagingControlStoreScenario.Command(MessagingControlAction.RequeueCatalogDelivery, Guid.CreateVersion7());
         await scenario.SeedAudit(command, ct);
 
@@ -44,7 +45,6 @@ public sealed class MessagingControlStoreTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Ok);
         audits.ShouldBe(1);
-        storage.Released.ShouldBeEmpty();
     }
 
     [Theory]
@@ -67,20 +67,14 @@ public sealed class MessagingControlStoreTests
         audits.ShouldBe(0);
     }
 
-    [Theory]
-    [InlineData(MessagingControlAction.ReadOutboxBody)]
-    [InlineData(MessagingControlAction.ReadCatalogDeliveryBody)]
-    public async Task A_body_read_returns_the_stored_body_once_audited_and_again_on_replay(MessagingControlAction action)
+    [Fact]
+    public async Task An_outbox_body_read_returns_the_stored_body_once_audited_and_again_on_replay()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var storage = new RecordingMessagingStorage
-        {
-            OutboxBody = RecordingMessagingStorage.Body(EventId),
-            DeliveryBody = RecordingMessagingStorage.Body(EventId),
-        };
-        await using var scenario = MessagingControlStoreScenario.Create(storage);
-        var command = MessagingControlStoreScenario.Command(action, Guid.CreateVersion7(), EventId);
+        await using var scenario = MessagingControlStoreScenario.Create();
+        var eventId = await scenario.Enqueue("Synthetic tour", Workflow, ct);
+        var command = MessagingControlStoreScenario.Command(MessagingControlAction.ReadOutboxBody, Guid.CreateVersion7(), eventId);
 
         // Act
         var first = await scenario.Apply(command, ct);
@@ -90,81 +84,57 @@ public sealed class MessagingControlStoreTests
         // Assert
         first.Status.ShouldBe(ResultStatus.Ok);
         var body = first.Value.Body.ShouldNotBeNull();
-        body.EventId.ShouldBe(EventId);
-        body.Payload.ShouldBe("""{"name":"synthetic"}""");
-        body.DataContentType.ShouldBe("application/json");
+        body.EventId.ShouldBe(eventId);
+        body.EventType.ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
         body.PayloadEncoding.ShouldBe("Json");
+        body.Payload.ShouldContain("Synthetic tour", StringComparison.Ordinal);
         first.Value.Export.ShouldBeNull();
-        var replayed = replay.Value.Body.ShouldNotBeNull();
-        replayed.ShouldBe(body);
+        replay.Value.Body.ShouldNotBeNull().ShouldBe(body);
         audits.ShouldBe(1);
     }
 
     [Fact]
-    public async Task Requeue_releases_a_terminal_delivery_at_the_audited_time()
+    public async Task An_outbox_body_above_the_read_limit_is_a_conflict_and_adds_no_audit()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var storage = new RecordingMessagingStorage { Deliveries = [RecordingMessagingStorage.Delivery(EventId, terminal: true)] };
-        await using var scenario = MessagingControlStoreScenario.Create(storage);
+        await using var scenario = MessagingControlStoreScenario.Create();
+        var eventId = await scenario.Enqueue(new string('a', ContractConstants.MaxMessagingBodyLength), Workflow, ct);
 
         // Act
         var result = await scenario.Apply(
-            MessagingControlStoreScenario.Command(MessagingControlAction.RequeueCatalogDelivery, Guid.CreateVersion7(), EventId), ct);
-        var audits = await scenario.CountAudits(ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Ok);
-        storage.Released.ShouldBe([(EventId, MessagingControlStoreScenario.Now)]);
-        audits.ShouldBe(1);
-    }
-
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task Requeue_of_a_retrying_or_unreleased_delivery_is_a_conflict_and_adds_no_audit(bool terminal, bool releases)
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var storage = new RecordingMessagingStorage
-        {
-            Deliveries = [RecordingMessagingStorage.Delivery(EventId, terminal)],
-            Releases = releases,
-        };
-        await using var scenario = MessagingControlStoreScenario.Create(storage);
-
-        // Act
-        var result = await scenario.Apply(
-            MessagingControlStoreScenario.Command(MessagingControlAction.RequeueCatalogDelivery, Guid.CreateVersion7(), EventId), ct);
+            MessagingControlStoreScenario.Command(MessagingControlAction.ReadOutboxBody, Guid.CreateVersion7(), eventId), ct);
         var audits = await scenario.CountAudits(ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        storage.Released.Count.ShouldBe(terminal ? 1 : 0);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The stored message body exceeds the readable size.");
         audits.ShouldBe(0);
     }
 
     [Fact]
-    public async Task Export_combines_retained_outbox_and_delivery_metadata_with_the_audit_time()
+    public async Task Export_returns_the_retained_outbox_workflow_with_the_audit_time()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var delivery = RecordingMessagingStorage.Delivery(EventId, terminal: true);
-        var storage = new RecordingMessagingStorage { Deliveries = [delivery] };
-        await using var scenario = MessagingControlStoreScenario.Create(storage);
+        await using var scenario = MessagingControlStoreScenario.Create();
+        var eventId = await scenario.Enqueue("Synthetic tour", Workflow, ct);
 
         // Act
         var result = await scenario.Apply(
-            MessagingControlStoreScenario.Command(MessagingControlAction.ExportDiagnostics, Guid.CreateVersion7(), EventId), ct);
+            MessagingControlStoreScenario.Command(MessagingControlAction.ExportDiagnostics, Guid.CreateVersion7(), eventId), ct);
         var audits = await scenario.CountAudits(ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Ok);
         var export = result.Value.Export.ShouldNotBeNull();
-        export.EventId.ShouldBe(EventId);
+        export.EventId.ShouldBe(eventId);
         export.ExportedAtUtc.ShouldBe(MessagingControlStoreScenario.Now);
-        export.Outbox.ShouldBeNull();
-        export.CatalogDeliveries.ShouldHaveSingleItem().ShouldBe(delivery);
+        var outbox = export.Outbox.ShouldNotBeNull();
+        outbox.EventId.ShouldBe(eventId);
+        outbox.WorkflowCorrelationId.ShouldBe(Workflow);
+        outbox.PublishedAt.ShouldBeNull();
+        export.CatalogDeliveries.ShouldBeEmpty();
         audits.ShouldBe(1);
     }
 }

@@ -1,5 +1,7 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Operations;
+using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 
 namespace ViajantesTurismo.Admin.UnitTests.Infrastructure.Operations;
 
@@ -9,27 +11,32 @@ public sealed class MessagingStorageTests
     private static readonly Guid Workflow = Guid.Parse("0190f7a4-5c2e-7d11-8a3b-4c5d6e7f8091");
 
     [Fact]
-    public async Task Retained_outbox_metadata_keeps_the_workflow_while_publication_is_pending()
+    public async Task The_retained_outbox_lookup_returns_the_recorded_workflow_and_applies_the_workflow_filter()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = MessagingStorageScenario.Create();
         var eventId = await scenario.Enqueue(Workflow, ct);
+        var retained = new OutboxDeliveryRequest(eventId, null, null, null, null, 1) { IncludePublished = true };
 
         // Act
-        var outbox = await scenario.WithStorage(storage => storage.ReadRetainedOutbox(eventId, ct));
-        var missing = await scenario.WithStorage(storage => storage.ReadRetainedOutbox("missing-event", ct));
-        var deliveries = await scenario.WithStorage(storage => storage.ReadCatalogDeliveries(eventId, ct));
+        var unfiltered = await scenario.WithQuery<IOutboxDeliveryQuery, GetOutboxDeliveryPageDto>(
+            query => query.ReadOutboxDelivery(retained, ct));
+        var matching = await scenario.WithQuery<IOutboxDeliveryQuery, GetOutboxDeliveryPageDto>(
+            query => query.ReadOutboxDelivery(retained with { WorkflowCorrelationId = Workflow }, ct));
+        var other = await scenario.WithQuery<IOutboxDeliveryQuery, GetOutboxDeliveryPageDto>(
+            query => query.ReadOutboxDelivery(retained with { WorkflowCorrelationId = Guid.CreateVersion7() }, ct));
 
         // Assert
-        var row = outbox.ShouldNotBeNull();
+        var row = unfiltered.Rows.ShouldHaveSingleItem();
         row.EventId.ShouldBe(eventId);
-        row.EventType.ShouldBe(Admin.Contracts.IntegrationEvents.Tours.AdminTourCreatedIntegrationEvent.EventType);
+        row.EventType.ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
         row.WorkflowCorrelationId.ShouldBe(Workflow);
         row.PublishedAt.ShouldBeNull();
-        row.Attempts.ShouldBe(0);
-        missing.ShouldBeNull();
-        deliveries.ShouldBeEmpty();
+        unfiltered.IncludesPublished.ShouldBe(true);
+        matching.Rows.ShouldHaveSingleItem().WorkflowCorrelationId.ShouldBe(Workflow);
+        other.Rows.ShouldBeEmpty();
+        other.IncludesPublished.ShouldBe(true);
     }
 
     [Fact]
@@ -42,7 +49,7 @@ public sealed class MessagingStorageTests
         await scenario.Enqueue(Guid.CreateVersion7(), ct);
 
         // Act
-        var page = await scenario.WithQuery<IOutboxDeliveryQuery, Admin.Contracts.Application.GetOutboxDeliveryPageDto>(
+        var page = await scenario.WithQuery<IOutboxDeliveryQuery, GetOutboxDeliveryPageDto>(
             query => query.ReadOutboxDelivery(new OutboxDeliveryRequest(null, null, null, null, null, 25) { WorkflowCorrelationId = Workflow }, ct));
 
         // Assert
@@ -60,7 +67,7 @@ public sealed class MessagingStorageTests
         await using var scenario = MessagingStorageScenario.Create();
 
         // Act
-        var page = await scenario.WithQuery<ICatalogDeliveryQuery, Admin.Contracts.Application.GetCatalogDeliveryPageDto>(
+        var page = await scenario.WithQuery<ICatalogDeliveryQuery, GetCatalogDeliveryPageDto>(
             query => query.ReadCatalogDelivery(new CatalogDeliveryRequest(null, null, null, null, null, 25) { WorkflowCorrelationId = Workflow }, ct));
 
         // Assert

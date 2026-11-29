@@ -13,7 +13,8 @@ public sealed class PlaceDocumentHoldCommandHandler(
     IDocumentHoldQuery holdQuery,
     IDispositionHoldStore holdStore,
     TimeProvider timeProvider,
-    DocumentAuditWriter auditWriter)
+    DocumentAuditWriter auditWriter,
+    IDocumentDispositionHistoryStore history)
     : ICommandHandler<PlaceDocumentHoldCommand, Result<Hold>>
 {
     private const string PlacingActorParameter = "placedBy";
@@ -37,7 +38,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
         var placed = TryPlace(command, lineageId.Value);
         return placed.IsFailure
             ? DeferRejection(placed, command, DocumentAuditReasonCode.ValidationRejected, lineageId)
-            : await Store(command, placed.Value, ct);
+            : await Store(command, placed.Value, lineageId.Value, ct);
     }
 
     private static Result<Hold> DeferRejection(
@@ -55,7 +56,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
         return rejection;
     }
 
-    private async Task<Result<Hold>> Store(PlaceDocumentHoldCommand command, Hold hold, CancellationToken ct)
+    private async Task<Result<Hold>> Store(PlaceDocumentHoldCommand command, Hold hold, Guid lineageId, CancellationToken ct)
     {
         await holdStore.Add(hold, ct);
         if (await holdQuery.FindLineageId(command.DocumentId, ct) is null)
@@ -63,6 +64,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
             return DeferRejection(DocumentErrors.DocumentNotFound().ConvertError<Hold>(), command, DocumentAuditReasonCode.DocumentNotFound);
         }
 
+        history.Add(DocumentDispositionHistoryRecords.Placed(hold, lineageId));
         var audit = await auditWriter.AddHold(
             command.AuditContext,
             DocumentAuditOperation.PlaceHold,

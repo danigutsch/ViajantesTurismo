@@ -35,7 +35,9 @@ Run the PostgreSQL checks using the [hosted test prerequisites](../../../../test
 dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class '*MigrationBaselinePostgreSqlTests'
 ```
 
-The suite checks fresh expansion, a repeated execution, EF migration history, and relation,
-column, constraint, index and trigger definitions against databases initialized by the four EF
-contexts and the pinned event-store initializer. It also checks that fresh initialization fails
-against an already initialized Management Security database and preserves its existing EF history.
+The suite checks fresh expansion, a repeated execution and EF migration history. It compares a
+SharedKernel `PostgreSqlCatalogSnapshot` of the application schemas, read from `pg_catalog` (schema
+names, tables, columns, constraints, indexes, triggers, views, sequences and functions), with
+databases initialized by the four EF contexts and the pinned event-store initializer. It also
+checks that fresh initialization fails against an already initialized Management Security database
+and preserves its existing EF history.

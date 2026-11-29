@@ -11,7 +11,7 @@ using ViajantesTurismo.Admin.Infrastructure.Operations;
 
 namespace ViajantesTurismo.Admin.UnitTests.Infrastructure.Operations;
 
-/// <summary>Shares one in-memory Admin database between the write outbox, the storage adapter and the read queries.</summary>
+/// <summary>Shares one in-memory Admin database between the write outbox and the read queries.</summary>
 internal sealed class MessagingStorageScenario : IAsyncDisposable
 {
     private readonly ServiceProvider provider;
@@ -40,7 +40,6 @@ internal sealed class MessagingStorageScenario : IAsyncDisposable
         });
         services.AddDbContext<AdminReadDbContext>(options =>
             options.UseInMemoryDatabase(name, root).EnableServiceProviderCaching(false));
-        services.AddScoped<IMessagingStorage, SharedKernelMessagingStorage>();
         services.AddScoped<IOutboxDeliveryQuery, OutboxDeliveryQuery>();
         services.AddScoped<ICatalogDeliveryQuery, CatalogDeliveryQuery>();
         return new MessagingStorageScenario(services.BuildServiceProvider());
@@ -56,13 +55,6 @@ internal sealed class MessagingStorageScenario : IAsyncDisposable
             new AdminTourCreatedIntegrationEvent(eventId, DateTimeOffset.UnixEpoch, Guid.CreateVersion7(), "TOUR-1", "Synthetic tour"), workflow, ct);
         await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveChangesAsync(ct);
         return eventId.ToString();
-    }
-
-    /// <summary>Runs an action against the storage adapter in its own scope.</summary>
-    internal async Task<T> WithStorage<T>(Func<IMessagingStorage, ValueTask<T>> action)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        return await action(scope.ServiceProvider.GetRequiredService<IMessagingStorage>());
     }
 
     /// <summary>Runs an action against a delivery query in its own scope.</summary>

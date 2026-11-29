@@ -17,7 +17,8 @@ public sealed class ReleaseDocumentHoldCommandHandler(
     IDocumentHoldReleaseStore releaseStore,
     StaffingReader staffing,
     TimeProvider timeProvider,
-    DocumentAuditWriter auditWriter) : ICommandHandler<ReleaseDocumentHoldCommand, Result<Hold>>
+    DocumentAuditWriter auditWriter,
+    IDocumentDispositionHistoryStore history) : ICommandHandler<ReleaseDocumentHoldCommand, Result<Hold>>
 {
     /// <summary>Releases the hold, or records a pending request, and returns it; a released or already requested hold is a conflict.</summary>
     public async ValueTask<Result<Hold>> Handle(ReleaseDocumentHoldCommand command, CancellationToken ct)
@@ -85,6 +86,6 @@ public sealed class ReleaseDocumentHoldCommandHandler(
             return proposal.IsFailure ? proposal.ConvertError<Hold>() : Result.Ok(hold);
         }
 
-        return await DocumentHoldRelease.Complete(hold, request.Value, command.DocumentId, command.AuditContext, auditWriter, ct);
+        return await DocumentHoldRelease.Complete(hold, request.Value, command.DocumentId, command.AuditContext, auditWriter, history, ct);
     }
 }

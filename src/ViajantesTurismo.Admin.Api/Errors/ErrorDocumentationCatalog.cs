@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
@@ -8,68 +7,29 @@ using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Api.Errors;
 
-/// <summary>Lazily builds the error documentation entries from the centralized error providers.</summary>
+/// <summary>Builds the error documentation entries from the generated Admin error catalogs.</summary>
 internal static class ErrorDocumentationCatalog
 {
-    private static readonly Lazy<GetErrorDocumentationDto[]> EntriesCache = new(CreateEntries);
+    /// <summary>Gets the assemblies whose generated error catalogs the Admin API documents.</summary>
+    public static IReadOnlyList<Assembly> Assemblies { get; } = [typeof(TourErrors).Assembly, typeof(IQueryService).Assembly];
 
-    /// <summary>Returns the cached error documentation entries ordered by identifier.</summary>
-    public static IReadOnlyList<GetErrorDocumentationDto> GetEntries()
-    {
-        return EntriesCache.Value;
-    }
-
-    private static GetErrorDocumentationDto[] CreateEntries()
-    {
-        var entries = new Dictionary<string, GetErrorDocumentationDto>(StringComparer.Ordinal);
-
-        AddAssemblyEntries(typeof(TourErrors).Assembly, entries);
-        AddAssemblyEntries(typeof(IQueryService).Assembly, entries);
-
-        return [.. entries.Values.OrderBy(static entry => entry.Identifier, StringComparer.Ordinal)];
-    }
-
-    private static void AddAssemblyEntries(Assembly assembly, Dictionary<string, GetErrorDocumentationDto> entries)
-    {
-        ArgumentNullException.ThrowIfNull(assembly);
-        ArgumentNullException.ThrowIfNull(entries);
-
-        foreach (var attribute in assembly.GetCustomAttributes<ResultErrorCatalogProviderAttribute>())
+    /// <summary>Reads the generated catalogs of the assemblies as documentation entries ordered by identifier.</summary>
+    /// <param name="assemblies">The assemblies whose generated catalogs are documented.</param>
+    /// <returns>The documentation entries, ordered by identifier using ordinal comparison.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when two catalog entries share an identifier.</exception>
+    public static IReadOnlyList<GetErrorDocumentationDto> Read(IEnumerable<Assembly> assemblies) =>
+    [
+        .. ResultErrorCatalog.Read(assemblies).Select(static entry => new GetErrorDocumentationDto
         {
-            foreach (var entry in GetProviderEntries(attribute.ProviderType))
-            {
-                var dto = new GetErrorDocumentationDto
-                {
-                    Identifier = entry.Identifier,
-                    DocumentationPath = entry.DocumentationPath,
-                    ProviderType = entry.ProviderType,
-                    MemberName = entry.MemberName,
-                    Status = entry.Status.ToString(),
-                    HttpStatusCode = entry.Status.ToHttpStatusCode(),
-                    Code = entry.Code,
-                    DetailTemplate = entry.DetailTemplate,
-                    Summary = entry.Summary,
-                };
-
-                if (!entries.TryAdd(entry.Identifier, dto))
-                {
-                    throw new InvalidOperationException(
-                        $"Duplicate error documentation identifier '{entry.Identifier}' was discovered while aggregating generated catalogs.");
-                }
-            }
-        }
-    }
-
-    private static IEnumerable<ResultErrorCatalogEntry> GetProviderEntries(
-        [DynamicallyAccessedMembers(
-            DynamicallyAccessedMemberTypes.PublicParameterlessConstructor |
-            DynamicallyAccessedMemberTypes.PublicProperties)] Type providerType)
-    {
-        ArgumentNullException.ThrowIfNull(providerType);
-
-        var entriesProperty = providerType.GetProperty("Entries", BindingFlags.Instance | BindingFlags.Public);
-        return entriesProperty?.GetValue(Activator.CreateInstance(providerType)) is IEnumerable<ResultErrorCatalogEntry> providerEntries
-            ? providerEntries
-            : [];
-    }
+            Identifier = entry.Identifier,
+            DocumentationPath = entry.DocumentationPath,
+            ProviderType = entry.ProviderType,
+            MemberName = entry.MemberName,
+            Status = entry.Status.ToString(),
+            HttpStatusCode = entry.Status.ToHttpStatusCode(),
+            Code = entry.Code,
+            DetailTemplate = entry.DetailTemplate,
+            Summary = entry.Summary,
+        }),
+    ];
 }

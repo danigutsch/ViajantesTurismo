@@ -25,7 +25,8 @@ internal sealed class DocumentAuditStore(AdminWriteDbContext dbContext) : IDocum
 
     /// <summary>
     /// Stages deletion of up to one batch of audit records whose retention expired at or before <paramref name="now"/>
-    /// and returns the count. The rows are removed on the next save, so the purge commits together with its evidence.
+    /// and returns the count. The rows are removed on the next save, so the purge commits together with its evidence and
+    /// one disposition history entry per removed record.
     /// The cutoff never exceeds the database clock: the retention trigger judges expiry by that clock and would otherwise
     /// fail the whole batch when the application clock is ahead.
     /// </summary>
@@ -54,10 +55,11 @@ internal sealed class DocumentAuditStore(AdminWriteDbContext dbContext) : IDocum
         var held = await heldLineages([.. candidates.Where(candidate => candidate.Lineage is { } lineage && lineage != DocumentAuditLineage.NoLineage).Select(candidate => candidate.Lineage!.Value).Distinct()], ct);
         var purgeable = candidates
             .Where(candidate => candidate.Lineage is not { } lineage || lineage == DocumentAuditLineage.NoLineage || !held.Contains(lineage))
-            .Select(candidate => candidate.Record)
             .ToArray();
 
-        dbContext.DocumentAuditRecords.RemoveRange(purgeable);
+        dbContext.DocumentAuditRecords.RemoveRange(purgeable.Select(candidate => candidate.Record));
+        DocumentDispositionHistoryLog.RecordRemovals(
+            dbContext, purgeable.Select(candidate => (candidate.Record.Id, candidate.Lineage)), DocumentDispositionHistoryLog.AuditPurged, now);
         return new DocumentPurgeCounts(purgeable.Length, preHeldCount + candidates.Length - purgeable.Length);
     }
 

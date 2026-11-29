@@ -6275,7 +6275,7 @@
           "Operations"
         ],
         "summary": "Gets Admin outbox metadata.",
-        "description": "Reads bounded pending publication metadata, optionally for one exact workflow, or retained publication metadata by exact event ID.",
+        "description": "Reads bounded pending publication metadata, or retained publication metadata by exact event ID, optionally for one exact workflow.",
         "operationId": "GetOutboxDelivery",
         "parameters": [
           {

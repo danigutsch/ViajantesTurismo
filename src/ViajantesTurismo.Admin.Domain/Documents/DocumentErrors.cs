@@ -115,6 +115,18 @@ public static class DocumentErrors
     public static Result TemplateNotApproved() => Result.Conflict(
         detail: "The document template has no approved version.");
 
+    /// <summary>Returns the validation failure for a contract template version without approved legal text.</summary>
+    /// <param name="templateName">The lowercase template name, such as <c>tour service contract</c>.</param>
+    /// <param name="jurisdiction">The jurisdiction of the unapproved legal text, or <see langword="null"/> when there is none.</param>
+    /// <param name="locale">The locale of the template version.</param>
+    public static Result LegalTextNotApproved(string templateName, string? jurisdiction, string locale)
+    {
+        var message = jurisdiction is null
+            ? $"No approved legal text exists for the {templateName} in locale '{locale}'."
+            : $"No approved legal text exists for the {templateName} in jurisdiction '{jurisdiction}' and locale '{locale}'.";
+        return Result.Invalid(detail: message, field: "legalText", message: message);
+    }
+
     /// <summary>Returns the failure for a generated field that the template does not declare.</summary>
     /// <param name="fieldId">The undeclared field identifier.</param>
     public static Result FieldNotInTemplate(string fieldId) => Result.Invalid(

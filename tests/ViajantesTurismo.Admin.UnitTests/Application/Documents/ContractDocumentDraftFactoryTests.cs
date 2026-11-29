@@ -208,7 +208,7 @@ public sealed class ContractDocumentDraftFactoryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Stamps_the_registered_template_identity_and_preserves_its_field_order(bool hasCompanion)
+    public void Stamps_the_registered_template_identity_and_preserves_its_field_order_followed_by_its_legal_clauses(bool hasCompanion)
     {
         // Arrange
         var booking = DtoBuilders.BuildBookingDto(
@@ -224,6 +224,7 @@ public sealed class ContractDocumentDraftFactoryTests
         result.Value.TemplateVersion.ShouldBe(template.Version);
         var expectedOrder = template.FieldOrder
             .Where(fieldId => hasCompanion || !fieldId.StartsWith("companion-", StringComparison.Ordinal))
+            .Concat(template.LegalText.ShouldNotBeNull().Clauses.Select(clause => clause.FieldId))
             .ToArray();
         result.Value.Fields.Select(field => field.FieldId).ShouldBe(expectedOrder);
     }

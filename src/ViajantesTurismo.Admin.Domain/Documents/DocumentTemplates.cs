@@ -16,7 +16,10 @@ public static class DocumentTemplates
     /// <summary>The locale the tour service contract template declares; it is the only locale it is written in.</summary>
     public const string TourServiceContractLocale = "en";
 
-    /// <summary>Gets the approved tour service contract template version.</summary>
+    /// <summary>
+    /// Gets the approved tour service contract template version. It carries the Brazilian English placeholder legal
+    /// text, pending counsel review; legal text was added to version 1 before any production publication (owner default).
+    /// </summary>
     public static DocumentTemplate TourServiceContract
     {
         get;
@@ -43,7 +46,8 @@ public static class DocumentTemplates
             "greeting",
             "trip-note",
             "support-contact",
-        ]);
+        ],
+        DocumentLegalTexts.TourServiceContractEnglish);
 
     /// <summary>
     /// Gets the approved partner briefing template version. Its field list is the partner allowlist: booking and tour
@@ -119,10 +123,11 @@ public static class DocumentTemplates
         string locale,
         string title,
         string sectionHeading,
-        string[] fieldOrder)
+        string[] fieldOrder,
+        DocumentLegalText? legalText = null)
     {
         var template = DocumentTemplate.Create(
-            id, version, name, documentType, audience, locale, title, sectionHeading, fieldOrder, DocumentTemplateApprovalState.Approved);
+            id, version, name, documentType, audience, locale, title, sectionHeading, fieldOrder, DocumentTemplateApprovalState.Approved, legalText);
         return template.IsSuccess
             ? template.Value
             : throw new InvalidOperationException($"The built-in document template '{id}' version {version} is invalid.");

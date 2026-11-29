@@ -11,6 +11,12 @@ public static class DocumentLimits
     /// <summary>The maximum template version length.</summary>
     public const int MaxTemplateVersionLength = 64;
 
+    /// <summary>The maximum legal-text version identifier length.</summary>
+    public const int MaxLegalTextVersionLength = 64;
+
+    /// <summary>The maximum length of one legal clause's text.</summary>
+    public const int MaxLegalClauseTextLength = 16_000;
+
     /// <summary>The maximum source-version length.</summary>
     public const int MaxSourceVersionLength = 64;
 

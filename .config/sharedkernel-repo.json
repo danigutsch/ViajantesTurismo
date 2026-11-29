@@ -47,8 +47,8 @@
     "approval": {
       "file": ".config/sharedkernel-candidate.json",
       "values": {
-        "packageVersion": "0.1.0-alpha.989.1",
-        "libraryRevision": "8ef74a2c5f12f1367c81745a3e9647fc42ae9efd",
+        "packageVersion": "0.1.0-alpha.1007.1",
+        "libraryRevision": "fa8e57b3da77c043de4f30b3ef33137b59ef845c",
         "libraryDirty": false
       }
     },
@@ -60,9 +60,11 @@
   "links": {
     "include": [
       "AGENTS.md",
+      "CODE_OF_CONDUCT.md",
       "CONTRIBUTING.md",
       "README.md",
       "SECURITY.md",
+      "SUPPORT.md",
       "LICENSE.txt",
       ".agents/*.md",
       ".devcontainer/*.md",

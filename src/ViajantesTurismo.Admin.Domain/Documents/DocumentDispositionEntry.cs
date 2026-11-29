@@ -1,0 +1,303 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using JetBrains.Annotations;
+using SharedKernel.Domain;
+using SharedKernel.Results;
+
+namespace ViajantesTurismo.Admin.Domain.Documents;
+
+/// <summary>
+/// One append-only entry of the authoritative document disposition history: a hold placed or released, or a document
+/// record or idempotency entry removed. Each entry names its lineage and time and carries only opaque identifiers and
+/// codes, so a restore can replay the changes made after its backup point.
+/// </summary>
+public sealed class DocumentDispositionEntry : IEntity<Guid>
+{
+    private DocumentDispositionEntry(DocumentDispositionKind kind, Guid targetId, Guid? documentLineageId, DateTimeOffset occurredAt)
+    {
+        Id = Guid.CreateVersion7();
+        Kind = kind;
+        TargetId = targetId;
+        DocumentLineageId = documentLineageId;
+        OccurredAt = occurredAt;
+    }
+
+    /// <summary>DO NOT USE. Required by Entity Framework Core for materialization.</summary>
+    [UsedImplicitly]
+    private DocumentDispositionEntry()
+    {
+    }
+
+    /// <summary>Gets the opaque entry identifier.</summary>
+    public Guid Id
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets which disposition change the entry records.</summary>
+    public DocumentDispositionKind Kind
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the hold or the removed record the change acted on.</summary>
+    public Guid TargetId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the document lineage, or null for a removed audit record that named no document.</summary>
+    public Guid? DocumentLineageId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets when the change happened, in UTC.</summary>
+    public DateTimeOffset OccurredAt
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the hold basis name of a placement.</summary>
+    public string? HoldBasis
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the opaque purpose code of a placement.</summary>
+    public string? PurposeCode
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the opaque authority reference of a placement.</summary>
+    public string? AuthorityReference
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the opaque placing or releasing actor of a hold change.</summary>
+    public string? ActorId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the opaque release reason code of a release.</summary>
+    public string? ReasonCode
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets when a placed hold takes effect.</summary>
+    public DateTimeOffset? EffectiveFrom
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets when a placed hold is due for review.</summary>
+    public DateTimeOffset? ReviewDueAt
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets when a placed hold expires, if it does.</summary>
+    public DateTimeOffset? ExpiresAt
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the stored scope of a purged idempotency entry.</summary>
+    public string? IdempotencyScope
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the stored key of a purged idempotency entry, which the idempotency store keeps as a digest of the caller key.</summary>
+    public string? IdempotencyKey
+    {
+        get; private init;
+    }
+
+    /// <summary>Records the placement of a hold with every field needed to re-establish it.</summary>
+    /// <param name="placement">The placed hold.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> HoldPlaced(DocumentHoldPlacement placement)
+    {
+        ArgumentNullException.ThrowIfNull(placement);
+
+        if (placement.HoldId == Guid.Empty ||
+            placement.DocumentLineageId == Guid.Empty ||
+            !IsCode(placement.Basis, DocumentDispositionLimits.MaxBasisLength) ||
+            !IsCode(placement.PurposeCode) ||
+            !IsCode(placement.AuthorityReference) ||
+            !IsCode(placement.PlacedBy) ||
+            !IsUtc(placement.PlacedAt) ||
+            !IsUtc(placement.EffectiveFrom) ||
+            !IsUtc(placement.ReviewDueAt) ||
+            (placement.ExpiresAt is { } expiresAt && !IsUtc(expiresAt)))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.HoldPlaced, placement.HoldId, placement.DocumentLineageId, placement.PlacedAt)
+        {
+            HoldBasis = placement.Basis,
+            PurposeCode = placement.PurposeCode,
+            AuthorityReference = placement.AuthorityReference,
+            ActorId = placement.PlacedBy,
+            EffectiveFrom = placement.EffectiveFrom,
+            ReviewDueAt = placement.ReviewDueAt,
+            ExpiresAt = placement.ExpiresAt,
+        });
+    }
+
+    /// <summary>Records the release of a hold.</summary>
+    /// <param name="holdId">The released hold.</param>
+    /// <param name="documentLineageId">The lineage the hold restrained.</param>
+    /// <param name="releasedBy">The opaque releasing actor.</param>
+    /// <param name="reasonCode">The opaque release reason code.</param>
+    /// <param name="releasedAt">When the hold was released, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> HoldReleased(
+        Guid holdId,
+        Guid documentLineageId,
+        string releasedBy,
+        string reasonCode,
+        DateTimeOffset releasedAt)
+    {
+        if (holdId == Guid.Empty || documentLineageId == Guid.Empty || !IsCode(releasedBy) || !IsCode(reasonCode) || !IsUtc(releasedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.HoldReleased, holdId, documentLineageId, releasedAt)
+        {
+            ActorId = releasedBy,
+            ReasonCode = reasonCode,
+        });
+    }
+
+    /// <summary>Records that the draft retention purge removed an unfinalized revision.</summary>
+    /// <param name="revisionId">The removed revision.</param>
+    /// <param name="documentLineageId">Its lineage.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> DraftRevisionPurged(Guid revisionId, Guid documentLineageId, DateTimeOffset purgedAt) =>
+        DraftRevisionRemoved(DocumentDispositionKind.DraftRevisionPurged, revisionId, documentLineageId, purgedAt);
+
+    /// <summary>Records that an approved data-subject erasure removed an unfinalized revision.</summary>
+    /// <param name="revisionId">The removed revision.</param>
+    /// <param name="documentLineageId">Its lineage.</param>
+    /// <param name="erasedAt">When the erasure ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> DraftRevisionErased(Guid revisionId, Guid documentLineageId, DateTimeOffset erasedAt) =>
+        DraftRevisionRemoved(DocumentDispositionKind.DraftRevisionErased, revisionId, documentLineageId, erasedAt);
+
+    /// <summary>Records that the audit retention purge removed a document audit record.</summary>
+    /// <param name="recordId">The removed audit record.</param>
+    /// <param name="documentLineageId">The lineage stamped on the record, or null when it named no document.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> AuditRecordPurged(Guid recordId, Guid? documentLineageId, DateTimeOffset purgedAt)
+    {
+        if (recordId == Guid.Empty || !IsUtc(purgedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.AuditRecordPurged, recordId, documentLineageId, purgedAt));
+    }
+
+    /// <summary>
+    /// Records that the idempotency retention purge removed a document command idempotency entry. An idempotency entry has
+    /// no identifier of its own, so the target is a name-based identifier derived from its stored scope and key.
+    /// </summary>
+    /// <param name="scope">The stored scope of the removed entry.</param>
+    /// <param name="key">The stored key of the removed entry.</param>
+    /// <param name="documentLineageId">The lineage that owned the entry, or null when it recorded no owner.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> IdempotencyEntryPurged(string scope, string key, Guid? documentLineageId, DateTimeOffset purgedAt)
+    {
+        if (!IsCode(scope, DocumentDispositionLimits.MaxIdempotencyScopeLength) ||
+            !IsCode(key, DocumentDispositionLimits.MaxIdempotencyKeyLength) ||
+            documentLineageId == Guid.Empty ||
+            !IsUtc(purgedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(
+            DocumentDispositionKind.IdempotencyEntryPurged, NameIdempotencyEntry(scope, key), documentLineageId, purgedAt)
+        {
+            IdempotencyScope = scope,
+            IdempotencyKey = key,
+        });
+    }
+
+    /// <summary>Applies the recorded change to a restored database through <paramref name="target" />.</summary>
+    /// <param name="target">The restored database's replay operations.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>What the replay changed.</returns>
+    public Task<DocumentReplayOutcome> ApplyTo(IDocumentRestoreReplayTarget target, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        return Kind switch
+        {
+            DocumentDispositionKind.HoldPlaced => target.RestoreHold(ToPlacement(), ct),
+            DocumentDispositionKind.HoldReleased => target.ReleaseHold(TargetId, ActorId!, ReasonCode!, OccurredAt, ct),
+            DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => target.RemoveDraftRevision(TargetId, ct),
+            DocumentDispositionKind.AuditRecordPurged => target.RemoveAuditRecord(TargetId, ct),
+            DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
+            _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
+        };
+    }
+
+    private DocumentHoldPlacement ToPlacement() => new(
+        TargetId,
+        DocumentLineageId!.Value,
+        HoldBasis!,
+        PurposeCode!,
+        AuthorityReference!,
+        ActorId!,
+        OccurredAt,
+        EffectiveFrom!.Value,
+        ReviewDueAt!.Value,
+        ExpiresAt);
+
+    private static Result<DocumentDispositionEntry> DraftRevisionRemoved(
+        DocumentDispositionKind kind,
+        Guid revisionId,
+        Guid documentLineageId,
+        DateTimeOffset removedAt)
+    {
+        if (revisionId == Guid.Empty || documentLineageId == Guid.Empty || !IsUtc(removedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(kind, revisionId, documentLineageId, removedAt));
+    }
+
+    // A version 8 (RFC 9562) identifier from the SHA-256 of the length-framed scope and key, so the same removed entry
+    // always names the same target.
+    private static Guid NameIdempotencyEntry(string scope, string key)
+    {
+        var name = string.Create(CultureInfo.InvariantCulture, $"{scope.Length}:{scope}:{key}");
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        _ = SHA256.HashData(Encoding.UTF8.GetBytes(name), hash);
+        hash[6] = (byte)((hash[6] & 0x0F) | 0x80);
+        hash[8] = (byte)((hash[8] & 0x3F) | 0x80);
+        return new Guid(hash[..16], bigEndian: true);
+    }
+
+    private static bool IsCode(string? value, int maxLength = DocumentDispositionLimits.MaxCodeLength) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
+
+    private static bool IsUtc(DateTimeOffset value) => value.Offset == TimeSpan.Zero;
+
+    private static Result<DocumentDispositionEntry> Invalid() =>
+        DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>();
+}

@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Privacy;
 
 /// <summary>Locates a subject's bookings and documents through the bookings that name the customer and erases unfinalized document revisions.</summary>
 /// <param name="dbContext">The write context whose transaction the erasure joins.</param>
-internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext) : ISubjectRecordStore
+/// <param name="timeProvider">Dates the disposition history entry of each erased revision.</param>
+internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext, TimeProvider timeProvider) : ISubjectRecordStore
 {
     /// <inheritdoc />
     public async Task<SubjectRecordInventory> Locate(Guid customerId, CancellationToken ct)
@@ -53,16 +55,29 @@ internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext) : ISubje
         }
 
         var ids = documentIds.ToArray();
+        var candidates = await dbContext.DocumentDrafts
+            .Where(document => ids.Contains(document.Id) && document.FinalizedAt == null)
+            .Select(document => new { document.Id, document.DocumentLineageId })
+            .ToArrayAsync(ct);
         var lineageIds = await dbContext.DocumentDrafts
             .Where(document => ids.Contains(document.Id))
             .Select(document => document.DocumentLineageId)
             .Distinct()
             .ToArrayAsync(ct);
+        var candidateIds = candidates.Select(candidate => candidate.Id).ToArray();
         var removed = await dbContext.DocumentDrafts
-            .Where(document => ids.Contains(document.Id) && document.FinalizedAt == null)
+            .Where(document => candidateIds.Contains(document.Id) && document.FinalizedAt == null)
             .ExecuteDeleteAsync(ct);
         if (removed > 0)
         {
+            var remaining = removed == candidateIds.Length
+                ? []
+                : await dbContext.DocumentDrafts.Where(document => candidateIds.Contains(document.Id)).Select(document => document.Id).ToArrayAsync(ct);
+            DocumentDispositionHistoryLog.RecordRemovals(
+                dbContext,
+                candidates.Where(candidate => !remaining.Contains(candidate.Id)).Select(candidate => (candidate.Id, (Guid?)candidate.DocumentLineageId)),
+                DocumentDispositionHistoryLog.DraftErased,
+                timeProvider.GetUtcNow().UtcDateTime);
             _ = await dbContext.DocumentLineages
                 .Where(lineage => lineageIds.Contains(lineage.Id) && lineage.Revisions.Any())
                 .ExecuteUpdateAsync(setters => setters.SetProperty(lineage => lineage.Version, lineage => lineage.Version + 1), ct);
