@@ -77,13 +77,13 @@ internal static class BrandingBootstrapInterruptionFixture
         var execution = scope.Run(manifest, child.Token, asBranding: true);
         try
         {
-            var dataProcess = await WaitForWrite(scope, dataLogin, outboxBlocker.ProcessID, OutboxTable, 0, ct);
+            var dataProcess = await WaitForWrite(scope, dataLogin, outboxBlocker.ProcessID, OutboxTable, 0, execution, ct);
             // The journal table exists once the CLI has dispatched the application data operation.
             await using var checkpointLock = new NpgsqlCommand(
                 "LOCK TABLE governed_migration_branding.batches IN SHARE MODE;", checkpointBlocker, checkpointFence) { CommandTimeout = 5 };
             await checkpointLock.ExecuteNonQueryAsync(ct);
             await outboxFence.RollbackAsync(ct);
-            _ = await WaitForWrite(scope, dataLogin, checkpointBlocker.ProcessID, CheckpointTable, dataProcess, ct);
+            _ = await WaitForWrite(scope, dataLogin, checkpointBlocker.ProcessID, CheckpointTable, dataProcess, execution, ct);
             var interrupted = await execution;
             return (interrupted.ExitCode, interrupted.Error);
         }
@@ -118,11 +118,35 @@ internal static class BrandingBootstrapInterruptionFixture
     }
 
     private static async Task<int> WaitForWrite(
-        MigrationExecutionPostgreSqlScenario scope, string login, int blocker, string relation, int dataProcess, CancellationToken ct)
+        MigrationExecutionPostgreSqlScenario scope, string login, int blocker, string relation, int dataProcess,
+        Task<(int ExitCode, string Output, string Error)> execution, CancellationToken ct)
     {
+        // The migration process starts cold and shares the server with the rest of the suite, so the wait stays
+        // just below the process budget instead of assuming a fast start.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        deadline.CancelAfter(TimeSpan.FromSeconds(30));
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
+        try
+        {
+            return await PollForWrite(scope, login, blocker, relation, dataProcess, timer, deadline.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            var state = "The migration process was still running.";
+            if (execution.IsCompletedSuccessfully)
+            {
+                var ended = await execution;
+                state = $"The migration process had already ended with status {ended.ExitCode}: {ended.Error.Trim()}";
+            }
+
+            throw new InvalidOperationException($"The Branding data session did not reach the write on {relation}. {state}");
+        }
+    }
+
+    private static async Task<int> PollForWrite(
+        MigrationExecutionPostgreSqlScenario scope, string login, int blocker, string relation, int dataProcess,
+        PeriodicTimer timer, CancellationToken deadline)
+    {
         do
         {
             var command = new NpgsqlCommand("""
@@ -150,13 +174,13 @@ internal static class BrandingBootstrapInterruptionFixture
             command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = blocker });
             command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = relation });
             command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = dataProcess });
-            var process = await scope.Read<int>(command, deadline.Token);
+            var process = await scope.Read<int>(command, deadline);
             if (process != 0)
             {
                 return process;
             }
-        } while (await timer.WaitForNextTickAsync(deadline.Token));
+        } while (await timer.WaitForNextTickAsync(deadline));
 
-        throw new InvalidOperationException("The Branding data session did not reach the reviewed write.");
+        throw new OperationCanceledException(deadline);
     }
 }

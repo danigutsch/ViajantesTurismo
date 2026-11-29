@@ -50,7 +50,6 @@ public static class BrandingInfrastructureDependencyInjection
             configureDbContextOptions: options => ConfigureBrandingDatabaseOptions<BrandingDbContext, TBuilder>(builder, options));
 
         AddBrandingStore(builder.Services);
-        builder.Services.AddPostgreSqlIntegrationEventTransportProducer<BrandingDbContext>(IntegrationEventConsumerNames.Admin);
         if (addOutboxRelay)
         {
             builder.Services.AddIntegrationEventOutboxRelay<BrandingDbContext>(
@@ -62,6 +61,10 @@ public static class BrandingInfrastructureDependencyInjection
         return builder;
     }
 
+    /// <summary>
+    /// Registers the Branding store with every service that contributes to the <see cref="BrandingDbContext"/> model.
+    /// EF Core caches one model per context type, so the host and the deployment bootstrap must build the same one.
+    /// </summary>
     private static void AddBrandingStore(IServiceCollection services)
     {
         services.AddScoped<EfBrandingSettingsStore>();
@@ -71,6 +74,7 @@ public static class BrandingInfrastructureDependencyInjection
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
         services.ConfigureIntegrationEventStorage<BrandingDbContext>(ConfigureBrandingIntegrationEventStorage);
         services.AddIntegrationEventOutbox<BrandingDbContext>();
+        services.AddPostgreSqlIntegrationEventTransportProducer<BrandingDbContext>(IntegrationEventConsumerNames.Admin);
     }
 
     /// <summary>Starts the default Branding settings at revision 1 after migrations when no settings row exists.</summary>
