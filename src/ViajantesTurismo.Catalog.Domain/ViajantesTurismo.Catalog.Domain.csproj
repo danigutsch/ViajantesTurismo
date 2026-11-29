@@ -16,6 +16,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Domain.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.CodeFixes" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
+        <PackageReference Include="PandaBear.SharedKernel.ContentRights" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
         <PackageReference Include="PandaBear.SharedKernel.ObjectStorage" />
     </ItemGroup>

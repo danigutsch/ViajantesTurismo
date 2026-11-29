@@ -27,4 +27,6 @@ namespace ViajantesTurismo.Catalog.Contracts.Http;
 [JsonSerializable(typeof(CatalogGalleryPhotoOptionsRequest))]
 [JsonSerializable(typeof(CatalogGalleryPhotoOptionsDto))]
 [JsonSerializable(typeof(QueueCatalogGalleryPlacementRequest))]
+[JsonSerializable(typeof(CatalogPhotoCreditDto))]
+[JsonSerializable(typeof(CatalogPhotoCreditReviewDto))]
 internal sealed partial class CatalogToursApiClientJsonContext : JsonSerializerContext;

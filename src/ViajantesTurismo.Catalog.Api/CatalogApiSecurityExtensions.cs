@@ -31,6 +31,7 @@ internal static class CatalogApiSecurityExtensions
         .AddPolicy(CatalogAuthorization.CatalogRead, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme).RequirePermission(CatalogAuthorization.CatalogRead))
         .AddPolicy(CatalogAuthorization.CatalogWrite, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme).RequirePermission(CatalogAuthorization.CatalogWrite))
         .AddPolicy(CatalogAuthorization.CatalogPublish, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme).RequirePermission(CatalogAuthorization.CatalogPublish))
+        .AddPolicy(CatalogAuthorization.PhotoRights, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme).RequirePermission(CatalogAuthorization.PhotoRights))
         .AddPolicy(CatalogAuthorization.MediaAi, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme).RequirePermission(CatalogAuthorization.MediaAi))
         .AddPolicy(CatalogAuthorization.OperationsRead, policy => policy.AddAuthenticationSchemes(CatalogAuthorization.BearerScheme)
             .RequirePermission(CatalogAuthorization.OperationsRead))

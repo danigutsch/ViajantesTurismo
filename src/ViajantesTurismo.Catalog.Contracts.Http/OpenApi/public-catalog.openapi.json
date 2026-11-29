@@ -522,6 +522,70 @@
           }
         }
       },
+      "CatalogPhotoCreditCreatorKind": {
+        "enum": [
+          "Unknown",
+          "Person",
+          "Organization"
+        ]
+      },
+      "CatalogPhotoCreditDto": {
+        "required": [
+          "creatorName"
+        ],
+        "type": "object",
+        "properties": {
+          "creatorName": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          },
+          "creatorKind": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditCreatorKind"
+          },
+          "workTitle": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "license": {
+            "$ref": "#/components/schemas/CatalogPhotoCreditLicense"
+          },
+          "licenseTermsUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          }
+        }
+      },
+      "CatalogPhotoCreditLicense": {
+        "enum": [
+          "Unknown",
+          "Copyright",
+          "CustomTerms",
+          "Permission",
+          "CcBy",
+          "CcBySa",
+          "CcByNd",
+          "CcByNc",
+          "CcByNcSa",
+          "CcByNcNd",
+          "Cc0",
+          "PublicDomainMark"
+        ]
+      },
       "CatalogTourImageDto": {
         "required": [
           "id",
@@ -572,6 +636,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "credit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CatalogPhotoCreditDto"
+              }
             ]
           },
           "responsiveVariants": {

@@ -79,6 +79,16 @@ internal static class CatalogApiTestHost
         return Create(null, tourStore, null, mediaStore, objectStore, null);
     }
 
+    /// <summary>Creates an authenticated host backed by the given tour, media image, media object and photo credit stores.</summary>
+    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+        TestCatalogTourReadModelStore tourStore,
+        TestPublicMediaImageStore mediaStore,
+        InMemoryObjectStore objectStore,
+        TestPhotoCreditStore photoCredits)
+    {
+        return Create(null, tourStore, null, mediaStore, objectStore, null, photoCredits: photoCredits);
+    }
+
     /// <summary>Creates an authenticated host backed by the given media stores and a replacement image text generator.</summary>
     public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
         TestPublicMediaImageStore mediaStore,
@@ -199,7 +209,8 @@ internal static class CatalogApiTestHost
         TestEventStore? eventStore = null,
         Action<HttpClient>? configureClient = null,
         Action<Dictionary<string, string?>>? configureConfiguration = null,
-        ICatalogGalleryPlacementIntentStore? galleryPlacementIntents = null)
+        ICatalogGalleryPlacementIntentStore? galleryPlacementIntents = null,
+        TestPhotoCreditStore? photoCredits = null)
     {
         var configuredTourStore = tourStore ?? new TestCatalogTourReadModelStore();
         var configuredEventStore = eventStore ?? new TestEventStore();
@@ -251,8 +262,10 @@ internal static class CatalogApiTestHost
                 services.Replace(ServiceDescriptor.Singleton<ICatalogTourSlugLock>(new TestCatalogTourSlugLock()));
                 services.Replace(ServiceDescriptor.Singleton<ICatalogTourMutationLock>(new TestCatalogTourMutationLock()));
                 var images = mediaStore ?? new TestPublicMediaImageStore();
+                var credits = photoCredits ?? new TestPhotoCreditStore();
                 services.Replace(ServiceDescriptor.Singleton<IPublicMediaImageStore>(images));
-                services.Replace(ServiceDescriptor.Singleton<ICatalogGalleryReadStore>(new TestCatalogGalleryReadStore(configuredTourStore, images)));
+                services.Replace(ServiceDescriptor.Singleton<IPhotoCreditStore>(credits));
+                services.Replace(ServiceDescriptor.Singleton<ICatalogGalleryReadStore>(new TestCatalogGalleryReadStore(configuredTourStore, images, credits)));
                 services.Replace(ServiceDescriptor.Singleton<ICatalogGalleryPhotoOptionsQuery>(new TestCatalogGalleryPhotoOptionsQuery(configuredTourStore, images)));
                 services.Replace(ServiceDescriptor.Singleton(
                     galleryPlacementIntents ?? new UnsupportedCatalogGalleryPlacementIntentStore()));

@@ -136,6 +136,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Blazor" Version="0.1.0-alpha.989.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Site" Version="0.1.0-alpha.989.1" />
     <PackageVersion Include="PandaBear.SharedKernel.BuildingBlocks" Version="0.1.0-alpha.989.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.ContentRights" Version="0.1.0-alpha.989.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.Abstractions" Version="0.1.0-alpha.989.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore" Version="0.1.0-alpha.989.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DocumentRendering" Version="0.1.0-alpha.989.1" />

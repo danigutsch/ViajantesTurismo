@@ -24,6 +24,7 @@ internal static class CatalogEndpoints
         versionedApi.MapCatalogTourEndpoints(managementCatalog);
         managementCatalog.MapGalleryOperationsEndpoints();
         managementCatalog.MapCatalogInboxOperationsEndpoints();
+        managementCatalog.MapCatalogPhotoCreditEndpoints();
         versionedApi.MapCatalogGalleryEndpoints();
         versionedApi.MapCatalogMediaEndpoints(managementCatalog);
         versionedApi.MapCatalogPublicContentEndpoints(managementCatalog);

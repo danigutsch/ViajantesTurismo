@@ -288,6 +288,9 @@ Project policy, with no primary source:
 - Logging rules for byte payloads, hash prefixes, and `ToString` overrides.
 - Size caps for blobs in the database and in events.
 - Anchoring the content-address pattern with `\z`.
+- No concurrency limiter on the upload endpoints, with the API replica memory limit left to the deployment target.
+  See the [upload concurrency decision](API_IO_AND_STREAMING.md#upload-concurrency-decision) for the measured cost per
+  upload in flight.
 
 Unverified (recommended, not sourced):
 

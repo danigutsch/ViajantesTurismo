@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Http.Resilience;
 using ViajantesTurismo.Catalog.Api;
 using ViajantesTurismo.Catalog.Application.Tours;
+using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Catalog.ApiServiceTests.Infrastructure;
@@ -13,6 +14,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     private readonly TestCatalogTourReadModelStore tours = new();
     private readonly TestPublicMediaImageStore media = new();
     private readonly InMemoryObjectStore objects = MediaObjectStoreTestFactory.Create();
+    private readonly TestPhotoCreditStore credits = new();
     private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalogRoot;
     private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalog;
     private readonly List<WebApplicationFactory<App>> frontends = [];
@@ -28,7 +30,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     {
         this.sensitiveCircuitBreaker = sensitiveCircuitBreaker;
         this.frontendConfiguration = frontendConfiguration;
-        catalogRoot = CatalogApiTestHost.Create(tours, media, objects);
+        catalogRoot = CatalogApiTestHost.Create(tours, media, objects, credits);
         // Catalog co-hosts the Branding routes Public.Web reads; give them settings without a database.
         var withBranding = BrandingApiTestHost.WithBranding(catalogRoot, TestBrandingSettingsStore.Seeded());
         catalog = catalogConfiguration is null
@@ -88,6 +90,44 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         }
 
         return imageIds;
+    }
+
+    /// <summary>Gets the photo credits and audit records saved through the Catalog API.</summary>
+    public TestPhotoCreditStore PhotoCredits => credits;
+
+    /// <summary>Creates a client that calls the Catalog host directly with a token for the given role.</summary>
+    public HttpClient CreateCatalogCaller(string role)
+    {
+        var client = CreateDirectCatalogCaller(IPAddress.Loopback);
+        CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
+        return client;
+    }
+
+    /// <summary>Seeds a published album with one ready photo, its reviewed English text, and unreviewed legacy attribution.</summary>
+    public async Task<Guid> SeedCreditedGalleryPhoto(string slug, string caption, string attribution, string copyright, CancellationToken ct)
+    {
+        var tourId = Guid.CreateVersion7();
+        await tours.UpsertDraft(new CatalogTourDraftReadModel(
+            tourId, Guid.CreateVersion7(), "CREDIT-2026", "Rights fixture", slug, true, 1,
+            TimeProvider.System.GetUtcNow()), ct);
+
+        var image = PublicMediaImage.Create(new PublicMediaImageMetadata
+        {
+            Id = Guid.CreateVersion7(),
+            SourceObjectKey = "gallery/credit-source.jpg",
+            Checksum = "sha256:credit-fixture",
+            ContentType = "image/jpeg",
+            FileSizeBytes = 2048,
+            Dimensions = new MediaImageDimensions(1200, 800),
+            ProcessingStatus = MediaImageProcessingStatus.Ready,
+            AltText = "Reviewed gallery photo",
+            Caption = caption,
+            Attribution = attribution,
+            Copyright = copyright
+        }, [new MediaImageResponsiveVariant("gallery/credit-640.jpg", 640, 427, "image/jpeg", 1024)], [],
+            [new MediaImageTourLink(tourId, 0, true)]).Value;
+        await media.Upsert(image, ct);
+        return image.Id;
     }
 
     /// <summary>Disposes the frontends and the Catalog host.</summary>

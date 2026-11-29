@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using SharedKernel.BuildingBlocks;
+using SharedKernel.ContentRights;
 using SharedKernel.EventSourcing;
 using SharedKernel.EventSourcing.Npgsql;
 using SharedKernel.Idempotency;
@@ -54,6 +56,9 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
 
     /// <summary>Gets the public Catalog album query.</summary>
     public ICatalogGalleryReadStore PublicGallery => scope.ServiceProvider.GetRequiredService<ICatalogGalleryReadStore>();
+
+    /// <summary>Gets the administrator photo credit review workflow.</summary>
+    public PhotoCreditReviewService PhotoCredits => scope.ServiceProvider.GetRequiredService<PhotoCreditReviewService>();
 
     /// <summary>Gets the service that authorizes and queues placements.</summary>
     public CatalogTourPresentationService Writer => scope.ServiceProvider.GetRequiredService<CatalogTourPresentationService>();
@@ -153,6 +158,31 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var prepared = await Writer.UpdatePresentation(tour.Id, update, 1, ct);
         prepared.IsSuccess.ShouldBeTrue();
         return tour;
+    }
+
+    /// <summary>Records a reviewed credit for a photo through the real review workflow and advances it to a review state.</summary>
+    /// <param name="imageId">The credited photo.</param>
+    /// <param name="creatorName">The public credit name.</param>
+    /// <param name="status">The recorded, approved or published state to reach.</param>
+    /// <param name="ct">The cancellation token.</param>
+    public async Task ReviewPhotoCredit(Guid imageId, string creatorName, PhotoCreditStatus status, CancellationToken ct)
+    {
+        var fields = new PhotoCreditFields(creatorName, ContentCreditEntityKind.Person, "Sunrise over Serra",
+            WebUrl.Restore("https://archive.example.org/photos/serra"), ContentLicenseKind.CcBy,
+            WebUrl.Restore("https://creativecommons.org/licenses/by/4.0/"));
+        var recorded = await PhotoCredits.Record(imageId, fields, "sole-admin", ct);
+        recorded.IsSuccess.ShouldBeTrue();
+        if (status is PhotoCreditStatus.Approved or PhotoCreditStatus.Published)
+        {
+            var approved = await PhotoCredits.Approve(imageId, "sole-admin", ct);
+            approved.IsSuccess.ShouldBeTrue();
+        }
+
+        if (status is PhotoCreditStatus.Published)
+        {
+            var published = await PhotoCredits.Publish(imageId, "sole-admin", ct);
+            published.IsSuccess.ShouldBeTrue();
+        }
     }
 
     /// <summary>Delivers the real Admin retirement event to Catalog.</summary>

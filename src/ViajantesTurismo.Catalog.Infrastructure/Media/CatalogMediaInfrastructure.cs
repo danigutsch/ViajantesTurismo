@@ -38,6 +38,7 @@ internal static class CatalogMediaInfrastructure
         builder.Services.AddScoped<EfPublicMediaImageStore>();
         builder.Services.AddScoped<IPublicMediaImageStore>(services => services.GetRequiredService<EfPublicMediaImageStore>());
         builder.Services.AddScoped<IMediaImageUploadStore>(services => services.GetRequiredService<EfPublicMediaImageStore>());
+        builder.Services.AddScoped<IPhotoCreditStore, EfPhotoCreditStore>();
 
         return builder;
     }

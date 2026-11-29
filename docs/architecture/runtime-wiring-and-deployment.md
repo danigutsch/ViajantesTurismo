@@ -208,6 +208,12 @@ Deployment guidance:
 - map secrets by boundary and owning platform, not by example values
 - keep deployment-time infrastructure choices in deployment parameters
 - avoid promoting local AppHost values unless operators need environment-specific control
+- set the API replica memory limit on the deployment target; the AppHost and repository set none
+
+The upload paths have no concurrency limiter, by decision, so the replica memory limit is what bounds
+uploads in flight. Size the Admin API from its measured CSV import cost and the Catalog API from its
+measured image upload cost. Both are recorded with the current rate, size and deadline limits in the
+[upload concurrency decision](../API_IO_AND_STREAMING.md#upload-concurrency-decision).
 
 ### Local scanner and storage reset
 

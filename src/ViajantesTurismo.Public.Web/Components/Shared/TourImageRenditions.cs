@@ -98,7 +98,12 @@ internal static class TourImageRenditions
 
     /// <summary>Builds the gallery of catalog images, each at <see cref="HalfWidthSizes" /> with its caption when it has one.</summary>
     /// <exception cref="InvalidOperationException">An image has no served rendition.</exception>
-    public static IReadOnlyList<GalleryImage> Gallery(LinkGenerator linkGenerator, IEnumerable<CatalogTourImageDto> images)
+    public static IReadOnlyList<GalleryImage> Gallery(LinkGenerator linkGenerator, IEnumerable<CatalogTourImageDto> images) =>
+        Gallery(linkGenerator, images, credits: null);
+
+    /// <summary>Builds the gallery of catalog images with the published credit of each photo that has one.</summary>
+    /// <exception cref="InvalidOperationException">An image has no served rendition.</exception>
+    public static IReadOnlyList<GalleryImage> Gallery(LinkGenerator linkGenerator, IEnumerable<CatalogTourImageDto> images, GalleryPhotoCredits? credits)
     {
         ArgumentNullException.ThrowIfNull(images);
 
@@ -106,7 +111,8 @@ internal static class TourImageRenditions
             Responsive(linkGenerator, image, HalfWidthSizes),
             string.IsNullOrWhiteSpace(image.Caption) ? null : image.Caption)
         {
-            TextLanguage = image.TextLanguage
+            TextLanguage = image.TextLanguage,
+            ReviewedCredit = credits?.Item(image)
         })];
     }
 

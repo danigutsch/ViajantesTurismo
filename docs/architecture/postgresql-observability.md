@@ -119,6 +119,82 @@ A local rollback can remove the pool dashboard from provisioning or disable the
 optional LGTM stack while leaving the application's database configuration in place.
 [Npgsql metrics and data-source naming](https://www.npgsql.org/doc/diagnostics/metrics.html)
 
+## Native Npgsql tracing decision
+
+Decided November 28, 2026, as a default under the owner's standing instruction; owner review pending.
+
+Native Npgsql spans stay on. Every Admin, Catalog and Branding data source calls
+`ConfigureTracingWithoutFirstResponseEvent()`, and no registration enables parameter logging or
+disables tracing. The trusted Collector removes SQL text, parameters, connection and identity
+attributes, status text and every span event before any backend sees a trace
+(`observability/otel-collector/privacy.yaml`). The application adds no tracing callbacks, custom SQL
+span names, `AsyncLocal` state or provider wrapper. `TelemetryPrivacyConfigurationTests` guards the
+registrations and `OtlpExportBoundaryTests` guards the export path.
+
+Operator questions the native spans answer that EF Core spans do not:
+
+- Which commands outside EF Core, such as the durable scheduler's direct `NpgsqlDataSource`
+  commands, are slow or failing?
+- Which PostgreSQL condition failed? Native error spans keep `db.response.status_code`, for example
+  `23505` for a unique violation. EF Core error spans keep the error status without a response code.
+- Did a request wait on a physical connection open? The `CONNECT` span shows it.
+
+### Local trace evidence
+
+The exact-pin probe ran SharedKernel `0.1.0-alpha.989.1` with EF Core and Npgsql 11.0.0. It sent
+real OTLP from the actual Admin EF context and a direct Npgsql command to the pinned Collector
+with the checked-in privacy processors. All seven cases passed.
+
+| Host setting | EF success | EF `23505` | Direct Npgsql `23505` |
+| --- | --- | --- | --- |
+| Stock registration | EF command with a nested native command | EF error and nested native error with SQLSTATE | Native error with SQLSTATE |
+| Both Aspire Npgsql tracing switches off | EF command | EF error | Application root only |
+| Stock registration, default error detail | | | Native error with SQLSTATE |
+
+No forwarded span or resource contained the fixture's SQL, values, roles, endpoints, database or
+object identifiers, status text or span events. Each command kept its parent and bounded span name.
+The EF-only control needs both `Aspire:Npgsql:DisableTracing` and
+`Aspire:Npgsql:EntityFrameworkCore:PostgreSQL:DisableTracing`, because the Admin host also
+registers a keyed Aspire Npgsql data source. These are the rollback switches if native spans are
+later withdrawn.
+
+### Duplicate spans, sampling and exporter cost
+
+An EF command emits an EF client span and a nested native child for the same round trip. The pair
+is a parent and child, not two roots, so trace counts and parentage stay correct. Span-count and
+storage dashboards must not add the two durations together. A direct Npgsql command emits only the
+native span.
+
+The application keeps the OpenTelemetry SDK default sampler, which samples every root and follows
+the parent's decision. A deployment can set the standard `OTEL_TRACES_SAMPLER` and
+`OTEL_TRACES_SAMPLER_ARG` variables without a code change.
+[OpenTelemetry .NET sampling](https://opentelemetry.io/docs/languages/dotnet/sampling/)
+
+An earlier local run measured the application-to-Collector OTLP request bodies for 64 warm EF and
+direct pairs, half of them failing on purpose. It used the earlier `.860.1` packages, so read the
+numbers as proportions:
+
+| Mode | Roots sampled | OTLP payload bytes |
+| --- | ---: | ---: |
+| EF and native spans, every root | 128 of 128 | 115,877 |
+| EF spans only, every root | 128 of 128 | 17,550 |
+| EF and native spans, 25% of roots | 34 of 128 | 28,862 |
+
+Native spans cost about 6.6 times the EF-only payload on that workload. Root sampling at 25% brings
+it to about 1.6 times. A sampled remote parent kept its spans, and an unsampled one produced none.
+The production Collector target, receiver, sampling ratio and storage budget belong to the
+production deployment target, which has not been chosen yet.
+
+### Collector dependency
+
+Any export path that skips the Collector exports SQL text. The in-process privacy processor clears
+the SQL, parameter and identity attributes it knows, but it cannot change span events after an
+activity stops. Exception events recorded by Npgsql and EF Core carry PostgreSQL error text, which
+can quote SQL fragments, object names and values. An attribute added by a later provider version
+also passes until the processor learns its name. Only the Collector's span-event drop and attribute
+filters are the approved boundary. The guard on export paths is described in
+[OpenTelemetry exporter configuration](../OPEN_TELEMETRY.md#exporter-configuration).
+
 ## Index-health metrics
 
 Service defaults subscribe to these meters:

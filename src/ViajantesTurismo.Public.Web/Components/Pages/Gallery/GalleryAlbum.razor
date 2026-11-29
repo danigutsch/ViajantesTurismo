@@ -2,10 +2,13 @@
 @page "/pt/gallery/{AlbumSlug}"
 @namespace ViajantesTurismo.Public.Web.Components.Pages
 @using Microsoft.AspNetCore.Routing
+@using Microsoft.Extensions.Options
+@using SharedKernel.AspNetCore.Seo
 @using SharedKernel.BuildingBlocks
 @inject IPublicCatalogApiClient CatalogApi
 @inject LinkGenerator LinkGenerator
 @inject NavigationManager Navigation
+@inject IOptions<CanonicalOriginOptions> SiteOptions
 
 @if (_album is { } album)
 {
@@ -13,12 +16,16 @@
                     Path="@GalleryPageLinks.PagePath(GalleryPageLinks.AlbumPath(album.Slug), album.Page)" />
 
     <AlbumSection Heading="@album.Title" TitleLanguage="@Links.TitleLanguage(album.TitleLanguage)" Slug="@Slug.Restore(album.Slug)" Level="1"
-                  Photos="@TourImageRenditions.Gallery(LinkGenerator, album.Photos)"
+                  Photos="@TourImageRenditions.Gallery(LinkGenerator, album.Photos, Credits)" CreditLabels="@Credits.Labels"
                   Window="@PageWindow.Create(album.Page, album.PageSize, album.PhotoCount)"
                   PageHref="@AlbumLink" PagerLabel="@Links.PagerLabel" PreviousText="@Links.Previous" NextText="@Links.Next"
                   PageLabelFormat="@Links.PageLabel">
         <p><a href="@Culture.Localize(GalleryPageLinks.IndexPath)">@Links.Heading</a></p>
     </AlbumSection>
+    @foreach (var metadata in Credits.ImageMetadata(album.Photos, LinkGenerator, new PublicSiteLinks(SiteOptions.Value)))
+    {
+        <script type="application/ld+json">@((MarkupString)metadata)</script>
+    }
 }
 else if (_loadFailed)
 {
@@ -46,6 +53,8 @@ else if (_loadFailed)
     private bool _loadFailed;
 
     private GalleryPageLinks Links => new(Culture);
+
+    private GalleryPhotoCredits Credits => new(Culture);
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
