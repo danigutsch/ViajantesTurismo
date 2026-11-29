@@ -51,6 +51,12 @@ documents the intended topology and trusted hops, the visitor quotas that replic
 and their process-local fallback, the local multi-replica evidence, and the remaining deployed topology and
 effective-configuration evidence.
 
+## Outbound provider endpoints
+
+The AI text provider endpoint, `AI:ImageText:LiteLlm:Endpoint`, must be an absolute HTTPS URI because the provider key
+travels to it. Plain HTTP is accepted only in Development. An invalid or non-HTTPS value fails Catalog startup with an
+error that names the key and not the value. Without an endpoint the provider stays unconfigured.
+
 ## Sensitive data logging
 
 Catalog EF sensitive data logging is development-gated. Production and non-development environments must not
