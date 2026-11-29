@@ -36,8 +36,9 @@ that proxy; otherwise clients can share the proxy IP rate-limit bucket. Set
 traffic crosses multiple proxies; CIDR network entries do not imply a hop count.
 
 The [public visitor deployment validation record](../operations/public-visitor-deployment-validation.md)
-documents local multi-frontend controls, process-local quota limits, and the remaining deployed
-topology and effective-configuration evidence.
+documents the intended topology and trusted hops, the visitor quotas that replicas share through Redis
+and their process-local fallback, the local multi-replica evidence, and the remaining deployed topology and
+effective-configuration evidence.
 
 ## Sensitive data logging
 

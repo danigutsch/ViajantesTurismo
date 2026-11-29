@@ -258,10 +258,13 @@ The default is one process. For two local instances, use:
 Aspire__Replicas__PublicWeb=2 dotnet tool run aspire run
 ```
 
-Aspire's existing endpoint proxy balances requests between these processes. Public Web currently
+Aspire's existing endpoint proxy balances TCP connections, not single requests, between these processes. Public Web currently
 serves read-only static server-rendered pages without interactive circuits or background jobs,
 making it the first service suitable for this local scale-out check. Its health check and waits for
 Catalog and Branding remain in place. Invalid counts fail during AppHost model composition.
+The replicas spend one visitor admission allowance from the Redis `cache` resource, which Catalog
+also uses for its public-read allowance; see
+[shared visitor quotas](../../docs/operations/public-visitor-deployment-validation.md#shared-visitor-quotas).
 See the [Aspire replica API](https://github.com/microsoft/aspire/blob/v13.6.4/src/Aspire.Hosting/ProjectResourceBuilderExtensions.cs).
 
 Multiple processes on one machine provide process redundancy and a way to test scale-out. They do
@@ -276,7 +279,7 @@ Other services retain one instance until their coordination requirements have be
 | Service | Readiness work before replication |
 | --- | --- |
 | Management Web | Blazor circuit routing and reconnect behavior; shared authentication/data-protection state |
-| Catalog and Branding APIs | Cross-instance cache invalidation and shared enforcement of rate limits |
+| Catalog and Branding APIs | Cross-instance cache invalidation; shared enforcement of the Branding and mutation rate limits (public reads are shared) |
 | Admin API | Coordination of background retention jobs and shared enforcement of rate limits |
 | Integration Event Worker | Verify concurrent claiming, duplicate delivery handling, and cleanup ownership |
 | Databases and object storage | Provider-supported replication, backup, and failover rather than duplicate local containers |
