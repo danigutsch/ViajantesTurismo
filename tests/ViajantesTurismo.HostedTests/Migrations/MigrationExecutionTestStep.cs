@@ -10,4 +10,5 @@ internal sealed record MigrationExecutionTestStep(
     int TimeoutSeconds = 60,
     int LockTimeoutSeconds = 30,
     string VerifySql = "SELECT true;",
-    object? OnlineIndex = null);
+    object? OnlineIndex = null,
+    string? Operation = null);

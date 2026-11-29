@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharedKernel.MalwareScanning.ClamAv;
 using ViajantesTurismo.Catalog.Application.PublicContent;
+using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Resources;
@@ -41,6 +42,15 @@ internal sealed class CatalogMigrationRehearsalReader : IAsyncDisposable
         }
 
         return (variant.Language.Value, variant.Title, variant.Body);
+    }
+
+    /// <summary>Reads a published tour projection through the production Catalog registration.</summary>
+    internal async ValueTask<CatalogTourDraftReadModel> ReadPublishedTour(string slug, CancellationToken ct)
+    {
+        await using var scope = services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ICatalogTourReadModelStore>()
+            .GetPublishedTourBySlug(slug, ct)
+            ?? throw new InvalidOperationException("The expanded Catalog fixture tour cannot be read.");
     }
 
     /// <inheritdoc />
