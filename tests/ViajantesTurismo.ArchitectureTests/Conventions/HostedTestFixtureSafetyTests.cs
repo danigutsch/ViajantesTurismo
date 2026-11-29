@@ -54,6 +54,27 @@ public sealed class HostedTestFixtureSafetyTests
     }
 
     [Fact]
+    public void Fixture_gives_only_its_disposable_server_the_connection_limit_and_non_durable_settings()
+    {
+        // Arrange
+        var fixture = HostedTestFixtureSource.ReadNormalized();
+
+        // Act
+        var infrastructure = HostedTestFixtureSource.Body(HostedTestFixtureSource.Read(), "private Task<AspireTestApplication> CreateInfrastructure(");
+
+        // Assert
+        fixture.ShouldContain(
+            "DisposableServerArguments = [\"-c\", \"max_connections=500\", \"-c\", \"fsync=off\", \"-c\", \"synchronous_commit=off\", "
+            + "\"-c\", \"full_page_writes=off\"];",
+            StringComparison.Ordinal,
+            "uncapped parallel tests need more than the AppHost's 200 connections, and each DROP DATABASE forces a checkpoint");
+        infrastructure.ShouldContain(
+            "builder.AddDatabaseServer(includePgWeb: false).WithArgs(DisposableServerArguments).WithExplicitStart();",
+            StringComparison.Ordinal);
+        fixture.ShouldNotContain("PersistentDataConfigurationKey", StringComparison.Ordinal, "fsync=off is safe only for a server the run throws away");
+    }
+
+    [Fact]
     public void Fixture_keeps_the_run_files_in_a_test_workspace_it_removes()
     {
         // Arrange
