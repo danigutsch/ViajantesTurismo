@@ -15,45 +15,41 @@ using ViajantesTurismo.Resources;
 namespace ViajantesTurismo.HostedTests.Infrastructure;
 
 /// <summary>
-/// Owns the assembly's six infrastructure containers and isolated application stacks.
+/// Owns the assembly's six infrastructure containers and its three application stacks.
 /// Nothing starts before a test demands it: the infrastructure Aspire application is composed on the first demand with every
 /// container set to explicit start, each container is then started once through <see cref="OnDemandResources{T}"/>, and each
-/// application stack is one profile of an <see cref="AspireAppHostFixture{TAppHost}"/> wired to those containers.
+/// application stack is one AppHost run wired to those containers. Tests share the stacks and own their data; only the tests
+/// that need app-wide state of their own use the isolated stack, which their collection stops when it finishes.
 /// </summary>
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeAsync passes every owned resource to the ordered TestCleanup.")]
 public sealed class HostedTestFixture : IAsyncLifetime
 {
-    /// <summary>Identifies the isolated Admin stack for document endpoint tests.</summary>
-    internal const string DocumentApiStack = "document-api";
-    /// <summary>Owns the dedicated Catalog inbox inspection database and identity realm.</summary>
-    internal const string CatalogInboxOperationsStack = "catalog-inbox-operations";
-    /// <summary>Owns the isolated Catalog inbox database and Management browser identity realm.</summary>
-    internal const string CatalogInboxBrowserStack = "catalog-inbox-browser";
-    /// <summary>Owns the Gallery candidate database and Management browser identity realm.</summary>
-    internal const string CatalogGalleryDashboardStack = "catalog-gallery-dashboard";
+    /// <summary>Identifies the shared Admin stack: Admin API and Catalog API tests that own their data.</summary>
+    /// <remarks>The Admin profile runs no Catalog event consumer, so only tests write the Catalog inbox of this stack.</remarks>
+    internal const string AdminStack = "api";
+    /// <summary>Identifies the shared System stack: browser and cross-deployable tests that own their data.</summary>
+    internal const string SystemStack = "system";
+    /// <summary>
+    /// Identifies the System stack of the tests that need app-wide state of their own: the document scenarios' Admin mutation
+    /// rate-limit budget and the Management dashboard counts of Catalog evidence. <see cref="IsolatedSystemStackFixture"/> owns it.
+    /// </summary>
+    internal const string IsolatedSystemStack = "system-isolated";
 
     private const string CollectorName = "opentelemetry-collector";
     private const string FixtureDatabaseName = "fixture";
     // Each pool keeps idle connections only briefly, so a finished test or quiet worker returns its connections to the server.
     private const int ConnectionIdleSeconds = 15;
     private const int ConnectionPruningSeconds = 5;
-    // Each stack holds 9 to 15 application pools; small pools keep the stacks and 4 concurrent test classes below max_connections.
+    // Three stacks hold about 39 application pools: 39 x 3 plus 4 concurrent test classes stays well below max_connections=200.
     private const int ApplicationPoolSize = 3;
     private const int TestPoolSize = 5;
     private static readonly TimeSpan StartBudget = TimeSpan.FromMinutes(3);
-    private static readonly string[] Stacks =
-    [
-        "api", DocumentApiStack, CatalogInboxOperationsStack, CatalogInboxBrowserStack,
-        CatalogGalleryDashboardStack, "system", "concurrent-a", "concurrent-b"
-    ];
+    private static readonly string[] Stacks = [AdminStack, SystemStack, IsolatedSystemStack];
 
     private readonly ConcurrentDictionary<string, string> conformanceUserIds = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, HostedProfile> profiles = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, StackLaunch> preparedLaunches = new(StringComparer.Ordinal);
     private readonly Lazy<TestWorkspace> workspace = new(() => TestWorkspace.Create("vt-hosted"), LazyThreadSafetyMode.ExecutionAndPublication);
     private readonly OnDemandResource<AspireTestApplication> infrastructure;
     private readonly OnDemandResources<StartedContainer> containers;
-    private readonly OnDemandResources<StackLaunch> launches;
     private readonly ApplicationStacks stacks;
     private readonly PostgreSqlTestDatabasePool databases;
 
@@ -61,8 +57,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
     {
         infrastructure = new(CreateInfrastructure);
         containers = new(StartContainer);
-        launches = new(PrepareLaunch);
-        stacks = new ApplicationStacks(this);
+        stacks = new ApplicationStacks(StartStack);
         databases = new PostgreSqlTestDatabasePool(GetPostgreSqlConnectionString);
     }
 
@@ -74,7 +69,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
     internal PostgreSqlTestDatabasePool Databases => databases;
     private string RealmImportDirectory => workspace.Value.Folder("keycloak");
 
-    public string Realm(string stack) => stack == "api" ? "viajantes" : $"hosted-{stack}-{RunId}";
+    public string Realm(string stack) => stack == AdminStack ? "viajantes" : $"hosted-{stack}-{RunId}";
 
     /// <summary>Gets the opaque identifier of the conformance user; valid once the identity provider has been demanded.</summary>
     public string ConformanceUserId(string stack) => conformanceUserIds.TryGetValue(stack, out var id)
@@ -99,18 +94,20 @@ public sealed class HostedTestFixture : IAsyncLifetime
     public async Task<Uri> GetSeaweedFsEndpoint(CancellationToken ct) =>
         (await containers.Get(ResourceNames.SeaweedFs, ct)).Application.GetEndpoint(ResourceNames.SeaweedFs, SeaweedFsResource.S3EndpointName);
 
-    /// <summary>Gets the application stack, starting it with the profile on the first demand; every later caller shares it.</summary>
+    /// <summary>Gets the application stack, starting it on the first demand; every later caller shares it until it is stopped.</summary>
     public async Task<AspireTestApplication> GetApplication(HostedProfile profile, string stack, CancellationToken ct)
     {
-        var stackProfile = profiles.GetOrAdd(stack, profile);
+        var stackProfile = Profile(stack);
         if (stackProfile != profile)
         {
             throw new InvalidOperationException($"The '{stack}' stack runs the {stackProfile} profile, not {profile}.");
         }
 
-        _ = await launches.Get(stack, ct);
-        return await stacks.Application(stack, ct);
+        return await stacks.Get(stack, ct);
     }
+
+    /// <summary>Stops the stack and drops its databases; a later demand starts it again with new databases.</summary>
+    internal ValueTask StopApplication(string stack) => stacks.Stop(stack);
 
     /// <summary>Stops the application stacks, drops their databases, stops the containers, then removes the workspace.</summary>
     public async ValueTask DisposeAsync()
@@ -118,12 +115,18 @@ public sealed class HostedTestFixture : IAsyncLifetime
         await TestCleanup.DisposeAll(
             null,
             stacks,
-            launches,
             databases,
             containers,
             infrastructure,
             workspace.IsValueCreated ? workspace.Value : null);
     }
+
+    private static HostedProfile Profile(string stack) => stack switch
+    {
+        AdminStack => HostedProfile.Admin,
+        SystemStack or IsolatedSystemStack => HostedProfile.System,
+        _ => throw new ArgumentOutOfRangeException(nameof(stack), stack, "The hosted tests run only the Admin, System and isolated System stacks."),
+    };
 
     // Keeps every pool small and short-lived and names its owner in pg_stat_activity.
     private static string BoundedPool(string connectionString, int maximumPoolSize, string applicationName) =>
@@ -192,7 +195,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
             {
                 foreach (var user in users.OfType<JsonObject>())
                 {
-                    if (stack != "api")
+                    if (stack != AdminStack)
                     {
                         user["id"] = Guid.NewGuid().ToString();
                     }
@@ -209,9 +212,25 @@ public sealed class HostedTestFixture : IAsyncLifetime
         }
     }
 
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The running stack owns the host; a failed start disposes it.")]
+    private async Task<RunningStack> StartStack(string stack, CancellationToken ct)
+    {
+        var launch = await PrepareLaunch(stack, ct);
+        var host = new ApplicationHost(this, launch);
+        try
+        {
+            return new RunningStack(await host.Application(stack, ct), host, launch.Databases);
+        }
+        catch (Exception failure)
+        {
+            await TestCleanup.DisposeAll(failure, [host, .. launch.Databases]);
+            throw;
+        }
+    }
+
     private async Task<StackLaunch> PrepareLaunch(string stack, CancellationToken ct)
     {
-        var profile = profiles[stack];
+        var profile = Profile(stack);
         // Every stack is configured with these services; only the Management web app of the System and Full profiles uses the
         // cache (see SharedProductResourceExtensions in the AppHost), so an Admin stack never starts it.
         var includesCache = profile is not HostedProfile.Admin;
@@ -232,16 +251,26 @@ public sealed class HostedTestFixture : IAsyncLifetime
         var identityProviderEndpoint = await authority;
         var clamAvEndpoint = await scanner;
         var seaweedFsEndpoint = await storage;
-        var admin = await Databases.Create(ct);
-        var catalog = await Databases.Create(ct);
-        var security = await Databases.Create(ct);
+        List<PostgreSqlTestDatabaseLease> leases = [];
+        try
+        {
+            leases.Add(await Databases.Create(ct));
+            leases.Add(await Databases.Create(ct));
+            leases.Add(await Databases.Create(ct));
+        }
+        catch (Exception failure)
+        {
+            await TestCleanup.DisposeAll(failure, [.. leases]);
+            throw;
+        }
+
         var applicationName = $"vt-stack-{stack}";
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["HostedTests:SharedInfrastructure"] = "true",
-            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = BoundedPool(admin.ConnectionString, ApplicationPoolSize, applicationName),
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = BoundedPool(catalog.ConnectionString, ApplicationPoolSize, applicationName),
-            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = BoundedPool(security.ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = BoundedPool(leases[0].ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = BoundedPool(leases[1].ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = BoundedPool(leases[2].ConnectionString, ApplicationPoolSize, applicationName),
             ["AppHost:External:IdentityProvider:Authority"] = $"{identityProviderEndpoint.ToString().TrimEnd('/')}/realms/{Realm(stack)}",
             ["AppHost:External:ClamAv:Host"] = clamAvEndpoint.Host,
             ["AppHost:External:ClamAv:Port"] = clamAvEndpoint.Port.ToString(CultureInfo.InvariantCulture),
@@ -256,27 +285,60 @@ public sealed class HostedTestFixture : IAsyncLifetime
             values[$"ConnectionStrings:{ResourceNames.Cache}"] = await (await redis).Application.GetConnectionString(ResourceNames.Cache, ct);
         }
 
-        var launch = new StackLaunch(profile, values);
-        preparedLaunches[stack] = launch;
-        return launch;
+        return new StackLaunch(profile, values, leases);
     }
 
     /// <summary>The infrastructure application once one of its containers is healthy; disposing it is the infrastructure's job.</summary>
     private sealed record StartedContainer(AspireTestApplication Application);
 
-    /// <summary>The profile and AppHost configuration of a stack whose containers and databases are ready.</summary>
-    private sealed record StackLaunch(HostedProfile Profile, IReadOnlyDictionary<string, string?> Configuration);
+    /// <summary>The profile, AppHost configuration and leased databases of a stack whose containers are ready.</summary>
+    private sealed record StackLaunch(
+        HostedProfile Profile,
+        IReadOnlyDictionary<string, string?> Configuration,
+        IReadOnlyList<PostgreSqlTestDatabaseLease> Databases);
 
-    /// <summary>One AppHost application per stack, wired to the infrastructure through the AppHost's hosted-test configuration keys.</summary>
-    private sealed class ApplicationStacks(HostedTestFixture owner) : AspireAppHostFixture<ViajantesTurismo_AppHost>
+    /// <summary>A started stack: stopping it stops the AppHost and removes its folder, then drops its databases.</summary>
+    private sealed record RunningStack(
+        AspireTestApplication Application,
+        ApplicationHost Host,
+        IReadOnlyList<PostgreSqlTestDatabaseLease> Databases) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => new(TestCleanup.DisposeAll(null, [Host, .. Databases]));
+    }
+
+    /// <summary>The started stacks by name; each starts once on demand and runs until it is stopped or the assembly ends.</summary>
+    private sealed class ApplicationStacks(Func<string, CancellationToken, Task<RunningStack>> start) : IAsyncDisposable
+    {
+        private readonly ConcurrentDictionary<string, OnDemandResource<RunningStack>> running = new(StringComparer.Ordinal);
+
+        public async Task<AspireTestApplication> Get(string stack, CancellationToken ct) =>
+            (await running.GetOrAdd(stack, Demand).Get(ct)).Application;
+
+        private OnDemandResource<RunningStack> Demand(string stack) => new(ct => start(stack, ct));
+
+        public async ValueTask Stop(string stack)
+        {
+            if (running.TryRemove(stack, out var stopped))
+            {
+                await stopped.DisposeAsync();
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            var stopped = running.Values.ToArray();
+            running.Clear();
+            await TestCleanup.DisposeAll(null, stopped);
+        }
+    }
+
+    /// <summary>One AppHost run of one stack, wired to the infrastructure through the AppHost's hosted-test configuration keys.</summary>
+    private sealed class ApplicationHost(HostedTestFixture owner, StackLaunch launch) : AspireAppHostFixture<ViajantesTurismo_AppHost>
     {
         protected override string WorkspaceName => "vt-hosted-stacks";
 
         protected override AppHostLaunch Launch(string profile, string folder)
         {
-            var launch = owner.preparedLaunches.TryGetValue(profile, out var prepared)
-                ? prepared
-                : throw new InvalidOperationException($"The '{profile}' stack starts through HostedTestFixture.GetApplication.");
             var configuration = new Dictionary<string, string?>(launch.Configuration, StringComparer.Ordinal)
             {
                 ["Payments:GeneratedDirectory"] = Path.Combine(folder, "payments"),

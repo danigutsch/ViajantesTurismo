@@ -11,6 +11,7 @@ namespace ViajantesTurismo.HostedTests.Admin.System.Operations;
 /// <summary>Verifies the authenticated Management view of real Catalog inbox observations.</summary>
 [TestScope(TestScope.System)]
 [TestHost(TestHost.Browser)]
+[Collection(IsolatedSystemStackGroup.Name)]
 public sealed class CatalogInboxScreenTests(AspireSystemTestFixture fixture)
     : BrowserTest, IClassFixture<AspireSystemTestFixture>
 {

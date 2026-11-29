@@ -24,18 +24,17 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
     internal Uri IdentityProviderEndpoint => _identityProviderEndpoint ?? throw new InvalidOperationException("Fixture is not initialized.");
 
     /// <summary>Gets the identity provider realm name used by the system stack.</summary>
-    internal string IdentityProviderRealm => shared.Realm("system");
+    internal string IdentityProviderRealm => shared.Realm(HostedTestFixture.SystemStack);
 
     /// <summary>Gets the identifier of the conformance user in the system stack realm.</summary>
-    internal string ConformanceUserId => shared.ConformanceUserId("system");
+    internal string ConformanceUserId => shared.ConformanceUserId(HostedTestFixture.SystemStack);
 
-    /// <summary>Starts the dedicated browser stack for Catalog inbox inspection.</summary>
-    internal Task<AspireTestApplication> GetCatalogInboxBrowserApplication(CancellationToken ct) =>
-        shared.GetApplication(HostedProfile.System, HostedTestFixture.CatalogInboxBrowserStack, ct);
-
-    /// <summary>Starts the dedicated browser stack for Gallery retry health.</summary>
-    internal Task<AspireTestApplication> GetCatalogGalleryDashboardBrowserApplication(CancellationToken ct) =>
-        shared.GetApplication(HostedProfile.System, HostedTestFixture.CatalogGalleryDashboardStack, ct);
+    /// <summary>
+    /// Gets the isolated System stack, whose Management dashboard counts only the Catalog evidence of its collection; the caller
+    /// belongs to <see cref="IsolatedSystemStackGroup"/>, which stops the stack when it finishes.
+    /// </summary>
+    internal Task<AspireTestApplication> GetIsolatedApplication(CancellationToken ct) =>
+        shared.GetApplication(HostedProfile.System, HostedTestFixture.IsolatedSystemStack, ct);
 
     /// <inheritdoc />
     public Task<HttpClient> CreateApiClient(CancellationToken ct) =>
@@ -58,7 +57,7 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
     {
         var testConfiguration = shared.Configuration;
         ConformanceUserPassword = testConfiguration.ConformanceUserPassword;
-        _app = await shared.GetApplication(HostedProfile.System, "system", TestContext.Current.CancellationToken);
+        _app = await shared.GetApplication(HostedProfile.System, HostedTestFixture.SystemStack, TestContext.Current.CancellationToken);
         _identityProviderEndpoint = await shared.GetIdentityProviderEndpoint(TestContext.Current.CancellationToken);
 
         WebAppUrl = _app.GetEndpoint(ResourceNames.WebApp, "https");
