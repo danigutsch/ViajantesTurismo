@@ -103,8 +103,10 @@ complete lifecycle rehearsal in the
 The protected release job supplies `VT_MIGRATION_OWNER_CONNECTION` and
 `VT_MIGRATION_VERIFIER_CONNECTION` using the secret provider. Preparation with a `data` step
 also requires `VT_MIGRATION_DATA_CONNECTION`. All connections name the same database on a
-single direct PostgreSQL primary endpoint and use separate scoped logins. The advisory lock
-requires a dedicated PostgreSQL session across transactions.
+single direct PostgreSQL primary endpoint and use separate scoped logins. The executor
+rejects logins that hold or are members of roles with superuser, database or role creation,
+replication, or row-level security bypass attributes. The advisory lock requires a dedicated
+PostgreSQL session across transactions.
 
 ```bash
 dotnet run --project src/ViajantesTurismo.MigrationService -- \

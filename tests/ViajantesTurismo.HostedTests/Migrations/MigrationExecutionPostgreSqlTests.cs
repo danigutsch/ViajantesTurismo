@@ -342,4 +342,43 @@ public sealed class MigrationExecutionPostgreSqlTests(PostgreSqlTestServerFixtur
         var journalExists = await scenario.Read<bool>(new NpgsqlCommand("SELECT to_regclass('governed_migration.attempts') IS NOT NULL;"), ct);
         journalExists.ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task Rejects_a_verifier_with_membership_in_an_administrative_group()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = new MigrationExecutionPostgreSqlScenario(await fixture.CreateDatabase(ct));
+        await scenario.Provision(ct);
+        await scenario.GrantVerifierGroupMembership(elevated: true, ct);
+        var manifest = await scenario.WriteManifest("privileged-verifier-group", [new("verify", "SELECT true;")], ct);
+
+        // Act
+        var refusal = await scenario.Run(manifest, ct);
+
+        // Assert
+        refusal.ExitCode.ShouldBe(1);
+        refusal.Error.ShouldContain("scoped logins", StringComparison.Ordinal);
+        var journalExists = await scenario.Read<bool>(new NpgsqlCommand("SELECT to_regclass('governed_migration.attempts') IS NOT NULL;"), ct);
+        journalExists.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Allows_a_verifier_with_ordinary_group_membership()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = new MigrationExecutionPostgreSqlScenario(await fixture.CreateDatabase(ct));
+        await scenario.Provision(ct);
+        await scenario.GrantVerifierGroupMembership(elevated: false, ct);
+        var manifest = await scenario.WriteManifest("scoped-verifier-group", [new("verify", "SELECT true;")], ct);
+
+        // Act
+        var execution = await scenario.Run(manifest, ct);
+
+        // Assert
+        execution.ExitCode.ShouldBe(0);
+        var state = await scenario.Read<string>(new NpgsqlCommand("SELECT state FROM governed_migration.attempts;"), ct);
+        state.ShouldBe("completed");
+    }
 }
