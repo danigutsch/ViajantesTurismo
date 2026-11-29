@@ -191,7 +191,7 @@ TMPDIR="${scratch}" timeout --signal=INT --kill-after=180s 1800s \
 ```
 
 Both test steps use the same built clone and start their own engine in order. Each step runs its child
-through `env` with the same compiler server and node reuse settings. The solution
+through `env` with the same compiler server and node reuse settings, and so does OpenAPI generation. The solution
 child has 1,260 seconds and runs one test module at a time. The focused child has 180 seconds
 and requires all six storage tests. The entire verification has a 30-minute deadline, with a
 three-minute grace period for cleanup after interruption. Both engines read from the caller's

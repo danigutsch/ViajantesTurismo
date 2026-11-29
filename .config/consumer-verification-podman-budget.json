@@ -3,7 +3,10 @@
   ["dotnet", "restore", "ViajantesTurismo.slnx", "--locked-mode", "--disable-parallel", "-m:1"],
   ["dotnet", "release", "verify-lock-coverage"],
   ["dotnet", "build", "ViajantesTurismo.slnx", "-c", "Release", "--no-restore", "--disable-build-servers", "-m:1"],
-  ["dotnet", "ci", "openapi", "generate"],
+  [
+    "env", "UseSharedCompilation=false", "MSBUILDDISABLENODEREUSE=1", "DOTNET_CLI_USE_MSBUILD_SERVER=false",
+    "dotnet", "ci", "openapi", "generate"
+  ],
   [
     "dotnet", "repo", "run-isolated-podman",
     "--image-store", {"input": "image-store"}, "--runtime-parent", {"input": "runtime-parent"},
