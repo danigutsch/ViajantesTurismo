@@ -6,8 +6,8 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.963.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.963.1)
-from clean library revision `9d5a1975e147989630f75e5345117462575ca3be`. The candidate includes the
+The app pins [`0.1.0-alpha.1013.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1013.1)
+from clean library revision `5d3e1941dbd793d66be66956a7632cdd1a39b113`. The candidate includes the
 Linux resource guard for local consumer validation. The app uses its durable PostgreSQL scheduler
 and observed batch drains for document maintenance.
 [Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45770249644) ·
