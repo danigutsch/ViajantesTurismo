@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using SharedKernel.Npgsql.Testing;
+using SharedKernel.Testing;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Migrations;
 
@@ -522,14 +524,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
         string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false)
     {
-        var settings = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = directory.FullName,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        settings.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.MigrationService.dll"));
+        var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
         settings.ArgumentList.Add(manifest);
         settings.ArgumentList.Add("--from");
@@ -550,6 +545,43 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         var data = asBranding ? BrandingDataMigrator : DataMigrator;
         settings.Environment["VT_MIGRATION_DATA_CONNECTION"] = ConnectionString(dataUsesOwner ? owner : data);
 
+        return await RunProcess(settings, ct);
+    }
+
+    /// <summary>Runs the migration CLI with empty connection settings so the local host cannot start.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunLocalWithoutDatabase(
+        string[] arguments, CancellationToken ct)
+    {
+        using var scratch = new TemporaryDirectory();
+        var settings = CreateProcessSettings(scratch.Path);
+        settings.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        settings.Environment[$"ConnectionStrings__{ResourceNames.AdminDatabase}"] = string.Empty;
+        settings.Environment[$"ConnectionStrings__{ResourceNames.CatalogDatabase}"] = string.Empty;
+        settings.Environment[$"ConnectionStrings__{ResourceNames.SecurityDatabase}"] = string.Empty;
+        foreach (var argument in arguments)
+        {
+            settings.ArgumentList.Add(argument);
+        }
+
+        return await RunProcess(settings, ct);
+    }
+
+    private static ProcessStartInfo CreateProcessSettings(string workingDirectory)
+    {
+        var settings = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        settings.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.MigrationService.dll"));
+        return settings;
+    }
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunProcess(
+        ProcessStartInfo settings, CancellationToken ct)
+    {
         using var process = Process.Start(settings) ?? throw new InvalidOperationException("Migration process did not start.");
         var output = process.StandardOutput.ReadToEndAsync(ct);
         var error = process.StandardError.ReadToEndAsync(ct);

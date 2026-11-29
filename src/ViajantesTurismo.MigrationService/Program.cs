@@ -23,6 +23,12 @@ if (args is ["execute" or "contract" or "recover", ..])
     return await RunOperatorCommand(args, MigrationExecutionCommand.Run);
 }
 
+if (args is [var command, ..] && command is not ['-' or '/', ..] && !command.AsSpan().Contains('='))
+{
+    await Console.Error.WriteLineAsync("Unknown migration command. Use report, plan, execute, contract, or recover.");
+    return 2;
+}
+
 return await MigrationProcess.Run(() =>
 {
     var builder = Host.CreateApplicationBuilder(args);

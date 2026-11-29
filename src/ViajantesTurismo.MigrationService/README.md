@@ -57,6 +57,9 @@ above for the complete sequence. Local databases created before the reset requir
 Starts the Generic Host, runs `DatabaseInitializationWorker` through `MigrationProcess`, stops the host,
 and returns an explicit process status. Dependent services wait for successful completion before starting.
 
+Invoke the initializer without a positional command and pass configuration through the usual .NET host
+options or environment variables. An unknown positional command returns usage status `2` before the host starts.
+
 ## Finalized artifact integrity report
 
 Run this private command from an authorized operations environment. Supply a dedicated read-only
