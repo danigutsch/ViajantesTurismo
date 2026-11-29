@@ -79,11 +79,13 @@ The tests of the isolated collection run one after another, in parallel with the
 `IsolatedSystemStackFixture` stops the stack and drops its databases when the collection finishes. At most three
 stacks run at once.
 
-Stacks start one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
+Stacks build one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
 [coordinated .NET build](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)
 into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. When two
-stacks started together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. A later start finds the
-outputs current and its build skips them. The wait for an earlier start does not count against a stack's start budget.
+stacks built together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. Each stack start
+therefore holds SharedKernel's `CoordinatedBuildGate.Shared` until its build resources end, and the rest of the starts
+run concurrently. The wait for the gate counts against the stack's start budget. The infrastructure application runs only
+containers, so it builds nothing and takes no gate.
 
 ### Parallelism and PostgreSQL connections
 
@@ -93,14 +95,16 @@ still overrides it. Twelve is the measured knee on a 24-core host: the full proj
 201 to 211 seconds at 24, but one of three runs at 24 peaked above 12 GB. Memory follows the three stacks more than the
 thread count, and the tests mostly wait on HTTP and PostgreSQL. Runs at 12 used about six cores on average.
 
-`HostedTestFixture` bounds every Npgsql pool. A test-owned database's pools hold at most five connections, and each
-application pool of a stack holds at most three. Idle connections close after 15 seconds. Each connection names its
-owner in `pg_stat_activity.application_name`: `vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about
-39 application pools, 117 connections at most. If each running test saturated two test pools, 12 tests would add 120.
+`HostedTestFixture` bounds every Npgsql pool with SharedKernel's `PostgreSqlConnectionPoolOptions`. A test-owned
+database's pools hold at most five connections, and each application pool of a stack holds at most three. Idle
+connections close after 15 seconds. Each connection names its owner in `pg_stat_activity.application_name`:
+`vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about 39 application pools, 117 connections at most.
+If each running test saturated two test pools, 12 tests would add 120.
 
 The fixture starts its own server through the AppHost's `AddDatabaseServer` and appends arguments that apply to it
-alone. They replace `max_connections=200` with 500, so the worst case above fits even at 24 threads, and they turn
-off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empty and is thrown away with the run.
+alone. They replace `max_connections=200` with 500, so the worst case above fits even at 24 threads, and SharedKernel's
+`WithoutDurability()` turns off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empty and is
+thrown away with the run.
 Every `DROP DATABASE` forces an immediate checkpoint, so with durability on, dropping a test's databases waited for
 every concurrent test's writes to reach the disk: drops took three quarters of the server's active connection time.
 Runs peaked at 60 connections at 12 threads and 75 at 24.

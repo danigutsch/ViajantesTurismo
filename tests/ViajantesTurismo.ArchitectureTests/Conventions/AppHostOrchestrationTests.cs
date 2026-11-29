@@ -135,7 +135,7 @@ public sealed class AppHostOrchestrationTests
         // Assert
         fixtureText.ShouldContain("StartBudget = TimeSpan.FromMinutes(3);", StringComparison.Ordinal, "the start of a stack is bounded");
         fixtureText.ShouldContain(
-            ": [ResourceNames.Api, ResourceNames.CatalogApi]; return new AppHostLaunch([.. owner.Configuration.Arguments, .. launch.Profile.ToArguments()], healthy, StartBudget, configuration);",
+            ": [ResourceNames.Api, ResourceNames.CatalogApi]; var application = await AspireTestApplication.Start<ViajantesTurismo_AppHost>( healthy, StartBudget,",
             StringComparison.Ordinal,
             "the Admin stack awaits the API and the Catalog API within the start budget");
     }

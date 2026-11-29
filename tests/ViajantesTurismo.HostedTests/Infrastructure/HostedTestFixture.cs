@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
-using Npgsql;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
@@ -44,32 +43,32 @@ public sealed class HostedTestFixture : IAsyncLifetime
     // pools of five, so a run needs at most 117 plus 10 per parallel test: 237 at the runner's 12, and 500 still covers 24.
     private const int ApplicationPoolSize = 3;
     private const int TestPoolSize = 5;
-    // The run's server is created empty and thrown away with the run, so it skips durability. Every DROP DATABASE forces an
-    // immediate checkpoint, and with fsync on each one flushed every concurrent test's writes to disk. The connection limit
+    // The run's server is created empty and thrown away with the run, so it runs without durability. The connection limit
     // replaces the AppHost's 200 for this server only.
-    private static readonly string[] DisposableServerArguments =
-        ["-c", "max_connections=500", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"];
+    private static readonly string[] ConnectionLimitArguments = ["-c", "max_connections=500"];
     private static readonly TimeSpan StartBudget = TimeSpan.FromMinutes(3);
     private static readonly string[] Stacks = [AdminStack, SystemStack, IsolatedSystemStack];
+    private static readonly PostgreSqlConnectionPoolOptions TestPools = new()
+    {
+        MaximumPoolSize = TestPoolSize,
+        ConnectionIdleLifetime = TimeSpan.FromSeconds(ConnectionIdleSeconds),
+        ConnectionPruningInterval = TimeSpan.FromSeconds(ConnectionPruningSeconds),
+        ApplicationName = "vt-hosted-tests",
+    };
 
-    // Every AppHost run builds the project resources it starts through Aspire's coordinated .NET build before launching them, in the
-    // shared bin and obj folders of each project. Aspire orders the builds of one AppHost but not of two, so two stacks starting at
-    // once on stale outputs write the same files, such as a project's deps.json, and fail with MSB4018. Stacks start one at a time;
-    // a later start finds the outputs current and its build skips them.
-    private readonly SemaphoreSlim stackStarts = new(1, 1);
     private readonly ConcurrentDictionary<string, string> conformanceUserIds = new(StringComparer.Ordinal);
     private readonly Lazy<TestWorkspace> workspace = new(() => TestWorkspace.Create("vt-hosted"), LazyThreadSafetyMode.ExecutionAndPublication);
     private readonly OnDemandResource<AspireTestApplication> infrastructure;
     private readonly OnDemandResources<StartedContainer> containers;
-    private readonly ApplicationStacks stacks;
+    private readonly OnDemandResources<RunningStack> stacks;
     private readonly PostgreSqlTestDatabasePool databases;
 
     public HostedTestFixture()
     {
         infrastructure = new(CreateInfrastructure);
         containers = new(StartContainer);
-        stacks = new ApplicationStacks(StartStack);
-        databases = new PostgreSqlTestDatabasePool(GetPostgreSqlConnectionString);
+        stacks = new(StartStack);
+        databases = new PostgreSqlTestDatabasePool(GetPostgreSqlConnectionString, TestPools);
     }
 
     public AppHostTestConfiguration Configuration { get; } = AppHostTestArguments.CreateConfiguration();
@@ -91,10 +90,8 @@ public sealed class HostedTestFixture : IAsyncLifetime
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>Gets the server connection string with the bounded pool every test-owned database inherits.</summary>
-    public async Task<string> GetPostgreSqlConnectionString(CancellationToken ct) => BoundedPool(
-        await (await containers.Get(ResourceNames.DatabaseServer, ct)).Application.GetConnectionString(FixtureDatabaseName, ct),
-        TestPoolSize,
-        "vt-hosted-tests");
+    public async Task<string> GetPostgreSqlConnectionString(CancellationToken ct) => TestPools.ApplyTo(
+        await (await containers.Get(ResourceNames.DatabaseServer, ct)).Application.GetConnectionString(FixtureDatabaseName, ct));
 
     public async Task<Uri> GetIdentityProviderEndpoint(CancellationToken ct) =>
         (await containers.Get(ResourceNames.IdentityProvider, ct)).Application.GetEndpoint(ResourceNames.IdentityProvider, "http");
@@ -124,29 +121,22 @@ public sealed class HostedTestFixture : IAsyncLifetime
             throw new InvalidOperationException($"The '{stack}' stack runs the {stackProfile} profile, not {profile}.");
         }
 
-        return await stacks.Get(stack, ct);
+        return (await stacks.Get(stack, ct)).Application;
     }
 
     /// <summary>Stops the stack and drops its databases; a later demand starts it again with new databases.</summary>
-    internal ValueTask StopApplication(string stack) => stacks.Stop(stack);
+    internal ValueTask StopApplication(string stack) => stacks.Release(stack);
 
     /// <summary>Stops the application stacks, drops their databases, stops the containers, then removes the workspace.</summary>
     public async ValueTask DisposeAsync()
     {
-        try
-        {
-            await TestCleanup.DisposeAll(
-                null,
-                stacks,
-                databases,
-                containers,
-                infrastructure,
-                workspace.IsValueCreated ? workspace.Value : null);
-        }
-        finally
-        {
-            stackStarts.Dispose();
-        }
+        await TestCleanup.DisposeAll(
+            null,
+            stacks,
+            databases,
+            containers,
+            infrastructure,
+            workspace.IsValueCreated ? workspace.Value : null);
     }
 
     private static HostedProfile Profile(string stack) => stack switch
@@ -155,16 +145,6 @@ public sealed class HostedTestFixture : IAsyncLifetime
         SystemStack or IsolatedSystemStack => HostedProfile.System,
         _ => throw new ArgumentOutOfRangeException(nameof(stack), stack, "The hosted tests run only the Admin, System and isolated System stacks."),
     };
-
-    // Keeps every pool small and short-lived and names its owner in pg_stat_activity.
-    private static string BoundedPool(string connectionString, int maximumPoolSize, string applicationName) =>
-        new NpgsqlConnectionStringBuilder(connectionString)
-        {
-            MaxPoolSize = maximumPoolSize,
-            ConnectionIdleLifetime = ConnectionIdleSeconds,
-            ConnectionPruningInterval = ConnectionPruningSeconds,
-            ApplicationName = applicationName,
-        }.ConnectionString;
 
     private Task<AspireTestApplication> CreateInfrastructure(CancellationToken ct)
     {
@@ -176,7 +156,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
                 [AppHostResourceExtensions.RealmImportDirectoryConfigurationKey] = RealmImportDirectory,
             },
             [.. Configuration.Arguments]);
-        var database = builder.AddDatabaseServer(includePgWeb: false).WithArgs(DisposableServerArguments).WithExplicitStart();
+        var database = builder.AddDatabaseServer(includePgWeb: false).WithoutDurability().WithArgs(ConnectionLimitArguments).WithExplicitStart();
         _ = database.AddDatabase(FixtureDatabaseName);
         _ = builder.AddCache(includeRedisInsight: false).WithExplicitStart();
         _ = builder.AddClamAv(ResourceNames.ClamAv).WithFreshClam(false).WithExplicitStart();
@@ -240,29 +220,31 @@ public sealed class HostedTestFixture : IAsyncLifetime
         }
     }
 
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The running stack owns the host; a failed start disposes it.")]
+    // Every AppHost run builds the project resources it starts through Aspire's coordinated .NET build, in the shared bin and obj
+    // folders of each project. Aspire orders the builds of one AppHost but not of two, so each stack holds SharedKernel's shared
+    // build gate only while it builds; the rest of the starts run concurrently.
+    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The running stack owns its folder; a failed start disposes it.")]
     private async Task<RunningStack> StartStack(string stack, CancellationToken ct)
     {
         var launch = await PrepareLaunch(stack, ct);
-        var host = new ApplicationHost(this, launch);
+        TestWorkspace? folder = null;
         try
         {
-            await stackStarts.WaitAsync(ct);
-            AspireTestApplication application;
-            try
+            folder = TestWorkspace.Create("vt-hosted-stacks");
+            var configuration = new Dictionary<string, string?>(launch.Configuration, StringComparer.Ordinal)
             {
-                application = await host.Application(stack, ct);
-            }
-            finally
-            {
-                stackStarts.Release();
-            }
-
-            return new RunningStack(application, host, launch.Databases);
+                ["Payments:GeneratedDirectory"] = Path.Combine(folder.Folder(stack), "payments"),
+            };
+            string[] healthy = launch.Profile is HostedProfile.System
+                ? [ResourceNames.Api, ResourceNames.WebApp, ResourceNames.PublicWebApp]
+                : [ResourceNames.Api, ResourceNames.CatalogApi];
+            var application = await AspireTestApplication.Start<ViajantesTurismo_AppHost>(
+                healthy, StartBudget, [.. Configuration.Arguments, .. launch.Profile.ToArguments()], configuration, CoordinatedBuildGate.Shared, ct);
+            return new RunningStack(application, folder, launch.Databases);
         }
         catch (Exception failure)
         {
-            await TestCleanup.DisposeAll(failure, [host, .. launch.Databases]);
+            await TestCleanup.DisposeAll(failure, [folder, .. launch.Databases]);
             throw;
         }
     }
@@ -303,13 +285,17 @@ public sealed class HostedTestFixture : IAsyncLifetime
             throw;
         }
 
-        var applicationName = $"vt-stack-{stack}";
+        var stackPools = TestPools with
+        {
+            MaximumPoolSize = ApplicationPoolSize,
+            ApplicationName = $"vt-stack-{stack}",
+        };
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["HostedTests:SharedInfrastructure"] = "true",
-            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = BoundedPool(leases[0].ConnectionString, ApplicationPoolSize, applicationName),
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = BoundedPool(leases[1].ConnectionString, ApplicationPoolSize, applicationName),
-            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = BoundedPool(leases[2].ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = stackPools.ApplyTo(leases[0].ConnectionString),
+            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = stackPools.ApplyTo(leases[1].ConnectionString),
+            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = stackPools.ApplyTo(leases[2].ConnectionString),
             ["AppHost:External:IdentityProvider:Authority"] = $"{identityProviderEndpoint.ToString().TrimEnd('/')}/realms/{Realm(stack)}",
             ["AppHost:External:ClamAv:Host"] = clamAvEndpoint.Host,
             ["AppHost:External:ClamAv:Port"] = clamAvEndpoint.Port.ToString(CultureInfo.InvariantCulture),
@@ -342,53 +328,9 @@ public sealed class HostedTestFixture : IAsyncLifetime
     /// <summary>A started stack: stopping it stops the AppHost and removes its folder, then drops its databases.</summary>
     private sealed record RunningStack(
         AspireTestApplication Application,
-        ApplicationHost Host,
+        TestWorkspace Folder,
         IReadOnlyList<PostgreSqlTestDatabaseLease> Databases) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() => new(TestCleanup.DisposeAll(null, [Host, .. Databases]));
-    }
-
-    /// <summary>The started stacks by name; each starts once on demand and runs until it is stopped or the assembly ends.</summary>
-    private sealed class ApplicationStacks(Func<string, CancellationToken, Task<RunningStack>> start) : IAsyncDisposable
-    {
-        private readonly ConcurrentDictionary<string, OnDemandResource<RunningStack>> running = new(StringComparer.Ordinal);
-
-        public async Task<AspireTestApplication> Get(string stack, CancellationToken ct) =>
-            (await running.GetOrAdd(stack, Demand).Get(ct)).Application;
-
-        private OnDemandResource<RunningStack> Demand(string stack) => new(ct => start(stack, ct));
-
-        public async ValueTask Stop(string stack)
-        {
-            if (running.TryRemove(stack, out var stopped))
-            {
-                await stopped.DisposeAsync();
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            var stopped = running.Values.ToArray();
-            running.Clear();
-            await TestCleanup.DisposeAll(null, stopped);
-        }
-    }
-
-    /// <summary>One AppHost run of one stack, wired to the infrastructure through the AppHost's hosted-test configuration keys.</summary>
-    private sealed class ApplicationHost(HostedTestFixture owner, StackLaunch launch) : AspireAppHostFixture<ViajantesTurismo_AppHost>
-    {
-        protected override string WorkspaceName => "vt-hosted-stacks";
-
-        protected override AppHostLaunch Launch(string profile, string folder)
-        {
-            var configuration = new Dictionary<string, string?>(launch.Configuration, StringComparer.Ordinal)
-            {
-                ["Payments:GeneratedDirectory"] = Path.Combine(folder, "payments"),
-            };
-            string[] healthy = launch.Profile is HostedProfile.System
-                ? [ResourceNames.Api, ResourceNames.WebApp, ResourceNames.PublicWebApp]
-                : [ResourceNames.Api, ResourceNames.CatalogApi];
-            return new AppHostLaunch([.. owner.Configuration.Arguments, .. launch.Profile.ToArguments()], healthy, StartBudget, configuration);
-        }
+        public ValueTask DisposeAsync() => new(TestCleanup.DisposeAll(null, [Application, Folder, .. Databases]));
     }
 }

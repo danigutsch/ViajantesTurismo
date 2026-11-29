@@ -89,27 +89,27 @@ public sealed class HostedTestFixtureOnDemandTests
     }
 
     [Fact]
-    public void Fixture_starts_one_application_stack_at_a_time()
+    public void Fixture_builds_one_application_stack_at_a_time()
     {
         // Arrange
-        var fixture = HostedTestFixtureSource.Read();
+        var fixture = HostedTestFixtureSource.ReadNormalized();
 
         // Act
-        var start = HostedTestFixtureSource.Body(fixture, "private async Task<RunningStack> StartStack(");
-        var gates = HostedTestFixtureSource.Count(fixture, "private readonly SemaphoreSlim stackStarts = new(1, 1);");
-        var applicationStarts = HostedTestFixtureSource.Count(fixture, ".Application(stack, ct)");
-        var entered = start.IndexOf("await stackStarts.WaitAsync(ct);", StringComparison.Ordinal);
-        var started = start.IndexOf("await host.Application(stack, ct);", StringComparison.Ordinal);
-        var released = start.IndexOf("finally", StringComparison.Ordinal);
-        var releasedGate = start.IndexOf("stackStarts.Release();", StringComparison.Ordinal);
+        var start = HostedTestFixtureSource.Body(HostedTestFixtureSource.Read(), "private async Task<RunningStack> StartStack(");
+        var stackStarts = HostedTestFixtureSource.Count(fixture, "AspireTestApplication.Start<ViajantesTurismo_AppHost>(");
+        var gatedStackStarts = HostedTestFixtureSource.Count(
+            fixture,
+            "AspireTestApplication.Start<ViajantesTurismo_AppHost>( healthy, StartBudget, [.. Configuration.Arguments, .. launch.Profile.ToArguments()], "
+            + "configuration, CoordinatedBuildGate.Shared, ct);");
+        var applicationStarts = HostedTestFixtureSource.Count(fixture, "AspireTestApplication.Start");
 
         // Assert
-        gates.ShouldBe(1, "one process-wide gate orders the stack starts");
-        applicationStarts.ShouldBe(1, "a stack started outside the gate could run Aspire's .NET build of the shared projects concurrently");
-        entered.ShouldBeGreaterThan(-1);
-        started.ShouldBeGreaterThan(entered);
-        released.ShouldBeGreaterThan(started);
-        releasedGate.ShouldBeGreaterThan(released, "a failed start must release the gate");
+        start.ShouldContain("CoordinatedBuildGate.Shared", StringComparison.Ordinal);
+        stackStarts.ShouldBe(1, "every stack starts through one call");
+        gatedStackStarts.ShouldBe(1, "a stack built outside the shared gate could run Aspire's .NET build of the shared projects concurrently");
+        applicationStarts.ShouldBe(2, "only the stack start and the containers-only infrastructure start exist");
+        fixture.ShouldNotContain("SemaphoreSlim", StringComparison.Ordinal, "SharedKernel's build gate holds only the build, not the whole start");
+        fixture.ShouldNotContain("AspireAppHostFixture", StringComparison.Ordinal, "the stacks start their AppHost directly with the gate");
     }
 
     [Fact]
@@ -201,10 +201,10 @@ public sealed class HostedTestFixtureOnDemandTests
 
         // Act
         var budgetDeclarations = HostedTestFixtureSource.Count(fixture, "StartBudget = TimeSpan.FromMinutes(3);");
-        var stacks = HostedTestFixtureSource.Body(fixture, "protected override AppHostLaunch Launch(");
+        var stacks = HostedTestFixtureSource.Body(fixture, "private async Task<RunningStack> StartStack(");
 
         // Assert
         budgetDeclarations.ShouldBe(1, "one named budget bounds every start");
-        stacks.ShouldContain("healthy, StartBudget, configuration)", StringComparison.Ordinal);
+        stacks.ShouldContain("healthy, StartBudget,", StringComparison.Ordinal);
     }
 }
