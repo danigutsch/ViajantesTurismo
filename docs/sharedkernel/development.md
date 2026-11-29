@@ -15,10 +15,11 @@ and observed batch drains for document maintenance.
 
 ## Compatible dependency updates
 
-The Npgsql driver and EF provider use 10.0.4. EF Core, EF-backed Data Protection and the
-design-time CLI stay on 10.0.15. The published SharedKernel provider uses EF 10 index
-metadata APIs. Adoption of EF 11 requires provider compatibility with its index metadata
-and preservation of the application's inclusive idempotency cutoff.
+The Npgsql driver and EF provider, EF Core, EF-backed Data Protection and the design-time
+CLI use 11.0.0. The Aspire EF adapter stays on 13.6.5 while its Aspire 17 successor is in
+preview. EF Design 11.0.0 allows Roslyn Workspaces 5.9.0, so `Directory.Packages.props`
+keeps both Workspaces packages on the compiler's 5.12.0. Each central transitive pin there
+records the graph an unpinned restore selects and when to remove it.
 
 The application keeps a central OpenAPI.NET 3.11.1 version for the extension preservation
 fix. Recheck that entry when adopting a candidate with the same upstream dependency floor.
