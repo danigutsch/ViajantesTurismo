@@ -93,4 +93,64 @@ public sealed class DocumentLineageLifecycleTests
         lineage.EnsureCanApprove(Guid.CreateVersion7()).Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
         lineage.EnsureCanFinalize(Guid.CreateVersion7()).Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
     }
+
+    [Fact]
+    public void Regeneration_keeps_the_older_revision_finalized_until_the_newer_revision_is_finalized()
+    {
+        // Arrange
+        var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
+        var lineage = DocumentLineageTestData.Create();
+        var auditContext = DocumentAuditTestData.CreateContext();
+        var older = lineage.Revisions.ShouldHaveSingleItem();
+        lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+
+        // Act
+        var newer = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext).Value;
+        lineage.BeginReview(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.AcknowledgeChanges(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+
+        // Assert
+        older.Status.ShouldBe(DocumentStatus.Finalized);
+        older.HasAvailableFinalizedArtifact.ShouldBeTrue();
+        newer.Status.ShouldBe(DocumentStatus.Approved);
+        newer.ReplacesDocumentId.ShouldBe(older.Id);
+        lineage.HighestFinalizedRevision.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Superseded_and_voided_revisions_stay_retained_and_outside_the_draft_purge()
+    {
+        // Arrange
+        var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
+        var lineage = DocumentLineageTestData.Create();
+        var auditContext = DocumentAuditTestData.CreateContext();
+        var older = lineage.Revisions.ShouldHaveSingleItem();
+        lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        var newer = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext).Value;
+        lineage.BeginReview(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.AcknowledgeChanges(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Void(newer.Id, DocumentVoidReason.AdministrativeVoid, now, auditContext).IsSuccess.ShouldBeTrue();
+        var farFuture = now.AddYears(100);
+
+        // Act
+        var supersededExpired = older.IsExpiredDraft(farFuture);
+        var voidedExpired = newer.IsExpiredDraft(farFuture);
+
+        // Assert
+        older.Status.ShouldBe(DocumentStatus.Superseded);
+        newer.Status.ShouldBe(DocumentStatus.Voided);
+        supersededExpired.ShouldBeFalse();
+        voidedExpired.ShouldBeFalse();
+        older.RetentionExpiresAt.ShouldBeNull();
+        newer.RetentionExpiresAt.ShouldBeNull();
+        older.FinalizedArtifactName.ShouldNotBeNull();
+        newer.FinalizedArtifactName.ShouldNotBeNull();
+    }
 }

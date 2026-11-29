@@ -1,0 +1,76 @@
+using Microsoft.EntityFrameworkCore;
+using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Infrastructure.Payments;
+
+namespace ViajantesTurismo.Admin.Infrastructure.Privacy;
+
+/// <summary>Locates a subject's bookings and documents through the bookings that name the customer and erases unfinalized document revisions.</summary>
+/// <param name="dbContext">The write context whose transaction the erasure joins.</param>
+internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext) : ISubjectRecordStore
+{
+    /// <inheritdoc />
+    public async Task<SubjectRecordInventory> Locate(Guid customerId, CancellationToken ct)
+    {
+        var linkedBookings = dbContext.Tours.SelectMany(tour => tour.Bookings)
+            .Where(booking => booking.PrincipalCustomer.CustomerId == customerId
+                || (booking.CompanionCustomer != null && booking.CompanionCustomer.CustomerId == customerId));
+        var bookingIds = linkedBookings.Select(booking => booking.Id);
+        var financialBookingIds = dbContext.Set<PaymentHistoryRow>().Select(row => row.BookingId);
+        var bookings = await linkedBookings
+            .OrderBy(booking => booking.BookingDate)
+            .ThenBy(booking => booking.Id)
+            .Select(booking => new SubjectBookingRecord(
+                booking.Id,
+                booking.Status,
+                booking.PrincipalCustomer.CustomerId == customerId,
+                booking.Notes != null,
+                financialBookingIds.Contains(booking.Id)))
+            .ToListAsync(ct);
+        var documents = await dbContext.DocumentDrafts.AsNoTracking()
+            .Where(document => document.BookingId != null && bookingIds.Contains(document.BookingId.Value))
+            .OrderBy(document => document.CreatedAt)
+            .ThenBy(document => document.Id)
+            .Select(document => new SubjectDocumentRecord(
+                document.Id,
+                document.DocumentLineageId,
+                document.BookingId!.Value,
+                document.Type,
+                document.Status,
+                document.Revision,
+                document.CreatedAt,
+                document.FinalizedAt))
+            .ToListAsync(ct);
+        return new SubjectRecordInventory(customerId, documents, bookings);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> EraseUnfinalizedDocumentRevisions(IReadOnlyCollection<Guid> documentIds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(documentIds);
+        if (documentIds.Count == 0)
+        {
+            return 0;
+        }
+
+        var ids = documentIds.ToArray();
+        var lineageIds = await dbContext.DocumentDrafts
+            .Where(document => ids.Contains(document.Id))
+            .Select(document => document.DocumentLineageId)
+            .Distinct()
+            .ToArrayAsync(ct);
+        var removed = await dbContext.DocumentDrafts
+            .Where(document => ids.Contains(document.Id) && document.FinalizedAt == null)
+            .ExecuteDeleteAsync(ct);
+        if (removed > 0)
+        {
+            _ = await dbContext.DocumentLineages
+                .Where(lineage => lineageIds.Contains(lineage.Id) && lineage.Revisions.Any())
+                .ExecuteUpdateAsync(setters => setters.SetProperty(lineage => lineage.Version, lineage => lineage.Version + 1), ct);
+            _ = await dbContext.DocumentLineages
+                .Where(lineage => lineageIds.Contains(lineage.Id) && !lineage.Revisions.Any())
+                .ExecuteDeleteAsync(ct);
+        }
+
+        return removed;
+    }
+}

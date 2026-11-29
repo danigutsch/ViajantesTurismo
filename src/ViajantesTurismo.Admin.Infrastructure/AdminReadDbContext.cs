@@ -7,7 +7,9 @@ using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -32,6 +34,8 @@ internal sealed class AdminReadDbContext(
     public DbSet<DocumentRetentionPurgeRecord> DocumentRetentionPurgeRecords => Set<DocumentRetentionPurgeRecord>();
     /// <summary>Staff directory members queried without tracking.</summary>
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+    /// <summary>Data-subject request cases queried without tracking.</summary>
+    public DbSet<SubjectRequestCase> SubjectRequestCases => Set<SubjectRequestCase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,6 +54,7 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
+        modelBuilder.ApplyConfiguration(new SubjectRequestCaseConfiguration());
 
         foreach (var configuration in configurations ?? [])
         {

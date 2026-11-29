@@ -24,6 +24,8 @@ internal static class AdminRouteGroupExtensions
     private const string OperationsGroupName = "Operations";
     private const string StaffRoutePrefix = "staff";
     private const string StaffGroupName = "Staff";
+    private const string PrivacyRoutePrefix = "privacy";
+    private const string PrivacyGroupName = "Privacy";
 
     /// <summary>
     /// Gets the OpenAPI document names used by the Admin API.
@@ -119,6 +121,14 @@ internal static class AdminRouteGroupExtensions
         app.MapRouteGroup(StaffRoutePrefix, StaffGroupName)
             .RequireAuthorization(AdminAuthorization.StaffManage)
             .WithNoStoreResponses($"/api/{CurrentApiVersion.RouteSegment}/{StaffRoutePrefix}");
+
+    /// <summary>Maps the data-subject request routes, all requiring the Admin-only privacy permission, with no-store responses.</summary>
+    /// <param name="app">The web application to configure.</param>
+    /// <returns>The configured privacy group.</returns>
+    public static RouteGroupBuilder MapPrivacyGroup(this WebApplication app) =>
+        app.MapRouteGroup(PrivacyRoutePrefix, PrivacyGroupName)
+            .RequireAuthorization(AdminAuthorization.PrivacySubjectRequest)
+            .WithNoStoreResponses($"/api/{CurrentApiVersion.RouteSegment}/{PrivacyRoutePrefix}");
 
     /// <summary>
     /// Maps the API error documentation route group with the current API version prefix.

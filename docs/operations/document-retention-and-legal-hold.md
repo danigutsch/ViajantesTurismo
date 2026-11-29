@@ -37,6 +37,17 @@ bytes and metadata, document lineages, document audit records, and document idem
 | Document audit purge evidence | Each audit-retention purge run | Kept indefinitely | Metadata only: system actor, correlation id, purged count, retention cutoff, outcome and time. It is not removed by the audit-retention worker. |
 | Draft and idempotency purge evidence | Each draft or idempotency purge run | Kept indefinitely | Counts only: purge kind, purged count, held count, outcome (`Succeeded` or `Refused`) and time, in `DocumentRetentionPurgeRecords`. Written in the same transaction as the deletion. It is not removed by any worker. |
 
+### Owners and rationale
+
+| Record class | Owner | Rationale |
+| --- | --- | --- |
+| Unfinalized draft and staff overrides | Product | A draft is a working copy that can be regenerated from its booking source. Keeping it beyond the review window adds personal data without accounting or claims value. |
+| Finalized, superseded and voided revisions | Product, with counsel for exceptions | A finalized artifact is the issued travel or payment document. Superseded and voided revisions show what was issued and when, which booking disputes, accounting and claims may need. No finite period is approved, so none is applied. |
+| Document audit record and purge evidence | Product | Metadata-only evidence of who did what to a document. 24 months covers the review of booking and payment disputes the business expects; the evidence of each purge run carries counts only. |
+| Document idempotency entry | Engineering | A replay guard for retried commands. It has no business use after the replay window. |
+
+These periods are technical defaults chosen by Product. They are not legal or accounting advice.
+
 Metadata-only audit records can contain linkable identifiers, which remain personal data where
 re-identification is possible. Callers must not place personal data or secrets in idempotency keys.
 
@@ -75,7 +86,8 @@ third party or from the Admin host, and replacing or deleting the logo later doe
 ## Legal hold
 
 Finalized artifacts are kept indefinitely, so a hold has nothing to restrain among them today. A hold restrains the
-purges that do exist: unfinalized drafts, document audit records and document idempotency entries.
+purges that do exist: unfinalized drafts, document audit records and document idempotency entries. A hold on any
+lineage linked to a data subject also refuses that subject's erasure; see [Data-subject requests](data-subject-requests.md).
 
 ### Hold model
 
@@ -220,8 +232,22 @@ taking ownership until the processing window expires.
 ### Not done
 
 - Backup rotation and restore suppression for held data.
-- Retention of finalized artifacts and any deletion workflow for them. Do not add one without checking holds.
+- A finite retention period or a deletion workflow for finalized artifacts. A future deletion workflow must check holds.
 - Retention periods, jurisdiction-specific rules and review reminders.
+
+## Default decisions for owner review
+
+The owner asked for sensible defaults instead of open questions. Each decision below keeps the
+implemented behavior and is marked for the owner's review. Counsel's review of jurisdiction-specific
+exceptions and finalized retention is still open, so this policy makes no legal claim about them.
+
+| Decision | Default | Status |
+| --- | --- | --- |
+| Finalized, superseded and voided revisions | Retained indefinitely. No expiry, no deletion endpoint, and the draft purge never selects a finalized revision. | Owner review pending |
+| Draft, audit and idempotency purges | The periods and purge rules in [Retention rules](#retention-rules) stay unchanged, and every purge checks holds first. | Owner review pending |
+| Regeneration | Regeneration compares the recorded source and template versions with the current ones before it creates a revision. A changed source or template requires staff to acknowledge the changes before approval. An older finalized revision becomes superseded only when the newer revision is finalized. | Owner review pending |
+| Hold release authority | Follows the staff directory: with one active staff member the sole Admin releases alone, with the full audit trail; with two or more a different active member approves. See [Release follows the company's staffing](#release-follows-the-companys-staffing). | Owner review pending |
+| Jurisdiction-specific exceptions | None applied. Counsel decides them as part of the retention policy approval. | `Pending legal review` |
 
 ## Copies
 
@@ -241,6 +267,9 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 
 - Draft limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentLimits.cs`.
 - Audit limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentAuditLimits.cs`.
+- Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs`.
+- Hold, purge and release tests: `tests/ViajantesTurismo.Admin.UnitTests/Application/Documents/Holds/`.
+- Regeneration review tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).
 - [Generated document workflow ADR](../adr/20260710-generated-travel-document-format-and-workflow.md).
 - [Privacy classification and redaction](../privacy-classification.md).

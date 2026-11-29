@@ -102,6 +102,14 @@ The first implementation slice is the existing Admin document audit. Its storage
 and hold and purge evidence establish the pattern. Extend it for concrete payment and data-subject cases
 through the owning use cases after their authorization, retention and required evidence are defined.
 
+Data-subject request cases follow that pattern. The Admin-only
+[data-subject request workflow](operations/data-subject-requests.md) verifies the requester's identity
+before an export or erasure, records each decision in `privacy.subject_request_audit` without the case
+reference, evidence or field values, refuses an erasure while a document hold or an active booking applies,
+anonymizes the customer profile, clears booking notes, and keeps finalized documents and payment and
+financial records, restricted, as retention exceptions. Access exports withhold data that identifies another
+person. Its defaults are `Pending legal review`.
+
 ## Logging and telemetry
 
 - Do not log request or response bodies that may contain personal data.

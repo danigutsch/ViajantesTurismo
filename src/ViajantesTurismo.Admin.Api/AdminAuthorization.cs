@@ -35,6 +35,8 @@ internal static class AdminAuthorization
     public const string OperationsScheduleControl = "operations.schedule.control";
     /// <summary>Permission to manage payment accounts, schedules and instructions, including sensitive payment data.</summary>
     public const string PaymentManage = "payment.manage";
+    /// <summary>Permission to open, verify, export and decide data-subject request cases; granted to Admin only.</summary>
+    public const string PrivacySubjectRequest = "privacy.subject-request";
     /// <summary>Permission to read masked payment data.</summary>
     public const string PaymentRead = "payment.read";
     /// <summary>Permission to record payment-related changes.</summary>
@@ -74,6 +76,7 @@ internal static class AdminAuthorization
                 PaymentManage,
                 PaymentRead,
                 PaymentWrite,
+                PrivacySubjectRequest,
                 StaffManage,
                 TourRead,
                 TourDelete,
