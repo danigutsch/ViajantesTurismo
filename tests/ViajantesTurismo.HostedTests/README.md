@@ -122,7 +122,8 @@ checkout=$(pwd -P)
 mkdir -p "${checkout}/.local/hosted-podman"
 podman_scratch=$(mktemp -d "${checkout}/.local/hosted-podman/storage.XXXXXX")
 podman_image_store=$(podman --remote=false info --format '{{.Store.GraphRoot}}')
-TMPDIR="${podman_scratch}" dotnet repo run-isolated-podman \
+TMPDIR="${podman_scratch}" UseSharedCompilation=false MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=false \
+  dotnet repo run-isolated-podman \
   --image-store "${podman_image_store}" --network-helper pasta \
   --runtime-parent "${XDG_RUNTIME_DIR:?Set XDG_RUNTIME_DIR to the user runtime directory}" -- \
   dotnet test --project tests/ViajantesTurismo.HostedTests -c Release -- \
@@ -132,6 +133,9 @@ TMPDIR="${podman_scratch}" dotnet repo run-isolated-podman \
 
 The focused run covers malware scanning, signed and unsigned S3 operations, and TLS workload
 identity. The runner shares the image store read-only and verifies teardown of its private runtime.
+The child inherits the environment, which turns off the compiler server and MSBuild node reuse. After the child
+exits, the runner fails the run when a process it owns, such as a `VBCSCompiler` that a build started, is still running.
+Aspire builds the stacks' projects inside the child even when the tests themselves run with `--no-build`.
 If teardown reports a retained runtime directory, use that path to inspect the failed run.
 
 For the full Hosted suite, use a candidate with managed child logs. Supply a caller-owned log
@@ -146,7 +150,8 @@ run_directory=$(mktemp -d "${checkout}/.local/hosted-podman/run.XXXXXX")
 mkdir "${run_directory}/tmp"
 
 podman_image_store=$(podman --remote=false info --format '{{.Store.GraphRoot}}')
-TMPDIR="${run_directory}/tmp" dotnet repo run-isolated-podman \
+TMPDIR="${run_directory}/tmp" UseSharedCompilation=false MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=false \
+  dotnet repo run-isolated-podman \
   --image-store "${podman_image_store}" --network-helper pasta \
   --runtime-parent "${XDG_RUNTIME_DIR:?Set XDG_RUNTIME_DIR to the user runtime directory}" \
   --timeout-seconds 1800 --log-directory "${run_directory}" --max-log-bytes 67108864 -- \
@@ -181,7 +186,8 @@ TMPDIR="${scratch}" timeout --signal=INT --kill-after=180s 1800s \
   --recipe-input "storage-results=${results}/storage-results"
 ```
 
-Both test steps use the same built clone and start their own engine in order. The solution
+Both test steps use the same built clone and start their own engine in order. Each step runs its child
+through `env` with the same compiler server and node reuse settings. The solution
 child has 1,260 seconds and runs one test module at a time. The focused child has 180 seconds
 and requires all six storage tests. The entire verification has a 30-minute deadline, with a
 three-minute grace period for cleanup after interruption. Both engines read from the caller's
