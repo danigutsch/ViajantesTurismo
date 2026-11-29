@@ -86,38 +86,38 @@ Catalog run one process each, and a single Admin is far below their limits. Bran
 come from Public Web without a forwarded visitor address, so that limit applies per Public Web peer
 and is unchanged here.
 
-`ViajantesTurismo.ServiceDefaults.RateLimiting` holds the mechanism behind a small application-owned seam,
-`ISharedQuotaCounter`. Hosts keep their policy names, limits and routes:
+The mechanism comes from SharedKernel: `PandaBear.SharedKernel.AspNetCore.RateLimiting` holds the store seam
+(`ISharedFixedWindowStore`), the partition limiter, the policy helper and their telemetry, and
+`PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis` holds the Redis store. The application keeps its policy
+names, limits, routes, key prefix and degraded-mode decision:
 
-- `AddSharedRateLimitStore("cache")` registers a Redis client and the Redis store when the
-  `cache` connection string exists; without it, as in the Admin profile, each process enforces its
-  allowance alone and `SharedQuotaTelemetry/1` says so once per policy (a warning outside Development).
-- `AddSharedRemoteIpFixedWindowPolicy` partitions by the resolved remote address, as SharedKernel's
-  `AddRemoteIpFixedWindowPolicy` does, with IPv4-mapped IPv6 addresses counted as IPv4.
+- `AddSharedRateLimitStore("cache")` in `ViajantesTurismo.ServiceDefaults.RateLimiting` calls SharedKernel's
+  `AddRedisSharedFixedWindowStore` with the key prefix `vt:rate-limit:`. It registers the Redis store when the
+  `cache` connection string exists; without it, as in the Admin profile, each process enforces its allowance
+  alone and `SharedKernel.AspNetCore.RateLimiting/4401` says so once per policy (a warning outside Development).
+- `AddSharedRemoteIpFixedWindowPolicy` from `SharedKernel.AspNetCore.RateLimiting` partitions by the resolved
+  remote address, as `AddRemoteIpFixedWindowPolicy` does, with IPv4-mapped IPv6 addresses counted as IPv4.
 - One Lua script per decision runs `INCRBY` and gives a new key its window with `PEXPIRE`, so Redis
   serializes increments from every replica. A refused decision reports `Retry-After` from the key's
   remaining time. This is the fixed-window pattern of the
-  [RedisRateLimiting](https://github.com/cristipufu/aspnetcore-redis-rate-limiting) library, written
-  against the StackExchange.Redis client the stack already uses; no new package is introduced.
+  [RedisRateLimiting](https://github.com/cristipufu/aspnetcore-redis-rate-limiting) library. The store uses
+  StackExchange.Redis 2.13.17, the client version the stack already resolves.
 - Keys are `vt:rate-limit:{policy}:{digest}`, where the digest is the first 128 bits of the SHA-256 of
   the address. They expire with their window. An unsalted digest of an IPv4 address can be reversed by
   enumeration, so the keys are pseudonymous, not anonymous; keep Redis private to the application.
 
-SharedKernel has no shared partition store yet. The generic part is proposed for extraction into
-`PandaBear.SharedKernel.AspNetCore.RateLimiting`; until a candidate ships it, the seam keeps the switch inside
-ServiceDefaults.
-
 ### Degraded behavior
 
 Both shared policies fail open to the process-local allowance: a public read is never refused only
-because Redis is down, and each replica still limits a visitor to the configured allowance. The Redis
-client is registered with `AbortOnConnectFail = false`, `BacklogPolicy.FailFast` and no health check,
-so a Redis outage does not take every replica out of readiness. A decision waits at most 250 ms for
-Redis. Each fallback decision is counted in `rate_limit.shared_quota.fallbacks`
+because Redis is down, and each replica still limits a visitor to the configured allowance. The store
+opens its own Redis connection with `AbortOnConnectFail = false`, `BacklogPolicy.FailFast` and no health
+check, so a Redis outage does not take every replica out of readiness. A decision waits at most 250 ms for
+Redis, including the store's first connection. Each fallback decision is counted in
+`sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks`, tagged with `sharedkernel.aspnetcore.rate_limit.policy`
 ([HTTP, Auth and UI Failures](../../observability/grafana/dashboards/http-platform.json)). The outage is
-logged once when it starts (`SharedQuotaTelemetry/2`, with the policy and error type) and once when Redis
-answers again (`SharedQuotaTelemetry/3`). The [cache runbook](production-readiness.md#cache-unavailable)
-covers the operator steps.
+logged once when it starts (`SharedKernel.AspNetCore.RateLimiting/4402`, with the policy and the error's full
+type name) and once when Redis answers again (`SharedKernel.AspNetCore.RateLimiting/4403`). The
+[cache runbook](production-readiness.md#cache-unavailable) covers the operator steps.
 
 During an outage the effective limit is the configured one multiplied by the replica count, as before
 this change. A fail-closed choice was rejected: it would turn a Redis outage into a public site outage.
@@ -150,9 +150,9 @@ The checks exercise:
   replicas, then receiving 429 on a third while another caller is admitted.
 - With an unavailable store, each frontend enforcing its own allowance and still serving public reads.
 
-`SharedFixedWindowRateLimiterTests` and `SharedRateLimitStoreRegistrationTests` cover the limiter,
-`Retry-After`, fallback counting and logging, recovery, the missing-store case, the absent Redis health
-check, and an unreachable Redis that fails fast as unavailable.
+`SharedRateLimitStoreRegistrationTests` cover the application registration: the missing-store case, the
+absent Redis health check, and an unreachable Redis that fails fast as unavailable. SharedKernel's own
+tests cover the limiter, `Retry-After`, fallback counting and logging, and recovery.
 
 The existing `PublicCatalogProxyRateLimitTests` additionally cover direct untrusted Catalog callers,
 forged incoming forwarding chains, IPv4-mapped IPv6 identity, unaffected pages and sitemap, a normal
@@ -182,8 +182,10 @@ Catalog API, as two deployed replicas would. The test stands in for the ingress:
 from loopback, which Public Web trusts by default with a forwarding depth of one, and appends the visitor
 address and `X-Forwarded-Proto: https`. Requests alternate between the replicas. Visitor addresses are new
 per run, so the test owns its quota entries; each stack uses its own Redis logical database.
-`RedisSharedQuotaCounterTests` checks the script itself from two connections: 100 concurrent increments are
-counted exactly once, and a window starts again after it expires.
+`SharedRateLimitStoreRedisTests` checks the store that the application registers from two hosts: 100
+concurrent increments are counted exactly once, a window starts again after it expires, and counts live
+under the `vt:rate-limit:` prefix with their window as expiry. Each store connects on its first decision
+and that connection counts toward the 250 ms budget, so the tests wait until both stores answer first.
 
 The stack does not use Aspire replicas. The pinned SharedKernel test application now stops a stack with
 `Aspire:Replicas:PublicWeb=2`, but the endpoint proxy chooses the replica of each connection, so the test
@@ -206,7 +208,7 @@ stopped cleanly in 51 seconds.
 
 Run the check with the isolated Podman instructions in the
 [Hosted tests README](../../tests/ViajantesTurismo.HostedTests/README.md#isolated-local-podman-validation)
-and `--filter-class '*PublicVisitorReplicaQuotaTests' --filter-class '*RedisSharedQuotaCounterTests'`.
+and `--filter-class '*PublicVisitorReplicaQuotaTests' --filter-class '*SharedRateLimitStoreRedisTests'`.
 
 This is local composition evidence. Both replicas run on one machine, the client stands in for the
 ingress, and Redis is a single local container.

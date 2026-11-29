@@ -1,22 +1,27 @@
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Testing;
+using StackExchange.Redis;
 using ViajantesTurismo.HostedTests.Admin.System.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Admin.System.PublicVisitors;
 
-/// <summary>Verifies the Redis script that replicas share for visitor quotas against the run's Redis container.</summary>
+/// <summary>
+/// Verifies the shared rate-limit store that Public Web and Catalog replicas register, with the application's key prefix, against the
+/// run's Redis container.
+/// </summary>
 [TestScope(TestScope.Integration)]
 [TestHost(TestHost.Aspire)]
 [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
 [Trait(TestTraitNames.SurfaceName, TestTraits.PublicWebSurface)]
-public sealed class RedisSharedQuotaCounterTests(HostedTestFixture shared)
+public sealed class SharedRateLimitStoreRedisTests(HostedTestFixture shared)
 {
     [Fact]
     public async Task Concurrent_increments_from_two_replicas_are_counted_exactly_once_in_one_window()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var replicas = await RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
+        using var replicas = RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
+        await replicas.WaitUntilConnected(ct);
         var key = RedisQuotaReplicas.NewKey();
         var window = TimeSpan.FromMinutes(1);
 
@@ -36,7 +41,8 @@ public sealed class RedisSharedQuotaCounterTests(HostedTestFixture shared)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var replicas = await RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
+        using var replicas = RedisQuotaReplicas.Connect(await shared.GetTestCacheConnectionString(ct));
+        await replicas.WaitUntilConnected(ct);
         var key = RedisQuotaReplicas.NewKey();
         var window = TimeSpan.FromMilliseconds(500);
         var first = await replicas.First.Increment(key, 1, window, ct);
@@ -56,5 +62,30 @@ public sealed class RedisSharedQuotaCounterTests(HostedTestFixture shared)
         first.Count.ShouldBe(1);
         second.Count.ShouldBe(2);
         restarted.ShouldBe("restarted");
+    }
+
+    [Fact]
+    public async Task Counts_live_under_the_application_key_prefix_and_expire_with_their_window()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var connectionString = await shared.GetTestCacheConnectionString(ct);
+        using var replicas = RedisQuotaReplicas.Connect(connectionString);
+        await replicas.WaitUntilConnected(ct);
+        await using var redis = await ConnectionMultiplexer.ConnectAsync(connectionString);
+        var key = RedisQuotaReplicas.NewKey();
+        var window = TimeSpan.FromMinutes(1);
+        _ = await replicas.First.Increment(key, 1, window, ct);
+        _ = await replicas.Second.Increment(key, 1, window, ct);
+
+        // Act
+        var stored = (long)await redis.GetDatabase().StringGetAsync($"vt:rate-limit:{key}");
+        var expiresIn = await redis.GetDatabase().KeyTimeToLiveAsync($"vt:rate-limit:{key}");
+        var unprefixed = await redis.GetDatabase().KeyExistsAsync(key);
+
+        // Assert
+        stored.ShouldBe(2);
+        expiresIn.ShouldNotBeNull().ShouldBeInRange(TimeSpan.FromMilliseconds(1), window);
+        unprefixed.ShouldBeFalse();
     }
 }

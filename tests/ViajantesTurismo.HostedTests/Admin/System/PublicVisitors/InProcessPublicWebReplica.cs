@@ -1,5 +1,8 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.AspNetCore.RateLimiting;
+using SharedKernel.IntegrationTesting;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Public.Web.Components;
 using ViajantesTurismo.Resources;
@@ -43,6 +46,31 @@ internal sealed class InProcessPublicWebReplica : IAsyncDisposable
         {
             BaseAddress = new Uri("https://public.test")
         };
+
+    /// <summary>
+    /// Waits until the replica's shared rate-limit store answers from Redis. The store connects on its first decision and counts
+    /// that connection in its 250 millisecond budget, so a slow first connection would send that decision to the process-local window.
+    /// </summary>
+    public async Task WaitForSharedStore(CancellationToken ct)
+    {
+        var store = host.Services.GetRequiredService<ISharedFixedWindowStore>();
+        var key = $"hosted-test:warm-up:{Guid.CreateVersion7():N}";
+        _ = await Eventually.Until(
+            async ct =>
+            {
+                try
+                {
+                    _ = await store.Increment(key, 0, TimeSpan.FromSeconds(1), ct);
+                    return "connected";
+                }
+                catch (SharedFixedWindowStoreUnavailableException)
+                {
+                    return null;
+                }
+            },
+            TimeSpan.FromSeconds(30),
+            ct);
+    }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => host.DisposeAsync();

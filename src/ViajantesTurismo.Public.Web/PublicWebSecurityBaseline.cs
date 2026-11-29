@@ -1,5 +1,4 @@
 using SharedKernel.AspNetCore.RateLimiting;
-using ViajantesTurismo.ServiceDefaults.RateLimiting;
 
 namespace ViajantesTurismo.Public.Web;
 
@@ -23,7 +22,7 @@ internal static class PublicWebSecurityBaseline
 
         services.AddRateLimiter(options =>
         {
-            SharedRateLimitingExtensions.AddSharedRemoteIpFixedWindowPolicy(options, PublicReadRateLimitPolicy, 120, TimeSpan.FromMinutes(1));
+            options.AddSharedRemoteIpFixedWindowPolicy(PublicReadRateLimitPolicy, 120, TimeSpan.FromMinutes(1));
             options.UseNoStoreRetryAfterRejection();
         });
 

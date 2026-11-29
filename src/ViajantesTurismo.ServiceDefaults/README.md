@@ -32,10 +32,10 @@ resilience, and service discovery.
 
 ### Shared visitor quotas
 
-- `AddSharedRateLimitStore(connectionName)` registers a Redis client without a health check and the shared quota store when the
-  connection string exists.
-- `AddSharedRemoteIpFixedWindowPolicy` adds a remote-IP fixed-window policy that every replica spends from that store and that
-  falls back to the process-local allowance while Redis does not answer.
+- `AddSharedRateLimitStore(connectionName)` registers SharedKernel's Redis fixed-window store with the application key prefix
+  `vt:rate-limit:` when the connection string exists. The store adds no health check.
+- Hosts add each shared policy with `AddSharedRemoteIpFixedWindowPolicy` from `SharedKernel.AspNetCore.RateLimiting`. Every replica
+  spends from that store and falls back to the process-local allowance while Redis does not answer.
 - Hosts keep their policy names, limits and routes. See
   [shared visitor quotas](../../docs/operations/public-visitor-deployment-validation.md#shared-visitor-quotas).
 
@@ -63,4 +63,4 @@ app.MapHealthEndpoints();
 - **.NET Aspire**: Service defaults and discovery
 - **OpenTelemetry**: Observability
 - **Microsoft.Extensions.Http.Resilience**: HTTP resilience
-- **Aspire.StackExchange.Redis**: the shared quota store
+- **PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis**: the shared visitor quota store

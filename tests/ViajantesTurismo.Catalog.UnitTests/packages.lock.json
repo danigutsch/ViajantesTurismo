@@ -220,15 +220,6 @@
           "Npgsql": "8.0.3"
         }
       },
-      "AspNetCore.HealthChecks.Redis": {
-        "type": "Transitive",
-        "resolved": "9.0.0",
-        "contentHash": "yNH0h8GLRbAf+PU5HNVLZ5hNeyq9mDVmRKO9xuZsme/znUYoBJlQvI0gq45gaZNlLncCHkMhR4o90MuT+gxxPw==",
-        "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "8.0.11",
-          "StackExchange.Redis": "2.7.4"
-        }
-      },
       "AWSSDK.Core": {
         "type": "Transitive",
         "resolved": "4.1.1.1",
@@ -1070,12 +1061,12 @@
       "viajantesturismo.servicedefaults": {
         "type": "Project",
         "dependencies": {
-          "Aspire.StackExchange.Redis": "[17.0.0, )",
           "JetBrains.Annotations": "[2026.2.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.EntityFrameworkCore": "[1.21.0-beta.1, )",
           "OpenTelemetry.Instrumentation.GrpcNetClient": "[1.21.0-beta.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.local.t20261129210012.g77efecd, )",
+          "PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis": "[0.1.0-alpha.local.t20261129210012.g77efecd, )",
           "PandaBear.SharedKernel.Observability": "[0.1.0-alpha.local.t20261129210012.g77efecd, )",
           "PandaBear.SharedKernel.ServiceDefaults": "[0.1.0-alpha.local.t20261129210012.g77efecd, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
@@ -1116,23 +1107,6 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3",
           "Npgsql.OpenTelemetry": "10.0.3",
           "OpenTelemetry.Extensions.Hosting": "1.17.0"
-        }
-      },
-      "Aspire.StackExchange.Redis": {
-        "type": "CentralTransitive",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "0yTg4yzLtV5eddGzPoDeopSnBwhNMjMp3U5gg3XuCP9DOi+FK/rWfHH9yF3u/yvQKFHu/tHZ2CFq76VYwSqsKA==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
-          "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",
-          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Logging": "11.0.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "StackExchange.Redis": "2.13.17",
-          "System.IO.Hashing": "11.0.0"
         }
       },
       "AWSSDK.S3": {
@@ -1357,6 +1331,17 @@
         "contentHash": "8dMGb8/dhxXcYHTOvfe0/OMVNA5PEKHL1Eg6cY9HWX7EtSAnOqX/HTnAfgDRSOTf0TDLPMKo9xxIjnDU7iUVgg==",
         "dependencies": {
           "PandaBear.SharedKernel.AspNetCore": "0.1.0-alpha.local.t20261129210012.g77efecd"
+        }
+      },
+      "PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.local.t20261129210012.g77efecd, )",
+        "resolved": "0.1.0-alpha.local.t20261129210012.g77efecd",
+        "contentHash": "RMmUT7qdXD0Tk0phtq/3kf7dVbf2TTOBdkFfy0NR4D4Mba/3k3ATlen9v7dp8Lgqp4UXNnh6DRt/GL6tClmCKw==",
+        "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore.RateLimiting": "0.1.0-alpha.local.t20261129210012.g77efecd",
+          "StackExchange.Redis": "2.13.17",
+          "System.IO.Hashing": "11.0.0"
         }
       },
       "PandaBear.SharedKernel.AspNetCore.Seo": {
