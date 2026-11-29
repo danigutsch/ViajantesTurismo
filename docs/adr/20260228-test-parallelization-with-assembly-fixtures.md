@@ -100,3 +100,36 @@ a filtered run paid for all six. It now composes one explicit-start infrastructu
 container once, through its own gate, when a test first needs it. Ownership and disposal order are unchanged, and a failed
 start fails only the tests that need that container. See the
 [HostedTests README](../../tests/ViajantesTurismo.HostedTests/README.md#demand-driven-infrastructure).
+
+## Shared application stacks — 2026-11-29
+
+The fixture had grown to eight application stacks, one per isolation need, and kept each of them until the assembly
+ended. Every stack is a full AppHost run with its own DCP, so a local run on a 24-core host peaked near 16 GB with 68
+`dcp` and 30 application processes. Its 24 parallel classes also exhausted PostgreSQL's 200 connections. The run now
+starts at most three stacks and reuses them:
+
+- `api` (Admin profile) and `system` (System profile) are shared by every test that owns its data and live until the
+  assembly ends.
+- `system-isolated` serves only the tests that need app-wide state of their own. These are the document scenarios'
+  per-address mutation rate-limit budget and the Management dashboard counts of Catalog evidence. Those tests form one
+  xUnit collection, whose collection fixture stops the stack and drops its databases when the collection finishes.
+- The concurrent AppHost check uses the shared `api` stack and the isolated stack instead of two stacks of its own.
+  The Catalog inbox HTTP inspection runs on the shared `api` stack, whose Admin profile has no Catalog event consumer.
+
+An assembly-specific runner configuration caps the hosted assembly at four classes with the conservative algorithm.
+That matches what a 4-core CI runner runs, whatever the host's core count. Every Npgsql pool is bounded and closes
+idle connections after 15 seconds, so the worst case stays below `max_connections` without raising it. See the
+[HostedTests README](../../tests/ViajantesTurismo.HostedTests/README.md#shared-application-stacks).
+
+Aspire recommends creating the AppHost once and sharing it across tests, because it is costly to create. Its testing
+builder randomizes ports, so several AppHosts can still run at once when a test needs that.
+xUnit documents assembly and collection fixture lifetimes and the conservative and aggressive parallel algorithms.
+Npgsql keeps one pool per data source, and that pool holds up to 100 connections and idles for 300 seconds by default.
+
+- [Aspire: manage the AppHost in tests](https://aspire.dev/testing/manage-app-host/)
+- [Aspire: testing overview](https://aspire.dev/testing/overview/)
+- [xUnit shared context](https://xunit.net/docs/shared-context)
+- [xUnit runner configuration](https://xunit.net/docs/config-xunit-runner-json)
+- [xUnit parallel algorithms](https://xunit.net/docs/running-tests-in-parallel)
+- [Npgsql connection string parameters](https://www.npgsql.org/doc/connection-string-parameters.html)
+- [Npgsql data sources and pooling](https://www.npgsql.org/doc/basic-usage.html)
