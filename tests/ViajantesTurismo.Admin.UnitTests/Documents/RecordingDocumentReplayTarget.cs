@@ -34,6 +34,10 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct) => Record($"remove-audit {recordId:N}");
 
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) =>
+        Record($"remove-idempotency {scope} {key}");
+
     private Task<DocumentReplayOutcome> Record(string call)
     {
         Calls.Add(call);

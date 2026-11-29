@@ -17,4 +17,7 @@ internal static class DispositionHistorySchema
 
     /// <summary>The check that a hold entry names its lineage and actor.</summary>
     public const string HoldChangeCheck = "CK_entries_HoldChangeAttributed";
+
+    /// <summary>The check that an idempotency purge entry names the scope and key of the removed entry.</summary>
+    public const string IdempotencyPurgeCheck = "CK_entries_IdempotencyPurgeNamed";
 }

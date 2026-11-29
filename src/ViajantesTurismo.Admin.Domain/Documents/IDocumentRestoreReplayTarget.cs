@@ -14,4 +14,7 @@ public interface IDocumentRestoreReplayTarget
 
     /// <summary>Removes a document audit record the history records as purged.</summary>
     Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct);
+
+    /// <summary>Removes a document idempotency entry the history records as purged, identified by its stored scope and key.</summary>
+    Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct);
 }

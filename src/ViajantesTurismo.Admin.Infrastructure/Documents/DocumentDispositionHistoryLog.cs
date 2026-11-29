@@ -33,6 +33,25 @@ internal static class DocumentDispositionHistoryLog
         }
     }
 
+    /// <summary>Stages one entry per purged idempotency entry; an entry that cannot be formed is a programming error.</summary>
+    /// <param name="dbContext">The write context whose next save commits the entries in the purge transaction.</param>
+    /// <param name="purged">The stored scope, key and owning lineage of each purged entry.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    public static void RecordIdempotencyPurges(
+        AdminWriteDbContext dbContext, IEnumerable<(string Scope, string Key, Guid? LineageId)> purged, DateTimeOffset purgedAt)
+    {
+        foreach (var (scope, key, lineageId) in purged)
+        {
+            var entry = DocumentDispositionEntry.IdempotencyEntryPurged(scope, key, lineageId, purgedAt);
+            if (entry.IsFailure)
+            {
+                throw new InvalidOperationException("A purged document idempotency entry could not form its disposition history entry.");
+            }
+
+            _ = dbContext.DocumentDispositionEntries.Add(entry.Value);
+        }
+    }
+
     /// <summary>Creates a draft purge entry for a removed revision of a lineage.</summary>
     public static Result<DocumentDispositionEntry> DraftPurged(Guid revisionId, Guid? lineageId, DateTimeOffset at) =>
         DocumentDispositionEntry.DraftRevisionPurged(revisionId, lineageId ?? Guid.Empty, at);

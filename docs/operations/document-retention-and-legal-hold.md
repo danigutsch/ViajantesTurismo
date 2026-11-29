@@ -225,9 +225,9 @@ taking ownership until the processing window expires.
   retained, counted as unattributed and logged as a count (fail-closed) instead of being purged. Such entries can only exist in
   development databases that predate the owner column, because nothing is published (see the initial migration squash); they
   stay until removed by hand. Entries outside document scopes are never touched by this purge.
-- Open follow-up: SharedKernel `IIdempotencyRetentionStore.PurgeExpired` is not used yet. It purges the expired entries of every
-  scope, including the payment entries that share the table, so it needs a scope restriction in SharedKernel first. This
-  repository keeps a document-scoped purge over the same owner column until then.
+- The purge calls SharedKernel `IIdempotencyRetentionStore.PurgeExpiredThroughReporting` with the document scope prefix, so
+  the payment entries that share the table are never read, counted or deleted. The store reports each deleted entry inside the
+  purge transaction, and the purge records it in the [disposition history](#disposition-history).
 
 ### Not done
 
@@ -257,19 +257,21 @@ The Admin database keeps an append-only history of document dispositions in the
 | `DraftRevisionPurged` | Draft retention purge | Removed revision ID, lineage and time |
 | `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
 | `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
+| `IdempotencyEntryPurged` | Idempotency retention purge | Stored scope and key of the removed entry, its owning lineage (or none) and time |
 
 Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
-They never hold document content, names or request text. Database triggers reject `UPDATE`, `DELETE`
-and `TRUNCATE` on both history tables for every role. The EF rollback of the migration refuses to run
-while either table holds a row. Apply the governed `admin-document-disposition-history` expansion before
-starting a release that includes the history.
+They never hold document content, names or request text. An idempotency entry's stored key is already the
+SHA-256 digest of the caller key, and its target ID is derived from the stored scope and key. The
+idempotency purge receives the entries it deleted from SharedKernel `PurgeExpiredThroughReporting` and
+saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
+triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
+of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
+`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. Apply the governed
+`admin-document-disposition-history` and then `admin-document-idempotency-purge-history` expansions
+before starting a release that includes the history.
 
 The history doesn't yet cover these changes:
 
-- **Idempotency entries.** The SharedKernel retention purge returns counts only, so the app can't name
-  the removed entries. A restore that is replayed and then purged as usual removes expired entries
-  again. An entry purged before a later hold is placed on its lineage can come back. Recording the
-  removed keys needs a SharedKernel change.
 - **Customer anonymization and cleared booking notes from an erasure.** Only the erased draft revisions
   are recorded. After a restore, repeat each erasure completed after the backup point from the
   restricted case record.
@@ -301,16 +303,17 @@ watermark. The replay refuses and changes nothing in these cases:
 
 Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
 It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
-emptied lineages and audit records. It copies the applied entries and the watermark into the restore's
-own history in the same transaction. Entries after the watermark are counted and left unapplied; record
-a later watermark and run the replay again. A repeated replay changes nothing. The report contains
-counts only.
+emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
+It copies the applied entries and the watermark into the restore's own history in the same transaction.
+Entries after the watermark are counted and left unapplied; record a later watermark and run the replay
+again. A repeated replay changes nothing. The report contains counts only.
 
 Run the replay on the restored database while document maintenance is paused. Then resume maintenance
 so the normal purges run under the replayed hold state. Hosted PostgreSQL tests restore file-level
 copies of a source database. They show that a stale restore and a restore that replays only the hold
 changes keep different records, and that the full replay reproduces the source's surviving records,
-holds and history: `DocumentDispositionReplayPostgreSqlTests`.
+holds and history. They also show that an idempotency entry purged after the backup point comes back with
+the restore until the replay removes it again: `DocumentDispositionReplayPostgreSqlTests`.
 
 ### External prerequisites
 
@@ -357,7 +360,6 @@ Deletion is not complete until every covered store and copy has the approved out
 Each gap above is tracked as an issue instead of a placeholder in this policy:
 
 - Document-specific backup rotation, the authoritative history copy and the replay operator surface.
-- Recording removed idempotency entries, which needs a SharedKernel change.
 - Finalized-artifact retention.
 
 ## Implementation evidence and references

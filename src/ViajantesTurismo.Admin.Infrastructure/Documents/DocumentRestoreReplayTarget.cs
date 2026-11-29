@@ -6,8 +6,9 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>
-/// Applies replayed disposition changes to a restored Admin database inside the replay transaction. Removals run
-/// immediately in that transaction; hold changes are tracked and saved with the copied history.
+/// Applies replayed disposition changes to a restored Admin database inside the replay transaction. Removals, including
+/// purged idempotency entries, run immediately in that transaction; hold changes are tracked and saved with the copied
+/// history.
 /// </summary>
 internal sealed class DocumentRestoreReplayTarget(AdminWriteDbContext dbContext, IDispositionHoldStore holdStore) : IDocumentRestoreReplayTarget
 {
@@ -102,6 +103,16 @@ internal sealed class DocumentRestoreReplayTarget(AdminWriteDbContext dbContext,
         var removed = await dbContext.DocumentAuditRecords
             .Where(record => record.Id == recordId)
             .ExecuteDeleteAsync(ct);
+        return removed == 0 ? DocumentReplayOutcome.AlreadyApplied : DocumentReplayOutcome.Applied;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(scope);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        var removed = await dbContext.Database.ExecuteSqlRawAsync(IdempotencyEntryTable.DeleteByScopeAndKey(dbContext), [scope, key], ct);
         return removed == 0 ? DocumentReplayOutcome.AlreadyApplied : DocumentReplayOutcome.Applied;
     }
 }

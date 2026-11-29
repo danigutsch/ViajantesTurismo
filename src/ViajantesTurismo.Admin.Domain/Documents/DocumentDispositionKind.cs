@@ -16,5 +16,8 @@ public enum DocumentDispositionKind
     DraftRevisionErased,
 
     /// <summary>The audit retention purge removed a document audit record.</summary>
-    AuditRecordPurged
+    AuditRecordPurged,
+
+    /// <summary>The idempotency retention purge removed a document command idempotency entry.</summary>
+    IdempotencyEntryPurged
 }

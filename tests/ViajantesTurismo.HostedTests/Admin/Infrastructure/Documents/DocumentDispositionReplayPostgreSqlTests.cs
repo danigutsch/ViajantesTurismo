@@ -214,6 +214,76 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
     }
 
     [Fact]
+    public async Task An_idempotency_entry_purged_after_the_backup_is_removed_again_by_the_replay()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
+        var purgedAt = backupPoint.AddMinutes(1);
+        var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
+        var expired = backupPoint - DocumentCommandIdempotency.ReplayWindow - TimeSpan.FromDays(1);
+        var lineage = Guid.CreateVersion7();
+        const string scope = "admin.documents.generate-contract-draft:booking";
+        await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await source.SeedIdempotencyEntry(scope, "expired-1", expired, expired.AddMinutes(1), lineage.ToString("N"), ct);
+        await source.SeedIdempotencyEntry(scope, "fresh-1", backupPoint.AddDays(-1), backupPoint.AddDays(-1), lineage.ToString("N"), ct);
+        await using var replayed = await source.CaptureBackup(fixture, ct);
+        var sourceClock = new FakeTimeProvider(purgedAt);
+        await using var sourceHarness = DocumentHoldPostgreSqlHarness.Create(source.ConnectionString, timeProvider: sourceClock);
+        var sourceCounts = await sourceHarness.PurgeIdempotencyEntries(ct);
+        sourceClock.CurrentInstant = recoveryAt;
+        var watermark = await sourceHarness.RecordWatermark(purgedAt, ct);
+        var authoritative = await sourceHarness.ReadHistory(DocumentDispositionHistorySnapshot.StartFor(backupPoint), ct);
+        await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: new FakeTimeProvider(recoveryAt));
+
+        // Act
+        var restoredKeys = await replayed.GetIdempotencyKeys(ct);
+        var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
+        var replayedKeys = await replayed.GetIdempotencyKeys(ct);
+        var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
+        var sourceKeys = await source.GetIdempotencyKeys(ct);
+
+        // Assert
+        sourceCounts.ShouldBe(new DocumentPurgeCounts(1, 0));
+        watermark.IsSuccess.ShouldBeTrue();
+        sourceKeys.ShouldBe(["fresh-1"]);
+        var purge = authoritative.Entries.ShouldHaveSingleItem();
+        (purge.Kind, purge.IdempotencyScope, purge.IdempotencyKey, purge.DocumentLineageId, purge.OccurredAt)
+            .ShouldBe((DocumentDispositionKind.IdempotencyEntryPurged, scope, "expired-1", (Guid?)lineage, purgedAt));
+
+        // The restore taken before the purge brings the purged entry back, and only the replay removes it again.
+        restoredKeys.ShouldBe(["expired-1", "fresh-1"]);
+        replay.Value.ShouldBe(new DocumentRestoreReplayReport(1, 0, 0, 0, purgedAt));
+        replayedKeys.ShouldBe(sourceKeys);
+        rerun.Value.ShouldBe(new DocumentRestoreReplayReport(0, 0, 1, 0, purgedAt));
+    }
+
+    [Fact]
+    public async Task A_rolled_back_idempotency_purge_records_nothing()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = TimeProvider.System.GetUtcNow();
+        var expired = now - DocumentCommandIdempotency.ReplayWindow - TimeSpan.FromDays(1);
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await scenario.SeedIdempotencyEntry(
+            "admin.documents.generate-contract-draft:booking", "expired-1", expired, expired.AddMinutes(1), Guid.CreateVersion7().ToString("N"), ct);
+        await using var harness = DocumentHoldPostgreSqlHarness.Create(
+            scenario.ConnectionString, enableRetryOnFailure: false, timeProvider: new FakeTimeProvider(now));
+
+        // Act
+        var (counts, entriesBeforeRollback) = await harness.PurgeIdempotencyAndRollBack(now - DocumentCommandIdempotency.ReplayWindow, ct);
+        var entries = await scenario.GetDispositionEntries(ct);
+        var keys = await scenario.GetIdempotencyKeys(ct);
+
+        // Assert
+        counts.Purged.ShouldBe(1);
+        entriesBeforeRollback.ShouldBe(1);
+        entries.ShouldBeEmpty();
+        keys.ShouldBe(["expired-1"]);
+    }
+
+    [Fact]
     public async Task The_history_tables_reject_update_delete_and_truncate()
     {
         // Arrange

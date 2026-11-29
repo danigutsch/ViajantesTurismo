@@ -12,6 +12,12 @@ public static class DocumentDispositionLimits
     /// <summary>The maximum length of the stored disposition kind name.</summary>
     public const int MaxKindLength = 32;
 
+    /// <summary>The maximum length of the stored scope of a purged idempotency entry, matching the idempotency store.</summary>
+    public const int MaxIdempotencyScopeLength = 200;
+
+    /// <summary>The maximum length of the stored key of a purged idempotency entry, matching the idempotency store.</summary>
+    public const int MaxIdempotencyKeyLength = 255;
+
     /// <summary>
     /// How long a history entry may take to commit after it occurred. A watermark may only claim completeness up to this
     /// long before it is recorded, and a replay reads history from this long before the backup point.

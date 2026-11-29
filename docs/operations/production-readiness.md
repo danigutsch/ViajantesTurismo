@@ -327,8 +327,8 @@ are product and operations decisions.
 The [document retention and legal-hold policy](document-retention-and-legal-hold.md) sets the
 retention periods for generated artifacts and audit records. Its restore suppression section describes
 the append-only disposition history, its completeness watermark and the replay after a restore. Apply
-the governed `admin-document-disposition-history` expansion before starting a release that includes the
-history. Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
+the governed `admin-document-disposition-history` and then `admin-document-idempotency-purge-history`
+expansions before starting a release that includes the history. Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
 copy and a protected restore rehearsal remain
 [external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
 

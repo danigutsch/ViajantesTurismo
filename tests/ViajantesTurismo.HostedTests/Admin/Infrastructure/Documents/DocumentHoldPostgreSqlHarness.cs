@@ -220,6 +220,23 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
             .Execute(() => store.PurgeExpiredEntries(cutoff, guard, ct), ct);
     }
 
+    /// <summary>
+    /// Runs the idempotency purge in a transaction that then rolls back, and returns the counts and how many disposition
+    /// history entries the transaction saw before the rollback. The harness must be created without retry on failure.
+    /// </summary>
+    public async Task<(DocumentPurgeCounts Counts, int HistoryEntries)> PurgeIdempotencyAndRollBack(DateTimeOffset cutoff, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var gate = scope.ServiceProvider.GetRequiredService<DocumentHoldGate>();
+        var store = scope.ServiceProvider.GetRequiredService<IDocumentIdempotencyRetentionStore>();
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        var counts = await store.PurgeExpiredEntries(cutoff, gate.FindHeldLineages, ct);
+        var entries = await context.DocumentDispositionEntries.CountAsync(ct);
+        await transaction.RollbackAsync(ct);
+        return (counts, entries);
+    }
+
     /// <summary>Asks the gate about a lineage outside any transaction.</summary>
     public async Task<IReadOnlySet<Guid>> FindHeldLineagesWithoutTransaction(Guid lineageId, CancellationToken ct)
     {

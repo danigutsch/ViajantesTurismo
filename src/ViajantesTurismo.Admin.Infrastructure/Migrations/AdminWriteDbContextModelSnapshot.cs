@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129030158_AddDocumentDispositionHistory";
+    public override string LastMigrationId => "20261129045727_AddDocumentIdempotencyPurgeHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -506,6 +506,14 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(48)
                     .HasColumnType("character varying(48)");
 
+                b.Property<string>("IdempotencyKey")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<string>("IdempotencyScope")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<string>("Kind")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -537,6 +545,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_entries_HoldChangeAttributed", "\"Kind\" NOT IN ('HoldPlaced', 'HoldReleased') OR (\"DocumentLineageId\" IS NOT NULL AND \"ActorId\" IS NOT NULL\n    AND (\"Kind\" <> 'HoldReleased' OR \"ReasonCode\" IS NOT NULL))");
 
                         t.HasCheckConstraint("CK_entries_HoldPlacementComplete", "\"Kind\" <> 'HoldPlaced' OR (\"HoldBasis\" IS NOT NULL AND \"PurposeCode\" IS NOT NULL AND \"AuthorityReference\" IS NOT NULL\n    AND \"EffectiveFrom\" IS NOT NULL AND \"ReviewDueAt\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_entries_IdempotencyPurgeNamed", "\"Kind\" <> 'IdempotencyEntryPurged' OR (\"IdempotencyScope\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL)");
                     });
             });
 

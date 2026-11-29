@@ -24,6 +24,11 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
                 "Kind" NOT IN ('HoldPlaced', 'HoldReleased') OR ("DocumentLineageId" IS NOT NULL AND "ActorId" IS NOT NULL
                     AND ("Kind" <> 'HoldReleased' OR "ReasonCode" IS NOT NULL))
                 """);
+            table.HasCheckConstraint(
+                DispositionHistorySchema.IdempotencyPurgeCheck,
+                """
+                "Kind" <> 'IdempotencyEntryPurged' OR ("IdempotencyScope" IS NOT NULL AND "IdempotencyKey" IS NOT NULL)
+                """);
         });
         entity.HasKey(record => record.Id);
         entity.Property(record => record.Id).ValueGeneratedNever();
@@ -35,6 +40,8 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
         entity.Property(record => record.AuthorityReference).HasMaxLength(DocumentDispositionLimits.MaxCodeLength);
         entity.Property(record => record.ActorId).HasMaxLength(DocumentDispositionLimits.MaxCodeLength);
         entity.Property(record => record.ReasonCode).HasMaxLength(DocumentDispositionLimits.MaxCodeLength);
+        entity.Property(record => record.IdempotencyScope).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyScopeLength);
+        entity.Property(record => record.IdempotencyKey).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyKeyLength);
         entity.HasIndex(record => record.OccurredAt);
     }
 }

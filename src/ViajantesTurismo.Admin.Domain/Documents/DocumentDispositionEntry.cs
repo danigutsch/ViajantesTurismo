@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using JetBrains.Annotations;
 using SharedKernel.Domain;
 using SharedKernel.Results;
@@ -6,8 +9,8 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
 /// One append-only entry of the authoritative document disposition history: a hold placed or released, or a document
-/// record removed. Each entry names its lineage and time and carries only opaque identifiers and codes, so a restore can
-/// replay the changes made after its backup point.
+/// record or idempotency entry removed. Each entry names its lineage and time and carries only opaque identifiers and
+/// codes, so a restore can replay the changes made after its backup point.
 /// </summary>
 public sealed class DocumentDispositionEntry : IEntity<Guid>
 {
@@ -104,6 +107,18 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
+    /// <summary>Gets the stored scope of a purged idempotency entry.</summary>
+    public string? IdempotencyScope
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the stored key of a purged idempotency entry, which the idempotency store keeps as a digest of the caller key.</summary>
+    public string? IdempotencyKey
+    {
+        get; private init;
+    }
+
     /// <summary>Records the placement of a hold with every field needed to re-establish it.</summary>
     /// <param name="placement">The placed hold.</param>
     /// <returns>The entry, or a validation failure.</returns>
@@ -194,6 +209,33 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.AuditRecordPurged, recordId, documentLineageId, purgedAt));
     }
 
+    /// <summary>
+    /// Records that the idempotency retention purge removed a document command idempotency entry. An idempotency entry has
+    /// no identifier of its own, so the target is a name-based identifier derived from its stored scope and key.
+    /// </summary>
+    /// <param name="scope">The stored scope of the removed entry.</param>
+    /// <param name="key">The stored key of the removed entry.</param>
+    /// <param name="documentLineageId">The lineage that owned the entry, or null when it recorded no owner.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> IdempotencyEntryPurged(string scope, string key, Guid? documentLineageId, DateTimeOffset purgedAt)
+    {
+        if (!IsCode(scope, DocumentDispositionLimits.MaxIdempotencyScopeLength) ||
+            !IsCode(key, DocumentDispositionLimits.MaxIdempotencyKeyLength) ||
+            documentLineageId == Guid.Empty ||
+            !IsUtc(purgedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(
+            DocumentDispositionKind.IdempotencyEntryPurged, NameIdempotencyEntry(scope, key), documentLineageId, purgedAt)
+        {
+            IdempotencyScope = scope,
+            IdempotencyKey = key,
+        });
+    }
+
     /// <summary>Applies the recorded change to a restored database through <paramref name="target" />.</summary>
     /// <param name="target">The restored database's replay operations.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
@@ -208,6 +250,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             DocumentDispositionKind.HoldReleased => target.ReleaseHold(TargetId, ActorId!, ReasonCode!, OccurredAt, ct),
             DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => target.RemoveDraftRevision(TargetId, ct),
             DocumentDispositionKind.AuditRecordPurged => target.RemoveAuditRecord(TargetId, ct),
+            DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }
@@ -236,6 +279,18 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         }
 
         return Result.Ok(new DocumentDispositionEntry(kind, revisionId, documentLineageId, removedAt));
+    }
+
+    // A version 8 (RFC 9562) identifier from the SHA-256 of the length-framed scope and key, so the same removed entry
+    // always names the same target.
+    private static Guid NameIdempotencyEntry(string scope, string key)
+    {
+        var name = string.Create(CultureInfo.InvariantCulture, $"{scope.Length}:{scope}:{key}");
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        _ = SHA256.HashData(Encoding.UTF8.GetBytes(name), hash);
+        hash[6] = (byte)((hash[6] & 0x0F) | 0x80);
+        hash[8] = (byte)((hash[8] & 0x3F) | 0x80);
+        return new Guid(hash[..16], bigEndian: true);
     }
 
     private static bool IsCode(string? value, int maxLength = DocumentDispositionLimits.MaxCodeLength) =>

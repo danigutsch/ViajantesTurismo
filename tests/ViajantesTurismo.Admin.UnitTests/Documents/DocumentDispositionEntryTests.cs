@@ -10,6 +10,8 @@ public sealed class DocumentDispositionEntryTests
     private static readonly DateTimeOffset Now = new(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
     private static readonly Guid HoldId = Guid.CreateVersion7();
     private static readonly Guid LineageId = Guid.CreateVersion7();
+    private const string Scope = "admin.documents.generate-contract-draft:booking";
+    private const string Key = "expired-entry-1";
 
     [Fact]
     public void HoldPlaced_keeps_the_hold_snapshot_lineage_and_time()
@@ -95,6 +97,39 @@ public sealed class DocumentDispositionEntryTests
     }
 
     [Fact]
+    public void IdempotencyEntryPurged_names_the_removed_entry_its_lineage_and_time()
+    {
+        // Act
+        var entry = DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, LineageId, Now).Value;
+        var unowned = DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, null, Now).Value;
+        var otherKey = DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key[..^1] + "0", LineageId, Now).Value;
+        var otherScope = DocumentDispositionEntry.IdempotencyEntryPurged(Scope + "-2", Key, LineageId, Now).Value;
+
+        // Assert
+        (entry.Kind, entry.IdempotencyScope, entry.IdempotencyKey, entry.DocumentLineageId, entry.OccurredAt)
+            .ShouldBe((DocumentDispositionKind.IdempotencyEntryPurged, Scope, Key, (Guid?)LineageId, Now));
+        unowned.DocumentLineageId.ShouldBeNull();
+        entry.TargetId.ShouldNotBe(Guid.Empty);
+        unowned.TargetId.ShouldBe(entry.TargetId);
+        otherKey.TargetId.ShouldNotBe(entry.TargetId);
+        otherScope.TargetId.ShouldNotBe(entry.TargetId);
+        unowned.Id.ShouldNotBe(entry.Id);
+        entry.ActorId.ShouldBeNull();
+        entry.HoldBasis.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Other_entries_name_no_idempotency_entry()
+    {
+        // Act
+        var audit = DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), LineageId, Now).Value;
+
+        // Assert
+        audit.IdempotencyScope.ShouldBeNull();
+        audit.IdempotencyKey.ShouldBeNull();
+    }
+
+    [Fact]
     public void Factories_reject_empty_identifiers_blank_codes_and_non_UTC_times()
     {
         // Arrange
@@ -122,6 +157,12 @@ public sealed class DocumentDispositionEntryTests
             DocumentDispositionEntry.DraftRevisionErased(Guid.CreateVersion7(), Guid.Empty, Now).ConvertError(),
             DocumentDispositionEntry.AuditRecordPurged(Guid.CreateVersion7(), null, local).ConvertError(),
             DocumentDispositionEntry.AuditRecordPurged(Guid.Empty, LineageId, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(" ", Key, LineageId, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(Scope, "", LineageId, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(new string('s', DocumentDispositionLimits.MaxIdempotencyScopeLength + 1), Key, LineageId, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(Scope, new string('k', DocumentDispositionLimits.MaxIdempotencyKeyLength + 1), LineageId, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, Guid.Empty, Now).ConvertError(),
+            DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, LineageId, local).ConvertError(),
         ];
 
         // Assert
@@ -146,6 +187,7 @@ public sealed class DocumentDispositionEntryTests
             DocumentDispositionEntry.DraftRevisionPurged(recordId, LineageId, Now).Value,
             DocumentDispositionEntry.DraftRevisionErased(recordId, LineageId, Now).Value,
             DocumentDispositionEntry.AuditRecordPurged(recordId, LineageId, Now).Value,
+            DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, LineageId, Now).Value,
         ];
         var ct = TestContext.Current.CancellationToken;
 
@@ -165,6 +207,7 @@ public sealed class DocumentDispositionEntryTests
             $"remove-draft {recordId:N}",
             $"remove-draft {recordId:N}",
             $"remove-audit {recordId:N}",
+            $"remove-idempotency {Scope} {Key}",
         ]);
         target.RestoredPlacement.ShouldBe(placement);
     }
