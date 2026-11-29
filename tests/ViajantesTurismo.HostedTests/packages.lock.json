@@ -537,22 +537,6 @@
           "YamlDotNet": "18.1.0"
         }
       },
-      "Aspire.StackExchange.Redis": {
-        "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "0yTg4yzLtV5eddGzPoDeopSnBwhNMjMp3U5gg3XuCP9DOi+FK/rWfHH9yF3u/yvQKFHu/tHZ2CFq76VYwSqsKA==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
-          "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",
-          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Logging": "11.0.0",
-          "OpenTelemetry.Extensions.Hosting": "1.18.0",
-          "StackExchange.Redis": "2.13.17",
-          "System.IO.Hashing": "11.0.0"
-        }
-      },
       "AspNetCore.HealthChecks.NpgSql": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -1953,12 +1937,32 @@
           "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
         }
       },
+      "viajantesturismo.public.web": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.AspNetCore.Localization": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.AspNetCore.RateLimiting": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.AspNetCore.Seo": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.Blazor.Site": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.HttpCaching.AspNetCore": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.1007.1, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.1007.1, )",
+          "ViajantesTurismo.Branding.Contracts.Http": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Catalog.Contracts.Application": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Catalog.Contracts.Http": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
+        }
+      },
       "viajantesturismo.resources": {
         "type": "Project"
       },
       "viajantesturismo.servicedefaults": {
         "type": "Project",
         "dependencies": {
+          "Aspire.StackExchange.Redis": "[17.0.0, )",
           "JetBrains.Annotations": "[2026.2.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.EntityFrameworkCore": "[1.21.0-beta.1, )",
@@ -2019,6 +2023,23 @@
           "Npgsql.DependencyInjection": "10.0.3",
           "Npgsql.OpenTelemetry": "10.0.3",
           "OpenTelemetry.Extensions.Hosting": "1.18.0"
+        }
+      },
+      "Aspire.StackExchange.Redis": {
+        "type": "CentralTransitive",
+        "requested": "[17.0.0, )",
+        "resolved": "17.0.0",
+        "contentHash": "0yTg4yzLtV5eddGzPoDeopSnBwhNMjMp3U5gg3XuCP9DOi+FK/rWfHH9yF3u/yvQKFHu/tHZ2CFq76VYwSqsKA==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Redis": "9.0.0",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0",
+          "StackExchange.Redis": "2.13.17",
+          "System.IO.Hashing": "11.0.0"
         }
       },
       "Aspire.StackExchange.Redis.OutputCaching": {
@@ -2368,6 +2389,15 @@
         "contentHash": "R4NWI9LmKaPCnkmLCVDRqlUCYNWmfjpThtAQngRPBcBKzF3dRw/ojvrJ7XEAx7VvTCI7cOGaTMqD9acLnmpc7Q==",
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "11.0.0"
+        }
+      },
+      "PandaBear.SharedKernel.AspNetCore.Localization": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1007.1, )",
+        "resolved": "0.1.0-alpha.1007.1",
+        "contentHash": "8RWS9ZcJ50FCjzUkEFK1TzJ4X2TXJh1x15LVGuv/FpGF/LIIUqWeKv1tyrkpH4uevfPC11KTri6tdbcEhjuGNw==",
+        "dependencies": {
+          "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.1007.1"
         }
       },
       "PandaBear.SharedKernel.AspNetCore.RateLimiting": {

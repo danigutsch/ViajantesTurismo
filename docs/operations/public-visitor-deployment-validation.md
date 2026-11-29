@@ -1,29 +1,48 @@
 # Public visitor deployment validation
 
 This record validates forwarded visitor identity and visitor isolation across frontend replicas.
-It distinguishes repository composition and in-process HTTP evidence from deployed evidence. No
-production ingress addresses, networks, credentials, or hosting configuration are inferred here.
+It separates local composition evidence, which the repository can produce, from deployed evidence,
+which needs the chosen hosting target. No production ingress addresses, networks, credentials, or
+hosting configuration are inferred here.
 
-The local Aspire baseline was started from the reviewed worktree on 24 October 2026. Resource
-diagnostics showed healthy PostgreSQL databases, Redis, scanner and object-storage resources; the
-migration resource finished. The identity provider remained in `Starting`, while API and frontend
-resources waited for dependencies. No end-to-end application health or ingress result is inferred
-from that partial startup. The HTTP fixtures below provide the available executable evidence.
+The owner decisions of 29 November 2026 set the intended topology: production runs more than one
+replica of each web app, the stack already runs Redis, and the hosting target is not chosen yet.
+Every control also has to work for one person with only the Admin role.
 
-## Available topology evidence
+## Intended topology
 
-The reviewed baseline is `3eb3732d68b2736775d16f2fb146e40993d6d00e` (24 October 2026).
-The local Aspire model in `src/ViajantesTurismo.AppHost/AppHostResourceExtensions.cs` exposes Public Web
-externally, references the internal Catalog and Branding services, and waits for their health.
-`Aspire:Replicas:PublicWeb` defaults to one and accepts a positive replica count. Aspire endpoint
-proxies balance local frontend instances; this setting does not select production ingress or provide
-host failover. See [Public Web replicas](../../src/ViajantesTurismo.AppHost/README.md#public-web-replicas).
+```text
+visitor ─▶ ingress (TLS, appends X-Forwarded-For) ─▶ Public Web replicas (2 or more)
+                                                         │  overwrite X-Forwarded-For with the resolved visitor
+                                                         ▼
+                                                    Catalog API (hosts Branding)
+Public Web replicas and Catalog ─▶ Redis (shared visitor quotas; Management Web output cache)
+```
+
+| Hop | Trusted peer of the receiving service | `ForwardLimit` |
+| --- | --- | --- |
+| Ingress to Public Web | The ingress addresses or its narrowly scoped network, nothing else | Proxies that append to `X-Forwarded-For` before Public Web: 1 for one ingress, 2 with a CDN in front |
+| Public Web to Catalog | The Public Web replicas' addresses or their private network | 1: Public Web overwrites the header with one entry |
+| Ingress to Management Web | The ingress only; Management Web has no visitor quota | 1 for one ingress |
+
+Count the proxies that actually append to the chain, including an endpoint proxy or service mesh.
+Do not derive the depth from the number of replicas or allowlisted addresses. Configure each
+service through `Security__ForwardedHeaders__KnownProxies__N`, `Security__ForwardedHeaders__KnownNetworks__N`
+and `Security__ForwardedHeaders__ForwardLimit`. The values belong to the deployment, not to the
+repository; the documentation-range addresses in the tests are illustrations, not recommendations.
+
+The local Aspire model in `src/ViajantesTurismo.AppHost/AppHostResourceExtensions.cs` exposes Public
+Web externally, references Catalog and the Redis `cache` resource from Public Web and Catalog, and waits
+for their health. `Aspire:Replicas:PublicWeb` defaults to one and accepts a positive replica count.
+Aspire's endpoint proxy balances TCP connections between local replicas; it is not production
+ingress and provides no host failover. See
+[Public Web replicas](../../src/ViajantesTurismo.AppHost/README.md#public-web-replicas).
 
 The [production readiness record](production-readiness.md#deployment-and-promotion-model) says the first
 production target has not been selected. The repository contains no deployed ingress manifest or
 environment-specific trusted-hop inventory. Release Prep exports an Aspire resource model rather than
-deploying a compute environment. Therefore actual deployed peer addresses, ingress header behavior,
-network isolation, replica routing, and effective runtime options remain unverified.
+deploying a compute environment. Actual deployed peer addresses, ingress header behavior, network
+isolation, replica routing, and effective runtime options therefore remain unverified.
 
 ## Forwarding boundaries
 
@@ -40,18 +59,76 @@ loopback defaults. A network entry alone does not establish forwarding depth; co
 `ForwardLimit` explicitly for each service's observed inbound chain. Public Web's ingress chain and
 Catalog's service-to-service chain require separate accounting.
 
-Only proxy-controlled addresses or narrowly scoped proxy networks should enter the allowlist. Count
-actual forwarding hops, including any endpoint proxy or service mesh that appends to the chain. Do not
-derive the depth from the number of replicas or allowlisted addresses. An edge must remove or
-overwrite untrusted incoming forwarding metadata before adding its own evidence; an application
-allowlist cannot establish whether a deployed proxy does that.
+The middleware reads the chain from right to left and stops at the first untrusted address or when
+`ForwardLimit` entries are consumed
+([proxy and load balancer configuration](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer#forwarded-headers-middleware-options)).
+A visitor can therefore prepend any addresses: they are never reached while the trusted hops are
+counted correctly. Only proxy-controlled addresses or narrowly scoped proxy networks should enter the
+allowlist. An edge must remove or overwrite untrusted incoming forwarding metadata before adding its
+own evidence; an application allowlist cannot establish whether a deployed proxy does that.
+
+## Shared visitor quotas
+
+The ASP.NET Core rate limiter keeps its counters in each process, so N replicas allow N times the
+configured limit
+([rate limiting with multiple app instances](https://learn.microsoft.com/aspnet/core/performance/rate-limit#rate-limiting-with-multiple-app-instances)).
+The two visitor partitions now count in Redis instead:
+
+| Policy | Host | Allowance per resolved visitor | Store | When Redis does not answer |
+| --- | --- | --- | --- | --- |
+| `public-web-read` | Public Web | 120 per minute | Shared across replicas | Each process's own allowance |
+| `catalog-public-read` | Catalog | 240 per minute | Shared across replicas | Each process's own allowance |
+| `branding-public-read`, `catalog-mutation`, `branding-mutation` | Catalog | 60, 20, 20 per minute and peer | Process-local | Not affected |
+| `admin-mutation`, `admin-import` | Admin API | 300, 5 per minute and peer | Process-local | Not affected |
+
+The mutation and import limits stay process-local. Only the Admin role reaches them, Admin API and
+Catalog run one process each, and a single Admin is far below their limits. Branding public reads
+come from Public Web without a forwarded visitor address, so that limit applies per Public Web peer
+and is unchanged here.
+
+`ViajantesTurismo.ServiceDefaults.RateLimiting` holds the mechanism behind a small application-owned seam,
+`ISharedQuotaCounter`. Hosts keep their policy names, limits and routes:
+
+- `AddSharedRateLimitStore("cache")` registers a Redis client and the Redis store when the
+  `cache` connection string exists; without it, as in the Admin profile, each process enforces its
+  allowance alone and `SharedQuotaTelemetry/1` says so once per policy (a warning outside Development).
+- `AddSharedRemoteIpFixedWindowPolicy` partitions by the resolved remote address, as SharedKernel's
+  `AddRemoteIpFixedWindowPolicy` does, with IPv4-mapped IPv6 addresses counted as IPv4.
+- One Lua script per decision runs `INCRBY` and gives a new key its window with `PEXPIRE`, so Redis
+  serializes increments from every replica. A refused decision reports `Retry-After` from the key's
+  remaining time. This is the fixed-window pattern of the
+  [RedisRateLimiting](https://github.com/cristipufu/aspnetcore-redis-rate-limiting) library, written
+  against the StackExchange.Redis client the stack already uses; no new package is introduced.
+- Keys are `vt:rate-limit:{policy}:{digest}`, where the digest is the first 128 bits of the SHA-256 of
+  the address. They expire with their window. An unsalted digest of an IPv4 address can be reversed by
+  enumeration, so the keys are pseudonymous, not anonymous; keep Redis private to the application.
+
+SharedKernel has no shared partition store yet. The generic part is proposed for extraction into
+`PandaBear.SharedKernel.AspNetCore.RateLimiting`; until a candidate ships it, the seam keeps the switch inside
+ServiceDefaults.
+
+### Degraded behavior
+
+Both shared policies fail open to the process-local allowance: a public read is never refused only
+because Redis is down, and each replica still limits a visitor to the configured allowance. The Redis
+client is registered with `AbortOnConnectFail = false`, `BacklogPolicy.FailFast` and no health check,
+so a Redis outage does not take every replica out of readiness. A decision waits at most 250 ms for
+Redis. Each fallback decision is counted in `rate_limit.shared_quota.fallbacks`
+([HTTP, Auth and UI Failures](../../observability/grafana/dashboards/http-platform.json)). The outage is
+logged once when it starts (`SharedQuotaTelemetry/2`, with the policy and error type) and once when Redis
+answers again (`SharedQuotaTelemetry/3`). The [cache runbook](production-readiness.md#cache-unavailable)
+covers the operator steps.
+
+During an outage the effective limit is the configured one multiplied by the replica count, as before
+this change. A fail-closed choice was rejected: it would turn a Redis outage into a public site outage.
 
 ## Local HTTP composition checks
 
 `PublicCatalogDeploymentTrustTests` starts real Public Web and Catalog application pipelines with
-test stores and TestServer transports. Three independent frontend hosts share one Catalog host. Its
-addresses belong to documentation-only ranges and model explicit test topologies, not deployment
-configuration recommendations.
+test stores and TestServer transports. Several frontend hosts share one or more Catalog hosts and,
+where a case says so, one in-memory quota store that stands in for Redis. Its addresses belong to
+documentation-only ranges and model explicit test topologies, not deployment configuration
+recommendations.
 
 The checks exercise:
 
@@ -62,10 +139,20 @@ The checks exercise:
   trusted range so the configured forwarding depth is observable.
 - An untrusted intermediate hop that stops traversal even when the configured limit would allow
   another hop.
-- One visitor exhausting the shared Catalog allowance through two frontends, then receiving the
-  expected backend-quota outcome through a third frontend while another visitor retains access.
-- Frontend admission exhaustion returning HTTP 429 on one frontend while another frontend still
-  admits the same visitor, making the process-local admission boundary explicit.
+- One visitor exhausting the Catalog allowance through two frontends, then receiving the expected
+  backend-quota outcome through a third frontend while another visitor retains access.
+- Without a shared store, frontend admission exhaustion on one frontend while another frontend still
+  admits the same visitor: the process-local boundary.
+- With a shared store, one visitor spending the Public Web allowance through two frontends behind a
+  trusted proxy with forged leftmost entries, then receiving 429 with `Retry-After` and `no-store` on a
+  third frontend while another visitor is admitted there.
+- With a shared store, one visitor spending the Catalog public-read allowance across two Catalog
+  replicas, then receiving 429 on a third while another caller is admitted.
+- With an unavailable store, each frontend enforcing its own allowance and still serving public reads.
+
+`SharedFixedWindowRateLimiterTests` and `SharedRateLimitStoreRegistrationTests` cover the limiter,
+`Retry-After`, fallback counting and logging, recovery, the missing-store case, the absent Redis health
+check, and an unreachable Redis that fails fast as unavailable.
 
 The existing `PublicCatalogProxyRateLimitTests` additionally cover direct untrusted Catalog callers,
 forged incoming forwarding chains, IPv4-mapped IPv6 identity, unaffected pages and sitemap, a normal
@@ -74,44 +161,76 @@ do not trigger shared retries or circuit-breaker failures. `ForwardedHeadersHost
 scheme handling from trusted and untrusted peers. `CatalogApiSecurityBaselineTests` checks configured
 trusted entries, forwarding limits, and invalid configuration rejection.
 
-These fixtures provide local application-composition evidence. They do not run an actual ingress,
-discover service mesh behavior, exercise real replica placement, or prove deployed isolation.
-
-On 24 October 2026, the focused project build passed with zero warnings and errors. The four new
-deployment-trust cases passed; the 29 existing proxy and Catalog baseline cases passed; the three
-Public Web forwarding-host cases passed. Reproduce the focused runs with:
+Reproduce the focused runs with:
 
 ```bash
 dotnet test --project tests/ViajantesTurismo.Catalog.ApiServiceTests/ViajantesTurismo.Catalog.ApiServiceTests.csproj \
     --filter-class ViajantesTurismo.Catalog.ApiServiceTests.PublicCatalogDeploymentTrustTests \
     ViajantesTurismo.Catalog.ApiServiceTests.PublicCatalogProxyRateLimitTests \
-    ViajantesTurismo.Catalog.ApiServiceTests.CatalogApiSecurityBaselineTests --minimum-expected-tests 33
+    ViajantesTurismo.Catalog.ApiServiceTests.CatalogApiSecurityBaselineTests
+dotnet test --project tests/ViajantesTurismo.ServiceDefaults.Tests/ViajantesTurismo.ServiceDefaults.Tests.csproj \
+    --filter-namespace ViajantesTurismo.ServiceDefaults.Tests.RateLimiting
 dotnet test --project tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj \
-    --filter-class ViajantesTurismo.Public.WebTests.ForwardedHeadersHostTests --minimum-expected-tests 3
+    --filter-class ViajantesTurismo.Public.WebTests.ForwardedHeadersHostTests
 ```
 
-## Process-local quotas and remaining deployment evidence
+## Hosted two-replica check
 
-Public Web's admission limiter permits 120 requests per visitor per minute per frontend process.
-Catalog's public-read limiter permits 240 requests per resolved visitor per minute per Catalog
-process. The local multi-frontend checks share a single Catalog process; its visitor allowance
-therefore spans those frontend instances. Restarting a process resets its in-memory allowance.
-Replicating Catalog produces independent backend allowances; these checks do not establish a
-deployment-wide quota across Catalog replicas. No new distributed limiter is introduced.
+`PublicVisitorReplicaQuotaTests` runs on the shared `system` stack of the Hosted tests. Its Public Web process
+and a second Public Web replica that the test starts in its own process use the stack's Redis database and
+Catalog API, as two deployed replicas would. The test stands in for the ingress: it reaches both replicas
+from loopback, which Public Web trusts by default with a forwarding depth of one, and appends the visitor
+address and `X-Forwarded-Proto: https`. Requests alternate between the replicas. Visitor addresses are new
+per run, so the test owns its quota entries; each stack uses its own Redis logical database.
+`RedisSharedQuotaCounterTests` checks the script itself from two connections: 100 concurrent increments are
+counted exactly once, and a window starts again after it expires.
 
-To complete an environment-specific validation, retain a private sanitized record of:
+The stack does not use Aspire replicas. With `Aspire:Replicas:PublicWeb=2`, the pinned SharedKernel test
+application cannot stop following the replicated resource's logs, so disposing the stack never finishes.
+That defect is reported to SharedKernel; switch the check to Aspire replicas once a fixed candidate is pinned.
+
+Observed on 29 November 2026 with isolated Podman runs:
+
+| Run | 240 requests of one visitor | Spoofed `203.0.113.7, <visitor>` | Another visitor |
+| --- | --- | --- | --- |
+| Base `99d28c7b`, two Aspire replicas, process-local quotas | 239 admitted | Not reached | Not reached |
+| Shared Redis quotas, two Aspire replicas | 120 admitted, then 120 refused with 429 | 429 with `Retry-After` | Admitted on both replicas |
+| Shared Redis quotas, stack process and in-process replica | 120 admitted, then 120 refused with 429 | 429 with `Retry-After` | Admitted on both replicas |
+
+In the Aspire-replica runs the endpoint proxy balanced one TCP connection per request across the
+replicas; both runs reached their assertions and then hung in teardown as described above. The final
+run, with the committed test, passed its three cases (the replica check and both script checks) and
+stopped cleanly in 51 seconds.
+
+Run the check with the isolated Podman instructions in the
+[Hosted tests README](../../tests/ViajantesTurismo.HostedTests/README.md#isolated-local-podman-validation)
+and `--filter-class '*PublicVisitorReplicaQuotaTests' --filter-class '*RedisSharedQuotaCounterTests'`.
+
+This is local composition evidence. Both replicas run on one machine, the client stands in for the
+ingress, and Redis is a single local container.
+
+## Remaining deployment evidence
+
+No deployment-specific acceptance is claimed until the hosting target exists. Retain a private,
+sanitized record of:
 
 1. The actual request path from ingress through Public Web to Catalog, peer ownership, and which hop
-   overwrites or appends each forwarding header.
-2. Effective trusted proxy/network entries and explicit forwarding depth for both applications,
-   checked against that path; backend reachability must be restricted to the intended callers.
-3. Read-only spoofing controls and normal requests from independent test clients, with routing across
-   each frontend replica recorded and quota outcomes correlated without retaining client identifiers.
-4. Health, normal browsing, and unrelated HTTP resilience outcomes during the quota exercise, plus
-   the Catalog replica count and resulting process-local limitation.
+   overwrites or appends each forwarding header, including any CDN or mesh.
+2. The effective trusted proxy and network entries and the explicit forwarding depth for Public Web,
+   Management Web and Catalog, checked against that path; backend and Redis reachability restricted to
+   the intended callers.
+3. Read-only spoofing checks and normal requests from independent test clients routed across every
+   frontend replica, with quota outcomes correlated without retaining client identifiers.
+4. The deployed Redis: private network access, authentication and TLS as the platform provides them,
+   eviction policy (quota keys must not be evicted early under memory pressure), latency between
+   replicas and Redis, and failover behavior. Confirm that a Redis restart or failover produces
+   fallback signals and recovery rather than readiness failures.
+5. Health, normal browsing, and unrelated HTTP resilience outcomes during the quota exercise, plus
+   the Catalog replica count. Catalog still needs cross-instance cache invalidation before it runs more
+   than one replica; its public-read quota is ready for that.
 
-No deployment-specific acceptance is claimed until those observations are available. Account access,
-deployment changes, and any infrastructure ownership decisions remain external operator actions.
+Account access, deployment changes, and any infrastructure ownership decisions remain external operator
+actions.
 
 ## Tour retirement and response caches
 

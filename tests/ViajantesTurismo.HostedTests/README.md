@@ -55,8 +55,14 @@ isolated stack, and then it joins the `IsolatedSystemStackGroup` collection.
 | Stack | Profile | Lifetime | Consumers |
 | --- | --- | --- | --- |
 | `api` | Admin | First demand to assembly end | `ApiFixture` classes and the Catalog inbox HTTP inspection |
-| `system` | System | First demand to assembly end | `AspireSystemTestFixture` and its browser and HTTP workflows |
+| `system` | System | First demand to assembly end | `AspireSystemTestFixture`, its browser and HTTP workflows, and the Public Web replica quota check |
 | `system-isolated` | System | First demand to the end of its collection | Document endpoints, Management dashboard counts, concurrent AppHosts |
+
+Each stack keeps its Redis keys, such as visitor quotas, in a logical database of its own on the run's Redis container; tests
+that exercise Redis directly use the next free database through `GetTestCacheConnectionString`. The Public Web replica quota
+check starts a second Public Web replica in the test process next to the stack's own process. The stacks do not use Aspire
+replicas: the pinned SharedKernel test application cannot stop following a replicated resource's logs, so such a stack never
+finishes stopping.
 
 The isolated stack exists for app-wide state that a test cannot scope to its own rows:
 

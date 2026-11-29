@@ -30,6 +30,15 @@ resilience, and service discovery.
 - Circuit breaker patterns
 - Timeout handling
 
+### Shared visitor quotas
+
+- `AddSharedRateLimitStore(connectionName)` registers a Redis client without a health check and the shared quota store when the
+  connection string exists.
+- `AddSharedRemoteIpFixedWindowPolicy` adds a remote-IP fixed-window policy that every replica spends from that store and that
+  falls back to the process-local allowance while Redis does not answer.
+- Hosts keep their policy names, limits and routes. See
+  [shared visitor quotas](../../docs/operations/public-visitor-deployment-validation.md#shared-visitor-quotas).
+
 ### Service Discovery
 
 - .NET Aspire service discovery integration
@@ -54,3 +63,4 @@ app.MapHealthEndpoints();
 - **.NET Aspire**: Service defaults and discovery
 - **OpenTelemetry**: Observability
 - **Microsoft.Extensions.Http.Resilience**: HTTP resilience
+- **Aspire.StackExchange.Redis**: the shared quota store
