@@ -325,7 +325,7 @@ internal static class AppHostResourceExtensions
     /// Adds the Catalog API service.
     /// </summary>
     /// <param name="builder">The distributed application builder.</param>
-    /// <param name="adminDatabase">The Admin database resource that owns integration-event transport.</param>
+    /// <param name="adminDatabase">The Admin database resource the service waits for; the service receives no connection string for it.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
     /// <param name="migrationService">The migration service resource.</param>
     /// <param name="clamAv">The optional private ClamAV scanner resource.</param>
@@ -349,7 +349,6 @@ internal static class AppHostResourceExtensions
         var catalogApi = builder.AddDevelopmentAspNetCoreProject(
                 ResourceNames.CatalogApi,
                 "../ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj")
-            .WithReference(adminDatabase)
             .WithReference(catalogDatabase)
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
