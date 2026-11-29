@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using Npgsql;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Npgsql.Testing;
 using SharedKernel.Testing;
@@ -33,6 +34,12 @@ public sealed class HostedTestFixture : IAsyncLifetime
 
     private const string CollectorName = "opentelemetry-collector";
     private const string FixtureDatabaseName = "fixture";
+    // Each pool keeps idle connections only briefly, so a finished test or quiet worker returns its connections to the server.
+    private const int ConnectionIdleSeconds = 15;
+    private const int ConnectionPruningSeconds = 5;
+    // Each stack holds 9 to 15 application pools; small pools keep the stacks and 4 concurrent test classes below max_connections.
+    private const int ApplicationPoolSize = 3;
+    private const int TestPoolSize = 5;
     private static readonly TimeSpan StartBudget = TimeSpan.FromMinutes(3);
     private static readonly string[] Stacks =
     [
@@ -77,8 +84,11 @@ public sealed class HostedTestFixture : IAsyncLifetime
     /// <summary>Starts nothing: the infrastructure application, its containers and the workspace are created on demand.</summary>
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    public async Task<string> GetPostgreSqlConnectionString(CancellationToken ct) =>
-        await (await containers.Get(ResourceNames.DatabaseServer, ct)).Application.GetConnectionString(FixtureDatabaseName, ct);
+    /// <summary>Gets the server connection string with the bounded pool every test-owned database inherits.</summary>
+    public async Task<string> GetPostgreSqlConnectionString(CancellationToken ct) => BoundedPool(
+        await (await containers.Get(ResourceNames.DatabaseServer, ct)).Application.GetConnectionString(FixtureDatabaseName, ct),
+        TestPoolSize,
+        "vt-hosted-tests");
 
     public async Task<Uri> GetIdentityProviderEndpoint(CancellationToken ct) =>
         (await containers.Get(ResourceNames.IdentityProvider, ct)).Application.GetEndpoint(ResourceNames.IdentityProvider, "http");
@@ -114,6 +124,16 @@ public sealed class HostedTestFixture : IAsyncLifetime
             infrastructure,
             workspace.IsValueCreated ? workspace.Value : null);
     }
+
+    // Keeps every pool small and short-lived and names its owner in pg_stat_activity.
+    private static string BoundedPool(string connectionString, int maximumPoolSize, string applicationName) =>
+        new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            MaxPoolSize = maximumPoolSize,
+            ConnectionIdleLifetime = ConnectionIdleSeconds,
+            ConnectionPruningInterval = ConnectionPruningSeconds,
+            ApplicationName = applicationName,
+        }.ConnectionString;
 
     private Task<AspireTestApplication> CreateInfrastructure(CancellationToken ct)
     {
@@ -215,12 +235,13 @@ public sealed class HostedTestFixture : IAsyncLifetime
         var admin = await Databases.Create(ct);
         var catalog = await Databases.Create(ct);
         var security = await Databases.Create(ct);
+        var applicationName = $"vt-stack-{stack}";
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["HostedTests:SharedInfrastructure"] = "true",
-            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = admin.ConnectionString,
-            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = catalog.ConnectionString,
-            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = security.ConnectionString,
+            [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = BoundedPool(admin.ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = BoundedPool(catalog.ConnectionString, ApplicationPoolSize, applicationName),
+            [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = BoundedPool(security.ConnectionString, ApplicationPoolSize, applicationName),
             ["AppHost:External:IdentityProvider:Authority"] = $"{identityProviderEndpoint.ToString().TrimEnd('/')}/realms/{Realm(stack)}",
             ["AppHost:External:ClamAv:Host"] = clamAvEndpoint.Host,
             ["AppHost:External:ClamAv:Port"] = clamAvEndpoint.Port.ToString(CultureInfo.InvariantCulture),
