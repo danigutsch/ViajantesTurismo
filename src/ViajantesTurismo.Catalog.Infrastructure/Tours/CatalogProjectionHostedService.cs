@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Scheduling;
@@ -9,11 +10,13 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 /// Polls every five seconds and runs the Catalog projections in a fresh scope.
 /// </summary>
 /// <param name="scopeFactory">Creates the scope each batch runs in.</param>
+/// <param name="meterFactory">Creates the scheduling meter of this host.</param>
 /// <param name="logger">Logs the polling service.</param>
 internal sealed class CatalogProjectionHostedService(
     IServiceScopeFactory scopeFactory,
+    IMeterFactory meterFactory,
     ILogger<CatalogProjectionHostedService> logger)
-    : PollingBackgroundService(logger, CatalogProjectionServiceName, TimeSpan.FromSeconds(5))
+    : PollingBackgroundService(logger, CatalogProjectionServiceName, TimeSpan.FromSeconds(5), meterFactory)
 {
     private const string CatalogProjectionServiceName = "catalog-projections";
 

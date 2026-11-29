@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,7 @@ internal sealed partial class DurableDocumentMaintenanceHostedService(
     PostgreSqlJobScheduler scheduler,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
+    IMeterFactory meterFactory,
     ILogger<DurableDocumentMaintenanceHostedService> logger) : BackgroundService
 {
     private static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(2);
@@ -49,9 +51,9 @@ internal sealed partial class DurableDocumentMaintenanceHostedService(
 
     private async Task RunSlot(CancellationToken ct)
     {
-        using var drafts = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Drafts));
-        using var audit = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Audit));
-        using var idempotency = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency));
+        using var drafts = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Drafts), meterFactory);
+        using var audit = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Audit), meterFactory);
+        using var idempotency = new BatchDrain(DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency), meterFactory);
         var observations = new Dictionary<DocumentMaintenanceJob, BatchDrain>
         {
             [DocumentMaintenanceJob.Drafts] = drafts,
