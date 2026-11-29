@@ -5,7 +5,8 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
 /// One immutable, registered version of a document template: its identity, the document it produces, the audience it
-/// is written for, the only locale it is written in, the order of its fields, and its approval state.
+/// is written for, the only locale it is written in, the order of its fields, its approval state and, for a contract,
+/// the legal text it carries.
 /// </summary>
 public sealed class DocumentTemplate
 {
@@ -22,7 +23,8 @@ public sealed class DocumentTemplate
         string title,
         string sectionHeading,
         IReadOnlyList<string> fieldOrder,
-        DocumentTemplateApprovalState approvalState)
+        DocumentTemplateApprovalState approvalState,
+        DocumentLegalText? legalText)
     {
         Id = id;
         Version = version;
@@ -35,6 +37,7 @@ public sealed class DocumentTemplate
         SectionHeading = sectionHeading;
         FieldOrder = fieldOrder;
         ApprovalState = approvalState;
+        LegalText = legalText;
     }
 
     /// <summary>Gets the stable template identifier stamped on every draft.</summary>
@@ -103,6 +106,15 @@ public sealed class DocumentTemplate
         get;
     }
 
+    /// <summary>
+    /// Gets the legal text this version carries, written in its locale, or <see langword="null"/> when it carries none.
+    /// A contract generated from the version carries every clause as a field that staff cannot edit.
+    /// </summary>
+    public DocumentLegalText? LegalText
+    {
+        get;
+    }
+
     /// <summary>Gets whether this version is approved and so may generate new drafts.</summary>
     public bool IsApproved => ApprovalState == DocumentTemplateApprovalState.Approved;
 
@@ -117,6 +129,10 @@ public sealed class DocumentTemplate
     /// <param name="sectionHeading">The rendered field section heading.</param>
     /// <param name="fieldOrder">The distinct field identifiers in rendering order.</param>
     /// <param name="approvalState">The approval state of the version.</param>
+    /// <param name="legalText">
+    /// The legal text the version carries, written in its locale and with clause fields the field order does not
+    /// declare, or <see langword="null"/> when it carries none.
+    /// </param>
     public static Result<DocumentTemplate> Create(
         string id,
         string version,
@@ -127,7 +143,8 @@ public sealed class DocumentTemplate
         string title,
         string sectionHeading,
         IEnumerable<string> fieldOrder,
-        DocumentTemplateApprovalState approvalState)
+        DocumentTemplateApprovalState approvalState,
+        DocumentLegalText? legalText = null)
     {
         ArgumentNullException.ThrowIfNull(fieldOrder);
 
@@ -169,8 +186,43 @@ public sealed class DocumentTemplate
             return DocumentErrors.InvalidValue("templateFieldOrder").ConvertError<DocumentTemplate>();
         }
 
+        // Legal text is written in one language like its template, and its clause fields are never declared fields.
+        if (legalText is not null &&
+            (!string.Equals(legalText.Locale, locale, StringComparison.OrdinalIgnoreCase) || fields.Any(legalText.DeclaresField)))
+        {
+            return DocumentErrors.InvalidValue("templateLegalText").ConvertError<DocumentTemplate>();
+        }
+
         return Result.Ok(new DocumentTemplate(
-            id, version, versionNumber, name, documentType, audience, locale, title, sectionHeading, Array.AsReadOnly(fields), approvalState));
+            id,
+            version,
+            versionNumber,
+            name,
+            documentType,
+            audience,
+            locale,
+            title,
+            sectionHeading,
+            Array.AsReadOnly(fields),
+            approvalState,
+            legalText));
+    }
+
+    /// <summary>
+    /// Creates the required clause fields of a contract generated from this version: public fields in clause order that
+    /// staff cannot edit. Generation is refused when the version carries no legal text approved for generation in its
+    /// jurisdiction and locale.
+    /// </summary>
+    /// <returns>The clause fields, or a validation failure when no approved legal text exists.</returns>
+    public Result<IReadOnlyList<DocumentField>> CreateLegalClauseFields()
+    {
+        if (LegalText is not { IsApprovedForGeneration: true } legalText)
+        {
+            return DocumentErrors.LegalTextNotApproved(Name, LegalText?.Jurisdiction, Locale)
+                .ConvertError<IReadOnlyList<DocumentField>>();
+        }
+
+        return Result.Ok<IReadOnlyList<DocumentField>>([.. legalText.Clauses.Select(clause => clause.CreateField())]);
     }
 
     /// <summary>
@@ -227,7 +279,8 @@ public sealed class DocumentTemplate
         return Result.Ok<IReadOnlyList<DocumentField>>([.. ordered.OrderBy(entry => entry.Position).Select(entry => entry.Field)]);
     }
 
-    private static bool IsLanguageTag(string? value)
+    /// <summary>Checks that a value is a bounded language tag of letter or digit subtags joined by hyphens.</summary>
+    internal static bool IsLanguageTag(string? value)
     {
         if (string.IsNullOrEmpty(value) || value.Length > DocumentLimits.MaxLocaleLength)
         {

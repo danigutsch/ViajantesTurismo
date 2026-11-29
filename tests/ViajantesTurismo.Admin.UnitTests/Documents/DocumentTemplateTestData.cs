@@ -9,7 +9,12 @@ internal static class DocumentTemplateTestData
     public const string TemplateId = "tour-service-contract";
 
     /// <summary>Creates one valid contract template entry at the given version and approval state.</summary>
-    public static DocumentTemplate Template(string version, DocumentTemplateApprovalState state) => DocumentTemplate.Create(
+    /// <remarks>The entry carries the built-in contract legal text so it can generate drafts.</remarks>
+    public static DocumentTemplate Template(string version, DocumentTemplateApprovalState state) =>
+        Template(version, state, DocumentTemplates.TourServiceContract.LegalText);
+
+    /// <summary>Creates one valid contract template entry at the given version, approval state and legal text.</summary>
+    public static DocumentTemplate Template(string version, DocumentTemplateApprovalState state, DocumentLegalText? legalText) => DocumentTemplate.Create(
         TemplateId,
         version,
         "tour service contract",
@@ -19,7 +24,8 @@ internal static class DocumentTemplateTestData
         "Tour service contract",
         "Contract details",
         DocumentTemplates.TourServiceContract.FieldOrder,
-        state).Value;
+        state,
+        legalText).Value;
 
     /// <summary>Creates a registry holding one contract template entry for each version and state.</summary>
     public static DocumentTemplateRegistry Registry(params (string Version, DocumentTemplateApprovalState State)[] versions) =>

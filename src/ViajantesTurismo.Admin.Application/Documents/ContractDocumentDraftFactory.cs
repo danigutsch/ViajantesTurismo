@@ -18,8 +18,8 @@ internal static class ContractDocumentDraftFactory
     private const string FirstCompanionFieldPrefix = "companion-traveler-1";
 
     /// <summary>
-    /// Creates the draft content for a booking and tour in the order the registered template declares, or a failure
-    /// when a field is invalid.
+    /// Creates the draft content for a booking and tour in the order the registered template declares, followed by the
+    /// template's required legal clauses, or a failure when a field is invalid or no approved legal text exists.
     /// </summary>
     public static Result<DocumentDraftContent> Create(
         GetBookingDto booking,
@@ -39,11 +39,17 @@ internal static class ContractDocumentDraftFactory
             return arrangedResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
         }
 
+        var clausesResult = template.CreateLegalClauseFields();
+        if (clausesResult.IsFailure)
+        {
+            return clausesResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
+        }
+
         return Result.Ok(new DocumentDraftContent(
             template.Id,
             template.Version,
             CreateSourceVersion(booking, tour),
-            arrangedResult.Value,
+            [.. arrangedResult.Value, .. clausesResult.Value],
             branding.Version,
             branding.BrandName,
             branding.LogoUri,
