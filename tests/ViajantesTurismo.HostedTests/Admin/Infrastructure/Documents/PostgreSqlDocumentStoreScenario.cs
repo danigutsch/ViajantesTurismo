@@ -77,7 +77,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
         await SeedBookings(
             dbContext,
-            documents.Select(document => document.BookingId),
+            documents.Select(document => document.BookingId!.Value),
             BookingStatus.Confirmed,
             TestContext.Current.CancellationToken);
         dbContext.DocumentLineages.AddRange(CreateLineages(documents));
@@ -91,7 +91,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
         await SeedBookings(
             dbContext,
-            lineages.Select(lineage => lineage.BookingId),
+            lineages.Select(lineage => lineage.BookingId!.Value),
             BookingStatus.Confirmed,
             TestContext.Current.CancellationToken);
         dbContext.DocumentLineages.AddRange(lineages);
@@ -542,7 +542,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             await setupContext.Database.MigrateAsync(ct);
             await SeedBookings(
                 setupContext,
-                [first.BookingId, second.BookingId],
+                [first.BookingId!.Value, second.BookingId!.Value],
                 BookingStatus.Confirmed,
                 ct);
         }
@@ -651,7 +651,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             await setupContext.Database.MigrateAsync(ct);
             await SeedBookings(
                 setupContext,
-                [first.BookingId, second.BookingId],
+                [first.BookingId!.Value, second.BookingId!.Value],
                 BookingStatus.Confirmed,
                 ct);
         }
@@ -777,7 +777,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(ct);
-        await SeedBookings(dbContext, [first.BookingId, second.BookingId], BookingStatus.Confirmed, ct);
+        await SeedBookings(dbContext, [first.BookingId!.Value, second.BookingId!.Value], BookingStatus.Confirmed, ct);
         dbContext.DocumentLineages.AddRange(CreateLineages([first, second]));
         await dbContext.SaveEntities(ct);
     }
@@ -789,7 +789,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        await SeedBookings(dbContext, [duplicate.BookingId], BookingStatus.Confirmed, ct);
+        await SeedBookings(dbContext, [duplicate.BookingId!.Value], BookingStatus.Confirmed, ct);
         dbContext.DocumentDrafts.Add(duplicate);
         dbContext.Entry(duplicate)
             .Property(document => document.DocumentLineageId)
@@ -806,7 +806,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(ct);
-        await SeedBookings(dbContext, [first.BookingId, second.BookingId], BookingStatus.Confirmed, ct);
+        await SeedBookings(dbContext, [first.BookingId!.Value, second.BookingId!.Value], BookingStatus.Confirmed, ct);
         var lineages = CreateLineages([first, second]);
         dbContext.DocumentLineages.AddRange(lineages);
         dbContext.Entry(second)
@@ -839,7 +839,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         await dbContext.Database.MigrateAsync(ct);
         if (bookingStatus is not null)
         {
-            await SeedBookings(dbContext, [document.BookingId], bookingStatus.Value, ct);
+            await SeedBookings(dbContext, [document.BookingId!.Value], bookingStatus.Value, ct);
         }
 
         dbContext.DocumentLineages.Add(DocumentLineage.Restore([document]));
@@ -1239,6 +1239,33 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         _ = await dbContext.Database.ExecuteSqlAsync(
             $"""UPDATE "DocumentDrafts" SET "BrandingSourceRevision" = NULL WHERE "Id" = {documentId}""",
             ct);
+    }
+
+    /// <summary>Migrates the database and stores a tour document lineage without seeding any booking.</summary>
+    public async Task SaveTourDocument(DocumentLineage lineage, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.MigrateAsync(ct);
+        dbContext.DocumentLineages.Add(lineage);
+        await dbContext.SaveEntities(ct);
+    }
+
+    /// <summary>Overwrites the booking and tour of one stored lineage or revision with raw SQL.</summary>
+    /// <param name="lineage">Whether to update the lineage row; otherwise the revision row is updated.</param>
+    /// <param name="id">The lineage or revision identifier.</param>
+    /// <param name="bookingId">The booking to store.</param>
+    /// <param name="tourId">The tour to store.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task UpdateDocumentSource(bool lineage, Guid id, Guid? bookingId, Guid? tourId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        _ = lineage
+            ? await dbContext.Database.ExecuteSqlAsync(
+                $"""UPDATE "DocumentLineages" SET "BookingId" = {bookingId}, "TourId" = {tourId} WHERE "Id" = {id}""",
+                ct)
+            : await dbContext.Database.ExecuteSqlAsync(
+                $"""UPDATE "DocumentDrafts" SET "BookingId" = {bookingId}, "TourId" = {tourId} WHERE "Id" = {id}""",
+                ct);
     }
 
     /// <summary>Overwrites the actor id of one document audit record with raw SQL.</summary>

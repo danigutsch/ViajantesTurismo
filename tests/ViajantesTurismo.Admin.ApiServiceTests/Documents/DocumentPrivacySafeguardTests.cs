@@ -326,7 +326,7 @@ public sealed class DocumentPrivacySafeguardTests
             using var request = new HttpRequestMessage(
                 new HttpMethod(Method),
                 new Uri(RequestPath, UriKind.Relative));
-            if (Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal))
+            if (Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal) || Pattern.Contains("tours/{tourId:guid}", StringComparison.Ordinal))
             {
                 request.Headers.TryAddWithoutValidation("Idempotency-Key", "invalid key");
             }
@@ -353,7 +353,9 @@ public sealed class DocumentPrivacySafeguardTests
         outcomes.Count.ShouldBe(DocumentEndpointRouteCase.All.Count);
         outcomes.ShouldHaveSingleItem(outcome => outcome.Pattern.EndsWith("/contract-drafts", StringComparison.Ordinal))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        outcomes.Where(outcome => !outcome.Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal) && !outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal) && !outcome.Pattern.Contains("/holds", StringComparison.Ordinal))
+        outcomes.Where(outcome => outcome.Pattern.EndsWith("/partner-briefings", StringComparison.Ordinal) || outcome.Pattern.EndsWith("/presentations", StringComparison.Ordinal))
+            .Select(outcome => outcome.StatusCode).ShouldBe([HttpStatusCode.BadRequest, HttpStatusCode.BadRequest]);
+        outcomes.Where(outcome => !outcome.Pattern.Contains("bookings/{bookingId:guid}", StringComparison.Ordinal) && !outcome.Pattern.Contains("tours/{tourId:guid}", StringComparison.Ordinal) && !outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal) && !outcome.Pattern.Contains("/holds", StringComparison.Ordinal))
             .All(outcome => outcome.StatusCode == HttpStatusCode.NotFound)
             .ShouldBeTrue();
         foreach (var (Pattern, StatusCode, HasNoStoreHeaders) in outcomes.Where(outcome => outcome.Pattern.Contains("payment-instructions", StringComparison.Ordinal)))

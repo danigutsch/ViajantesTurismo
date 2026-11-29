@@ -92,6 +92,7 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
             "Outcome",
             "ReasonCode",
             "RetentionExpiresAt",
+            "TourId",
         ];
 
         // Act

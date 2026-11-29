@@ -43,7 +43,7 @@ public sealed class ApproveDocumentCommandHandler(
             return stateResult;
         }
 
-        var sourceVersionRead = await sourceVersionReader.Read(document.BookingId, ct);
+        var sourceVersionRead = await sourceVersionReader.ReadFor(document, ct);
         if (sourceVersionRead.Result.IsFailure)
         {
             command.DeferRejectionAudit(sourceVersionRead.AuditReasonCode, document);

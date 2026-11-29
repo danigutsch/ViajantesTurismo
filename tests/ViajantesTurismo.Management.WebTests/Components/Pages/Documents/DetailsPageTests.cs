@@ -127,6 +127,31 @@ public sealed class DetailsPageTests : BunitContext
     }
 
     [Theory]
+    [InlineData(false, "Back to booking", "/bookings/")]
+    [InlineData(true, "Back to tour", "/tours/")]
+    public async Task The_back_link_returns_to_the_booking_or_to_the_tour_of_a_tour_document(bool tourDocument, string text, string pathPrefix)
+    {
+        // Arrange
+        var tourId = Guid.CreateVersion7();
+        var document = DocumentDetailsTestData.Create(DocumentStatusDto.DraftGenerated);
+        document = tourDocument ? document with
+        {
+            BookingId = null,
+            TourId = tourId
+        } : document;
+        documentsApiClient.AddDocument(document);
+
+        // Act
+        var cut = Render<Details>(parameters => parameters.Add(page => page.Id, document.Id));
+        await cut.WaitForAssertionAsync(() => cut.Find("h1"));
+
+        // Assert
+        var link = cut.FindAll("a").ShouldHaveSingleItem(anchor => anchor.TextContent == text);
+        var expectedId = tourDocument ? tourId : document.BookingId.ShouldNotBeNull();
+        link.GetAttribute("href").ShouldBe($"{pathPrefix}{expectedId}");
+    }
+
+    [Theory]
     [InlineData(DocumentStatusDto.InReview, 1, "Source data has changed since this revision was generated.", "Approve")]
     [InlineData(DocumentStatusDto.Approved, 2, "The template has changed since this revision was generated.", "Finalize")]
     [InlineData(DocumentStatusDto.InReview, 4, "The source booking or tour is unavailable.", "Approve")]

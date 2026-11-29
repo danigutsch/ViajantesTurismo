@@ -4,7 +4,7 @@ using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
-/// <summary>Owns every revision and lifecycle invariant for one booking document lineage.</summary>
+/// <summary>Owns every revision and lifecycle invariant for one booking or tour document lineage.</summary>
 public sealed class DocumentLineage : IAggregateRoot<Guid>
 {
     private readonly List<IDomainEvent> _domainEvents = [];
@@ -12,13 +12,15 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
 
     private DocumentLineage(
         Guid id,
-        Guid bookingId,
+        Guid? bookingId,
+        Guid? tourId,
         DocumentType type,
         DocumentAudience audience,
         DocumentDraft initialRevision)
     {
         Id = id;
         BookingId = bookingId;
+        TourId = tourId;
         Type = type;
         Audience = audience;
         HighestRevision = 1;
@@ -37,8 +39,14 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the source booking identifier.</summary>
-    public Guid BookingId
+    /// <summary>Gets the source booking identifier, or <see langword="null"/> for a lineage that belongs to a tour.</summary>
+    public Guid? BookingId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the source tour identifier of a tour lineage, or <see langword="null"/> for a booking lineage.</summary>
+    public Guid? TourId
     {
         get; private init;
     }
@@ -118,20 +126,72 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             return DocumentLineageErrors.BookingIdRequired();
         }
 
+        if (!Enum.IsDefined(type) || type.BelongsToTour())
+        {
+            return DocumentLineageErrors.InvalidDocumentType();
+        }
+
+        return CreateScoped(bookingId, null, type, audience, content, createdAt, auditContext, lineageId);
+    }
+
+    /// <summary>Creates a lineage that belongs to a tour, such as a tour presentation, with its initial draft revision.</summary>
+    /// <param name="tourId">The source tour identifier.</param>
+    /// <param name="type">A document type that belongs to a tour.</param>
+    /// <param name="audience">The intended document audience.</param>
+    /// <param name="content">The initial revision content.</param>
+    /// <param name="createdAt">The creation time.</param>
+    /// <param name="auditContext">The actor and correlation metadata.</param>
+    /// <param name="lineageId">An identifier supplied by the caller, or null to allocate a new identifier.</param>
+    /// <returns>The created lineage or a validation failure.</returns>
+    public static Result<DocumentLineage> CreateForTour(
+        Guid tourId,
+        DocumentType type,
+        DocumentAudience audience,
+        DocumentDraftContent content,
+        DateTime createdAt,
+        DocumentAuditContext auditContext,
+        Guid? lineageId = null)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (auditContext is null)
+        {
+            return DocumentAuditErrors.AuditContextRequired().ConvertError<DocumentLineage>();
+        }
+
+        if (tourId == Guid.Empty)
+        {
+            return DocumentLineageErrors.TourIdRequired();
+        }
+
+        if (!Enum.IsDefined(type) || !type.BelongsToTour())
+        {
+            return DocumentLineageErrors.InvalidDocumentType();
+        }
+
+        return CreateScoped(null, tourId, type, audience, content, createdAt, auditContext, lineageId);
+    }
+
+    private static Result<DocumentLineage> CreateScoped(
+        Guid? bookingId,
+        Guid? tourId,
+        DocumentType type,
+        DocumentAudience audience,
+        DocumentDraftContent content,
+        DateTime createdAt,
+        DocumentAuditContext auditContext,
+        Guid? lineageId)
+    {
         if (lineageId == Guid.Empty)
         {
             return DocumentLineageErrors.LineageIdRequired();
-        }
-
-        if (!Enum.IsDefined(type))
-        {
-            return DocumentLineageErrors.InvalidDocumentType();
         }
 
         var id = lineageId ?? Guid.CreateVersion7();
         var revisionResult = DocumentDraft.CreateForLineage(
             id,
             bookingId,
+            tourId,
             type,
             audience,
             content,
@@ -144,6 +204,7 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         var lineage = new DocumentLineage(
             id,
             bookingId,
+            tourId,
             type,
             audience,
             revisionResult.Value);
@@ -165,6 +226,7 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         var lineage = new DocumentLineage(
             first.DocumentLineageId,
             first.BookingId,
+            first.TourId,
             first.Type,
             first.Audience,
             first);
@@ -296,6 +358,16 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     public Result EnsureTemplateIsCurrent(Guid documentId) =>
         GetRevision(documentId)?.EnsureTemplateIsCurrent() ?? DocumentErrors.DocumentNotFound();
 
+    /// <summary>Checks that the template one revision was generated from is the current version in a registry.</summary>
+    /// <param name="documentId">The document revision identifier.</param>
+    /// <param name="registry">The template registry to check against.</param>
+    /// <returns>A success result when the revision is fresh; otherwise, a conflict requiring regeneration.</returns>
+    public Result EnsureTemplateIsCurrent(Guid documentId, DocumentTemplateRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return GetRevision(documentId)?.EnsureTemplateIsCurrent(registry) ?? DocumentErrors.DocumentNotFound();
+    }
+
     /// <summary>Approves one revision under active staff review.</summary>
     public Result Approve(Guid documentId, DateTime now, DocumentAuditContext auditContext) =>
         Apply(documentId, revision => revision.Approve(now), DocumentAuditOperation.Approve, auditContext);
@@ -426,5 +498,8 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             revision.Id,
             BookingId,
             revision.Revision,
-            operation));
+            operation)
+        {
+            TourId = TourId
+        });
 }

@@ -32,7 +32,8 @@ public abstract record DocumentRejectionAuditedCommand<TResponse>(DocumentAuditC
             document?.Id,
             document?.BookingId,
             document?.Revision,
-            document?.DocumentLineageId));
+            document?.DocumentLineageId,
+            TourId: document?.TourId));
 
     /// <summary>Consumes the audit metadata captured by the last execution attempt.</summary>
     public DocumentRejectionAudit? TakeRejectionAudit()

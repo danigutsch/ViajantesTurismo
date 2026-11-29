@@ -19,6 +19,13 @@ public static class DocumentLineageErrors
             field: "bookingId",
             message: "bookingId is required.").ConvertError<DocumentLineage>();
 
+    /// <summary>Returns a failure when the tour identifier of a tour document is missing.</summary>
+    public static Result<DocumentLineage> TourIdRequired() =>
+        Result.Invalid(
+            detail: "tourId is required.",
+            field: "tourId",
+            message: "tourId is required.").ConvertError<DocumentLineage>();
+
     /// <summary>Returns a failure when the document type is invalid.</summary>
     public static Result<DocumentLineage> InvalidDocumentType() =>
         Result.Invalid(

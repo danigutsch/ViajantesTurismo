@@ -34,8 +34,7 @@ public sealed class ContractDocumentDraftFactoryTests
             DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1));
 
         // Act
-        var result = ContractDocumentDraftFactory.Create(booking, tour, DocumentTemplates.TourServiceContractId,
-            DocumentTemplates.TourServiceContractVersion, branding);
+        var result = ContractDocumentDraftFactory.Create(booking, tour, DocumentTemplates.TourServiceContract, branding);
 
         // Assert
         escapedBytes.ShouldBe(expectedBytes);
@@ -204,5 +203,28 @@ public sealed class ContractDocumentDraftFactoryTests
 
         // Assert
         updated.ShouldNotBe(original);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stamps_the_registered_template_identity_and_preserves_its_field_order(bool hasCompanion)
+    {
+        // Arrange
+        var booking = DtoBuilders.BuildBookingDto(
+            companionId: hasCompanion ? Guid.CreateVersion7() : null,
+            companionName: hasCompanion ? "Charles Babbage" : null);
+        var template = DocumentTemplates.TourServiceContract;
+
+        // Act
+        var result = ContractDraftSourceTestData.CreateDraft(booking, DtoBuilders.BuildTourDto());
+
+        // Assert
+        result.Value.TemplateId.ShouldBe(template.Id);
+        result.Value.TemplateVersion.ShouldBe(template.Version);
+        var expectedOrder = template.FieldOrder
+            .Where(fieldId => hasCompanion || !fieldId.StartsWith("companion-", StringComparison.Ordinal))
+            .ToArray();
+        result.Value.Fields.Select(field => field.FieldId).ShouldBe(expectedOrder);
     }
 }

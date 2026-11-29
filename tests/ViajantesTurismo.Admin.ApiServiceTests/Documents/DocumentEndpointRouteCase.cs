@@ -23,6 +23,8 @@ internal static class DocumentEndpointRouteCase
     } =
     [
         (HttpMethod.Post.Method, "api/v1/documents/bookings/{bookingId:guid}/contract-drafts", $"/api/v1/documents/bookings/{BookingId}/contract-drafts"),
+        (HttpMethod.Post.Method, "api/v1/documents/bookings/{bookingId:guid}/partner-briefings", $"/api/v1/documents/bookings/{BookingId}/partner-briefings"),
+        (HttpMethod.Post.Method, "api/v1/documents/tours/{tourId:guid}/presentations", $"/api/v1/documents/tours/{BookingId}/presentations"),
         (HttpMethod.Get.Method, "api/v1/documents/{id:guid}", $"/api/v1/documents/{DocumentId}"),
         (HttpMethod.Post.Method, "api/v1/documents/{id:guid}/review", $"/api/v1/documents/{DocumentId}/review"),
         (HttpMethod.Post.Method, "api/v1/documents/{id:guid}/changes-requested", $"/api/v1/documents/{DocumentId}/changes-requested"),

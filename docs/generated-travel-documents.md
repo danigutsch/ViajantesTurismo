@@ -13,6 +13,8 @@ choice; this page owns use cases, boundaries, delivery requirements, and first-s
 - [Editable intermediate format](#editable-intermediate-format)
 - [PDF generation requirements](#pdf-generation-requirements)
 - [Manual review and finalization workflow](#manual-review-and-finalization-workflow)
+- [Template registry](#template-registry)
+- [Document authority](#document-authority)
 - [First vertical slice](#first-vertical-slice)
 - [Current evidence and remaining gates](#current-evidence-and-remaining-gates)
 
@@ -24,7 +26,7 @@ these source/test owners before widening the slice:
 
 | Boundary | Current evidence | Remaining delivery gate |
 | --- | --- | --- |
-| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | More template types, governed template approval, and full source/template freshness enforcement remain separate work |
+| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
 | Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Do not close review/retention hardening from this plan alone; verify reviewer identity, reasons, stale-source behavior, and denied transitions against current tests |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
 | Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` currently captures values via `IBrandingApiClient` and hashes them | ADR-040's Admin-local revisioned projection and recovery fence are planned, not implemented by this document |
@@ -82,6 +84,8 @@ one path without blocking later document types.
 | Customer-facing tour service contract draft | Customer | In first slice | Smallest customer-visible path that exercises structured draft, review, HTML rendering, storage, retention, branding snapshot, and regeneration. |
 | Travel summary | Customer | Later slice | Can reuse the confirmation workflow once itinerary and localization needs are proven. |
 | Itinerary | Customer or staff | Later slice | Needs richer day-by-day tour content and localization review before PDF rendering. |
+| Partner briefing | Partner | Implemented | Booking operations data for a service partner, without customer personal data. See [Partner and tour-presentation documents](#partner-and-tour-presentation-documents). |
+| Tour presentation | Prospective client | Implemented | Belongs to a tour, not a booking: itinerary, inclusions, pricing and a call to action. |
 | Voucher | Customer or supplier | Later slice | Needs supplier-facing privacy rules and redemption/audit policy. |
 | Approved legal contract template | Customer and staff | Later slice | Needs legal text ownership, version approval, and stronger retention rules before production use. |
 | Proposal | Customer | Later slice | Needs expiration, pricing validity, and conversion-to-booking rules. |
@@ -143,10 +147,47 @@ truth for bookings, customers, tours, pricing, payments, or operational data.
 | Localization data | Localization resources or content owner | Render in the requested supported language. A language the template is not written in is a validation result; no other language is substituted. Track language and template version; do not auto-publish machine-translated legal or customer text without human review. |
 | Branding data | Admin-owned local Branding projection under ADR-040 | Capture the projected values and their positive source revision for each draft. Generation and regeneration require a usable projection. Retain the captured values for existing artifacts. |
 | Staff-entered document edits | Document draft | Store only approved document-specific text. Do not write edits back to booking, customer, tour, or payment records. |
-| Template metadata | Document template record or deployed template version | Record template identifier and version used for draft and PDF generation. |
+| Template metadata | In-code template registry entry | Record template identifier and version used for draft and PDF generation. See [Template registry](#template-registry). |
 
 Document generation should record source identifiers and version signals, not duplicate whole source
 records unless a finalized document needs an immutable customer-facing copy of specific text.
+
+### Required source fields
+
+Decision (owner default, recorded for the required-source issue): the tour service contract requires
+the booking, its tour and its primary customer, plus the companion when the booking names one. Pricing
+and payment state are bound into the draft but never block generation. Generation and regeneration
+read the same sources through the same factory. Each row below blocks generation: nothing is claimed,
+saved or rendered, and the rejection is audited with metadata only. No row only warns.
+
+| Source | Field or record | Required when | Missing or invalid result | Audit reason | Owning record |
+| --- | --- | --- | --- | --- | --- |
+| Booking | Booking record | Always | `404` booking not found | `BookingNotFound` | Booking |
+| Booking | Status `Confirmed` or `Completed` | Always | `409` booking not accepted | `StateConflict` | Booking |
+| Primary customer | Customer record | Always | `404` customer not found | `StateConflict` | Customer |
+| Primary customer | `primary-traveler-name`, non-blank, at most 257 characters | Always | `400`, field `primary-traveler-name` | `ValidationRejected` | Customer |
+| Primary customer | `primary-traveler-bike-type`, a known bike type | Always | `400`, field `primary-traveler-bike-type` | `ValidationRejected` | Booking |
+| Companion | Customer record | The booking names a companion | `404` customer not found | `StateConflict` | Customer |
+| Companion | `companion-traveler-1-name`, non-blank, at most 257 characters | The booking names a companion | `400`, field `companion-traveler-1-name` | `ValidationRejected` | Customer |
+| Companion | `companion-traveler-1-bike-type`, a known bike type | The booking names a companion | `400`, field `companion-traveler-1-bike-type` | `ValidationRejected` | Booking |
+| Tour | Tour record and its aggregate | Always | `404` tour or booking not found | `TourNotFound` or `BookingNotFound` | Tour |
+| Tour | `tour-name`, non-blank, at most 128 characters | Always | `400`, field `tour-name` | `ValidationRejected` | Tour |
+| Tour | `included-services` fit the finalized artifact limit after HTML escaping | Always | `400`, field `artifact` | `ValidationRejected` | Tour |
+| Locale | Omitted, or a locale the template is written in | Always | `400`, field `locale` | `ValidationRejected` | Request |
+| Branding | A usable Branding projection | Always | `503` branding unavailable | `BrandingUnavailable` | Branding projection |
+| Pricing | `total-price` and currency | Never blocks | Bound as today; no check | None | Booking |
+| Payment | `payment-status` | Never blocks | Bound as today; no check | None | Booking |
+
+Validation result shape: a `400` validation problem whose `errors` object has one key, the stable
+field identifier (for example `companion-traveler-1-name`), and a message naming that field and the
+rule. Missing records use the `404` or `409` problem shown above. No result echoes the rejected value,
+a name or any other personal data. The rejection audit stores only the operation, reason code,
+booking identifier and correlation. Staff correct the owning source record and generate again;
+document edits never write back to source records.
+
+`ContractDraftRequiredSourceTests`, `ContractDocumentDraftFactoryTests` and
+`GenerateContractDraftCommandHandlerTests` in `Admin.UnitTests/Application/Documents/` cover the
+eligible, ineligible and missing-source paths of each field group.
 
 ## Editable intermediate format
 
@@ -226,7 +267,8 @@ Rules:
   its own audit record with the actor and timestamp.
 - Customer-facing contract drafts can be generated or regenerated only for `Confirmed` or `Completed`
   bookings; `Pending` and `Cancelled` bookings are ineligible.
-- Authorization must evaluate the actor role, document audience, operation, and booking/document scope.
+- Authorization must evaluate the actor role, document audience, operation, and booking/document scope;
+  [Document authority](#document-authority) records how the current routes do this.
 - Review shows the captured source version and template version. For in-review and approved
   contract revisions, the details projection includes `reviewFreshnessWarnings` when it finds
   a problem with the current source or template. The Management Web page displays the warnings
@@ -240,6 +282,120 @@ Rules:
 - Finalization must be explicit; opening or saving a draft cannot finalize an artifact.
 - Finalized artifacts are immutable. Corrections create a new revision.
 - Download and view events are audited without logging document content.
+
+## Template registry
+
+Decision (owner default, recorded for the versioned template issue): templates stay in code. Each
+`DocumentTemplate` entry in `DocumentTemplates.Registry` records an identifier, a positive integer
+version, the document type, the audience, the one locale it is written in, the rendered title and
+section heading, the ordered field identifiers, and an approval state (`Draft`, `Approved` or
+`Retired`). The registry rejects two entries with the same identifier and version.
+
+| Template | Version | Type | Audience | Locale | State |
+| --- | --- | --- | --- | --- | --- |
+| `tour-service-contract` | `1` | `BookingConfirmationContract` | `Customer` | `en` | `Approved` |
+| `tour-partner-briefing` | `1` | `PartnerBriefing` | `Partner` | `en` | `Approved` |
+| `tour-presentation` | `1` | `TourPresentation` | `Prospect` | `en` | `Approved` |
+
+Rules:
+
+- Version selection: new drafts use the highest approved version of the template, compared as a
+  number. `Draft` and `Retired` versions never generate drafts. A template without an approved version
+  returns `409 Conflict`, audited as `StateConflict`, and creates nothing. Generation and regeneration
+  reject a requested version that is not the current approved one.
+- Field order: the factory places generated fields in the template's declared order and skips declared
+  fields that are absent, such as the companion field set for a booking without a companion. A field
+  the template does not declare is rejected.
+- Locale: an omitted locale uses the entry's locale. A requested locale must name that locale; any
+  other well-formed locale returns a `400` validation result on `locale` with no fallback.
+- Immutability: a draft records the template identifier and version it was generated from. Approval and
+  finalization require that version to be current, so a retired version needs regeneration. A
+  finalized revision keeps its version and artifact when a later version is approved; regeneration
+  creates a new revision flagged `TemplateChanged`.
+- Rendering uses the locale, title and section heading of the draft's own registry entry.
+
+To change a template, add the next version as `Approved` and set the previous version to `Retired` in
+the same change. `DocumentTemplateRegistryTests`, `DocumentTemplateVersionImmutabilityTests` and
+`ContractDraftTemplateSelectionTests` cover version selection, approval state, field order, locale
+and finalized immutability.
+
+## Partner and tour-presentation documents
+
+Decision (owner default, recorded for the partner and tour-presentation issue): both document types
+are generated by an Admin through `document.manage`, use the `en` registry entries above, and share
+the structured draft model, review lifecycle, renderer, audit and retention of the contract.
+
+| Document | Route | Source | Audience |
+| --- | --- | --- | --- |
+| Partner briefing | `POST /api/v1/documents/bookings/{bookingId}/partner-briefings` | One `Confirmed` or `Completed` booking and its tour | `Partner` |
+| Tour presentation | `POST /api/v1/documents/tours/{tourId}/presentations` | One tour; no booking or customer data is read | `Prospect` |
+
+Both routes take the `Idempotency-Key` header and the optional `locale` query value of contract
+generation, return `201 Created` with the document, and reject an unavailable locale with no fallback.
+
+Partner field allowlist: `booking-reference`, `tour-name`, `tour-dates`, `included-services`,
+`traveler-count`, `regular-bike-count`, `e-bike-count` and the editable `partner-instructions`. Every
+field is `Public` or `Operational`. Customer and companion names, contact details, booking notes,
+prices and payment state are never bound, so a partner briefing carries no customer personal data.
+The allowlist is the registered template's field order; the factory rejects any other field. The
+briefing uses the booking and tour source version of the contract, so any source change, including a
+name change, flags it for regeneration. Treat the free-text `partner-instructions` override as
+operational text and keep personal data out of it.
+
+Tour presentation content: `tour-reference`, `tour-name`, `tour-dates`, an editable `itinerary` that
+defaults to the tour's dates and duration, `included-services`, the double-occupancy price, single
+supplement and both bike rental prices in the tour currency, and an editable `call-to-action`. Every
+field is `Public`. The source version hashes the tour's identity, dates, prices, currency and
+inclusions. A missing tour returns `404` and is audited as `TourNotFound`. A retired tour is not
+yet blocked; that rule belongs to a later slice.
+
+Tour documents are not tied to a booking. `DocumentLineages`, `DocumentDrafts` and
+`DocumentAuditRecords` gain a nullable `TourId`, and `BookingId` becomes nullable on lineages and
+drafts. The `CK_DocumentLineages_BookingOrTour` and `CK_DocumentDrafts_BookingOrTour` checks require
+exactly one of them. `UX_DocumentLineages_TourId_Type` allows one presentation lineage per tour. The
+booking eligibility trigger skips rows without a booking. An audit record names the booking of a
+booking document or the tour of a tour document, never both. The migration is
+`20261128213641_AddTourScopedDocuments`. Its governed scripts are
+`admin-tour-scoped-documents.sql` and `admin-tour-scoped-documents-verify.sql` under
+`src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/`. `MigrationTourScopedDocumentsPostgreSqlTests`
+rehearses the governed expansion with scoped roles, its retry, a rejected unvalidated check and the EF
+rollback. The rollback requires that no tour document exists and restores `BookingId` as `NOT NULL`
+with no column default. `DocumentStorePostgreSqlTests` proves the trigger skips tour documents and that both checks
+reject a row naming both or neither source.
+
+Approval and finalization check a tour document against the current tour version, and a booking
+document against the current booking version. Regeneration rebuilds a revision from the current
+approved template of its own document type. The Management Web document page links back to the
+booking or, for a tour document, to the tour. `AudienceDocumentDraftFactoryTests`,
+`SingleAdminAudienceDocumentWorkflowTests` and `DocumentTourScopeTests` cover the allowlist, the
+presentation content, the sole-Admin workflows and the tour scope.
+
+## Document authority
+
+Decision (owner default, recorded for the document authorization issue): every generated-document
+route is Admin-only. Each route requires an authenticated staff identity and one permission. The
+`Admin` role is the only built-in role that holds any of the three permissions below.
+
+| Scope | Decision |
+| --- | --- |
+| Role | `Admin` only. `Operator` and `Reader` receive `403` on every document route; anonymous callers receive `401`. A rejection happens before any audit, write, or log of request content. |
+| Purpose | `document.manage` covers generate, preview (`GET /api/v1/documents/{id}`), review, change requests, change acknowledgement, field edits, approval, finalization, regeneration, voiding and download. `document.hold` covers holds; `payment.manage` covers payment instructions. |
+| Audience | Every document audience uses the same Admin-only permission. Customer, partner, prospect and staff documents have no separate audience permission until a non-Admin role needs document access. |
+| Booking or document scope | Global. An Admin can act on any booking's or tour's documents; there is no per-booking assignment model. The same Admin can generate, review, approve and finalize one revision, and each step is audited separately. |
+| Audit read | No audit-read endpoint is exposed. Operations reads the metadata-only audit records directly under the [retention policy](operations/document-retention-and-legal-hold.md). |
+
+The audit store is append-only. `IDocumentAuditStore` adds and purges records but has no read path,
+and the Admin read model does not map `DocumentAuditRecords`. A listing endpoint would need a new
+read projection, paging and a PostgreSQL-backed query test. Without those, an endpoint could show
+actor identifiers to a broader audience than the records need. A future audit-read route must
+require `document.manage` and join the route inventory in `DocumentEndpointRouteCase`. The inventory
+test fails for any document route without an expected policy.
+
+The Management Web document pages and download proxy also require the `Admin` role. Logs, telemetry
+and audit records carry only the operation, outcome, reason code, correlation and opaque
+identifiers. `DocumentRouteAuthorityTests`, `DocumentPrivacySafeguardTests` and
+`DocumentHoldEndpointTests` in `Admin.ApiServiceTests/Documents/` cover the denied roles, the
+anonymous and unknown-role cases, the sole-Admin principal and the content-free logs.
 
 ## Storage, retention, audit, and regeneration
 
@@ -298,12 +454,12 @@ Approval and finalization check a document in a fixed order and stop at the firs
 3. lifecycle state: `InReview` to approve, `Approved` to finalize (`StateConflict`)
 4. source freshness: the booking's current source version must equal the draft's
    (`DocumentErrors.SourceChangedSinceDraft`)
-5. template freshness: the draft's stored template version must equal the current version in the
-   in-code registry (`DocumentTemplates`, `DocumentErrors.TemplateChangedSinceDraft`)
+5. template freshness: the draft's stored template version must be the highest approved version in
+   the in-code registry (`DocumentTemplates.Registry`, `DocumentErrors.TemplateChangedSinceDraft`)
 6. approval only: the manual review requirement must be acknowledged (`ManualReviewRequired`)
 
-Each rejection is a 409 conflict audited with reason `StateConflict`. Bump the registered template
-version whenever a template changes; generation stamps the same registry version.
+Each rejection is a 409 conflict audited with reason `StateConflict`. To change a template, register
+a new version and retire the old one; see [Template registry](#template-registry).
 
 The Domain enforces the last two cases without a new lifecycle status. When a regenerated revision's
 source version or template version differs from the revision it replaces, the new revision is marked
@@ -369,7 +525,7 @@ Recommended first slice boundaries:
   data is a validation result, and bound traveler data is part of the source version.
 - Locale: generation accepts an optional `locale` query value. When it is omitted, the template's
   declared locale (`en`) is used; an unavailable locale returns a validation result naming it and
-  creates nothing. Template locale selection beyond this fixed template belongs to a later slice.
+  creates nothing. The locale comes from the selected registry entry, and no other locale is substituted.
 - Output: one finalized deterministic HTML artifact payload; PDF rendering follows renderer selection.
 
 ## Implementation status and follow-up backlog

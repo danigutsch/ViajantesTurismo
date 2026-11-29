@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128192043_AddBrandingRecoveryActions";
+    public override string LastMigrationId => "20261128213641_AddTourScopedDocuments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -461,6 +461,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("RetentionExpiresAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("TourId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("DocumentLineageId");
@@ -483,7 +486,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.Property<Guid>("BookingId")
+                b.Property<Guid?>("BookingId")
                     .HasColumnType("uuid");
 
                 b.Property<string>("BrandingAccentColor")
@@ -607,6 +610,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
 
+                b.Property<Guid?>("TourId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("Type")
                     .IsRequired()
                     .HasColumnType("text");
@@ -638,7 +644,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UX_DocumentDrafts_BookingId_Type_Revision")
                     .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
 
-                b.ToTable("DocumentDrafts");
+                b.HasIndex("TourId", "Type", "Revision")
+                    .IsUnique()
+                    .HasDatabaseName("UX_DocumentDrafts_TourId_Type_Revision")
+                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
+
+                b.ToTable("DocumentDrafts", t =>
+                    {
+                        t.HasCheckConstraint("CK_DocumentDrafts_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentHoldReleaseRequest", b =>
@@ -699,7 +713,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.Property<Guid>("BookingId")
+                b.Property<Guid?>("BookingId")
                     .HasColumnType("uuid");
 
                 b.Property<int>("HighestFinalizedRevision")
@@ -707,6 +721,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("HighestRevision")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("TourId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Type")
                     .IsRequired()
@@ -723,7 +740,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UX_DocumentLineages_BookingId_Type")
                     .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
 
-                b.ToTable("DocumentLineages");
+                b.HasIndex("TourId", "Type")
+                    .IsUnique()
+                    .HasDatabaseName("UX_DocumentLineages_TourId_Type")
+                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
+
+                b.ToTable("DocumentLineages", t =>
+                    {
+                        t.HasCheckConstraint("CK_DocumentLineages_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentRetentionPurgeRecord", b =>

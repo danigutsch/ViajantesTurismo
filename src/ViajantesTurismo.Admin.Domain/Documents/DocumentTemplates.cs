@@ -1,15 +1,12 @@
-using SharedKernel.Results;
-
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
-/// Registry of the current document template versions. Bump a version whenever its template changes so
-/// drafts generated from the older template are rejected at approval and finalization.
+/// The in-code registry of document template versions. To change a template, register a new version and retire the
+/// old one: drafts generated from a retired version are rejected at approval and finalization and must be regenerated,
+/// while finalized artifacts keep the version they were rendered from.
 /// </summary>
 public static class DocumentTemplates
 {
-    private const int MaxLocaleSubtagLength = 8;
-
     /// <summary>Identifier of the tour service contract template.</summary>
     public const string TourServiceContractId = "tour-service-contract";
 
@@ -19,54 +16,115 @@ public static class DocumentTemplates
     /// <summary>The locale the tour service contract template declares; it is the only locale it is written in.</summary>
     public const string TourServiceContractLocale = "en";
 
+    /// <summary>Gets the approved tour service contract template version.</summary>
+    public static DocumentTemplate TourServiceContract
+    {
+        get;
+    } = Define(
+        TourServiceContractId,
+        TourServiceContractVersion,
+        "tour service contract",
+        DocumentType.BookingConfirmationContract,
+        DocumentAudience.Customer,
+        TourServiceContractLocale,
+        "Tour service contract",
+        "Contract details",
+        [
+            "booking-reference",
+            "primary-traveler-name",
+            "primary-traveler-bike-type",
+            "companion-traveler-1-name",
+            "companion-traveler-1-bike-type",
+            "tour-name",
+            "tour-dates",
+            "included-services",
+            "total-price",
+            "payment-status",
+            "greeting",
+            "trip-note",
+            "support-contact",
+        ]);
+
+    /// <summary>
+    /// Gets the approved partner briefing template version. Its field list is the partner allowlist: booking and tour
+    /// operations data only, with no customer names, contact details, notes or prices.
+    /// </summary>
+    public static DocumentTemplate TourPartnerBriefing
+    {
+        get;
+    } = Define(
+        "tour-partner-briefing",
+        "1",
+        "partner briefing",
+        DocumentType.PartnerBriefing,
+        DocumentAudience.Partner,
+        "en",
+        "Partner briefing",
+        "Service details",
+        [
+            "booking-reference",
+            "tour-name",
+            "tour-dates",
+            "included-services",
+            "traveler-count",
+            "regular-bike-count",
+            "e-bike-count",
+            "partner-instructions",
+        ]);
+
+    /// <summary>Gets the approved tour presentation template version for prospective clients.</summary>
+    public static DocumentTemplate TourPresentation
+    {
+        get;
+    } = Define(
+        "tour-presentation",
+        "1",
+        "tour presentation",
+        DocumentType.TourPresentation,
+        DocumentAudience.Prospect,
+        "en",
+        "Tour presentation",
+        "Tour details",
+        [
+            "tour-reference",
+            "tour-name",
+            "tour-dates",
+            "itinerary",
+            "included-services",
+            "price-double-occupancy",
+            "price-single-supplement",
+            "price-regular-bike",
+            "price-e-bike",
+            "call-to-action",
+        ]);
+
+    /// <summary>Gets the registry holding every registered template version.</summary>
+    public static DocumentTemplateRegistry Registry
+    {
+        get;
+    } = DocumentTemplateRegistry.Create([TourServiceContract, TourPartnerBriefing, TourPresentation]).Value;
+
     /// <summary>Checks that a template version is the registered current version of that template.</summary>
     /// <param name="templateId">The template identifier.</param>
     /// <param name="templateVersion">The template version to check.</param>
     /// <returns><see langword="true"/> when the template is registered and the version is current.</returns>
-    public static bool IsCurrent(string templateId, string templateVersion) =>
-        string.Equals(templateId, TourServiceContractId, StringComparison.Ordinal) &&
-        string.Equals(templateVersion, TourServiceContractVersion, StringComparison.Ordinal);
+    public static bool IsCurrent(string templateId, string templateVersion) => Registry.IsCurrent(templateId, templateVersion);
 
-    /// <summary>
-    /// Selects the locale a tour service contract is generated in. An omitted locale uses the template's declared
-    /// locale; a requested locale must name a locale the template is written in, because no other language is
-    /// substituted for it.
-    /// </summary>
-    /// <param name="requestedLocale">The requested language tag, or <see langword="null"/> when none was requested.</param>
-    /// <returns>The declared template locale, or a validation failure for a malformed or unavailable locale.</returns>
-    public static Result<string> SelectTourServiceContractLocale(string? requestedLocale)
+    private static DocumentTemplate Define(
+        string id,
+        string version,
+        string name,
+        DocumentType documentType,
+        DocumentAudience audience,
+        string locale,
+        string title,
+        string sectionHeading,
+        string[] fieldOrder)
     {
-        if (requestedLocale is null)
-        {
-            return Result.Ok(TourServiceContractLocale);
-        }
-
-        if (!IsLanguageTag(requestedLocale))
-        {
-            return DocumentErrors.LocaleInvalid().ConvertError<string>();
-        }
-
-        // Language tags compare case-insensitively; "en" and "EN" name the same locale.
-        return string.Equals(requestedLocale, TourServiceContractLocale, StringComparison.OrdinalIgnoreCase)
-            ? Result.Ok(TourServiceContractLocale)
-            : DocumentErrors.TemplateLocaleUnavailable(requestedLocale).ConvertError<string>();
-    }
-
-    private static bool IsLanguageTag(string value)
-    {
-        if (value.Length is 0 or > DocumentLimits.MaxLocaleLength)
-        {
-            return false;
-        }
-
-        foreach (var subtag in value.Split('-'))
-        {
-            if (subtag.Length is 0 or > MaxLocaleSubtagLength || !subtag.All(char.IsAsciiLetterOrDigit))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        var template = DocumentTemplate.Create(
+            id, version, name, documentType, audience, locale, title, sectionHeading, fieldOrder, DocumentTemplateApprovalState.Approved);
+        return template.IsSuccess
+            ? template.Value
+            : throw new InvalidOperationException($"The built-in document template '{id}' version {version} is invalid.");
     }
 }

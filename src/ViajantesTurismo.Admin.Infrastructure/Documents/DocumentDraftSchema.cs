@@ -14,6 +14,14 @@ internal static class DocumentDraftSchema
     public const string ActiveFinalizedLineageConstraint = "UQ_DocumentDrafts_ActiveFinalizedLineage";
     /// <summary>Unique index name for one lineage per booking and document type.</summary>
     public const string LineageUniqueIndex = "UX_DocumentLineages_BookingId_Type";
+    /// <summary>Unique index name for one lineage per tour and document type.</summary>
+    public const string TourLineageUniqueIndex = "UX_DocumentLineages_TourId_Type";
+    /// <summary>Unique index name for one revision number per tour and document type.</summary>
+    public const string TourTypeRevisionUniqueIndex = "UX_DocumentDrafts_TourId_Type_Revision";
+    /// <summary>Check constraint name requiring a lineage to belong to exactly one booking or tour.</summary>
+    public const string LineageSourceConstraint = "CK_DocumentLineages_BookingOrTour";
+    /// <summary>Check constraint name requiring a revision to belong to exactly one booking or tour.</summary>
+    public const string DraftSourceConstraint = "CK_DocumentDrafts_BookingOrTour";
     /// <summary>Unique index name for one revision number per lineage.</summary>
     public const string RevisionUniqueIndex = "UX_DocumentDrafts_DocumentLineageId_Revision";
     /// <summary>Unique index name for one revision number per booking and document type.</summary>

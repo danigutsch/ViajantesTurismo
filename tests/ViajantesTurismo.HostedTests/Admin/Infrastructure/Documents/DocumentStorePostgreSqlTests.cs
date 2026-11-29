@@ -154,7 +154,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         lineage.BeginReview(draft.Id, now, context).IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
         await Scenario.Seed(lineage);
-        var currentSource = await Scenario.GetDocumentSourceVersion(draft.BookingId, ct);
+        var currentSource = await Scenario.GetDocumentSourceVersion(draft.BookingId!.Value, ct);
         currentSource.Result.IsSuccess.ShouldBeTrue();
 
         // Act
@@ -1034,5 +1034,52 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         persisted.ShouldNotBeNull().Id.ShouldBe(document.Id);
+    }
+
+    [Fact]
+    public async Task SaveEntities_skips_the_booking_eligibility_trigger_for_a_tour_document()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tourId = Guid.CreateVersion7();
+        var lineage = DocumentDraftInfrastructureTestData.CreateTourLineage(TimeProvider.System.GetUtcNow().UtcDateTime, tourId);
+        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+
+        // Act
+        await Scenario.SaveTourDocument(lineage, ct);
+        var persisted = await Scenario.GetDocumentById(documentId, ct);
+
+        // Assert
+        var revision = persisted.ShouldNotBeNull();
+        revision.TourId.ShouldBe(tourId);
+        revision.BookingId.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task The_document_schema_rejects_a_source_naming_both_or_neither_booking_and_tour(bool lineageRow, bool namesBoth)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var tourId = Guid.CreateVersion7();
+        var lineage = DocumentDraftInfrastructureTestData.CreateTourLineage(TimeProvider.System.GetUtcNow().UtcDateTime, tourId);
+        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var id = lineageRow ? lineage.Id : documentId;
+        await Scenario.SaveTourDocument(lineage, ct);
+        Guid? bookingId = namesBoth ? Guid.CreateVersion7() : null;
+        Guid? storedTourId = namesBoth ? tourId : null;
+
+        // Act
+        var update = () => Scenario.UpdateDocumentSource(lineageRow, id, bookingId, storedTourId, ct);
+
+        // Assert
+        var rejected = await update.ShouldThrow<PostgresException>();
+        rejected.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        rejected.ConstraintName.ShouldBe(lineageRow ? DocumentDraftSchema.LineageSourceConstraint : DocumentDraftSchema.DraftSourceConstraint);
+        var stored = await Scenario.GetDocumentById(documentId, ct);
+        stored.ShouldNotBeNull().TourId.ShouldBe(tourId);
     }
 }

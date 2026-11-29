@@ -26,7 +26,14 @@
     {
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1>Document Details</h1>
-            <NavLink href="@($"/bookings/{_document.BookingId}")" class="btn btn-outline-secondary">Back to booking</NavLink>
+            @if (_document.BookingId is { } bookingId)
+            {
+                <NavLink href="@($"/bookings/{bookingId}")" class="btn btn-outline-secondary">Back to booking</NavLink>
+            }
+            else if (_document.TourId is { } tourId)
+            {
+                <NavLink href="@($"/tours/{tourId}")" class="btn btn-outline-secondary">Back to tour</NavLink>
+            }
         </div>
 
         @if (!string.IsNullOrWhiteSpace(_errorMessage))

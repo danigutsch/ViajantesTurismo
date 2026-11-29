@@ -19,7 +19,7 @@ public sealed record RegenerateDocumentDraftCommand(
     /// <param name="auditContext">Trusted metadata identifying the caller and request.</param>
     /// <param name="idempotencyKey">The required caller-supplied operation key.</param>
     public RegenerateDocumentDraftCommand(Guid documentId, DocumentAuditContext auditContext, IdempotencyKey idempotencyKey)
-        : this(documentId, ContractDocumentDraftFactory.DefaultTemplateId, ContractDocumentDraftFactory.DefaultTemplateVersion, auditContext, idempotencyKey)
+        : this(documentId, DocumentTemplates.TourServiceContract.Id, DocumentTemplates.TourServiceContract.Version, auditContext, idempotencyKey)
     {
     }
 

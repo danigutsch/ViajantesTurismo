@@ -21,15 +21,36 @@ public sealed class DocumentAuditWriter(
         int? documentRevision,
         DocumentAuditOutcome outcome,
         DocumentAuditReasonCode reasonCode,
-        CancellationToken ct) => await Persist(
+        CancellationToken ct) => await Add(
             auditContext,
             operation,
             documentId,
             bookingId,
+            null,
             documentRevision,
             outcome,
             reasonCode,
-            null,
+            ct);
+
+    /// <summary>
+    /// Adds and persists an audit record that names either the booking of a booking document or the tour of a tour
+    /// document, so every record that names a document can be tied to its source.
+    /// </summary>
+    public async Task<Result> Add(
+        DocumentAuditContext auditContext,
+        DocumentAuditOperation operation,
+        Guid? documentId,
+        Guid? bookingId,
+        Guid? tourId,
+        int? documentRevision,
+        DocumentAuditOutcome outcome,
+        DocumentAuditReasonCode reasonCode,
+        CancellationToken ct) => await Persist(
+            auditContext,
+            operation,
+            new AuditResource(documentId, bookingId, tourId, documentRevision, null),
+            outcome,
+            reasonCode,
             null,
             null,
             ct);
@@ -45,14 +66,11 @@ public sealed class DocumentAuditWriter(
         return Persist(
             auditContext,
             operation,
-            rejection.DocumentId,
-            rejection.BookingId,
-            rejection.DocumentRevision,
+            new AuditResource(rejection.DocumentId, rejection.BookingId, rejection.TourId, rejection.DocumentRevision, rejection.DocumentLineageId),
             DocumentAuditOutcome.Rejected,
             rejection.ReasonCode,
             rejection.HoldId,
             rejection.HoldBasis,
-            rejection.DocumentLineageId,
             ct);
     }
 
@@ -71,27 +89,21 @@ public sealed class DocumentAuditWriter(
         CancellationToken ct) => await Persist(
             auditContext,
             operation,
-            documentId,
-            null,
-            null,
+            new AuditResource(documentId, null, null, null, null),
             outcome,
             reasonCode,
             holdId,
             holdBasis,
-            null,
             ct);
 
     private async Task<Result> Persist(
         DocumentAuditContext auditContext,
         DocumentAuditOperation operation,
-        Guid? documentId,
-        Guid? bookingId,
-        int? documentRevision,
+        AuditResource resource,
         DocumentAuditOutcome outcome,
         DocumentAuditReasonCode reasonCode,
         Guid? holdId,
         string? holdBasis,
-        Guid? documentLineageId,
         CancellationToken ct)
     {
         if (auditContext is null)
@@ -102,23 +114,26 @@ public sealed class DocumentAuditWriter(
         var unresolvedDocument = outcome == DocumentAuditOutcome.Rejected && reasonCode == DocumentAuditReasonCode.DocumentNotFound;
         var recordResult = DocumentAuditRecord.Create(
             auditContext.ActorId,
-            unresolvedDocument ? null : documentId,
-            unresolvedDocument ? null : bookingId,
-            unresolvedDocument ? null : documentRevision,
+            unresolvedDocument ? null : resource.DocumentId,
+            unresolvedDocument ? null : resource.BookingId,
+            unresolvedDocument ? null : resource.DocumentRevision,
             operation,
             outcome,
             reasonCode,
             auditContext.CorrelationId,
             timeProvider.GetUtcNow().UtcDateTime,
             holdId,
-            holdBasis);
+            holdBasis,
+            unresolvedDocument ? null : resource.TourId);
         if (recordResult.IsFailure)
         {
             return recordResult.ConvertError();
         }
 
-        auditStore.Add(recordResult.Value, unresolvedDocument ? null : documentLineageId);
+        auditStore.Add(recordResult.Value, unresolvedDocument ? null : resource.DocumentLineageId);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }
+
+    private sealed record AuditResource(Guid? DocumentId, Guid? BookingId, Guid? TourId, int? DocumentRevision, Guid? DocumentLineageId);
 }

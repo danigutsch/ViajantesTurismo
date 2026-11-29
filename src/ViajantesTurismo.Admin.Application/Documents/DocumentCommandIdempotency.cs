@@ -68,6 +68,38 @@ public sealed class DocumentCommandIdempotency(
             null, command.BookingId, prepare, ct);
     }
 
+    /// <summary>Runs partner briefing generation preparation and its deferred durable mutation.</summary>
+    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
+    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The command result, replay, or audited conflict.</returns>
+    public Task<Result<Guid>> Execute(
+        GeneratePartnerBriefingCommand command,
+        DocumentCommandPreparation prepare,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return ExecutePrepared(
+            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
+            null, command.BookingId, prepare, ct);
+    }
+
+    /// <summary>Runs tour presentation generation preparation and its deferred durable mutation.</summary>
+    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
+    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The command result, replay, or audited conflict.</returns>
+    public Task<Result<Guid>> Execute(
+        GenerateTourPresentationCommand command,
+        DocumentCommandPreparation prepare,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return ExecutePrepared(
+            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
+            null, null, prepare, ct, command.TourId);
+    }
+
     /// <summary>Runs regeneration preparation and its deferred durable mutation.</summary>
     /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
     /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
@@ -93,7 +125,8 @@ public sealed class DocumentCommandIdempotency(
         Guid? documentId,
         Guid? bookingId,
         DocumentCommandPreparation prepare,
-        CancellationToken ct)
+        CancellationToken ct,
+        Guid? tourId = null)
     {
         command.ClearRejectionAudit();
         ArgumentNullException.ThrowIfNull(prepare);
@@ -120,10 +153,10 @@ public sealed class DocumentCommandIdempotency(
 
         if (existingResult is { } conflictResult)
         {
-            return DeferConflict(conflictResult, command, documentId, bookingId, null, null);
+            return DeferConflict(conflictResult, command, documentId, bookingId, null, null, tourId);
         }
 
-        return await prepare(async (operation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision) =>
+        return await prepare(async (operation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
         {
             var operationWasInvoked = false;
             var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, command, ownsStartedClaim, () =>
@@ -134,7 +167,7 @@ public sealed class DocumentCommandIdempotency(
             return result.IsFailure && !operationWasInvoked
                 ? DeferConflict(
                     result, command, preparedDocumentId, preparedBookingId, preparedRevision,
-                    preparedDocumentId is null ? null : lineageId)
+                    preparedDocumentId is null ? null : lineageId, preparedTourId)
                 : result;
         });
     }
@@ -145,10 +178,11 @@ public sealed class DocumentCommandIdempotency(
         Guid? documentId,
         Guid? bookingId,
         int? revision,
-        Guid? lineageId)
+        Guid? lineageId,
+        Guid? tourId)
     {
         command.DeferRejectionAudit(new DocumentRejectionAudit(
-            DocumentAuditReasonCode.StateConflict, documentId, bookingId, revision, lineageId));
+            DocumentAuditReasonCode.StateConflict, documentId, bookingId, revision, lineageId, TourId: tourId));
         return result;
     }
 

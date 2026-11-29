@@ -11,8 +11,14 @@ public sealed record GetDocumentDto
         get; init;
     }
 
-    /// <summary>Gets the source booking identifier.</summary>
-    public required Guid BookingId
+    /// <summary>Gets the source booking identifier, or <see langword="null"/> for a document that belongs to a tour.</summary>
+    public required Guid? BookingId
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the source tour identifier of a tour document, such as a tour presentation.</summary>
+    public Guid? TourId
     {
         get; init;
     }
