@@ -156,6 +156,23 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         return (discount.Amount, discount.Reason);
     }
 
+    /// <summary>Removes the companion from a booking, as an ordinary booking edit does.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task RemoveCompanion(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        var booking = tour.Bookings.Single(item => item.Id == bookingId);
+        if (tour.UpdateBookingDetails(bookingId, booking.RoomType, booking.PrincipalCustomer.BikeType, null, null).IsFailure)
+        {
+            throw new InvalidOperationException("The hosted companion could not be removed.");
+        }
+
+        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+    }
+
     /// <summary>Reads a customer and the notes of a booking after a change.</summary>
     /// <param name="customerId">The customer.</param>
     /// <param name="bookingId">The booking.</param>

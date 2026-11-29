@@ -118,6 +118,27 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
     }
 
     [Fact]
+    public async Task A_former_companion_still_reaches_the_documents_generated_while_on_the_booking()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, _, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId), ct);
+        var before = await session.Locate(companionId, ct);
+
+        // Act
+        await session.RemoveCompanion(bookingId, ct);
+        var after = await session.Locate(companionId, ct);
+
+        // Assert
+        before.Documents.Count.ShouldBe(2);
+        after.Documents.Count.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task An_access_export_lists_the_subjects_document_revisions()
     {
         // Arrange
