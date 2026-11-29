@@ -40,9 +40,15 @@ public sealed class HostedTestFixture : IAsyncLifetime
     // Each pool keeps idle connections only briefly, so a finished test or quiet worker returns its connections to the server.
     private const int ConnectionIdleSeconds = 15;
     private const int ConnectionPruningSeconds = 5;
-    // Three stacks hold about 39 application pools: 39 x 3 plus 4 concurrent test classes stays well below max_connections=200.
+    // Three stacks hold about 39 application pools of three connections: 117 at most. Each running test can saturate two test
+    // pools of five, so a run needs at most 117 plus 10 per parallel test: 237 at the runner's 12, and 500 still covers 24.
     private const int ApplicationPoolSize = 3;
     private const int TestPoolSize = 5;
+    // The run's server is created empty and thrown away with the run, so it skips durability. Every DROP DATABASE forces an
+    // immediate checkpoint, and with fsync on each one flushed every concurrent test's writes to disk. The connection limit
+    // replaces the AppHost's 200 for this server only.
+    private static readonly string[] DisposableServerArguments =
+        ["-c", "max_connections=500", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"];
     private static readonly TimeSpan StartBudget = TimeSpan.FromMinutes(3);
     private static readonly string[] Stacks = [AdminStack, SystemStack, IsolatedSystemStack];
 
@@ -148,7 +154,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
                 [AppHostResourceExtensions.RealmImportDirectoryConfigurationKey] = RealmImportDirectory,
             },
             [.. Configuration.Arguments]);
-        var database = builder.AddDatabaseServer(includePgWeb: false).WithExplicitStart();
+        var database = builder.AddDatabaseServer(includePgWeb: false).WithArgs(DisposableServerArguments).WithExplicitStart();
         _ = database.AddDatabase(FixtureDatabaseName);
         _ = builder.AddCache(includeRedisInsight: false).WithExplicitStart();
         _ = builder.AddClamAv(ResourceNames.ClamAv).WithFreshClam(false).WithExplicitStart();

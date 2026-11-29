@@ -76,13 +76,22 @@ stacks run at once.
 ### Parallelism and PostgreSQL connections
 
 `ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It runs
-at most four test classes at once with the conservative algorithm, as a 4-core CI runner does, whatever the host
-core count. A command-line `--max-threads` still overrides it.
+at most 12 tests at once with the conservative algorithm, whatever the host core count. A command-line `--max-threads`
+still overrides it. Twelve is the measured knee on a 24-core host: the full project took 207 to 219 seconds at 12 and
+201 to 211 seconds at 24, but one of three runs at 24 peaked above 12 GB. Memory follows the three stacks more than the
+thread count, and the tests mostly wait on HTTP and PostgreSQL. Runs at 12 used about six cores on average.
 
 `HostedTestFixture` bounds every Npgsql pool. A test-owned database's pools hold at most five connections, and each
 application pool of a stack holds at most three. Idle connections close after 15 seconds. Each connection names its
 owner in `pg_stat_activity.application_name`: `vt-hosted-tests` or `vt-stack-<stack>`. The three stacks hold about
-39 application pools, so the worst case stays well below the AppHost's `max_connections=200`.
+39 application pools, 117 connections at most. If each running test saturated two test pools, 12 tests would add 120.
+
+The fixture starts its own server through the AppHost's `AddDatabaseServer` and appends arguments that apply to it
+alone. They replace `max_connections=200` with 500, so the worst case above fits even at 24 threads, and they turn
+off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empty and is thrown away with the run.
+Every `DROP DATABASE` forces an immediate checkpoint, so with durability on, dropping a test's databases waited for
+every concurrent test's writes to reach the disk: drops took three quarters of the server's active connection time.
+Runs peaked at 60 connections at 12 threads and 75 at 24.
 
 ## Isolated local Podman validation
 
