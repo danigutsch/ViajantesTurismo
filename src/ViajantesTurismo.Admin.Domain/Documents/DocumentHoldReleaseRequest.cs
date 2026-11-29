@@ -166,7 +166,7 @@ public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
             return DocumentHoldReleaseErrors.Invalid("actor");
         }
 
-        if (!staffing.SatisfiesSecondPersonRule(ProposedBy, approverId))
+        if (!staffing.SatisfiesSecondPersonRule(ProposedBy, approverId, ProposedAt))
         {
             return DocumentHoldReleaseErrors.IndependentApproverRequired();
         }

@@ -14,8 +14,9 @@ public sealed class InMemoryStaffDirectoryStore : IStaffDirectoryStore
     public Task<bool> HasMembers(CancellationToken ct) => Task.FromResult(_members.Count > 0);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<string>> GetActiveSubjectIds(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<string>>([.. _members.Where(member => member.IsActive).Select(member => member.SubjectId)]);
+    public Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<StaffTenure>>(
+            [.. _members.Select(member => new StaffTenure(member.SubjectId, member.RegisteredAt, member.IsActive ? null : member.DeactivatedAt))]);
 
     /// <inheritdoc />
     public Task<StaffMember?> GetById(Guid id, CancellationToken ct) =>

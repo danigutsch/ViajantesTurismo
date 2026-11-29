@@ -55,6 +55,9 @@ repeated, audited delivery.
   active member of the [staff directory](production-readiness.md#provision-one-human-admin) approves
   it. The requester's own approval, and an approval by a deactivated member, is `409 Conflict` and
   changes nothing.
+- **An erasure requested while two or more members were active** keeps that requirement until it is
+  decided, even when the directory later has one active member. A second active member must be
+  registered to approve it.
 
 ## Erasure rules
 

@@ -144,6 +144,8 @@ registers the initial member, so a fresh installation counts one.
   `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`. The proposer's own approval, and an approval by a deactivated
   member, is `409 Conflict` with a `Rejected` `ReleaseHold` audit row and reason code `IndependentApprovalRequired`; the hold
   stays in effect.
+- **A release requested while two or more members were active** keeps that requirement until it is approved, even when the
+  directory later has one active member. A second active member must be registered to approve it.
 
 A hold is released only in the transaction that also persists the approval and its `ReleaseHold` audit row. If the
 approval or the audit cannot be saved, the transaction rolls back and the hold keeps restraining purge. Existing holds keep

@@ -414,7 +414,7 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
 
     /// <summary>
     /// Checks, without changing the case, that the approver may approve the pending erasure: with one active member the
-    /// sole member may; with two or more the approver must be a different, active member.
+    /// sole member may; with two or more, now or when the erasure was requested, the approver must be a different, active member.
     /// </summary>
     /// <param name="approverId">The authenticated approver.</param>
     /// <param name="staffing">The active staff at decision time.</param>
@@ -422,12 +422,14 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
     public Result EnsureCanApproveErasure(string approverId, ActiveStaff staffing)
     {
         ArgumentNullException.ThrowIfNull(staffing);
-        if (Status != SubjectRequestStatus.AwaitingErasureApproval || ErasureRequestedBy is null)
+        if (Status != SubjectRequestStatus.AwaitingErasureApproval || ErasureRequestedBy is null || ErasureRequestedAt is not { } requestedAt)
         {
             return SubjectRequestErrors.StateConflict();
         }
 
-        return staffing.SatisfiesSecondPersonRule(ErasureRequestedBy, approverId) ? Result.Ok() : SubjectRequestErrors.IndependentApproverRequired();
+        return staffing.SatisfiesSecondPersonRule(ErasureRequestedBy, approverId, requestedAt)
+            ? Result.Ok()
+            : SubjectRequestErrors.IndependentApproverRequired();
     }
 
     /// <summary>Approves the pending erasure and records the outcome of carrying it out, or its refusal under a retention exception.</summary>

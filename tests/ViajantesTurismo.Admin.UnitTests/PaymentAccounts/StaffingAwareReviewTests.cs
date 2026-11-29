@@ -237,7 +237,7 @@ public sealed class StaffingAwareReviewTests
         var staffing = active == 1 ? SoleOwner : TwoStaff;
 
         // Act
-        var satisfied = IndependentReview.IsSatisfied(staffing, "owner", approver, acceptedReviewer);
+        var satisfied = IndependentReview.IsSatisfied(staffing, "owner", approver, acceptedReviewer, PaymentScenario.Now);
 
         // Assert
         satisfied.ShouldBe(expected);
