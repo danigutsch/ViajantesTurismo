@@ -12,6 +12,12 @@ public interface IDocumentHoldQuery
     /// <returns>The lineage identifier, or <see langword="null" /> when the document does not exist.</returns>
     Task<Guid?> FindLineageId(Guid documentId, CancellationToken ct);
 
+    /// <summary>Lists the document lineages generated for a booking.</summary>
+    /// <param name="bookingId">The source booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The lineage identifiers, empty when the booking has no document.</returns>
+    Task<IReadOnlyList<Guid>> FindLineageIdsOfBooking(Guid bookingId, CancellationToken ct);
+
     /// <summary>Lists every hold, released or not, whose scope is the lineage, oldest first.</summary>
     /// <param name="lineageId">The document lineage identifier.</param>
     /// <param name="ct">A token that can cancel the operation.</param>

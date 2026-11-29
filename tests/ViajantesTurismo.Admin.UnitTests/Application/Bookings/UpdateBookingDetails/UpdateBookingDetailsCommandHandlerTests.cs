@@ -28,7 +28,7 @@ public sealed class UpdateBookingDetailsCommandHandlerTests
         }
         tourStore.AddExistingTour(tour);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateBookingDetailsCommandHandler(tourStore, customers, unitOfWork);
+        var handler = new UpdateBookingDetailsCommandHandler(tourStore, customers, BookingDocumentHoldTestData.NoDocuments(), unitOfWork);
         var command = new UpdateBookingDetailsCommand(booking.Id, RoomTypeDto.DoubleOccupancy, BikeTypeDto.Regular, companion.Id, BikeTypeDto.EBike);
 
         // Act
@@ -64,7 +64,7 @@ public sealed class UpdateBookingDetailsCommandHandlerTests
         }
         tourStore.AddExistingTour(tour);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateBookingDetailsCommandHandler(tourStore, new FakeCustomerStore(), unitOfWork);
+        var handler = new UpdateBookingDetailsCommandHandler(tourStore, new FakeCustomerStore(), BookingDocumentHoldTestData.NoDocuments(), unitOfWork);
         var command = new UpdateBookingDetailsCommand(booking.Id, RoomTypeDto.DoubleOccupancy, BikeTypeDto.EBike, Guid.CreateVersion7(), BikeTypeDto.Regular);
 
         // Act
@@ -89,6 +89,7 @@ public sealed class UpdateBookingDetailsCommandHandlerTests
         var handler = new UpdateBookingDetailsCommandHandler(
             tourStore,
             new FakeCustomerStore(),
+            BookingDocumentHoldTestData.NoDocuments(),
             unitOfWork);
         var command = new UpdateBookingDetailsCommand(
             booking.Id,
@@ -114,6 +115,7 @@ public sealed class UpdateBookingDetailsCommandHandlerTests
         var handler = new UpdateBookingDetailsCommandHandler(
             new FakeTourStore(),
             new FakeCustomerStore(),
+            BookingDocumentHoldTestData.NoDocuments(),
             unitOfWork);
         var command = new UpdateBookingDetailsCommand(
             Guid.CreateVersion7(),

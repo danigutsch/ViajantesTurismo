@@ -1,5 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -7,11 +8,13 @@ using ViajantesTurismo.Admin.Domain.Tours;
 namespace ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails;
 
 /// <summary>
-/// Handles updating a booking's details.
+/// Handles updating a booking's details. A change of the companion is refused while a disposition hold restrains a
+/// document generated for the booking; the hold is checked only when the companion would change.
 /// </summary>
 public sealed class UpdateBookingDetailsCommandHandler(
     ITourCommandStore tourStore,
     ICustomerStore customerStore,
+    BookingDocumentHolds documentHolds,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateBookingDetailsCommand, Result>
 {
     /// <summary>
@@ -39,12 +42,15 @@ public sealed class UpdateBookingDetailsCommandHandler(
             }
         }
 
+        var documentsUnderHold = tour.ChangesBookingTravelers(command.BookingId, command.CompanionCustomerId)
+            && await documentHolds.AnyHeld(command.BookingId, ct);
         var result = tour.UpdateBookingDetails(
             command.BookingId,
             BookingMapper.MapToRoomType(command.RoomType),
             BookingMapper.MapToBikeType(command.PrincipalBikeType),
             command.CompanionCustomerId,
-            command.CompanionBikeType.HasValue ? BookingMapper.MapToBikeType(command.CompanionBikeType.Value) : null);
+            command.CompanionBikeType.HasValue ? BookingMapper.MapToBikeType(command.CompanionBikeType.Value) : null,
+            documentsUnderHold);
 
         if (result.IsFailure)
         {

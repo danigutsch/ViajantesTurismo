@@ -99,6 +99,9 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   field accepts only ASCII letters, digits and `. _ : -`. Callers must not derive codes from names, e-mail addresses or
   document numbers. Rejected requests never echo the submitted value.
 - A hold restrains deletion only. It does not freeze edits to a draft.
+- A hold also keeps the travellers of the source booking in place: adding, replacing or removing the companion is
+  `409 Conflict` while any document lineage of the booking is held. See the
+  [erasure rules](data-subject-requests.md#erasure-rules).
 - API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds`,
   `POST /api/v1/documents/{id}/holds/{holdId}/release` and `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`,
   where `{id}` is any revision of the lineage. A release of a released hold, a second request while one is pending, and an

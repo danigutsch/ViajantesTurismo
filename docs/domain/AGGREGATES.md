@@ -89,6 +89,8 @@ The Admin context manages tour operations, customer information, and booking lif
 - Final price: Must be > 0 after discount
 - Percentage discount: Cannot exceed 100%
 - Cannot modify Cancelled or Completed bookings (returns Conflict status)
+- Companion cannot be added, replaced or removed while a disposition hold restrains a document of the booking
+  (returns Conflict status)
 - Bookings can only be removed if status is Pending
 
 **State Transitions:**

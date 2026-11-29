@@ -40,6 +40,7 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<SubjectErasureExecutor>();
         builder.Services.AddScoped<GetFinalizedDocumentArtifactHandler>();
         builder.Services.AddScoped<DocumentHoldGate>();
+        builder.Services.AddScoped<BookingDocumentHolds>();
         builder.Services.AddScoped<ListDocumentHoldsQueryHandler>();
         builder.Services.AddScoped<GetDocumentHoldQueryHandler>();
         builder.Services.AddScoped<ListDocumentHoldOverviewQueryHandler>();

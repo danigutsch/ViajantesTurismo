@@ -96,6 +96,10 @@ repeated, audited delivery.
   `ActiveBooking`. Staff cancel or complete the booking first and open a new case. A booking the subject
   has left no longer names them, so it does not refuse the erasure: the drafts generated while they were
   on it are deleted, and staff regenerate the draft for the remaining traveller.
+- **Traveller changes under a hold.** Adding, replacing or removing the companion of a booking is
+  `409 Conflict` while a disposition hold restrains any document lineage of that booking. Other booking
+  edits stay allowed. Release the hold first. If hold state cannot be determined, the edit fails and
+  nothing changes.
 
 ## Customer and booking records
 

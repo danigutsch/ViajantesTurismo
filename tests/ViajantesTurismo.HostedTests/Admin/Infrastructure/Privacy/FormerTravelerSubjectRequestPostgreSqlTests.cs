@@ -9,7 +9,8 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Privacy;
 
 /// <summary>
 /// Proves, against PostgreSQL and the real hold guard, that a subject request still reaches the document revisions
-/// generated while the subject traveled on a booking they have since left.
+/// generated while the subject traveled on a booking they have since left, and that a held document keeps the
+/// travelers of its booking in place.
 /// </summary>
 [TestScope(TestScope.Integration)]
 public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
@@ -100,6 +101,30 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         after.Documents.Count.ShouldBe(2);
         read.ShouldNotBeNull().Status.ShouldBe(nameof(SubjectRequestStatus.Refused));
         read.RefusalReason.ShouldBe(nameof(SubjectRequestRefusalReason.DispositionHold));
+    }
+
+    [Fact]
+    public async Task A_hold_on_a_booking_document_refuses_a_companion_change_and_allows_an_edit_that_keeps_the_travelers()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]);
+        await session.Seed(lineage, ct);
+        await session.PlaceHold(lineage.Id, ct);
+
+        // Act
+        var removed = await session.RemoveCompanion(bookingId, ct);
+        var afterRefusal = await session.Locate(companionId, ct);
+        var bikeChanged = await session.ChangePrincipalBike(bookingId, companionId, ct);
+
+        // Assert
+        removed.Status.ShouldBe(ResultStatus.Conflict);
+        afterRefusal.Bookings.ShouldHaveSingleItem().BookingId.ShouldBe(bookingId);
+        bikeChanged.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]

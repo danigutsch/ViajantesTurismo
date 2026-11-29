@@ -146,6 +146,9 @@ public sealed partial class Booking : IEntity<Guid>
     /// </summary>
     public int ParticipantCount => CompanionCustomer is null ? 1 : 2;
 
+    /// <summary>Gets whether the given companion differs from the current one, which changes who travels on the booking.</summary>
+    internal bool ChangesCompanion(Guid? companionCustomerId) => CompanionCustomer?.CustomerId != companionCustomerId;
+
     /// <summary>
     /// The payment status of the booking (calculated from payments).
     /// </summary>
