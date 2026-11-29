@@ -13,7 +13,10 @@ internal sealed class CatalogDeliveryQuery(AdminReadDbContext dbContext) : ICata
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var filter = new IntegrationEventDeliveryFilter(request.EventId, request.EventType, request.RecordedSince);
+        var filter = new IntegrationEventDeliveryFilter(request.EventId, request.EventType, request.RecordedSince)
+        {
+            WorkflowCorrelationId = request.WorkflowCorrelationId,
+        };
         IntegrationEventDeliveryCursor? cursor = request.AfterRecordedAt is { } recordedAt && request.AfterStorageId is { } storageId
             ? new IntegrationEventDeliveryCursor(recordedAt, storageId)
             : null;
@@ -26,6 +29,7 @@ internal sealed class CatalogDeliveryQuery(AdminReadDbContext dbContext) : ICata
                 StorageId = item.StorageId,
                 EventId = item.EventId,
                 EventType = item.EventType,
+                WorkflowCorrelationId = item.WorkflowCorrelationId,
                 RecordedAt = item.RecordedAt,
                 Attempts = item.Attempts,
                 LastAttemptAt = item.LastAttemptAt,

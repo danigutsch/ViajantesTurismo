@@ -18,7 +18,7 @@ aggregate metadata with `Cache-Control: no-store`.
 | Catalog terminal failures | Terminal rows for Catalog in that transport. Oldest age starts at the transition to terminal failure. |
 | Pending outbox | Unpublished Admin outbox messages, including scheduled retries. Oldest age starts at enqueue time. |
 | Idempotency duplicates | Catalog retains completed duplicate counts and the latest observation per event. |
-| Stuck sagas | Candidate counts are unavailable. The Gallery link opens the read-only placement viewer. |
+| Stuck sagas | Candidate counts are unavailable. The Gallery link opens the read-only placement viewer, which links to the workflow trace. |
 
 A measured zero has its own empty state. Counts missing their data source or affected by a
 failed request are shown as unavailable. **Refresh** reads fresh maintenance and messaging snapshots.
@@ -36,12 +36,104 @@ Record each deployment's values and alert delivery in its runbook.
 **Inspect pending outbox** lists unpublished Admin outbox messages and their publishing attempts.
 Filter by exact event ID, event type, and enqueue date in UTC. The Pending outbox card shows
 the oldest pending age across the queue. The details page returns up to 25 rows at a time.
-It exposes event identifiers and attempt metadata. Message bodies, stored errors, and claim
-information stay in storage.
+It exposes event identifiers and attempt metadata. Message bodies stay hidden unless an Admin
+loads one through a confirmed control. Stored errors and claim information stay in storage.
 
 On **Catalog deliveries**, choose **Inspect completed duplicates** to see retained Catalog inbox
 totals and each event's duplicate count and latest observation in UTC. Search by exact event ID,
 an inclusive **Observed since (UTC)** time, or both. Results show up to 25 events at a time.
+
+### Messaging triage controls
+
+Both delivery pages also filter by an exact **Workflow ID**, the workflow correlation identifier
+that SharedKernel records with the envelope. Each row shows that identifier when one was recorded.
+**Catalog deliveries** also filters by consumer. The Admin database transport hosts only the
+`catalog` consumer. The API rejects any other value instead of returning an empty page. A workflow
+ID can't be combined with the retained published outbox lookup, because retained publication
+metadata doesn't carry it.
+
+Each row offers **Load body** and **Export metadata**. Terminal Catalog deliveries also offer
+**Requeue**. Only the `Admin` role holds `operations.messaging.control`, so a single Admin can run
+every control. Each control needs a confirmation, a reason of up to 500 characters and a request ID.
+Controls use the mutation rate limit, and their responses aren't cached.
+
+- **Load body** shows the stored payload, content type and encoding for an outbox message or an
+  unfinished Catalog delivery. The body stays hidden until you confirm. It appears only in that
+  panel and is never part of an export.
+- **Requeue** returns one terminal Catalog delivery to ordinary delivery with a fresh attempt
+  budget. It uses the SharedKernel `IntegrationEventTransportPoison.ReleasePoisoned` operation. The
+  API returns a conflict for a delivery that isn't terminal and not found for a processed delivery.
+- **Export metadata** downloads a JSON file for one event. It contains the retained outbox row and
+  the unfinished Catalog delivery rows. It excludes bodies, stored errors and claim owners.
+
+The `operations.messaging_control_audit` table records each accepted control. Each record holds
+the request ID, action, event ID, actor subject, reason and time. It never holds the body or the
+stored error. Resending the same request returns the same result without a second audit record.
+A request ID reused for a different control is rejected. Apply the governed
+`admin-messaging-control-audit` expansion before starting a release that includes these controls.
+
+The pinned SharedKernel package keeps its outbox and transport message entities internal.
+The body lookup therefore reads only the mapped body columns, taking table and column names from
+the EF model. Message resend and purge aren't available because SharedKernel has no primitive for
+republishing a published outbox message or deleting a terminal delivery. No control receives or
+deletes a message.
+
+Default decisions for this triage scope:
+
+| Decision | Default |
+| --- | --- |
+| Message bodies | Loaded on demand by an Admin, with an audit record |
+| Requeue, export, resend and purge | Admin-only, confirmed and audited; resend and purge wait for SharedKernel primitives |
+| Retention | Unchanged for outbox, transport and inbox rows. The control audit has no purge job, like the maintenance control audit |
+| Filters | Exact event ID, workflow ID, consumer and event type, plus the existing time bound |
+
+### Gallery workflow operations
+
+The Gallery placement is the only saga in the application. Each placement uses its intent ID as
+its workflow ID. Catalog records that ID on the original wake, on a bootstrap wake that resumes
+the placement, and in its outbox. **Workflow trace** in Operations combines these metadata-only
+sources for one workflow ID:
+
+- The Gallery placement: correlation ID, Catalog tour and sequence, current state, last committed
+  event, next scheduled wake retry and updated age.
+- Pending Gallery wakes that carry the workflow ID.
+- Admin outbox and Catalog delivery rows that carry the workflow ID.
+- A timeline of their retained times, with no payload or stored error text.
+
+The trace lists stuck candidates for review and never repairs them. A candidate is one of these
+signals:
+
+- A repeated wake retry is due: a pending placement has a wake with at least
+  `MinimumRepeatedWakeFailures` (2) failed publications whose next attempt is at or before the
+  read time. This is the same rule as the retry health card.
+- A missed wake: the placement is pending, its original wake was published, and no wake remains
+  queued.
+- An Admin outbox row for the workflow is retrying after a failed publication.
+- A Catalog delivery for the workflow reached terminal failure. Catalog poisons a delivery after
+  10 failed consume attempts.
+
+These are today's thresholds, kept unchanged. No time-based stalled-transition threshold exists. A
+pending placement without another signal shows only its updated age. Wake and outbox retry times
+come from the SharedKernel outbox relay defaults, which the application leaves unchanged.
+
+Only `Admin` holds the Catalog `operations.read` permission, so the viewer, the trace and the
+diagnostics download work for a single Admin. They are read-only. The Catalog API records each
+placement lookup, workflow trace and diagnostics download in `operations.gallery_access_audit`.
+Each record holds the action, actor subject, tour and sequence or workflow ID, whether metadata was
+found, and the time. It holds no payload, stored error or personal data. The diagnostics download
+uses its own Catalog route, so the audit tells a download apart from a view. The export contains the
+allowlisted placement, wake and timeline metadata and never includes payloads, stored errors or
+secrets. No privileged payload export exists. Apply the governed `catalog-gallery-access-audit`
+expansion before starting a release that includes the audited routes. Protected rollout
+qualification of these routes is deployment work and is out of scope here.
+
+Default decisions for this workflow scope:
+
+| Decision | Default |
+| --- | --- |
+| Saga viewer, workflow trace and diagnostics export | Admin-only, read-only and audited |
+| Stalled-transition and timeout thresholds | Unchanged and documented above |
+| Protected rollout qualification | Out of scope; deployment work |
 
 ## Document maintenance history
 

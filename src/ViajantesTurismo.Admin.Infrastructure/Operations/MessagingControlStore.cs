@@ -1,0 +1,107 @@
+using Microsoft.EntityFrameworkCore;
+using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Operations;
+using ViajantesTurismo.Admin.Contracts.Application;
+
+namespace ViajantesTurismo.Admin.Infrastructure.Operations;
+
+/// <summary>Applies messaging controls to the Admin-hosted message storage and appends their private audit.</summary>
+/// <param name="database">The Admin write context that maps the audit.</param>
+/// <param name="storage">The SharedKernel message storage adapter.</param>
+/// <param name="timeProvider">The clock for release and audit times.</param>
+internal sealed class MessagingControlStore(AdminWriteDbContext database, IMessagingStorage storage, TimeProvider timeProvider)
+    : IMessagingControlStore
+{
+    /// <inheritdoc />
+    public async ValueTask<Result<MessagingControlResult>> Apply(ApplyMessagingControlCommand command, string reason, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var existing = await database.Set<MessagingControlAudit>().AsNoTracking()
+            .SingleOrDefaultAsync(record => record.RequestId == command.Input.RequestId, ct).ConfigureAwait(false);
+        if (existing is not null && !existing.Matches(command, reason))
+        {
+            return Result.Conflict(detail: "This messaging control request ID is already in use.").ConvertError<MessagingControlResult>();
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var audit = existing is null
+            ? new MessagingControlAudit(command.Input.RequestId, command.Action, command.EventId, command.ActorId, reason, now)
+            : null;
+        return command.Action switch
+        {
+            MessagingControlAction.ReadOutboxBody => await Record(audit, ToBody(
+                await storage.ReadOutboxBody(command.EventId, ct).ConfigureAwait(false),
+                "No retained Admin outbox message matches this event."), ct).ConfigureAwait(false),
+            MessagingControlAction.ReadCatalogDeliveryBody => await Record(audit, ToBody(
+                await storage.ReadCatalogDeliveryBody(command.EventId, ct).ConfigureAwait(false),
+                "No unfinished Catalog delivery matches this event."), ct).ConfigureAwait(false),
+            MessagingControlAction.RequeueCatalogDelivery => audit is null
+                ? Result.Ok(MessagingControlResult.Completed)
+                : await Requeue(audit, ct).ConfigureAwait(false),
+            MessagingControlAction.ExportDiagnostics => await Record(audit, await Export(command.EventId, now, ct).ConfigureAwait(false), ct)
+                .ConfigureAwait(false),
+            _ => Result.NotFound(detail: "The messaging control was not found.").ConvertError<MessagingControlResult>(),
+        };
+    }
+
+    private async ValueTask<Result<MessagingControlResult>> Record(
+        MessagingControlAudit? audit, Result<MessagingControlResult> outcome, CancellationToken ct)
+    {
+        if (audit is not null && outcome.IsSuccess)
+        {
+            database.Set<MessagingControlAudit>().Add(audit);
+            await database.SaveEntities(ct).ConfigureAwait(false);
+        }
+
+        return outcome;
+    }
+
+    private static Result<MessagingControlResult> ToBody(StoredMessageBody? message, string missing) => message is null
+        ? Result.NotFound(detail: missing).ConvertError<MessagingControlResult>()
+        : Result.Ok(MessagingControlResult.WithBody(new MessagingBodyDto
+        {
+            EventId = message.EventId,
+            EventType = message.EventType,
+            DataContentType = message.DataContentType,
+            PayloadEncoding = message.PayloadEncoding,
+            Payload = message.Payload,
+        }));
+
+    private async ValueTask<Result<MessagingControlResult>> Requeue(MessagingControlAudit audit, CancellationToken ct)
+    {
+        var deliveries = await storage.ReadCatalogDeliveries(audit.EventId, ct).ConfigureAwait(false);
+        if (deliveries.Count == 0)
+        {
+            return Result.NotFound(detail: "No unfinished Catalog delivery matches this event.").ConvertError<MessagingControlResult>();
+        }
+
+        // Track the audit first so the release saved by SharedKernel commits with it.
+        var entry = database.Set<MessagingControlAudit>().Add(audit);
+        if (deliveries.All(static row => row.TerminalAt is null)
+            || !await storage.ReleaseTerminalCatalogDelivery(audit.EventId, audit.OccurredAtUtc, ct).ConfigureAwait(false))
+        {
+            entry.State = EntityState.Detached;
+            return Result.Conflict(detail: "The Catalog delivery is not a terminal failure.").ConvertError<MessagingControlResult>();
+        }
+
+        await database.SaveEntities(ct).ConfigureAwait(false);
+        return Result.Ok(MessagingControlResult.Completed);
+    }
+
+    private async ValueTask<Result<MessagingControlResult>> Export(string eventId, DateTimeOffset exportedAt, CancellationToken ct)
+    {
+        var outbox = await storage.ReadRetainedOutbox(eventId, ct).ConfigureAwait(false);
+        var deliveries = await storage.ReadCatalogDeliveries(eventId, ct).ConfigureAwait(false);
+        return outbox is null && deliveries.Count == 0
+            ? Result.NotFound(detail: "No retained outbox message or unfinished Catalog delivery matches this event.")
+                .ConvertError<MessagingControlResult>()
+            : Result.Ok(MessagingControlResult.WithExport(new MessagingDiagnosticsExportDto
+            {
+                EventId = eventId,
+                ExportedAtUtc = exportedAt,
+                Outbox = outbox,
+                CatalogDeliveries = deliveries,
+            }));
+    }
+}

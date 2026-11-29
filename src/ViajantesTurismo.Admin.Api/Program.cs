@@ -58,6 +58,7 @@ builder.Services.AddApiSecurity(
     .AddPolicy(AdminAuthorization.OperationsRead, policy => policy.RequirePermission(AdminAuthorization.OperationsRead))
     .AddPolicy(AdminAuthorization.OperationsScheduleRead, policy => policy.RequirePermission(AdminAuthorization.OperationsScheduleRead))
     .AddPolicy(AdminAuthorization.OperationsScheduleControl, policy => policy.RequirePermission(AdminAuthorization.OperationsScheduleControl))
+    .AddPolicy(AdminAuthorization.OperationsMessagingControl, policy => policy.RequirePermission(AdminAuthorization.OperationsMessagingControl))
     .AddPolicy(AdminAuthorization.PaymentManage, policy => policy.RequirePermission(AdminAuthorization.PaymentManage))
     .AddPolicy(AdminAuthorization.PaymentRead, policy => policy.RequirePermission(AdminAuthorization.PaymentRead))
     .AddPolicy(AdminAuthorization.PaymentWrite, policy => policy.RequirePermission(AdminAuthorization.PaymentWrite))
@@ -106,6 +107,7 @@ app.MapDocumentEndpoints();
 app.MapDocumentMaintenanceEndpoints();
 app.MapMessagingHealthEndpoints();
 app.MapBrandingRecoveryEndpoints();
+app.MapMessagingControlEndpoints();
 app.MapDocumentHoldEndpoints();
 app.MapPaymentAccountEndpoints();
 app.MapBookingFinancialEndpoints();

@@ -74,6 +74,15 @@ public static class ContractConstants
     /// <summary>The maximum length of a Branding recovery reason or incident reference.</summary>
     public const int MaxBrandingRecoveryTextLength = 256;
 
+    /// <summary>The maximum length of the operator reason retained with a confirmed messaging control.</summary>
+    public const int MaxMessagingControlReasonLength = 500;
+
+    /// <summary>The maximum length of an event identifier accepted by a messaging control.</summary>
+    public const int MaxMessagingEventIdLength = 256;
+
+    /// <summary>The only consumer whose delivery transport the Admin database hosts.</summary>
+    public const string CatalogDeliveryConsumer = "catalog";
+
     /// <summary>The required HTTP header identifying an idempotent financial or document command.</summary>
     public const string IdempotencyKeyHeaderName = "Idempotency-Key";
 

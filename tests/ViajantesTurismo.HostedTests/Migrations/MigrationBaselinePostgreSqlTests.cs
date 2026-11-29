@@ -143,6 +143,7 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         var migrator = ef.GetService<IMigrator>();
         await migrator.MigrateAsync(predecessor, ct);
         var before = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var schemasBefore = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
         var history = (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         // Act
@@ -150,10 +151,13 @@ public sealed class MigrationBaselinePostgreSqlTests(PostgreSqlTestServerFixture
         var expanded = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
         await migrator.MigrateAsync(predecessor, ct);
         var contracted = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var schemasAfter = await MigrationBaselineSchema.ReadSchemas(database.ConnectionString, ct);
 
         // Assert
+        schemasBefore.ShouldNotContain("document_maintenance");
         expanded.ShouldNotBe(before);
         contracted.ShouldBe(before);
+        schemasAfter.ShouldBe(schemasBefore);
         (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(history);
     }
 

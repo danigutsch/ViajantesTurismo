@@ -29,6 +29,8 @@ internal static class AdminAuthorization
     public const string DocumentationRead = "documentation.read";
     /// <summary>Permission to read Admin messaging and delivery state.</summary>
     public const string OperationsRead = "operations.read";
+    /// <summary>Permission to load message bodies and apply confirmed, audited messaging controls; granted to Admin only.</summary>
+    public const string OperationsMessagingControl = "operations.messaging.control";
     /// <summary>Permission to read document maintenance schedules and their execution history.</summary>
     public const string OperationsScheduleRead = "operations.schedule.read";
     /// <summary>Permission to perform confirmed and audited maintenance controls.</summary>
@@ -71,6 +73,7 @@ internal static class AdminAuthorization
                 DocumentHold,
                 DocumentationRead,
                 OperationsRead,
+                OperationsMessagingControl,
                 OperationsScheduleRead,
                 OperationsScheduleControl,
                 PaymentManage,

@@ -30,7 +30,12 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
 
         var query = BuildDeliveryQuery(
             ContractConstants.DefaultCatalogDeliveryPageSize, filters.EventId, filters.EventType, filters.RecordedSince,
-            filters.AfterRecordedAt, filters.AfterStorageId);
+            filters.AfterRecordedAt, filters.AfterStorageId, filters.WorkflowCorrelationId);
+        if (!string.IsNullOrWhiteSpace(filters.Consumer))
+        {
+            query += "&consumer=" + Uri.EscapeDataString(filters.Consumer);
+        }
+
         var json = MessagingHealthApiClientJsonContext.Default;
         return await HttpOutcomeMapper.Send(
             httpClient,
@@ -49,7 +54,7 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
 
         var query = BuildDeliveryQuery(
             ContractConstants.DefaultOutboxDeliveryPageSize, filters.EventId, filters.EventType, filters.RecordedSince,
-            filters.AfterRecordedAt, filters.AfterStorageId);
+            filters.AfterRecordedAt, filters.AfterStorageId, filters.WorkflowCorrelationId);
         if (filters.IncludePublished)
         {
             query += "&includePublished=true";
@@ -69,7 +74,8 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
         IsCompletePage(page.Rows, ContractConstants.DefaultCatalogDeliveryPageSize, page.NextRecordedAt, page.NextStorageId,
             (filters.AfterRecordedAt, filters.AfterStorageId),
             static row => (row.RecordedAt, row.StorageId))
-        && page.Rows.All(row => MatchesSearch(row.EventId, row.EventType, row.RecordedAt, filters.EventId, filters.EventType, filters.RecordedSince));
+        && page.Rows.All(row => MatchesSearch(row.EventId, row.EventType, row.RecordedAt, filters.EventId, filters.EventType, filters.RecordedSince)
+            && (filters.WorkflowCorrelationId is not { } workflow || row.WorkflowCorrelationId == workflow));
 
     private static bool IsOutboxDeliveryPage(GetOutboxDeliveryPageDto page, OutboxDeliveryFilters filters)
     {
@@ -79,18 +85,21 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
             && IsCompletePage(page.Rows, limit, page.NextRecordedAt, page.NextStorageId,
                 (filters.AfterRecordedAt, filters.AfterStorageId),
                 static row => (row.RecordedAt, row.StorageId))
-            && page.Rows.All(row => MatchesSearch(row.EventId, row.EventType, row.RecordedAt, filters.EventId, filters.EventType, filters.RecordedSince));
+            && page.Rows.All(row => MatchesSearch(row.EventId, row.EventType, row.RecordedAt, filters.EventId, filters.EventType, filters.RecordedSince)
+            && (filters.WorkflowCorrelationId is not { } workflow || row.WorkflowCorrelationId == workflow));
     }
 
     private static bool IsCompletePage<TRow>(
         IReadOnlyList<TRow>? rows, int limit, DateTimeOffset? nextRecordedAt, Guid? nextStorageId,
         (DateTimeOffset? RecordedAt, Guid? StorageId) submittedCursor,
         Func<TRow, (DateTimeOffset RecordedAt, Guid StorageId)> position) where TRow : class =>
-        rows is not null && rows.Count <= limit && rows.All(static row => row is not null)
+        rows is not null && rows.Count <= limit
+        && rows.All(row => row is not null
+            && (submittedCursor is not ({ } recordedAt, { } storageId)
+                || position(row).CompareTo((recordedAt, storageId)) < 0))
         && nextRecordedAt.HasValue == nextStorageId.HasValue && nextStorageId != Guid.Empty
         && (nextRecordedAt is null || (rows is [.., var last]
-            && position(last) == (nextRecordedAt, nextStorageId)
-            && (nextRecordedAt, nextStorageId) != submittedCursor));
+            && position(last) == (nextRecordedAt, nextStorageId)));
 
     private static bool MatchesSearch(
         string eventId, string eventType, DateTimeOffset recordedAt,
@@ -101,7 +110,7 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
 
     private static string BuildDeliveryQuery(
         int pageSize, string? eventId, string? eventType, DateTimeOffset? recordedSince,
-        DateTimeOffset? afterRecordedAt, Guid? afterStorageId)
+        DateTimeOffset? afterRecordedAt, Guid? afterStorageId, Guid? workflowCorrelationId)
     {
         List<string> parts = [];
         AddText(parts, "limit", pageSize.ToString(CultureInfo.InvariantCulture));
@@ -110,6 +119,7 @@ public sealed class MessagingHealthApiClient(HttpClient httpClient) : IMessaging
         AddText(parts, "recordedSince", recordedSince?.ToString("O", CultureInfo.InvariantCulture));
         AddText(parts, "afterRecordedAt", afterRecordedAt?.ToString("O", CultureInfo.InvariantCulture));
         AddText(parts, "afterStorageId", afterStorageId?.ToString("D"));
+        AddText(parts, "correlationId", workflowCorrelationId?.ToString("D"));
         return "?" + string.Join('&', parts);
     }
 

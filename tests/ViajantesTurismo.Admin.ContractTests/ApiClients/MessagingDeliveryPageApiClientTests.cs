@@ -1,3 +1,4 @@
+using System.Net;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Contracts;
@@ -134,6 +135,43 @@ public sealed class MessagingDeliveryPageApiClientTests
         new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
         new[] { transport.Value is not null, outbox.Value is not null }
             .ShouldBe([expected == HttpOutcomeKind.Succeeded, expected == HttpOutcomeKind.Succeeded]);
+    }
+
+    [Theory]
+    [InlineData("2026-11-25T10:31:00Z", "7fffffff-0000-0000-0000-000000000000", HttpOutcomeKind.MalformedBody)]
+    [InlineData("2026-11-25T10:30:00Z", "f0000000-0000-0000-0000-000000000000", HttpOutcomeKind.MalformedBody)]
+    [InlineData("2026-11-25T10:30:00Z", "80000000-0000-0000-0000-000000000000", HttpOutcomeKind.MalformedBody)]
+    [InlineData("2026-11-25T10:30:00Z", "7fffffff-0000-0000-0000-000000000000", HttpOutcomeKind.Succeeded)]
+    [InlineData("2026-11-25T10:29:00Z", "f0000000-0000-0000-0000-000000000000", HttpOutcomeKind.Succeeded)]
+    public async Task Delivery_rows_must_respect_the_exclusive_submitted_cursor(
+        string recordedAt, string storageId, HttpOutcomeKind expected)
+    {
+        // Arrange
+        var body = $$"""
+            {"rows":[{"storageId":"{{storageId}}","eventId":"first-event","eventType":"TourChanged",
+              "recordedAt":"{{recordedAt}}","attempts":0,"lastAttemptAt":null,"nextAttemptAt":null,"terminalAt":null},
+             {"storageId":"00000001-0000-0000-0000-000000000000","eventId":"last-event","eventType":"TourChanged",
+              "recordedAt":"2026-11-25T10:28:00Z","attempts":0,"lastAttemptAt":null,"nextAttemptAt":null,"terminalAt":null}],
+             "nextRecordedAt":null,"nextStorageId":null}
+            """;
+        var previousTime = new DateTimeOffset(2026, 11, 25, 14, 30, 0, TimeSpan.FromHours(4));
+        var previousId = Guid.Parse("80000000-0000-0000-0000-000000000000");
+        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(body));
+        var sut = new MessagingHealthApiClient(client);
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var transport = await sut.ReadCatalogDelivery(
+            new CatalogDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
+        var outbox = await sut.ReadOutboxDelivery(
+            new OutboxDeliveryFilters(AfterRecordedAt: previousTime, AfterStorageId: previousId), ct);
+
+        // Assert
+        new[] { transport.Kind, outbox.Kind }.ShouldBe([expected, expected]);
+        transport.StatusCode.ShouldBe(HttpStatusCode.OK);
+        outbox.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var hasValue = expected == HttpOutcomeKind.Succeeded;
+        new[] { transport.Value is not null, outbox.Value is not null }.ShouldBe([hasValue, hasValue]);
     }
 
     [Theory]

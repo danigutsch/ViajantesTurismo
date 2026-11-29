@@ -11,7 +11,7 @@ namespace ViajantesTurismo.Management.Web;
 /// <summary>Downloads allowlisted diagnostics for one Gallery placement.</summary>
 internal static class GalleryPlacementDiagnosticsEndpoints
 {
-    /// <summary>Registers the Admin-only export within the private operations response policy.</summary>
+    /// <summary>Registers the Admin-only export within the private operations response policy; Catalog audits each download.</summary>
     internal static void MapGalleryPlacementDiagnostics(this IEndpointRouteBuilder app)
     {
         app.MapGet("/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics", Download)
@@ -37,7 +37,7 @@ internal static class GalleryPlacementDiagnosticsEndpoints
         HttpOutcome<GetCatalogGalleryPlacementStatusDto> outcome;
         try
         {
-            outcome = await galleryApi.Read(catalogTourId, sequence, ct);
+            outcome = await galleryApi.ReadDiagnostics(catalogTourId, sequence, ct);
         }
         catch (UserTokenUnavailableException)
         {

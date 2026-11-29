@@ -11,6 +11,12 @@ public sealed record OutboxDeliveryRequest(
     string? EventId, string? EventType, DateTimeOffset? RecordedSince,
     DateTimeOffset? AfterRecordedAt, Guid? AfterStorageId, int Limit)
 {
+    /// <summary>Gets the exact workflow correlation identifier to match, when supplied.</summary>
+    public Guid? WorkflowCorrelationId
+    {
+        get; init;
+    }
+
     /// <summary>Gets whether to include retained published metadata for an exact event identifier.</summary>
     public bool IncludePublished
     {

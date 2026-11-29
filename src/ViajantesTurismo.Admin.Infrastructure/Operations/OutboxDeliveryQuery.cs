@@ -17,7 +17,10 @@ internal sealed class OutboxDeliveryQuery(AdminReadDbContext dbContext) : IOutbo
             return await ReadExactDelivery(request, ct).ConfigureAwait(false);
         }
 
-        var filter = new IntegrationEventDeliveryFilter(request.EventId, request.EventType, request.RecordedSince);
+        var filter = new IntegrationEventDeliveryFilter(request.EventId, request.EventType, request.RecordedSince)
+        {
+            WorkflowCorrelationId = request.WorkflowCorrelationId,
+        };
         IntegrationEventDeliveryCursor? cursor = request.AfterRecordedAt is { } recordedAt && request.AfterStorageId is { } storageId
             ? new IntegrationEventDeliveryCursor(recordedAt, storageId)
             : null;
@@ -30,6 +33,7 @@ internal sealed class OutboxDeliveryQuery(AdminReadDbContext dbContext) : IOutbo
                 StorageId = item.StorageId,
                 EventId = item.EventId,
                 EventType = item.EventType,
+                WorkflowCorrelationId = item.WorkflowCorrelationId,
                 RecordedAt = item.RecordedAt,
                 Attempts = item.Attempts,
                 LastAttemptAt = item.LastAttemptAt,

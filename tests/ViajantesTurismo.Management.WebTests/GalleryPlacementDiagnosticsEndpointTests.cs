@@ -162,7 +162,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
 
         var request = transport.Requests.ShouldHaveSingleItem().Message;
         request.Method.ShouldBe(HttpMethod.Get);
-        request.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe($"/api/v1/catalog/operations/gallery/{tourId:D}/placements/7");
+        request.RequestUri.ShouldNotBeNull().AbsolutePath.ShouldBe($"/api/v1/catalog/operations/gallery/{tourId:D}/placements/7/diagnostics");
     }
 
     [Theory]

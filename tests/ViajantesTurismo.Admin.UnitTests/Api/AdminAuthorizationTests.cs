@@ -39,6 +39,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.DocumentHold,
             AdminAuthorization.DocumentationRead,
             AdminAuthorization.OperationsRead,
+            AdminAuthorization.OperationsMessagingControl,
             AdminAuthorization.OperationsScheduleRead,
             AdminAuthorization.OperationsScheduleControl,
             AdminAuthorization.PaymentManage,
@@ -57,6 +58,22 @@ public sealed class AdminAuthorizationTests
         // Assert
         actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
         expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Only_the_admin_role_can_load_bodies_and_control_messaging()
+    {
+        // Arrange
+        var permissionsByRole = AdminAuthorization.PermissionsByRole;
+
+        // Act
+        var granted = permissionsByRole
+            .Where(role => role.Value.Contains(AdminAuthorization.OperationsMessagingControl, StringComparer.Ordinal))
+            .Select(role => role.Key)
+            .ToArray();
+
+        // Assert
+        granted.ShouldBe(["Admin"]);
     }
 
     [Fact]

@@ -30,12 +30,12 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
         bool appendsUploadedPhoto, CancellationToken ct)
     {
         var previous = await GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
-        var id = Guid.CreateVersion7();
+        var intentId = Guid.CreateVersion7();
         var sequence = checked(previous + 1);
         var acceptedAt = timeProvider.GetUtcNow();
         dbContext.Set<CatalogGalleryPlacementIntentEntity>().Add(new CatalogGalleryPlacementIntentEntity
         {
-            Id = id,
+            Id = intentId,
             CatalogTourId = catalogTourId,
             Sequence = sequence,
             AcceptedAtUtc = acceptedAt,
@@ -44,8 +44,8 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
             CanPublish = canPublish,
             AppendsUploadedPhoto = appendsUploadedPhoto
         });
-        await outbox.Enqueue(new CatalogGalleryPlacementQueuedIntegrationEvent(id, acceptedAt, catalogTourId, sequence), ct)
-            .ConfigureAwait(false);
+        await outbox.Enqueue(new CatalogGalleryPlacementQueuedIntegrationEvent(intentId, acceptedAt, catalogTourId, sequence),
+            workflowCorrelationId: intentId, ct).ConfigureAwait(false);
         return sequence;
     }
 
@@ -76,9 +76,10 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
         var changed = await watermark.Where(intent => intent.BootstrapWakeId == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(intent => intent.BootstrapWakeId, bootstrapEventId), ct)
             .ConfigureAwait(false);
+        var ownedWatermark = watermark.Where(intent => intent.BootstrapWakeId == bootstrapEventId);
         if (changed == 0)
         {
-            if (!await watermark.AnyAsync(intent => intent.BootstrapWakeId == bootstrapEventId, ct).ConfigureAwait(false))
+            if (!await ownedWatermark.AnyAsync(ct).ConfigureAwait(false))
             {
                 throw new InvalidOperationException("The captured Catalog gallery watermark could not be resumed.");
             }
@@ -86,8 +87,10 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
             return;
         }
 
+        var intentId = await ownedWatermark.Select(intent => intent.Id).SingleAsync(ct).ConfigureAwait(false);
         await outbox.Enqueue(new CatalogGalleryPlacementQueuedIntegrationEvent(
-            bootstrapEventId, timeProvider.GetUtcNow(), catalogTourId, throughSequence), ct).ConfigureAwait(false);
+            bootstrapEventId, timeProvider.GetUtcNow(), catalogTourId, throughSequence),
+            workflowCorrelationId: intentId, ct).ConfigureAwait(false);
         await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
     }

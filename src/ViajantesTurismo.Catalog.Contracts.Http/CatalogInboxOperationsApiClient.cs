@@ -39,12 +39,18 @@ public sealed class CatalogInboxOperationsApiClient(HttpClient httpClient) : ICa
             path += $"&observedSince={observedSince}";
         }
 
-        if (filters.AfterObservedAt is { } afterObservedAt && filters.AfterEventId is { } afterEventId)
+        if (filters.AfterObservedAt is { } afterObservedAt)
         {
             var observedAt = Uri.EscapeDataString(afterObservedAt.ToString("O", CultureInfo.InvariantCulture));
-            path += $"&afterObservedAt={observedAt}&afterEventId={afterEventId:D}";
+            path += $"&afterObservedAt={observedAt}";
         }
 
+        if (filters.AfterEventId is { } afterEventId)
+        {
+            path += $"&afterEventId={afterEventId:D}";
+        }
+
+        var submittedCursor = (filters.AfterObservedAt, filters.AfterEventId);
         var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         return await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, InboxJson.GetCatalogInboxDuplicatePageDto,
             CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto,
@@ -52,12 +58,13 @@ public sealed class CatalogInboxOperationsApiClient(HttpClient httpClient) : ICa
                 && rows.Count <= filters.Limit
                 && rows.All(row => row is not null
                     && (filters.EventId is not { } requestedEventId || row.EventId == requestedEventId)
-                    && (filters.ObservedSince is not { } sinceBound || row.LastObservedAt >= sinceBound))
+                    && (filters.ObservedSince is not { } sinceBound || row.LastObservedAt >= sinceBound)
+                    && (submittedCursor is not ({ } observedAt, { } eventIdBound)
+                        || (row.LastObservedAt, row.EventId).CompareTo((observedAt, eventIdBound)) < 0))
                 && page.NextObservedAt.HasValue == page.NextEventId.HasValue
                 && page.NextEventId != Guid.Empty
                 && (page.NextObservedAt is null || (rows is [.., var last]
-                    && (last.LastObservedAt, last.EventId) == (page.NextObservedAt, page.NextEventId)
-                    && (page.NextObservedAt, page.NextEventId) != (filters.AfterObservedAt, filters.AfterEventId))),
+                    && (last.LastObservedAt, last.EventId) == (page.NextObservedAt, page.NextEventId))),
             ct).ConfigureAwait(false);
     }
 }

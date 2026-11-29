@@ -9,8 +9,6 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 /// <summary>Projects the bounded Gallery placement and associated wake deliveries to the operations contract.</summary>
 internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusReader reader, CatalogDbContext database) : ICatalogGalleryOperationsQuery
 {
-    private const int MaximumRelatedPendingWakes = 2;
-
     /// <inheritdoc />
     public ValueTask<GetCatalogGalleryRetryHealthDto> ReadRetryHealth(DateTimeOffset observedAt, CancellationToken ct)
     {
@@ -25,6 +23,14 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
             .Select(static row => new { row.CatalogTourId, row.Sequence })
             .SingleOrDefaultAsync(ct).ConfigureAwait(false);
         return key is null ? null : await Read(key.CatalogTourId, key.Sequence, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct)
+    {
+        var placement = database.Set<CatalogGalleryPlacementIntentEntity>().AsNoTracking()
+            .Where(row => row.Id == workflowCorrelationId);
+        return ReadPendingWakes(placement, workflowCorrelationId, ct);
     }
 
     /// <inheritdoc />
@@ -56,11 +62,7 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
         }
 
         var placement = tourIntents.Where(row => row.Sequence == sequence);
-        var eventIds = placement.Select(row => row.Id.ToString())
-            .Concat(placement.Where(row => row.BootstrapWakeId.HasValue).Select(row => row.BootstrapWakeId!.Value.ToString()));
-        var pending = await IntegrationEventDeliveryInspection.ReadMatchingOutbox(database, eventIds,
-            new IntegrationEventDeliveryFilter(null, CatalogGalleryPlacementQueuedIntegrationEvent.EventType, null),
-            MaximumRelatedPendingWakes, cursor: null, ct).ConfigureAwait(false);
+        var pending = await ReadPendingWakes(placement, workflowCorrelationId: null, ct).ConfigureAwait(false);
 
         return new GetCatalogGalleryPlacementStatusDto(
             catalogTourId, sequence, status.IntentId, status.Status, status.Revision, status.AcceptedAt, status.RecordedAt)
@@ -71,10 +73,23 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
             Retirement = status.Retirement,
             OriginalWake = ToDeliveryMetadata(wake),
             TriggeringWake = ToDeliveryMetadata(triggeringWake),
-            RelatedPendingWakes = pending.Entries.Count == 0 ? null : pending.Entries.Select(static delivery =>
-                new CatalogGalleryPendingWakeDeliveryDto(Guid.ParseExact(delivery.EventId, "D"), delivery.RecordedAt,
-                    delivery.Attempts, delivery.LastAttemptAt, delivery.NextAttemptAt)).ToArray(),
+            RelatedPendingWakes = pending.Count == 0 ? null : pending,
         };
+    }
+
+    private async ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakes(
+        IQueryable<CatalogGalleryPlacementIntentEntity> placement, Guid? workflowCorrelationId, CancellationToken ct)
+    {
+        var eventIds = placement.Select(row => row.Id.ToString())
+            .Concat(placement.Where(row => row.BootstrapWakeId.HasValue).Select(row => row.BootstrapWakeId!.Value.ToString()));
+        var filter = new IntegrationEventDeliveryFilter(null, CatalogGalleryPlacementQueuedIntegrationEvent.EventType, null)
+        {
+            WorkflowCorrelationId = workflowCorrelationId,
+        };
+        var pending = await IntegrationEventDeliveryInspection.ReadMatchingOutbox(database, eventIds, filter,
+            CatalogGalleryPendingWakeDeliveryDto.MaximumPerPlacement, cursor: null, ct).ConfigureAwait(false);
+        return [.. pending.Entries.Select(static delivery => new CatalogGalleryPendingWakeDeliveryDto(
+            Guid.ParseExact(delivery.EventId, "D"), delivery.RecordedAt, delivery.Attempts, delivery.LastAttemptAt, delivery.NextAttemptAt))];
     }
 
     private static CatalogGalleryOriginalWakeDeliveryDto? ToDeliveryMetadata(IntegrationEventOutboxDelivery? wake) =>

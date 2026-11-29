@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -16,52 +17,61 @@ public sealed class CatalogGalleryOperationsApiClient(HttpClient httpClient) : I
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> Read(Guid catalogTourId, long sequence, CancellationToken ct) =>
-        Read($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}",
+        ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}",
+            placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct);
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadDiagnostics(Guid catalogTourId, long sequence, CancellationToken ct) =>
+        ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}/diagnostics",
             placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct);
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadByOriginalWake(Guid eventId, CancellationToken ct) =>
-        Read($"{GalleryRoute}/original-wakes/{eventId:D}/placement", placement => placement.IntentId == eventId, ct);
+        ReadPlacement($"{GalleryRoute}/original-wakes/{eventId:D}/placement", placement => placement.IntentId == eventId, ct);
 
     /// <inheritdoc />
-    public async Task<HttpOutcome<GetCatalogGalleryRetryHealthDto>> GetRetryHealth(CancellationToken ct)
-    {
-        var uri = new Uri($"{GalleryRoute}/retry-health", UriKind.Relative);
-        var outcome = await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, uri),
-            HttpStatusCode.OK, PlacementJson.GetCatalogGalleryRetryHealthDto,
-            CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto, ct).ConfigureAwait(false);
-        if (outcome.Kind != HttpOutcomeKind.Succeeded)
-        {
-            return outcome;
-        }
+    public Task<HttpOutcome<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct) =>
+        Send($"{GalleryRoute}/workflows/{workflowCorrelationId:D}/pending-wakes", PlacementJson.IReadOnlyListCatalogGalleryPendingWakeDeliveryDto,
+            static wakes => wakes.Count <= CatalogGalleryPendingWakeDeliveryDto.MaximumPerPlacement
+                && wakes.All(static wake => wake is not null && wake.EventId != Guid.Empty)
+                && wakes.Select(static wake => wake.EventId).Distinct().Count() == wakes.Count,
+            "Catalog Gallery response contained invalid pending wake metadata.", ct);
 
-        return outcome.Value is { DuePlacementCount: >= 0 } health
-            && (health.DuePlacementCount > 0) == health.OldestDueAt.HasValue
-            ? outcome
-            : HttpOutcomeMapper.Status<GetCatalogGalleryRetryHealthDto>(
-                HttpOutcomeKind.MalformedBody, HttpStatusCode.OK, "Catalog Gallery response contained invalid retry health metadata.");
-    }
+    /// <inheritdoc />
+    public Task<HttpOutcome<GetCatalogGalleryRetryHealthDto>> GetRetryHealth(CancellationToken ct) =>
+        Send($"{GalleryRoute}/retry-health", PlacementJson.GetCatalogGalleryRetryHealthDto,
+            static health => health.DuePlacementCount >= 0 && (health.DuePlacementCount > 0) == health.OldestDueAt.HasValue,
+            "Catalog Gallery response contained invalid retry health metadata.", ct);
 
-    private async Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> Read(
-        string path, Func<GetCatalogGalleryPlacementStatusDto, bool> matchesRequest, CancellationToken ct)
+    private Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadPlacement(
+        string path, Func<GetCatalogGalleryPlacementStatusDto, bool> matchesRequest, CancellationToken ct) =>
+        Send(path, PlacementJson.GetCatalogGalleryPlacementStatusDto,
+            placement => placement.CatalogTourId != Guid.Empty
+                && placement.Sequence > 0
+                && placement.IntentId != Guid.Empty
+                && Enum.IsDefined(placement.Status)
+                && matchesRequest(placement),
+            "Catalog Gallery response contained invalid placement metadata.", ct);
+
+    private async Task<HttpOutcome<TValue>> Send<TValue>(
+        string path, JsonTypeInfo<TValue> json, Func<TValue, bool> validateValue, string invalidValueMessage, CancellationToken ct)
     {
+        // Preserve the client hint for rejected values and the mapper's normal diagnostics for decoding and transport failures.
+        var rejected = false;
         var uri = new Uri(path, UriKind.Relative);
         var outcome = await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, uri),
-            HttpStatusCode.OK, PlacementJson.GetCatalogGalleryPlacementStatusDto,
-            CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto, ct).ConfigureAwait(false);
-        if (outcome.Kind != HttpOutcomeKind.Succeeded)
-        {
-            return outcome;
-        }
-
-        return outcome.Value is { } placement
-            && placement.CatalogTourId != Guid.Empty
-            && placement.Sequence > 0
-            && placement.IntentId != Guid.Empty
-            && Enum.IsDefined(placement.Status)
-            && matchesRequest(placement)
-            ? outcome
-            : HttpOutcomeMapper.Status<GetCatalogGalleryPlacementStatusDto>(
-                HttpOutcomeKind.MalformedBody, HttpStatusCode.OK, "Catalog Gallery response contained invalid placement metadata.");
+            HttpStatusCode.OK, json, CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto,
+            validateValue: value =>
+            {
+                var accepted = validateValue(value);
+                rejected = !accepted;
+                return accepted;
+            }, ct).ConfigureAwait(false);
+        return rejected
+            ? outcome with
+            {
+                Message = invalidValueMessage
+            }
+            : outcome;
     }
 }

@@ -9,4 +9,11 @@ namespace ViajantesTurismo.Admin.Application.Operations;
 /// <param name="Limit">The validated number of rows to return.</param>
 public sealed record CatalogDeliveryRequest(
     string? EventId, string? EventType, DateTimeOffset? RecordedSince,
-    DateTimeOffset? AfterRecordedAt, Guid? AfterStorageId, int Limit);
+    DateTimeOffset? AfterRecordedAt, Guid? AfterStorageId, int Limit)
+{
+    /// <summary>Gets the exact workflow correlation identifier to match, when supplied.</summary>
+    public Guid? WorkflowCorrelationId
+    {
+        get; init;
+    }
+}

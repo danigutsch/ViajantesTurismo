@@ -67,7 +67,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/catalog/media/images/{id:guid}/preview/{width:int}/{format}` | GetManagementMediaPreview | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/gallery/original-wakes/{eventId:guid}/placement` | GetGalleryPlacementByOriginalWake | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/gallery/retry-health` | GetCatalogGalleryRetryHealth | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
+| `GET` | `/api/v1/catalog/operations/gallery/workflows/{workflowCorrelationId:guid}/pending-wakes` | GetGalleryPendingWakesByWorkflow | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}` | GetGalleryPlacementStatus | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
+| `GET` | `/api/v1/catalog/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics` | GetGalleryPlacementDiagnostics | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/messaging/inbox` | GetCatalogInboxHealth | management API | required | `ViajantesTurismo.Catalog.Api/Operations/CatalogInboxOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/messaging/inbox/duplicates` | GetCatalogInboxDuplicates | management API | required | `ViajantesTurismo.Catalog.Api/Operations/CatalogInboxOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/public-content` | ListPublicContentForManagement | management API | required | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
@@ -135,7 +137,11 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/operations/document-maintenance/{job}/{action}` | ControlDocumentMaintenance | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/messaging` | GetMessagingHealth | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingHealthEndpoints.cs` |
 | `GET` | `/api/v1/operations/messaging/catalog-delivery` | GetCatalogDelivery | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingHealthEndpoints.cs` |
+| `POST` | `/api/v1/operations/messaging/catalog-delivery/{eventId}/body` | ReadCatalogDeliveryBody | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
+| `POST` | `/api/v1/operations/messaging/catalog-delivery/{eventId}/requeue` | RequeueCatalogDelivery | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
+| `POST` | `/api/v1/operations/messaging/events/{eventId}/export` | ExportMessagingDiagnostics | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
 | `GET` | `/api/v1/operations/messaging/outbox` | GetOutboxDelivery | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingHealthEndpoints.cs` |
+| `POST` | `/api/v1/operations/messaging/outbox/{eventId}/body` | ReadOutboxMessageBody | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
 | `GET` | `/api/v1/payment-accounts` | ListPaymentAccounts | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `POST` | `/api/v1/payment-accounts` | CreatePaymentAccount | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `GET` | `/api/v1/payment-accounts/page` | ListPaymentAccountPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |

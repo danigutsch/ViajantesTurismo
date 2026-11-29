@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
 /// <summary>Read-only metadata about one unfinished Admin-to-Catalog delivery.</summary>
@@ -17,6 +19,13 @@ public sealed record CatalogDeliveryRowDto
 
     /// <summary>Gets the registered event type.</summary>
     public required string EventType
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the workflow correlation identifier recorded with the message, when one was supplied.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? WorkflowCorrelationId
     {
         get; init;
     }

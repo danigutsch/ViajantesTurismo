@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128221619_AddSubjectRequestCustomerScope";
+    public override string LastMigrationId => "20261128233009_AddMessagingControlAudit";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1393,6 +1393,41 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("RequestId");
 
                 b.ToTable("control_audit", "document_maintenance");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Operations.MessagingControlAudit", b =>
+            {
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("EventId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset>("OccurredAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.HasKey("RequestId");
+
+                b.HasIndex("EventId", "OccurredAtUtc");
+
+                b.ToTable("messaging_control_audit", "operations");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Payments.PaymentAccountRow", b =>
