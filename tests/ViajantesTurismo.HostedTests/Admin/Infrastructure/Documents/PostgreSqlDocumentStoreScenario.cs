@@ -406,6 +406,11 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     private static IHost CreateDocumentCommandHost(
         string databaseConnectionString, Action<IServiceCollection>? configure, bool addRuntimeBackgroundServices)
     {
+        if (addRuntimeBackgroundServices)
+        {
+            InProcessAdminWorkersGroup.EnsureCurrentTestBelongs();
+        }
+
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = databaseConnectionString;
         builder.Services.AddSingleton(TimeProvider.System);

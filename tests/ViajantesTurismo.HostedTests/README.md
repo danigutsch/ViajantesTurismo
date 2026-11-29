@@ -93,6 +93,13 @@ Every `DROP DATABASE` forces an immediate checkpoint, so with durability on, dro
 every concurrent test's writes to reach the disk: drops took three quarters of the server's active connection time.
 Runs peaked at 60 connections at 12 threads and 75 at 24.
 
+Tests that start the Admin runtime workers inside the test process join the `InProcessAdminWorkersGroup` collection, and
+the scenario helpers refuse to compose those workers for any other test. The workers' drains publish through the static
+`SharedKernel.Scheduling` meter, whose batch-age gauge reports every running drain of a service name in the process as one
+series. A durable maintenance test that reads the gauge would otherwise read the workers of a test running in parallel.
+.NET [documents](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation#test-custom-metrics) that tests
+of code with a shared static `Meter` must not run in parallel.
+
 ## Isolated local Podman validation
 
 On Linux with rootless Podman and `pasta`, use the repository's `repo` tool after staging a

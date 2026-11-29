@@ -8,6 +8,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Messaging;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
+[Collection(InProcessAdminWorkersGroup.Name)]
 public sealed class OutboxDeliveryPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
     [Fact]

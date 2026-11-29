@@ -10,6 +10,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
+[Collection(InProcessAdminWorkersGroup.Name)]
 public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServerFixture fixture)
     : IClassFixture<PostgreSqlTestServerFixture>
 {
@@ -169,6 +170,36 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         recovered.RunId.ShouldBe(original.RunId);
         var documents = await scenario.GetDocuments(ct);
         documents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_stopped_host_reads_the_idle_drain_of_another_running_maintenance_host()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var draftServiceName = DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Drafts);
+        await using var stopped = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await using var running = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await stopped.MigrateTo(null, ct);
+        await running.MigrateTo(null, ct);
+        await using (var own = stopped.CreateDurableMaintenanceHost())
+        {
+            await own.Start(ct);
+        }
+
+        await using var otherPool = running.CreateMaintenanceDataSource();
+        var otherScheduler = new PostgreSqlJobScheduler(otherPool, DocumentMaintenanceSchedule.DurableSchema);
+        await using var other = running.CreateDurableMaintenanceHost();
+        await other.Start(ct);
+        _ = await PostgreSqlDocumentStoreScenario.WaitForMaintenanceRun(
+            otherScheduler, DocumentMaintenanceJob.Drafts, PostgreSqlScheduleRunStatus.Succeeded, ct);
+
+        // Act
+        var stoppedDraftAges = DurableDocumentMaintenanceTestHost.ReadBatchAges(draftServiceName);
+
+        // Assert
+        stoppedDraftAges.ShouldBe(
+            [0d], "SharedKernel.Scheduling reports every drain of a service name in the process as one series, so these tests run apart");
     }
 
     [Fact]
