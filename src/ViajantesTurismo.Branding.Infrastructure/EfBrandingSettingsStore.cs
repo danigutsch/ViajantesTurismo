@@ -182,12 +182,12 @@ internal sealed class EfBrandingSettingsStore(
         return stored?.ToLogo();
     }
 
-    /// <summary>Creates the default settings at revision 1 when no row exists yet; an existing row is left untouched.</summary>
-    public async Task Bootstrap(CancellationToken ct)
+    /// <summary>Creates the default settings at revision 1 when no row exists yet and reports whether it created the revision.</summary>
+    public async Task<bool> Bootstrap(CancellationToken ct)
     {
         if (await Load(ct).ConfigureAwait(false) is not null)
         {
-            return;
+            return false;
         }
 
         var created = BrandingSettingsRecord.StartLineage(BrandingDefaults.CreateSettings(), Guid.CreateVersion7());
@@ -196,6 +196,7 @@ internal sealed class EfBrandingSettingsStore(
         try
         {
             await CommitRevision(created, ct).ConfigureAwait(false);
+            return true;
         }
         catch (DbUpdateException)
         {
@@ -204,6 +205,8 @@ internal sealed class EfBrandingSettingsStore(
             {
                 throw;
             }
+
+            return false;
         }
     }
 

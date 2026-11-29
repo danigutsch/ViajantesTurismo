@@ -20,6 +20,12 @@
         <Content Include="../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/admin.sql"
                  Link="Fixtures/MigrationBaselines/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/branding-bootstrap-ready.sql"
+                 Link="Fixtures/MigrationBaselines/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/branding-bootstrap-verify.sql"
+                 Link="Fixtures/MigrationBaselines/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
         <Content Include="../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/branding.sql"
                  Link="Fixtures/MigrationBaselines/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />

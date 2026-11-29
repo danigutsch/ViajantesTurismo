@@ -200,6 +200,23 @@ A failed gate leaves the data attempt incomplete, so the retry rechecks that gat
 repeating the batch writes. After that gate passes, the manifest continues to its ordered
 verification phase.
 
+### Branding revision bootstrap
+
+For the `branding` context, a batched data step can declare
+`"operation": "brandingRevisionBootstrap"`. Use the reviewed
+[`branding-bootstrap-ready.sql`](Baselines/PostgreSql/branding-bootstrap-ready.sql) as `script`
+and [`branding-bootstrap-verify.sql`](Baselines/PostgreSql/branding-bootstrap-verify.sql) as
+`verify`, each with its own digest. Both scripts run through the verifier's read-only connection.
+The readiness check runs before the batch. The postcondition checks the committed current
+revision and also runs when an interrupted deployment resumes from the terminal checkpoint.
+
+Apply the [governed Catalog and Branding schema steps](Baselines/PostgreSql/README.md) first,
+including their workflow-correlation expansions. The app's Branding store runs through the
+scoped data connection. It writes the initial settings revision, typed outbox message and
+terminal checkpoint in the same transaction. When the store already has settings, the step
+records a terminal checkpoint with zero changes. The running Branding relay publishes the
+committed outbox row after deployment.
+
 ### Contract after application retirement
 
 A manifest can include ordered atomic `contract` steps. The `execute` command leaves them

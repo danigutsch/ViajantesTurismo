@@ -20,6 +20,7 @@ internal static class MigrationManifestFiles
         {
             new JsonStringEnumConverter<MigrationPhase>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<MigrationTransaction>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
+            new JsonStringEnumConverter<MigrationDataOperation>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<MigrationRecoveryKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
         },
     };

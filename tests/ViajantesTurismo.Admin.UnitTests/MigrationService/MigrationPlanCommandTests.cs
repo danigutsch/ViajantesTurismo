@@ -52,6 +52,58 @@ public sealed class MigrationPlanCommandTests
     }
 
     [Theory]
+    [InlineData("branding", "data", "batched", 0, "")]
+    [InlineData("catalog", "data", "batched", 1, "Branding bootstrap requires a batched data step in the branding context.")]
+    [InlineData("branding", "expand", "atomic", 1, "Branding bootstrap requires a batched data step in the branding context.")]
+    [InlineData("branding", "data", "atomic", 1, "Branding bootstrap requires a batched data step in the branding context.")]
+    [InlineData("branding", "data", "unknownOperation", 1, "Invalid migration manifest JSON.")]
+    public async Task Plan_accepts_the_branding_revision_bootstrap_only_as_a_batched_branding_data_step(
+        string context, string phase, string shape, int expectedExitCode, string expectedError)
+    {
+        // Arrange
+        using var fixture = new MigrationPlanFixture();
+        fixture.Manifest["context"] = context;
+        var steps = fixture.Manifest["steps"].ShouldNotBeNull().AsArray();
+        var verify = steps[1].ShouldNotBeNull();
+        var bootstrap = steps[0].ShouldNotBeNull().AsObject();
+        bootstrap["phase"] = phase;
+        bootstrap["transaction"] = shape == "atomic" ? "atomic" : "batched";
+        bootstrap["operation"] = shape == "unknownOperation" ? shape : "brandingRevisionBootstrap";
+        if (shape != "atomic")
+        {
+            bootstrap["checkpoint"] = "branding-revision";
+            bootstrap["verify"] = new JsonObject
+            {
+                ["path"] = verify["script"]?.DeepClone(),
+                ["sha256"] = verify["sha256"]?.DeepClone(),
+            };
+        }
+
+        if (phase == "data")
+        {
+            var omissions = fixture.Manifest["omittedPhases"].ShouldNotBeNull().AsArray();
+            omissions[0].ShouldNotBeNull()["phase"] = "expand";
+        }
+
+        // Act
+        var (exitCode, output, error) = await fixture.Run(TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(expectedExitCode);
+        if (expectedExitCode == 0)
+        {
+            output.ShouldContain("data 1 batched", StringComparison.Ordinal);
+            output.ShouldContain("operation brandingRevisionBootstrap", StringComparison.Ordinal);
+            error.ShouldBeEmpty();
+        }
+        else
+        {
+            error.ShouldContain(expectedError, StringComparison.Ordinal);
+            output.ShouldBeEmpty();
+        }
+    }
+
+    [Theory]
     [InlineData("unsupported", "Source release is outside the manifest window.")]
     [InlineData("version", "Invalid migration identity or manifest version.")]
     [InlineData("source-duplicate", "Source releases must be valid and unique.")]
