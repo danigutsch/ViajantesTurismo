@@ -239,11 +239,6 @@ dotnet_diagnostic.CS0618.severity = none
 dotnet_diagnostic.CS0612.severity = none
 dotnet_diagnostic.CS0618.severity = none
 
-# C# extension block false-positive in .NET 10 analyzers (dotnet/sdk#51681).
-# Keep scoped to the single file and remove when upgrading to an SDK with the fix.
-[tests/ViajantesTurismo.Admin.Tests.Shared/Integration/Helpers/ApiTestExtensions.cs]
-dotnet_diagnostic.CA1034.severity = none
-
 # API and Blazor app entry projects expose framework-discovered surfaces that are not package APIs.
 # Owner: API/Web maintainers. Remove when public framework entrypoints are fully documented or internalized.
 [src/ViajantesTurismo.Admin.Api/**.cs]
