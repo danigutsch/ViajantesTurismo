@@ -11,8 +11,9 @@ namespace ViajantesTurismo.HostedTests.Admin.System.PublicVisitors;
 /// and the stack's Catalog API.
 /// </summary>
 /// <remarks>
-/// The stack keeps one Public Web process. Aspire replicas would also work, but the log tail of the pinned SharedKernel test
-/// application cannot stop watching a replicated resource, so stopping such a stack never finishes.
+/// The stack keeps one Public Web process. With Aspire replicas, the endpoint proxy chooses the replica of each connection, so a
+/// test could not send a request to a chosen replica, and every request reaching one replica would still pass the shared
+/// allowance check. Two replicas on the shared System stack would also run a second Public Web for every System test.
 /// </remarks>
 internal sealed class InProcessPublicWebReplica : IAsyncDisposable
 {

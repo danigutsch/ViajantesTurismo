@@ -185,9 +185,11 @@ per run, so the test owns its quota entries; each stack uses its own Redis logic
 `RedisSharedQuotaCounterTests` checks the script itself from two connections: 100 concurrent increments are
 counted exactly once, and a window starts again after it expires.
 
-The stack does not use Aspire replicas. With `Aspire:Replicas:PublicWeb=2`, the pinned SharedKernel test
-application cannot stop following the replicated resource's logs, so disposing the stack never finishes.
-That defect is reported to SharedKernel; switch the check to Aspire replicas once a fixed candidate is pinned.
+The stack does not use Aspire replicas. The pinned SharedKernel test application now stops a stack with
+`Aspire:Replicas:PublicWeb=2`, but the endpoint proxy chooses the replica of each connection, so the test
+could not send a request to a chosen replica. A run whose requests all reached one replica would still pass
+the shared allowance check, and two replicas on the shared `system` stack would run a second Public Web
+process for every System test. The in-process replica keeps both replicas addressable.
 
 Observed on 29 November 2026 with isolated Podman runs:
 
