@@ -2,10 +2,13 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Domain.Privacy;
 
-/// <summary>One generated document revision linked to a data subject through a booking. It carries metadata only, never field values.</summary>
+/// <summary>
+/// One generated document revision linked to a data subject through a booking that names the subject now or named the
+/// subject when the revision was generated. It carries metadata only, never field values.
+/// </summary>
 /// <param name="DocumentId">The revision identifier.</param>
 /// <param name="DocumentLineageId">The lineage a disposition hold can restrain.</param>
-/// <param name="BookingId">The source booking that links the revision to the subject.</param>
+/// <param name="BookingId">The source booking of the revision. The subject may have left it since.</param>
 /// <param name="Type">The document type.</param>
 /// <param name="Status">The revision status.</param>
 /// <param name="Revision">The revision number within the lineage.</param>

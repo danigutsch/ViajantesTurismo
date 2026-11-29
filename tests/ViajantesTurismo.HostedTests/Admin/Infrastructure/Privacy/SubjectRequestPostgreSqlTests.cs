@@ -124,18 +124,20 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var (bookingId, _, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId), ct);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]), ct);
         var before = await session.Locate(companionId, ct);
 
         // Act
-        await session.RemoveCompanion(bookingId, ct);
+        var removed = await session.RemoveCompanion(bookingId, ct);
         var after = await session.Locate(companionId, ct);
 
         // Assert
+        removed.IsSuccess.ShouldBeTrue();
         before.Documents.Count.ShouldBe(2);
         after.Documents.Count.ShouldBe(2);
+        after.Bookings.ShouldBeEmpty();
     }
 
     [Fact]

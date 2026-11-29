@@ -328,7 +328,10 @@ The [document retention and legal-hold policy](document-retention-and-legal-hold
 retention periods for generated artifacts and audit records. Its restore suppression section describes
 the append-only disposition history, its completeness watermark and the replay after a restore. Apply
 the governed `admin-document-disposition-history` and then `admin-document-idempotency-purge-history`
-expansions before starting a release that includes the history. Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
+expansions before starting a release that includes the history. Apply `admin-document-revision-travelers`
+before a release that records the travellers of each document revision; its
+[backfill limit](data-subject-requests.md#erasure-rules) applies to revisions that already exist.
+Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
 copy and a protected restore rehearsal remain
 [external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
 

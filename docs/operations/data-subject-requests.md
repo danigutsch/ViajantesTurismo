@@ -61,9 +61,22 @@ repeated, audited delivery.
 
 ## Erasure rules
 
-- **Subject linkage.** A subject is an Admin customer. Its documents are the revisions of every booking
-  that names the customer as the principal traveller or the companion. Tour-scoped documents that have no
-  booking name no subject and are not reached.
+- **Subject linkage.** A subject is an Admin customer. Its documents are:
+    - the revisions of every booking that names the customer as the principal traveller or the companion;
+    - the revisions that recorded the customer as a traveller when they were generated. Each booking
+      document revision stores the customer IDs of the principal traveller and the companion at
+      generation (`DocumentDrafts.TravelerCustomerIds`), so a traveller who later leaves the booking
+      still reaches the revisions generated while they were on it. A revision generated after they left
+      is not linked to them.
+
+  Tour-scoped documents that have no booking name no subject, record no traveller and are not reached.
+- **Revisions older than the traveller record.** The `RecordDocumentRevisionTravelers` migration gave
+  each existing revision the travellers its booking named at migration time. A traveller who had
+  already left a booking before the migration is not linked to the revisions generated while they
+  were on it; the stored data doesn't say who they were. Search those bookings by hand when such a
+  person makes a request. A revision written by the previous release between the schema expansion and
+  the application rollout records no traveller and is reached through its booking only; the backfill
+  statement of the expansion fills only empty lists, so it can be run again after the rollout.
 - **Disposition holds.** The erasure checks every linked document lineage for a hold once, inside the
   approval transaction, after the case lock. If any lineage is held, nothing is erased and the case
   closes as `Refused` with reason `DispositionHold`. A new case can be opened after the hold is
@@ -80,7 +93,9 @@ repeated, audited delivery.
 - **Document audit records** are metadata only and follow their 24-month retention.
 - **Active bookings.** A pending or confirmed booking that names the subject still needs the data for the
   trip. It refuses the erasure, after the hold check, and the case closes as `Refused` with reason
-  `ActiveBooking`. Staff cancel or complete the booking first and open a new case.
+  `ActiveBooking`. Staff cancel or complete the booking first and open a new case. A booking the subject
+  has left no longer names them, so it does not refuse the erasure: the drafts generated while they were
+  on it are deleted, and staff regenerate the draft for the remaining traveller.
 
 ## Customer and booking records
 

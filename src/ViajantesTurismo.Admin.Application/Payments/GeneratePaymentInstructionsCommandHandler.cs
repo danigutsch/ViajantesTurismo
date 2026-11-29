@@ -54,7 +54,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
             {
                 return frozen.ConvertError<FrozenPaymentInstruction, Guid>();
             }
-            var content = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value);
+            var content = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
             if (content.IsFailure)
             {
                 return content.ConvertError<DocumentDraftContent, Guid>();

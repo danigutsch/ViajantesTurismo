@@ -36,4 +36,13 @@ public sealed record DocumentDraftContent(
     {
         get; init;
     }
+
+    /// <summary>
+    /// Gets the customers who are the travelers of the source booking when the revision is generated: the principal
+    /// traveler and the companion, when present. A tour document names none.
+    /// </summary>
+    public required IReadOnlyList<Guid> TravelerCustomerIds
+    {
+        get; init;
+    }
 }

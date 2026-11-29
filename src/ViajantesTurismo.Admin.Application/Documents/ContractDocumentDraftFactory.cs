@@ -61,7 +61,8 @@ internal static class ContractDocumentDraftFactory
             branding.BodyFontFamily,
             branding.FooterText)
         {
-            BrandingSourceRevision = branding.SourceRevision
+            BrandingSourceRevision = branding.SourceRevision,
+            TravelerCustomerIds = BookingDocumentTravelers.Of(booking)
         });
     }
 

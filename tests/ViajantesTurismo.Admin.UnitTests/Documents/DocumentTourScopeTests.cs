@@ -19,7 +19,7 @@ public sealed class DocumentTourScopeTests
             tourId,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
-            DocumentLineageTestData.CreateContent(),
+            DocumentLineageTestData.CreateTourContent(),
             new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             DocumentAuditTestData.CreateContext());
 
@@ -46,7 +46,7 @@ public sealed class DocumentTourScopeTests
             Guid.CreateVersion7(),
             type,
             DocumentAudience.Customer,
-            DocumentLineageTestData.CreateContent(),
+            DocumentLineageTestData.CreateTourContent(),
             new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             DocumentAuditTestData.CreateContext());
 
@@ -62,7 +62,7 @@ public sealed class DocumentTourScopeTests
             Guid.CreateVersion7(),
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
-            DocumentLineageTestData.CreateContent(),
+            DocumentLineageTestData.CreateTourContent(),
             new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             DocumentAuditTestData.CreateContext());
 
@@ -78,7 +78,7 @@ public sealed class DocumentTourScopeTests
             Guid.Empty,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
-            DocumentLineageTestData.CreateContent(),
+            DocumentLineageTestData.CreateTourContent(),
             new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             DocumentAuditTestData.CreateContext());
 
@@ -93,11 +93,11 @@ public sealed class DocumentTourScopeTests
         var tourId = Guid.CreateVersion7();
         var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
         var lineage = DocumentLineage.CreateForTour(
-            tourId, DocumentType.TourPresentation, DocumentAudience.Prospect, DocumentLineageTestData.CreateContent(), now,
+            tourId, DocumentType.TourPresentation, DocumentAudience.Prospect, DocumentLineageTestData.CreateTourContent(), now,
             DocumentAuditTestData.CreateContext()).Value;
 
         // Act
-        var replacement = lineage.CreateRevision(lineage.Revisions[0].Id, DocumentLineageTestData.CreateContent(sourceVersion: "NEW"), now,
+        var replacement = lineage.CreateRevision(lineage.Revisions[0].Id, DocumentLineageTestData.CreateTourContent(sourceVersion: "NEW"), now,
             DocumentAuditTestData.CreateContext());
 
         // Assert
@@ -141,7 +141,7 @@ public sealed class DocumentTourScopeTests
             Guid.CreateVersion7(),
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
-            DocumentLineageTestData.CreateContent(),
+            DocumentLineageTestData.CreateTourContent(),
             new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
             null!);
 

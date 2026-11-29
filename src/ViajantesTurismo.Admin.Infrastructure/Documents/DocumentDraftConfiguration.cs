@@ -24,6 +24,7 @@ internal sealed class DocumentDraftConfiguration : IEntityTypeConfiguration<Docu
         entity.Property(document => document.DocumentLineageId).IsRequired();
         entity.Property(document => document.BookingId);
         entity.Property(document => document.TourId);
+        entity.PrimitiveCollection(document => document.TravelerCustomerIds).IsRequired();
         entity.ToTable(table => table.HasCheckConstraint(
             DocumentDraftSchema.DraftSourceConstraint,
             "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)"));

@@ -737,6 +737,20 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Gets the customers who travel on a booking, which a document generated for the booking records: the principal
+    /// traveler, then the companion when present.
+    /// </summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <returns>One or two customer identifiers, or none when the tour has no such booking.</returns>
+    public IReadOnlyList<Guid> GetBookingTravelerCustomerIds(Guid bookingId) =>
+        _bookings.FirstOrDefault(booking => booking.Id == bookingId) switch
+        {
+            null => [],
+            { CompanionCustomer: null } booking => [booking.PrincipalCustomer.CustomerId],
+            { CompanionCustomer: { } companion } booking => [booking.PrincipalCustomer.CustomerId, companion.CustomerId],
+        };
+
+    /// <summary>
     /// Updates the details of a booking (room type, bikes, companion).
     /// </summary>
     /// <param name="bookingId">The ID of the booking to update.</param>

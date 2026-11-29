@@ -9,7 +9,10 @@ using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -26,6 +29,7 @@ using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
+using ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 using ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Resources;
 
@@ -75,6 +79,8 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         services.AddScoped<ISubjectRequestCaseStore, SubjectRequestCaseStore>();
         services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
+        services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
         services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
@@ -101,7 +107,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await using var scope = _provider.CreateAsyncScope();
         var now = TimeProvider.System.GetUtcNow();
         var hold = Hold.Place(
-            ViajantesTurismo.Admin.Application.Documents.Holds.DocumentHoldScopes.ForLineage(lineageId),
+            DocumentHoldScopes.ForLineage(lineageId),
             HoldBasis.LegalClaim, "purpose-1", "authority-1", "admin-1", now, now, now.AddDays(30));
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(global::System.Data.IsolationLevel.ReadCommitted, ct);
@@ -156,18 +162,34 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         return (discount.Amount, discount.Reason);
     }
 
-    /// <summary>Removes the companion from a booking, as an ordinary booking edit does.</summary>
+    /// <summary>Removes the companion from a booking through the booking details command, as an ordinary booking edit does.</summary>
     /// <param name="bookingId">The booking.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
-    public async Task RemoveCompanion(Guid bookingId, CancellationToken ct)
+    /// <returns>The command result.</returns>
+    public Task<Result> RemoveCompanion(Guid bookingId, CancellationToken ct) =>
+        Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.Regular, null, null), ct);
+
+    /// <summary>Changes the principal traveler's bike and keeps the companion, through the booking details command.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="companionId">The companion that stays on the booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The command result.</returns>
+    public Task<Result> ChangePrincipalBike(Guid bookingId, Guid companionId, CancellationToken ct) =>
+        Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.EBike, companionId, BikeTypeDto.Regular), ct);
+
+    /// <summary>Adds the next revision to a stored lineage, generated for the given travelers.</summary>
+    /// <param name="documentId">Any revision of the lineage; the new revision replaces it.</param>
+    /// <param name="travelerCustomerIds">The travelers of the booking when the revision is generated.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task AddRevision(Guid documentId, IReadOnlyList<Guid> travelerCustomerIds, CancellationToken ct)
     {
         await using var scope = _provider.CreateAsyncScope();
-        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
-            ?? throw new InvalidOperationException("The hosted booking was not found.");
-        var booking = tour.Bookings.Single(item => item.Id == bookingId);
-        if (tour.UpdateBookingDetails(bookingId, booking.RoomType, booking.PrincipalCustomer.BikeType, null, null).IsFailure)
+        var lineage = await scope.ServiceProvider.GetRequiredService<IDocumentStore>().GetByDocumentId(documentId, ct)
+            ?? throw new InvalidOperationException("The hosted lineage was not found.");
+        var content = DocumentDraftInfrastructureTestData.CreateContent("3", travelerCustomerIds);
+        if (lineage.CreateRevision(documentId, content, TimeProvider.System.GetUtcNow().UtcDateTime, DocumentDraftInfrastructureTestData.CreateAuditContext()).IsFailure)
         {
-            throw new InvalidOperationException("The hosted companion could not be removed.");
+            throw new InvalidOperationException("The hosted revision could not be added.");
         }
 
         await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);

@@ -5,7 +5,10 @@ public sealed class SubjectRecordInventory
 {
     /// <summary>Creates the inventory.</summary>
     /// <param name="customerId">The Admin customer that is the subject.</param>
-    /// <param name="documents">The document revisions of every booking that names the subject as principal or companion.</param>
+    /// <param name="documents">
+    /// The document revisions of every booking that names the subject as principal or companion, and the revisions that
+    /// recorded the subject as a traveler when they were generated.
+    /// </param>
     /// <param name="bookings">Every booking that names the subject as principal or companion.</param>
     public SubjectRecordInventory(Guid customerId, IReadOnlyList<SubjectDocumentRecord> documents, IReadOnlyList<SubjectBookingRecord> bookings)
     {

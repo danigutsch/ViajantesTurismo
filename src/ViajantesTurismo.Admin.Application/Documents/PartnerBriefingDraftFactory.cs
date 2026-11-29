@@ -53,7 +53,7 @@ internal static class PartnerBriefingDraftFactory
         ];
 
         return AudienceDocumentContent.Create(
-            template, definitions, ContractDocumentDraftFactory.CreateSourceVersion(booking, tour), branding);
+            template, definitions, ContractDocumentDraftFactory.CreateSourceVersion(booking, tour), branding, BookingDocumentTravelers.Of(booking));
     }
 
     private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);

@@ -51,7 +51,7 @@ internal static class TourPresentationDraftFactory
             new("call-to-action", "Reserve your place", "Contact Viajantes Turismo to reserve your place on this tour.", DocumentPrivacyClassification.Public, true),
         ];
 
-        return AudienceDocumentContent.Create(template, definitions, CreateSourceVersion(tour), branding);
+        return AudienceDocumentContent.Create(template, definitions, CreateSourceVersion(tour), branding, []);
     }
 
     /// <summary>Computes the deterministic version of the tour data a presentation is generated from.</summary>

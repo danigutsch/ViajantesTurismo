@@ -100,6 +100,15 @@ public sealed class DocumentDraft : IEntity<Guid>
         get; private init;
     }
 
+    /// <summary>
+    /// Gets the customers who were the travelers of the source booking when this revision was generated. A subject request
+    /// reaches the revision through this list after a traveler leaves the booking. A tour document records none.
+    /// </summary>
+    public IReadOnlyList<Guid> TravelerCustomerIds
+    {
+        get; private set;
+    } = [];
+
     /// <summary>Gets the document type.</summary>
     public DocumentType Type
     {
@@ -516,6 +525,12 @@ public sealed class DocumentDraft : IEntity<Guid>
         DateTime createdAt)
     {
         ArgumentNullException.ThrowIfNull(content);
+        var travelers = ValidateTravelers(bookingId, content.TravelerCustomerIds);
+        if (travelers.IsFailure)
+        {
+            return travelers.ConvertError<DocumentDraft>();
+        }
+
         var result = Create(
             bookingId,
             type,
@@ -540,6 +555,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         if (result.IsSuccess)
         {
             result.Value.DocumentLineageId = documentLineageId;
+            result.Value.TravelerCustomerIds = [.. content.TravelerCustomerIds];
         }
 
         return result;
@@ -552,6 +568,12 @@ public sealed class DocumentDraft : IEntity<Guid>
         DateTime createdAt)
     {
         ArgumentNullException.ThrowIfNull(content);
+        var travelers = ValidateTravelers(BookingId, content.TravelerCustomerIds);
+        if (travelers.IsFailure)
+        {
+            return travelers.ConvertError<DocumentDraft>();
+        }
+
         var fieldList = content.Fields.ToList();
         var validation = Validate(
             BookingId,
@@ -609,6 +631,7 @@ public sealed class DocumentDraft : IEntity<Guid>
             DocumentLineageId)
         {
             TourId = TourId,
+            TravelerCustomerIds = [.. content.TravelerCustomerIds],
             ManualReviewReasons = manualReviewReasons,
             RequiresManualReview = RequiresManualReview || manualReviewReasons != DocumentManualReviewReasons.None
         });
@@ -844,6 +867,34 @@ public sealed class DocumentDraft : IEntity<Guid>
         FinalizedAt is null
         && RetentionExpiresAt is { } retentionExpiresAt
         && retentionExpiresAt <= now;
+
+    /// <summary>
+    /// A booking document records the one or two distinct travelers of its booking; a tour document names no traveler.
+    /// </summary>
+    private static Result ValidateTravelers(Guid? bookingId, IReadOnlyList<Guid> travelerCustomerIds)
+    {
+        const string field = "travelerCustomerIds";
+        if (travelerCustomerIds is null)
+        {
+            return DocumentErrors.ValueRequired(field);
+        }
+
+        if (bookingId is null)
+        {
+            return travelerCustomerIds.Count == 0 ? Result.Ok() : DocumentErrors.InvalidValue(field);
+        }
+
+        if (travelerCustomerIds.Count == 0)
+        {
+            return DocumentErrors.ValueRequired(field);
+        }
+
+        return travelerCustomerIds.Count <= DocumentLimits.MaxTravelersPerBooking
+            && !travelerCustomerIds.Contains(Guid.Empty)
+            && travelerCustomerIds.Distinct().Count() == travelerCustomerIds.Count
+            ? Result.Ok()
+            : DocumentErrors.InvalidValue(field);
+    }
 
     private static Result Validate(
         Guid? bookingId,

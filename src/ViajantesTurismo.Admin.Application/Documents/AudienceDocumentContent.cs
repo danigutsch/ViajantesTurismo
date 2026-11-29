@@ -7,11 +7,13 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 internal static class AudienceDocumentContent
 {
     /// <summary>Creates draft content from classified field definitions, or the first field or template failure.</summary>
+    /// <remarks>The traveler customers are those of the source booking; a tour document passes none.</remarks>
     public static Result<DocumentDraftContent> Create(
         DocumentTemplate template,
         IEnumerable<AudienceDocumentField> definitions,
         string sourceVersion,
-        DocumentBrandingSnapshotValues branding)
+        DocumentBrandingSnapshotValues branding,
+        IReadOnlyList<Guid> travelerCustomerIds)
     {
         var fields = new List<DocumentField>();
         foreach (var (fieldId, label, value, classification, isEditable) in definitions)
@@ -47,7 +49,8 @@ internal static class AudienceDocumentContent
             branding.BodyFontFamily,
             branding.FooterText)
         {
-            BrandingSourceRevision = branding.SourceRevision
+            BrandingSourceRevision = branding.SourceRevision,
+            TravelerCustomerIds = travelerCustomerIds
         });
     }
 }
