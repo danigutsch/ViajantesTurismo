@@ -135,7 +135,11 @@ The focused run covers malware scanning, signed and unsigned S3 operations, and 
 identity. The runner shares the image store read-only and verifies teardown of its private runtime.
 The child inherits the environment, which turns off the compiler server and MSBuild node reuse. After the child
 exits, the runner fails the run when a process it owns, such as a `VBCSCompiler` that a build started, is still running.
-Aspire builds the stacks' projects inside the child even when the tests themselves run with `--no-build`.
+Aspire restores and builds the stacks' projects inside the child even when the tests themselves run with `--no-build`.
+That restore is a no-op and nothing recompiles when the child sees the restore inputs of the build before it, so
+build and run from the same shell. `Directory.Build.props` adds the trailing separator to `NUGET_PACKAGES`, so only
+the folder itself has to match. A changed input makes the child rewrite every `project.assets.json` of the stacks'
+projects and recompile them before the first stack starts.
 If teardown reports a retained runtime directory, use that path to inspect the failed run.
 
 For the full Hosted suite, use a candidate with managed child logs. Supply a caller-owned log
