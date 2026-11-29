@@ -92,7 +92,7 @@ The inventory below lists every record class a subject request reaches, its owne
 | Emergency contact | Admin customers | Withheld: it identifies another person | Anonymized with the profile |
 | Companion link on the profile | Admin customers | Withheld: it identifies another customer | Cleared |
 | Booking: status, role, prices and the other traveller | Admin tours | Booking ID, status and the subject's role only; the other traveller is withheld | Kept; it holds no personal value besides the customer IDs |
-| Booking notes | Admin tours | Withheld: staff free text can name other people | Cleared |
+| Booking notes and discount reason | Admin tours | Withheld: staff free text can name other people | Cleared; the discount type and amount are kept |
 | Payment and financial records, payment instructions and their audits | Admin payments | Flagged as restricted; details go through the restricted case record | Restricted: kept unchanged as a retention exception and counted in the outcome |
 | Generated documents | Admin documents | Metadata of each revision | Drafts deleted; finalized revisions kept |
 | Derived copies: backups, replicas, exports and processor copies | Operations | Not included | Not reached; see [Copies](document-retention-and-legal-hold.md#copies) |

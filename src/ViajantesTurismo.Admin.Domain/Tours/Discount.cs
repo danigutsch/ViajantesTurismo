@@ -117,6 +117,10 @@ public sealed class Discount : ValueObject
         return Result.Ok(new Discount(type, sanitizedAmount, sanitizedReason));
     }
 
+    /// <summary>Returns the same discount without its free-text reason.</summary>
+    /// <returns>The discount with the same type and amount and no reason.</returns>
+    internal Discount WithoutReason() => new(Type, Amount, null);
+
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {

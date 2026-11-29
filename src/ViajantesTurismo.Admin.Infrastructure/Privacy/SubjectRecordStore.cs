@@ -25,7 +25,7 @@ internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext, TimeProv
                 booking.Id,
                 booking.Status,
                 booking.PrincipalCustomer.CustomerId == customerId,
-                booking.Notes != null,
+                booking.Notes != null || booking.Discount.Reason != null,
                 financialBookingIds.Contains(booking.Id)))
             .ToListAsync(ct);
         var documents = await dbContext.DocumentDrafts.AsNoTracking()

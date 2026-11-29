@@ -691,6 +691,23 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Clears the staff free text of a booking, its notes and the reason of its discount, in any booking status. Prices are unchanged.
+    /// </summary>
+    /// <param name="bookingId">The ID of the booking.</param>
+    /// <returns>A result indicating success or failure.</returns>
+    public Result EraseBookingStaffText(Guid bookingId)
+    {
+        var bookingResult = FindBooking(bookingId).ToNotFoundResult(bookingId, "this tour");
+        if (bookingResult.IsFailure)
+        {
+            return bookingResult.ConvertError();
+        }
+
+        bookingResult.Value.EraseStaffText();
+        return Result.Ok();
+    }
+
+    /// <summary>
     /// Updates the discount of a booking.
     /// </summary>
     /// <param name="bookingId">The ID of the booking to update.</param>

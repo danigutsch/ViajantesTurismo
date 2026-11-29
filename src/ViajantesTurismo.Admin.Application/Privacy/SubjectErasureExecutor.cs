@@ -10,7 +10,7 @@ namespace ViajantesTurismo.Admin.Application.Privacy;
 /// <summary>
 /// Carries out an approved erasure inside the caller's transaction: it checks the approver under the staffing rule,
 /// locates the subject's records, checks every linked lineage for a disposition hold once, and changes only what the plan
-/// allows. It deletes unfinalized document drafts, clears booking notes and anonymizes the customer profile; finalized
+/// allows. It deletes unfinalized document drafts, clears booking notes and discount reasons and anonymizes the customer profile; finalized
 /// documents and payment and financial records are kept. A held lineage or an active booking refuses the erasure; an
 /// unknown hold state faults instead of erasing.
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class SubjectErasureExecutor(
         foreach (var bookingId in bookingIds)
         {
             var tour = await tours.GetByBookingId(bookingId, ct);
-            if (tour is not null && tour.UpdateBookingNotes(bookingId, null).IsSuccess)
+            if (tour is not null && tour.EraseBookingStaffText(bookingId).IsSuccess)
             {
                 erased++;
             }

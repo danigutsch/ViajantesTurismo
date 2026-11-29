@@ -398,6 +398,13 @@ public sealed partial class Booking : IEntity<Guid>
         return Result.Ok();
     }
 
+    /// <summary>Clears the staff free text of the booking: its notes and the reason of its discount. Prices are unchanged.</summary>
+    internal void EraseStaffText()
+    {
+        Notes = null;
+        Discount = Discount.WithoutReason();
+    }
+
     /// <summary>
     /// Updates the discount for the booking.
     /// </summary>
