@@ -170,7 +170,9 @@ go to the caller's standard error. Partial logs remain available if the child fa
 Use the [committed Linux recipe](../../.config/consumer-verification-podman.json) with a published
 candidate that supports both recipe inputs and managed child logs. Supply the existing image store
 and runtime parent, plus separate directories for the full solution and focused storage results.
-Keep the verifier scratch on ext4. Use the existing Hosted and browser prerequisites for the full suite.
+Keep the verifier scratch on ext4. Use the existing Hosted and browser prerequisites for the full suite, including
+`VT_WCAG_ENGINE_PATH` from [Web quality](../../docs/testing/WEB_QUALITY.md). Run under `umask 022`: rootless
+containers read the clone's bind-mounted configuration as another user.
 
 ```bash
 checkout=$(pwd -P)
