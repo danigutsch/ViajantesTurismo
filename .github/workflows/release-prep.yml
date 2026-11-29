@@ -5,6 +5,8 @@ name: Release Prep
     paths:
       - .github/workflows/release-prep.yml
       - src/ViajantesTurismo.AppHost/**
+      - src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/**
+      - src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/**
       - docs/architecture/runtime-wiring-and-deployment.md
       - docs/ci/supplemental-workflows.md
       - src/Directory.Build.targets
@@ -53,6 +55,26 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Verify governed migration SQL inventory and checksums
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          root="$(pwd -P)"
+          for group in Baselines Expansions; do
+            directory="src/ViajantesTurismo.MigrationService/$group/PostgreSql"
+            [[ "$(realpath -e -- "$directory")" == "$root/$directory" ]]
+            (
+              cd "$directory" || exit 1
+              shopt -s dotglob
+              sql_files=(*.sql)
+              for file in SHA256SUMS "${sql_files[@]}"; do
+                [[ ! -L "$file" && -f "$file" ]]
+              done
+              hashes="$(sha256sum -- "${sql_files[@]}")"
+              diff -u <(LC_ALL=C sort SHA256SUMS) <(LC_ALL=C sort <<< "$hashes")
+            )
+          done
 
       - name: Set up CI prerequisites
         uses: ./.github/actions/setup-ci-prerequisites

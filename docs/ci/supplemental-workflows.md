@@ -205,8 +205,8 @@ Until steps 1 and 2 are done, Apply fails at the protection check before it read
 ## Release prep workflow
 
 A separate workflow (`.github/workflows/release-prep.yml`) validates the versioned Aspire resource
-model without deploying, tagging, or publishing. It runs on relevant pull-request changes and manual
-dispatch.
+model without deploying, tagging, or publishing. It runs on relevant pull-request changes, including
+changes to the governed migration SQL, and on manual dispatch.
 
 ### Release Prep
 
@@ -220,12 +220,17 @@ dispatch.
 **Dry-run steps:**
 
 1. Checkout full history so version calculation can inspect tags and commits.
-2. Stage the pinned SharedKernel candidate and restore application dependencies and local tools
+2. Verify the governed migration SQL. For the `Baselines/PostgreSql` and `Expansions/PostgreSql`
+   folders of `src/ViajantesTurismo.MigrationService`, the step hashes every `*.sql` file and
+   compares the sorted result with the folder's `SHA256SUMS`. A changed script, a script missing from
+   the manifest, a manifest row without its file, a manifest path outside the folder, or a symbolic
+   link fails the job before anything is restored or exported.
+3. Stage the pinned SharedKernel candidate and restore application dependencies and local tools
    through the shared CI prerequisite action.
-3. Run the pinned `dotnet release calculate` tool to calculate the application version.
-4. Run the pinned `aspire do publish-manifest` command with the computed version and source revision
+4. Run the pinned `dotnet release calculate` tool to calculate the application version.
+5. Run the pinned `aspire do publish-manifest` command with the computed version and source revision
    to export `artifacts/aspire/release-prep/aspire-manifest.json`.
-5. Require a nonempty manifest and upload that exact file for review.
+6. Require a nonempty manifest and upload that exact file for review.
 
 The manifest records the application resource model; it does not build deployment images or prove
 deployment readiness. No compute environment is configured, so the generic `aspire publish` pipeline
