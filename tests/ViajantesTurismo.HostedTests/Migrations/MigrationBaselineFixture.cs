@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using SharedKernel.Npgsql.Testing;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure;
@@ -151,4 +152,18 @@ internal static class MigrationBaselineFixture
     internal static Task<string> ReadExpansionScript(string asset, CancellationToken ct) =>
         File.ReadAllTextAsync(
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "MigrationExpansions", asset + ".sql"), ct);
+
+    /// <summary>
+    /// Captures the structure of the application schemas of a rehearsal database from <c>pg_catalog</c>, leaving out
+    /// the fixture schemas and the governed migration journal schemas.
+    /// </summary>
+    internal static Task<PostgreSqlCatalogSnapshot> Capture(PostgreSqlTestDatabaseLease database, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        return PostgreSqlCatalogSnapshot.Capture(database.DataSource, IsApplicationSchema, ct);
+    }
+
+    private static bool IsApplicationSchema(string name) =>
+        name is not ("migration_fixture" or "branding_fixture")
+        && !name.StartsWith("governed_migration", StringComparison.Ordinal);
 }

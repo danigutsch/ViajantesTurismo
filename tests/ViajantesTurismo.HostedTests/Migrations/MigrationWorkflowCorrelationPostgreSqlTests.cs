@@ -35,16 +35,16 @@ public sealed class MigrationWorkflowCorrelationPostgreSqlTests(PostgreSqlTestSe
         await using var ef = MigrationBaselineFixture.CreateContext("admin", expected.ConnectionString);
         await predecessor.GetService<IMigrator>().MigrateAsync(AdminPredecessor, ct);
         await ef.GetService<IMigrator>().MigrateAsync(AdminPredecessor, ct);
-        var originalShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expectedPredecessorShape = await MigrationBaselineSchema.Read(expected.ConnectionString, ct);
+        var originalShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expectedPredecessorShape = await MigrationBaselineFixture.Capture(expected, ct);
         await ef.GetService<IMigrator>().MigrateAsync(AdminTarget, ct);
         await scope.GrantWorkflowCorrelationExpansion(asBranding: false, ct);
 
         // Act
         var (expansionCode, _, expansionError) = await scope.Run(manifest, ct);
-        var expandedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var expandedShape = await MigrationBaselineFixture.Capture(database, ct);
         var (retryCode, retryOutput, retryError) = await scope.Run(manifest, ct);
-        var retriedShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var retriedShape = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         expansionError.ShouldBe(string.Empty);
@@ -53,10 +53,10 @@ public sealed class MigrationWorkflowCorrelationPostgreSqlTests(PostgreSqlTestSe
         retryCode.ShouldBe(0);
         retryOutput.ShouldContain("expand 1 already completed", StringComparison.Ordinal);
         retryOutput.ShouldContain("verify 2 already completed", StringComparison.Ordinal);
-        originalShape.ShouldBe(expectedPredecessorShape);
+        originalShape.DescribeDifferences(expectedPredecessorShape).ShouldBe(string.Empty);
         expandedShape.ShouldNotBe(originalShape);
-        retriedShape.ShouldBe(expandedShape);
-        retriedShape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        retriedShape.DescribeDifferences(expandedShape).ShouldBe(string.Empty);
+        retriedShape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
         (await predecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(
             (await ef.Database.GetAppliedMigrationsAsync(ct)).ToArray());
 
@@ -94,8 +94,8 @@ public sealed class MigrationWorkflowCorrelationPostgreSqlTests(PostgreSqlTestSe
         await brandingPredecessor.GetService<IMigrator>().MigrateAsync(BrandingPredecessor, ct);
         await efCatalog.GetService<IMigrator>().MigrateAsync(CatalogPredecessor, ct);
         await efBranding.GetService<IMigrator>().MigrateAsync(BrandingPredecessor, ct);
-        var predecessorShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expectedPredecessorShape = await MigrationBaselineSchema.Read(expected.ConnectionString, ct);
+        var predecessorShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expectedPredecessorShape = await MigrationBaselineFixture.Capture(expected, ct);
         var predecessorBrandingHistory = (await brandingPredecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray();
         await scope.GrantWorkflowCorrelationExpansion(asBranding: false, ct);
         await scope.GrantWorkflowCorrelationExpansion(asBranding: true, ct);
@@ -104,14 +104,14 @@ public sealed class MigrationWorkflowCorrelationPostgreSqlTests(PostgreSqlTestSe
         await efCatalog.GetService<IMigrator>().MigrateAsync(CatalogTarget, ct);
         var (catalogCode, _, catalogError) = await scope.Run(catalog, ct);
         var (catalogRetryCode, catalogRetryOutput, catalogRetryError) = await scope.Run(catalog, ct);
-        var catalogOnlyShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
-        var expectedCatalogOnlyShape = await MigrationBaselineSchema.Read(expected.ConnectionString, ct);
+        var catalogOnlyShape = await MigrationBaselineFixture.Capture(database, ct);
+        var expectedCatalogOnlyShape = await MigrationBaselineFixture.Capture(expected, ct);
         var untouchedBrandingHistory = (await brandingPredecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray();
 
         await efBranding.GetService<IMigrator>().MigrateAsync(BrandingTarget, ct);
         var (brandingCode, _, brandingError) = await scope.Run(branding, ct, asBranding: true);
         var (brandingRetryCode, brandingRetryOutput, brandingRetryError) = await scope.Run(branding, ct, asBranding: true);
-        var finalShape = await MigrationBaselineSchema.Read(database.ConnectionString, ct);
+        var finalShape = await MigrationBaselineFixture.Capture(database, ct);
 
         // Assert
         catalogError.ShouldBe(string.Empty);
@@ -127,10 +127,10 @@ public sealed class MigrationWorkflowCorrelationPostgreSqlTests(PostgreSqlTestSe
         brandingRetryOutput.ShouldContain("expand 1 already completed", StringComparison.Ordinal);
         brandingRetryOutput.ShouldContain("verify 2 already completed", StringComparison.Ordinal);
 
-        predecessorShape.ShouldBe(expectedPredecessorShape);
-        catalogOnlyShape.ShouldBe(expectedCatalogOnlyShape);
+        predecessorShape.DescribeDifferences(expectedPredecessorShape).ShouldBe(string.Empty);
+        catalogOnlyShape.DescribeDifferences(expectedCatalogOnlyShape).ShouldBe(string.Empty);
         untouchedBrandingHistory.ShouldBe(predecessorBrandingHistory);
-        finalShape.ShouldBe(await MigrationBaselineSchema.Read(expected.ConnectionString, ct));
+        finalShape.DescribeDifferences(await MigrationBaselineFixture.Capture(expected, ct)).ShouldBe(string.Empty);
         (await catalogPredecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(
             (await efCatalog.Database.GetAppliedMigrationsAsync(ct)).ToArray());
         (await brandingPredecessor.Database.GetAppliedMigrationsAsync(ct)).ToArray().ShouldBe(
