@@ -52,6 +52,11 @@ public sealed class HostedTestFixture : IAsyncLifetime
     private static readonly TimeSpan StartBudget = TimeSpan.FromMinutes(3);
     private static readonly string[] Stacks = [AdminStack, SystemStack, IsolatedSystemStack];
 
+    // Every AppHost run builds the project resources it starts through Aspire's coordinated .NET build before launching them, in the
+    // shared bin and obj folders of each project. Aspire orders the builds of one AppHost but not of two, so two stacks starting at
+    // once on stale outputs write the same files, such as a project's deps.json, and fail with MSB4018. Stacks start one at a time;
+    // a later start finds the outputs current and its build skips them.
+    private readonly SemaphoreSlim stackStarts = new(1, 1);
     private readonly ConcurrentDictionary<string, string> conformanceUserIds = new(StringComparer.Ordinal);
     private readonly Lazy<TestWorkspace> workspace = new(() => TestWorkspace.Create("vt-hosted"), LazyThreadSafetyMode.ExecutionAndPublication);
     private readonly OnDemandResource<AspireTestApplication> infrastructure;
@@ -118,13 +123,20 @@ public sealed class HostedTestFixture : IAsyncLifetime
     /// <summary>Stops the application stacks, drops their databases, stops the containers, then removes the workspace.</summary>
     public async ValueTask DisposeAsync()
     {
-        await TestCleanup.DisposeAll(
-            null,
-            stacks,
-            databases,
-            containers,
-            infrastructure,
-            workspace.IsValueCreated ? workspace.Value : null);
+        try
+        {
+            await TestCleanup.DisposeAll(
+                null,
+                stacks,
+                databases,
+                containers,
+                infrastructure,
+                workspace.IsValueCreated ? workspace.Value : null);
+        }
+        finally
+        {
+            stackStarts.Dispose();
+        }
     }
 
     private static HostedProfile Profile(string stack) => stack switch
@@ -225,7 +237,18 @@ public sealed class HostedTestFixture : IAsyncLifetime
         var host = new ApplicationHost(this, launch);
         try
         {
-            return new RunningStack(await host.Application(stack, ct), host, launch.Databases);
+            await stackStarts.WaitAsync(ct);
+            AspireTestApplication application;
+            try
+            {
+                application = await host.Application(stack, ct);
+            }
+            finally
+            {
+                stackStarts.Release();
+            }
+
+            return new RunningStack(application, host, launch.Databases);
         }
         catch (Exception failure)
         {

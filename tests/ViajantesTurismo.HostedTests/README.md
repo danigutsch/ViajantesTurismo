@@ -73,6 +73,12 @@ The tests of the isolated collection run one after another, in parallel with the
 `IsolatedSystemStackFixture` stops the stack and drops its databases when the collection finishes. At most three
 stacks run at once.
 
+Stacks start one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
+[coordinated .NET build](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)
+into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. When two
+stacks started together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. A later start finds the
+outputs current and its build skips them. The wait for an earlier start does not count against a stack's start budget.
+
 ### Parallelism and PostgreSQL connections
 
 `ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It runs
@@ -92,6 +98,13 @@ off `fsync`, `synchronous_commit` and `full_page_writes`. The server starts empt
 Every `DROP DATABASE` forces an immediate checkpoint, so with durability on, dropping a test's databases waited for
 every concurrent test's writes to reach the disk: drops took three quarters of the server's active connection time.
 Runs peaked at 60 connections at 12 threads and 75 at 24.
+
+Tests that start the Admin runtime workers inside the test process join the `InProcessAdminWorkersGroup` collection, and
+the scenario helpers refuse to compose those workers for any other test. The workers' drains publish through the static
+`SharedKernel.Scheduling` meter, whose batch-age gauge reports every running drain of a service name in the process as one
+series. A durable maintenance test that reads the gauge would otherwise read the workers of a test running in parallel.
+.NET [documents](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation#test-custom-metrics) that tests
+of code with a shared static `Meter` must not run in parallel.
 
 ## Isolated local Podman validation
 

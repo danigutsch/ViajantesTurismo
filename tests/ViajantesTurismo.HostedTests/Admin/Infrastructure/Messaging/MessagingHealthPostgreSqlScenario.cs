@@ -126,6 +126,11 @@ internal sealed class MessagingHealthPostgreSqlScenario(ServiceProvider provider
 
     private IHost BuildAdminHost(bool addRuntimeBackgroundServices)
     {
+        if (addRuntimeBackgroundServices)
+        {
+            InProcessAdminWorkersGroup.EnsureCurrentTestBelongs();
+        }
+
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = connectionString;
         builder.AddApplication();

@@ -8,6 +8,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
+[Collection(InProcessAdminWorkersGroup.Name)]
 public sealed class DocumentMaintenanceHistoryPostgreSqlTests(PostgreSqlTestServerFixture fixture)
     : IClassFixture<PostgreSqlTestServerFixture>
 {
