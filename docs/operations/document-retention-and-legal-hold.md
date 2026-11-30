@@ -272,9 +272,14 @@ The Admin database keeps an append-only history of document dispositions in the
 | `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
 | `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
 | `IdempotencyEntryPurged` | Idempotency retention purge | Stored scope and key of the removed entry, its owning lineage (or none) and time |
+| `CustomerAnonymized` | Approved data-subject erasure | Customer ID, the reason code `SubjectErasure` and the anonymization time |
+| `BookingStaffTextErased` | Approved data-subject erasure | Booking ID, the reason code `SubjectErasure` and time |
 
 Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
-They never hold document content, names or request text. An idempotency entry's stored key is already the
+They never hold document content, names or request text. An erasure writes one `CustomerAnonymized` entry for the
+profile and one `BookingStaffTextErased` entry for every booking that names the subject, whether or not the
+booking still had notes or a discount reason. These entries name the customer or the booking and nothing of what was
+erased. An idempotency entry's stored key is already the
 SHA-256 digest of the caller key, and its target ID is derived from the stored scope and key. The
 idempotency purge receives the entries it deleted from SharedKernel `PurgeExpiredThroughReporting` and
 saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
@@ -286,9 +291,11 @@ before starting a release that includes the history.
 
 The history doesn't yet cover these changes:
 
-- **Customer anonymization and cleared booking notes from an erasure.** Only the erased draft revisions
-  are recorded. After a restore, repeat each erasure completed after the backup point from the
-  restricted case record.
+- **Data-subject request cases and their audit records written after the backup point.** The replay
+  erases the data again, but it does not restore the case or its audit trail. Record the outcome again
+  from the restricted case record.
+- **A revision that the source finalized after the backup point.** It comes back unfinalized. The replay
+  removes only the revisions the history records as erased, so decide on such a revision by hand.
 - **Hold release requests and audit records written after the backup point.** These are lost with the
   restore. A replayed release doesn't restore its request or approval row.
 
@@ -318,6 +325,9 @@ watermark. The replay refuses and changes nothing in these cases:
 Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
 It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
 emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
+It anonymizes a recorded customer with the recorded time and clears the notes and the discount reason
+of each recorded booking. A customer or booking that the restore lacks, or that is already erased, is
+left as it is.
 It copies the applied entries and the watermark into the restore's own history in the same transaction.
 Entries after the watermark are counted and left unapplied; record a later watermark and run the replay
 again. A repeated replay changes nothing. The report contains counts only.
@@ -328,6 +338,9 @@ copies of a source database. They show that a stale restore and a restore that r
 changes keep different records, and that the full replay reproduces the source's surviving records,
 holds and history. They also show that an idempotency entry purged after the backup point comes back with
 the restore until the replay removes it again: `DocumentDispositionReplayPostgreSqlTests`.
+`SubjectErasureReplayPostgreSqlTests` restores a copy taken before an erasure. The copy brings the
+profile, the staff text and the erased draft back. A replay whose watermark ends before the erasure
+leaves them, and the covering replay erases them again.
 
 ### External prerequisites
 

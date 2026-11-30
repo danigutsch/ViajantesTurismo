@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,15 +17,19 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
+using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
+using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
@@ -87,6 +92,10 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<ListDocumentHoldOverviewQueryHandler>();
         services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
+        services.AddSingleton(new PaymentProtection(new EphemeralDataProtectionProvider()));
+        services.AddScoped<PaymentHistoryStore>();
+        services.AddTourPersistence();
+        services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
         services.AddScoped<ReplayDocumentDispositionHistoryCommandHandler>();
         services.AddScoped<RecordDocumentDispositionWatermarkCommandHandler>();

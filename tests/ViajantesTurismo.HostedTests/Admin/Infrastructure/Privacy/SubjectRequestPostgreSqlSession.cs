@@ -79,6 +79,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         services.AddScoped<ISubjectRequestCaseStore, SubjectRequestCaseStore>();
         services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
+        services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         services.AddScoped<IDocumentStore, DocumentStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
@@ -144,6 +145,40 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
             || tour.CompleteBooking(bookingId).IsFailure)
         {
             throw new InvalidOperationException("The hosted booking could not be completed.");
+        }
+
+        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+    }
+
+    /// <summary>Completes a booking after giving it staff notes and a discount with a staff-written reason.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task CompleteWithStaffText(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        if (tour.UpdateBookingDiscount(bookingId, DiscountType.Percentage, 10m, "Synthetic discount reason").IsFailure
+            || tour.CompleteBooking(bookingId).IsFailure
+            || tour.UpdateBookingNotes(bookingId, "Synthetic staff note").IsFailure)
+        {
+            throw new InvalidOperationException("The hosted booking could not be completed.");
+        }
+
+        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+    }
+
+    /// <summary>Clears the notes of a booking as an ordinary staff edit, outside any erasure.</summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    public async Task ClearNotes(Guid bookingId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var tour = await scope.ServiceProvider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct)
+            ?? throw new InvalidOperationException("The hosted booking was not found.");
+        if (tour.UpdateBookingNotes(bookingId, null).IsFailure)
+        {
+            throw new InvalidOperationException("The hosted booking notes could not be cleared.");
         }
 
         await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);

@@ -38,6 +38,13 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     public Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) =>
         Record($"remove-idempotency {scope} {key}");
 
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct) =>
+        Record($"anonymize-customer {customerId:N} {anonymizedAt:O}");
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => Record($"erase-booking-text {bookingId:N}");
+
     private Task<DocumentReplayOutcome> Record(string call)
     {
         Calls.Add(call);

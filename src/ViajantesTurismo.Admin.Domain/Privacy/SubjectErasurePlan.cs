@@ -13,12 +13,14 @@ public sealed class SubjectErasurePlan
         IReadOnlyList<Guid> draftRevisionIds,
         int retainedFinalizedRevisions,
         IReadOnlyList<Guid> bookingIdsWithNotes,
+        IReadOnlyList<Guid> coveredBookingIds,
         int restrictedFinancialRecords)
     {
         Refusal = refusal;
         DraftRevisionIds = draftRevisionIds;
         RetainedFinalizedRevisions = retainedFinalizedRevisions;
         BookingIdsWithNotes = bookingIdsWithNotes;
+        CoveredBookingIds = coveredBookingIds;
         RestrictedFinancialRecords = restrictedFinancialRecords;
     }
 
@@ -42,6 +44,15 @@ public sealed class SubjectErasurePlan
 
     /// <summary>Gets the bookings whose notes the erasure clears.</summary>
     public IReadOnlyList<Guid> BookingIdsWithNotes
+    {
+        get;
+    }
+
+    /// <summary>
+    /// Gets every booking that names the subject. The erasure leaves none of them with staff text, so the disposition history
+    /// records each one and a restore replay clears text that a restored backup brings back.
+    /// </summary>
+    public IReadOnlyList<Guid> CoveredBookingIds
     {
         get;
     }
@@ -79,6 +90,7 @@ public sealed class SubjectErasurePlan
             [.. inventory.Documents.Where(document => !document.IsFinalized).Select(document => document.DocumentId)],
             inventory.Documents.Count(document => document.IsFinalized),
             [.. inventory.Bookings.Where(booking => booking.HasNotes).Select(booking => booking.BookingId)],
+            [.. inventory.Bookings.Select(booking => booking.BookingId)],
             inventory.Bookings.Count(booking => booking.HasFinancialRecords));
     }
 
@@ -93,5 +105,5 @@ public sealed class SubjectErasurePlan
             : SubjectErasureOutcome.Erased(
                 erasedDraftRevisions, RetainedFinalizedRevisions, customerAnonymized, erasedBookingNotes, RestrictedFinancialRecords);
 
-    private static SubjectErasurePlan Refuse(SubjectRequestRefusalReason reason) => new(reason, [], 0, [], 0);
+    private static SubjectErasurePlan Refuse(SubjectRequestRefusalReason reason) => new(reason, [], 0, [], [], 0);
 }

@@ -1,7 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Shared;
+using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.UnitTests.Documents;
 
@@ -14,11 +18,13 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
 {
     private readonly AdminWriteDbContextTestScope scope;
     private readonly InMemoryDispositionHoldStore holds = new();
+    private readonly FakeCustomerStore customers = new();
+    private readonly FakeTourStore tours = new();
 
     private DocumentRestoreReplayTargetScenario()
     {
         scope = DocumentAuditTrailSinkTestData.CreateContext();
-        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds);
+        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds, customers, tours);
     }
 
     /// <summary>Gets the fixed UTC time the scenario's holds and revisions use.</summary>
@@ -50,6 +56,28 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
             Now.AddDays(90));
         holds.Holds.Add(hold);
         return hold;
+    }
+
+    /// <summary>Stores a synthetic customer in the restored database and returns it.</summary>
+    public Customer AddCustomer()
+    {
+        var customer = EntityBuilders.BuildCustomer(null);
+        customers.Seed(customer);
+        return customer;
+    }
+
+    /// <summary>Stores a tour with one completed booking, with or without staff notes, and returns the booking.</summary>
+    public Booking AddCompletedBooking(string? notes)
+    {
+        var tour = EntityBuilders.BuildTour();
+        var booking = tour.AddBooking(
+            TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.Percentage(10m, notes)),
+            Now.UtcDateTime).Value;
+        tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        tour.UpdateBookingNotes(booking.Id, notes).IsSuccess.ShouldBeTrue();
+        tours.Add(tour);
+        return booking;
     }
 
     /// <summary>Saves a lineage whose only revision is finalized and returns that revision's identifier.</summary>

@@ -17,4 +17,16 @@ public interface IDocumentRestoreReplayTarget
 
     /// <summary>Removes a document idempotency entry the history records as purged, identified by its stored scope and key.</summary>
     Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct);
+
+    /// <summary>
+    /// Anonymizes a customer profile the history records as erased, with the recorded instant. A profile that is absent or
+    /// already anonymized is <see cref="DocumentReplayOutcome.AlreadyApplied" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct);
+
+    /// <summary>
+    /// Clears the staff free text of a booking the history records as covered by an erasure. A booking that is absent or has
+    /// no staff text is <see cref="DocumentReplayOutcome.AlreadyApplied" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct);
 }

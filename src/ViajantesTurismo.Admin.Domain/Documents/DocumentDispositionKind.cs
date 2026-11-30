@@ -19,5 +19,11 @@ public enum DocumentDispositionKind
     AuditRecordPurged,
 
     /// <summary>The idempotency retention purge removed a document command idempotency entry.</summary>
-    IdempotencyEntryPurged
+    IdempotencyEntryPurged,
+
+    /// <summary>An approved data-subject erasure anonymized a customer profile.</summary>
+    CustomerAnonymized,
+
+    /// <summary>An approved data-subject erasure cleared the staff free text of a booking that names the subject.</summary>
+    BookingStaffTextErased
 }

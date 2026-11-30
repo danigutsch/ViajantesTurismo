@@ -86,8 +86,10 @@ repeated, audited delivery.
   same draft.
   Each deleted revision adds a `DraftRevisionErased` entry to the document disposition history, so a
   [restore replay](document-retention-and-legal-hold.md#restore-suppression) removes it again. The
-  anonymized profile and cleared booking notes aren't in that history yet: after a restore, repeat each
-  erasure completed after the backup point.
+  anonymization adds a `CustomerAnonymized` entry and every booking that names the subject adds a
+  `BookingStaffTextErased` entry, so the replay also anonymizes the profile and clears the staff text
+  again. The entries hold identifiers and a reason code only. The replay does not restore the case or
+  its audit trail.
 - **Finalized, superseded and voided revisions** are a retention exception. They are kept under
   `DOC-RET-1.0` and counted in the outcome.
 - **Document audit records** are metadata only and follow their 24-month retention.

@@ -8,12 +8,16 @@ using SharedKernel.Results;
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
-/// One append-only entry of the authoritative document disposition history: a hold placed or released, or a document
-/// record or idempotency entry removed. Each entry names its lineage and time and carries only opaque identifiers and
-/// codes, so a restore can replay the changes made after its backup point.
+/// One append-only entry of the authoritative document disposition history: a hold placed or released, a document
+/// record or idempotency entry removed, or a customer profile or booking staff text erased for a data subject. Each entry
+/// names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the changes made
+/// after its backup point.
 /// </summary>
 public sealed class DocumentDispositionEntry : IEntity<Guid>
 {
+    /// <summary>The reason code of the entries that an approved data-subject erasure writes for a profile and its bookings.</summary>
+    public const string SubjectErasureReasonCode = "SubjectErasure";
+
     private DocumentDispositionEntry(DocumentDispositionKind kind, Guid targetId, Guid? documentLineageId, DateTimeOffset occurredAt)
     {
         Id = Guid.CreateVersion7();
@@ -41,13 +45,13 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the hold or the removed record the change acted on.</summary>
+    /// <summary>Gets the hold, the removed record, or the customer or booking that an erasure changed.</summary>
     public Guid TargetId
     {
         get; private init;
     }
 
-    /// <summary>Gets the document lineage, or null for a removed audit record that named no document.</summary>
+    /// <summary>Gets the document lineage, or null for a removed record that named no document and for an erased customer or booking.</summary>
     public Guid? DocumentLineageId
     {
         get; private init;
@@ -83,7 +87,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the opaque release reason code of a release.</summary>
+    /// <summary>Gets the opaque reason code of a release, or the fixed code of an erasure.</summary>
     public string? ReasonCode
     {
         get; private init;
@@ -236,6 +240,23 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         });
     }
 
+    /// <summary>Records that an approved data-subject erasure anonymized a customer profile. The entry names the customer only.</summary>
+    /// <param name="customerId">The anonymized customer.</param>
+    /// <param name="anonymizedAt">The anonymization instant the profile records, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> CustomerAnonymized(Guid customerId, DateTimeOffset anonymizedAt) =>
+        SubjectErased(DocumentDispositionKind.CustomerAnonymized, customerId, anonymizedAt);
+
+    /// <summary>
+    /// Records that an approved data-subject erasure covered the staff free text of a booking that names the subject: its notes
+    /// and the reason of its discount. The entry names the booking only.
+    /// </summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="erasedAt">When the erasure ran, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> BookingStaffTextErased(Guid bookingId, DateTimeOffset erasedAt) =>
+        SubjectErased(DocumentDispositionKind.BookingStaffTextErased, bookingId, erasedAt);
+
     /// <summary>Applies the recorded change to a restored database through <paramref name="target" />.</summary>
     /// <param name="target">The restored database's replay operations.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
@@ -251,6 +272,8 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => target.RemoveDraftRevision(TargetId, ct),
             DocumentDispositionKind.AuditRecordPurged => target.RemoveAuditRecord(TargetId, ct),
             DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
+            DocumentDispositionKind.CustomerAnonymized => target.AnonymizeCustomer(TargetId, OccurredAt, ct),
+            DocumentDispositionKind.BookingStaffTextErased => target.EraseBookingStaffText(TargetId, ct),
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }
@@ -279,6 +302,19 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         }
 
         return Result.Ok(new DocumentDispositionEntry(kind, revisionId, documentLineageId, removedAt));
+    }
+
+    private static Result<DocumentDispositionEntry> SubjectErased(DocumentDispositionKind kind, Guid targetId, DateTimeOffset erasedAt)
+    {
+        if (targetId == Guid.Empty || !IsUtc(erasedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(kind, targetId, null, erasedAt)
+        {
+            ReasonCode = SubjectErasureReasonCode,
+        });
     }
 
     // A version 8 (RFC 9562) identifier from the SHA-256 of the length-framed scope and key, so the same removed entry
