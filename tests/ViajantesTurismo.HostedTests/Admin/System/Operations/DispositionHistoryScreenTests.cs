@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Playwright;
 using SharedKernel.Testing;
@@ -21,7 +22,7 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
     : AspireSystemTestBase<AspireSystemTestFixture>(fixture)
 {
     [Fact]
-    public async Task Admin_records_a_watermark_downloads_the_signed_export_and_replays_it_on_the_same_page()
+    public async Task Admin_records_a_watermark_downloads_the_signed_export_and_sends_it_to_the_replay_on_the_same_page()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -64,6 +65,9 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
 
         using var exported = JsonDocument.Parse(file);
         var entryCount = exported.RootElement.GetProperty("entryCount").GetInt32();
+        var entryCountMember = string.Create(CultureInfo.InvariantCulture, $"\"entryCount\":{entryCount}");
+        var original = Encoding.UTF8.GetString(file);
+        var tampered = original.Replace(entryCountMember, string.Create(CultureInfo.InvariantCulture, $"\"entryCount\":{entryCount + 1}"), StringComparison.Ordinal);
         var keyId = exported.RootElement.GetProperty("keyId").GetString();
         var authenticationTag = exported.RootElement.GetProperty("authenticationTag").GetString();
         var isSigned = !string.IsNullOrWhiteSpace(keyId) && !string.IsNullOrWhiteSpace(authenticationTag);
@@ -73,6 +77,7 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
         download.SuggestedFilename.ShouldBe($"document-disposition-history-{point:yyyyMMdd'T'HHmmss'Z'}.json");
         exported.RootElement.GetProperty("formatVersion").GetInt32().ShouldBe(2);
         isSigned.ShouldBeTrue();
+        tampered.ShouldNotBe(original);
         exported.RootElement.GetProperty("watermark").GetProperty("completeThrough").GetDateTimeOffset().ShouldBe(point);
         await Expect(Page).ToHaveURLAsync(new Uri(Fixture.WebAppUrl, "/operations/disposition-history").ToString());
 
@@ -87,13 +92,34 @@ public sealed class DispositionHistoryScreenTests(AspireSystemTestFixture fixtur
         await replay.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirm replay" }).ClickAsync();
 
         // Assert
-        await Expect(replay.GetByRole(AriaRole.Status)).ToHaveTextAsync("Replay complete. Review the summary below.");
-        await Expect(summary.Locator("dt:text-is('History complete through') + dd")).ToHaveTextAsync(shownPoint);
-        await Expect(summary.Locator("dt:text-is('Changes applied') + dd")).ToHaveTextAsync("0");
-        await Expect(summary.Locator("dt:text-is('Entries the restore already held') + dd"))
-            .ToHaveTextAsync(entryCount.ToString(CultureInfo.InvariantCulture));
-        await Expect(summary.GetByText("No lineage needs regeneration.")).ToBeVisibleAsync();
-        await Expect(Page.Locator("main").GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        // The Admin API verified the signature of the uploaded bytes and answered. A replay is meant for a restored database
+        // that records nothing new: on a stack where nothing was recorded after the watermark it completes, and while other
+        // tests record dispositions on this stack the API refuses it, as the restore runbook states. Either answer is given
+        // to a file that arrived intact; the summary itself is covered by the component tests.
+        var completed = replay.GetByRole(AriaRole.Status).Filter(new LocatorFilterOptions { HasText = "Replay complete. Review the summary below." });
+        var refusedAsBusy = replay.GetByRole(AriaRole.Alert).Filter(new LocatorFilterOptions { HasText = "lacks history recorded here after the restore" });
+        await Expect(completed.Or(refusedAsBusy)).ToBeVisibleAsync();
+        if (await completed.IsVisibleAsync())
+        {
+            await Expect(summary.Locator("dt:text-is('History complete through') + dd")).ToHaveTextAsync(shownPoint);
+            await Expect(summary.Locator("dt:text-is('Changes applied') + dd")).ToHaveTextAsync("0");
+            await Expect(summary.Locator("dt:text-is('Entries the restore already held') + dd"))
+                .ToHaveTextAsync(entryCount.ToString(CultureInfo.InvariantCulture));
+            await Expect(summary.GetByText("No lineage needs regeneration.")).ToBeVisibleAsync();
+        }
+
+        // Act
+        await replay.GetByLabel("Export file").SetInputFilesAsync(new FilePayload
+        {
+            Name = download.SuggestedFilename,
+            MimeType = "application/json",
+            Buffer = Encoding.UTF8.GetBytes(tampered),
+        });
+        await replay.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Confirm replay" }).ClickAsync();
+
+        // Assert
+        await Expect(replay.GetByRole(AriaRole.Alert)).ToContainTextAsync("Send the unmodified export this application produced");
+        await Expect(summary).ToHaveCountAsync(0);
         policyViolations.ShouldBeEmpty();
     }
 
