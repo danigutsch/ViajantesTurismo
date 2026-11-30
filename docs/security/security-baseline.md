@@ -37,7 +37,12 @@ Named policies separate endpoint risk:
 - `catalog-mutation`: Catalog management writes and AI draft generation.
 - `admin-mutation`: Admin API mutation baseline.
 - `admin-import`: customer CSV import and commit endpoints.
-- `management-login`: starting a Management Web sign-in, 20 per minute for one remote address.
+- `management-login`: starting a Management Web sign-in, 20 per minute for one remote address by default. A
+  deployment sets `Security:RateLimiting:SignIn:PermitsPerMinute` (1 to 6000) when many staff share one address;
+  a value outside the range fails startup. An anonymous
+  request to any other protected Management Web path is redirected to `/login` with a local `returnUrl`, so only
+  that endpoint starts a sign-in at the identity provider. Signed-in staff, static assets and health checks are not
+  limited.
 
 Remote-IP policies depend on trusted forwarded-header configuration when an API runs behind a reverse proxy or
 load balancer. Configure `Security:ForwardedHeaders:KnownProxies` or

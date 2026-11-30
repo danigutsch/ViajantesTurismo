@@ -23,6 +23,10 @@ internal sealed class ManagementAuthenticationTestHost : IAsyncDisposable
         .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
         .Get(OpenIdConnectDefaults.AuthenticationScheme);
 
+    /// <summary>The configured default authentication schemes.</summary>
+    public Microsoft.AspNetCore.Authentication.AuthenticationOptions AuthenticationOptions =>
+        _provider.GetRequiredService<IOptions<Microsoft.AspNetCore.Authentication.AuthenticationOptions>>().Value;
+
     /// <summary>Cookie options resolved for the default scheme.</summary>
     public CookieAuthenticationOptions CookieOptions => _provider
         .GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()

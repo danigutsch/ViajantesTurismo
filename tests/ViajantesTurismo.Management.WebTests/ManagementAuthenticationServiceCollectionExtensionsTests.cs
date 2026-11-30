@@ -266,6 +266,25 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public async Task A_challenge_goes_through_the_sign_in_endpoint_with_a_local_return_URL()
+    {
+        // Arrange
+        var configuration = ManagementAuthenticationTestConfiguration.Create();
+        var environment = new TestHostEnvironment("ViajantesTurismo.Management.WebTests") { EnvironmentName = Environments.Development };
+        await using var host = ManagementAuthenticationTestHost.Create(configuration, environment);
+
+        // Act
+        var authentication = host.AuthenticationOptions;
+        var cookieOptions = host.CookieOptions;
+
+        // Assert
+        authentication.DefaultChallengeScheme.ShouldBe(CookieAuthenticationDefaults.AuthenticationScheme);
+        authentication.DefaultAuthenticateScheme.ShouldBe(CookieAuthenticationDefaults.AuthenticationScheme);
+        cookieOptions.LoginPath.Value.ShouldBe("/login");
+        cookieOptions.ReturnUrlParameter.ShouldBe("returnUrl");
+    }
+
+    [Fact]
     public async Task Keeps_user_tokens_server_side_for_the_session_lifetime_and_locks_sessions_in_postgresql()
     {
         // Arrange

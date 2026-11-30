@@ -31,7 +31,7 @@ internal static class ManagementWebEndpoints
 
         app.MapRobotsTxt(ManagementRobotsTxt);
 
-        app.MapGet(ManagementAuthenticationDefaults.LoginPath, (HttpContext context, string? returnUrl) =>
+        app.MapGet(ManagementAuthenticationDefaults.LoginPath, (HttpContext context, [FromQuery(Name = ManagementAuthenticationDefaults.ReturnUrlParameter)] string? returnUrl) =>
             context.ChallengeAsync(
                 OpenIdConnectDefaults.AuthenticationScheme,
                 new AuthenticationProperties

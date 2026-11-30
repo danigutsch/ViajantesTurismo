@@ -1,11 +1,5 @@
 using System.Net;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
@@ -21,30 +15,7 @@ public sealed class ManagementWebRateLimitingTests
     {
         // Arrange
         var ct = Xunit.TestContext.Current.CancellationToken;
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(webBuilder => webBuilder
-                .UseTestServer()
-                .ConfigureServices(static services => services.AddTestRequestBindingDefaults())
-                .ConfigureServices(static services =>
-                {
-                    services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                        .AddScheme<AuthenticationSchemeOptions, RecordingAuthenticationHandler>(CookieAuthenticationDefaults.AuthenticationScheme, null)
-                        .AddScheme<AuthenticationSchemeOptions, RecordingAuthenticationHandler>(OpenIdConnectDefaults.AuthenticationScheme, null);
-                    services.AddAuthorization();
-                    services.AddAntiforgery();
-                    services.AddRazorComponents().AddInteractiveServerComponents();
-                    services.AddManagementWebRateLimiting();
-                })
-                .Configure(static app =>
-                {
-                    app.UseRouting();
-                    app.UseRateLimiter();
-                    app.UseAuthentication();
-                    app.UseAuthorization();
-                    app.UseAntiforgery();
-                    app.UseEndpoints(static endpoints => endpoints.MapManagementWebEndpoints());
-                }))
-            .StartAsync(ct);
+        using var host = await ManagementLoginRateLimitTestHost.Start(ct);
         using var client = host.GetTestClient();
         var admitted = new List<HttpStatusCode>();
         for (var attempt = 0; attempt < ManagementWebRateLimiting.LoginPermitLimit; attempt++)
@@ -61,5 +32,91 @@ public sealed class ManagementWebRateLimitingTests
         rejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         rejected.Headers.RetryAfter.ShouldNotBeNull();
         rejected.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Login_limit_follows_the_configured_permits_per_minute()
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        using var host = await ManagementLoginRateLimitTestHost.Start(ct, permitsPerMinute: "2");
+        using var client = host.GetTestClient();
+        using var first = await client.GetAsync(new Uri("/login", UriKind.Relative), ct);
+        using var second = await client.GetAsync(new Uri("/login", UriKind.Relative), ct);
+
+        // Act
+        using var third = await client.GetAsync(new Uri("/login", UriKind.Relative), ct);
+
+        // Assert
+        first.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        second.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        third.Headers.RetryAfter.ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("6001")]
+    public async Task A_sign_in_limit_outside_its_range_fails_startup(string permitsPerMinute)
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+
+        // Act
+        Func<Task> start = async () =>
+        {
+            using var host = await ManagementLoginRateLimitTestHost.Start(ct, permitsPerMinute);
+        };
+
+        // Assert
+        var failure = await start.ShouldThrow<Microsoft.Extensions.Options.OptionsValidationException>();
+        failure.Message.ShouldContain(ManagementLoginRateLimitTestHost.PermitsPerMinuteKey, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_anonymous_request_to_a_protected_path_is_sent_to_the_rate_limited_sign_in_endpoint()
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        using var host = await ManagementChallengeTestHost.Start(ct);
+        using var client = host.GetTestClient();
+        var requests = ManagementWebRateLimiting.LoginPermitLimit + 5;
+        var locations = new List<Uri?>();
+
+        // Act
+        for (var attempt = 0; attempt < requests; attempt++)
+        {
+            using var response = await client.GetAsync(new Uri(ManagementChallengeTestHost.ProtectedPath + "?page=2", UriKind.Relative), ct);
+            response.StatusCode.ShouldBe(HttpStatusCode.Found);
+            locations.Add(response.Headers.Location);
+        }
+
+        // Assert
+        var location = locations.Distinct().ShouldHaveSingleItem().ShouldNotBeNull();
+        location.AbsolutePath.ShouldBe("/login");
+        location.Host.ShouldBe("localhost");
+        location.Query.ShouldBe("?returnUrl=%2Fcustomers%3Fpage%3D2");
+    }
+
+    [Fact]
+    public async Task An_anonymous_route_is_served_without_a_sign_in_redirect_or_a_limit()
+    {
+        // Arrange
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        using var host = await ManagementChallengeTestHost.Start(ct);
+        using var client = host.GetTestClient();
+        var requests = ManagementWebRateLimiting.LoginPermitLimit + 5;
+        var statuses = new List<HttpStatusCode>();
+
+        // Act
+        for (var attempt = 0; attempt < requests; attempt++)
+        {
+            using var response = await client.GetAsync(new Uri(ManagementChallengeTestHost.AnonymousPath, UriKind.Relative), ct);
+            statuses.Add(response.StatusCode);
+        }
+
+        // Assert
+        statuses.Distinct().ShouldHaveSingleItem().ShouldBe(HttpStatusCode.OK);
     }
 }
