@@ -133,7 +133,7 @@ public sealed class DispositionHistorySigningEndpointTests
     public async Task A_host_does_not_start_with_a_malformed_signing_key_and_the_failure_does_not_state_it()
     {
         // Arrange
-        const string shortKey = "c2hvcnQgbWFya2VyLTAwMDE=";
+        var shortKey = Convert.ToBase64String("short marker-0001"u8);
         await using var factory = AdminApiTestHost.Create(configureConfiguration: configuration =>
             configuration[AdminApiTestHost.DispositionHistorySigningKeyKey] = shortKey);
 

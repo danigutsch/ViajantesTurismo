@@ -37,7 +37,7 @@ internal static class AdminApiTestHost
     internal const string DispositionHistorySigningKeyKey = "Documents:DispositionHistory:Signing:Key";
 
     /// <summary>The synthetic signing key every test host is configured with unless a test replaces it.</summary>
-    internal const string DispositionHistorySigningKey = "dGVzdC1vbmx5LWRpc3Bvc2l0aW9uLWhpc3Rvcnkta2V5LTAwMDE=";
+    internal static readonly string DispositionHistorySigningKey = Convert.ToBase64String("test-only-disposition-history-key-0001"u8);
 
     /// <summary>Records measurements from this test host's meter factory.</summary>
     internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>

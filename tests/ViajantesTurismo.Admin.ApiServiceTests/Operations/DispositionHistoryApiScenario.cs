@@ -122,7 +122,7 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
     public const string OtherKeyId = "test-2026-12";
 
     /// <summary>The material of a second synthetic signing key.</summary>
-    public const string OtherKey = "b3RoZXItdGVzdC1vbmx5LWRpc3Bvc2l0aW9uLWhpc3Rvcnkta2V5";
+    public static readonly string OtherKey = Convert.ToBase64String("other-test-only-disposition-history-key"u8);
 
     /// <summary>
     /// Replaces one identifier in an export file and restates the entry count and the content hash, as someone who can
