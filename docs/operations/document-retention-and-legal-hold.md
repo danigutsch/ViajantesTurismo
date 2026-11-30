@@ -393,6 +393,10 @@ It handles a recorded finalization by content, never by status:
   Management Web document page and payment instructions page show a notice with the regenerate action.
   Staff regenerate the document, and finalizing the new revision clears the mark. See
   [Regeneration](../generated-travel-documents.md#regeneration).
+- When the restore lacks the lost revision, that revision was generated after every revision the
+  restore holds. None of the held revisions can be finalized any more, also not an older draft with a
+  higher number than the last finalized revision. The read model reports `requiresRegeneration` for
+  all of them. Only a revision regenerated on the restore can be finalized.
 - A lineage that the restore lacks entirely has nothing to mark. The report still counts it.
 - A restore that already finalized the revision with other content contradicts the history and refuses
   the replay.

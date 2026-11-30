@@ -102,7 +102,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         first.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         repeated.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         lineage.RegenerationRequiredRevisionId.ShouldBe(lostRevisionId);
-        lineage.HighestFinalizedRevision.ShouldBe(0);
+        lineage.HighestFinalizedRevision.ShouldBe(lineage.HighestRevision);
         lineage.Version.ShouldBe(version + 1);
     }
 

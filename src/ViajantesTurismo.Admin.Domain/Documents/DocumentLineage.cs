@@ -604,7 +604,8 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
 
     // The finalization history advanced at the source of record. The lost revision and every older one can no longer be
     // finalized here, and the artifacts that finalization superseded are superseded here too, so none of them is presented
-    // as the current one. A revision the restore lacks was generated after every revision it holds.
+    // as the current one. A revision the restore lacks was generated after every revision it holds, so none of the held
+    // revisions can be finalized any more; only a revision regenerated afterwards can.
     private DocumentReplayOutcome RequireRegeneration(DocumentFinalizationRecord finalization, DocumentDraft? lostRevision)
     {
         if (RegenerationRequiredRevisionId != finalization.RevisionId)
@@ -616,7 +617,7 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             }
 
             RegenerationRequiredRevisionId = finalization.RevisionId;
-            HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lostRevision?.Revision ?? 0);
+            HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lostRevision?.Revision ?? HighestRevision);
             Version++;
         }
 

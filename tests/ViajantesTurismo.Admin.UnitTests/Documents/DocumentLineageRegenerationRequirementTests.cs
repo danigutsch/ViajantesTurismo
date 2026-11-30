@@ -1,3 +1,4 @@
+using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -82,6 +83,38 @@ public sealed class DocumentLineageRegenerationRequirementTests
         // Assert
         held.Status.ShouldBe(DocumentStatus.Superseded);
         required.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void An_older_draft_cannot_be_finalized_and_requires_regeneration_when_the_restore_lacks_the_lost_revision()
+    {
+        // Arrange
+        var lineage = DocumentLineageTestData.Create();
+        var finalized = lineage.Revisions.ShouldHaveSingleItem();
+        DocumentFinalizationTestData.Finalize(lineage, finalized.Id, "older artifact"u8.ToArray());
+        var olderDraft = DocumentFinalizationTestData.AddRevision(lineage, finalized.Id);
+        var now = DocumentFinalizationTestData.FinalizedAt.UtcDateTime.AddDays(1);
+        var context = DocumentAuditTestData.CreateContext();
+        lineage.BeginReview(olderDraft.Id, now, context).IsSuccess.ShouldBeTrue();
+        lineage.Approve(olderDraft.Id, now, context).IsSuccess.ShouldBeTrue();
+        var recorded = DocumentFinalizationTestData.Recorded(lineage, Guid.CreateVersion7(), DocumentFinalizationTestData.Artifact);
+        lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+
+        // Act
+        var required = lineage.RequiresRegenerationOf(olderDraft);
+        var finalization = lineage.Finalize(olderDraft.Id, "other content"u8.ToArray(), now, context);
+        var regenerated = DocumentFinalizationTestData.AddRevision(lineage, olderDraft.Id);
+        var regeneratedRequired = lineage.RequiresRegenerationOf(regenerated);
+        DocumentFinalizationTestData.Finalize(lineage, regenerated.Id, "regenerated artifact"u8.ToArray());
+
+        // Assert
+        required.ShouldBeTrue();
+        finalization.Status.ShouldBe(ResultStatus.Conflict);
+        olderDraft.IsFinalized.ShouldBeFalse();
+        finalized.Status.ShouldBe(DocumentStatus.Superseded);
+        regeneratedRequired.ShouldBeFalse();
+        regenerated.IsFinalized.ShouldBeTrue();
+        lineage.RequiresRegeneration.ShouldBeFalse();
     }
 
     [Fact]
