@@ -207,7 +207,10 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                 DocumentAuditOperation.ProposeHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseProposal,
                 DocumentAuditOperation.WithdrawHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseWithdrawal,
                 DocumentAuditOperation.AcknowledgeChanges => reasonCode == DocumentAuditReasonCode.ManualAcknowledgement,
-                DocumentAuditOperation.Read or DocumentAuditOperation.Download => reasonCode == DocumentAuditReasonCode.None,
+                DocumentAuditOperation.ReplayDispositionHistory => reasonCode == DocumentAuditReasonCode.ManualOperation,
+                DocumentAuditOperation.Read or
+                    DocumentAuditOperation.Download or
+                    DocumentAuditOperation.ExportDispositionHistory => reasonCode == DocumentAuditReasonCode.None,
                 _ => false,
             },
             DocumentAuditOutcome.Rejected => operation switch
@@ -259,6 +262,9 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                     DocumentAuditReasonCode.HoldNotFound or
                     DocumentAuditReasonCode.StateConflict or
                     DocumentAuditReasonCode.ValidationRejected,
+                DocumentAuditOperation.ExportDispositionHistory or
+                    DocumentAuditOperation.ReplayDispositionHistory => reasonCode is
+                        DocumentAuditReasonCode.ValidationRejected or DocumentAuditReasonCode.StateConflict,
                 _ => false,
             },
             _ => false,
@@ -283,6 +289,11 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         }
 
         var bookingId = sourceId;
+        if (IsDispositionHistoryOperation(operation))
+        {
+            return documentId is null && bookingId is null && documentRevision is null;
+        }
+
         if (IsUnresolvedDocument(outcome, reasonCode))
         {
             return documentId is null && bookingId is null && documentRevision is null;
@@ -314,6 +325,10 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
     /// </summary>
     private static bool IsUnresolvedDocument(DocumentAuditOutcome outcome, DocumentAuditReasonCode reasonCode) =>
         outcome == DocumentAuditOutcome.Rejected && reasonCode == DocumentAuditReasonCode.DocumentNotFound;
+
+    /// <summary>Whether the operation acts on the disposition history as a whole, so its record names no document.</summary>
+    private static bool IsDispositionHistoryOperation(DocumentAuditOperation operation) =>
+        operation is DocumentAuditOperation.ExportDispositionHistory or DocumentAuditOperation.ReplayDispositionHistory;
 
     private static bool IsHoldOperation(DocumentAuditOperation operation) =>
         operation is DocumentAuditOperation.PlaceHold or DocumentAuditOperation.ReleaseHold or DocumentAuditOperation.ProposeHoldRelease

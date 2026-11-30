@@ -46,5 +46,11 @@ public enum DocumentAuditOperation
     ProposeHoldRelease = 13,
 
     /// <summary>A pending hold release request was withdrawn; the hold stays in effect.</summary>
-    WithdrawHoldRelease = 14
+    WithdrawHoldRelease = 14,
+
+    /// <summary>The disposition history was exported to a file up to its completeness watermark.</summary>
+    ExportDispositionHistory = 15,
+
+    /// <summary>A disposition history export was replayed into a restored database.</summary>
+    ReplayDispositionHistory = 16
 }

@@ -15,7 +15,7 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 /// entry names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the
 /// changes made after its backup point.
 /// </summary>
-public sealed class DocumentDispositionEntry : IEntity<Guid>
+public sealed partial class DocumentDispositionEntry : IEntity<Guid>
 {
     /// <summary>The reason code of the entries that an approved data-subject erasure writes for a profile and its bookings.</summary>
     public const string SubjectErasureReasonCode = "SubjectErasure";

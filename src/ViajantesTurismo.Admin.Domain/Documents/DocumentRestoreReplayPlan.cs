@@ -76,6 +76,13 @@ public sealed class DocumentRestoreReplayPlan
             return DocumentDispositionHistoryErrors.WatermarkDoesNotCoverBackupPoint().ConvertError<DocumentRestoreReplayPlan>();
         }
 
+        // History that ends before the completeness point the restore already records is an older copy; replaying it would
+        // present a stale export as the source of record.
+        if (restored.Watermark is { } held && held.CompleteThrough > watermark.CompleteThrough)
+        {
+            return DocumentDispositionHistoryErrors.AuthoritativeHistoryOlderThanRestore().ConvertError<DocumentRestoreReplayPlan>();
+        }
+
         // A stated backup point later than the real one must not hide entries the restore lacks, so the snapshot also reaches
         // back before the newest entry the restore holds.
         var earliestNeeded = restored.NewestEntryAt is { } newest && newest < backupPoint ? newest : backupPoint;
