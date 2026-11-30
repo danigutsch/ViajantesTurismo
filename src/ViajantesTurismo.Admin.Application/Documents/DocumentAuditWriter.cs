@@ -96,6 +96,24 @@ public sealed class DocumentAuditWriter(
             holdBasis,
             ct);
 
+    /// <summary>
+    /// Adds a record for an operation on the disposition history as a whole, such as its export or its replay into a
+    /// restore. The record names no document.
+    /// </summary>
+    public Task<Result> AddDispositionHistory(
+        DocumentAuditContext auditContext,
+        DocumentAuditOperation operation,
+        DocumentAuditReasonCode reasonCode,
+        CancellationToken ct) => Persist(
+            auditContext,
+            operation,
+            new AuditResource(null, null, null, null, null),
+            DocumentAuditOutcome.Succeeded,
+            reasonCode,
+            null,
+            null,
+            ct);
+
     private async Task<Result> Persist(
         DocumentAuditContext auditContext,
         DocumentAuditOperation operation,

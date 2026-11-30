@@ -9,8 +9,11 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     /// <summary>Gets the operations received, in order.</summary>
     public List<string> Calls { get; } = [];
 
-    /// <summary>Gets or sets the outcome every operation returns.</summary>
+    /// <summary>Gets or sets the outcome an operation returns unless <see cref="OutcomeByCall" /> names it.</summary>
     public DocumentReplayOutcome Outcome { get; set; } = DocumentReplayOutcome.Applied;
+
+    /// <summary>Gets the outcomes of individual operations, keyed by the text <see cref="Calls" /> records for them.</summary>
+    public Dictionary<string, DocumentReplayOutcome> OutcomeByCall { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the last placement passed to <see cref="RestoreHold" />.</summary>
     public DocumentHoldPlacement? RestoredPlacement
@@ -110,6 +113,6 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     private Task<DocumentReplayOutcome> Record(string call)
     {
         Calls.Add(call);
-        return Task.FromResult(Outcome);
+        return Task.FromResult(OutcomeByCall.GetValueOrDefault(call, Outcome));
     }
 }

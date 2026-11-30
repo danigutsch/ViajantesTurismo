@@ -248,6 +248,15 @@ public static class ContractConstants
     /// </summary>
     public const long CustomerImportMaxFileBytes = 1_048_576;
 
+    /// <summary>
+    /// Maximum accepted disposition history export file size in bytes. It equals the request body limit of the API host, and
+    /// an export that would be larger is refused, so every produced file can be replayed.
+    /// </summary>
+    public const long DispositionHistoryExportMaxFileBytes = 8 * 1_048_576;
+
+    /// <summary>The media type of a disposition history export file.</summary>
+    public const string DispositionHistoryExportContentType = "application/json";
+
     /// <summary>Maximum number of email keys in one existing-customer lookup for import conflicts.</summary>
     public const int CustomerImportConflictLookupMaxKeys = 100;
 

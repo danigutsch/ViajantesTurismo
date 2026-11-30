@@ -17,6 +17,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Npgsql;
 using SharedKernel.OpenApi;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Application;
@@ -162,6 +163,8 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
+        builder.Services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
+        builder.Services.AddScoped<IAfterRollback<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>, DocumentRejectionRollbackAudit<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>>();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         builder.Services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();

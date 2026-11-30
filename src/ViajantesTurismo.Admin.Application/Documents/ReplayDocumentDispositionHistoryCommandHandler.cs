@@ -24,42 +24,13 @@ public sealed class ReplayDocumentDispositionHistoryCommandHandler(
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.Authoritative);
 
-        var authoritative = command.Authoritative;
-        var restored = await history.ReadRestored([.. authoritative.Entries.Select(entry => entry.Id)], authoritative.Since, ct);
-        var planned = DocumentRestoreReplayPlan.Create(command.BackupPoint, authoritative, restored);
-        if (planned.IsFailure)
+        var run = await DocumentRestoreReplay.Run(history, target, command.BackupPoint, command.Authoritative, ct);
+        if (run.IsFailure)
         {
-            return planned.ConvertError<DocumentRestoreReplayPlan, DocumentRestoreReplayReport>();
-        }
-
-        var plan = planned.Value;
-        var applied = 0;
-        var alreadyApplied = 0;
-        var regenerationRequired = 0;
-        foreach (var entry in plan.Pending)
-        {
-            var outcome = await entry.ApplyTo(target, ct);
-            if (outcome == DocumentReplayOutcome.Missing)
-            {
-                return DocumentDispositionHistoryErrors.ReplayInconsistent().ConvertError<DocumentRestoreReplayReport>();
-            }
-
-            applied += outcome == DocumentReplayOutcome.Applied ? 1 : 0;
-            alreadyApplied += outcome == DocumentReplayOutcome.AlreadyApplied ? 1 : 0;
-            regenerationRequired += outcome == DocumentReplayOutcome.RegenerationRequired ? 1 : 0;
-            history.Add(entry);
-        }
-
-        if (plan.ShouldCopyWatermark)
-        {
-            history.Add(plan.Watermark);
+            return run.ConvertError<DocumentRestoreReplayRun, DocumentRestoreReplayReport>();
         }
 
         await unitOfWork.SaveEntities(ct);
-        return Result.Ok(new DocumentRestoreReplayReport(
-            applied, alreadyApplied, plan.AlreadyPresentCount, plan.BeyondWatermarkCount, plan.Watermark.CompleteThrough)
-        {
-            RegenerationRequired = regenerationRequired,
-        });
+        return Result.Ok(run.Value.Report);
     }
 }
