@@ -109,6 +109,25 @@ generic ProblemDetails response. Multipart request limits include the max CSV si
 budget, and multipart envelope headroom. Malware scanning is considered separately; see
 [Upload and binary data guidelines](../UPLOAD_AND_BINARY_DATA_GUIDELINES.md) for the intake order and scan rules.
 
+## Disposition history exports
+
+The file that carries the document disposition history across a restore is authenticated. Each export
+holds an HMAC-SHA-256 tag under a key the deployment supplies in `Documents:DispositionHistory:Signing`,
+computed with `System.Security.Cryptography` and compared in fixed time. The replay refuses a file with
+no tag, an unknown key identifier or a tag that does not verify, changes nothing and records the
+rejection.
+
+- The key is at least 32 bytes and comes from the deployment's secret store. It is not kept in the
+  Admin database, so a database reader cannot forge a file and a restore cannot roll the key back.
+- Outside Development the Admin API does not start without a valid key. There is no unsigned mode.
+- The file records the key identifier only. Key material is never logged, and the options and key
+  types state `[redacted]` in place of it.
+- Rotation lists the previous key under `VerificationKeys`.
+- The control stops a file forged or altered without the key. An Admin who can also read the secret is
+  outside it; the second-member review of the replay summary covers that case as procedure.
+
+See [Operator surface](../operations/document-retention-and-legal-hold.md#operator-surface).
+
 ## Recurring check
 
 Run the pinned SharedKernel repository tool after candidate bootstrap and local tool restore:

@@ -469,15 +469,18 @@ decision; the application assumes no storage product.
 
 **The file.** It is one JSON object with these members:
 
-- `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`1`).
+- `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`2`). Version 1 had
+  no authentication tag and is refused.
 - `exportedAt` and `since`.
 - `watermark`: identifier, `completeThrough`, recorder and recording time.
 - `entryCount` and `contentSha256`.
+- `keyId` and `authenticationTag`: the identifier of the signing key, never the key, and the tag.
 - `entries`: every entry from `since` that the watermark covers, in replay order.
 
 `contentSha256` is the SHA-256 of every field in a fixed order;
 `DocumentDispositionHistoryExport.ComputeContentSha256` documents the order and the encoding. One file
-holds at most 10,000 entries and 8 MiB. Export a longer period in pieces with `since`.
+holds at most 10,000 entries and 8 MiB. The export counts the entries before it reads them and refuses
+a longer period; export it in pieces with `since`.
 
 **What the file contains.** Identifiers, codes and times only, exactly what the history stores:
 
@@ -491,10 +494,33 @@ people: the subject of staff members as actor and recorder, and the customer ide
 or a data-subject request case. Purpose codes and authority references are whatever staff entered when
 they placed a hold. Treat the file as confidential personal data: encrypt it and limit who can read it.
 
-**The hash is not a signature.** It detects damage and accidental change. Someone who can write the
-file and holds the permission could state a new hash for changed content. Keep the file where only
-trusted operators can write, for example in write-once storage. Signing the file with a key the
-deployment holds is an open owner decision.
+**The file is signed.** The hash alone only detects damage: anyone can restate it for changed content.
+So every export also carries `authenticationTag`, an HMAC-SHA-256 under a secret the deployment holds
+and the database does not. The tag covers the key identifier and the same fields as the hash, which
+include the format, the version, the watermark and the entry count. The replay recomputes the tag and
+compares it in fixed time.
+
+- **Configuration.** `Documents:DispositionHistory:Signing:KeyId` names the key and
+  `Documents:DispositionHistory:Signing:Key` holds at least 32 random bytes as base64. See
+  [Configuration](../CONFIGURATION.md#production-runtime-configuration).
+- **No unsigned mode.** Outside Development the Admin API does not start without a key. In Development
+  it starts, and the export and the replay answer `409` until a key is set. The AppHost generates a key
+  for each local run.
+- **Rotation.** Set a new `KeyId` and `Key`, and list the previous pair under
+  `Signing:VerificationKeys`. New exports use the new key; files signed with a listed key still replay.
+  Remove a listed key only when no file signed with it is needed any more.
+- **After a restore.** The restored environment needs the same key, or the key listed for verification.
+  Keep the key with the deployment's secrets, apart from the database and from the export files.
+- **Why not ASP.NET Data Protection.** Management Web keeps its Data Protection key ring in the
+  Management security database, which a restore also rolls back, and the Admin payment key ring is a
+  directory bound to payments. A key ring that the restore replaces cannot vouch for a file that must
+  survive the restore.
+
+**What signing does not cover.** It stops a file written or changed by someone who does not hold the
+key, for example someone who can write to the file store. It does not stop an Admin who can also read
+the deployment's secret: that person can sign any file. That case stays with the procedural control,
+the review of the replay summary by a second member, and with keeping the secret away from staff
+accounts.
 
 **What the replay refuses.** Nothing changes when it refuses. Each refusal from the format check down
 writes a rejected `ReplayDispositionHistory` audit record; the first two rows are refused before that.
@@ -505,6 +531,9 @@ writes a rejected `ReplayDispositionHistory` audit record; the first two rows ar
 | The malware scanner rejects the file, or cannot judge it | `400`, or `503` |
 | Another format name or version | `400` on `formatVersion` |
 | Entry count or content hash does not match | `400` on `contentSha256` |
+| No tag, or a tag that does not verify under the key the file names | `400` on `authenticationTag` |
+| The file names a key that is not configured | `400` on `keyId` |
+| No signing key is configured (Development only) | `409` |
 | An entry the application could not have recorded, a repeated entry, or an entry outside the exported period | `400` |
 | The watermark of the file ends before the backup point | `409` |
 | The file ends before the watermark the database already holds (an older file) | `409` |
@@ -521,18 +550,21 @@ projection recovery, maintenance and messaging controls) are also Admin-only, co
 without a second person. A recovery must also work when only one person is available. The default in
 [Default decisions for owner review](#default-decisions-for-owner-review) stays: with two or more
 active staff members, a different member reviews the replay summary before maintenance resumes. That
-review is procedure, not enforced by the application. The remaining risk is a forged file, which the
-storage of the file must prevent; see the note on the hash above.
+review is procedure, not enforced by the application. A file forged without the signing key is refused;
+see the limit of signing above. Whether to enforce the second person in the application stays an open
+owner decision.
 
 ### Restore runbook
 
 Before a restore is ever needed:
 
-1. Record a watermark on a schedule the deployment chooses. Choose a point at least 15 minutes in the
+1. Set the signing key in the deployment's secret store and keep it apart from the database, its
+   backups and the export files.
+2. Record a watermark on a schedule the deployment chooses. Choose a point at least 15 minutes in the
    past. Whoever records it states that the history up to that point is committed.
-2. Export after each watermark. Keep the file outside the database backup it must correct, so that
+3. Export after each watermark. Keep the file outside the database backup it must correct, so that
    losing or restoring the database does not lose the file.
-3. Keep exports so that one file, or files with overlapping periods, reach back to at least 15 minutes
+4. Keep exports so that one file, or files with overlapping periods, reach back to at least 15 minutes
    before the oldest backup that may be restored. The simplest schedule exports the whole history.
 
 After a restore:
@@ -540,7 +572,8 @@ After a restore:
 1. Keep the restored application closed to staff and keep document maintenance paused. Record nothing
    new until the replay completes. A history entry written on the restore before the replay makes the
    replay refuse, because the file lacks it.
-2. Read the recovery point from the backup's own metadata.
+2. Read the recovery point from the backup's own metadata. Check that the restored environment has the
+   signing key of the export, as its current key or as a verification key.
 3. Send the newest export to the replay with that point as `backupPoint`. With several files, send them
    oldest first.
 4. Read the summary. For each lineage in `regenerationLineageIds`, regenerate the document.
@@ -561,7 +594,7 @@ decisions, which stay open until the hosting platform is chosen:
 
 | Prerequisite | Open decision |
 | --- | --- |
-| Authoritative copy | Where the exported history files live outside the backup they must correct, how often a watermark is recorded and an export taken, who does it, whether the file is signed, and how long files are kept |
+| Authoritative copy | Where the exported history files live outside the backup they must correct, how often a watermark is recorded and an export taken, who does it, how long files are kept, and which secret store holds the signing key |
 | Audit trail copy | Where document audit records and data-subject request audit records are copied continuously outside the backup, who checks that the copy is complete, how it is read or brought back after a restore, and which retention it follows |
 | Operator surface | The application operations exist; see [Operator surface](#operator-surface). Open: the scheduled job that calls them and stores the file, and a Management Web page |
 | Backup and WAL expiry | Backup frequency, retention of base backups and WAL, and how expired records leave backups |
@@ -587,7 +620,7 @@ exceptions and finalized retention is still open, so this policy makes no legal 
 | Replay authority | The Admin runs the replay on the restored database before maintenance resumes. With two or more active staff members, a different active member reviews the replay report before maintenance resumes. | Owner review pending |
 | Replay refusal | A missing or uncovering watermark, a late snapshot, an unknown restored entry or a contradiction refuses the whole replay and changes nothing. So does a file that fails its format, count, hash or entry checks, and a file older than the watermark the database holds. | Owner review pending |
 | Replay permission | A separate permission, `operations.disposition-history`, held by the `Admin` role only. It covers the watermark, the export and the replay. | Owner review pending |
-| Export file | Versioned JSON with an entry count and a content hash, at most 10,000 entries and 8 MiB. The hash is not a signature. | Owner review pending |
+| Export file | Versioned JSON with an entry count, a content hash and an HMAC-SHA-256 tag under a deployment-held key, at most 10,000 entries and 8 MiB. No unsigned mode. | Owner review pending |
 
 ## Copies
 
