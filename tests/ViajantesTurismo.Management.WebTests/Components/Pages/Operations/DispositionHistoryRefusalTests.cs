@@ -85,6 +85,29 @@ public sealed class DispositionHistoryRefusalTests : BunitContext
         page.FindAll("input").ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, false)]
+    [InlineData(HttpStatusCode.OK, true)]
+    public async Task A_watermark_refused_for_the_session_removes_every_operation(HttpStatusCode status, bool tokenUnavailable)
+    {
+        // Arrange
+        using var scenario = new DispositionHistoryScenario(this) { Status = status };
+        if (tokenUnavailable)
+        {
+            scenario.NextFailure = new UserTokenUnavailableException();
+        }
+
+        var page = Render<DispositionHistory>();
+
+        // Act
+        await page.RecordWatermark(DispositionHistoryPageDriver.Point);
+
+        // Assert
+        page.Find("[role='alert']").TextContent.ShouldBe("Disposition history operations are unavailable for this session.");
+        page.FindAll("button").ShouldBeEmpty();
+        page.FindAll("form").ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task A_replay_that_cannot_reach_the_API_can_be_sent_again()
     {

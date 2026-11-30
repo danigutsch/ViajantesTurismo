@@ -185,6 +185,25 @@ public sealed class DispositionHistoryApiClientTests
     }
 
     [Fact]
+    public async Task Export_reports_a_timeout_as_an_outcome_and_rethrows_the_cancellation_of_its_caller()
+    {
+        // Arrange
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        using var http = ContractHttpClientTestHelper.CreateClient(_ => throw new TaskCanceledException("synthetic timeout"));
+        var client = new DispositionHistoryApiClient(http);
+
+        // Act
+        var outcome = await client.Export(null, TestContext.Current.CancellationToken);
+        Func<Task> cancelledExport = () => client.Export(null, cancelled.Token);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.TimedOut);
+        outcome.Value.ShouldBeNull();
+        await cancelledExport.ShouldThrow<TaskCanceledException>();
+    }
+
+    [Fact]
     public async Task Replay_streams_the_file_as_JSON_with_the_backup_point_and_reads_the_summary()
     {
         // Arrange
