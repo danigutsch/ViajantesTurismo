@@ -61,18 +61,6 @@ jobs:
           dotnet ci run --slice "${slice}" --selection "${selection}" --install-playwright
         done
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Stage pinned SharedKernel candidate on host
-        uses: ./.github/actions/setup-ci-prerequisites
-        with:
-          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
-          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          trust-dev-certificate: "false"
-
       - name: Select devcontainer validation mode
         id: validation-mode
         shell: bash
@@ -87,11 +75,42 @@ jobs:
 
           if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             mode="${DISPATCH_MODE}"
-          elif [[ "${EVENT_NAME}" == "schedule" && "${EVENT_SCHEDULE}" == '0 6 1 * *' ]]; then
-            mode="full"
+          elif [[ "${EVENT_NAME}" == "schedule" ]]; then
+            case "${EVENT_SCHEDULE}" in
+              '0 6 1 * *')
+                mode="full"
+                ;;
+              '0 6 * * 1')
+                # Both schedules start on a Monday that is the first of a month, and the full run
+                # already includes the smoke check. The monthly run is the one that validates.
+                day_of_month="$(date -u +%d)"
+                if [[ "${day_of_month}" == "01" ]]; then
+                  mode="skip"
+                  echo "::notice::Skipped: the monthly full run validates the devcontainer today."
+                fi
+                ;;
+              *)
+                echo "::error::No validation mode is defined for the schedule '${EVENT_SCHEDULE}'."
+                exit 1
+                ;;
+            esac
           fi
 
           echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.validation-mode.outputs.mode != 'skip'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Stage pinned SharedKernel candidate on host
+        if: steps.validation-mode.outputs.mode != 'skip'
+        uses: ./.github/actions/setup-ci-prerequisites
+        with:
+          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
+          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
+          trust-dev-certificate: "false"
 
       - name: Validate the devcontainer toolchains
         if: steps.validation-mode.outputs.mode == 'smoke'
