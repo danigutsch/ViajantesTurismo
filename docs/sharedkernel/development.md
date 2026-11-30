@@ -10,8 +10,10 @@ The app pins [`0.1.0-alpha.1027.1`](https://github.com/danigutsch/PandaBear.Shar
 from clean library revision `6387868d2658a7643804445b8d2ce9480e439c1a`. The candidate adds the
 exposure defaults for HTTP hosts: the explicit allowed hosts check, the client address trust check,
 IPv6 prefix partitions in the remote-address rate-limit policies and `https`-only service names
-outside Development. The Linux and Windows consumption evidence is recorded in the following commit.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46503936832)
+outside Development. The pin records Linux and Windows package consumption and NativeAOT for
+`net11.0` as `passed`, merged with `dotnet release merge-evidence`.
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46503936832) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46507769937)
 
 ## Compatible dependency updates
 
