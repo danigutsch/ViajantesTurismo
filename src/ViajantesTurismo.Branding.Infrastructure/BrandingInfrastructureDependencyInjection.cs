@@ -49,14 +49,7 @@ public static class BrandingInfrastructureDependencyInjection
             ResourceNames.CatalogDatabase,
             configureDbContextOptions: options => ConfigureBrandingDatabaseOptions<BrandingDbContext, TBuilder>(builder, options));
 
-        builder.Services.AddScoped<EfBrandingSettingsStore>();
-        builder.Services.AddScoped<IBrandingSettingsStore>(services => services.GetRequiredService<EfBrandingSettingsStore>());
-        builder.Services.AddScoped<IBrandingSettingsRevisionStore>(services => services.GetRequiredService<EfBrandingSettingsStore>());
-        builder.Services.AddScoped<IBrandingSourceRecovery>(services => services.GetRequiredService<EfBrandingSettingsStore>());
-        builder.Services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
-        builder.Services.ConfigureIntegrationEventStorage<BrandingDbContext>(ConfigureBrandingIntegrationEventStorage);
-        builder.Services.AddIntegrationEventOutbox<BrandingDbContext>();
-        builder.Services.AddPostgreSqlIntegrationEventTransportProducer<BrandingDbContext>(IntegrationEventConsumerNames.Admin);
+        AddBrandingStore(builder.Services);
         if (addOutboxRelay)
         {
             builder.Services.AddIntegrationEventOutboxRelay<BrandingDbContext>(
@@ -69,9 +62,22 @@ public static class BrandingInfrastructureDependencyInjection
     }
 
     /// <summary>
-    /// Starts Branding settings revisions once after migrations: an existing valid row becomes revision 1, a
-    /// missing row becomes the defaults at revision 1, and invalid persisted settings fail the call.
+    /// Registers the Branding store with every service that contributes to the <see cref="BrandingDbContext"/> model.
+    /// EF Core caches one model per context type, so the host and the deployment bootstrap must build the same one.
     /// </summary>
+    private static void AddBrandingStore(IServiceCollection services)
+    {
+        services.AddScoped<EfBrandingSettingsStore>();
+        services.AddScoped<IBrandingSettingsStore>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
+        services.AddScoped<IBrandingSettingsRevisionStore>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
+        services.AddScoped<IBrandingSourceRecovery>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
+        services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
+        services.ConfigureIntegrationEventStorage<BrandingDbContext>(ConfigureBrandingIntegrationEventStorage);
+        services.AddIntegrationEventOutbox<BrandingDbContext>();
+        services.AddPostgreSqlIntegrationEventTransportProducer<BrandingDbContext>(IntegrationEventConsumerNames.Admin);
+    }
+
+    /// <summary>Starts the default Branding settings at revision 1 after migrations when no settings row exists.</summary>
     /// <param name="services">A scoped service provider with Branding infrastructure registered.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that completes when revisions have started.</returns>
@@ -80,6 +86,35 @@ public static class BrandingInfrastructureDependencyInjection
         ArgumentNullException.ThrowIfNull(services);
 
         return services.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct);
+    }
+
+    /// <summary>Bootstraps the initial Branding revision in the deployment data transaction.</summary>
+    /// <param name="transaction">The caller-owned, scoped PostgreSQL data transaction.</param>
+    /// <param name="commandTimeoutSeconds">The reviewed command wait for the data step.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>Whether the initial revision and outbox message were written.</returns>
+    public static async Task<bool> BootstrapBrandingRevisions(
+        NpgsqlTransaction transaction, int commandTimeoutSeconds, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        var connection = transaction.Connection ?? throw new InvalidOperationException("Branding bootstrap requires an active data transaction.");
+
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        // The governed runner owns connection, transaction, and retry boundaries.
+        services.AddDbContext<BrandingDbContext>(options =>
+            options.UseNpgsql(connection, postgres => postgres.CommandTimeout(commandTimeoutSeconds)));
+        AddBrandingStore(services);
+
+        var provider = services.BuildServiceProvider();
+        await using var providerLifetime = provider.ConfigureAwait(false);
+        var scope = provider.CreateAsyncScope();
+        await using var scopeLifetime = scope.ConfigureAwait(false);
+        var context = scope.ServiceProvider.GetRequiredService<BrandingDbContext>();
+        var enlisted = await context.Database.UseTransactionAsync(transaction, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Branding bootstrap could not use the data transaction.");
+        await using var _ = enlisted.ConfigureAwait(false);
+        return await scope.ServiceProvider.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct).ConfigureAwait(false);
     }
 
     /// <summary>Configures integration event outbox and transport schemas for Branding.</summary>

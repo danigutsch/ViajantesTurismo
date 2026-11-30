@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using SharedKernel.Npgsql.Testing;
+using SharedKernel.Testing;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Migrations;
 
@@ -20,6 +22,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
     private string Owner => "mig_owner_" + suffix;
     private string Verifier => "mig_check_" + suffix;
     private string DataMigrator => "mig_data_" + suffix;
+    private string VerifierGroup => "mig_check_group_" + suffix;
     private string Runtime => "mig_runtime_" + suffix;
     private string BrandingOwner => "mig_branding_owner_" + suffix;
     private string BrandingVerifier => "mig_branding_check_" + suffix;
@@ -113,6 +116,32 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
             """);
         var provision = new NpgsqlBatchCommand("SELECT pg_temp.grant_baseline_creation($1);");
         provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = asBranding ? BrandingOwner : Owner });
+        await ExecuteRoleStatement(database.ConnectionString, define, provision, ct);
+    }
+
+    /// <summary>Grants the Branding data login only the table privileges needed for bootstrap.</summary>
+    public async Task GrantBrandingBootstrap(CancellationToken ct)
+    {
+        var define = new NpgsqlBatchCommand("""
+            CREATE FUNCTION pg_temp.grant_branding_bootstrap(data_role text, verifier_role text)
+            RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
+            BEGIN
+                EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA branding TO %I, %I', data_role, verifier_role);
+                EXECUTE pg_catalog.format(
+                    'GRANT SELECT ON branding."BrandingSettings", branding."BrandingSettingsRevisions", branding."BrandingLogos", branding.outbox_messages TO %I, %I',
+                    data_role, verifier_role);
+                EXECUTE pg_catalog.format(
+                    'GRANT INSERT ON branding."BrandingSettings", branding."BrandingSettingsRevisions", branding.outbox_messages TO %I',
+                    data_role);
+                CREATE TABLE branding_fixture.bootstrap_gate (ready boolean NOT NULL);
+                INSERT INTO branding_fixture.bootstrap_gate VALUES (false);
+                EXECUTE pg_catalog.format('GRANT SELECT ON branding_fixture.bootstrap_gate TO %I', verifier_role);
+            END;
+            $fixture$;
+            """);
+        var provision = new NpgsqlBatchCommand("SELECT pg_temp.grant_branding_bootstrap($1, $2);");
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = BrandingDataMigrator });
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = BrandingVerifier });
         await ExecuteRoleStatement(database.ConnectionString, define, provision, ct);
     }
 
@@ -292,6 +321,34 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         await ExecuteRoleStatement(database.ConnectionString, define, provision, ct);
     }
 
+    /// <summary>Provisions the fixture runtime with read access to the Catalog tour projection.</summary>
+    public async Task ProvisionCatalogTourRuntime(CancellationToken ct)
+    {
+        var define = new NpgsqlBatchCommand("""
+            CREATE FUNCTION pg_temp.provision_catalog_tour_runtime(
+                owner_role text, verifier_role text, data_role text, runtime_role text, role_password text)
+            RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
+            BEGIN
+                EXECUTE pg_catalog.format('CREATE ROLE %I LOGIN NOINHERIT PASSWORD %L', runtime_role, role_password);
+                REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+                EXECUTE pg_catalog.format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
+                EXECUTE pg_catalog.format('GRANT TEMPORARY ON DATABASE %I TO %I, %I, %I',
+                    current_database(), owner_role, verifier_role, data_role);
+                EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', runtime_role);
+                EXECUTE pg_catalog.format(
+                    'GRANT SELECT ON public."CatalogTourReadModels", public."CatalogTourRetirements" TO %I', runtime_role);
+            END;
+            $fixture$;
+            """);
+        var provision = new NpgsqlBatchCommand("SELECT pg_temp.provision_catalog_tour_runtime($1, $2, $3, $4, $5);");
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Owner });
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Verifier });
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = DataMigrator });
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Runtime });
+        provision.Parameters.Add(new NpgsqlParameter<string> { TypedValue = password });
+        await ExecuteRoleStatement(database.ConnectionString, define, provision, ct);
+    }
+
     /// <summary>Provisions a synthetic backfill and grants the data principal scoped DML.</summary>
     public async Task ProvisionBatchData(CancellationToken ct)
     {
@@ -351,6 +408,9 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
 
     /// <summary>The connection used by the Catalog application reader during rehearsal.</summary>
     internal string RuntimeConnectionString => ConnectionString(Runtime);
+
+    /// <summary>Gets the read-only fixture connection for Branding store rehearsal.</summary>
+    internal string BrandingVerifierConnectionString => ConnectionString(BrandingVerifier);
 
     /// <summary>The digest of the synthetic snapshot bytes used in the Catalog rehearsal.</summary>
     internal static string CatalogSnapshotDigest => Digest(CatalogMigrationRehearsalArtifacts.Snapshot);
@@ -437,7 +497,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
                 await File.WriteAllTextAsync(Path.Combine(folder, verifyName), step.VerifySql, ct);
             }
 
-            artifacts.Add(new
+            var artifact = new
             {
                 phase = step.Phase,
                 order,
@@ -450,7 +510,17 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
                 checkpoint = step.Transaction == "batched" ? "test-checkpoint" : null,
                 verify = step.Transaction == "atomic" ? null : new { path = verifyName, sha256 = Digest(step.VerifySql) },
                 onlineIndex = step.OnlineIndex
-            });
+            };
+            if (step.Operation is null)
+            {
+                artifacts.Add(artifact);
+            }
+            else
+            {
+                var typed = JsonSerializer.SerializeToNode(artifact).ShouldNotBeNull().AsObject();
+                typed["operation"] = step.Operation;
+                artifacts.Add(typed);
+            }
         }
 
         const string evidence = "Test-owned forward recovery rehearsal.";
@@ -522,14 +592,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
         string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false)
     {
-        var settings = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = directory.FullName,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        settings.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.MigrationService.dll"));
+        var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
         settings.ArgumentList.Add(manifest);
         settings.ArgumentList.Add("--from");
@@ -550,6 +613,43 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         var data = asBranding ? BrandingDataMigrator : DataMigrator;
         settings.Environment["VT_MIGRATION_DATA_CONNECTION"] = ConnectionString(dataUsesOwner ? owner : data);
 
+        return await RunProcess(settings, ct);
+    }
+
+    /// <summary>Runs the migration CLI with empty connection settings so the local host cannot start.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunLocalWithoutDatabase(
+        string[] arguments, CancellationToken ct)
+    {
+        using var scratch = new TemporaryDirectory();
+        var settings = CreateProcessSettings(scratch.Path);
+        settings.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        settings.Environment[$"ConnectionStrings__{ResourceNames.AdminDatabase}"] = string.Empty;
+        settings.Environment[$"ConnectionStrings__{ResourceNames.CatalogDatabase}"] = string.Empty;
+        settings.Environment[$"ConnectionStrings__{ResourceNames.SecurityDatabase}"] = string.Empty;
+        foreach (var argument in arguments)
+        {
+            settings.ArgumentList.Add(argument);
+        }
+
+        return await RunProcess(settings, ct);
+    }
+
+    private static ProcessStartInfo CreateProcessSettings(string workingDirectory)
+    {
+        var settings = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        settings.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.MigrationService.dll"));
+        return settings;
+    }
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunProcess(
+        ProcessStartInfo settings, CancellationToken ct)
+    {
         using var process = Process.Start(settings) ?? throw new InvalidOperationException("Migration process did not start.");
         var output = process.StandardOutput.ReadToEndAsync(ct);
         var error = process.StandardError.ReadToEndAsync(ct);
@@ -586,6 +686,28 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         var grant = new NpgsqlBatchCommand("SELECT pg_temp.grant_migration_fixture_role($1, $2);");
         grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Owner });
         grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Verifier });
+        await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
+    }
+
+    /// <summary>Creates a verifier group with or without a PostgreSQL administrative attribute.</summary>
+    public async Task GrantVerifierGroupMembership(bool elevated, CancellationToken ct)
+    {
+        var define = new NpgsqlBatchCommand("""
+            CREATE FUNCTION pg_temp.grant_migration_fixture_group(group_role text, verifier_role text, elevated boolean)
+            RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
+            BEGIN
+                EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', group_role);
+                IF elevated THEN
+                    EXECUTE pg_catalog.format('ALTER ROLE %I CREATEDB', group_role);
+                END IF;
+                EXECUTE pg_catalog.format('GRANT %I TO %I', group_role, verifier_role);
+            END;
+            $fixture$;
+            """);
+        var grant = new NpgsqlBatchCommand("SELECT pg_temp.grant_migration_fixture_group($1, $2, $3);");
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = VerifierGroup });
+        grant.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Verifier });
+        grant.Parameters.Add(new NpgsqlParameter<bool> { TypedValue = elevated });
         await ExecuteRoleStatement(database.ConnectionString, define, grant, ct);
     }
 
@@ -667,7 +789,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         {
             await database.DisposeAsync();
             var define = new NpgsqlBatchCommand("""
-                CREATE FUNCTION pg_temp.drop_migration_fixture_roles(owner_role text, verifier_role text, data_role text, runtime_role text, branding_owner text, branding_verifier text, branding_data text)
+                CREATE FUNCTION pg_temp.drop_migration_fixture_roles(owner_role text, verifier_role text, data_role text, runtime_role text, branding_owner text, branding_verifier text, branding_data text, verifier_group text)
                 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fixture$
                 BEGIN
                     EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', branding_data);
@@ -676,11 +798,12 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
                     EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', runtime_role);
                     EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', data_role);
                     EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', verifier_role);
+                    EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', verifier_group);
                     EXECUTE pg_catalog.format('DROP ROLE IF EXISTS %I', owner_role);
                 END;
                 $fixture$;
                 """);
-            var drop = new NpgsqlBatchCommand("SELECT pg_temp.drop_migration_fixture_roles($1, $2, $3, $4, $5, $6, $7);");
+            var drop = new NpgsqlBatchCommand("SELECT pg_temp.drop_migration_fixture_roles($1, $2, $3, $4, $5, $6, $7, $8);");
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Owner });
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Verifier });
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = DataMigrator });
@@ -688,6 +811,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = BrandingOwner });
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = BrandingVerifier });
             drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = BrandingDataMigrator });
+            drop.Parameters.Add(new NpgsqlParameter<string> { TypedValue = VerifierGroup });
             await ExecuteRoleStatement(control.ConnectionString, define, drop, TestContext.Current.CancellationToken);
         }
         finally

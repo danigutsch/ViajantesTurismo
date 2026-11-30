@@ -64,7 +64,7 @@ internal static class MigrationManifestValidator
                 throw new InvalidDataException("Migration steps must be strictly ordered by phase and order.");
             }
 
-            ValidateStep(step);
+            ValidateStep(step, manifest.Context);
             _ = phases.Add(step.Phase);
             previous = step;
         }
@@ -88,7 +88,7 @@ internal static class MigrationManifestValidator
         }
     }
 
-    private static void ValidateStep(MigrationStep step)
+    private static void ValidateStep(MigrationStep step, string context)
     {
         if (step.TimeoutSeconds <= 0 || step.LockTimeoutSeconds <= 0 || step.LockTimeoutSeconds > step.TimeoutSeconds)
         {
@@ -103,6 +103,12 @@ internal static class MigrationManifestValidator
         if (step.Transaction == MigrationTransaction.Batched && (step.Phase != MigrationPhase.Data || !IsIdentifier(step.Checkpoint)))
         {
             throw new InvalidDataException("A batched data step requires a checkpoint identifier.");
+        }
+
+        if (step.Operation is MigrationDataOperation.BrandingRevisionBootstrap &&
+            (context != "branding" || step is not { Phase: MigrationPhase.Data, Transaction: MigrationTransaction.Batched }))
+        {
+            throw new InvalidDataException("Branding bootstrap requires a batched data step in the branding context.");
         }
 
         if (step.Transaction != MigrationTransaction.Atomic && step.Verify is null)

@@ -59,6 +59,25 @@ public sealed class BrandingPostgreSqlMigrationTests(BrandingPostgreSqlMigration
         count.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(false, 0L)]
+    [InlineData(true, 1L)]
+    public async Task The_deployment_bootstrap_writes_the_first_revision_only_with_its_callers_transaction(bool commit, long expected)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await scenario.ResetSchemas(ct);
+        await scenario.ApplyMigrations(ct);
+
+        // Act
+        var created = await scenario.BootstrapInDeploymentTransaction(commit, ct);
+        var counts = await scenario.ReadRevisionCounts(ct);
+
+        // Assert
+        created.ShouldBe((true, false));
+        counts.ShouldBe((expected, expected, expected));
+    }
+
     [Fact]
     public async Task The_outbox_table_rejects_an_update_over_the_utf8_event_budget()
     {

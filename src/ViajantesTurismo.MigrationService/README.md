@@ -57,6 +57,9 @@ above for the complete sequence. Local databases created before the reset requir
 Starts the Generic Host, runs `DatabaseInitializationWorker` through `MigrationProcess`, stops the host,
 and returns an explicit process status. Dependent services wait for successful completion before starting.
 
+Invoke the initializer without a positional command and pass configuration through the usual .NET host
+options or environment variables. An unknown positional command returns usage status `2` before the host starts.
+
 ## Finalized artifact integrity report
 
 Run this private command from an authorized operations environment. Supply a dedicated read-only
@@ -100,8 +103,10 @@ complete lifecycle rehearsal in the
 The protected release job supplies `VT_MIGRATION_OWNER_CONNECTION` and
 `VT_MIGRATION_VERIFIER_CONNECTION` using the secret provider. Preparation with a `data` step
 also requires `VT_MIGRATION_DATA_CONNECTION`. All connections name the same database on a
-single direct PostgreSQL primary endpoint and use separate scoped logins. The advisory lock
-requires a dedicated PostgreSQL session across transactions.
+single direct PostgreSQL primary endpoint and use separate scoped logins. The executor
+rejects logins that hold or are members of roles with superuser, database or role creation,
+replication, or row-level security bypass attributes. The advisory lock requires a dedicated
+PostgreSQL session across transactions.
 
 ```bash
 dotnet run --project src/ViajantesTurismo.MigrationService -- \
@@ -196,6 +201,23 @@ batch still requires the step's verification script to return one true PostgreSQ
 A failed gate leaves the data attempt incomplete, so the retry rechecks that gate without
 repeating the batch writes. After that gate passes, the manifest continues to its ordered
 verification phase.
+
+### Branding revision bootstrap
+
+For the `branding` context, a batched data step can declare
+`"operation": "brandingRevisionBootstrap"`. Use the reviewed
+[`branding-bootstrap-ready.sql`](Baselines/PostgreSql/branding-bootstrap-ready.sql) as `script`
+and [`branding-bootstrap-verify.sql`](Baselines/PostgreSql/branding-bootstrap-verify.sql) as
+`verify`, each with its own digest. Both scripts run through the verifier's read-only connection.
+The readiness check runs before the batch. The postcondition checks the committed current
+revision and also runs when an interrupted deployment resumes from the terminal checkpoint.
+
+Apply the [governed Catalog and Branding schema steps](Baselines/PostgreSql/README.md) first,
+including their workflow-correlation expansions. The app's Branding store runs through the
+scoped data connection. It writes the initial settings revision, typed outbox message and
+terminal checkpoint in the same transaction. When the store already has settings, the step
+records a terminal checkpoint with zero changes. The running Branding relay publishes the
+committed outbox row after deployment.
 
 ### Contract after application retirement
 

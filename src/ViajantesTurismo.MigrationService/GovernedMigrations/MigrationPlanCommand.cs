@@ -75,6 +75,11 @@ internal static class MigrationPlanCommand
             var transaction = JsonNamingPolicy.CamelCase.ConvertName(step.Transaction.ToString());
             var order = step.Order.ToString(CultureInfo.InvariantCulture);
             await output.WriteLineAsync($"{phase} {order} {transaction} {step.Sha256}".AsMemory(), ct);
+            if (step.Operation is { } operation)
+            {
+                var name = JsonNamingPolicy.CamelCase.ConvertName(operation.ToString());
+                await output.WriteLineAsync($"operation {name}".AsMemory(), ct);
+            }
         }
 
         var recovery = JsonNamingPolicy.CamelCase.ConvertName(manifest.Recovery.Kind.ToString());

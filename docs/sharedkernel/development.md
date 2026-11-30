@@ -6,8 +6,8 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.963.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.963.1)
-from clean library revision `9d5a1975e147989630f75e5345117462575ca3be`. The candidate includes the
+The app pins [`0.1.0-alpha.1013.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1013.1)
+from clean library revision `5d3e1941dbd793d66be66956a7632cdd1a39b113`. The candidate includes the
 Linux resource guard for local consumer validation. The app uses its durable PostgreSQL scheduler
 and observed batch drains for document maintenance.
 [Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45770249644) ·
@@ -15,10 +15,11 @@ and observed batch drains for document maintenance.
 
 ## Compatible dependency updates
 
-The Npgsql driver and EF provider use 10.0.4. EF Core, EF-backed Data Protection and the
-design-time CLI stay on 10.0.15. The published SharedKernel provider uses EF 10 index
-metadata APIs. Adoption of EF 11 requires provider compatibility with its index metadata
-and preservation of the application's inclusive idempotency cutoff.
+The Npgsql driver and EF provider, EF Core, EF-backed Data Protection and the design-time
+CLI use 11.0.0. The Aspire EF adapter stays on 13.6.5 while its Aspire 17 successor is in
+preview. EF Design 11.0.0 allows Roslyn Workspaces 5.9.0, so `Directory.Packages.props`
+keeps both Workspaces packages on the compiler's 5.12.0. Each central transitive pin there
+records the graph an unpinned restore selects and when to remove it.
 
 The application keeps a central OpenAPI.NET 3.11.1 version for the extension preservation
 fix. Recheck that entry when adopting a candidate with the same upstream dependency floor.

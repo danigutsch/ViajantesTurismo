@@ -22,7 +22,30 @@ the default `event_sourcing` schema of the pinned provider. The rehearsal compar
 initialization through that provider. Run `sha256sum --check SHA256SUMS` in this directory to check
 the reviewed bytes.
 
-Catalog runs its two expansion scripts before Branding. Catalog owns the shared transport table.
+The reviewed [forward assets](../../Expansions/PostgreSql/) extend these baselines.
+Each expansion has a companion read-only `-verify.sql` and both files are listed in the
+expansion `SHA256SUMS`.
+
+| Owner | Governed forward order after its baseline |
+| --- | --- |
+| Admin | `admin-current-ef-schema`, `admin-document-maintenance-scheduler`, `admin-workflow-correlation`, `admin-staff-directory`, `admin-payment-approval-staff-count`, `admin-document-hold-release-requests`, `admin-branding-recovery-actions`, `admin-tour-scoped-documents`, `admin-subject-requests`, `admin-subject-request-customer-scope`, `admin-messaging-control-audit`, `admin-document-disposition-history`, `admin-document-idempotency-purge-history` |
+| Catalog | `catalog-current-ef-schema`, `catalog-operations-schema`, `catalog-event-causation`, `catalog-workflow-correlation`, `catalog-gallery-access-audit`, `catalog-photo-credits` |
+| Branding | `branding-workflow-correlation` after Catalog finishes its own expansion |
+
+The [Branding revision bootstrap](../../README.md#branding-revision-bootstrap) follows these
+schema steps. The two read-only gates for its data phase are also in this directory's checksum list.
+
+The first forward assets close the gap between each baseline and the first single-migration expansion.
+Generate them like the baselines, with `migrations script <from> <to>` over the range below and the
+same transaction and encoding rules.
+
+| Asset | From | To |
+| --- | --- | --- |
+| `admin-current-ef-schema` | `20261119182941_RecordFinalizedArtifactProvenance` | `20261123164511_IndexPaymentAuditsByTargetAndSequence` |
+| `catalog-current-ef-schema` | `20261119170602_AddCatalogMediaUploadFingerprint` | `20261123152104_AddCatalogGalleryOptionSearchUnaccent` |
+| `catalog-operations-schema` | `20261123152104_AddCatalogGalleryOptionSearchUnaccent` | `20261124091141_ObserveCatalogCompletedInboxDuplicates` |
+
+Catalog owns the shared transport table.
 Branding uses its qualified EF history and a separate owner and governed journal in the Catalog
 database. Admin and Management Security use separate databases. The rehearsal grants DDL to
 test-owned migration principals in disposable databases. Actual release grants, provider bootstrap
@@ -41,3 +64,12 @@ names, tables, columns, constraints, indexes, triggers, views, sequences and fun
 databases initialized by the four EF contexts and the pinned event-store initializer. It also
 checks that fresh initialization fails against an already initialized Management Security database
 and preserves its existing EF history.
+
+The forward rehearsal applies each owner's order above to its governed baseline, retries every step,
+and compares the resulting schema snapshot and EF history with the current Admin and Catalog
+contexts. It also keeps rows seeded at the baseline boundary readable and checks that the three
+range verifiers reject index, key and default drift.
+
+```bash
+dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class '*MigrationCurrentSchemaPostgreSqlTests'
+```

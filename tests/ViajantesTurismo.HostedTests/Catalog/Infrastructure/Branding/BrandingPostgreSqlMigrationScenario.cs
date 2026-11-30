@@ -138,6 +138,29 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         return (reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
     }
 
+    /// <summary>
+    /// Runs the deployment bootstrap twice inside one caller-owned transaction, then commits or rolls it back.
+    /// </summary>
+    /// <returns>Whether the first and the second call created the initial revision.</returns>
+    internal async Task<(bool First, bool Second)> BootstrapInDeploymentTransaction(bool commit, CancellationToken ct)
+    {
+        var dataSource = _dataSource ?? throw new InvalidOperationException("The Branding PostgreSQL migration scenario has not started.");
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        var first = await BrandingInfrastructureDependencyInjection.BootstrapBrandingRevisions(transaction, commandTimeoutSeconds: 30, ct);
+        var second = await BrandingInfrastructureDependencyInjection.BootstrapBrandingRevisions(transaction, commandTimeoutSeconds: 30, ct);
+        if (commit)
+        {
+            await transaction.CommitAsync(ct);
+        }
+        else
+        {
+            await transaction.RollbackAsync(ct);
+        }
+
+        return (first, second);
+    }
+
     /// <summary>Inserts a history row that another writer would have committed for the current epoch.</summary>
     public async Task InsertCompetingRevision(long revision, CancellationToken ct)
     {

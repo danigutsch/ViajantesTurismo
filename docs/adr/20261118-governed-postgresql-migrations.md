@@ -40,6 +40,7 @@ and exact contents of every listed script before contacting the database.
 | `steps[].script`, `steps[].sha256` | Manifest-relative regular file inside the artifact and the digest of its exact bytes |
 | `steps[].transaction`, `steps[].timeoutSeconds`, `steps[].lockTimeoutSeconds` | Atomic, batched, or online execution with bounded statement and lock waits |
 | `steps[].checkpoint`, `steps[].verify` | Stable batch progress key for resumable data steps and a separately hashed verification script where needed |
+| `steps[].operation` | Optional typed Branding revision bootstrap in the Branding data phase. Its script is a read-only readiness check. |
 | `steps[].onlineIndex` | Explicit index identity and ordered B-tree keys for concurrent index expansion |
 | `steps[].destructive` | Explicit review classification. Destructive steps belong to the contract phase. |
 | `recovery.kind`, `recovery.evidence`, `recovery.script` | Recovery method, content-addressed evidence, and required SQL for reversible or compensating recovery |
@@ -151,6 +152,9 @@ The data login executes bounded DML and records each batch in the same transacti
 through an attempt-scoped journal function. The context fence rejects successor owners while
 a previous data transaction is active. The executor confirms the original owner session before
 recording the checkpoint. A disconnected session causes rollback.
+The [Branding data step](../../src/ViajantesTurismo.MigrationService/README.md#branding-revision-bootstrap)
+initializes the first revision and queues its publication through the existing Branding store
+inside the same transaction as its checkpoint.
 The online index step journals before dispatch, then checks the same index in PostgreSQL before
 requiring its reviewed verifier to pass. A retry reconciles a ready index with its prior attempt.
 Invalid and conflicting indexes require the reviewed recovery path. The executor can apply

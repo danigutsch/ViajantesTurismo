@@ -88,10 +88,14 @@ internal static class MigrationPostgreSql
     {
         const string query = """
             SELECT pg_catalog.concat(current_database(), '/', pg_catalog.inet_server_addr(), '/', pg_catalog.inet_server_port())
-            FROM pg_catalog.pg_roles
-            WHERE rolname = current_user AND current_user = session_user AND current_user = $1
-              AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
+            FROM pg_catalog.pg_roles AS login
+            WHERE login.rolname = current_user AND current_user = session_user AND current_user = $1
               AND NOT pg_catalog.pg_is_in_recovery()
+              AND NOT EXISTS (
+                  SELECT 1 FROM pg_catalog.pg_roles AS elevated
+                  WHERE (elevated.rolsuper OR elevated.rolcreatedb OR elevated.rolcreaterole OR elevated.rolreplication OR elevated.rolbypassrls)
+                    AND (elevated.oid = login.oid OR pg_catalog.pg_has_role(elevated.oid, 'MEMBER'))
+              )
               AND NOT EXISTS (
                   SELECT 1 FROM pg_catalog.unnest($2) AS prohibited(role)
                   WHERE pg_catalog.pg_has_role(prohibited.role, 'MEMBER')

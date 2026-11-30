@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace ViajantesTurismo.MigrationService.GovernedMigrations;
@@ -286,7 +287,7 @@ internal static class MigrationExecutionCommand
             failure = result;
         }
         catch (Exception exception) when (exception is NpgsqlException or TimeoutException or OperationCanceledException
-            or InvalidDataException or IOException or UnauthorizedAccessException)
+            or InvalidDataException or IOException or UnauthorizedAccessException or DbUpdateException)
         {
             failure = FailureCode(exception);
         }
@@ -311,6 +312,7 @@ internal static class MigrationExecutionCommand
     private static string FailureCode(Exception exception) => exception switch
     {
         PostgresException postgres => postgres.SqlState,
+        DbUpdateException { InnerException: PostgresException postgres } => postgres.SqlState,
         TimeoutException => "timeout",
         OperationCanceledException => "cancelled",
         InvalidDataException => "journal_state",

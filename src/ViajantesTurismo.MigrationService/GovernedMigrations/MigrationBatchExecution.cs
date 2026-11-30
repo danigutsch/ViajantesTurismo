@@ -1,4 +1,5 @@
 using Npgsql;
+using ViajantesTurismo.Branding.Infrastructure;
 
 namespace ViajantesTurismo.MigrationService.GovernedMigrations;
 
@@ -32,6 +33,11 @@ internal sealed class MigrationBatchExecution(
             {
                 var artifact = new MigrationArtifact(step.Script, step.Sha256);
                 var sql = await MigrationArtifactFiles.ReadVerifiedSql(directory, artifact, ct);
+                if (step.Operation is not null && !await MigrationPostgreSql.Verify(verifier, step, sql, ct))
+                {
+                    return "precondition_failed";
+                }
+
                 var (nextCursor, terminal, failure) = await ExecuteBatch(step, attempt, proof, cursor, sql, ct);
                 if (failure is not null)
                 {
@@ -80,6 +86,13 @@ internal sealed class MigrationBatchExecution(
     private async Task<(long Cursor, int Count, bool Finished)?> ReadResult(
         NpgsqlTransaction transaction, MigrationStep step, string sql, long cursor, CancellationToken ct)
     {
+        if (step.Operation == MigrationDataOperation.BrandingRevisionBootstrap)
+        {
+            var created = await BrandingInfrastructureDependencyInjection.BootstrapBrandingRevisions(
+                transaction, step.TimeoutSeconds, ct);
+            return created ? (checked(cursor + 1), 1, true) : (cursor, 0, true);
+        }
+
         await using var command = new NpgsqlCommand(
             "SELECT * FROM pg_temp.run_governed_migration_batch($1, $2, $3);", data, transaction);
         MigrationPostgreSql.Bind(command, sql, cursor, MigrationBatchJournal.BatchLimit);
