@@ -107,6 +107,39 @@ public sealed class ManagementWebSecurityHeadersTests
         policy.ShouldNotContain(" https:;", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task Management_web_connection_policy_admits_only_the_site_in_every_environment(string environment)
+    {
+        // Arrange
+        using var host = await new HostBuilder()
+            .UseEnvironment(environment)
+            .ConfigureWebHost(webBuilder => webBuilder
+                .UseTestServer()
+                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
+                .Configure(app =>
+                {
+                    app.UseManagementWebSecurityHeaders();
+                    app.Run(static context => Results.Ok().ExecuteAsync(context));
+                }))
+            .StartAsync(Xunit.TestContext.Current.CancellationToken);
+        using var client = host.GetTestClient();
+
+        // Act
+        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        var policy = response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
+        var connections = policy.Split(';', StringSplitOptions.TrimEntries).Where(static directive => directive.StartsWith("connect-src", StringComparison.Ordinal));
+        connections.ShouldBe(["connect-src 'self'"]);
+        policy.ShouldNotContain("ws:", StringComparison.Ordinal);
+        policy.ShouldNotContain("wss:", StringComparison.Ordinal);
+        policy.ShouldNotContain("localhost", StringComparison.Ordinal);
+        policy.ShouldNotContain("127.0.0.1", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Management_web_script_and_style_policies_admit_only_the_site_and_the_response_nonce()
     {

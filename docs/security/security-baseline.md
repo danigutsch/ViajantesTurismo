@@ -17,9 +17,15 @@ flag folder of the pinned flag stylesheet
 (`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/`). Management Web renders no image from another
 origin: catalog previews are proxied through the site and the Branding page shows no logo image. A page that needs
 another image origin must add it to the policy in `ManagementWebSecurityHeaders`; an architecture test keeps the flag
-folder in step with the stylesheet address in `App.razor`. The browser refresh socket of `dotnet watch` runs on
-another port and is not admitted. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
+folder in step with the stylesheet address in `App.razor`. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
 styles and scripts by default.
+
+The policy is the same in every environment, and the browser refresh of `dotnet watch` works under it. With the
+pinned .NET SDK 11.0.100 the refresh scripts load from `/_framework/` on the site and their WebSocket connects to
+`/_framework/dotnet-browser-tools/connect` on the site; Management Web forwards it to the watcher at the loopback
+address in `ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS`, which the browser never sees. That SDK no longer sets
+`ASPNETCORE_AUTO_RELOAD_WS_ENDPOINT`, the separate port an SDK 10 watcher asks the browser to open, so Development
+needs no extra connection source. A test keeps `connect-src` at `'self'` in Development, Staging and Production.
 
 Browser tests prove the image and connection policies in Chromium on every run (`ContentSecurityPolicyBrowserTests`)
 and in Firefox and WebKit on request (`ContentSecurityPolicyOtherEngineTests`): the circuit connects and answers a
