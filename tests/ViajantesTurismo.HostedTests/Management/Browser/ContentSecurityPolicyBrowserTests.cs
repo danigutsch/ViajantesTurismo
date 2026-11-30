@@ -8,7 +8,8 @@ namespace ViajantesTurismo.HostedTests.Management.Browser;
 
 /// <summary>
 /// Browser checks of the Management Web image and connection policies: the Blazor circuit connects over a same-origin
-/// WebSocket, the flag images of the pinned stylesheet load, and other remote images and sockets are refused.
+/// WebSocket, the flag images load from the site's own copy of the flag stylesheet package, and remote images and sockets
+/// are refused, including the content delivery network that once served the flags.
 /// </summary>
 [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
 [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
@@ -45,23 +46,26 @@ public sealed class ContentSecurityPolicyBrowserTests : ManagementWebBrowserTest
     }
 
     [Fact]
-    public async Task A_flag_image_of_the_pinned_stylesheet_loads()
+    public async Task The_flag_of_a_listed_country_loads_from_the_site()
     {
         // Arrange
-        await ContentSecurityPolicyProbe.AnswerImagesLocally(Page);
         await NavigateTo(CountryFormPath);
+        await Page.Locator("#nationality").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Portugal" })).ToBeVisibleAsync();
 
         // Act
-        var flag = await ContentSecurityPolicyProbe.LoadImageFrom(Page, ContentSecurityPolicyProbe.FlagImage);
+        var address = await ContentSecurityPolicyProbe.BackgroundImageOf(Page, ".fi-pt");
+        var flag = await ContentSecurityPolicyProbe.LoadImageFrom(Page, address);
 
         // Assert
+        address.ShouldBe(new Uri(BaseUri, ContentSecurityPolicyProbe.FlagImagePath).AbsoluteUri);
         flag.ShouldBe(ContentSecurityPolicyProbe.Loaded);
     }
 
     [Theory]
     [InlineData(ContentSecurityPolicyProbe.OtherOriginImage)]
-    [InlineData(ContentSecurityPolicyProbe.OtherPackageImage)]
-    public async Task An_image_outside_the_site_and_the_flag_folder_is_refused(string address)
+    [InlineData(ContentSecurityPolicyProbe.FormerFlagHostImage)]
+    public async Task An_image_from_another_origin_is_refused(string address)
     {
         // Arrange
         await ContentSecurityPolicyProbe.AnswerImagesLocally(Page);

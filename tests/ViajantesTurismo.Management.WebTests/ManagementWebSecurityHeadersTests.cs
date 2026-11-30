@@ -79,7 +79,7 @@ public sealed class ManagementWebSecurityHeadersTests
     }
 
     [Fact]
-    public async Task Management_web_image_and_connection_policies_admit_only_the_site_and_the_pinned_flag_images()
+    public async Task Management_web_image_and_connection_policies_admit_only_the_site()
     {
         // Arrange
         using var host = await new HostBuilder()
@@ -101,7 +101,9 @@ public sealed class ManagementWebSecurityHeadersTests
         var policy = response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
         var directives = policy.Split(';', StringSplitOptions.TrimEntries);
         directives.ShouldContain("connect-src 'self'");
-        directives.ShouldContain("img-src 'self' data: https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/");
+        directives.ShouldContain("img-src 'self' data:");
+        policy.ShouldNotContain("http", StringComparison.Ordinal);
+        policy.ShouldNotContain("//", StringComparison.Ordinal);
         policy.ShouldNotContain("ws:", StringComparison.Ordinal);
         policy.ShouldNotContain("wss:", StringComparison.Ordinal);
         policy.ShouldNotContain(" https:;", StringComparison.Ordinal);

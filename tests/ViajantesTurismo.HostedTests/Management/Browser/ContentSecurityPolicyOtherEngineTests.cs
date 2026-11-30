@@ -50,26 +50,29 @@ public sealed class ContentSecurityPolicyOtherEngineTests : ManagementWebBrowser
     [Theory]
     [InlineData(OtherBrowserEngines.Firefox, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.FirefoxSelected))]
     [InlineData(OtherBrowserEngines.WebKit, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.WebKitSelected))]
-    public async Task A_flag_image_of_the_pinned_stylesheet_loads(string engine)
+    public async Task The_flag_of_a_listed_country_loads_from_the_site(string engine)
     {
         // Arrange
         await using var other = await OtherEnginePage.Open(Playwright, engine);
-        await ContentSecurityPolicyProbe.AnswerImagesLocally(other.Page);
         await other.GotoInteractive(new Uri(BaseUri, CountryFormPath));
+        await other.Page.Locator("#nationality").ClickAsync();
+        await Expect(other.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Portugal" })).ToBeVisibleAsync();
 
         // Act
-        var flag = await ContentSecurityPolicyProbe.LoadImageFrom(other.Page, ContentSecurityPolicyProbe.FlagImage);
+        var address = await ContentSecurityPolicyProbe.BackgroundImageOf(other.Page, ".fi-pt");
+        var flag = await ContentSecurityPolicyProbe.LoadImageFrom(other.Page, address);
 
         // Assert
+        address.ShouldBe(new Uri(BaseUri, ContentSecurityPolicyProbe.FlagImagePath).AbsoluteUri);
         flag.ShouldBe(ContentSecurityPolicyProbe.Loaded);
     }
 
     [Theory]
     [InlineData(OtherBrowserEngines.Firefox, ContentSecurityPolicyProbe.OtherOriginImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.FirefoxSelected))]
-    [InlineData(OtherBrowserEngines.Firefox, ContentSecurityPolicyProbe.OtherPackageImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.FirefoxSelected))]
+    [InlineData(OtherBrowserEngines.Firefox, ContentSecurityPolicyProbe.FormerFlagHostImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.FirefoxSelected))]
     [InlineData(OtherBrowserEngines.WebKit, ContentSecurityPolicyProbe.OtherOriginImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.WebKitSelected))]
-    [InlineData(OtherBrowserEngines.WebKit, ContentSecurityPolicyProbe.OtherPackageImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.WebKitSelected))]
-    public async Task An_image_outside_the_site_and_the_flag_folder_is_refused(string engine, string address)
+    [InlineData(OtherBrowserEngines.WebKit, ContentSecurityPolicyProbe.FormerFlagHostImage, Skip = OtherBrowserEngines.Setup, SkipType = typeof(OtherBrowserEngines), SkipUnless = nameof(OtherBrowserEngines.WebKitSelected))]
+    public async Task An_image_from_another_origin_is_refused(string engine, string address)
     {
         // Arrange
         await using var other = await OtherEnginePage.Open(Playwright, engine);

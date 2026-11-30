@@ -12,12 +12,13 @@ Public Web and Management Web emit:
 
 Management Web keeps `connect-src` to `'self'`. The Blazor Server circuit uses a WebSocket on the same host and
 port as the page, which `'self'` covers; a browser that does not match WebSockets against `'self'` falls back to
-long polling on the same origin. Its `img-src` admits the site, `data:` URIs used by the site stylesheets, and the
-flag folder of the pinned flag stylesheet
-(`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/`). Management Web renders no image from another
-origin: catalog previews are proxied through the site and the Branding page shows no logo image. A page that needs
-another image origin must add it to the policy in `ManagementWebSecurityHeaders`; an architecture test keeps the flag
-folder in step with the stylesheet address in `App.razor`. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
+long polling on the same origin. Its policy names no remote source: `img-src` admits the site and `data:` URIs used by
+the site stylesheets. Management Web loads no stylesheet, script or image from another origin: it serves its own copy
+of the `flag-icons` 7.0.0 stylesheet and flag images from `wwwroot/lib/flag-icons`
+([provenance](../FOSS_COMPLIANCE.md#vendored-browser-assets)), catalog previews are proxied through the site and the
+Branding page shows no logo image. A page that needs another origin must add it to the policy in
+`ManagementWebSecurityHeaders`; architecture tests keep the policy and the Management Web markup, stylesheets and
+scripts free of remote sources. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
 styles and scripts by default.
 
 The policy is the same in every environment, and the browser refresh of `dotnet watch` works under it. With the
@@ -29,7 +30,8 @@ needs no extra connection source. A test keeps `connect-src` at `'self'` in Deve
 
 Browser tests prove the image and connection policies in Chromium on every run (`ContentSecurityPolicyBrowserTests`)
 and in Firefox and WebKit on request (`ContentSecurityPolicyOtherEngineTests`): the circuit connects and answers a
-click, a flag image loads, and an image or WebSocket from another origin is refused. CI installs only the Chromium
+click, a flag image loads from the site, and an image or WebSocket from another origin is refused, including the
+content delivery network that served the flags before. CI installs only the Chromium
 headless shell, so each Firefox or WebKit case is skipped unless `VT_BROWSER_ENGINES` names its engine. Install the
 pinned builds after a build, then select the engines:
 

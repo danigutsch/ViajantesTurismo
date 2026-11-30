@@ -4,15 +4,15 @@ namespace ViajantesTurismo.HostedTests.Management.Browser;
 
 /// <summary>
 /// Asks the browser to load images and open a WebSocket from a page, and reports what the page's content security policy
-/// did with each request. Image requests are answered locally, so no probe leaves the machine.
+/// did with each request. Requests to another origin are answered locally, so no probe leaves the machine.
 /// </summary>
 internal static class ContentSecurityPolicyProbe
 {
-    /// <summary>The address of one flag image of the stylesheet pinned in <c>App.razor</c>.</summary>
-    public const string FlagImage = "https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/4x3/pt.svg";
+    /// <summary>The path of one flag image that the site serves from its own copy of the flag stylesheet package.</summary>
+    public const string FlagImagePath = "/lib/flag-icons/flags/4x3/pt.svg";
 
-    /// <summary>The address of an image on the flag host outside the pinned flag folder.</summary>
-    public const string OtherPackageImage = "https://cdn.jsdelivr.net/gh/example/other@1.0.0/image.svg";
+    /// <summary>The address of the same flag image on the content delivery network that the policy admitted before the site served it.</summary>
+    public const string FormerFlagHostImage = "https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/4x3/pt.svg";
 
     /// <summary>The address of an image on an origin the policy does not name.</summary>
     public const string OtherOriginImage = "https://images.example.test/picture.svg";
@@ -40,6 +40,10 @@ internal static class ContentSecurityPolicyProbe
         })
         """;
 
+    private const string BackgroundImage = """
+        element => /^url\("(.*)"\)$/.exec(getComputedStyle(element).backgroundImage)?.[1] ?? ''
+        """;
+
     private const string OpenSocket = """
         address => new Promise(resolve => {
             document.addEventListener('securitypolicyviolation', event => {
@@ -56,12 +60,12 @@ internal static class ContentSecurityPolicyProbe
         })
         """;
 
-    /// <summary>Answers every probe image request with a one-pixel image instead of the network.</summary>
+    /// <summary>Answers every probe image request to another origin with a one-pixel image instead of the network.</summary>
     /// <param name="page">The page whose requests to answer.</param>
     public static async Task AnswerImagesLocally(IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        foreach (var address in (string[])[FlagImage, OtherPackageImage, OtherOriginImage])
+        foreach (var address in (string[])[FormerFlagHostImage, OtherOriginImage])
         {
             await page.RouteAsync(address, static route => route.FulfillAsync(new RouteFulfillOptions { Status = 200, ContentType = "image/svg+xml", Body = Image }));
         }
@@ -74,6 +78,15 @@ internal static class ContentSecurityPolicyProbe
     {
         ArgumentNullException.ThrowIfNull(page);
         return page.EvaluateAsync<string>(LoadImage, address);
+    }
+
+    /// <summary>Returns the address of the background image that the page's stylesheets give an element, or an empty string when it has none.</summary>
+    /// <param name="page">The page that shows the element.</param>
+    /// <param name="selector">The selector of the element.</param>
+    public static Task<string> BackgroundImageOf(IPage page, string selector)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return page.Locator(selector).First.EvaluateAsync<string>(BackgroundImage);
     }
 
     /// <summary>Opens a WebSocket and returns the policy directive that refused it, or <c>admitted</c> when the policy let it through.</summary>
