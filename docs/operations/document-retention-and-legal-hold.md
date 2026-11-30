@@ -245,8 +245,9 @@ taking ownership until the processing window expires.
 
 ### Not done
 
-- Backup rotation, backup and WAL expiry, and the production operator surface for the restore replay. See
-  [External prerequisites](#external-prerequisites).
+- Backup rotation, backup and WAL expiry, and where the exported history file is kept. See
+  [External prerequisites](#external-prerequisites). The application side of the restore replay exists:
+  see [Operator surface](#operator-surface).
 - A finite retention period or a deletion workflow for finalized artifacts. A future deletion workflow must check holds.
 - Retention periods, jurisdiction-specific rules and review reminders.
 
@@ -334,8 +335,9 @@ The history doesn't yet cover these changes:
     - The audit trail is the evidence. A second copy in the same database is lost with the same restore.
     - The history is kept indefinitely and audit records for 24 months. A copy of the audit in the
       history would outlive the audit retention.
-    - The replay restores state. It writes no audit record of its own, so the trail of the restore never
-      claims that an actor did something there.
+    - The replay restores state. It writes no audit record for a replayed change, so the trail of the
+      restore never claims that an actor did that change there. The operator replay writes one record
+      of the replay itself (`ReplayDispositionHistory`), which names the Admin who ran it and no document.
 
   The audit records need their own copy outside the backup. See
   [External prerequisites](#external-prerequisites).
@@ -346,7 +348,8 @@ A watermark in `disposition_history.watermarks` states that the history holds ev
 occurred at or before its `CompleteThrough` instant. It also records who verified that and when. A
 watermark must be at least the settling period (`DocumentDispositionLimits.WatermarkSettlingPeriod`,
 15 minutes) older than its recording time, so no entry before it can still be uncommitted. A watermark
-can never move earlier than the latest one. The `RecordDocumentDispositionWatermarkCommand` records it.
+can never move earlier than the latest one. The `RecordDocumentDispositionWatermarkCommand` records it;
+an Admin sends it through `POST /api/v1/operations/disposition-history/watermarks`.
 
 ### Replay after a restore
 
@@ -449,6 +452,108 @@ voided after the backup point is voided on the restore.
 a completed erasure, a delivered access export and a rejected case show the status, actors and times of
 the source. An erasure requested with two active staff members waits for the second member again.
 
+### Operator surface
+
+Three Admin API operations expose the mechanism. All need the permission `operations.disposition-history`,
+which only the `Admin` role holds, so one person with the Admin role can run a restore alone.
+
+| Operation | Request | Result |
+| --- | --- | --- |
+| `POST /api/v1/operations/disposition-history/watermarks` | `{ "completeThrough": "<UTC instant>" }` | The recorded watermark. `400` when the point is not settled, `409` when it is before the latest one |
+| `POST /api/v1/operations/disposition-history/export` | Optional `since=<UTC instant>`; without it the whole history | A JSON attachment. `409` without a watermark or when the history is too long for one file |
+| `POST /api/v1/operations/disposition-history/replay` | Required `backupPoint=<UTC instant>`; the file as the `application/json` body | A summary: totals, counts per kind and the lineages marked for regeneration |
+
+Instants use the ISO 8601 round-trip form with a `Z` or `+00:00` offset. The application only produces
+and consumes the file. Where the file is kept, how it gets there and who may read it is a deployment
+decision; the application assumes no storage product.
+
+**The file.** It is one JSON object with these members:
+
+- `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`1`).
+- `exportedAt` and `since`.
+- `watermark`: identifier, `completeThrough`, recorder and recording time.
+- `entryCount` and `contentSha256`.
+- `entries`: every entry from `since` that the watermark covers, in replay order.
+
+`contentSha256` is the SHA-256 of every field in a fixed order;
+`DocumentDispositionHistoryExport.ComputeContentSha256` documents the order and the encoding. One file
+holds at most 10,000 entries and 8 MiB. Export a longer period in pieces with `since`.
+
+**What the file contains.** Identifiers, codes and times only, exactly what the history stores:
+
+- Entry, hold, revision, lineage, audit record, booking, release request and case identifiers.
+- Kind names, hold basis, purpose code, authority reference and reason codes.
+- The digest of a sealed artifact, and the scope and digested key of a purged idempotency entry.
+- Staff counts and times.
+
+It holds no names, contact details, free text or document content. It does hold opaque identifiers of
+people: the subject of staff members as actor and recorder, and the customer identifier of an erasure
+or a data-subject request case. Purpose codes and authority references are whatever staff entered when
+they placed a hold. Treat the file as confidential personal data: encrypt it and limit who can read it.
+
+**The hash is not a signature.** It detects damage and accidental change. Someone who can write the
+file and holds the permission could state a new hash for changed content. Keep the file where only
+trusted operators can write, for example in write-once storage. Signing the file with a key the
+deployment holds is an open owner decision.
+
+**What the replay refuses.** Nothing changes when it refuses. Each refusal from the format check down
+writes a rejected `ReplayDispositionHistory` audit record; the first two rows are refused before that.
+
+| Refusal | Response |
+| --- | --- |
+| Not JSON, empty, over 8 MiB, or not an export | `415` for another media type, otherwise `400` |
+| The malware scanner rejects the file, or cannot judge it | `400`, or `503` |
+| Another format name or version | `400` on `formatVersion` |
+| Entry count or content hash does not match | `400` on `contentSha256` |
+| An entry the application could not have recorded, a repeated entry, or an entry outside the exported period | `400` |
+| The watermark of the file ends before the backup point | `409` |
+| The file ends before the watermark the database already holds (an older file) | `409` |
+| The database holds history from the exported period that the file lacks | `409` |
+| The file starts too late for the backup point | `400` on `since` |
+| The restored state contradicts an entry | `409` |
+
+A repeated replay of the same file applies nothing and reports every entry as already present.
+
+**No second person in the application.** The replay re-applies changes that already passed their own
+control on the source: a release that needed a second member carries that approval in its entry, and a
+restored pending erasure still waits for a second member. The comparable recovery operations (Branding
+projection recovery, maintenance and messaging controls) are also Admin-only, confirmed and audited
+without a second person. A recovery must also work when only one person is available. The default in
+[Default decisions for owner review](#default-decisions-for-owner-review) stays: with two or more
+active staff members, a different member reviews the replay summary before maintenance resumes. That
+review is procedure, not enforced by the application. The remaining risk is a forged file, which the
+storage of the file must prevent; see the note on the hash above.
+
+### Restore runbook
+
+Before a restore is ever needed:
+
+1. Record a watermark on a schedule the deployment chooses. Choose a point at least 15 minutes in the
+   past. Whoever records it states that the history up to that point is committed.
+2. Export after each watermark. Keep the file outside the database backup it must correct, so that
+   losing or restoring the database does not lose the file.
+3. Keep exports so that one file, or files with overlapping periods, reach back to at least 15 minutes
+   before the oldest backup that may be restored. The simplest schedule exports the whole history.
+
+After a restore:
+
+1. Keep the restored application closed to staff and keep document maintenance paused. Record nothing
+   new until the replay completes. A history entry written on the restore before the replay makes the
+   replay refuse, because the file lacks it.
+2. Read the recovery point from the backup's own metadata.
+3. Send the newest export to the replay with that point as `backupPoint`. With several files, send them
+   oldest first.
+4. Read the summary. For each lineage in `regenerationLineageIds`, regenerate the document.
+5. With two or more active staff members, have a different member review the summary.
+6. Resume document maintenance, then open the application.
+
+Changes made on the source after the last exported watermark are not in any file. The restore does not
+know them. How often to export, and so how much can be lost, is an owner decision.
+
+`DocumentDispositionExportReplayPostgreSqlTests` runs this path on PostgreSQL: it exports a source
+database, restores a file-level copy taken before the purges, replays the file and compares the
+surviving audit records, holds and history with the source.
+
 ### External prerequisites
 
 The history makes suppression possible. Production suppression also depends on these deployment
@@ -456,12 +561,12 @@ decisions, which stay open until the hosting platform is chosen:
 
 | Prerequisite | Open decision |
 | --- | --- |
-| Authoritative copy | Where the continuously copied history lives outside the backup it must correct, who records its watermark and how the copy's completeness is checked |
+| Authoritative copy | Where the exported history files live outside the backup they must correct, how often a watermark is recorded and an export taken, who does it, whether the file is signed, and how long files are kept |
 | Audit trail copy | Where document audit records and data-subject request audit records are copied continuously outside the backup, who checks that the copy is complete, how it is read or brought back after a restore, and which retention it follows |
-| Operator surface | The command or job that reads that copy and sends the replay against a restored database |
+| Operator surface | The application operations exist; see [Operator surface](#operator-surface). Open: the scheduled job that calls them and stores the file, and a Management Web page |
 | Backup and WAL expiry | Backup frequency, retention of base backups and WAL, and how expired records leave backups |
 | Encryption and recovery access | Backup encryption, key custody and rotation, and who may restore or read a backup |
-| Copy owners | Owners, deletion latency and verification for replicas, indexes, caches and exports |
+| Copy owners | Owners and deletion latency targets for the copies in [Copies](#copies), and everything about copies the deployment adds (replicas, log stores, backups) |
 | Rehearsal | A protected restore rehearsal on the chosen configuration, with recorded results |
 
 ## Default decisions for owner review
@@ -480,7 +585,9 @@ exceptions and finalized retention is still open, so this policy makes no legal 
 | Disposition history retention | Kept indefinitely, like purge evidence, until backup and WAL expiry is approved. Entries hold opaque identifiers and codes only. | Owner review pending |
 | Watermark settling period | 15 minutes. A watermark can claim completeness only up to 15 minutes before it is recorded. | Owner review pending |
 | Replay authority | The Admin runs the replay on the restored database before maintenance resumes. With two or more active staff members, a different active member reviews the replay report before maintenance resumes. | Owner review pending |
-| Replay refusal | A missing or uncovering watermark, a late snapshot, an unknown restored entry or a contradiction refuses the whole replay and changes nothing. | Owner review pending |
+| Replay refusal | A missing or uncovering watermark, a late snapshot, an unknown restored entry or a contradiction refuses the whole replay and changes nothing. So does a file that fails its format, count, hash or entry checks, and a file older than the watermark the database holds. | Owner review pending |
+| Replay permission | A separate permission, `operations.disposition-history`, held by the `Admin` role only. It covers the watermark, the export and the replay. | Owner review pending |
+| Export file | Versioned JSON with an entry count and a content hash, at most 10,000 entries and 8 MiB. The hash is not a signature. | Owner review pending |
 
 ## Copies
 
@@ -490,12 +597,43 @@ applies. A restored Admin database is corrected by the [restore suppression](#re
 replay. Document-specific backup rotation and selective deletion from backups don't exist yet.
 Deletion is not complete until every covered store and copy has the approved outcome.
 
+### Copies the application owns
+
+This table covers Admin document, customer and data-subject data. It lists what the application's own
+code keeps outside the primary rows, read from the code on 2026-11-30.
+
+| Copy | What it holds | How a deletion reaches it | How to verify |
+| --- | --- | --- | --- |
+| Redis cache | Nothing from Admin. The Admin API and its workers get no cache. Public Web and the Catalog API keep visitor rate-limit counters there (`vt:rate-limit:` keys). Management Web registers the output cache, and no page or endpoint opts in. Every Admin route group answers `no-store` | Nothing to delete | List the keys of the cache: only `vt:rate-limit:` keys appear. Search `src/ViajantesTurismo.Management.Web` for `CacheOutput`: no match |
+| Subject-access exports | No stored export. The export is built for each request and returned in the response. The case keeps a delivery count and the last delivery time; the history and the subject-request audit keep one record of the delivery with identifiers only. Management Web shows the export on screen and holds it in the memory of that browser session | The erasure anonymizes the profile, so a later export shows the anonymized values. A copy that staff saved or sent is outside the application | Deliver an export after the erasure and read it. Ask staff about copies they sent |
+| Read models | No second store. The read context reads the same Admin tables. The Catalog database receives tour identifiers and names only; the Admin outbox and the Catalog transport carry tour and Branding events only | The delete or anonymization of the row is the delete of the read model, in the same transaction | Read the record through the Admin API after the deletion |
+| Indexes | PostgreSQL indexes on the same tables, for example the unique index on the customer email. No search engine and no full-text index | PostgreSQL updates the index in the transaction that changes the row. The old row version and its index entry stay on disk until vacuum reclaims them | Query by the old value: no row. For disk reclamation, read the vacuum statistics of the table |
+| Sealed artifacts | `DocumentArtifactBodies` in the Admin database. No object storage holds Admin data | Finalized artifacts have no deletion today; see [Retention rules](#retention-rules) | Not applicable until a deletion workflow exists |
+| Purge evidence | Counts and times only, no record identifier | Nothing to delete | Read `DocumentRetentionPurgeRecord` and `DocumentAuditPurgeRecord` rows |
+| Disposition history and its exports | The identifiers of removed records and of erased customers, kept indefinitely. Each exported file is a further copy outside the database | Not deleted: the history is what keeps a deletion in force after a restore | Count the files in the deployment's storage against the export schedule |
+| Logs and traces | No personal data or document content by rule; see [Privacy classification](../privacy-classification.md) | Log retention of the deployment | Search the log store for a known customer email |
+
+**Owner decisions, still open:**
+
+- **Latency targets.** No target exists for how long after a purge or an erasure each copy above must
+  be clean. In the application the copies in the same database are clean when the transaction commits.
+- **Backup rotation.** Backup frequency, retention of base backups and WAL, encryption, access, and how
+  expired records leave backups. Until a backup expires it still holds the removed record, and only
+  the replay keeps it from coming back.
+- **Retention of export files and of the history.** Both hold the customer identifier of an erasure.
+- **Copies the deployment adds.** Database replicas, log and trace stores, and monitoring exports are
+  not application code. Their owners, latency and verification belong to the deployment.
+
+Two lines of [production readiness](production-readiness.md#backup-restore-and-disaster-recovery)
+describe Redis as holding Management sessions or cached data. The code keeps sessions and data
+protection keys in the Management security database, so those lines are out of date.
+
 ## Follow-up work
 
 Each gap above is tracked as an issue instead of a placeholder in this policy:
 
-- Document-specific backup rotation, the authoritative history copy, the audit trail copy and the replay
-  operator surface.
+- Document-specific backup rotation, where the exported history files are kept and on which schedule,
+  the audit trail copy, latency targets for the copies, and a Management Web page for the replay.
 - Finalized-artifact retention.
 
 ## Implementation evidence and references
@@ -506,6 +644,9 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 - Hold, purge and release tests: `tests/ViajantesTurismo.Admin.UnitTests/Application/Documents/Holds/`.
 - Disposition history and replay tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentRestoreReplayPlanTests.cs` and
   `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
+- Export file and operator surface tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentDispositionHistoryExportTests.cs`,
+  `tests/ViajantesTurismo.Admin.ApiServiceTests/Operations/DispositionHistoryEndpointTests.cs` and
+  `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionExportReplayPostgreSqlTests.cs`.
 - Regeneration review tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).
 - [Generated document workflow ADR](../adr/20260710-generated-travel-document-format-and-workflow.md).
