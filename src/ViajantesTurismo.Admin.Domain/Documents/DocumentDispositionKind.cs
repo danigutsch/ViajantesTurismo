@@ -55,5 +55,8 @@ public enum DocumentDispositionKind
     SubjectErasureRefused,
 
     /// <summary>A data-subject request case was closed without fulfilment.</summary>
-    SubjectRequestRejected
+    SubjectRequestRejected,
+
+    /// <summary>A finalized document revision was voided.</summary>
+    RevisionVoided
 }

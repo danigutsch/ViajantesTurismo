@@ -544,6 +544,48 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         DocumentAuditContext auditContext) =>
         Apply(documentId, revision => revision.Void(reason, now), DocumentAuditOperation.Void, auditContext);
 
+    /// <summary>Describes the void of one voided revision for the disposition history: identifiers, the classified reason and the time.</summary>
+    /// <param name="documentId">The voided revision.</param>
+    /// <returns>The history entry, or a failure when the revision is absent or not voided.</returns>
+    public Result<DocumentDispositionEntry> DescribeVoid(Guid documentId) =>
+        GetRevision(documentId) is { Status: DocumentStatus.Voided, VoidReason: { } reason } revision
+            ? DocumentDispositionEntry.RevisionVoided(new DocumentVoidRecord(
+                revision.Id, Id, reason, new DateTimeOffset(DateTime.SpecifyKind(revision.UpdatedAt, DateTimeKind.Utc))))
+            : DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>();
+
+    /// <summary>
+    /// Applies a void the source of record recorded to this restored lineage, with the recorded reason and time and without
+    /// an audit event; the source recorded who voided the revision.
+    /// </summary>
+    /// <param name="voided">The recorded void.</param>
+    /// <returns>
+    /// <see cref="DocumentReplayOutcome.Applied" /> when the revision was voided. <see cref="DocumentReplayOutcome.AlreadyApplied" />
+    /// when the revision is absent or already voided, or when its recorded finalization could not be reproduced, so the
+    /// restore presents no artifact to void and the lineage stays marked for regeneration.
+    /// <see cref="DocumentReplayOutcome.Missing" /> when the restore holds the revision but never finalized it.
+    /// </returns>
+    public DocumentReplayOutcome RestoreVoid(DocumentVoidRecord voided)
+    {
+        ArgumentNullException.ThrowIfNull(voided);
+
+        var revision = GetRevision(voided.RevisionId);
+        if (revision is null || revision.Status == DocumentStatus.Voided)
+        {
+            return DocumentReplayOutcome.AlreadyApplied;
+        }
+
+        if (revision.RestoreVoid(voided.Reason, voided.VoidedAt.UtcDateTime).IsFailure)
+        {
+            // A revision marked for regeneration was finalized at the source and could not be sealed here, so there is nothing to void.
+            return revision.FinalizedAt is null && RegenerationRequiredRevisionId == revision.Id
+                ? DocumentReplayOutcome.AlreadyApplied
+                : DocumentReplayOutcome.Missing;
+        }
+
+        Version++;
+        return DocumentReplayOutcome.Applied;
+    }
+
     // The finalization history advanced at the source of record. The lost revision and every older one can no longer be
     // finalized here, and the artifacts that finalization superseded are superseded here too, so none of them is presented
     // as the current one. A revision the restore lacks was generated after every revision it holds.

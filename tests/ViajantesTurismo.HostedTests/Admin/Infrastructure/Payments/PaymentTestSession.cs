@@ -192,6 +192,10 @@ internal sealed class PaymentTestSession : IAsyncDisposable
             .SingleAsync(ct);
         return (entry, sealedSha256);
     }
+    /// <summary>Reads the void that the disposition history records for a document revision; a revision has at most one.</summary>
+    public Task<DocumentDispositionEntry> ReadRecordedVoid(Guid documentId, CancellationToken ct) =>
+        Context.DocumentDispositionEntries.AsNoTracking()
+            .SingleAsync(candidate => candidate.Kind == DocumentDispositionKind.RevisionVoided && candidate.TargetId == documentId, ct);
     /// <summary>Counts persisted payment account rows.</summary>
     public async Task<int> AccountCount(CancellationToken ct) => await Context.Set<PaymentAccountRow>().CountAsync(ct);
     /// <summary>Counts persisted payment audit rows.</summary>

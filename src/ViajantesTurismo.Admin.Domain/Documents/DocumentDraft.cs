@@ -885,6 +885,28 @@ public sealed class DocumentDraft : IEntity<Guid>
         return Result.Ok();
     }
 
+    /// <summary>
+    /// Voids a revision that the source of record voided, with the recorded reason and time. The source voided it while it
+    /// was finalized, so a revision that a finalization of the same instant superseded on the restore is voided too.
+    /// </summary>
+    internal Result RestoreVoid(DocumentVoidReason reason, DateTime voidedAt)
+    {
+        if (Status is not (DocumentStatus.Finalized or DocumentStatus.Superseded))
+        {
+            return DocumentErrors.InvalidStatusTransition(Status, DocumentStatus.Voided);
+        }
+
+        if (!Enum.IsDefined(reason))
+        {
+            return DocumentErrors.VoidReasonInvalid();
+        }
+
+        VoidReason = reason;
+        Status = DocumentStatus.Voided;
+        UpdatedAt = voidedAt;
+        return Result.Ok();
+    }
+
     /// <summary>Gets whether this unfinalized draft is eligible for purge.</summary>
     public bool IsExpiredDraft(DateTime now) =>
         FinalizedAt is null

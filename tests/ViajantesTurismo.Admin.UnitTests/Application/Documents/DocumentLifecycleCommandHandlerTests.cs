@@ -89,7 +89,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new VoidDocumentCommandHandler(store, unitOfWork, TimeProvider.System);
+        var handler = new VoidDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System);
         var command = new VoidDocumentCommand(document.Id, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext());
 
         // Act
@@ -117,6 +117,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new VoidDocumentCommandHandler(
+            new FakeDocumentDispositionHistoryStore(),
             store,
             unitOfWork,
             TimeProvider.System);
@@ -440,7 +441,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var command = new VoidDocumentCommand(documentId, DocumentVoidReason.AdministrativeVoid, auditContext);
 
         // Act
-        var result = await new VoidDocumentCommandHandler(new FakeDocumentStore(), unitOfWork, TimeProvider.System)
+        var result = await new VoidDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), new FakeDocumentStore(), unitOfWork, TimeProvider.System)
             .Handle(command, TestContext.Current.CancellationToken);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
 
@@ -467,6 +468,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
         var handler = new VoidDocumentCommandHandler(
+            new FakeDocumentDispositionHistoryStore(),
             store,
             unitOfWork,
             TimeProvider.System);

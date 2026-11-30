@@ -11,9 +11,9 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 /// <summary>
 /// One append-only entry of the authoritative document disposition history: a hold placed or released, a hold release
 /// requested or withdrawn, a document record or idempotency entry removed, a customer profile or booking staff text
-/// erased for a data subject, a document revision finalized, or a data-subject request case changed. Each entry
-/// names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the changes made
-/// after its backup point.
+/// erased for a data subject, a document revision finalized or voided, or a data-subject request case changed. Each
+/// entry names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the
+/// changes made after its backup point.
 /// </summary>
 public sealed class DocumentDispositionEntry : IEntity<Guid>
 {
@@ -22,6 +22,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
 
     /// <summary>The reason code of the entry that the finalization of an approved document revision writes.</summary>
     public const string FinalizationReasonCode = "ApprovedRevisionFinalized";
+
+    private const string UnknownSubjectRequestValue = "A replayed data-subject request change names an unknown value.";
+    private const string UnknownVoidReason = "A replayed document void names an unknown reason.";
 
     private DocumentDispositionEntry(DocumentDispositionKind kind, Guid targetId, Guid? documentLineageId, DateTimeOffset occurredAt)
     {
@@ -51,8 +54,8 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
     }
 
     /// <summary>
-    /// Gets the hold, the removed record, the customer or booking that an erasure changed, the finalized revision, or the
-    /// data-subject request case.
+    /// Gets the hold, the removed record, the customer or booking that an erasure changed, the finalized or voided
+    /// revision, or the data-subject request case.
     /// </summary>
     public Guid TargetId
     {
@@ -100,7 +103,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
 
     /// <summary>
     /// Gets the opaque reason code of a release, a release request or a rejected data-subject request case, the fixed code
-    /// of an erasure or a finalization, or the retention exception that refused an erasure.
+    /// of an erasure or a finalization, the classified reason of a void, or the retention exception that refused an erasure.
     /// </summary>
     public string? ReasonCode
     {
@@ -178,8 +181,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
 
     /// <summary>
     /// Gets the order a restore replays entries in: by the time they occurred, then in the order one change writes them (a
-    /// placement, a release request, a withdrawal, a release, removals, erasures and finalizations, then the changes of a
-    /// data-subject request case from its opening to its closing), then by identifier.
+    /// placement, a release request, a withdrawal, a release, removals, erasures and finalizations, a void, then the
+    /// changes of a data-subject request case from its opening to its closing), then by identifier. A void follows the
+    /// finalization of the same instant, because only a finalized revision can be voided.
     /// </summary>
     public static IComparer<DocumentDispositionEntry> ReplayOrder { get; } = Comparer<DocumentDispositionEntry>.Create(CompareForReplay);
 
@@ -433,6 +437,31 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
     }
 
     /// <summary>
+    /// Records that a finalized revision was voided: the revision, its lineage, the classified reason and the time. The
+    /// entry holds no document content, no actor and no personal data.
+    /// </summary>
+    /// <param name="voided">The void.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> RevisionVoided(DocumentVoidRecord voided)
+    {
+        ArgumentNullException.ThrowIfNull(voided);
+
+        if (voided.RevisionId == Guid.Empty ||
+            voided.DocumentLineageId == Guid.Empty ||
+            !Enum.IsDefined(voided.Reason) ||
+            !IsUtc(voided.VoidedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(
+            DocumentDispositionKind.RevisionVoided, voided.RevisionId, voided.DocumentLineageId, voided.VoidedAt)
+        {
+            ReasonCode = voided.Reason.ToString(),
+        });
+    }
+
+    /// <summary>
     /// Records a change to a data-subject request case: the case, the subject's customer, the right exercised, the actor and
     /// the time, and the staff count, verification method, refusal reason or rejection reason code of the change. The entry
     /// holds no reference to the restricted case or evidence record and no personal data besides the customer identifier.
@@ -490,6 +519,8 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             DocumentDispositionKind.BookingStaffTextErased => target.EraseBookingStaffText(TargetId, ct),
             DocumentDispositionKind.RevisionFinalized => target.RestoreFinalization(
                 new DocumentFinalizationRecord(TargetId, DocumentLineageId!.Value, ContentSha256!, OccurredAt), ct),
+            DocumentDispositionKind.RevisionVoided => target.RestoreVoid(
+                new DocumentVoidRecord(TargetId, DocumentLineageId!.Value, Parse<DocumentVoidReason>(ReasonCode, UnknownVoidReason), OccurredAt), ct),
             DocumentDispositionKind.SubjectRequestOpened
                 or DocumentDispositionKind.SubjectIdentityVerified
                 or DocumentDispositionKind.SubjectAccessExportDelivered
@@ -547,12 +578,13 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         DocumentDispositionKind.HoldReleaseProposed => 1,
         DocumentDispositionKind.HoldReleaseWithdrawn => 2,
         DocumentDispositionKind.HoldReleased => 3,
-        DocumentDispositionKind.SubjectRequestOpened => 5,
-        DocumentDispositionKind.SubjectIdentityVerified => 6,
-        DocumentDispositionKind.SubjectAccessExportDelivered => 7,
-        DocumentDispositionKind.SubjectErasureRequested => 8,
-        DocumentDispositionKind.SubjectErasureCompleted or DocumentDispositionKind.SubjectErasureRefused => 9,
-        DocumentDispositionKind.SubjectRequestRejected => 10,
+        DocumentDispositionKind.RevisionVoided => 5,
+        DocumentDispositionKind.SubjectRequestOpened => 6,
+        DocumentDispositionKind.SubjectIdentityVerified => 7,
+        DocumentDispositionKind.SubjectAccessExportDelivered => 8,
+        DocumentDispositionKind.SubjectErasureRequested => 9,
+        DocumentDispositionKind.SubjectErasureCompleted or DocumentDispositionKind.SubjectErasureRefused => 10,
+        DocumentDispositionKind.SubjectRequestRejected => 11,
         _ => 4,
     };
 
@@ -594,20 +626,20 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         };
         var refused = action == SubjectRequestAction.ErasureRefused;
         return new SubjectRequestRecordedChange(
-            TargetId, SubjectCustomerId!.Value, Parse<SubjectRequestKind>(SubjectRequestKind), action, ActorId!, OccurredAt)
+            TargetId, SubjectCustomerId!.Value, Parse<SubjectRequestKind>(SubjectRequestKind, UnknownSubjectRequestValue), action, ActorId!, OccurredAt)
         {
             ActiveStaffCount = ActiveStaffCount,
-            VerificationMethod = VerificationMethod is null ? null : Parse<IdentityVerificationMethod>(VerificationMethod),
-            RefusalReason = refused ? Parse<SubjectRequestRefusalReason>(ReasonCode) : null,
+            VerificationMethod = VerificationMethod is null ? null : Parse<IdentityVerificationMethod>(VerificationMethod, UnknownSubjectRequestValue),
+            RefusalReason = refused ? Parse<SubjectRequestRefusalReason>(ReasonCode, UnknownSubjectRequestValue) : null,
             RejectionReasonCode = action == SubjectRequestAction.Rejected ? ReasonCode : null,
         };
     }
 
-    private static TEnum Parse<TEnum>(string? name)
+    private static TEnum Parse<TEnum>(string? name, string failure)
         where TEnum : struct, Enum =>
         Enum.TryParse<TEnum>(name, ignoreCase: false, out var value) && Enum.IsDefined(value) && !int.TryParse(name, CultureInfo.InvariantCulture, out _)
             ? value
-            : throw new InvalidOperationException("A replayed data-subject request change names an unknown value.");
+            : throw new InvalidOperationException(failure);
 
     private DocumentHoldPlacement ToPlacement() => new(
         TargetId,

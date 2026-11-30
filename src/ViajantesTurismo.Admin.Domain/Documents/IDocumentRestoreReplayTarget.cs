@@ -60,6 +60,14 @@ public interface IDocumentRestoreReplayTarget
     Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct);
 
     /// <summary>
+    /// Voids a finalized revision the history records as voided, with the recorded reason and time. A revision that is absent
+    /// or already voided, and a revision whose recorded finalization the restore could not reproduce, is
+    /// <see cref="DocumentReplayOutcome.AlreadyApplied" />. Any other revision that was never finalized is
+    /// <see cref="DocumentReplayOutcome.Missing" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct);
+
+    /// <summary>
     /// Brings a data-subject request case to the state a recorded change left it in. A recorded opening creates a case the
     /// restore lacks. A case that already shows the change is <see cref="DocumentReplayOutcome.AlreadyApplied" />; a case
     /// that is absent, or not in the state the change starts from, is <see cref="DocumentReplayOutcome.Missing" />.

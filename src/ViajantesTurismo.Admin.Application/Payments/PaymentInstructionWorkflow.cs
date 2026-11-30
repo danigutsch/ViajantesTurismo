@@ -79,6 +79,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return audit.ConvertError<DocumentAuditContext, Guid>();
             }
             int? activeStaffCount = null;
+            var wasFinalized = current.Document.IsFinalized;
             Result result;
             switch (operation)
             {
@@ -147,6 +148,11 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             if (operation == PaymentInstructionAuditOperation.Finalized)
             {
                 history.Add(DocumentDispositionHistoryRecords.Finalized(current.Lineage, documentId));
+            }
+            if (wasFinalized && operation is PaymentInstructionAuditOperation.Voided or PaymentInstructionAuditOperation.ApprovalWithdrawn)
+            {
+                // Withdrawing the approval of a finalized revision voids it, so both operations record the void.
+                history.Add(DocumentDispositionHistoryRecords.Voided(current.Lineage, documentId));
             }
             instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
                 operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));

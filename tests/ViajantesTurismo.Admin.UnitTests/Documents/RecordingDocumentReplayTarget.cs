@@ -30,6 +30,12 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
         get; private set;
     }
 
+    /// <summary>Gets the last void passed to <see cref="RestoreVoid" />.</summary>
+    public DocumentVoidRecord? RestoredVoid
+    {
+        get; private set;
+    }
+
     /// <summary>Gets the last change passed to <see cref="RestoreSubjectRequestChange" />.</summary>
     public SubjectRequestRecordedChange? RestoredSubjectRequestChange
     {
@@ -85,6 +91,13 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     {
         RestoredFinalization = finalization;
         return Record($"restore-finalization {finalization.RevisionId:N} {finalization.ContentSha256}");
+    }
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct)
+    {
+        RestoredVoid = voided;
+        return Record($"restore-void {voided.RevisionId:N} {voided.Reason}");
     }
 
     /// <inheritdoc />

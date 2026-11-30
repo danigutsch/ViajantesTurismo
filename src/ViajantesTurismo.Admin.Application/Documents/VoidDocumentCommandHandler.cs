@@ -1,17 +1,22 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
-/// <summary>Voids a document revision without changing its finalized artifact.</summary>
+/// <summary>
+/// Voids a document revision without changing its finalized artifact, and records the void in the disposition history in the
+/// same transaction, so a restore replay voids the revision again.
+/// </summary>
 public sealed class VoidDocumentCommandHandler(
+    IDocumentDispositionHistoryStore history,
     IDocumentStore documentStore,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<VoidDocumentCommand, Result>
 {
-    /// <summary>Records a bounded staff reason and persists the voided status.</summary>
+    /// <summary>Records a bounded staff reason, persists the voided status and records the void in the disposition history.</summary>
     public async ValueTask<Result> Handle(VoidDocumentCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -46,6 +51,7 @@ public sealed class VoidDocumentCommandHandler(
             return result;
         }
 
+        history.Add(DocumentDispositionHistoryRecords.Voided(lineage, document.Id));
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

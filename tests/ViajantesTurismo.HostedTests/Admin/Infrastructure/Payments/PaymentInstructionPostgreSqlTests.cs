@@ -293,6 +293,20 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         instructionAudits.Count(item => item.Operation == PaymentInstructionAuditOperation.Downloaded).ShouldBe(1);
         instructionAudits[^1].Operation.ShouldBe(PaymentInstructionAuditOperation.DownloadRejected);
         instructionAudits[^1].ActorId.ShouldBe("owner");
+        var beforeVoid = await restarted.Instructions.GetById(documentId, ct);
+        var retired = await restarted.Instructions.Change(documentId,
+            new UpdatePaymentInstructionsDto
+            {
+                ExpectedDocumentVersion = beforeVoid.ShouldNotBeNull().DocumentVersion,
+                Confirmed = true,
+                Reason = brl ? FinancialReasonDto.ApprovalWithdrawn : FinancialReasonDto.InstructionVoided
+            },
+            "owner", IdempotencyKey.From("instruction-retire"),
+            brl ? PaymentInstructionAuditOperation.ApprovalWithdrawn : PaymentInstructionAuditOperation.Voided, ct);
+        retired.IsSuccess.ShouldBeTrue();
+        var recordedVoid = await restarted.ReadRecordedVoid(documentId, ct);
+        recordedVoid.ReasonCode.ShouldBe(brl ? "ApprovalWithdrawn" : "AdministrativeVoid");
+        recordedVoid.ActorId.ShouldBeNull();
     }
 
     [Fact]

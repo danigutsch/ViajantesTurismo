@@ -11,8 +11,8 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>
 /// Applies replayed disposition changes to a restored Admin database inside the replay transaction. Removals, including
-/// purged idempotency entries, run immediately in that transaction; hold changes, erasures, finalizations and the changes
-/// of data-subject request cases are tracked and saved with the copied history.
+/// purged idempotency entries, run immediately in that transaction; hold changes, erasures, finalizations, voids and the
+/// changes of data-subject request cases are tracked and saved with the copied history.
 /// </summary>
 internal sealed class DocumentRestoreReplayTarget(
     AdminWriteDbContext dbContext,
@@ -258,6 +258,20 @@ internal sealed class DocumentRestoreReplayTarget(
         var revision = lineage.GetRevision(finalization.RevisionId);
         var rendered = revision is { FinalizedAt: null } ? DocumentFinalizationReproduction.Render(revision, _templates, ct) : null;
         return lineage.RestoreFinalization(finalization, rendered, DocumentFinalizationReproduction.RendererVersion);
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(voided);
+
+        // A lineage this replay changed earlier is tracked, so the void meets the finalization the replay just restored.
+        var lineage = await dbContext.DocumentLineages
+            .Include(candidate => candidate.Revisions)
+            .SingleOrDefaultAsync(candidate => candidate.Id == voided.DocumentLineageId, ct);
+
+        // A restore that holds nothing of this document presents no finalized revision to void.
+        return lineage?.RestoreVoid(voided) ?? DocumentReplayOutcome.AlreadyApplied;
     }
 
     /// <inheritdoc />

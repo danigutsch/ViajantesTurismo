@@ -277,6 +277,7 @@ The Admin database keeps an append-only history of document dispositions in the
 | `CustomerAnonymized` | Approved data-subject erasure | Customer ID, the reason code `SubjectErasure` and the anonymization time |
 | `BookingStaffTextErased` | Approved data-subject erasure | Booking ID, the reason code `SubjectErasure` and time |
 | `RevisionFinalized` | Finalization of an approved revision, also of payment instructions | Revision ID, lineage, the SHA-256 digest of the sealed artifact, the reason code `ApprovedRevisionFinalized` and the finalization time |
+| `RevisionVoided` | Void of a finalized revision, also of a payment instruction, and an approval withdrawn after finalization | Revision ID, lineage, the reason code `AdministrativeVoid` or `ApprovalWithdrawn` and the time of the void |
 | `SubjectRequestOpened`, `SubjectIdentityVerified`, `SubjectAccessExportDelivered`, `SubjectErasureRequested`, `SubjectErasureCompleted`, `SubjectErasureRefused`, `SubjectRequestRejected` | Each change to a data-subject request case | Case ID, the subject's customer ID, the right exercised, actor and time. Also the verification method, the staff count of an erasure request or decision, the refusal reason or the rejection reason code |
 
 Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
@@ -308,6 +309,10 @@ A finalization writes a `RevisionFinalized` entry in the transaction that seals 
 holds the digest of the sealed bytes, not the bytes, and no actor. The payment instruction workflow
 writes the same entry for the encrypted artifact it seals.
 
+A void writes a `RevisionVoided` entry in the transaction that voids the revision. The entry holds the
+reason code and the time. It holds no actor and no document content. The payment instruction workflow
+writes the same entry for a void, and for an approval that is withdrawn after finalization.
+
 Every command that changes a [data-subject request case](data-subject-requests.md) writes one entry per
 change in the transaction that saves the case. A sole Admin's erasure writes the request and its
 decision. The subject's customer ID and the case ID are the only identifiers of a person or a case in
@@ -321,8 +326,6 @@ The history doesn't yet cover these changes:
   with the placeholder reference `restored:<case ID>` and its opening time as the receipt date. A
   verification comes back without its evidence reference, and a completed erasure without its outcome
   counts. Find the restricted case record by the case ID.
-- **A revision that the source voided after the backup point.** The history does not record a void, so
-  the revision comes back finalized. Void it again on the restore.
 - **Drafts, field edits, reviews and approvals made after the backup point.** They are ordinary data
   that the restore loses. The history records what happened to a finalized artifact, not how the draft
   reached it.
@@ -363,7 +366,7 @@ watermark. The replay refuses and changes nothing in these cases:
 
 Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
 Entries with the same time apply in the order one change writes them: a placement, a release request,
-a withdrawal, a release, then removals and erasures.
+a withdrawal, a release, then removals, erasures and finalizations, then a void.
 It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
 emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
 It makes a recorded release request pending again with its recorded ID, requester, reason code and
@@ -390,6 +393,17 @@ It handles a recorded finalization by content, never by status:
 - A lineage that the restore lacks entirely has nothing to mark. The report still counts it.
 - A restore that already finalized the revision with other content contradicts the history and refuses
   the replay.
+
+It voids a revision that the history records as voided, with the recorded reason and time:
+
+- A void follows a finalization of the same time, so a revision that was finalized and voided after the
+  backup point is sealed first and then voided. The restore never presents it as issued.
+- A revision that the restore lacks, or that is already voided, is left as it is.
+- A revision whose recorded finalization the replay could not reproduce is not finalized on the
+  restore, so there is nothing to void. Its lineage stays marked for regeneration.
+- A revision that the restore holds and never finalized, without that mark, contradicts the history and
+  refuses the replay.
+- The replay writes no audit record for the void. See the limit on audit records above.
 
 It applies the recorded changes of a data-subject request case in the order they happened. A recorded
 opening creates a case that the restore lacks. Each later entry moves the case to the recorded status
@@ -420,6 +434,10 @@ with one and with two active staff members, and a restored pending request can b
 draft is sealed again with the bytes, the digest and the time of the source. A draft that was edited
 before it was finalized stays unfinalized, its lineage is marked and a later finalization of that
 revision is refused.
+`DocumentVoidReplayPostgreSqlTests` restores copies taken before a void. The copy brings the revision
+back finalized and downloadable. A replay whose watermark ends before the void leaves it, and the
+covering replay voids it with the reason and the time of the source. A revision that was finalized and
+voided after the backup point is voided on the restore.
 `SubjectRequestCaseReplayPostgreSqlTests` restores copies taken before cases changed. After the replay
 a completed erasure, a delivered access export and a rejected case show the status, actors and times of
 the source. An erasure requested with two active staff members waits for the second member again.

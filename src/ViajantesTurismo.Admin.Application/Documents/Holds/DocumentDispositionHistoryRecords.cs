@@ -5,8 +5,8 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
 /// <summary>
-/// Turns a placed or released hold, a requested or withdrawn release, or a finalized revision into its disposition history
-/// entry; a change that cannot form one is a programming error.
+/// Turns a placed or released hold, a requested or withdrawn release, or a finalized or voided revision into its disposition
+/// history entry; a change that cannot form one is a programming error.
 /// </summary>
 internal static class DocumentDispositionHistoryRecords
 {
@@ -88,6 +88,17 @@ internal static class DocumentDispositionHistoryRecords
         ArgumentNullException.ThrowIfNull(lineage);
 
         return Required(lineage.DescribeFinalization(documentId), "A finalized revision could not form its disposition history entry.");
+    }
+
+    /// <summary>Returns the entry of a revision that was just voided: identifiers, the classified reason and the time.</summary>
+    /// <param name="lineage">The lineage that owns the revision.</param>
+    /// <param name="documentId">The voided revision.</param>
+    /// <returns>The entry.</returns>
+    public static DocumentDispositionEntry Voided(DocumentLineage lineage, Guid documentId)
+    {
+        ArgumentNullException.ThrowIfNull(lineage);
+
+        return Required(lineage.DescribeVoid(documentId), "A voided revision could not form its disposition history entry.");
     }
 
     private static DocumentDispositionEntry Required(Result<DocumentDispositionEntry> entry, string failure) =>
