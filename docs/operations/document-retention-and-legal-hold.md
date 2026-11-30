@@ -389,7 +389,10 @@ It handles a recorded finalization by content, never by status:
   regeneration (`DocumentLineages.RegenerationRequiredRevisionId`), supersedes the finalized revisions
   that the lost finalization superseded at the source, and counts the entry as `RegenerationRequired` in
   its report. The marked revision and every older one can no longer be finalized: a later attempt is
-  `409 Conflict`. Staff regenerate the document, and finalizing the new revision clears the mark.
+  `409 Conflict`. The document read model reports `requiresRegeneration` for these revisions, and the
+  Management Web document page and payment instructions page show a notice with the regenerate action.
+  Staff regenerate the document, and finalizing the new revision clears the mark. See
+  [Regeneration](../generated-travel-documents.md#regeneration).
 - A lineage that the restore lacks entirely has nothing to mark. The report still counts it.
 - A restore that already finalized the revision with other content contradicts the history and refuses
   the replay.

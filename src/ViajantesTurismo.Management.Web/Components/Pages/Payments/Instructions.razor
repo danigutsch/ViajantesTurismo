@@ -21,6 +21,7 @@
         <p>@item.Document.Id; @item.EuroAmount EUR obligation, @item.SettlementAmount @item.SettlementCurrency settlement; recipient @item.MaskedRecipient; account revision @item.AccountRevisionId.</p>
         <p>Reference: @item.PaymentReference. Quote expiry: @item.QuoteExpiresAt. Currently eligible: @item.Eligible.</p>
         <p>Creator @item.Approval.CreatedBy at @item.Approval.CreatedAt; approver @item.Approval.ApprovedBy at @item.Approval.ApprovedAt. @if (item.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(item.Approval.ActiveStaffCount)</span> }</p>
+        @if (item.Document.RequiresRegeneration) { <p id="@($"regeneration-{item.Document.Id:N}")" role="status" class="alert alert-warning" data-regeneration-required>A database restore could not reproduce the finalized instructions, so this revision cannot be finalized. Use Select for regeneration, then approve and finalize the new revision.</p> }
         @if (item.Reviews.LastOrDefault()?.ChangesRequested == true) { <strong>Attention requested; approval remains until explicitly withdrawn.</strong> }
         <button type="button" aria-expanded="@(_reviewInstructionId == item.Document.Id ? "true" : "false")"
                 aria-controls="@($"reviews-{item.Document.Id:N}")" @onclick="() => ToggleReviewHistory(item.Document.Id)">Review history</button>
@@ -32,7 +33,7 @@
         </div>
         <fieldset disabled="@Blocked"><legend>Actions for revision @item.Document.Revision</legend>
             @if (item.Document.Status is DocumentStatusDto.DraftGenerated or DocumentStatusDto.InReview or DocumentStatusDto.ChangesRequested) { <button type="button" disabled="@(!item.Eligible)" @onclick='() => Select(item, "approve")'>Approve summary</button> }
-            @if (item.Document.Status == DocumentStatusDto.Approved) { <button type="button" disabled="@(!item.Eligible)" @onclick='() => Select(item, "finalize")'>Finalize printable HTML</button><button type="button" @onclick='() => Select(item, "withdraw")'>Withdraw approval</button> }
+            @if (item.Document.Status == DocumentStatusDto.Approved) { <button type="button" disabled="@(!item.Eligible || item.Document.RequiresRegeneration)" aria-describedby="@(item.Document.RequiresRegeneration ? $"regeneration-{item.Document.Id:N}" : null)" @onclick='() => Select(item, "finalize")'>Finalize printable HTML</button><button type="button" @onclick='() => Select(item, "withdraw")'>Withdraw approval</button> }
             @if (item.Document.Status == DocumentStatusDto.Finalized && item.Eligible) { <a href="@($"/documents/{item.Document.Id}/download")" download data-enhance-nav="false">Download printable instructions</a> }
             @if (item.Document.Status is not (DocumentStatusDto.Voided or DocumentStatusDto.Superseded)) { <button type="button" @onclick='() => Select(item, "void")'>Void revision</button> }
             @if (OffersIndependentReview && item.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select(item, "review")'>Independent review</button> }

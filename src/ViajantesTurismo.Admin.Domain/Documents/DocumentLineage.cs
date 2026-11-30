@@ -87,6 +87,22 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     /// <summary>Gets whether a restore lost the finalized artifact of this lineage, so staff must regenerate the document.</summary>
     public bool RequiresRegeneration => RegenerationRequiredRevisionId is not null;
 
+    /// <summary>
+    /// Returns whether a revision of this lineage must be regenerated: a restore lost the finalized artifact of the lineage,
+    /// and the revision is the one the source of record finalized or an older one, so it can no longer be finalized here.
+    /// A revision generated afterwards is not affected; finalizing it lifts the requirement.
+    /// </summary>
+    /// <param name="revision">A revision of this lineage.</param>
+    /// <returns><see langword="true" /> when staff must regenerate the document instead of finalizing this revision.</returns>
+    public bool RequiresRegenerationOf(DocumentDraft revision)
+    {
+        ArgumentNullException.ThrowIfNull(revision);
+
+        return RequiresRegeneration
+            && revision.DocumentLineageId == Id
+            && (revision.Id == RegenerationRequiredRevisionId || CanFinalizeRevision(revision.Revision).IsFailure);
+    }
+
     /// <summary>Gets the highest revision number ever allocated in this lineage.</summary>
     public int HighestRevision
     {

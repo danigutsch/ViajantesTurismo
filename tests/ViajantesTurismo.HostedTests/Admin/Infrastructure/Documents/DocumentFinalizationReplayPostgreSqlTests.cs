@@ -93,9 +93,12 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: recoveryClock);
 
         // Act
+        var readModelBeforeReplay = await replayed.GetDocumentProjectionById(draft.Id, ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
         var afterReplay = await replayed.GetDocumentById(draft.Id, ct);
         var markedLineage = await replayed.GetLineageByDocumentId(draft.Id, ct);
+        var readModelAfterReplay = await replayed.GetDocumentProjectionById(draft.Id, ct);
+        var sourceReadModel = await source.GetDocumentProjectionById(draft.Id, ct);
         var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
         var approvedOnRestore = await replayed.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
         var finalizedOnRestore = await replayed.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
@@ -113,6 +116,11 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         afterReplay.ShouldNotBeNull().IsFinalized.ShouldBeFalse();
         afterReplay.FinalizedAt.ShouldBeNull();
         markedLineage.ShouldNotBeNull().RegenerationRequiredRevisionId.ShouldBe(draft.Id);
+
+        // The document read model tells staff to regenerate, on the restore only and only after the replay marked the lineage.
+        readModelBeforeReplay.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();
+        readModelAfterReplay.ShouldNotBeNull().RequiresRegeneration.ShouldBeTrue();
+        sourceReadModel.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();
         rerun.IsSuccess.ShouldBeTrue();
         (rerun.Value.Applied, rerun.Value.RegenerationRequired, rerun.Value.AlreadyPresent).ShouldBe((0, 0, 1));
 
