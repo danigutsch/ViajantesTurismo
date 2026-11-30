@@ -54,6 +54,7 @@ builder.Services.AddApiSecurity(
     .AddPolicy(AdminAuthorization.CustomerWrite, policy => policy.RequirePermission(AdminAuthorization.CustomerWrite))
     .AddPolicy(AdminAuthorization.DocumentManage, policy => policy.RequirePermission(AdminAuthorization.DocumentManage))
     .AddPolicy(AdminAuthorization.DocumentHold, policy => policy.RequirePermission(AdminAuthorization.DocumentHold))
+    .AddPolicy(AdminAuthorization.DispositionHistory, policy => policy.RequirePermission(AdminAuthorization.DispositionHistory))
     .AddPolicy(AdminAuthorization.DocumentationRead, policy => policy.RequirePermission(AdminAuthorization.DocumentationRead))
     .AddPolicy(AdminAuthorization.OperationsRead, policy => policy.RequirePermission(AdminAuthorization.OperationsRead))
     .AddPolicy(AdminAuthorization.OperationsScheduleRead, policy => policy.RequirePermission(AdminAuthorization.OperationsScheduleRead))
@@ -77,6 +78,7 @@ builder.Services.AddConfiguredClamAvMalwareScanner(builder.Configuration, builde
 builder.AddApplication();
 builder.Services.AddMediator();
 builder.AddInfrastructure();
+builder.Services.AddDispositionHistorySigning();
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ViajantesTurismo.Admin.Contracts.Application.PaymentAccountContractJsonContext.Default));
 
@@ -107,6 +109,7 @@ app.MapDocumentEndpoints();
 app.MapDocumentMaintenanceEndpoints();
 app.MapMessagingHealthEndpoints();
 app.MapBrandingRecoveryEndpoints();
+app.MapDispositionHistoryEndpoints();
 app.MapMessagingControlEndpoints();
 app.MapDocumentHoldEndpoints();
 app.MapPaymentAccountEndpoints();

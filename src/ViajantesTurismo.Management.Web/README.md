@@ -57,10 +57,11 @@ project follows the same paths for workflow-specific tests.
 | Catalog | Tour presentation, media upload and accessibility review, and public content | Catalog tours and public content. See `Components/Pages/Catalog` tests |
 | Branding | Theme and logo management under the Branding authorization policy | Branding management. See `Components/Pages/Branding` tests |
 | Documents | Review and hold pages, hold validation and controls. The host maps the artifact download proxy | Admin documents. See `Components/Pages/Documents` and artifact proxy endpoint tests |
+| Operations | Dashboards for messaging, the Gallery and document maintenance, and the Admin-only recovery pages: Branding recovery and disposition history (watermark, export download and replay after a restore). The host maps the Gallery diagnostics download and the disposition history export download | Admin operations clients and Catalog Gallery operations. See `Components/Pages/Operations` tests and the export and diagnostics endpoint tests |
 
 `Components/Shared/` holds shared controls such as the country selector, confirmation,
 validation, and toast components. `Components/Layout/` holds the app shell and navigation.
-The host owns security, antiforgery, ticket and token persistence, and the download proxy.
+The host owns security, antiforgery, ticket and token persistence, and the download proxies.
 Customers, Catalog, and Payments compose their related registrations through feature startup
 extensions. Individual client registrations remain in `Program.cs`. Typed clients and DTOs
 belong to their backend contract projects.

@@ -22,6 +22,12 @@ public static class DocumentDispositionLimits
     public const int ContentSha256Length = 64;
 
     /// <summary>
+    /// The most entries one history export may hold, so the file stays within the upload limit of a replay. A longer period
+    /// is exported from a later start.
+    /// </summary>
+    public const int MaxExportEntries = 10_000;
+
+    /// <summary>
     /// How long a history entry may take to commit after it occurred. A watermark may only claim completeness up to this
     /// long before it is recorded, and a replay reads history from this long before the backup point.
     /// </summary>

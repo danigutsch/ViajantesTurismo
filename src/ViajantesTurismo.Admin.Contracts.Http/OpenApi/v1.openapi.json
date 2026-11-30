@@ -6606,6 +6606,225 @@
         ]
       }
     },
+    "/api/v1/operations/disposition-history/watermarks": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Records a disposition history watermark.",
+        "description": "Records that the document disposition history is complete up to a UTC instant at least 15 minutes in the past. A point before the latest watermark is a conflict.",
+        "operationId": "RecordDocumentDispositionWatermark",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocumentDispositionWatermarkDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDocumentDispositionWatermarkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/disposition-history/export": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Exports the disposition history.",
+        "description": "Returns the document disposition history up to its latest completeness watermark as a JSON file with a format version, an entry count, a content hash and an authentication tag under the signing key of the deployment. The file holds identifiers, codes and times only; the actor and data-subject customer identifiers in it are opaque identifiers of people. The optional since is an ISO 8601 round-trip UTC instant; without it the whole history is exported. History without a watermark or too long for one file, and a host without a signing key, are conflicts. The export is audited.",
+        "operationId": "ExportDocumentDispositionHistory",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDispositionHistoryExportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/disposition-history/replay": {
+      "post": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Replays a disposition history export after a restore.",
+        "description": "Replays an exported disposition history file into a restored database so purged and erased records stay removed and holds, finalizations, voids and data-subject request cases match the history. The required backupPoint is the recovery point of the restored backup as an ISO 8601 round-trip UTC instant. A file that fails its format, count, hash, authentication tag or entry checks, or that names an unknown signing key, is a validation problem; a file that does not cover the backup point, that ends before the watermark the database already holds, or that lacks history the database holds is a conflict. Nothing changes when the replay is refused, and repeating a replay changes nothing. The replay is audited.",
+        "operationId": "ReplayDocumentDispositionHistory",
+        "parameters": [
+          {
+            "name": "backupPoint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentDispositionHistoryExportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDocumentDispositionReplayDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/operations/messaging/outbox/{eventId}/body": {
       "post": {
         "tags": [
@@ -9114,6 +9333,18 @@
           }
         }
       },
+      "CreateDocumentDispositionWatermarkDto": {
+        "required": [
+          "completeThrough"
+        ],
+        "type": "object",
+        "properties": {
+          "completeThrough": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CreateDocumentHoldDto": {
         "required": [
           "basis",
@@ -9670,6 +9901,247 @@
       },
       "DiscountTypeDto": {
         "type": "integer"
+      },
+      "DocumentDispositionEntryDto": {
+        "required": [
+          "id",
+          "kind",
+          "targetId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentLineageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holdBasis": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "purposeCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authorityReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviewDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "idempotencyScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "releaseRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "activeStaffCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentSha256": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subjectCustomerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "subjectRequestKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DocumentDispositionHistoryExportDto": {
+        "required": [
+          "format",
+          "formatVersion",
+          "exportedAt",
+          "since",
+          "watermark",
+          "entryCount",
+          "contentSha256",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "formatVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "watermark": {
+            "$ref": "#/components/schemas/GetDocumentDispositionWatermarkDto"
+          },
+          "entryCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentSha256": {
+            "type": "string"
+          },
+          "keyId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authenticationTag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentDispositionEntryDto"
+            }
+          }
+        }
+      },
+      "DocumentDispositionReplayKindDto": {
+        "required": [
+          "kind",
+          "applied",
+          "alreadyApplied",
+          "regenerationRequired"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "applied": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alreadyApplied": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "regenerationRequired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "DocumentMaintenanceExecutionCursorDto": {
         "required": [
@@ -10792,6 +11264,95 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "GetDocumentDispositionReplayDto": {
+        "required": [
+          "completeThrough",
+          "applied",
+          "alreadyApplied",
+          "alreadyPresent",
+          "regenerationRequired",
+          "kinds",
+          "regenerationLineageIds"
+        ],
+        "type": "object",
+        "properties": {
+          "completeThrough": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applied": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alreadyApplied": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alreadyPresent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "regenerationRequired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentDispositionReplayKindDto"
+            }
+          },
+          "regenerationLineageIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "GetDocumentDispositionWatermarkDto": {
+        "required": [
+          "id",
+          "completeThrough",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "completeThrough": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

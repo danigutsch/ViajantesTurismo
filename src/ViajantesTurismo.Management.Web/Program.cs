@@ -56,6 +56,9 @@ builder.Services.AddHttpClient<IMessagingHealthApiClient, MessagingHealthApiClie
 builder.Services.AddHttpClient<IBrandingProjectionRecoveryApiClient, BrandingProjectionRecoveryApiClient>(
     client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
+builder.Services.AddHttpClient<IDispositionHistoryApiClient, DispositionHistoryApiClient>(
+    client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
+    .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddHttpClient<ISubjectRequestApiClient, SubjectRequestApiClient>(
     client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);

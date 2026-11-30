@@ -29,6 +29,7 @@ public class NavMenuTests : BunitContext
         holdsLink.InnerHtml.ShouldContain("bi-lock", StringComparison.Ordinal);
         cut.Find("a[href='operations']").TextContent.ShouldContain("Operations", StringComparison.Ordinal);
         cut.Find("a[href='operations/branding-recovery']").TextContent.ShouldContain("Branding recovery", StringComparison.Ordinal);
+        cut.Find("a[href='operations/disposition-history']").TextContent.ShouldContain("Disposition history", StringComparison.Ordinal);
         cut.Find("a[href='privacy/subject-requests']").TextContent.ShouldContain("Subject requests", StringComparison.Ordinal);
     }
 
@@ -47,6 +48,7 @@ public class NavMenuTests : BunitContext
         cut.FindAll("a[href='operations']").ShouldBeEmpty();
         cut.FindAll("a[href='operations/document-maintenance']").ShouldBeEmpty();
         cut.FindAll("a[href='operations/branding-recovery']").ShouldBeEmpty();
+        cut.FindAll("a[href='operations/disposition-history']").ShouldBeEmpty();
         cut.FindAll("a[href='privacy/subject-requests']").ShouldBeEmpty();
     }
 
@@ -65,6 +67,7 @@ public class NavMenuTests : BunitContext
         cut.FindAll("a[href='operations']").ShouldBeEmpty();
         cut.FindAll("a[href='documents/holds']").ShouldBeEmpty();
         cut.FindAll("a[href='operations/branding-recovery']").ShouldBeEmpty();
+        cut.FindAll("a[href='operations/disposition-history']").ShouldBeEmpty();
     }
 
     [Fact]

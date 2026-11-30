@@ -19,6 +19,9 @@ overridden per environment.
 | `Authentication:TokenExchange:Enabled` | None; required `true` | Boolean; must be `true` | Yes | `ViajantesTurismo.Management.Web` | Enables the required BFF audience-token exchange; it is not an optional feature flag. |
 | `Authentication:TokenExchange:Provider` | None; required `Keycloak` | Case-insensitive `Keycloak` | Yes | `ViajantesTurismo.Management.Web` | Selects the current Keycloak RFC 8693 audience-token exchange implementation. |
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `00:05:00` | .NET `TimeSpan` round-trip `c` format; greater than zero | Yes | `ViajantesTurismo.Catalog.Application` integration event handlers | Controls how long an idempotency lock is held while processing one integration event. |
+| `Documents:DispositionHistory:Signing:KeyId` | None; required outside Development | 1 to 64 letters, digits, dots, hyphens or underscores | Yes | `ViajantesTurismo.Admin.Api` | Names the key that signs disposition history exports; each export records it. Startup fails outside Development when the key is absent or malformed. See the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface). |
+| `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
+| `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
 | `SchemaChanges:Owner` | `GovernedExecutor`; `RuntimeMigrations` in Development | `GovernedExecutor` or `RuntimeMigrations` | Yes | `ViajantesTurismo.MigrationService` | Selects who changes the application schemas. `GovernedExecutor` makes the initializer verify the expected schema state without writing and fail when a database is behind. `RuntimeMigrations` lets it apply EF migrations and initialize the event store. Startup fails on any other value. See [schema change ownership](../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership). |
@@ -37,10 +40,26 @@ Environment variable form:
 | `Authentication:TokenExchange:Enabled` | `Authentication__TokenExchange__Enabled` |
 | `Authentication:TokenExchange:Provider` | `Authentication__TokenExchange__Provider` |
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `CatalogIntegrationEvents__IdempotencyLockDuration` |
+| `Documents:DispositionHistory:Signing:KeyId` | `Documents__DispositionHistory__Signing__KeyId` |
+| `Documents:DispositionHistory:Signing:Key` | `Documents__DispositionHistory__Signing__Key` |
+| `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |
+| `Documents:DispositionHistory:Signing:VerificationKeys:0:Key` | `Documents__DispositionHistory__Signing__VerificationKeys__0__Key` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
 | `SchemaChanges:Owner` | `SchemaChanges__Owner` |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
+
+What a deployment outside Development must set before a service starts:
+
+| Decision | Setting |
+| --- | --- |
+| Which key signs disposition history exports (Admin API only) | `Documents:DispositionHistory:Signing:KeyId` and `Key`; see the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface) |
+
+The migration service is not an HTTP service and does not read this setting. Outside Development it
+needs no setting of its own: `SchemaChanges:Owner` defaults to `GovernedExecutor`, so it verifies the
+schemas without changing them and fails until the governed executor has brought each database up to the
+release. In the AppHost model the HTTP services wait for it to complete, so they do not start against an
+older schema.
 
 Production configuration rules:
 
@@ -212,6 +231,7 @@ runtime settings unless deployment docs explicitly promote them.
 | Resource names such as `cache`, `database`, and `catalog-api` | Aspire/service-discovery identity | Use `ResourceNames`; do not inline strings in AppHost orchestration code. |
 | Public Web sitemap canonical origin | Local AppHost endpoint reference | AppHost injects `PublicWeb__Sitemap__CanonicalOrigin` from the Public Web HTTPS endpoint so local crawler URLs match the active Aspire endpoint. |
 | Management Web sign-in limit | Local AppHost configuration | When `AppHost:ManagementWeb:SignInPermitsPerMinute` is set, AppHost passes it to Management Web as `Security__RateLimiting__SignIn__PermitsPerMinute`. The hosted tests set `600` because every browser of a run signs in from one machine. Unset, Management Web keeps its default. |
+| Disposition history signing key | Local AppHost configuration | In run mode AppHost passes `Documents:DispositionHistory:Signing:KeyId` and `:Key` from its own configuration to the Admin API. When they are not set it generates a key for that run, so an export from one run does not replay in the next. |
 | Container image SHA-256 values | Local orchestration supply-chain pins | Keep as AppHost constants; not runtime configuration. |
 | AppHost performance smoke variables | Local opt-in tooling | Keep as environment variables for the local performance harness. |
 | Launch profile localhost ports | Developer tooling | Keep in `launchSettings.json`; not production runtime configuration. |

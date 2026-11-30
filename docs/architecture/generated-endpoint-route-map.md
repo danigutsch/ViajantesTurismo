@@ -132,6 +132,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/operations/branding-recovery` | GetBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
 | `POST` | `/api/v1/operations/branding-recovery/begin` | BeginBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
 | `POST` | `/api/v1/operations/branding-recovery/reseed-authorization` | AuthorizeBrandingReseed | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/export` | ExportDocumentDispositionHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/replay` | ReplayDocumentDispositionHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/watermarks` | RecordDocumentDispositionWatermark | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance` | GetDocumentMaintenanceHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}` | GetDocumentMaintenanceTimeline | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}/executions` | GetDocumentMaintenanceExecutions | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
@@ -180,6 +183,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/catalog/media/{id:guid}/{width:int}/{format}` | GetPublicMedia | public web | not declared | `ViajantesTurismo.Public.Web/PublicWebEndpoints.cs` |
 | `GET` | `/documents/{id:guid}/download` | Download | management web | required | `ViajantesTurismo.Management.Web/DocumentArtifactProxyEndpoints.cs` |
 | `POST` | `/initial-member` | EnsureInitialStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
+| `POST` | `/operations/disposition-history/export` | ExportDispositionHistory | management web | required | `ViajantesTurismo.Management.Web/DispositionHistoryExportEndpoints.cs` |
 | `GET` | `/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics` | DownloadGalleryPlacementDiagnostics | management web | required | `ViajantesTurismo.Management.Web/GalleryPlacementDiagnosticsEndpoints.cs` |
 | `POST` | `/{id:guid}/deactivate` | DeactivateStaffMember | internal | not declared | `ViajantesTurismo.Admin.Api/Staff/StaffDirectoryEndpoints.cs` |
 <!-- generated:api-endpoints:end -->

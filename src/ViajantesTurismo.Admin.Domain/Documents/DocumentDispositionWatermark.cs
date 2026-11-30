@@ -81,6 +81,31 @@ public sealed class DocumentDispositionWatermark : IEntity<Guid>
         return Result.Ok(new DocumentDispositionWatermark(completeThrough, recordedBy, recordedAt));
     }
 
+    /// <summary>States the watermark as an export file carries it.</summary>
+    /// <returns>The exported watermark.</returns>
+    public DocumentDispositionWatermarkExport ToExport() => new(Id, CompleteThrough, RecordedBy, RecordedAt);
+
+    /// <summary>
+    /// Reads an exported watermark back with its recorded identifier. It must have been settled when it was recorded, as
+    /// <see cref="Advance" /> required of it.
+    /// </summary>
+    /// <param name="exported">The watermark as the file states it.</param>
+    /// <returns>The watermark, or a validation failure.</returns>
+    public static Result<DocumentDispositionWatermark> FromExport(DocumentDispositionWatermarkExport exported)
+    {
+        ArgumentNullException.ThrowIfNull(exported);
+
+        if (exported.Id == Guid.Empty)
+        {
+            return DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionWatermark>();
+        }
+
+        var settled = Advance(exported.CompleteThrough, null, exported.RecordedBy, exported.RecordedAt);
+        return settled.IsFailure
+            ? settled
+            : Result.Ok(new DocumentDispositionWatermark(exported.CompleteThrough, exported.RecordedBy, exported.RecordedAt) { Id = exported.Id });
+    }
+
     /// <summary>Returns whether the history is known complete at <paramref name="instant" />.</summary>
     /// <param name="instant">The instant to check.</param>
     /// <returns><see langword="true" /> when the instant is at or before <see cref="CompleteThrough" />.</returns>

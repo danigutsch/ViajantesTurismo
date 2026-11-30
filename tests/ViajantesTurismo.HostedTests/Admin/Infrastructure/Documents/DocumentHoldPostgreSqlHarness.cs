@@ -1,4 +1,6 @@
 using System.Data;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,9 +14,12 @@ using SharedKernel.AuditTrail;
 using SharedKernel.Results;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing.Logging;
+using ViajantesTurismo.Admin.Api;
+using ViajantesTurismo.Admin.Api.Operations;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -37,6 +42,14 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 /// <summary>Composes the real hold store, guard, transaction and purge handlers over a migrated PostgreSQL database.</summary>
 internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
 {
+    private static readonly JsonSerializerOptions ExportFileOptions = new(JsonSerializerDefaults.Web)
+    {
+        TypeInfoResolver = AppJsonSerializerContext.Default,
+    };
+
+    private static readonly DocumentDispositionHistoryKeyRing ExportKeyRing = DocumentDispositionHistoryKeyRing.Create(
+        DocumentDispositionHistorySigningKey.Create("hosted-test", "hosted-test-only-disposition-history-key"u8).Value, []).Value;
+
     private readonly ServiceProvider provider;
     private readonly RecordingLogger<AdminTransactionBehavior<ReleaseDocumentHoldCommand, Result<Hold>>> releaseLogger = new();
 
@@ -101,6 +114,11 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
         services.AddScoped<ReplayDocumentDispositionHistoryCommandHandler>();
         services.AddScoped<RecordDocumentDispositionWatermarkCommandHandler>();
+        services.AddSingleton(new DocumentDispositionHistorySigning(ExportKeyRing));
+        services.AddScoped<ExportDocumentDispositionHistoryCommandHandler>();
+        services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
+        services.AddScoped<ReplayDocumentDispositionHistoryExportCommandHandler>();
+        services.AddScoped<IAfterRollback<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>, DocumentRejectionRollbackAudit<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>>();
         services.AddScoped<DocumentPurgeRunner>();
         services.AddScoped<PurgeExpiredDraftsCommandHandler>();
         services.AddScoped<PurgeExpiredDocumentIdempotencyEntriesCommandHandler>();
@@ -354,6 +372,62 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         DateTimeOffset backupPoint, DocumentDispositionHistorySnapshot authoritative, CancellationToken ct) =>
         RunResultCommand<ReplayDocumentDispositionHistoryCommand, DocumentRestoreReplayReport, ReplayDocumentDispositionHistoryCommandHandler>(
             new ReplayDocumentDispositionHistoryCommand(backupPoint, authoritative), ct);
+
+    /// <summary>
+    /// Exports this database's disposition history through the Admin transaction and returns the bytes of the file the Admin
+    /// API writes for it. The audit record of the export carries <paramref name="correlationId" />.
+    /// </summary>
+    public async Task<Result<byte[]>> ExportFile(DateTimeOffset? since, string correlationId, CancellationToken ct)
+    {
+        var command = new ExportDocumentDispositionHistoryCommand(since, DocumentAuditContext.Create("actor-0001", correlationId).Value);
+        var exported = await RunResultCommand<ExportDocumentDispositionHistoryCommand, DocumentDispositionHistoryExportDto, ExportDocumentDispositionHistoryCommandHandler>(
+            command, ct);
+        if (exported.IsFailure)
+        {
+            return exported.ConvertError<DocumentDispositionHistoryExportDto, byte[]>();
+        }
+
+        var written = DispositionHistoryFile.Write(exported.Value, ExportFileOptions);
+        return written.IsFailure ? written.ConvertError<ReadOnlyMemory<byte>, byte[]>() : Result.Ok(written.Value.ToArray());
+    }
+
+    /// <summary>
+    /// Reads an export file as the Admin API reads an upload and replays it into this database through the Admin
+    /// transaction. The audit record of the replay or of its rejection carries <paramref name="correlationId" />.
+    /// </summary>
+    public async Task<Result<GetDocumentDispositionReplayDto>> ReplayFile(
+        DateTimeOffset backupPoint, byte[] file, string correlationId, CancellationToken ct)
+    {
+        using var body = new MemoryStream(file, writable: false);
+        var read = await DispositionHistoryFile.Read(
+            body, ContractConstants.DispositionHistoryExportContentType, new PassingMalwareScanner(), ExportFileOptions, NullLogger.Instance, ct);
+        if (read.IsFailure)
+        {
+            return read.ConvertError<DocumentDispositionHistoryExportDto, GetDocumentDispositionReplayDto>();
+        }
+
+        var command = new ReplayDocumentDispositionHistoryExportCommand(backupPoint, read.Value, DocumentAuditContext.Create("actor-0001", correlationId).Value);
+        return await RunResultCommand<ReplayDocumentDispositionHistoryExportCommand, GetDocumentDispositionReplayDto, ReplayDocumentDispositionHistoryExportCommandHandler>(
+            command, ct);
+    }
+
+    /// <summary>
+    /// Replaces one identifier in an export file and restates the entry count and the content hash, as someone who can
+    /// write the file but does not hold the signing key could. The authentication tag is left as it was.
+    /// </summary>
+    public static byte[] ForgeFile(byte[] file, Guid replaced, Guid replacement)
+    {
+        var text = Encoding.UTF8.GetString(file).Replace(replaced.ToString(), replacement.ToString(), StringComparison.Ordinal);
+        var changed = JsonSerializer.Deserialize(text, ExportFileOptions.GetTypeInfo<DocumentDispositionHistoryExportDto>())
+            ?? throw new InvalidOperationException("The export file did not parse.");
+        var export = DocumentDispositionHistoryExportMapper.MapToExport(changed)
+            ?? throw new InvalidOperationException("The export file is incomplete.");
+        var forged = export with
+        {
+            ContentSha256 = export.ComputeContentSha256(),
+        };
+        return DispositionHistoryFile.Write(DocumentDispositionHistoryExportMapper.MapToDto(forged), ExportFileOptions).Value.ToArray();
+    }
 
     /// <summary>Reads this database's disposition history from <paramref name="since" /> with its latest watermark.</summary>
     public async Task<DocumentDispositionHistorySnapshot> ReadHistory(DateTimeOffset since, CancellationToken ct)

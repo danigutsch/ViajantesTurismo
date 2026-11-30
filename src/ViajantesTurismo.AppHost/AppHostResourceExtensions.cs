@@ -326,6 +326,7 @@ internal static class AppHostResourceExtensions
             .WaitForCompletion(migrationService)
             .WithLocalIdentityProvider(identityProvider)
             .WithPayments()
+            .WithDispositionHistorySigning()
             .WithMalwareScanner(clamAv);
     }
 

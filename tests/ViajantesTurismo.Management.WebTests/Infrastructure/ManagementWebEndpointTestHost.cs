@@ -29,6 +29,7 @@ internal static class ManagementWebEndpointTestHost
         ICatalogToursApiClient? catalogToursApi = null,
         IDocumentsApiClient? documentsApiClient = null,
         ICatalogGalleryOperationsApiClient? galleryOperationsApi = null,
+        IDispositionHistoryApiClient? dispositionHistoryApi = null,
         Action<object?>? observeEndpointResult = null)
     {
         return await new HostBuilder()
@@ -53,6 +54,11 @@ internal static class ManagementWebEndpointTestHost
                     if (documentsApiClient is not null)
                     {
                         services.AddSingleton(documentsApiClient);
+                    }
+
+                    if (dispositionHistoryApi is not null)
+                    {
+                        services.AddSingleton(dispositionHistoryApi);
                     }
 
                     if (galleryOperationsApi is not null)

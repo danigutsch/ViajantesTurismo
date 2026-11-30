@@ -33,8 +33,21 @@ public sealed class FakeDocumentDispositionHistoryStore : IDocumentDispositionHi
         Task.FromResult(_watermarks.OrderByDescending(watermark => watermark.CompleteThrough).FirstOrDefault());
 
     /// <inheritdoc />
-    public async Task<DocumentDispositionHistorySnapshot> ReadSnapshot(DateTimeOffset since, CancellationToken ct) =>
-        new(since, [.. _entries.Where(entry => entry.OccurredAt >= since)], await FindLatestWatermark(ct));
+    public Task<int> CountEntries(DateTimeOffset since, DateTimeOffset through, CancellationToken ct) =>
+        Task.FromResult(_entries.Count(entry => entry.OccurredAt >= since && entry.OccurredAt <= through));
+
+    /// <summary>Gets how many times a snapshot was read.</summary>
+    public int SnapshotReadCount
+    {
+        get; private set;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentDispositionHistorySnapshot> ReadSnapshot(DateTimeOffset since, CancellationToken ct)
+    {
+        SnapshotReadCount++;
+        return new(since, [.. _entries.Where(entry => entry.OccurredAt >= since)], await FindLatestWatermark(ct));
+    }
 
     /// <inheritdoc />
     public async Task<DocumentRestoredHistory> ReadRestored(IReadOnlyCollection<Guid> entryIds, DateTimeOffset since, CancellationToken ct)

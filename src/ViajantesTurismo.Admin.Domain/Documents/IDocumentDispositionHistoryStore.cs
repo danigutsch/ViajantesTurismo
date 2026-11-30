@@ -12,6 +12,9 @@ public interface IDocumentDispositionHistoryStore
     /// <summary>Returns the watermark with the latest completeness point, or null.</summary>
     Task<DocumentDispositionWatermark?> FindLatestWatermark(CancellationToken ct);
 
+    /// <summary>Counts the entries that occurred from <paramref name="since" /> to <paramref name="through" />, both included, without reading them.</summary>
+    Task<int> CountEntries(DateTimeOffset since, DateTimeOffset through, CancellationToken ct);
+
     /// <summary>Reads every entry that occurred at or after <paramref name="since" /> and the latest watermark.</summary>
     Task<DocumentDispositionHistorySnapshot> ReadSnapshot(DateTimeOffset since, CancellationToken ct);
 

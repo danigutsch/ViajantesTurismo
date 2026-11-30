@@ -1,0 +1,389 @@
+@page "/operations/disposition-history"
+@attribute [Authorize(Roles = "Admin")]
+@implements IDisposable
+@using System.Net
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject IDispositionHistoryApiClient HistoryApi
+
+<PageTitle>Disposition history</PageTitle>
+
+<h1>Disposition history</h1>
+<p>
+    The disposition history lets a restored database remove again what was purged or erased after its backup was taken.
+    Record a watermark and download an export on a schedule, and keep each export outside the database backup. After a
+    restore, replay the newest export before staff use the application. The API audits every export and replay.
+</p>
+
+@if (_denied)
+{
+    <p role="alert">@DeniedMessage</p>
+}
+else
+{
+    <p id="disposition-instant-help" class="form-text">
+        Enter instants in UTC as ISO 8601 with a trailing Z, for example @OperationsInstant.Example.
+    </p>
+
+    <section aria-label="Record a watermark" class="mb-4">
+        <h2 class="h5">Record a watermark</h2>
+        <p>
+            A watermark states that every disposition up to its point is committed. Choose a point at least 15 minutes in
+            the past and not before the latest watermark.
+        </p>
+        <label for="disposition-watermark-point" class="form-label">Complete through (UTC)</label>
+        <input id="disposition-watermark-point" class="form-control mb-2" autocomplete="off" spellcheck="false" required
+               aria-describedby="disposition-instant-help" @bind="_watermarkPoint" @bind:event="oninput" />
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="RecordWatermark">Record watermark</button>
+        @if (_watermarkFeedback is not null)
+        {
+            <p role="status" class="mt-2">@_watermarkFeedback</p>
+        }
+        @if (_watermarkError is not null)
+        {
+            <p role="alert" class="mt-2">@_watermarkError</p>
+        }
+    </section>
+
+    <section aria-label="Export the history" class="mb-4">
+        <h2 class="h5">Export the history</h2>
+        <p>
+            The export holds the history up to the latest watermark, signed with the key of this deployment. It contains
+            identifiers, codes and times only; some identify people, so store the file like other restricted records.
+        </p>
+        @* An ordinary form post: the browser saves the attachment itself, so the strict content security policy needs no script for it. *@
+        <form method="post" action="@DispositionHistoryExportEndpoints.ExportPath">
+            <AntiforgeryToken />
+            <label for="disposition-export-since" class="form-label">Start (UTC, optional)</label>
+            <input id="disposition-export-since" name="@DispositionHistoryExportEndpoints.SinceField" class="form-control mb-2"
+                   autocomplete="off" spellcheck="false" aria-describedby="disposition-instant-help disposition-export-help" />
+            <p id="disposition-export-help" class="form-text">Leave the start empty to export the whole history.</p>
+            <button type="submit" class="btn btn-primary" @onclick="AnnounceExport">Download export</button>
+        </form>
+        @if (_exportRequested)
+        {
+            <p role="status" class="mt-2">Export requested. The download starts when the API accepts it; otherwise this page reloads with the reason.</p>
+        }
+        else if (ExportRefusal is { } refusal)
+        {
+            <p role="alert" class="mt-2">@refusal</p>
+        }
+    </section>
+
+    <section aria-label="Replay after a restore" class="mb-4">
+        <h2 class="h5">Replay after a restore</h2>
+        <p>
+            Use this only on a restored database, before anything new is recorded on it. Take the backup point from the
+            backup's own metadata and send the newest export; with several files, send them oldest first. A refused replay
+            changes nothing, and repeating a replay changes nothing.
+        </p>
+        <label for="disposition-replay-point" class="form-label">Backup point (UTC)</label>
+        <input id="disposition-replay-point" class="form-control mb-2" autocomplete="off" spellcheck="false" required
+               aria-describedby="disposition-instant-help" @bind="_replayPoint" @bind:event="oninput" />
+        <label for="disposition-replay-file" class="form-label">Export file</label>
+        <InputFile id="disposition-replay-file" class="form-control mb-2" accept=".json,application/json"
+                   aria-describedby="disposition-replay-file-help" OnChange="SelectFile" />
+        <p id="disposition-replay-file-help" class="form-text">
+            The unmodified .json export this application produced, up to @MaxFileMebibytes MiB. The API scans and verifies it.
+        </p>
+        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="ConfirmReplay">Confirm replay</button>
+        @if (_replaying)
+        {
+            <p role="status" class="mt-2">Sending the export and replaying it…</p>
+        }
+        @if (_replayFeedback is not null)
+        {
+            <p role="status" class="mt-2">@_replayFeedback</p>
+        }
+        @if (_replayError is not null)
+        {
+            <p role="alert" class="mt-2">@_replayError</p>
+        }
+    </section>
+
+    @if (_summary is { } summary)
+    {
+        <section aria-label="Replay summary" class="mb-4">
+            <h2 class="h5">Replay summary</h2>
+            <dl class="mb-2">
+                <dt>History complete through</dt>
+                <dd>@OperationsInstant.Display(summary.CompleteThrough)</dd>
+                <dt>Changes applied</dt>
+                <dd>@Count(summary.Applied)</dd>
+                <dt>Changes the restore already had</dt>
+                <dd>@Count(summary.AlreadyApplied)</dd>
+                <dt>Entries the restore already held</dt>
+                <dd>@Count(summary.AlreadyPresent)</dd>
+                <dt>Finalizations that need regeneration</dt>
+                <dd>@Count(summary.RegenerationRequired)</dd>
+            </dl>
+            @if (summary.Kinds.Count > 0)
+            {
+                <table class="table table-sm">
+                    <caption>Replayed changes by kind</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Kind</th>
+                            <th scope="col">Applied</th>
+                            <th scope="col">Already applied</th>
+                            <th scope="col">Regeneration required</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var kind in summary.Kinds)
+                        {
+                            <tr>
+                                <th scope="row">@kind.Kind</th>
+                                <td>@Count(kind.Applied)</td>
+                                <td>@Count(kind.AlreadyApplied)</td>
+                                <td>@Count(kind.RegenerationRequired)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (summary.RegenerationLineageIds.Count > 0)
+            {
+                <h3 class="h6">Lineages to regenerate</h3>
+                <p>
+                    Regenerate the document of each lineage below. The document page and the payment instructions page of an
+                    affected document show a notice with the regenerate action. Lineages are listed by their opaque identifier.
+                </p>
+                <ul>
+                    @foreach (var lineage in summary.RegenerationLineageIds)
+                    {
+                        <li><code>@lineage.ToString("D")</code></li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p>No lineage needs regeneration.</p>
+            }
+            <p>With two or more active staff members, have a different member review this summary before maintenance resumes.</p>
+        </section>
+    }
+}
+
+@code {
+    private const string DeniedMessage = "Disposition history operations are unavailable for this session.";
+    private const string BusyMessage = "The API is limiting requests. Wait a minute and try again.";
+    private const string InstantError = $"Enter the point as a UTC instant, for example {OperationsInstant.Example}.";
+    private const string NoFileError = "Select the export file to replay.";
+    private const long MaxFileBytes = ContractConstants.DispositionHistoryExportMaxFileBytes;
+    private const long MaxFileMebibytes = MaxFileBytes / 1_048_576;
+    private const string BackupPointField = "backupPoint";
+    private const string SinceField = "since";
+
+    private static readonly string FileSizeError = $"Select an export file that is not empty and no larger than {MaxFileMebibytes} MiB.";
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private GetDocumentDispositionReplayDto? _summary;
+    private IBrowserFile? _file;
+    private bool _busy;
+    private bool _replaying;
+    private bool _denied;
+    private bool _exportRequested;
+    private string _watermarkPoint = string.Empty;
+    private string _replayPoint = string.Empty;
+    private string? _watermarkFeedback;
+    private string? _watermarkError;
+    private string? _replayFeedback;
+    private string? _replayError;
+
+    /// <summary>Gets or sets the reason code the export endpoint sends back when it refuses an export.</summary>
+    [SupplyParameterFromQuery(Name = DispositionHistoryExportEndpoints.OutcomeParameter)]
+    public string? ExportOutcome { get; set; }
+
+    private string? ExportRefusal => ExportOutcome switch
+    {
+        null or "" => null,
+        DispositionHistoryExportEndpoints.InvalidSince =>
+            $"The start was not a UTC instant. Enter it like {OperationsInstant.Example}, or leave it empty to export the whole history.",
+        DispositionHistoryExportEndpoints.RefusedSince =>
+            "The API refused the start. Enter another UTC instant, or leave it empty to export the whole history.",
+        DispositionHistoryExportEndpoints.Conflict =>
+            "The export was refused. Record a watermark first. If one exists, the history from this start is too long for one file, so enter a later start; or this deployment has no signing key.",
+        DispositionHistoryExportEndpoints.Denied => DeniedMessage,
+        DispositionHistoryExportEndpoints.Busy => BusyMessage,
+        _ => "The export could not be produced. Try again later.",
+    };
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    private async Task RecordWatermark()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _watermarkFeedback = null;
+        _watermarkError = null;
+        if (!OperationsInstant.TryParse(_watermarkPoint, out var point))
+        {
+            _watermarkError = InstantError;
+            return;
+        }
+
+        var ct = _lifetime.Token;
+        HttpOutcome<GetDocumentDispositionWatermarkDto>? outcome = null;
+        _busy = true;
+        try
+        {
+            outcome = await HistoryApi.RecordWatermark(point, ct);
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _denied = true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        switch (outcome)
+        {
+            case null:
+                break;
+            case { Kind: HttpOutcomeKind.Succeeded, Value: { } watermark }:
+                _watermarkPoint = string.Empty;
+                _watermarkFeedback = $"Watermark recorded. The history is complete through {OperationsInstant.Display(watermark.CompleteThrough)}.";
+                break;
+            case { Kind: HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden }:
+                _denied = true;
+                break;
+            case { Kind: HttpOutcomeKind.ValidationProblem } or { StatusCode: HttpStatusCode.BadRequest }:
+                _watermarkError = "The API refused this point. Choose a UTC instant at least 15 minutes in the past.";
+                break;
+            case { Kind: HttpOutcomeKind.Conflict }:
+                _watermarkError = "A later watermark already exists. Choose a point at or after the latest watermark.";
+                break;
+            case { StatusCode: HttpStatusCode.TooManyRequests }:
+                _watermarkError = BusyMessage;
+                break;
+            default:
+                _watermarkError = "The watermark may not have been recorded. Try again.";
+                break;
+        }
+    }
+
+    // The form posts on its own; this only replaces a refusal left by an earlier attempt with a status.
+    private void AnnounceExport() => _exportRequested = true;
+
+    private void SelectFile(InputFileChangeEventArgs args)
+    {
+        _replayFeedback = null;
+        _file = args.FileCount == 1 ? args.File : null;
+        _replayError = _file is null || IsAcceptableSize(_file) ? null : FileSizeError;
+    }
+
+    private async Task ConfirmReplay()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _replayFeedback = null;
+        _replayError = null;
+        _summary = null;
+        if (!OperationsInstant.TryParse(_replayPoint, out var backupPoint))
+        {
+            _replayError = InstantError;
+            return;
+        }
+
+        if (_file is not { } file)
+        {
+            _replayError = NoFileError;
+            return;
+        }
+
+        if (!IsAcceptableSize(file))
+        {
+            _replayError = FileSizeError;
+            return;
+        }
+
+        var ct = _lifetime.Token;
+        HttpOutcome<GetDocumentDispositionReplayDto>? outcome = null;
+        _busy = true;
+        _replaying = true;
+        try
+        {
+            // The browser file is streamed to the API in one pass; the limit here mirrors the API limit, which is the control.
+            await using var content = file.OpenReadStream(MaxFileBytes, ct);
+            outcome = await HistoryApi.Replay(backupPoint, content, ct);
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _denied = true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (IOException)
+        {
+            _replayError = "The file could not be read. Select it again and confirm the replay.";
+        }
+        finally
+        {
+            _busy = false;
+            _replaying = false;
+        }
+
+        switch (outcome)
+        {
+            case null:
+                break;
+            case { Kind: HttpOutcomeKind.Succeeded, Value: { } summary }:
+                _summary = summary;
+                _replayFeedback = "Replay complete. Review the summary below.";
+                break;
+            case { Kind: HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden }:
+                _denied = true;
+                break;
+            default:
+                _replayError = ReplayRefusal(outcome);
+                break;
+        }
+    }
+
+    private static bool IsAcceptableSize(IBrowserFile file) => file.Size is > 0 and <= MaxFileBytes;
+
+    // Fixed texts only: nothing the API or the file says is shown.
+    private static string ReplayRefusal(HttpOutcome<GetDocumentDispositionReplayDto> outcome) => outcome switch
+    {
+        { Kind: HttpOutcomeKind.ValidationProblem } when Names(outcome, BackupPointField) =>
+            "The API refused the backup point. Enter the recovery point from the backup's own metadata as a UTC instant.",
+        { Kind: HttpOutcomeKind.ValidationProblem } when Names(outcome, SinceField) =>
+            "The file starts too late for this backup point, and nothing changed. Send an export of the whole history, or one that starts at least 15 minutes before the backup point.",
+        { Kind: HttpOutcomeKind.ValidationProblem } or { StatusCode: HttpStatusCode.BadRequest } =>
+            "The file was refused, and nothing changed. Send the unmodified export this application produced, and check that this deployment holds the signing key of that export.",
+        { Kind: HttpOutcomeKind.Conflict } =>
+            "The replay was refused, and nothing changed. The file ends before the backup point, is older than the watermark this database holds, lacks history recorded here after the restore, or contradicts the restored state. Send the newest export and follow the restore runbook.",
+        { StatusCode: HttpStatusCode.RequestEntityTooLarge } =>
+            $"The file is larger than {MaxFileMebibytes} MiB and was refused. Send an export from a later start.",
+        { StatusCode: HttpStatusCode.UnsupportedMediaType } =>
+            "The API did not accept the file as JSON. Select the .json export this application produced.",
+        { StatusCode: HttpStatusCode.ServiceUnavailable } =>
+            "The file could not be scanned because the malware scanner is unavailable, so nothing changed. Try again when scanning is available.",
+        { StatusCode: HttpStatusCode.TooManyRequests } => BusyMessage,
+        _ => "The outcome is unknown. Send the same file again: a repeated replay changes nothing.",
+    };
+
+    private static bool Names(HttpOutcome<GetDocumentDispositionReplayDto> outcome, string field) =>
+        outcome.ValidationErrors is { } errors && errors.Keys.Any(key => string.Equals(key, field, StringComparison.OrdinalIgnoreCase));
+
+    private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
+}

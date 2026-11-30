@@ -16,6 +16,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Payments/PostgreSqlPaymentScenario.cs",
         "src/ViajantesTurismo.Admin.Domain/Customers/Customer.cs",
         "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportEndpoints.cs",
+        "src/ViajantesTurismo.Admin.Api/Operations/DispositionHistoryFile.cs",
         "src/ViajantesTurismo.MigrationService/MigrationProcess.cs",
         "src/ViajantesTurismo.Catalog.Contracts.Application/CatalogTourImageDto.cs",
         "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Customers/CustomerEmailPostgreSqlScenario.cs",
