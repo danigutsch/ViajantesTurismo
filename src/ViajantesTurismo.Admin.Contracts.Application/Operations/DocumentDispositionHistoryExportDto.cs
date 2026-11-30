@@ -2,7 +2,7 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 
 /// <summary>
 /// A disposition history export file: the history up to a recorded completeness watermark, with its format, entry count
-/// and content hash. Keep it outside the database backup; a replay after a restore takes it back unchanged.
+/// content hash and authentication tag. Keep it outside the database backup; a replay after a restore takes it back unchanged.
 /// </summary>
 public sealed record DocumentDispositionHistoryExportDto
 {
@@ -44,6 +44,18 @@ public sealed record DocumentDispositionHistoryExportDto
 
     /// <summary>Gets the lowercase hexadecimal SHA-256 digest of the canonical content.</summary>
     public required string ContentSha256
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the identifier of the key that signed the export. It names the key and is not secret.</summary>
+    public string? KeyId
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the lowercase hexadecimal HMAC-SHA-256 of the key identifier and the canonical content under that key.</summary>
+    public string? AuthenticationTag
     {
         get; init;
     }

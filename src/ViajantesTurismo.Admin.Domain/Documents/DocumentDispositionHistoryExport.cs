@@ -8,8 +8,8 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 /// <summary>
 /// The content of a disposition history export file: the history up to a recorded completeness watermark, with the format
 /// it is written in, its entry count and a hash of its content. A deployment keeps the file outside the database backup so
-/// the history survives a restore. The hash detects damage and accidental change; it is not a signature, so the file must
-/// be kept where only trusted operators can write.
+/// the history survives a restore. The hash detects damage. The authentication tag, an HMAC-SHA-256 under a key the
+/// deployment holds outside the database, proves the file was written by a holder of that key and not changed since.
 /// </summary>
 /// <param name="Format">The format name, <see cref="FormatName" />.</param>
 /// <param name="FormatVersion">The format version, <see cref="CurrentFormatVersion" />.</param>
@@ -33,9 +33,24 @@ public sealed record DocumentDispositionHistoryExport(
     public const string FormatName = "viajantes-turismo.document-disposition-history";
 
     /// <summary>The format version this application writes and reads.</summary>
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
+
+    /// <summary>The length of the lowercase hexadecimal authentication tag.</summary>
+    public const int AuthenticationTagLength = 64;
 
     private const string AbsentField = "-\n";
+
+    /// <summary>Gets the identifier of the key that signed the export. It names the key and is not secret.</summary>
+    public string? KeyId
+    {
+        get; init;
+    }
+
+    /// <summary>Gets the lowercase hexadecimal HMAC-SHA-256 of the key identifier and the canonical content under that key.</summary>
+    public string? AuthenticationTag
+    {
+        get; init;
+    }
 
     /// <summary>
     /// Exports the entries of <paramref name="snapshot" /> that its watermark covers. History without a watermark is not
@@ -43,10 +58,13 @@ public sealed record DocumentDispositionHistoryExport(
     /// </summary>
     /// <param name="snapshot">The history read from the database of record.</param>
     /// <param name="exportedAt">The export instant, in UTC.</param>
+    /// <param name="signingKey">The key that signs the export.</param>
     /// <returns>The export, or the conflict that stops it.</returns>
-    public static Result<DocumentDispositionHistoryExport> From(DocumentDispositionHistorySnapshot snapshot, DateTimeOffset exportedAt)
+    public static Result<DocumentDispositionHistoryExport> From(
+        DocumentDispositionHistorySnapshot snapshot, DateTimeOffset exportedAt, DocumentDispositionHistorySigningKey signingKey)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(signingKey);
 
         if (snapshot.Watermark is not { } watermark)
         {
@@ -65,20 +83,29 @@ public sealed record DocumentDispositionHistoryExport(
 
         var export = new DocumentDispositionHistoryExport(
             FormatName, CurrentFormatVersion, exportedAt, snapshot.Since, watermark.ToExport(), covered.Length, string.Empty, covered);
-        return Result.Ok(export with
+        var hashed = export with
         {
-            ContentSha256 = export.ComputeContentSha256()
+            ContentSha256 = export.ComputeContentSha256(),
+            KeyId = signingKey.KeyId,
+        };
+        return Result.Ok(hashed with
+        {
+            AuthenticationTag = hashed.ComputeAuthenticationTag(signingKey),
         });
     }
 
     /// <summary>
     /// Checks the file and returns the history it holds, with the recorded identifiers of its entries and watermark. It
-    /// refuses another format or version, content that does not match the stated count and hash, and entries this
+    /// refuses another format or version, content that does not match the stated count and hash, a file whose tag does not
+    /// verify under a configured key, and entries this
     /// application could not have recorded.
     /// </summary>
+    /// <param name="keyRing">The keys the deployment configured.</param>
     /// <returns>The history, or the validation failure that refuses the file.</returns>
-    public Result<DocumentDispositionHistorySnapshot> Open()
+    public Result<DocumentDispositionHistorySnapshot> Open(DocumentDispositionHistoryKeyRing keyRing)
     {
+        ArgumentNullException.ThrowIfNull(keyRing);
+
         if (!string.Equals(Format, FormatName, StringComparison.Ordinal) || FormatVersion != CurrentFormatVersion)
         {
             return DocumentDispositionHistoryErrors.ExportFormatUnsupported().ConvertError<DocumentDispositionHistorySnapshot>();
@@ -89,6 +116,21 @@ public sealed record DocumentDispositionHistoryExport(
             !string.Equals(ContentSha256, ComputeContentSha256(), StringComparison.Ordinal))
         {
             return DocumentDispositionHistoryErrors.ExportIntegrityFailed().ConvertError<DocumentDispositionHistorySnapshot>();
+        }
+
+        if (KeyId is null || AuthenticationTag is null)
+        {
+            return DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>();
+        }
+
+        if (keyRing.Find(KeyId) is not { } signingKey)
+        {
+            return DocumentDispositionHistoryErrors.ExportSigningKeyUnknown().ConvertError<DocumentDispositionHistorySnapshot>();
+        }
+
+        if (!HasAuthenticationTag(signingKey))
+        {
+            return DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<DocumentDispositionHistorySnapshot>();
         }
 
         if (Since.Offset != TimeSpan.Zero || ExportedAt.Offset != TimeSpan.Zero)
@@ -143,6 +185,46 @@ public sealed record DocumentDispositionHistoryExport(
     public string ComputeContentSha256()
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        AppendContent(hash);
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    /// <summary>
+    /// Computes the authentication tag: HMAC-SHA-256 under <paramref name="signingKey" /> over the key identifier followed by
+    /// the same field sequence as <see cref="ComputeContentSha256" />, which includes the format name, the version, the
+    /// watermark and the number of entries. The tag is the lowercase hexadecimal digest.
+    /// </summary>
+    /// <param name="signingKey">The key to compute the tag under.</param>
+    /// <returns>The lowercase hexadecimal tag.</returns>
+    public string ComputeAuthenticationTag(DocumentDispositionHistorySigningKey signingKey)
+    {
+        ArgumentNullException.ThrowIfNull(signingKey);
+
+        return Convert.ToHexStringLower(ComputeTag(signingKey));
+    }
+
+    private byte[] ComputeTag(DocumentDispositionHistorySigningKey signingKey)
+    {
+        using var authenticator = signingKey.CreateAuthenticator();
+        Append(authenticator, signingKey.KeyId);
+        AppendContent(authenticator);
+        return authenticator.GetHashAndReset();
+    }
+
+    // The stated tag is compared in fixed time, so the comparison does not tell how much of a guessed tag was right.
+    private bool HasAuthenticationTag(DocumentDispositionHistorySigningKey signingKey)
+    {
+        if (AuthenticationTag is not { Length: AuthenticationTagLength } stated ||
+            !stated.All(character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
+        {
+            return false;
+        }
+
+        return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(stated), ComputeTag(signingKey));
+    }
+
+    private void AppendContent(IncrementalHash hash)
+    {
         Append(hash, Format);
         Append(hash, FormatVersion);
         Append(hash, ExportedAt);
@@ -176,8 +258,6 @@ public sealed record DocumentDispositionHistoryExport(
             Append(hash, entry.SubjectRequestKind);
             Append(hash, entry.VerificationMethod);
         }
-
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     private static Result<DocumentDispositionHistorySnapshot> Inconsistent() =>

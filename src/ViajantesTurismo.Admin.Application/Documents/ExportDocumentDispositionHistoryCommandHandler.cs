@@ -13,10 +13,12 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 public sealed class ExportDocumentDispositionHistoryCommandHandler(
     IDocumentDispositionHistoryStore history,
     DocumentAuditWriter auditWriter,
+    DocumentDispositionHistorySigning signing,
     TimeProvider timeProvider) : ICommandHandler<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>
 {
     /// <summary>
-    /// Returns the export, a validation failure for a start that is not UTC, or the conflict of history without a watermark
+    /// Returns the export, a validation failure for a start that is not UTC, or the conflict of a missing signing key, of
+    /// history without a watermark
     /// or with more entries than one file may hold.
     /// </summary>
     public async ValueTask<Result<DocumentDispositionHistoryExportDto>> Handle(ExportDocumentDispositionHistoryCommand command, CancellationToken ct)
@@ -35,7 +37,24 @@ public sealed class ExportDocumentDispositionHistoryCommandHandler(
             return DocumentDispositionHistoryErrors.SnapshotStartNotUtc().ConvertError<DocumentDispositionHistoryExportDto>();
         }
 
-        var export = DocumentDispositionHistoryExport.From(await history.ReadSnapshot(since, ct), timeProvider.GetUtcNow());
+        if (signing.KeyRing is not { } keyRing)
+        {
+            return Conflict(command, DocumentDispositionHistoryErrors.SigningKeyNotConfigured());
+        }
+
+        // The count is checked before the entries are read, so a long history is refused without loading it.
+        var watermark = await history.FindLatestWatermark(ct);
+        if (watermark is null)
+        {
+            return Conflict(command, DocumentDispositionHistoryErrors.WatermarkMissing());
+        }
+
+        if (await history.CountEntries(since, watermark.CompleteThrough, ct) > DocumentDispositionLimits.MaxExportEntries)
+        {
+            return Conflict(command, DocumentDispositionHistoryErrors.ExportTooLarge());
+        }
+
+        var export = DocumentDispositionHistoryExport.From(await history.ReadSnapshot(since, ct), timeProvider.GetUtcNow(), keyRing.Current);
         if (export.IsFailure)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict);
@@ -47,5 +66,11 @@ public sealed class ExportDocumentDispositionHistoryCommandHandler(
         return audit.IsFailure
             ? audit.ConvertError<DocumentDispositionHistoryExportDto>()
             : Result.Ok(DocumentDispositionHistoryExportMapper.MapToDto(export.Value));
+    }
+
+    private static Result<DocumentDispositionHistoryExportDto> Conflict(ExportDocumentDispositionHistoryCommand command, Result conflict)
+    {
+        command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict);
+        return conflict.ConvertError<DocumentDispositionHistoryExportDto>();
     }
 }

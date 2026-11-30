@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.UnitTests.Documents;
 
@@ -15,12 +16,19 @@ internal sealed class DocumentDispositionExportScenario
     private readonly ExportDocumentDispositionHistoryCommandHandler export;
     private readonly ReplayDocumentDispositionHistoryExportCommandHandler replay;
 
-    /// <summary>Creates the scenario with a clock fixed at <paramref name="now" />.</summary>
+    /// <summary>Creates the scenario with a clock fixed at <paramref name="now" /> and the test signing key.</summary>
     public DocumentDispositionExportScenario(DateTimeOffset now)
+        : this(now, DocumentDispositionExportTestData.KeyRing)
+    {
+    }
+
+    /// <summary>Creates the scenario with a clock fixed at <paramref name="now" /> and the given signing keys, or none.</summary>
+    public DocumentDispositionExportScenario(DateTimeOffset now, DocumentDispositionHistoryKeyRing? keyRing)
     {
         var writer = new DocumentAuditWriter(Audits, new FakeUnitOfWork(), new FakeTimeProvider(now));
-        export = new ExportDocumentDispositionHistoryCommandHandler(Source, writer, new FakeTimeProvider(now));
-        replay = new ReplayDocumentDispositionHistoryExportCommandHandler(Restored, Target, writer);
+        var signing = new DocumentDispositionHistorySigning(keyRing);
+        export = new ExportDocumentDispositionHistoryCommandHandler(Source, writer, signing, new FakeTimeProvider(now));
+        replay = new ReplayDocumentDispositionHistoryExportCommandHandler(Restored, Target, writer, signing);
     }
 
     /// <summary>Gets the history of the database of record.</summary>

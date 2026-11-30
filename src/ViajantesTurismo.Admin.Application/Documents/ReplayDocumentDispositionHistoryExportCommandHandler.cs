@@ -8,13 +8,14 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>
 /// Replays a disposition history export into a restored database after checking the file's format, entry count, content
-/// hash and entries, and records the replay in the document audit trail. A file that fails a check, or that ends before the
+/// hash, authentication tag and entries, and records the replay in the document audit trail. A file that fails a check, or that ends before the
 /// completeness point the database already records, changes nothing. A repeated replay of the same file changes nothing.
 /// </summary>
 public sealed class ReplayDocumentDispositionHistoryExportCommandHandler(
     IDocumentDispositionHistoryStore history,
     IDocumentRestoreReplayTarget target,
-    DocumentAuditWriter auditWriter)
+    DocumentAuditWriter auditWriter,
+    DocumentDispositionHistorySigning signing)
     : ICommandHandler<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>
 {
     /// <summary>Applies the entries the restore lacks, saves them with the watermark and the audit record, and returns the summary.</summary>
@@ -28,7 +29,12 @@ public sealed class ReplayDocumentDispositionHistoryExportCommandHandler(
             return DocumentAuditErrors.AuditContextRequired().ConvertError<GetDocumentDispositionReplayDto>();
         }
 
-        var opened = DocumentDispositionHistoryExportMapper.MapToExport(command.Export)?.Open()
+        if (signing.KeyRing is not { } keyRing)
+        {
+            return Reject(command, DocumentDispositionHistoryErrors.SigningKeyNotConfigured().ConvertError<GetDocumentDispositionReplayDto>());
+        }
+
+        var opened = DocumentDispositionHistoryExportMapper.MapToExport(command.Export)?.Open(keyRing)
             ?? DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionHistorySnapshot>();
         if (opened.IsFailure)
         {

@@ -20,6 +20,10 @@ internal sealed class DocumentDispositionHistoryStore(AdminWriteDbContext dbCont
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc />
+    public Task<int> CountEntries(DateTimeOffset since, DateTimeOffset through, CancellationToken ct) =>
+        dbContext.DocumentDispositionEntries.AsNoTracking().CountAsync(entry => entry.OccurredAt >= since && entry.OccurredAt <= through, ct);
+
+    /// <inheritdoc />
     public async Task<DocumentDispositionHistorySnapshot> ReadSnapshot(DateTimeOffset since, CancellationToken ct)
     {
         var entries = await dbContext.DocumentDispositionEntries.AsNoTracking()

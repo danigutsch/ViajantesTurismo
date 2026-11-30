@@ -23,7 +23,7 @@ public sealed class DocumentDispositionHistoryExportTests
         var snapshot = DocumentDispositionTestData.Snapshot(BackupPoint, watermark, covered, beyond, earlier);
 
         // Act
-        var result = DocumentDispositionHistoryExport.From(snapshot, ExportedAt);
+        var result = DocumentDispositionHistoryExport.From(snapshot, ExportedAt, DocumentDispositionExportTestData.Key);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -48,8 +48,8 @@ public sealed class DocumentDispositionHistoryExportTests
             [.. Enumerable.Range(0, DocumentDispositionLimits.MaxExportEntries + 1).Select(_ => DocumentDispositionTestData.Removal(LineageId, BackupPoint))]);
 
         // Act
-        var withoutWatermark = DocumentDispositionHistoryExport.From(unwatermarked, ExportedAt);
-        var tooLarge = DocumentDispositionHistoryExport.From(oversized, ExportedAt);
+        var withoutWatermark = DocumentDispositionHistoryExport.From(unwatermarked, ExportedAt, DocumentDispositionExportTestData.Key);
+        var tooLarge = DocumentDispositionHistoryExport.From(oversized, ExportedAt, DocumentDispositionExportTestData.Key);
 
         // Assert
         withoutWatermark.ShouldBe(DocumentDispositionHistoryErrors.WatermarkMissing().ConvertError<DocumentDispositionHistoryExport>());
@@ -62,10 +62,10 @@ public sealed class DocumentDispositionHistoryExportTests
         // Arrange
         var entries = DocumentDispositionExportTestData.OneOfEachKind(LineageId, BackupPoint.AddMinutes(1));
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
-        var export = DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(BackupPoint, watermark, entries), ExportedAt).Value;
+        var export = DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(BackupPoint, watermark, entries), ExportedAt, DocumentDispositionExportTestData.Key).Value;
 
         // Act
-        var opened = export.Open();
+        var opened = export.Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
         opened.IsSuccess.ShouldBeTrue();
@@ -87,11 +87,11 @@ public sealed class DocumentDispositionHistoryExportTests
         var otherFormat = (export with
         {
             Format = "another.format"
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var newerVersion = (export with
         {
             FormatVersion = DocumentDispositionHistoryExport.CurrentFormatVersion + 1
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
         otherFormat.ShouldBe(expected);
@@ -110,31 +110,31 @@ public sealed class DocumentDispositionHistoryExportTests
         var changedEntry = (export with
         {
             Entries = [first with { TargetId = Guid.CreateVersion7() }, .. export.Entries.Skip(1)]
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var droppedEntry = (export with
         {
             Entries = [.. export.Entries.Skip(1)]
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var droppedAndRecounted = (export with
         {
             Entries = [.. export.Entries.Skip(1)],
             EntryCount = export.EntryCount - 1
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var movedWatermark = (export with
         {
             Watermark = export.Watermark with
             {
                 CompleteThrough = export.Watermark.CompleteThrough.AddMinutes(-1)
             }
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var movedStart = (export with
         {
             Since = export.Since.AddMinutes(-1)
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
         var otherHash = (export with
         {
             ContentSha256 = new string('0', DocumentDispositionLimits.ContentSha256Length)
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
         changedEntry.ShouldBe(expected);
@@ -146,7 +146,7 @@ public sealed class DocumentDispositionHistoryExportTests
     }
 
     [Fact]
-    public void Opening_refuses_entries_the_application_could_not_have_recorded_even_when_the_hash_matches()
+    public void Opening_refuses_entries_the_application_could_not_have_recorded_even_when_a_holder_of_the_key_signed_them()
     {
         // Arrange
         var export = DocumentDispositionExportTestData.Export(BackupPoint, ExportedAt, LineageId);
@@ -155,51 +155,51 @@ public sealed class DocumentDispositionHistoryExportTests
         var inconsistent = DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionHistorySnapshot>();
 
         // Act
-        var unknownKind = DocumentDispositionExportTestData.Rehash(export with
+        var unknownKind = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { Kind = "Unknown" }]
-        }).Open();
-        var numericKind = DocumentDispositionExportTestData.Rehash(export with
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var numericKind = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { Kind = "4" }]
-        }).Open();
-        var extraField = DocumentDispositionExportTestData.Rehash(export with
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var extraField = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { ContentSha256 = new string('a', 64) }]
-        }).Open();
-        var emptyId = DocumentDispositionExportTestData.Rehash(export with
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var emptyId = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { Id = Guid.Empty }]
-        }).Open();
-        var localTime = DocumentDispositionExportTestData.Rehash(export with
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var localTime = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { OccurredAt = first.OccurredAt.ToOffset(TimeSpan.FromHours(2)) }]
-        }).Open();
-        var duplicate = DocumentDispositionExportTestData.Rehash(export with
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var duplicate = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first, first]
-        }).Open();
-        var beyondWatermark = DocumentDispositionExportTestData.Rehash(
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var beyondWatermark = DocumentDispositionExportTestData.Resign(
             export with
             {
                 Entries = [first with { OccurredAt = export.Watermark.CompleteThrough.AddTicks(1) }]
-            }).Open();
-        var beforeStart = DocumentDispositionExportTestData.Rehash(export with
+            }).Open(DocumentDispositionExportTestData.KeyRing);
+        var beforeStart = DocumentDispositionExportTestData.Resign(export with
         {
             Entries = [first with { OccurredAt = export.Since.AddTicks(-1) }]
-        }).Open();
-        var unsettledWatermark = DocumentDispositionExportTestData.Rehash(
+        }).Open(DocumentDispositionExportTestData.KeyRing);
+        var unsettledWatermark = DocumentDispositionExportTestData.Resign(
             export with
             {
                 Watermark = export.Watermark with
                 {
                     RecordedAt = export.Watermark.CompleteThrough
                 }
-            }).Open();
-        var watermarkFromTheFuture = DocumentDispositionExportTestData.Rehash(export with
+            }).Open(DocumentDispositionExportTestData.KeyRing);
+        var watermarkFromTheFuture = DocumentDispositionExportTestData.Resign(export with
         {
             ExportedAt = export.Watermark.RecordedAt.AddTicks(-1)
-        }).Open();
+        }).Open(DocumentDispositionExportTestData.KeyRing);
 
         // Assert
         unknownKind.ShouldBe(invalidEntry);

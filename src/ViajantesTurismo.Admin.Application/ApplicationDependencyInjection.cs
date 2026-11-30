@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Branding;
 using Microsoft.Extensions.Hosting;
@@ -36,6 +37,7 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<IDocumentSourceVersionReader, DocumentSourceVersionReader>();
         builder.Services.AddScoped<DocumentCommandIdempotency>();
         builder.Services.AddScoped<DocumentAuditWriter>();
+        builder.Services.TryAddSingleton(new DocumentDispositionHistorySigning(null));
         builder.Services.AddScoped<StaffingReader>();
         builder.Services.AddScoped<SubjectErasureExecutor>();
         builder.Services.AddScoped<GetFinalizedDocumentArtifactHandler>();

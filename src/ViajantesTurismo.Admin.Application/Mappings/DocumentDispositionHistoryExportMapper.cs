@@ -34,6 +34,8 @@ public static class DocumentDispositionHistoryExportMapper
             Watermark = MapToWatermarkDto(export.Watermark),
             EntryCount = export.EntryCount,
             ContentSha256 = export.ContentSha256,
+            KeyId = export.KeyId,
+            AuthenticationTag = export.AuthenticationTag,
             Entries = [.. export.Entries.Select(MapToDto)],
         };
     }
@@ -61,7 +63,11 @@ public static class DocumentDispositionHistoryExportMapper
             new DocumentDispositionWatermarkExport(watermark.Id, watermark.CompleteThrough, watermark.RecordedBy, watermark.RecordedAt),
             file.EntryCount,
             file.ContentSha256,
-            [.. file.Entries.Select(MapToExport)]);
+            [.. file.Entries.Select(MapToExport)])
+        {
+            KeyId = file.KeyId,
+            AuthenticationTag = file.AuthenticationTag,
+        };
     }
 
     private static DocumentDispositionEntryDto MapToDto(DocumentDispositionEntryExport entry) => new()

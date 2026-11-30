@@ -6,6 +6,33 @@ namespace ViajantesTurismo.Admin.UnitTests.Documents;
 /// <summary>Builds synthetic disposition history exports for unit tests.</summary>
 internal static class DocumentDispositionExportTestData
 {
+    /// <summary>Gets the synthetic key that signs test exports.</summary>
+    public static DocumentDispositionHistorySigningKey Key { get; } = CreateKey("test-2026-11", 1);
+
+    /// <summary>Gets a second synthetic key with another identifier and other material.</summary>
+    public static DocumentDispositionHistorySigningKey OtherKey { get; } = CreateKey("test-2026-12", 2);
+
+    /// <summary>Gets the ring that holds only <see cref="Key" />.</summary>
+    public static DocumentDispositionHistoryKeyRing KeyRing { get; } = DocumentDispositionHistoryKeyRing.Create(Key, []).Value;
+
+    /// <summary>Creates a synthetic key whose 32 bytes all equal <paramref name="fill" />.</summary>
+    public static DocumentDispositionHistorySigningKey CreateKey(string keyId, byte fill)
+    {
+        var material = new byte[DocumentDispositionHistorySigningKey.MinKeyBytes];
+        Array.Fill(material, fill);
+        return DocumentDispositionHistorySigningKey.Create(keyId, material).Value;
+    }
+
+    /// <summary>Restates the count, the hash and the tag of a changed export under <see cref="Key" />, as a holder of the key could.</summary>
+    public static DocumentDispositionHistoryExport Resign(DocumentDispositionHistoryExport export)
+    {
+        var rehashed = Rehash(export);
+        return rehashed with
+        {
+            AuthenticationTag = rehashed.ComputeAuthenticationTag(Key),
+        };
+    }
+
     /// <summary>Creates one synthetic entry of every disposition kind, all at the same instant.</summary>
     public static DocumentDispositionEntry[] OneOfEachKind(Guid lineageId, DateTimeOffset at)
     {
@@ -44,10 +71,10 @@ internal static class DocumentDispositionExportTestData
         var placed = DocumentDispositionEntry.HoldPlaced(
             DocumentDispositionTestData.Placement(Guid.CreateVersion7(), lineageId, backupPoint.AddMinutes(5))).Value;
         var purged = DocumentDispositionTestData.Removal(lineageId, backupPoint.AddMinutes(1));
-        return DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(backupPoint, watermark, placed, purged), exportedAt).Value;
+        return DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(backupPoint, watermark, placed, purged), exportedAt, Key).Value;
     }
 
-    /// <summary>Restates the entry count and the content hash of a changed export, as a forged file would.</summary>
+    /// <summary>Restates the entry count and the content hash of a changed export and keeps its tag, as someone without the key would.</summary>
     public static DocumentDispositionHistoryExport Rehash(DocumentDispositionHistoryExport export) =>
         export with
         {
