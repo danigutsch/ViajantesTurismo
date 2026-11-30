@@ -9,7 +9,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 
 /// <summary>
 /// Takes the disposition history out of a source database as an export file, restores a file-level copy taken at a backup
-/// point, and shows that replaying the file keeps the records purged after the backup removed and refuses a changed or
+/// point, and shows that replaying the file keeps the records purged after the backup removed and refuses a changed, forged or
 /// older file.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
@@ -64,10 +64,12 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTes
         var purgedAuditId = firstAudit.Id.ToString();
         var changedFile = Encoding.UTF8.GetBytes(
             Encoding.UTF8.GetString(file).Replace(purgedAuditId, Guid.CreateVersion7().ToString(), StringComparison.Ordinal));
+        var forgedFile = DocumentHoldPostgreSqlHarness.ForgeFile(file, firstAudit.Id, secondAudit.Id);
         await using var staleHarness = DocumentHoldPostgreSqlHarness.Create(stale.ConnectionString, timeProvider: new FakeTimeProvider(purgedAt));
         var restoreClock = new FakeTimeProvider(recoveryAt);
         await using var restoreHarness = DocumentHoldPostgreSqlHarness.Create(restored.ConnectionString, timeProvider: restoreClock);
         var changedCorrelation = Guid.CreateVersion7().ToString("N");
+        var forgedCorrelation = Guid.CreateVersion7().ToString("N");
         var replayCorrelation = Guid.CreateVersion7().ToString("N");
         var olderCorrelation = Guid.CreateVersion7().ToString("N");
         Guid[] expectedSourceSurvivors = [.. new[] { secondAudit.Id, freshAudit.Id }.Order()];
@@ -76,6 +78,7 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTes
         // Act
         var staleCounts = await staleHarness.PurgeAudits(ct);
         var changed = await restoreHarness.ReplayFile(backupPoint, changedFile, changedCorrelation, ct);
+        var forged = await restoreHarness.ReplayFile(backupPoint, forgedFile, forgedCorrelation, ct);
         var entriesAfterRefusal = await restored.GetDispositionEntries(ct);
         var holdsAfterRefusal = await restoreHarness.ReadHolds(ct);
         var replay = await restoreHarness.ReplayFile(backupPoint, file, replayCorrelation, ct);
@@ -93,6 +96,7 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTes
         var sourceEntries = await source.GetDispositionEntries(ct);
         var exportAudit = await source.GetDocumentAuditsForCorrelation(exportCorrelation, ct);
         var changedAudit = await restored.GetDocumentAuditsForCorrelation(changedCorrelation, ct);
+        var forgedAudit = await restored.GetDocumentAuditsForCorrelation(forgedCorrelation, ct);
         var replayAudit = await restored.GetDocumentAuditsForCorrelation(replayCorrelation, ct);
         var olderAudit = await restored.GetDocumentAuditsForCorrelation(olderCorrelation, ct);
 
@@ -117,6 +121,12 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTes
         holdsAfterRefusal.ShouldBe([(firstHold, false)]);
         var changedRecord = changedAudit.ShouldHaveSingleItem();
         (changedRecord.Operation, changedRecord.Outcome, changedRecord.ReasonCode)
+            .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
+
+        // A file that names the surviving audit as purged, with its hash restated, is refused by its tag: the forger has no key.
+        forged.ShouldBe(DocumentDispositionHistoryErrors.ExportAuthenticationFailed().ConvertError<GetDocumentDispositionReplayDto>());
+        var forgedRecord = forgedAudit.ShouldHaveSingleItem();
+        (forgedRecord.Operation, forgedRecord.Outcome, forgedRecord.ReasonCode)
             .ShouldBe((DocumentAuditOperation.ReplayDispositionHistory, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.ValidationRejected));
 
         // The replay reproduces the source's surviving audits, holds and history, and reports what it applied by kind.

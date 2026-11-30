@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ using ViajantesTurismo.Admin.Api.Operations;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -44,6 +46,9 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     {
         TypeInfoResolver = AppJsonSerializerContext.Default,
     };
+
+    private static readonly DocumentDispositionHistoryKeyRing ExportKeyRing = DocumentDispositionHistoryKeyRing.Create(
+        DocumentDispositionHistorySigningKey.Create("hosted-test", "hosted-test-only-disposition-history-key"u8).Value, []).Value;
 
     private readonly ServiceProvider provider;
     private readonly RecordingLogger<AdminTransactionBehavior<ReleaseDocumentHoldCommand, Result<Hold>>> releaseLogger = new();
@@ -109,6 +114,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
         services.AddScoped<ReplayDocumentDispositionHistoryCommandHandler>();
         services.AddScoped<RecordDocumentDispositionWatermarkCommandHandler>();
+        services.AddSingleton(new DocumentDispositionHistorySigning(ExportKeyRing));
         services.AddScoped<ExportDocumentDispositionHistoryCommandHandler>();
         services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
         services.AddScoped<ReplayDocumentDispositionHistoryExportCommandHandler>();
@@ -403,6 +409,24 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         var command = new ReplayDocumentDispositionHistoryExportCommand(backupPoint, read.Value, DocumentAuditContext.Create("actor-0001", correlationId).Value);
         return await RunResultCommand<ReplayDocumentDispositionHistoryExportCommand, GetDocumentDispositionReplayDto, ReplayDocumentDispositionHistoryExportCommandHandler>(
             command, ct);
+    }
+
+    /// <summary>
+    /// Replaces one identifier in an export file and restates the entry count and the content hash, as someone who can
+    /// write the file but does not hold the signing key could. The authentication tag is left as it was.
+    /// </summary>
+    public static byte[] ForgeFile(byte[] file, Guid replaced, Guid replacement)
+    {
+        var text = Encoding.UTF8.GetString(file).Replace(replaced.ToString(), replacement.ToString(), StringComparison.Ordinal);
+        var changed = JsonSerializer.Deserialize(text, ExportFileOptions.GetTypeInfo<DocumentDispositionHistoryExportDto>())
+            ?? throw new InvalidOperationException("The export file did not parse.");
+        var export = DocumentDispositionHistoryExportMapper.MapToExport(changed)
+            ?? throw new InvalidOperationException("The export file is incomplete.");
+        var forged = export with
+        {
+            ContentSha256 = export.ComputeContentSha256(),
+        };
+        return DispositionHistoryFile.Write(DocumentDispositionHistoryExportMapper.MapToDto(forged), ExportFileOptions).Value.ToArray();
     }
 
     /// <summary>Reads this database's disposition history from <paramref name="since" /> with its latest watermark.</summary>
