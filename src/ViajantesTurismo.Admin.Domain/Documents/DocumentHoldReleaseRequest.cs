@@ -7,7 +7,7 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 /// <summary>
 /// A request to release a disposition hold on a document lineage. With one active staff member the sole Admin's request is
 /// approved at once. With two or more, the hold stays in effect until a different active member approves the request.
-/// Both decisions record the active staff count they used.
+/// Both decisions record the active staff count they used. A pending request can be withdrawn, which keeps the hold.
 /// </summary>
 public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
 {
@@ -173,6 +173,23 @@ public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
 
         Decide(approverId, at, staffing);
         return Result.Ok();
+    }
+
+    /// <summary>
+    /// Withdraws a pending release so the hold stays in effect and a new release can be requested. The store removes a
+    /// withdrawn request; the audit trail keeps the request and its withdrawal.
+    /// </summary>
+    /// <param name="actorId">The authenticated actor who withdraws the request.</param>
+    /// <param name="at">The UTC withdrawal instant.</param>
+    /// <returns>Success, a conflict when the request is decided, or a validation failure.</returns>
+    public Result Withdraw(string actorId, DateTimeOffset at)
+    {
+        if (!IsPending)
+        {
+            return DocumentHoldReleaseErrors.AlreadyDecided();
+        }
+
+        return ValidActor(actorId) && Utc(at) && at >= ProposedAt ? Result.Ok() : DocumentHoldReleaseErrors.Invalid("actor");
     }
 
     /// <inheritdoc />

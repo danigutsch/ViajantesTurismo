@@ -55,5 +55,8 @@ public enum DocumentAuditReasonCode
     ManualHoldReleaseProposal = 16,
 
     /// <summary>A release approval was rejected because a different active staff member must approve it.</summary>
-    IndependentApprovalRequired = 17
+    IndependentApprovalRequired = 17,
+
+    /// <summary>A pending hold release request was manually withdrawn by authorized staff.</summary>
+    ManualHoldReleaseWithdrawal = 18
 }

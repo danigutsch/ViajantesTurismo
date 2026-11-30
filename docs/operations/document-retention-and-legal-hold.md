@@ -103,22 +103,25 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   `409 Conflict` while any document lineage of the booking is held. See the
   [erasure rules](data-subject-requests.md#erasure-rules).
 - API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds`,
-  `POST /api/v1/documents/{id}/holds/{holdId}/release` and `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`,
-  where `{id}` is any revision of the lineage. A release of a released hold, a second request while one is pending, and an
-  approval without a pending request are `409 Conflict`; a hold of another lineage is `404 Not Found`. A pending request is
-  returned as `pendingRelease` on the hold.
+  `POST /api/v1/documents/{id}/holds/{holdId}/release`, `POST /api/v1/documents/{id}/holds/{holdId}/release/approve` and
+  `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`, where `{id}` is any revision of the lineage. A release of a
+  released hold, a second request while one is pending, and an approval or a withdrawal without a pending request are
+  `409 Conflict`; a hold of another lineage is `404 Not Found`. A pending request is returned as `pendingRelease` on the
+  hold.
 
 ### Hold audit evidence
 
-- Placing a hold, requesting a release that needs approval, and releasing a hold each add exactly one `DocumentAuditRecords`
-  row (`PlaceHold`, `ProposeHoldRelease`, `ReleaseHold`) in the same transaction as the hold change. An audit record that
+- Placing a hold, requesting a release that needs approval, withdrawing that request, and releasing a hold each add exactly
+  one `DocumentAuditRecords` row (`PlaceHold`, `ProposeHoldRelease`, `WithdrawHoldRelease`, `ReleaseHold`) in the same
+  transaction as the hold change. An audit record that
   cannot be formed persists nothing, so no hold changes without its record.
 - The row carries the opaque actor, correlation id, document id, hold id, hold basis name and a bounded audit reason code
-  (`ManualHoldPlacement`, `ManualHoldReleaseProposal`, `ManualHoldRelease`). It never carries the purpose code, authority reference, release reason code
-  or any request text. `HoldBasis` accepts ASCII letters only, at most 64 characters.
+  (`ManualHoldPlacement`, `ManualHoldReleaseProposal`, `ManualHoldReleaseWithdrawal`, `ManualHoldRelease`). It never carries
+  the purpose code, authority reference, release reason code or any request text. `HoldBasis` accepts ASCII letters only, at most 64 characters.
 - A rejected request (unknown document, unknown or foreign hold, double release, invalid field) changes no hold and adds one
   `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
-  that needs a different active staff member, `IndependentApprovalRequired`. A request refused by
+  that needs a different active staff member, `IndependentApprovalRequired`. A rejected withdrawal is a `Rejected`
+  `WithdrawHoldRelease` row with one of the first four codes. A request refused by
   authorization never reaches the handler and adds nothing, like every other document route.
 - Hold placement and release run at read committed. Their rejection audits are written in a fresh scope after rollback.
   Placement and purge use the same scope lock when they operate on the lineage.
@@ -127,7 +130,7 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
 
 ### Who may place and release
 
-- Permission `document.hold` covers placing, requesting and approving release, and listing. By default only the `Admin`
+- Permission `document.hold` covers placing, requesting, approving and withdrawing release, and listing. By default only the `Admin`
   role holds it; `Operator` and `Reader` do not, and `document.manage` does not imply it. No separate hold operator,
   release reviewer or audit reviewer role exists.
 - The placing, requesting and approving actors are the opaque subject identifier of the authenticated principal. They are
@@ -148,7 +151,13 @@ registers the initial member, so a fresh installation counts one.
   member, is `409 Conflict` with a `Rejected` `ReleaseHold` audit row and reason code `IndependentApprovalRequired`; the hold
   stays in effect.
 - **A release requested while two or more members were active** keeps that requirement until it is approved, even when the
-  directory later has one active member. A second active member must be registered to approve it.
+  directory later has one active member. A second active member must be registered to approve it, or the request is
+  withdrawn.
+- **Withdrawing a pending request:** the requester, or any other holder of `document.hold`, withdraws it through
+  `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`. The hold stays in effect. The request row is removed, and
+  the `ProposeHoldRelease` and `WithdrawHoldRelease` audit rows keep the record of both steps. A new release can then be
+  requested, and the staffing at that later instant decides whether it needs a second person. A sole remaining member
+  withdraws the old request and releases alone.
 
 A hold is released only in the transaction that also persists the approval and its `ReleaseHold` audit row. If the
 approval or the audit cannot be saved, the transaction rolls back and the hold keeps restraining purge. Existing holds keep
@@ -170,8 +179,8 @@ reviewer needs, expiry or release restrictions, and any travel-specific obligati
   that an active hold blocks deletion, disposition after voiding and anonymization. Admins place a hold through a form
   (basis, purpose code, authority reference, review date, optional expiry) with an explicit confirmation step, and release
   one through a modal dialog that restates the document and hold identifiers and requires an opaque reason code. While
-  two or more staff members are active, the hold shows the pending request and an **Approve release** action for a different
-  active member.
+  two or more staff members are active, the hold shows the pending request, an **Approve release** action for a different
+  active member and a **Withdraw request** action that keeps the hold and allows a new request.
 - The holds overview (`/documents/holds`, Admin only) lists active, overdue-review and recently released holds (the last 30
   days), filterable by basis and paged. It shows the opaque lineage identifier and links each row to the document page
   of the newest revision (`documentId` in the API item). A lineage with no remaining document, for example one already

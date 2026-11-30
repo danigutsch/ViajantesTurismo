@@ -20,4 +20,11 @@ public sealed class InMemoryDocumentHoldReleaseStore : IDocumentHoldReleaseStore
         ArgumentNullException.ThrowIfNull(request);
         _requests.Add(request);
     }
+
+    /// <inheritdoc />
+    public void Remove(DocumentHoldReleaseRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        _requests.Remove(request);
+    }
 }

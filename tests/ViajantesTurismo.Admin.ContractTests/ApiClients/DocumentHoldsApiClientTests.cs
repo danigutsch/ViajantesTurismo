@@ -151,6 +151,50 @@ public sealed class DocumentHoldsApiClientTests
     }
 
     [Fact]
+    public async Task WithdrawHoldRelease_posts_without_a_body_to_the_withdrawal_route_and_reads_the_kept_hold()
+    {
+        // Arrange
+        HttpRequestMessage? captured = null;
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            captured = request;
+            return ContractHttpClientTestHelper.JsonResponse(HoldJson, HttpStatusCode.OK);
+        });
+        var sut = new DocumentsApiClient(httpClient);
+        var documentId = Guid.CreateVersion7();
+        var holdId = Guid.CreateVersion7();
+
+        // Act
+        var outcome = await sut.WithdrawHoldRelease(documentId, holdId, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var kept = outcome.Value.ShouldNotBeNull();
+        kept.IsRestraining.ShouldBeTrue();
+        kept.PendingRelease.ShouldBeNull();
+        var request = captured.ShouldNotBeNull();
+        request.Method.ShouldBe(HttpMethod.Post);
+        var requestUri = request.RequestUri.ShouldNotBeNull();
+        requestUri.PathAndQuery.ShouldBe($"/api/v1/documents/{documentId}/holds/{holdId}/release/withdraw");
+        request.Content.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task WithdrawHoldRelease_maps_a_hold_without_a_pending_request_to_a_conflict_outcome()
+    {
+        // Arrange
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse("{}", HttpStatusCode.Conflict));
+        var sut = new DocumentsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.WithdrawHoldRelease(Guid.CreateVersion7(), Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task ListHoldOverview_sends_only_the_given_filters_escaped_and_reads_the_page()
     {
         // Arrange

@@ -147,6 +147,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IAfterRollback<PlaceDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<PlaceDocumentHoldCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
         builder.Services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
+        builder.Services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         builder.Services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();

@@ -35,6 +35,7 @@ internal sealed class DocumentHoldHarness
         Place = new PlaceDocumentHoldCommandHandler(Query, Store, Clock, auditWriter, History);
         Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
         ApproveRelease = new ApproveDocumentHoldReleaseCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
+        WithdrawRelease = new WithdrawDocumentHoldReleaseCommandHandler(Query, Store, Releases, Clock, auditWriter);
         List = new ListDocumentHoldsQueryHandler(Query, Clock);
         Get = new GetDocumentHoldQueryHandler(Query, Clock);
         Overview = new ListDocumentHoldOverviewQueryHandler(Query, Clock);
@@ -106,6 +107,12 @@ internal sealed class DocumentHoldHarness
         get;
     }
 
+    /// <summary>Gets the release withdrawal handler.</summary>
+    public WithdrawDocumentHoldReleaseCommandHandler WithdrawRelease
+    {
+        get;
+    }
+
     /// <summary>Gets the in-memory release request store.</summary>
     public InMemoryDocumentHoldReleaseStore Releases { get; } = new();
 
@@ -158,6 +165,12 @@ internal sealed class DocumentHoldHarness
 
     /// <summary>Creates a release approval command for a hold on the synthetic document.</summary>
     public ApproveDocumentHoldReleaseCommand CreateApproveReleaseCommand(Guid holdId, string actorId) => new(
+        DocumentId,
+        holdId,
+        CreateAuditContext(actorId));
+
+    /// <summary>Creates a release withdrawal command for a hold on the synthetic document.</summary>
+    public WithdrawDocumentHoldReleaseCommand CreateWithdrawReleaseCommand(Guid holdId, string actorId) => new(
         DocumentId,
         holdId,
         CreateAuditContext(actorId));

@@ -43,5 +43,8 @@ public enum DocumentAuditOperation
     AcknowledgeChanges = 12,
 
     /// <summary>A staff member requested the release of a hold, which stays in effect until approved.</summary>
-    ProposeHoldRelease = 13
+    ProposeHoldRelease = 13,
+
+    /// <summary>A pending hold release request was withdrawn; the hold stays in effect.</summary>
+    WithdrawHoldRelease = 14
 }

@@ -42,6 +42,9 @@ internal sealed class FakeDocumentsBrowserApiClient(GetDocumentDto document, Get
     public Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
+    public Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct) => throw new NotSupportedException();
+
+    /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> GenerateContractDraft(Guid bookingId, string idempotencyKey, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />

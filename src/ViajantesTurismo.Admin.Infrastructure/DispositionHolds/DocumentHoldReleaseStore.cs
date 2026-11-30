@@ -13,4 +13,7 @@ internal sealed class DocumentHoldReleaseStore(AdminWriteDbContext dbContext) : 
 
     /// <inheritdoc />
     public void Add(DocumentHoldReleaseRequest request) => dbContext.DocumentHoldReleaseRequests.Add(request);
+
+    /// <inheritdoc />
+    public void Remove(DocumentHoldReleaseRequest request) => dbContext.DocumentHoldReleaseRequests.Remove(request);
 }
