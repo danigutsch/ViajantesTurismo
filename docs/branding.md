@@ -89,7 +89,8 @@ Implemented so far: the settings row carries `SourceEpoch` and `SourceRevision` 
 concurrency token), each change appends a row to `branding."BrandingSettingsRevisions"` and enqueues
 the event in the same `SaveChanges`, and an unchanged save writes nothing. A writer holding a stale
 revision gets `409 Conflict` from Management `PUT`. MigrationService runs the one-time bootstrap after
-Branding migrations: an existing valid row becomes revision 1, a missing row becomes the defaults at
+Branding migrations when it owns schema changes, and the governed executor runs it as a data step
+otherwise: an existing valid row becomes revision 1, a missing row becomes the defaults at
 revision 1, and invalid persisted settings stop initialization.
 
 `Admin.IntegrationEventWorker` applies each event to `branding_projection.settings` and records it in

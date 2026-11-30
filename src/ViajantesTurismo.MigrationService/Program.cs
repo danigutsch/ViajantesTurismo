@@ -42,6 +42,7 @@ return await MigrationProcess.Run(() =>
         builder.Configuration.GetConnectionString(ResourceNames.SecurityDatabase)
         ?? throw new InvalidOperationException("The security database connection string is required."));
 
+    builder.Services.AddSchemaChangeOwnership();
     builder.Services.AddSingleton<DatabaseInitializationWorker>();
 
     return builder.Build();

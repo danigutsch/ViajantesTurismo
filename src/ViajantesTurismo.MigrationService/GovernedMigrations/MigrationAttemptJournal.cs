@@ -8,7 +8,8 @@ internal sealed class MigrationAttemptJournal(
     NpgsqlConnection owner, MigrationManifest manifest, MigrationJournalSchema journalSchema, string manifestDigest, string sourceRelease)
 {
     private string Attempts => journalSchema.Attempts;
-    private static readonly string ToolVersion = typeof(MigrationAttemptJournal).Assembly
+    /// <summary>The executor version recorded with each attempt and report.</summary>
+    internal static readonly string ToolVersion = typeof(MigrationAttemptJournal).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
     /// <summary>Initializes journal storage, checks for drift, and closes attempts whose session ended.</summary>

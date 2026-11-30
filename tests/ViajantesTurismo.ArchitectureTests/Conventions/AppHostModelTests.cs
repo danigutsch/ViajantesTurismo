@@ -118,6 +118,22 @@ public sealed class AppHostModelTests
     }
 
     [Fact]
+    public async Task Run_mode_starts_the_migration_service_in_development_where_it_owns_schema_changes()
+    {
+        // Arrange
+        var builder = AppHostTestBuilder.Create();
+
+        // Act
+        builder.AddProductResources(HostedProfile.System);
+        var migrations = AppHostTestBuilder.Project(builder, ResourceNames.MigrationService);
+        var environment = await AppHostModel.EvaluateEnvironment(migrations, TestContext.Current.CancellationToken);
+
+        // Assert
+        environment["DOTNET_ENVIRONMENT"].ShouldBe("Development");
+        environment.Keys.ShouldNotContain("SchemaChanges__Owner");
+    }
+
+    [Fact]
     public async Task Public_web_builds_its_sitemap_from_its_own_https_endpoint()
     {
         // Arrange

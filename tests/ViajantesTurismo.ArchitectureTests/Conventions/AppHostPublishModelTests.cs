@@ -124,6 +124,27 @@ public sealed class AppHostPublishModelTests
             .WaitType.ShouldBe(WaitType.WaitUntilHealthy);
     }
 
+    [Fact]
+    public async Task Publish_leaves_the_schema_change_owner_to_the_deployment_default()
+    {
+        // Arrange
+        string[] args = ["--operation", "publish", "--publisher", "manifest"];
+        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = args,
+            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost")
+        });
+
+        // Act
+        AppHost.AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(args));
+        var migrations = AppHostTestBuilder.Project(builder, ResourceNames.MigrationService);
+        var environment = await AppHostModel.EvaluateEnvironment(migrations, TestContext.Current.CancellationToken);
+
+        // Assert
+        environment.Keys.ShouldNotContain("SchemaChanges__Owner");
+        environment.Keys.ShouldNotContain("DOTNET_ENVIRONMENT");
+    }
+
     [Theory]
     [InlineData(HostedProfile.Full, true, true)]
     [InlineData(HostedProfile.System, true, false)]

@@ -69,9 +69,9 @@ flowchart LR
     catalogOutbox -- belongs to --> catalogDatabase
     worker -- reads durable Catalog transport queue --> catalogTransport
     worker -- projects Catalog read models --> catalogDatabase
-    migration -- applies migrations and Development-only sample data --> adminDatabase
-    migration -- applies migrations and event-store schema --> catalogDatabase
-    migration -- applies Management security migrations --> securityDatabase
+    migration -- applies or verifies the schema; Development-only sample data --> adminDatabase
+    migration -- applies or verifies the schema and event store --> catalogDatabase
+    migration -- applies or verifies the Management security schema --> securityDatabase
     adminDatabase --> databaseServer
     catalogDatabase --> databaseServer
     securityDatabase --> databaseServer

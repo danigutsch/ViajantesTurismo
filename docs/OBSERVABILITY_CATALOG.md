@@ -199,6 +199,9 @@ group log records by application resource and severity. Use the owner and EventI
 | `DatabaseInitializationWorkerLogger/2` | Initialization completed (information) | none | Did the migration worker finish? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/3` | Initialization failed (error) | error type | What kind of failure prevented initialization? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/4` | Initialization cancelled (information) | none | Did initialization stop on cancellation? | Aspire startup logs | keep |
+| `DatabaseInitializationWorkerLogger/5` | Governed schema verification started (information) | none | Did the initializer leave schema changes to the governed executor? | Aspire and deployment startup logs | keep |
+| `DatabaseInitializationWorkerLogger/6` | Runtime migrations outside Development (warning) | environment name | Which environment lets the initializer change schemas itself? | Deployment startup logs | keep |
+| `DatabaseInitializationWorkerLogger/7` | Store behind the governed schema state (error) | store, unrecorded migration count and first identifier or missing table names | Which store has the governed executor not prepared for this release? | Deployment startup logs, [Migration initialization failed](OBSERVABILITY_RUNBOOKS.md#migration-initialization-failed) | keep |
 | `DocumentRetentionLog/1` | Held documents skipped (information) | retention service, count held | Is an active disposition hold preventing expiry? | `logs`, Recent logs | keep |
 | `DocumentRetentionLog/2` | Unattributed entries kept (warning) | retention service, count unattributed | Is document lineage missing for expired entries? | `logs`, Recent warnings and errors | keep |
 | `DocumentOperationTelemetry/10` | Operation completed (information or error) | operation, outcome, server-generated correlation | Which trace and audit entry explain a failed document operation? | `logs`, Recent logs | keep |

@@ -49,6 +49,10 @@ A separate workflow (`.github/workflows/actionlint.yml`) runs Actionlint for cha
 3. Download the pinned `actionlint` release, verify its checksum, and install it locally.
 4. Run `actionlint` against workflow files and local composite actions.
 
+A newer run for the same pull request cancels the run in progress, so a superseded push releases
+its runner. Runs for `main` and manual runs each have their own concurrency group. They are never
+cancelled or queued behind each other, so every commit on `main` keeps its own result.
+
 This workflow is intentionally lightweight and targeted. It complements the main CI
 workflow by catching workflow syntax, expression, and embedded shell mistakes before a
 workflow edit breaks the repository's primary validation path.
@@ -116,11 +120,15 @@ composite actions are covered by the weekly schedule.
 
 **Steps:**
 
-1. Checkout repository (`actions/checkout`, `persist-credentials: false`).
-2. Stage the pinned candidate on the host and restore local tools with `setup-ci-prerequisites`.
-3. Choose a validation mode.
-   - Weekly schedule and pushes use the default smoke path.
-   - Monthly schedule and manual full runs use the deeper mode.
+1. Choose a validation mode. This step needs no checkout, so it runs first.
+   - Pushes and the weekly schedule (Mondays, 06:00 UTC) use the smoke path.
+   - The monthly schedule (the first of a month, 06:00 UTC) and manual full runs use the deeper mode.
+   - Both schedules start when the first of a month is a Monday. The deeper mode already includes the
+     smoke check, so the weekly run skips every later step and only the monthly run starts a
+     devcontainer. The weekly run decides this from the UTC date of the runner.
+   - A schedule the step doesn't know fails the run. Change the `cron` values and the step together.
+2. Checkout repository (`actions/checkout`, `persist-credentials: false`).
+3. Stage the pinned candidate on the host and restore local tools with `setup-ci-prerequisites`.
 4. Run `dotnet repo verify-devcontainer`. It builds the devcontainer, runs lifecycle hooks,
    and runs each `--exec` command inside the container before cleanup:
    - smoke mode: `VERIFY_TOOLCHAINS` checks .NET, Git, and Docker access;

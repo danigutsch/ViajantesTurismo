@@ -590,7 +590,8 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
     /// <summary>Runs the real migration service command with the fixture's credentials.</summary>
     public async Task<(int ExitCode, string Output, string Error)> Run(
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
-        string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false)
+        string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false,
+        string report = "")
     {
         var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
@@ -605,6 +606,12 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
             settings.ArgumentList.Add(proof.Sha256);
         }
 
+        if (report.Length > 0)
+        {
+            settings.ArgumentList.Add("--report");
+            settings.ArgumentList.Add(report);
+        }
+
         settings.Environment["VT_MIGRATION_DEPLOYMENT_TARGET"] = "synthetic-test";
         var owner = asBranding ? BrandingOwner : Owner;
         var verifier = asBranding ? BrandingVerifier : Verifier;
@@ -612,6 +619,28 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         settings.Environment["VT_MIGRATION_VERIFIER_CONNECTION"] = ConnectionString(sameRole ? owner : verifier);
         var data = asBranding ? BrandingDataMigrator : DataMigrator;
         settings.Environment["VT_MIGRATION_DATA_CONNECTION"] = ConnectionString(dataUsesOwner ? owner : data);
+
+        return await RunProcess(settings, ct);
+    }
+
+    /// <summary>Names a report artifact inside this scenario's scratch directory without creating it.</summary>
+    public string ReportPath(string name) => Path.Combine(directory.FullName, name + ".report.json");
+
+    /// <summary>Runs the initializer entry point with the supplied host settings after removing the named inherited ones.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunInitializer(
+        IReadOnlyDictionary<string, string> environment, IReadOnlyCollection<string> removed, CancellationToken ct)
+    {
+        using var scratch = new TemporaryDirectory();
+        var settings = CreateProcessSettings(scratch.Path);
+        foreach (var name in removed)
+        {
+            settings.Environment.Remove(name);
+        }
+
+        foreach (var (name, value) in environment)
+        {
+            settings.Environment[name] = value;
+        }
 
         return await RunProcess(settings, ct);
     }

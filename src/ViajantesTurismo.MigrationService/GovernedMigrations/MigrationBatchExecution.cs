@@ -7,6 +7,18 @@ namespace ViajantesTurismo.MigrationService.GovernedMigrations;
 internal sealed class MigrationBatchExecution(
     NpgsqlConnection data, NpgsqlConnection verifier, MigrationBatchJournal journal, string context, string directory)
 {
+    /// <summary>The rows committed by the batches of the most recent <see cref="Run"/>.</summary>
+    internal long AffectedRows
+    {
+        get; private set;
+    }
+
+    /// <summary>The batches committed by the most recent <see cref="Run"/>.</summary>
+    internal int Batches
+    {
+        get; private set;
+    }
+
     /// <summary>Installs the typed, invoker-rights batch entry point on the data connection.</summary>
     internal static async Task Install(NpgsqlConnection data, CancellationToken ct)
     {
@@ -25,6 +37,8 @@ internal sealed class MigrationBatchExecution(
     /// <summary>Continues from the last committed cursor and requires the reviewed postcondition.</summary>
     internal async Task<string?> Run(MigrationStep step, long attempt, CancellationToken ct)
     {
+        AffectedRows = 0;
+        Batches = 0;
         var (cursor, finished) = await journal.ReadCheckpoint(step, ct);
         if (!finished)
         {
@@ -38,12 +52,14 @@ internal sealed class MigrationBatchExecution(
                     return "precondition_failed";
                 }
 
-                var (nextCursor, terminal, failure) = await ExecuteBatch(step, attempt, proof, cursor, sql, ct);
+                var (nextCursor, terminal, count, failure) = await ExecuteBatch(step, attempt, proof, cursor, sql, ct);
                 if (failure is not null)
                 {
                     return failure;
                 }
 
+                AffectedRows += count;
+                Batches++;
                 cursor = nextCursor;
                 finished = terminal;
             } while (!finished);
@@ -53,7 +69,7 @@ internal sealed class MigrationBatchExecution(
         return await MigrationPostgreSql.Verify(verifier, step, verification, ct) ? null : "verification_failed";
     }
 
-    private async Task<(long Cursor, bool Finished, string? Failure)> ExecuteBatch(
+    private async Task<(long Cursor, bool Finished, int Count, string? Failure)> ExecuteBatch(
         MigrationStep step, long attempt, Guid proof, long cursor, string sql, CancellationToken ct)
     {
         await using var transaction = await data.BeginTransactionAsync(ct);
@@ -63,24 +79,24 @@ internal sealed class MigrationBatchExecution(
         var result = await ReadResult(transaction, step, sql, cursor, ct);
         if (result is not { } batch)
         {
-            return (cursor, false, "invalid_batch_result");
+            return (cursor, false, 0, "invalid_batch_result");
         }
 
         if (batch.Count < 0 || batch.Count > MigrationBatchJournal.BatchLimit)
         {
-            return (cursor, false, "invalid_batch_result");
+            return (cursor, false, 0, "invalid_batch_result");
         }
 
         var progressed = batch.Count > 0 && batch.Cursor > cursor;
         var exhausted = batch.Finished && batch.Count == 0 && batch.Cursor == cursor;
         if (!progressed && !exhausted)
         {
-            return (cursor, false, "batch_no_progress");
+            return (cursor, false, 0, "batch_no_progress");
         }
 
         await journal.Record(data, transaction, attempt, proof, cursor, batch.Cursor, batch.Count, batch.Finished, ct);
         await transaction.CommitAsync(ct);
-        return (batch.Cursor, batch.Finished, null);
+        return (batch.Cursor, batch.Finished, batch.Count, null);
     }
 
     private async Task<(long Cursor, int Count, bool Finished)?> ReadResult(

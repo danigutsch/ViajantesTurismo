@@ -9,9 +9,19 @@ namespace ViajantesTurismo.MigrationService.GovernedMigrations;
 /// <summary>Applies the supported governed migration phases before the application rolls out.</summary>
 internal static class MigrationExecutionCommand
 {
-    /// <summary>Validates the release input and executes it with deployment-only PostgreSQL credentials.</summary>
+    /// <summary>
+    /// Validates the release input and executes it with deployment-only PostgreSQL credentials. A trailing
+    /// <c>--report</c> option writes the review report of the run to a new file.
+    /// </summary>
     internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, CancellationToken ct)
     {
+        string? reportPath = null;
+        if (args is [.. var command, "--report", var report])
+        {
+            reportPath = report;
+            args = command;
+        }
+
         var input = args switch
         {
             ["execute" or "recover", var path, "--from", var source] =>
@@ -21,17 +31,48 @@ internal static class MigrationExecutionCommand
             _ => default
         };
         if (input.Action is null || string.IsNullOrWhiteSpace(input.Path) || string.IsNullOrWhiteSpace(input.Source)
-            || input.Action == "contract" && (string.IsNullOrWhiteSpace(input.Retirement) || string.IsNullOrWhiteSpace(input.Digest)))
+            || input.Action == "contract" && (string.IsNullOrWhiteSpace(input.Retirement) || string.IsNullOrWhiteSpace(input.Digest))
+            || reportPath is not null && string.IsNullOrWhiteSpace(reportPath))
         {
             const string usage = """
-                Usage: execute <manifest> --from <source-release>
-                   or: recover <manifest> --from <source-release>
-                   or: contract <manifest> --from <source-release> --retirement <receipt> --sha256 <digest>
+                Usage: execute <manifest> --from <source-release> [--report <path>]
+                   or: recover <manifest> --from <source-release> [--report <path>]
+                   or: contract <manifest> --from <source-release> --retirement <receipt> --sha256 <digest> [--report <path>]
                 """;
             await error.WriteLineAsync(usage.AsMemory(), ct);
             return 2;
         }
 
+        var recorder = reportPath is null
+            ? null
+            : new MigrationExecutionRecorder(reportPath, input.Action, input.Source, TimeProvider.System);
+        int status;
+        try
+        {
+            status = await Execute(input.Action, input.Path, input.Source, input.Retirement, input.Digest, recorder, output, error, ct);
+        }
+        catch (OperationCanceledException) when (recorder is { IsBound: true })
+        {
+            recorder.Interrupt();
+            _ = await recorder.Write(1, output, error);
+            throw;
+        }
+
+        return recorder is { IsBound: true } ? await recorder.Write(status, output, error) : status;
+    }
+
+    private static async Task<int> Execute(
+        string action,
+        string path,
+        string source,
+        string? retirement,
+        string? retirementDigest,
+        MigrationExecutionRecorder? recorder,
+        TextWriter output,
+        TextWriter error,
+        CancellationToken ct)
+    {
+        var input = (Action: action, Path: path, Source: source, Retirement: retirement, Digest: retirementDigest);
         try
         {
             var (manifest, directory, manifestDigest) = await MigrationManifestFiles.Read(input.Path, input.Source, ct);
@@ -48,6 +89,9 @@ internal static class MigrationExecutionCommand
             }
 
             await MigrationManifestFiles.VerifyRecovery(manifest.Recovery, directory, ct);
+            MigrationStep[] steps = recoveryRun ? RecoverySteps(manifest.Recovery)
+                : [.. manifest.Steps.Where(step => contractRun == (step.Phase == MigrationPhase.Contract))];
+            recorder?.Bind(manifest, manifestDigest, steps, recoveryRun);
             var (ownerSettings, verifierSettings) = MigrationPostgreSql.ConnectionSettings(
                 Environment.GetEnvironmentVariable("VT_MIGRATION_OWNER_CONNECTION"),
                 Environment.GetEnvironmentVariable("VT_MIGRATION_VERIFIER_CONNECTION"));
@@ -57,8 +101,6 @@ internal static class MigrationExecutionCommand
                     ownerSettings.Database!, Environment.GetEnvironmentVariable("VT_MIGRATION_DEPLOYMENT_TARGET"), ct);
             }
 
-            MigrationStep[] steps = recoveryRun ? RecoverySteps(manifest.Recovery)
-                : [.. manifest.Steps.Where(step => contractRun == (step.Phase == MigrationPhase.Contract))];
             var dataSettings = steps.Any(static step => step.Phase == MigrationPhase.Data)
                 ? MigrationPostgreSql.DataConnectionSettings(
                     Environment.GetEnvironmentVariable("VT_MIGRATION_DATA_CONNECTION"), ownerSettings, verifierSettings)
@@ -95,7 +137,7 @@ internal static class MigrationExecutionCommand
                 batchExecution = new MigrationBatchExecution(data, verifier, batchJournal, manifest.Context, directory);
             }
 
-            var result = await ExecuteSteps(owner, verifier, journal, batchExecution, steps, recoveryRun,
+            var result = await ExecuteSteps(owner, verifier, journal, batchExecution, recorder, steps, recoveryRun,
                 input.Digest?.ToUpperInvariant(), directory, output, error, ct);
             if (result != 0)
             {
@@ -104,12 +146,14 @@ internal static class MigrationExecutionCommand
 
             var contractPending = input.Action == "execute"
                 && !await AreComplete(journal, manifest.Steps.Where(static step => step.Phase == MigrationPhase.Contract), ct);
+            recorder?.Conclude(contractPending);
             var state = contractPending ? "prepared. Contract requires retirement evidence." : "completed.";
             await output.WriteLineAsync($"Migration {manifest.Context}/{manifest.MigrationId} {state}".AsMemory(), ct);
             return 0;
         }
         catch (InvalidDataException exception)
         {
+            recorder?.Fail("validation");
             await error.WriteLineAsync(exception.Message.AsMemory(), ct);
             return 1;
         }
@@ -120,11 +164,13 @@ internal static class MigrationExecutionCommand
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            recorder?.Fail("unreadable_input");
             await error.WriteLineAsync("Cannot read the manifest, its artifacts, or the PostgreSQL connection settings.".AsMemory(), ct);
             return 1;
         }
         catch (Exception exception) when (exception is NpgsqlException or TimeoutException)
         {
+            recorder?.Fail(FailureCode(exception));
             await error.WriteLineAsync($"Migration database setup failed ({FailureCode(exception)}).".AsMemory(), ct);
             return 1;
         }
@@ -190,6 +236,7 @@ internal static class MigrationExecutionCommand
         NpgsqlConnection verifier,
         MigrationAttemptJournal journal,
         MigrationBatchExecution? batchExecution,
+        MigrationExecutionRecorder? recorder,
         MigrationStep[] steps,
         bool recoveryRun,
         string? retirementDigest,
@@ -198,16 +245,20 @@ internal static class MigrationExecutionCommand
         TextWriter error,
         CancellationToken ct)
     {
-        foreach (var step in steps)
+        for (var position = 0; position < steps.Length; position++)
         {
+            var step = steps[position];
             var phase = recoveryRun ? "recover" : PhaseName(step);
             var order = step.Order.ToString(CultureInfo.InvariantCulture);
             var sql = await MigrationArtifactFiles.ReadStepSql(directory, step, ct);
             if (await journal.IsComplete(step, phase, ct))
             {
+                recorder?.Skip(position);
                 await output.WriteLineAsync($"{phase} {order} already completed.".AsMemory(), ct);
                 continue;
             }
+
+            recorder?.Begin(position);
 
             var onlineState = MigrationOnlineIndexState.Missing;
             if (step.OnlineIndex is { } index)
@@ -222,13 +273,26 @@ internal static class MigrationExecutionCommand
                 };
                 if (precondition is not null)
                 {
+                    recorder?.End(precondition, affectedRows: null, batches: null);
                     await error.WriteLineAsync($"{phase} {order} failed ({precondition}).".AsMemory(), ct);
                     return 1;
                 }
             }
 
             var attempt = await journal.Start(step, phase, retirementDigest, ct);
-            var failure = await ExecuteAttempt(owner, verifier, journal, batchExecution, step, sql, attempt, onlineState, directory, ct);
+            var data = step.Phase == MigrationPhase.Data ? batchExecution : null;
+            string? failure;
+            try
+            {
+                failure = await ExecuteAttempt(owner, verifier, journal, batchExecution, step, sql, attempt, onlineState, directory, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                recorder?.End("cancelled", data?.AffectedRows, data?.Batches);
+                throw;
+            }
+
+            recorder?.End(failure, data?.AffectedRows, data?.Batches);
             if (failure is not null)
             {
                 await error.WriteLineAsync($"{phase} {order} failed ({failure}).".AsMemory(), ct);

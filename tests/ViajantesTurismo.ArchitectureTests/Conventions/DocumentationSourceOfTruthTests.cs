@@ -27,7 +27,7 @@ public sealed class DocumentationSourceOfTruthTests
         // Assert
         lines.ShouldContain("        securityDatabase[(Management security database)]");
         lines.ShouldContain("    managementWeb -- EF Core SQL and security state --> securityDatabase");
-        lines.ShouldContain("    migration -- applies Management security migrations --> securityDatabase");
+        lines.ShouldContain("    migration -- applies or verifies the Management security schema --> securityDatabase");
         lines.ShouldContain("    securityDatabase --> databaseServer");
     }
 

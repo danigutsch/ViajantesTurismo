@@ -66,6 +66,20 @@ public static class InfrastructureDependencyInjection
     }
 
     /// <summary>
+    /// Lists the Admin migrations of this build that the database history does not record, without writing to the database.
+    /// </summary>
+    /// <param name="serviceProvider">The service provider containing the Admin write context.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The pending migration identifiers in order; empty when none is pending or the context is not relational.</returns>
+    public static async Task<IReadOnlyList<string>> FindPendingAdminMigrations(this IServiceProvider serviceProvider, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        var context = serviceProvider.GetRequiredService<AdminWriteDbContext>();
+        return context.Database.IsRelational() ? [.. await context.Database.GetPendingMigrationsAsync(ct)] : [];
+    }
+
+    /// <summary>
     /// Adds the Infrastructure layer services to the application builder.
     /// </summary>
     /// <param name="builder">The application builder to configure.</param>
