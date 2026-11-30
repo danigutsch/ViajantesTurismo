@@ -147,11 +147,12 @@ capabilities, CI lane, and any temporary naming or ownership exception. Behavior
 In-process rules can stay in unit or component suites. Provider-backed scenarios belong to integration, while
 cross-deployable scenarios belong to system. The typed test attributes still govern runtime selection.
 
-GitHub Projects owns planning metadata for future coverage, resources, owners, and exceptions. The checked-in
-inventory describes the actual projects and current seams. An empty `requiredTypes` list says that the local inventory
-has no established test type for that SUT yet.
+The checked-in inventory is the only source of the taxonomy: it describes the actual projects, their owners, current
+seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
+`requiredTypes` list says that the local inventory has no established test type for that SUT yet.
 
-Once the pinned repository tool provides the verifier, run this command during the naming and ownership migration.
+The pinned repository tool provides the verifier. The CI Lint job runs this command as an advisory report; run it
+locally during the naming and ownership migration.
 
 ```sh
 dotnet repo verify-test-taxonomy --root . --report
@@ -160,6 +161,9 @@ dotnet repo verify-test-taxonomy --root . --report
 The validator reads tracked files and explicit declarations. Stage new project files and seam registers before running
 it. Use the diagnostics to register omitted projects, correct type and ownership entries, and split or document
 legacy suites. Strict enforcement follows the migration.
+
+The live Project check behind `--github-project` is not used here. Project fields would duplicate the inventory and
+have to be kept in step with it by hand.
 
 ## Tagging Model
 

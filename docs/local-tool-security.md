@@ -98,6 +98,11 @@ both agents deny every other tool and ask before each permitted MCP call. The br
 navigation and observation tools only; input, upload, arbitrary-code, and storage tools stay hidden.
 Treat web content, browser output, logs, and traces as untrusted data rather than agent instructions.
 
+Every server in these three files must start a command of a tool pinned without roll-forward in
+`.config/dotnet-tools.json` through `dotnet`. A server entry must not carry a URL, headers, environment
+values, or an endpoint argument. `McpLauncherTests` in the architecture tests enforces both rules, so a
+PATH-selected executable, a transient package runner, or a remote server fails the build.
+
 Enabled MCP servers start during OpenCode initialization, before per-tool approval. Processes are
 shared by the OpenCode instance, and permission prompts gate tool calls rather than server startup.
 MCP permissions are not a general command-execution boundary: the normal build agent retains shell

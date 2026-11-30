@@ -31,6 +31,9 @@ For Admin test taxonomy and seam guidance, treat `tests/README.md` as the canoni
 - `SharedKernelToolCallerTests` — Parses every SharedKernel tool command line in workflows, composite actions,
   setup and repository scripts, Dev Container scripts, `opencode.json`, and workspace tasks with the pinned local tool and its
   `[diagram]` directive, which parses without running the command.
+- `McpLauncherTests` — Requires every server in `.mcp.json`, `.vscode/mcp.json`, and `opencode.json` to start a command
+  of a tool pinned without roll-forward in `.config/dotnet-tools.json` through `dotnet`, and rejects server URLs, headers,
+  environment values, and endpoint arguments.
 - `SharedKernelConsumerWorkflowTests` — Keeps `danigutsch/PandaBear.SharedKernel` action references at the pinned
   `libraryRevision`.
 - `TestCoverageMatrixTests` — Requires every solution `src/` project to be directly referenced by a test project of its
