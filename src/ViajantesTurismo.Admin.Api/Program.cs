@@ -78,6 +78,7 @@ builder.Services.AddConfiguredClamAvMalwareScanner(builder.Configuration, builde
 builder.AddApplication();
 builder.Services.AddMediator();
 builder.AddInfrastructure();
+builder.Services.AddDispositionHistorySigning();
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ViajantesTurismo.Admin.Contracts.Application.PaymentAccountContractJsonContext.Default));
 

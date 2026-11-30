@@ -6678,7 +6678,7 @@
           "Operations"
         ],
         "summary": "Exports the disposition history.",
-        "description": "Returns the document disposition history up to its latest completeness watermark as a JSON file with a format version, an entry count and a content hash. The file holds identifiers, codes and times only; the actor and data-subject customer identifiers in it are opaque identifiers of people. The optional since is an ISO 8601 round-trip UTC instant; without it the whole history is exported. History without a watermark, or too long for one file, is a conflict. The export is audited.",
+        "description": "Returns the document disposition history up to its latest completeness watermark as a JSON file with a format version, an entry count, a content hash and an authentication tag under the signing key of the deployment. The file holds identifiers, codes and times only; the actor and data-subject customer identifiers in it are opaque identifiers of people. The optional since is an ISO 8601 round-trip UTC instant; without it the whole history is exported. History without a watermark or too long for one file, and a host without a signing key, are conflicts. The export is audited.",
         "operationId": "ExportDocumentDispositionHistory",
         "parameters": [
           {
@@ -6743,7 +6743,7 @@
           "Operations"
         ],
         "summary": "Replays a disposition history export after a restore.",
-        "description": "Replays an exported disposition history file into a restored database so purged and erased records stay removed and holds, finalizations, voids and data-subject request cases match the history. The required backupPoint is the recovery point of the restored backup as an ISO 8601 round-trip UTC instant. A file that fails its format, count, hash or entry checks is a validation problem; a file that does not cover the backup point, that ends before the watermark the database already holds, or that lacks history the database holds is a conflict. Nothing changes when the replay is refused, and repeating a replay changes nothing. The replay is audited.",
+        "description": "Replays an exported disposition history file into a restored database so purged and erased records stay removed and holds, finalizations, voids and data-subject request cases match the history. The required backupPoint is the recovery point of the restored backup as an ISO 8601 round-trip UTC instant. A file that fails its format, count, hash, authentication tag or entry checks, or that names an unknown signing key, is a validation problem; a file that does not cover the backup point, that ends before the watermark the database already holds, or that lacks history the database holds is a conflict. Nothing changes when the replay is refused, and repeating a replay changes nothing. The replay is audited.",
         "operationId": "ReplayDocumentDispositionHistory",
         "parameters": [
           {
@@ -10084,6 +10084,18 @@
           },
           "contentSha256": {
             "type": "string"
+          },
+          "keyId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authenticationTag": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "entries": {
             "type": "array",

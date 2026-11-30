@@ -35,8 +35,8 @@ public sealed class DispositionHistoryFileTests
         result.IsSuccess.ShouldBeTrue();
         var file = result.Value;
         file.Entries.ShouldBe(export.Entries);
-        (file.Format, file.FormatVersion, file.ExportedAt, file.Since, file.Watermark, file.EntryCount, file.ContentSha256)
-            .ShouldBe((export.Format, export.FormatVersion, export.ExportedAt, export.Since, export.Watermark, export.EntryCount, export.ContentSha256));
+        (file.Format, file.FormatVersion, file.ExportedAt, file.Since, file.Watermark, file.EntryCount, file.ContentSha256, file.KeyId, file.AuthenticationTag)
+            .ShouldBe((export.Format, export.FormatVersion, export.ExportedAt, export.Since, export.Watermark, export.EntryCount, export.ContentSha256, export.KeyId, export.AuthenticationTag));
         DispositionHistoryFileTestData.Open(file).IsSuccess.ShouldBeTrue();
         scanner.LastScan.ShouldNotBeNull().Content.ToArray().ShouldBe(bytes);
     }
@@ -52,8 +52,10 @@ public sealed class DispositionHistoryFileTests
         var name = DispositionHistoryFile.FileName(export);
 
         // Assert
-        text.ShouldStartWith("{\"format\":\"viajantes-turismo.document-disposition-history\",\"formatVersion\":1,", StringComparison.Ordinal);
-        text.ShouldContain($"\"entryCount\":{export.EntryCount},\"contentSha256\":\"{export.ContentSha256}\"", StringComparison.Ordinal);
+        text.ShouldStartWith("{\"format\":\"viajantes-turismo.document-disposition-history\",\"formatVersion\":2,", StringComparison.Ordinal);
+        text.ShouldContain(
+            $"\"entryCount\":{export.EntryCount},\"contentSha256\":\"{export.ContentSha256}\",\"keyId\":\"test-2026-11\",\"authenticationTag\":\"{export.AuthenticationTag}\"",
+            StringComparison.Ordinal);
         name.ShouldBe("document-disposition-history-20261129T100000Z.json");
     }
 

@@ -49,7 +49,9 @@ public sealed class DispositionHistoryEndpointTests
         exported.Headers.GetValues("X-Content-Type-Options").ShouldBe(["nosniff"]);
         var exportedFile = export.ShouldNotBeNull();
         (exportedFile.Format, exportedFile.FormatVersion, exportedFile.EntryCount, exportedFile.Since)
-            .ShouldBe((DocumentDispositionHistoryExport.FormatName, 1, 2, DateTimeOffset.UnixEpoch));
+            .ShouldBe((DocumentDispositionHistoryExport.FormatName, 2, 2, DateTimeOffset.UnixEpoch));
+        exportedFile.KeyId.ShouldBe("test-2026-11");
+        exportedFile.AuthenticationTag.ShouldNotBeNull().Length.ShouldBe(DocumentDispositionHistoryExport.AuthenticationTagLength);
         exportedFile.Watermark.Id.ShouldBe(recordedWatermark.Id);
 
         replayed.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -133,7 +135,7 @@ public sealed class DispositionHistoryEndpointTests
         var text = await exported.Content.ReadAsStringAsync(ct);
         var targetId = source.History.Entries[0].TargetId.ToString();
         var changed = Encoding.UTF8.GetBytes(text.Replace(targetId, Guid.CreateVersion7().ToString(), StringComparison.Ordinal));
-        var newer = Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\":1", "\"formatVersion\":2", StringComparison.Ordinal));
+        var newer = Encoding.UTF8.GetBytes(text.Replace("\"formatVersion\":2", "\"formatVersion\":3", StringComparison.Ordinal));
         var valid = Encoding.UTF8.GetBytes(text);
 
         // Act

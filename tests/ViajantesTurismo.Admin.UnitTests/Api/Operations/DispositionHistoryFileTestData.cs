@@ -28,7 +28,7 @@ internal static class DispositionHistoryFileTestData
     {
         var entries = DocumentDispositionExportTestData.OneOfEachKind(Guid.CreateVersion7(), BackupPoint.AddMinutes(1));
         var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddHours(1));
-        var export = DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(BackupPoint, watermark, entries), BackupPoint.AddHours(3));
+        var export = DocumentDispositionHistoryExport.From(DocumentDispositionTestData.Snapshot(BackupPoint, watermark, entries), BackupPoint.AddHours(3), DocumentDispositionExportTestData.Key);
         return DocumentDispositionHistoryExportMapper.MapToDto(export.Value);
     }
 
@@ -41,6 +41,6 @@ internal static class DispositionHistoryFileTestData
 
     /// <summary>Opens what a read returned, as the replay does.</summary>
     public static Result<DocumentDispositionHistorySnapshot> Open(DocumentDispositionHistoryExportDto file) =>
-        DocumentDispositionHistoryExportMapper.MapToExport(file)?.Open()
+        DocumentDispositionHistoryExportMapper.MapToExport(file)?.Open(DocumentDispositionExportTestData.KeyRing)
         ?? DocumentDispositionHistoryErrors.ExportInconsistent().ConvertError<DocumentDispositionHistorySnapshot>();
 }

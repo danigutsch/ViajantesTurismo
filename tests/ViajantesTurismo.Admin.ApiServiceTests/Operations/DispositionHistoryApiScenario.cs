@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.MalwareScanning;
 using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.ApiServiceTests.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Application;
+using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -29,6 +32,9 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
         this.client = client;
     }
 
+    /// <summary>Gets the hosted Admin API.</summary>
+    public WebApplicationFactory<AdminApiHostEntryPoint> Factory => factory;
+
     /// <summary>Gets the subject the test authentication assigns to the session.</summary>
     public static string Subject => "test-user";
 
@@ -41,8 +47,12 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
     /// <summary>Gets the document audit records the host wrote.</summary>
     public CapturingDocumentAuditStore Audits { get; } = new();
 
-    /// <summary>Creates a host whose one session holds only <paramref name="role" />; a given scanner replaces the disabled one.</summary>
-    public static DispositionHistoryApiScenario Create(string role = "Admin", IMalwareScanner? scanner = null)
+    /// <summary>
+    /// Creates a host whose one session holds only <paramref name="role" />. A given scanner replaces the disabled one, and
+    /// <paramref name="configure" /> changes the configuration, for example the signing keys.
+    /// </summary>
+    public static DispositionHistoryApiScenario Create(
+        string role = "Admin", IMalwareScanner? scanner = null, Action<IDictionary<string, string?>>? configure = null)
     {
         DispositionHistoryApiScenario? scenario = null;
         var factory = AdminApiTestHost.Create(services =>
@@ -60,7 +70,7 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
                 services.RemoveAll<IMalwareScanner>();
                 services.AddSingleton(scanner);
             }
-        });
+        }, configureConfiguration: configure);
         var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
         scenario = new DispositionHistoryApiScenario(factory, client);
@@ -107,6 +117,30 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
 
     /// <summary>Sends a prepared request as the session.</summary>
     public Task<HttpResponseMessage> Send(HttpRequestMessage request, CancellationToken ct) => client.SendAsync(request, ct);
+
+    /// <summary>The identifier of a second synthetic signing key.</summary>
+    public const string OtherKeyId = "test-2026-12";
+
+    /// <summary>The material of a second synthetic signing key.</summary>
+    public const string OtherKey = "b3RoZXItdGVzdC1vbmx5LWRpc3Bvc2l0aW9uLWhpc3Rvcnkta2V5";
+
+    /// <summary>
+    /// Replaces one identifier in an export file and restates the entry count and the content hash, as someone who can
+    /// write the file but does not hold the signing key could. The authentication tag is left as it was.
+    /// </summary>
+    public static byte[] Forge(byte[] file, Guid replaced, Guid replacement)
+    {
+        var text = Encoding.UTF8.GetString(file).Replace(replaced.ToString(), replacement.ToString(), StringComparison.Ordinal);
+        var changed = JsonSerializer.Deserialize<DocumentDispositionHistoryExportDto>(text, JsonSerializerOptions.Web)
+            ?? throw new InvalidOperationException("The export file did not parse.");
+        var export = DocumentDispositionHistoryExportMapper.MapToExport(changed)
+            ?? throw new InvalidOperationException("The export file is incomplete.");
+        var forged = export with
+        {
+            ContentSha256 = export.ComputeContentSha256(),
+        };
+        return JsonSerializer.SerializeToUtf8Bytes(DocumentDispositionHistoryExportMapper.MapToDto(forged), JsonSerializerOptions.Web);
+    }
 
     /// <summary>Formats an instant as the round-trip text the endpoints take.</summary>
     public static string Instant(DateTimeOffset value) => value.ToString("O", CultureInfo.InvariantCulture);

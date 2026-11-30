@@ -30,6 +30,15 @@ internal static class AdminApiTestHost
 {
     private const string Audience = "admin-api";
 
+    /// <summary>The configuration key of the identifier of the disposition history signing key.</summary>
+    internal const string DispositionHistorySigningKeyIdKey = "Documents:DispositionHistory:Signing:KeyId";
+
+    /// <summary>The configuration key of the material of the disposition history signing key.</summary>
+    internal const string DispositionHistorySigningKeyKey = "Documents:DispositionHistory:Signing:Key";
+
+    /// <summary>The synthetic signing key every test host is configured with unless a test replaces it.</summary>
+    internal const string DispositionHistorySigningKey = "dGVzdC1vbmx5LWRpc3Bvc2l0aW9uLWhpc3Rvcnkta2V5LTAwMDE=";
+
     /// <summary>Records measurements from this test host's meter factory.</summary>
     internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
         new(factory.Services.GetRequiredService<IMeterFactory>());
@@ -78,7 +87,9 @@ internal static class AdminApiTestHost
         {
             [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = "Host=localhost;Database=viajantes-admin",
             [ApiAuthenticationDefaults.AuthorityConfigurationKey] = ApiTestAuthentication.Authority,
-            [ApiAuthenticationDefaults.IssuerConfigurationKey] = ApiTestAuthentication.Authority
+            [ApiAuthenticationDefaults.IssuerConfigurationKey] = ApiTestAuthentication.Authority,
+            [DispositionHistorySigningKeyIdKey] = "test-2026-11",
+            [DispositionHistorySigningKeyKey] = DispositionHistorySigningKey
         };
 
         if (disableMalwareScanner)

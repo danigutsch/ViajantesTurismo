@@ -44,7 +44,7 @@ internal static class DispositionHistoryEndpoints
             .Produces<DocumentDispositionHistoryExportDto>(StatusCodes.Status200OK, ContractConstants.DispositionHistoryExportContentType)
             .Produces(StatusCodes.Status429TooManyRequests)
             .WithAdminMetadata("ExportDocumentDispositionHistory",
-                "Returns the document disposition history up to its latest completeness watermark as a JSON file with a format version, an entry count and a content hash. The file holds identifiers, codes and times only; the actor and data-subject customer identifiers in it are opaque identifiers of people. The optional since is an ISO 8601 round-trip UTC instant; without it the whole history is exported. History without a watermark, or too long for one file, is a conflict. The export is audited.",
+                "Returns the document disposition history up to its latest completeness watermark as a JSON file with a format version, an entry count, a content hash and an authentication tag under the signing key of the deployment. The file holds identifiers, codes and times only; the actor and data-subject customer identifiers in it are opaque identifiers of people. The optional since is an ISO 8601 round-trip UTC instant; without it the whole history is exported. History without a watermark or too long for one file, and a host without a signing key, are conflicts. The export is audited.",
                 "Exports the disposition history.");
         operations.MapPost("/disposition-history/replay", Replay)
             .RequireRateLimiting(AdminSecurityBaseline.ImportRateLimitPolicy)
@@ -54,7 +54,7 @@ internal static class DispositionHistoryEndpoints
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithMetadata(new RequestSizeLimitAttribute(ContractConstants.DispositionHistoryExportMaxFileBytes))
             .WithAdminMetadata("ReplayDocumentDispositionHistory",
-                "Replays an exported disposition history file into a restored database so purged and erased records stay removed and holds, finalizations, voids and data-subject request cases match the history. The required backupPoint is the recovery point of the restored backup as an ISO 8601 round-trip UTC instant. A file that fails its format, count, hash or entry checks is a validation problem; a file that does not cover the backup point, that ends before the watermark the database already holds, or that lacks history the database holds is a conflict. Nothing changes when the replay is refused, and repeating a replay changes nothing. The replay is audited.",
+                "Replays an exported disposition history file into a restored database so purged and erased records stay removed and holds, finalizations, voids and data-subject request cases match the history. The required backupPoint is the recovery point of the restored backup as an ISO 8601 round-trip UTC instant. A file that fails its format, count, hash, authentication tag or entry checks, or that names an unknown signing key, is a validation problem; a file that does not cover the backup point, that ends before the watermark the database already holds, or that lacks history the database holds is a conflict. Nothing changes when the replay is refused, and repeating a replay changes nothing. The replay is audited.",
                 "Replays a disposition history export after a restore.")
             .WithRequestTimeout(ApiRequestLimits.MultipartUploadTimeoutPolicy);
     }
