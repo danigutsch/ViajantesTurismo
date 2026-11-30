@@ -467,6 +467,49 @@ Instants use the ISO 8601 round-trip form with a `Z` or `+00:00` offset. The app
 and consumes the file. Where the file is kept, how it gets there and who may read it is a deployment
 decision; the application assumes no storage product.
 
+**The Management Web page.** An Admin runs the three operations on the **Disposition history** page
+(`/operations/disposition-history`, in the navigation for the `Admin` role only), so no one has to
+call the API by hand. One person with the Admin role can do everything on it.
+
+- Instants are typed in UTC as ISO 8601 with a trailing `Z`, for example `2026-11-30T09:00:00Z`. The
+  page refuses a local time or another offset instead of converting it.
+- **Record a watermark** sends the typed point and shows the recorded one.
+- **Download export** is an ordinary form post with an antiforgery token to
+  `POST /operations/disposition-history/export` on Management Web. That endpoint needs the Admin role,
+  calls the export operation and streams the response to the browser as an attachment with `no-store`
+  and `nosniff`. It does not hold the file in memory. No script takes part, so the download works under
+  the content security policy of Management Web. The optional **Start** field is the `since` of the
+  operation.
+- **Confirm replay** streams the selected file to the replay operation with the typed backup point.
+  The page accepts a file of up to 8 MiB, the same limit as the API; the API limit, scan and
+  verification are the control. Leaving the page cancels a replay that is still being sent.
+- The **Replay summary** shows the totals, the counts per kind and the lineages to regenerate by their
+  opaque identifier. Management Web has no page addressed by a lineage identifier, so the list has no
+  links; the document page and the payment instructions page of an affected document show the
+  regenerate notice.
+
+The page shows fixed texts for refusals and nothing from the API response or the file:
+
+| Refusal | What the page tells the operator |
+| --- | --- |
+| Watermark `400` | Choose a UTC instant at least 15 minutes in the past |
+| Watermark `409` | Choose a point at or after the latest watermark |
+| Export `409` | Record a watermark first; with one, enter a later start, or the deployment has no signing key |
+| Export `400` | Enter another start or leave it empty |
+| Replay `400` on the file | Send the unmodified export and check that the deployment holds its signing key |
+| Replay `400` on `since` | The file starts too late for the backup point; send an export of the whole history |
+| Replay `400` on `backupPoint` | Enter the recovery point from the backup's own metadata |
+| Replay `409` | Nothing changed; send the newest export and follow the restore runbook |
+| Replay `413` | The file is larger than 8 MiB; send an export from a later start |
+| Replay `415` | Select the `.json` export |
+| Replay `503` | The malware scanner is unavailable and nothing changed; try again later |
+| `429` on any operation | Wait a minute and try again |
+| `401` or `403` on any operation | The operations are unavailable for this session; the page removes its forms |
+| Timeout or transport failure of a replay | The outcome is unknown; send the same file again, because a repeated replay changes nothing |
+
+A refused export returns the browser to the page with a reason code in the `export` query parameter
+(`invalid-since`, `refused-since`, `conflict`, `denied`, `busy` or `unavailable`).
+
 **The file.** It is one JSON object with these members:
 
 - `format` (`viajantes-turismo.document-disposition-history`) and `formatVersion` (`2`). Version 1 had
@@ -560,10 +603,11 @@ Before a restore is ever needed:
 
 1. Set the signing key in the deployment's secret store and keep it apart from the database, its
    backups and the export files.
-2. Record a watermark on a schedule the deployment chooses. Choose a point at least 15 minutes in the
-   past. Whoever records it states that the history up to that point is committed.
-3. Export after each watermark. Keep the file outside the database backup it must correct, so that
-   losing or restoring the database does not lose the file.
+2. Record a watermark on a schedule the deployment chooses, on the **Disposition history** page or
+   through the API. Choose a point at least 15 minutes in the past. Whoever records it states that the
+   history up to that point is committed.
+3. Export after each watermark (**Download export** on the page). Keep the file outside the database
+   backup it must correct, so that losing or restoring the database does not lose the file.
 4. Keep exports so that one file, or files with overlapping periods, reach back to at least 15 minutes
    before the oldest backup that may be restored. The simplest schedule exports the whole history.
 
@@ -574,8 +618,8 @@ After a restore:
    replay refuse, because the file lacks it.
 2. Read the recovery point from the backup's own metadata. Check that the restored environment has the
    signing key of the export, as its current key or as a verification key.
-3. Send the newest export to the replay with that point as `backupPoint`. With several files, send them
-   oldest first.
+3. Send the newest export to the replay with that point as `backupPoint` (**Confirm replay** on the
+   page). With several files, send them oldest first.
 4. Read the summary. For each lineage in `regenerationLineageIds`, regenerate the document.
 5. With two or more active staff members, have a different member review the summary.
 6. Resume document maintenance, then open the application.
@@ -596,7 +640,7 @@ decisions, which stay open until the hosting platform is chosen:
 | --- | --- |
 | Authoritative copy | Where the exported history files live outside the backup they must correct, how often a watermark is recorded and an export taken, who does it, how long files are kept, and which secret store holds the signing key |
 | Audit trail copy | Where document audit records and data-subject request audit records are copied continuously outside the backup, who checks that the copy is complete, how it is read or brought back after a restore, and which retention it follows |
-| Operator surface | The application operations exist; see [Operator surface](#operator-surface). Open: the scheduled job that calls them and stores the file, and a Management Web page |
+| Operator surface | The application operations and the Management Web page exist; see [Operator surface](#operator-surface). Open: the scheduled job that calls them and stores the file |
 | Backup and WAL expiry | Backup frequency, retention of base backups and WAL, and how expired records leave backups |
 | Encryption and recovery access | Backup encryption, key custody and rotation, and who may restore or read a backup |
 | Copy owners | Owners and deletion latency targets for the copies in [Copies](#copies), and everything about copies the deployment adds (replicas, log stores, backups) |
@@ -666,7 +710,7 @@ protection keys in the Management security database, so those lines are out of d
 Each gap above is tracked as an issue instead of a placeholder in this policy:
 
 - Document-specific backup rotation, where the exported history files are kept and on which schedule,
-  the audit trail copy, latency targets for the copies, and a Management Web page for the replay.
+  the audit trail copy and latency targets for the copies.
 - Finalized-artifact retention.
 
 ## Implementation evidence and references
