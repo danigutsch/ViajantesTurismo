@@ -1,11 +1,16 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
-/// <summary>Renders and seals an approved document artifact from the registered template version it was generated from.</summary>
+/// <summary>
+/// Renders and seals an approved document artifact from the registered template version it was generated from, and records
+/// the finalization in the disposition history in the same transaction, so a restore replay can reproduce or refuse it.
+/// </summary>
 public sealed class FinalizeDocumentCommandHandler(
+    IDocumentDispositionHistoryStore history,
     IDocumentStore documentStore,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -78,6 +83,7 @@ public sealed class FinalizeDocumentCommandHandler(
             return result;
         }
 
+        history.Add(DocumentDispositionHistoryRecords.Finalized(lineage, document.Id));
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

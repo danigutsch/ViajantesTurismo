@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -12,18 +13,21 @@ namespace ViajantesTurismo.Admin.Application.Privacy;
 /// locates the subject's records, checks every linked lineage for a disposition hold once, and changes only what the plan
 /// allows. It deletes unfinalized document drafts, clears booking notes and discount reasons and anonymizes the customer profile; finalized
 /// documents and payment and financial records are kept. A held lineage or an active booking refuses the erasure; an
-/// unknown hold state faults instead of erasing.
+/// unknown hold state faults instead of erasing. The anonymization and every covered booking are recorded in the
+/// disposition history in the same transaction, so a restore replay can erase them again.
 /// </summary>
 /// <param name="records">The subject record store.</param>
 /// <param name="holdGate">The disposition hold check.</param>
 /// <param name="customers">The customer store.</param>
 /// <param name="tours">The tour store that owns the bookings.</param>
+/// <param name="history">The disposition history that records the erasure with identifiers only.</param>
 /// <param name="clock">The clock that stamps the anonymization.</param>
 public sealed class SubjectErasureExecutor(
     ISubjectRecordStore records,
     DocumentHoldGate holdGate,
     ICustomerStore customers,
     ITourStore tours,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock)
 {
     /// <summary>Approves and carries out the pending erasure of a case.</summary>
@@ -54,7 +58,13 @@ public sealed class SubjectErasureExecutor(
 
         var erasedDrafts = plan.DraftRevisionIds.Count > 0 ? await records.EraseUnfinalizedDocumentRevisions(plan.DraftRevisionIds, ct) : 0;
         var erasedNotes = await EraseBookingNotes(plan.BookingIdsWithNotes, ct);
-        var anonymized = await AnonymizeCustomer(subjectCase.SubjectCustomerId, ct);
+        var erasedAt = clock.GetUtcNow();
+        var anonymized = await AnonymizeCustomer(subjectCase.SubjectCustomerId, erasedAt, ct);
+        foreach (var bookingId in plan.CoveredBookingIds)
+        {
+            Record(DocumentDispositionEntry.BookingStaffTextErased(bookingId, erasedAt));
+        }
+
         return subjectCase.ApproveErasure(approverId, at, staffing, plan.Complete(erasedDrafts, erasedNotes, anonymized));
     }
 
@@ -73,9 +83,18 @@ public sealed class SubjectErasureExecutor(
         return erased;
     }
 
-    private async Task<bool> AnonymizeCustomer(Guid customerId, CancellationToken ct)
+    private async Task<bool> AnonymizeCustomer(Guid customerId, DateTimeOffset at, CancellationToken ct)
     {
         var customer = await customers.GetById(customerId, ct);
-        return customer is not null && customer.Anonymize(clock.GetUtcNow()).IsSuccess;
+        if (customer is null || customer.Anonymize(at).IsFailure)
+        {
+            return false;
+        }
+
+        Record(DocumentDispositionEntry.CustomerAnonymized(customerId, at));
+        return true;
     }
+
+    private void Record(Result<DocumentDispositionEntry> entry) =>
+        history.Add(entry.IsSuccess ? entry.Value : throw new InvalidOperationException("An erasure could not form its disposition history entry."));
 }

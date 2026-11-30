@@ -83,6 +83,7 @@ public sealed class SubjectErasurePlanTests
         activePlan.Refusal.ShouldBe(SubjectRequestRefusalReason.ActiveBooking);
         activePlan.DraftRevisionIds.ShouldBeEmpty();
         activePlan.AnonymizesCustomer.ShouldBeFalse();
+        activePlan.CoveredBookingIds.ShouldBeEmpty();
         pendingPlan.Refusal.ShouldBe(SubjectRequestRefusalReason.ActiveBooking);
         heldPlan.Refusal.ShouldBe(SubjectRequestRefusalReason.DispositionHold);
     }
@@ -103,6 +104,7 @@ public sealed class SubjectErasurePlanTests
         plan.Refusal.ShouldBeNull();
         plan.AnonymizesCustomer.ShouldBeTrue();
         plan.BookingIdsWithNotes.ShouldBe([withNotes.BookingId]);
+        plan.CoveredBookingIds.ShouldBe([withNotes.BookingId, cancelled.BookingId]);
         plan.RestrictedFinancialRecords.ShouldBe(2);
         outcome.ShouldBe(SubjectErasureOutcome.Erased(0, 0, customerAnonymized: true, erasedBookingNotes: 1, restrictedFinancialRecords: 2));
     }

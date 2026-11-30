@@ -126,6 +126,10 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
         CancellationToken ct) =>
         BookingCancellationAtDocumentPersistenceScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
 
+    /// <summary>Marks the lineage of <paramref name="revisionId"/> as the restore replay does when it cannot reproduce its finalization.</summary>
+    internal Task<int> MarkDocumentForRegeneration(Guid revisionId, CancellationToken ct) =>
+        DocumentRegenerationMark.Apply(GetDatabaseConnectionString(), revisionId, ct);
+
     /// <summary>Reads the document audit records for <paramref name="documentId"/>.</summary>
     internal async Task<IReadOnlyList<DocumentAuditEntry>> GetDocumentAuditMetadata(Guid documentId, CancellationToken ct)
     {

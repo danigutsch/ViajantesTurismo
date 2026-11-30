@@ -2763,6 +2763,9 @@
           "manualReviewReasons": {
             "$ref": "#/components/schemas/DocumentManualReviewReasonsDto"
           },
+          "requiresRegeneration": {
+            "type": "boolean"
+          },
           "reviewFreshnessWarnings": {
             "$ref": "#/components/schemas/DocumentReviewFreshnessWarningsDto"
           }

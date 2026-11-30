@@ -11,4 +11,14 @@ public sealed record DocumentRestoreReplayReport(
     int AlreadyApplied,
     int AlreadyPresent,
     int BeyondWatermark,
-    DateTimeOffset CompleteThrough);
+    DateTimeOffset CompleteThrough)
+{
+    /// <summary>
+    /// Gets the recorded finalizations the restore could not reproduce. Each left its revision unfinalized; regenerate
+    /// those documents.
+    /// </summary>
+    public int RegenerationRequired
+    {
+        get; init;
+    }
+}

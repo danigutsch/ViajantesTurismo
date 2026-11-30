@@ -331,6 +331,10 @@ the governed `admin-document-disposition-history` and then `admin-document-idemp
 expansions before starting a release that includes the history. Apply `admin-document-revision-travelers`
 before a release that records the travellers of each document revision; its
 [backfill limit](data-subject-requests.md#erasure-rules) applies to revisions that already exist.
+Apply `admin-document-hold-release-request-history` after it, before a release that records hold
+release requests in the history, and then `admin-document-finalization-history`, before a release that
+records finalizations. Apply `admin-subject-request-history` last, before a release that records
+data-subject request cases.
 Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
 copy and a protected restore rehearsal remain
 [external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).

@@ -8,14 +8,16 @@ namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 /// <summary>
 /// Withdraws a pending hold release request and records the withdrawal in the document audit trail. The hold stays in
 /// effect, and a new release can be requested under the staffing at that time. The requester and every other holder of the
-/// hold permission may withdraw; the route's permission policy decides who that is.
+/// hold permission may withdraw; the route's permission policy decides who that is. The withdrawal is recorded in the
+/// disposition history, so a restore replay removes the request again.
 /// </summary>
 public sealed class WithdrawDocumentHoldReleaseCommandHandler(
     IDocumentHoldQuery holdQuery,
     IDispositionHoldStore holdStore,
     IDocumentHoldReleaseStore releaseStore,
     TimeProvider timeProvider,
-    DocumentAuditWriter auditWriter) : ICommandHandler<WithdrawDocumentHoldReleaseCommand, Result<Hold>>
+    DocumentAuditWriter auditWriter,
+    IDocumentDispositionHistoryStore history) : ICommandHandler<WithdrawDocumentHoldReleaseCommand, Result<Hold>>
 {
     /// <summary>Withdraws the pending release request and returns the hold, or a typed rejection that keeps the request.</summary>
     public async ValueTask<Result<Hold>> Handle(WithdrawDocumentHoldReleaseCommand command, CancellationToken ct)
@@ -55,7 +57,8 @@ public sealed class WithdrawDocumentHoldReleaseCommandHandler(
             return Reject(DocumentHoldErrors.NoPendingRelease(), command, lineageId, DocumentAuditReasonCode.StateConflict, hold);
         }
 
-        var withdrawn = request.Withdraw(command.AuditContext.ActorId, timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+        var withdrawn = request.Withdraw(command.AuditContext.ActorId, now);
         if (withdrawn.IsFailure)
         {
             var reason = withdrawn.Status == ResultStatus.Invalid ? DocumentAuditReasonCode.ValidationRejected : DocumentAuditReasonCode.StateConflict;
@@ -63,6 +66,7 @@ public sealed class WithdrawDocumentHoldReleaseCommandHandler(
         }
 
         releaseStore.Remove(request);
+        history.Add(DocumentDispositionHistoryRecords.Withdrawn(request, command.AuditContext.ActorId, now));
         var audit = await auditWriter.AddHold(
             command.AuditContext,
             DocumentAuditOperation.WithdrawHoldRelease,

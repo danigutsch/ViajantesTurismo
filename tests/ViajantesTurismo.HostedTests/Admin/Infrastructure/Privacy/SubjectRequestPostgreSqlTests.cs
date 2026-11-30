@@ -60,7 +60,16 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
             SubjectRequestAction.ErasureRequested,
             SubjectRequestAction.ErasureCompleted
         ]);
-        dispositions.ShouldBe([(DocumentDispositionKind.DraftRevisionErased, draftId, lineage.Id)]);
+        dispositions.OrderBy(entry => entry.Kind).ToArray().ShouldBe(
+        [
+            (DocumentDispositionKind.DraftRevisionErased, draftId, lineage.Id),
+            (DocumentDispositionKind.CustomerAnonymized, principalId, null),
+            (DocumentDispositionKind.BookingStaffTextErased, bookingId, null),
+            (DocumentDispositionKind.SubjectRequestOpened, caseId, null),
+            (DocumentDispositionKind.SubjectIdentityVerified, caseId, null),
+            (DocumentDispositionKind.SubjectErasureRequested, caseId, null),
+            (DocumentDispositionKind.SubjectErasureCompleted, caseId, null)
+        ]);
     }
 
     [Fact]

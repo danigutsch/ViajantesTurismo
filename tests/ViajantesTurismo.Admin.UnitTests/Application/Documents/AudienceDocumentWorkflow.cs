@@ -23,7 +23,7 @@ internal static class AudienceDocumentWorkflow
             .Handle(new BeginDocumentReviewCommand(documentId, actor), ct)).IsSuccess.ShouldBeTrue();
         (await new ApproveDocumentCommandHandler(store, unitOfWork, TimeProvider.System, reader)
             .Handle(new ApproveDocumentCommand(documentId, actor), ct)).IsSuccess.ShouldBeTrue();
-        (await new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, reader)
+        (await new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, reader)
             .Handle(new FinalizeDocumentCommand(documentId, actor), ct)).IsSuccess.ShouldBeTrue();
         var document = store.Documents[documentId];
         return Encoding.UTF8.GetString(document.CopyFinalizedArtifactContent().ShouldNotBeNull().Span);

@@ -55,7 +55,7 @@ internal static class DocumentHoldRelease
             throw new InvalidOperationException("Releasing a hold requires an authenticated opaque actor identifier.", invalid);
         }
 
-        history.Add(DocumentDispositionHistoryRecords.Released(hold, request.DocumentLineageId));
+        history.Add(DocumentDispositionHistoryRecords.Released(hold, request));
 
         var audit = await auditWriter.AddHold(
             auditContext,

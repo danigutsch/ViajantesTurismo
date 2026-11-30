@@ -267,30 +267,78 @@ The Admin database keeps an append-only history of document dispositions in the
 | Entry kind | Written by | Records |
 | --- | --- | --- |
 | `HoldPlaced` | Hold placement | Hold ID, lineage, basis, purpose code, authority reference, placing actor, placement, effective, review and expiry times |
-| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, lineage, releasing actor, release reason code and time |
+| `HoldReleaseProposed` | Release request, pending or approved at once for a sole Admin | Hold ID, request ID, lineage, requesting actor, release reason code, active staff count and time |
+| `HoldReleaseWithdrawn` | Withdrawal of a pending release request | Hold ID, request ID, lineage, withdrawing actor and time |
+| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, request ID, lineage, releasing actor, release reason code, active staff count at approval and time |
 | `DraftRevisionPurged` | Draft retention purge | Removed revision ID, lineage and time |
 | `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
 | `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
 | `IdempotencyEntryPurged` | Idempotency retention purge | Stored scope and key of the removed entry, its owning lineage (or none) and time |
+| `CustomerAnonymized` | Approved data-subject erasure | Customer ID, the reason code `SubjectErasure` and the anonymization time |
+| `BookingStaffTextErased` | Approved data-subject erasure | Booking ID, the reason code `SubjectErasure` and time |
+| `RevisionFinalized` | Finalization of an approved revision, also of payment instructions | Revision ID, lineage, the SHA-256 digest of the sealed artifact, the reason code `ApprovedRevisionFinalized` and the finalization time |
+| `RevisionVoided` | Void of a finalized revision, also of a payment instruction, and an approval withdrawn after finalization | Revision ID, lineage, the reason code `AdministrativeVoid` or `ApprovalWithdrawn` and the time of the void |
+| `SubjectRequestOpened`, `SubjectIdentityVerified`, `SubjectAccessExportDelivered`, `SubjectErasureRequested`, `SubjectErasureCompleted`, `SubjectErasureRefused`, `SubjectRequestRejected` | Each change to a data-subject request case | Case ID, the subject's customer ID, the right exercised, actor and time. Also the verification method, the staff count of an erasure request or decision, the refusal reason or the rejection reason code |
 
 Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
-They never hold document content, names or request text. An idempotency entry's stored key is already the
+They never hold document content, names or request text. An erasure writes one `CustomerAnonymized` entry for the
+profile and one `BookingStaffTextErased` entry for every booking that names the subject, whether or not the
+booking still had notes or a discount reason. These entries name the customer or the booking and nothing of what was
+erased. An idempotency entry's stored key is already the
 SHA-256 digest of the caller key, and its target ID is derived from the stored scope and key. The
 idempotency purge receives the entries it deleted from SharedKernel `PurgeExpiredThroughReporting` and
 saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
 triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
 of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
-`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. Apply the governed
-`admin-document-disposition-history` and then `admin-document-idempotency-purge-history` expansions
+`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. The rollback of
+`AddDocumentHoldReleaseRequestHistory` refuses while an entry names a release request or a staff count. The
+rollback of `AddDocumentFinalizationHistory` refuses while an entry holds an artifact digest or a lineage is marked
+for regeneration. The rollback of `AddSubjectRequestHistory` refuses while an entry names a subject, a right or a
+verification method.
+Apply the governed `admin-document-disposition-history`, `admin-document-idempotency-purge-history`,
+`admin-document-hold-release-request-history`, `admin-document-finalization-history` and
+`admin-subject-request-history` expansions, in the
+[Admin forward order](../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/README.md),
 before starting a release that includes the history.
+
+Every release request writes a `HoldReleaseProposed` entry, also the one a sole Admin's release
+approves at once. The release entry names the request it decided, so the replay restores the request
+together with its approval.
+
+A finalization writes a `RevisionFinalized` entry in the transaction that seals the artifact. The entry
+holds the digest of the sealed bytes, not the bytes, and no actor. The payment instruction workflow
+writes the same entry for the encrypted artifact it seals.
+
+A void writes a `RevisionVoided` entry in the transaction that voids the revision. The entry holds the
+reason code and the time. It holds no actor and no document content. The payment instruction workflow
+writes the same entry for a void, and for an approval that is withdrawn after finalization.
+
+Every command that changes a [data-subject request case](data-subject-requests.md) writes one entry per
+change in the transaction that saves the case. A sole Admin's erasure writes the request and its
+decision. The subject's customer ID and the case ID are the only identifiers of a person or a case in
+these entries. They don't hold the case reference, the evidence reference, the date the request
+arrived or the outcome counts.
 
 The history doesn't yet cover these changes:
 
-- **Customer anonymization and cleared booking notes from an erasure.** Only the erased draft revisions
-  are recorded. After a restore, repeat each erasure completed after the backup point from the
-  restricted case record.
-- **Hold release requests and audit records written after the backup point.** These are lost with the
-  restore. A replayed release doesn't restore its request or approval row.
+- **The restricted references and the receipt of a data-subject request case.** The replay restores the
+  state of a case, not what the history leaves out. A case opened after the backup point comes back
+  with the placeholder reference `restored:<case ID>` and its opening time as the receipt date. A
+  verification comes back without its evidence reference, and a completed erasure without its outcome
+  counts. Find the restricted case record by the case ID.
+- **Drafts, field edits, reviews and approvals made after the backup point.** They are ordinary data
+  that the restore loses. The history records what happened to a finalized artifact, not how the draft
+  reached it.
+- **Audit records written after the backup point.** This covers `DocumentAuditRecords` and
+  `privacy.subject_request_audit`. The restore loses them, and the application cannot close this limit:
+    - The audit trail is the evidence. A second copy in the same database is lost with the same restore.
+    - The history is kept indefinitely and audit records for 24 months. A copy of the audit in the
+      history would outlive the audit retention.
+    - The replay restores state. It writes no audit record of its own, so the trail of the restore never
+      claims that an actor did something there.
+
+  The audit records need their own copy outside the backup. See
+  [External prerequisites](#external-prerequisites).
 
 ### Completeness watermark
 
@@ -312,12 +360,67 @@ watermark. The replay refuses and changes nothing in these cases:
   than the real one.
 - The restore holds a history entry from the snapshot period that the authoritative copy lacks. The
   copy is then not authoritative.
-- The restore contradicts the history. For example, it lacks a hold that the history releases, or it
-  finalized a revision that the history removed.
+- The restore contradicts the history. For example, it lacks a hold that the history releases, it
+  finalized a revision that the history removed, or it holds another pending release request for a
+  hold whose request the history records.
 
 Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
+Entries with the same time apply in the order one change writes them: a placement, a release request,
+a withdrawal, a release, then removals, erasures and finalizations, then a void.
 It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
 emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
+It makes a recorded release request pending again with its recorded ID, requester, reason code and
+staff count, and removes a request the history records as withdrawn. A recorded release also decides
+its request with the recorded approver, time and staff count. The staffing rule was decided at the
+source, so the replay does not evaluate it again. A hold placed after the backup point takes its later
+request and release in the same replay.
+It anonymizes a recorded customer with the recorded time and clears the notes and the discount reason
+of each recorded booking. A customer or booking that the restore lacks, or that is already erased, is
+left as it is.
+It handles a recorded finalization by content, never by status:
+
+- It renders the restored draft the way finalization does and compares the SHA-256 digest with the
+  recorded one. When they match, it seals the revision again with the recorded time and supersedes the
+  older finalized revision. The source decided the review and the approval, so the replay does not ask
+  for them again.
+- When they differ, it finalizes nothing. This is the case when the draft was edited after the backup
+  point, when the restore lacks the revision, when the template version is no longer registered and for
+  every payment instruction, whose artifact is sealed encrypted. The replay marks the lineage for
+  regeneration (`DocumentLineages.RegenerationRequiredRevisionId`), supersedes the finalized revisions
+  that the lost finalization superseded at the source, and counts the entry as `RegenerationRequired` in
+  its report. The marked revision and every older one can no longer be finalized: a later attempt is
+  `409 Conflict`. The document read model reports `requiresRegeneration` for these revisions, and the
+  Management Web document page and payment instructions page show a notice with the regenerate action.
+  Staff regenerate the document, and finalizing the new revision clears the mark. See
+  [Regeneration](../generated-travel-documents.md#regeneration).
+- When the restore lacks the lost revision, that revision was generated after every revision the
+  restore holds. None of the held revisions can be finalized any more, also not an older draft with a
+  higher number than the last finalized revision. The read model reports `requiresRegeneration` for
+  all of them. Only a revision regenerated on the restore can be finalized.
+- A lineage that the restore lacks entirely has nothing to mark. The report still counts it.
+- A restore that already finalized the revision with other content contradicts the history and refuses
+  the replay.
+
+It voids a revision that the history records as voided, with the recorded reason and time:
+
+- A void follows a finalization of the same time, so a revision that was finalized and voided after the
+  backup point is sealed first and then voided. The restore never presents it as issued.
+- A revision that the restore lacks, or that is already voided, is left as it is.
+- A revision whose recorded finalization the replay could not reproduce is not finalized on the
+  restore, so there is nothing to void. Its lineage stays marked for regeneration.
+- A revision that the restore holds and never finalized, without that mark, contradicts the history and
+  refuses the replay.
+- The replay writes no audit record for the void. See the limit on audit records above.
+
+It applies the recorded changes of a data-subject request case in the order they happened. A recorded
+opening creates a case that the restore lacks. Each later entry moves the case to the recorded status
+with the recorded actor, time and staff count: verified, erasure requested, completed, refused,
+rejected or export delivered. The staffing rule and the retention exceptions were decided at the source,
+so the replay does not evaluate them again. A restored pending erasure keeps the rule it was requested
+under: with two or more active staff members, a different member approves it on the restore. A change
+of a case that the restore lacks, or that is not in the status the change starts from, contradicts the
+history and refuses the replay.
+
 It copies the applied entries and the watermark into the restore's own history in the same transaction.
 Entries after the watermark are counted and left unapplied; record a later watermark and run the replay
 again. A repeated replay changes nothing. The report contains counts only.
@@ -328,6 +431,23 @@ copies of a source database. They show that a stale restore and a restore that r
 changes keep different records, and that the full replay reproduces the source's surviving records,
 holds and history. They also show that an idempotency entry purged after the backup point comes back with
 the restore until the replay removes it again: `DocumentDispositionReplayPostgreSqlTests`.
+`SubjectErasureReplayPostgreSqlTests` restores a copy taken before an erasure. The copy brings the
+profile, the staff text and the erased draft back. A replay whose watermark ends before the erasure
+leaves them, and the covering replay erases them again.
+`DocumentHoldReleaseRequestReplayPostgreSqlTests` restores copies taken before a release request, a
+withdrawal and an approval. After the replay the restore holds the same release requests as the source,
+with one and with two active staff members, and a restored pending request can be approved.
+`DocumentFinalizationReplayPostgreSqlTests` restores copies taken before a finalization. An unchanged
+draft is sealed again with the bytes, the digest and the time of the source. A draft that was edited
+before it was finalized stays unfinalized, its lineage is marked and a later finalization of that
+revision is refused.
+`DocumentVoidReplayPostgreSqlTests` restores copies taken before a void. The copy brings the revision
+back finalized and downloadable. A replay whose watermark ends before the void leaves it, and the
+covering replay voids it with the reason and the time of the source. A revision that was finalized and
+voided after the backup point is voided on the restore.
+`SubjectRequestCaseReplayPostgreSqlTests` restores copies taken before cases changed. After the replay
+a completed erasure, a delivered access export and a rejected case show the status, actors and times of
+the source. An erasure requested with two active staff members waits for the second member again.
 
 ### External prerequisites
 
@@ -337,6 +457,7 @@ decisions, which stay open until the hosting platform is chosen:
 | Prerequisite | Open decision |
 | --- | --- |
 | Authoritative copy | Where the continuously copied history lives outside the backup it must correct, who records its watermark and how the copy's completeness is checked |
+| Audit trail copy | Where document audit records and data-subject request audit records are copied continuously outside the backup, who checks that the copy is complete, how it is read or brought back after a restore, and which retention it follows |
 | Operator surface | The command or job that reads that copy and sends the replay against a restored database |
 | Backup and WAL expiry | Backup frequency, retention of base backups and WAL, and how expired records leave backups |
 | Encryption and recovery access | Backup encryption, key custody and rotation, and who may restore or read a backup |
@@ -373,7 +494,8 @@ Deletion is not complete until every covered store and copy has the approved out
 
 Each gap above is tracked as an issue instead of a placeholder in this policy:
 
-- Document-specific backup rotation, the authoritative history copy and the replay operator surface.
+- Document-specific backup rotation, the authoritative history copy, the audit trail copy and the replay
+  operator surface.
 - Finalized-artifact retention.
 
 ## Implementation evidence and references

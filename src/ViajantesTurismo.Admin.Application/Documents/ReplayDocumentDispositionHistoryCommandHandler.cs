@@ -6,7 +6,8 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>
 /// Replays the authoritative disposition history into a restored database so purged and erased records stay removed and
-/// holds match the source of record. The replay copies every applied entry and the bounding watermark into the restore's own
+/// holds match the source of record. A recorded finalization the restore cannot reproduce is counted and left for
+/// regeneration. The replay copies every applied entry and the bounding watermark into the restore's own
 /// history, so a repeated replay changes nothing. Run it before document maintenance resumes on the restore.
 /// </summary>
 public sealed class ReplayDocumentDispositionHistoryCommandHandler(
@@ -34,6 +35,7 @@ public sealed class ReplayDocumentDispositionHistoryCommandHandler(
         var plan = planned.Value;
         var applied = 0;
         var alreadyApplied = 0;
+        var regenerationRequired = 0;
         foreach (var entry in plan.Pending)
         {
             var outcome = await entry.ApplyTo(target, ct);
@@ -44,6 +46,7 @@ public sealed class ReplayDocumentDispositionHistoryCommandHandler(
 
             applied += outcome == DocumentReplayOutcome.Applied ? 1 : 0;
             alreadyApplied += outcome == DocumentReplayOutcome.AlreadyApplied ? 1 : 0;
+            regenerationRequired += outcome == DocumentReplayOutcome.RegenerationRequired ? 1 : 0;
             history.Add(entry);
         }
 
@@ -54,6 +57,9 @@ public sealed class ReplayDocumentDispositionHistoryCommandHandler(
 
         await unitOfWork.SaveEntities(ct);
         return Result.Ok(new DocumentRestoreReplayReport(
-            applied, alreadyApplied, plan.AlreadyPresentCount, plan.BeyondWatermarkCount, plan.Watermark.CompleteThrough));
+            applied, alreadyApplied, plan.AlreadyPresentCount, plan.BeyondWatermarkCount, plan.Watermark.CompleteThrough)
+        {
+            RegenerationRequired = regenerationRequired,
+        });
     }
 }

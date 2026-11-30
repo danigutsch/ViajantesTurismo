@@ -41,6 +41,15 @@
             <div class="alert alert-danger" role="alert">@_errorMessage</div>
         }
 
+        @if (_document.RequiresRegeneration)
+        {
+            <div class="alert alert-warning" role="status" aria-labelledby="regeneration-required-heading">
+                <h2 id="regeneration-required-heading" class="h5">Regeneration required</h2>
+                <p id="regeneration-required-reason" class="mb-2">A database restore could not reproduce the finalized document, so this revision cannot be finalized. Regenerate the document, then review, approve and finalize the new revision.</p>
+                <button type="button" class="btn btn-warning" aria-describedby="regeneration-required-reason" disabled="@_regenerating" @onclick="Regenerate">Regenerate document</button>
+            </div>
+        }
+
         @if (AwaitsChangeAcknowledgement)
         {
             <div class="alert alert-warning" role="status" aria-labelledby="manual-review-heading">
@@ -123,7 +132,7 @@
             @if (_document.Status == DocumentStatusDto.Approved)
             {
                 <button type="button" class="btn btn-outline-secondary" @onclick="RequestChanges">Request changes</button>
-                <button type="button" class="btn btn-success" @onclick="FinalizeDocument">Finalize</button>
+                <button type="button" class="btn btn-success" disabled="@_document.RequiresRegeneration" aria-describedby="@(_document.RequiresRegeneration ? "regeneration-required-reason" : null)" @onclick="FinalizeDocument">Finalize</button>
             }
             @if (_document.Status == DocumentStatusDto.Finalized)
             {

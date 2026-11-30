@@ -19,13 +19,13 @@ internal sealed class SubjectRequestHarness
         Customer = EntityBuilders.BuildCustomer(null);
         Customers.Seed(Customer);
         var staffing = new StaffingReader(Staff, Clock);
-        var executor = new SubjectErasureExecutor(Records, new DocumentHoldGate(Guard, Holds, Clock), Customers, Tours, Clock);
-        Open = new OpenSubjectRequestCommandHandler(Cases, Customers, Clock, UnitOfWork);
-        Verify = new VerifySubjectIdentityCommandHandler(Cases, Clock, UnitOfWork);
-        Reject = new RejectSubjectRequestCommandHandler(Cases, Clock, UnitOfWork);
-        Export = new DeliverSubjectAccessExportCommandHandler(Cases, Records, Customers, Clock, UnitOfWork);
-        RequestErasure = new RequestSubjectErasureCommandHandler(Cases, staffing, executor, Clock, UnitOfWork);
-        ApproveErasure = new ApproveSubjectErasureCommandHandler(Cases, staffing, executor, Clock, UnitOfWork);
+        var executor = new SubjectErasureExecutor(Records, new DocumentHoldGate(Guard, Holds, Clock), Customers, Tours, History, Clock);
+        Open = new OpenSubjectRequestCommandHandler(Cases, Customers, History, Clock, UnitOfWork);
+        Verify = new VerifySubjectIdentityCommandHandler(Cases, History, Clock, UnitOfWork);
+        Reject = new RejectSubjectRequestCommandHandler(Cases, History, Clock, UnitOfWork);
+        Export = new DeliverSubjectAccessExportCommandHandler(Cases, Records, Customers, History, Clock, UnitOfWork);
+        RequestErasure = new RequestSubjectErasureCommandHandler(Cases, staffing, executor, History, Clock, UnitOfWork);
+        ApproveErasure = new ApproveSubjectErasureCommandHandler(Cases, staffing, executor, History, Clock, UnitOfWork);
     }
 
     /// <summary>Gets the synthetic subject.</summary>
@@ -54,6 +54,9 @@ internal sealed class SubjectRequestHarness
 
     /// <summary>Gets the disposition hold guard.</summary>
     public FakeDispositionHoldGuard Guard { get; } = new();
+
+    /// <summary>Gets the disposition history.</summary>
+    public FakeDocumentDispositionHistoryStore History { get; } = new();
 
     /// <summary>Gets the unit of work fake.</summary>
     public FakeUnitOfWork UnitOfWork { get; } = new();

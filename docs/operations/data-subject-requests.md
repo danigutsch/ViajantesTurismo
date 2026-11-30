@@ -86,8 +86,10 @@ repeated, audited delivery.
   same draft.
   Each deleted revision adds a `DraftRevisionErased` entry to the document disposition history, so a
   [restore replay](document-retention-and-legal-hold.md#restore-suppression) removes it again. The
-  anonymized profile and cleared booking notes aren't in that history yet: after a restore, repeat each
-  erasure completed after the backup point.
+  anonymization adds a `CustomerAnonymized` entry and every booking that names the subject adds a
+  `BookingStaffTextErased` entry, so the replay also anonymizes the profile and clears the staff text
+  again. The entries hold identifiers and a reason code only. The replay also restores the case; see
+  [Restore](#restore).
 - **Finalized, superseded and voided revisions** are a retention exception. They are kept under
   `DOC-RET-1.0` and counted in the outcome.
 - **Document audit records** are metadata only and follow their 24-month retention.
@@ -127,6 +129,28 @@ case ID, action, resulting status, actor, the active staff count of an erasure d
 verification method, the refusal reason and the erased and retained counts. The audit never holds the
 case reference, the evidence reference, a reason code, the customer ID or any field value. Logs and
 traces carry no case data.
+
+## Restore
+
+Every change to a case also adds one entry to the document disposition history in the same transaction:
+opened, identity verified, export delivered, erasure requested, erasure completed, erasure refused and
+rejected. An entry holds the case ID, the subject's customer ID, the kind, the actor, the time and, where
+the change has one, the verification method, the active staff count, the refusal reason or the rejection
+reason code. It never holds the case reference, the evidence reference, the date the request arrived or
+the outcome counts.
+
+A [restore replay](document-retention-and-legal-hold.md#replay-after-a-restore) brings each case to its
+recorded status, so a restored database does not show an erasure as never requested, approved or
+refused. It also erases the data again. What the history leaves out does not come back:
+
+- A case opened after the backup point shows the placeholder reference `restored:<case ID>` and its
+  opening time as the date the request arrived.
+- A restored verification has no evidence reference, and a restored completed erasure has no outcome
+  counts.
+- The audit rows written after the backup point are lost. They need a copy outside the backup; see
+  [External prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
+
+Find the restricted case record by the case ID and keep the receipt there.
 
 ## Default decisions for owner review
 

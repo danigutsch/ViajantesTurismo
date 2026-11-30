@@ -3,6 +3,7 @@ using SharedKernel.Idempotency;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application.Staff;
@@ -15,7 +16,7 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Coordinates revision-preconditioned instruction approval, protected finalization and revalidated authenticated delivery.</summary>
 public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIdempotency commands, IPaymentInstructionStore instructions,
-    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, ITourCommandStore commandTours, IUnitOfWork unitOfWork, TimeProvider clock, StaffingReader staffing)
+    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, ITourCommandStore commandTours, IUnitOfWork unitOfWork, TimeProvider clock, StaffingReader staffing, IDocumentDispositionHistoryStore history)
 {
     /// <summary>Applies an explicit confirmed lifecycle action; independent review uses a separate operation.</summary>
     /// <remarks>Finalization rechecks eligibility after all preparation, so no expired quote or retired recipient may be finalized.</remarks>
@@ -78,6 +79,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return audit.ConvertError<DocumentAuditContext, Guid>();
             }
             int? activeStaffCount = null;
+            var wasFinalized = current.Document.IsFinalized;
             Result result;
             switch (operation)
             {
@@ -142,6 +144,15 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             if (operation == PaymentInstructionAuditOperation.Finalized && !await Eligible(current, tour, ct))
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
+            }
+            if (operation == PaymentInstructionAuditOperation.Finalized)
+            {
+                history.Add(DocumentDispositionHistoryRecords.Finalized(current.Lineage, documentId));
+            }
+            if (wasFinalized && operation is PaymentInstructionAuditOperation.Voided or PaymentInstructionAuditOperation.ApprovalWithdrawn)
+            {
+                // Withdrawing the approval of a finalized revision voids it, so both operations record the void.
+                history.Add(DocumentDispositionHistoryRecords.Voided(current.Lineage, documentId));
             }
             instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
                 operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));

@@ -59,8 +59,7 @@ internal static class ContractLegalTextTestData
     {
         var store = new FakeDocumentStore();
         store.Documents.Add(draft.Id, draft);
-        return new FinalizeDocumentCommandHandler(
-            store, new FakeUnitOfWork(), TimeProvider.System, new FakeDocumentSourceVersionReader(), templates);
+        return new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, new FakeUnitOfWork(), TimeProvider.System, new FakeDocumentSourceVersionReader(), templates);
     }
 
     /// <summary>Creates a generation command naming contract version 1 explicitly.</summary>

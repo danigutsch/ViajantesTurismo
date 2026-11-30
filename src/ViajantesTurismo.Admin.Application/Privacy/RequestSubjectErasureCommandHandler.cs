@@ -1,18 +1,21 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
 /// <summary>
 /// Requests an erasure. With one active staff member the sole Admin's request is approved and carried out at once; with
-/// two or more it waits for a different active member to approve it.
+/// two or more it waits for a different active member to approve it. The request and its decision are recorded in the
+/// disposition history.
 /// </summary>
 public sealed class RequestSubjectErasureCommandHandler(
     ISubjectRequestCaseStore cases,
     StaffingReader staffing,
     SubjectErasureExecutor executor,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<RequestSubjectErasureCommand, Result>
 {
@@ -44,6 +47,7 @@ public sealed class RequestSubjectErasureCommandHandler(
             }
         }
 
+        SubjectRequestHistoryRecords.Record(history, subjectCase);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

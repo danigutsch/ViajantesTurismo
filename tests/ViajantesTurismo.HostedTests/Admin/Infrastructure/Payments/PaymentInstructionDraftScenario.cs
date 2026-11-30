@@ -90,6 +90,32 @@ internal sealed class PaymentInstructionDraftScenario
         return generated.Value;
     }
 
+    /// <summary>
+    /// Regenerates the payment instructions as <see cref="Owner" /> after <see cref="Reviewer" /> requested changes to the
+    /// current revision, and returns the identifier of the replacement revision.
+    /// </summary>
+    internal async Task<Guid> Regenerate(PaymentTestSession session, Guid documentId, CancellationToken ct)
+    {
+        var read = await session.Instructions.GetById(documentId, ct);
+        var review = await session.Instructions.Review(documentId,
+            new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = read.ShouldNotBeNull().DocumentVersion, ChangesRequested = true },
+            Reviewer, IdempotencyKey.From("draft-scenario-review"), ct);
+        review.IsSuccess.ShouldBeTrue();
+        var reviewed = await session.Instructions.GetById(documentId, ct);
+        var booking = _tour.Bookings.Single(item => item.Id == BookingId);
+        var regenerated = await session.Send(new GeneratePaymentInstructionsCommand(BookingId, documentId,
+            new GeneratePaymentInstructionsDto
+            {
+                ExpectedVersion = booking.FinancialHistory?.Version ?? 0,
+                AccountId = _account.Id,
+                ExpectedAccountVersion = _account.Version,
+                InstallmentIds = [_installment.Id],
+                ExpectedDocumentVersion = reviewed.ShouldNotBeNull().DocumentVersion
+            }, Owner, IdempotencyKey.From("draft-scenario-regenerate")), ct);
+        regenerated.IsSuccess.ShouldBeTrue();
+        return regenerated.Value;
+    }
+
     /// <summary>Approves the instructions as <see cref="Owner" />, who also created them, and returns the outcome.</summary>
     internal static async Task<SharedKernel.Results.Result<Guid>> ApproveAsOwner(PaymentTestSession session, Guid documentId, CancellationToken ct)
     {

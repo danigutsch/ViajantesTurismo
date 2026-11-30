@@ -1,4 +1,5 @@
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.UnitTests.Documents;
 
@@ -125,5 +126,80 @@ public sealed class DocumentRestoreReplayTargetTests
         outcome.ShouldBe(DocumentReplayOutcome.Missing);
         var kept = await scenario.HasRevision(revisionId, ct);
         kept.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AnonymizeCustomer_anonymizes_the_profile_with_the_recorded_instant()
+    {
+        // Arrange
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var customer = scenario.AddCustomer();
+        var anonymizedAt = DocumentRestoreReplayTargetScenario.Now.AddMinutes(-3);
+
+        // Act
+        var outcome = await scenario.Target.AnonymizeCustomer(customer.Id, anonymizedAt, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.ShouldBe(DocumentReplayOutcome.Applied);
+        customer.AnonymizedAt.ShouldBe(anonymizedAt);
+        customer.PersonalInfo.FirstName.ShouldBe(Customer.AnonymizedText);
+    }
+
+    [Fact]
+    public async Task AnonymizeCustomer_reports_already_applied_for_an_absent_or_anonymized_profile_and_keeps_the_original_instant()
+    {
+        // Arrange
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var customer = scenario.AddCustomer();
+        var original = DocumentRestoreReplayTargetScenario.Now.AddDays(-1);
+        customer.Anonymize(original).IsSuccess.ShouldBeTrue();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var anonymized = await scenario.Target.AnonymizeCustomer(customer.Id, DocumentRestoreReplayTargetScenario.Now, ct);
+        var absent = await scenario.Target.AnonymizeCustomer(Guid.CreateVersion7(), DocumentRestoreReplayTargetScenario.Now, ct);
+
+        // Assert
+        anonymized.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
+        absent.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
+        customer.AnonymizedAt.ShouldBe(original);
+    }
+
+    [Fact]
+    public async Task EraseBookingStaffText_clears_the_notes_and_the_discount_reason_and_keeps_the_discount()
+    {
+        // Arrange
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var booking = scenario.AddCompletedBooking("Synthetic staff text");
+        var totalPrice = booking.TotalPrice;
+
+        // Act
+        var outcome = await scenario.Target.EraseBookingStaffText(booking.Id, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.ShouldBe(DocumentReplayOutcome.Applied);
+        booking.HasStaffText.ShouldBeFalse();
+        booking.Notes.ShouldBeNull();
+        booking.Discount.Reason.ShouldBeNull();
+        booking.Discount.Amount.ShouldBe(10m);
+        booking.TotalPrice.ShouldBe(totalPrice);
+    }
+
+    [Fact]
+    public async Task EraseBookingStaffText_reports_already_applied_for_an_absent_booking_and_one_without_staff_text()
+    {
+        // Arrange
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var booking = scenario.AddCompletedBooking(notes: null);
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        var withoutText = await scenario.Target.EraseBookingStaffText(booking.Id, ct);
+        var absent = await scenario.Target.EraseBookingStaffText(Guid.CreateVersion7(), ct);
+
+        // Assert
+        withoutText.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
+        absent.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
+        booking.HasStaffText.ShouldBeFalse();
     }
 }

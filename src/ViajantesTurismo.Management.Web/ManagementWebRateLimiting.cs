@@ -14,7 +14,7 @@ internal static class ManagementWebRateLimiting
     internal const string LoginPolicy = "management-login";
 
     /// <summary>The sign-in requests one remote address may start per window unless the deployment configures another limit.</summary>
-    internal const int LoginPermitLimit = 20;
+    internal const int LoginPermitLimit = 60;
 
     /// <summary>
     /// Adds the per-address fixed-window limit for starting a sign-in, rejected with Retry-After and no-store. The limit

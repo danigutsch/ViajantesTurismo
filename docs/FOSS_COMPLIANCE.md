@@ -129,6 +129,32 @@ This application consumes its pinned packages; it does not maintain copies of th
 The committed candidate manifest and package hashes support application consumption provenance.
 Follow the [consumer development workflow](sharedkernel/development.md) for adoption and verification.
 
+## Vendored browser assets
+
+Management Web serves these third-party files from `src/ViajantesTurismo.Management.Web/wwwroot/lib`. They are
+static files, not package dependencies, so Dependabot and Dependency Review do not track them. Update one by
+replacing its files from the upstream release and recording the new evidence here in the same pull request.
+
+| Asset | Version | License | Source | Files |
+| --- | --- | --- | --- | --- |
+| [flag-icons](https://github.com/lipis/flag-icons) | 7.0.0 | MIT, copyright 2013 Panayiotis Lipiridis | [npm tarball](https://registry.npmjs.org/flag-icons/-/flag-icons-7.0.0.tgz) | `css/flag-icons.min.css`, the 270 images of `flags/4x3` and `LICENSE` |
+
+flag-icons evidence, recorded November 30, 2026:
+
+- The tarball SHA-256 is `fafc6809f0f75560f3c39d29604dcaea9852986716dca3e31bffb5a9cb98a805`. Its SHA-512 matches the
+  integrity value the npm registry publishes for `flag-icons@7.0.0`
+  (`sha512-U8nkYAJUHDro4SiKjJgnVJnAr6yMHWG7k6+FnV73dnWf/HkQXOZLxkie8qd4ZWR83+L6hQITEWJYgApN4sfUZA==`).
+- The stylesheet and all flag images are byte-identical to the GitHub `v7.0.0` tag archive (SHA-256
+  `8c39cd4588e661373e15c897a0ea09e19753373c93763e38599936252de14be6`).
+- The stylesheet SHA-256 is `e9a4bf82c214c04e00460ebac02596a2a0d2703fe7a50927c5f6bf134f9f7474`. Its SHA-384 is the
+  subresource integrity value `sha384-aQuvIWWIbpu/mSqULLDiUveyYiPoJzPKAWjUmGJ+Elm+N/LJhzfZqsutsfw870JS` that the
+  site pinned while it loaded the stylesheet from a content delivery network.
+- The upstream `LICENSE` ships next to the files and is served with them. The package metadata declares `MIT`.
+- `src/ViajantesTurismo.Management.Web/third-party/flag-icons-7.0.0.sha256` lists the SHA-256 of all 272 files.
+  `VendoredFlagIconsTests` fails when a file is added, removed or changed without updating that list.
+- The files are unmodified. The square `flags/1x1` images, the unminified stylesheet and the Sass sources are not
+  vendored; the same test class fails if the site starts using the square `fis` class.
+
 ## Application release evidence
 
 The application [Release Prep workflow](ci/supplemental-workflows.md#release-prep-workflow) calculates

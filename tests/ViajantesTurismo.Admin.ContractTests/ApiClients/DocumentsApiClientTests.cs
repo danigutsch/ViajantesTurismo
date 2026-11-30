@@ -149,6 +149,25 @@ public sealed class DocumentsApiClientTests
         exception.ParamName.ShouldBe("idempotencyKey");
     }
 
+    [Theory]
+    [InlineData(",\"requiresRegeneration\":true", true)]
+    [InlineData(",\"requiresRegeneration\":false", false)]
+    [InlineData("", false)]
+    public async Task Reading_a_document_reports_whether_it_must_be_regenerated(string regenerationMember, bool expected)
+    {
+        // Arrange
+        var json = DocumentJson.Replace("\"manualReviewReasons\":3", $"\"manualReviewReasons\":3{regenerationMember}", StringComparison.Ordinal);
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(json));
+        var sut = new DocumentsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetDocumentById(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Value.ShouldNotBeNull().RequiresRegeneration.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task Non_creation_document_commands_do_not_send_an_idempotency_key()
     {

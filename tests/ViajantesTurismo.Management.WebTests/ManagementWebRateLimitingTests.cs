@@ -28,6 +28,7 @@ public sealed class ManagementWebRateLimitingTests
         using var rejected = await client.GetAsync(new Uri("/login", UriKind.Relative), ct);
 
         // Assert
+        admitted.Count.ShouldBe(60);
         admitted.ShouldNotContain(HttpStatusCode.TooManyRequests);
         rejected.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         rejected.Headers.RetryAfter.ShouldNotBeNull();

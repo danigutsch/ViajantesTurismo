@@ -41,7 +41,7 @@ public sealed class DocumentHoldHistoryTests
     }
 
     [Fact]
-    public async Task A_sole_admin_release_appends_a_release_entry_with_the_actor_and_reason()
+    public async Task A_sole_admin_release_appends_its_request_and_a_release_entry_that_names_it()
     {
         // Arrange
         var harness = DocumentHoldHarness.Create();
@@ -53,14 +53,25 @@ public sealed class DocumentHoldHistoryTests
 
         // Assert
         released.IsSuccess.ShouldBeTrue();
-        harness.History.Entries.Select(entry => entry.Kind).ShouldBe([DocumentDispositionKind.HoldPlaced, DocumentDispositionKind.HoldReleased]);
+        harness.History.Entries.Select(entry => entry.Kind).ShouldBe(
+        [
+            DocumentDispositionKind.HoldPlaced,
+            DocumentDispositionKind.HoldReleaseProposed,
+            DocumentDispositionKind.HoldReleased,
+        ]);
+        var request = harness.Releases.Requests.ShouldHaveSingleItem();
+        var proposal = harness.History.Entries[1];
+        (proposal.TargetId, proposal.DocumentLineageId, proposal.ActorId, proposal.ReasonCode, proposal.OccurredAt)
+            .ShouldBe((placed.Value.Id, harness.LineageId, request.ProposedBy, request.ReasonCode, request.ProposedAt));
+        (proposal.ReleaseRequestId, proposal.ActiveStaffCount).ShouldBe((request.Id, 1));
         var entry = harness.History.Entries[^1];
         (entry.TargetId, entry.DocumentLineageId, entry.ActorId, entry.ReasonCode, entry.OccurredAt)
             .ShouldBe((placed.Value.Id, harness.LineageId, released.Value.ReleasedBy, released.Value.ReleaseReasonCode, released.Value.ReleasedAt!.Value));
+        (entry.ReleaseRequestId, entry.ActiveStaffCount).ShouldBe((request.Id, 1));
     }
 
     [Fact]
-    public async Task With_two_active_members_only_the_approved_release_appends_an_entry()
+    public async Task With_two_active_members_the_request_appends_a_proposal_and_the_approval_a_release_that_names_it()
     {
         // Arrange
         var harness = DocumentHoldHarness.Create();
@@ -75,8 +86,29 @@ public sealed class DocumentHoldHistoryTests
 
         // Assert
         approved.IsSuccess.ShouldBeTrue();
-        afterProposal.ShouldBe(1);
+        afterProposal.ShouldBe(2);
+        var request = harness.Releases.Requests.ShouldHaveSingleItem();
+        var proposal = harness.History.Entries.Where(item => item.Kind == DocumentDispositionKind.HoldReleaseProposed).ShouldHaveSingleItem();
+        (proposal.ActorId, proposal.ReleaseRequestId, proposal.ActiveStaffCount).ShouldBe((DocumentHoldHarness.ActorId, request.Id, 2));
         var entry = harness.History.Entries.Where(item => item.Kind == DocumentDispositionKind.HoldReleased).ShouldHaveSingleItem();
-        entry.ActorId.ShouldBe(DocumentHoldHarness.SecondActorId);
+        (entry.ActorId, entry.ReleaseRequestId, entry.ActiveStaffCount).ShouldBe((DocumentHoldHarness.SecondActorId, request.Id, 2));
+    }
+
+    [Fact]
+    public async Task A_rejected_release_request_or_withdrawal_appends_nothing()
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var ct = TestContext.Current.CancellationToken;
+        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+
+        // Act
+        var withdrawn = await harness.WithdrawRelease.Handle(harness.CreateWithdrawReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
+        var unknown = await harness.Release.Handle(harness.CreateReleaseCommand(Guid.CreateVersion7()), ct);
+
+        // Assert
+        withdrawn.IsFailure.ShouldBeTrue();
+        unknown.IsFailure.ShouldBeTrue();
+        harness.History.Entries.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
     }
 }

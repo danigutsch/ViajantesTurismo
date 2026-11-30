@@ -3,6 +3,7 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
@@ -12,6 +13,7 @@ public sealed class DeliverSubjectAccessExportCommandHandler(
     ISubjectRequestCaseStore cases,
     ISubjectRecordStore records,
     ICustomerStore customers,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<DeliverSubjectAccessExportCommand, Result<GetSubjectAccessExportDto>>
 {
@@ -41,6 +43,7 @@ public sealed class DeliverSubjectAccessExportCommandHandler(
             return delivered.ConvertError<GetSubjectAccessExportDto>();
         }
 
+        SubjectRequestHistoryRecords.Record(history, subjectCase);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok(SubjectRequestMappings.ToExport(subjectCase.Id, inventory, customer, now));
     }

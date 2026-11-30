@@ -64,7 +64,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: recoveryClock);
         var holdEntriesOnly = authoritative with
         {
-            Entries = [.. authoritative.Entries.Where(entry => entry.Kind is DocumentDispositionKind.HoldPlaced or DocumentDispositionKind.HoldReleased)],
+            Entries = [.. authoritative.Entries.Where(entry => entry.Kind != DocumentDispositionKind.AuditRecordPurged)],
         };
         var uncovered = DocumentDispositionWatermark.Advance(backupPoint.AddSeconds(-1), null, "system:history-export", recoveryAt).Value;
         var missingWatermark = authoritative with
@@ -107,8 +107,9 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         authoritative.Entries.Select(entry => entry.Kind).ShouldBe(
         [
             DocumentDispositionKind.HoldPlaced,
-            DocumentDispositionKind.HoldReleased,
             DocumentDispositionKind.HoldPlaced,
+            DocumentDispositionKind.HoldReleaseProposed,
+            DocumentDispositionKind.HoldReleased,
             DocumentDispositionKind.AuditRecordPurged,
             DocumentDispositionKind.AuditRecordPurged,
             DocumentDispositionKind.HoldPlaced,
@@ -130,8 +131,8 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         sourceSurvivors.ShouldBe(expectedSourceSurvivors);
         staleSurvivors.ShouldBe(expectedStaleSurvivors);
 
-        // Replaying the hold changes alone re-holds the third lineage and so reintroduces its purged audit.
-        holdsOnlyReplay.Value.ShouldBe(new DocumentRestoreReplayReport(3, 0, 1, 0, laterHoldAt));
+        // Replaying the hold changes and release requests alone re-holds the third lineage and so reintroduces its purged audit.
+        holdsOnlyReplay.Value.ShouldBe(new DocumentRestoreReplayReport(4, 0, 1, 0, laterHoldAt));
         holdsOnlyCounts.ShouldBe(new DocumentPurgeCounts(1, 2));
         holdsOnlySurvivors.ShouldBe(expectedHoldsOnlySurvivors);
 
@@ -142,12 +143,12 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         refusedEntries.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
 
         // The full replay reproduces the source's surviving audits, holds and history, and a rerun changes nothing.
-        replay.Value.ShouldBe(new DocumentRestoreReplayReport(5, 0, 1, 0, laterHoldAt));
+        replay.Value.ShouldBe(new DocumentRestoreReplayReport(6, 0, 1, 0, laterHoldAt));
         replayedCounts.ShouldBe(new DocumentPurgeCounts(0, 1));
         replayedSurvivors.ShouldBe(sourceSurvivors);
         replayedHolds.ShouldBe(sourceHolds);
         replayedEntries.Select(entry => entry.Id).ShouldBe(sourceEntries.Select(entry => entry.Id));
-        rerun.Value.ShouldBe(new DocumentRestoreReplayReport(0, 0, 6, 0, laterHoldAt));
+        rerun.Value.ShouldBe(new DocumentRestoreReplayReport(0, 0, 7, 0, laterHoldAt));
     }
 
     [Fact]
@@ -194,18 +195,19 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         authoritative.Entries.Select(entry => entry.Kind).ShouldBe(
         [
             DocumentDispositionKind.HoldPlaced,
+            DocumentDispositionKind.HoldReleaseProposed,
             DocumentDispositionKind.HoldReleased,
             DocumentDispositionKind.DraftRevisionPurged,
             DocumentDispositionKind.DraftRevisionPurged,
         ]);
-        authoritative.Entries.Take(2).Select(entry => entry.TargetId).ShouldBe([hold, hold]);
+        authoritative.Entries.Take(3).Select(entry => entry.TargetId).ShouldBe([hold, hold, hold]);
         (Guid TargetId, Guid? DocumentLineageId)[] expectedPurges =
             [.. new[] { (unheldDraft, (Guid?)unheld.Id), (releasedDraft, (Guid?)released.Id) }.OrderBy(pair => pair.Item1)];
-        var purges = authoritative.Entries.Skip(2).Select(entry => (entry.TargetId, entry.DocumentLineageId)).OrderBy(pair => pair.TargetId).ToArray();
+        var purges = authoritative.Entries.Skip(3).Select(entry => (entry.TargetId, entry.DocumentLineageId)).OrderBy(pair => pair.TargetId).ToArray();
         purges.ShouldBe(expectedPurges);
         staleCounts.ShouldBe(new DocumentPurgeCounts(1, 1));
         staleDocuments.Select(document => document.Id).ShouldBe([releasedDraft]);
-        replay.Value.ShouldBe(new DocumentRestoreReplayReport(3, 0, 1, 0, purgedAt));
+        replay.Value.ShouldBe(new DocumentRestoreReplayReport(4, 0, 1, 0, purgedAt));
         replayedCounts.ShouldBe(new DocumentPurgeCounts(0, 0));
         replayedDocuments.ShouldBeEmpty();
         replayedLineages.ShouldBe(sourceLineages);

@@ -119,6 +119,32 @@ public sealed class DocumentDispositionEntryTests
     }
 
     [Fact]
+    public void Erasure_entries_name_only_the_customer_or_booking_the_fixed_reason_code_and_the_time()
+    {
+        // Arrange
+        var customerId = Guid.CreateVersion7();
+        var bookingId = Guid.CreateVersion7();
+
+        // Act
+        var anonymized = DocumentDispositionEntry.CustomerAnonymized(customerId, Now).Value;
+        var staffText = DocumentDispositionEntry.BookingStaffTextErased(bookingId, Now).Value;
+
+        // Assert
+        (anonymized.Kind, anonymized.TargetId).ShouldBe((DocumentDispositionKind.CustomerAnonymized, customerId));
+        (staffText.Kind, staffText.TargetId).ShouldBe((DocumentDispositionKind.BookingStaffTextErased, bookingId));
+        foreach (var entry in new[] { anonymized, staffText })
+        {
+            (entry.OccurredAt, entry.ReasonCode, entry.DocumentLineageId, entry.ActorId)
+                .ShouldBe((Now, DocumentDispositionEntry.SubjectErasureReasonCode, null, null));
+            entry.HoldBasis.ShouldBeNull();
+            entry.PurposeCode.ShouldBeNull();
+            entry.AuthorityReference.ShouldBeNull();
+            entry.IdempotencyScope.ShouldBeNull();
+            entry.IdempotencyKey.ShouldBeNull();
+        }
+    }
+
+    [Fact]
     public void Other_entries_name_no_idempotency_entry()
     {
         // Act
@@ -163,6 +189,10 @@ public sealed class DocumentDispositionEntryTests
             DocumentDispositionEntry.IdempotencyEntryPurged(Scope, new string('k', DocumentDispositionLimits.MaxIdempotencyKeyLength + 1), LineageId, Now).ConvertError(),
             DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, Guid.Empty, Now).ConvertError(),
             DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, LineageId, local).ConvertError(),
+            DocumentDispositionEntry.CustomerAnonymized(Guid.Empty, Now).ConvertError(),
+            DocumentDispositionEntry.CustomerAnonymized(Guid.CreateVersion7(), local).ConvertError(),
+            DocumentDispositionEntry.BookingStaffTextErased(Guid.Empty, Now).ConvertError(),
+            DocumentDispositionEntry.BookingStaffTextErased(Guid.CreateVersion7(), local).ConvertError(),
         ];
 
         // Assert
@@ -188,6 +218,8 @@ public sealed class DocumentDispositionEntryTests
             DocumentDispositionEntry.DraftRevisionErased(recordId, LineageId, Now).Value,
             DocumentDispositionEntry.AuditRecordPurged(recordId, LineageId, Now).Value,
             DocumentDispositionEntry.IdempotencyEntryPurged(Scope, Key, LineageId, Now).Value,
+            DocumentDispositionEntry.CustomerAnonymized(recordId, Now).Value,
+            DocumentDispositionEntry.BookingStaffTextErased(recordId, Now).Value,
         ];
         var ct = TestContext.Current.CancellationToken;
 
@@ -208,6 +240,8 @@ public sealed class DocumentDispositionEntryTests
             $"remove-draft {recordId:N}",
             $"remove-audit {recordId:N}",
             $"remove-idempotency {Scope} {Key}",
+            $"anonymize-customer {recordId:N} {Now:O}",
+            $"erase-booking-text {recordId:N}",
         ]);
         target.RestoredPlacement.ShouldBe(placement);
     }

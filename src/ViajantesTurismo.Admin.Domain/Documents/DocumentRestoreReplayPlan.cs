@@ -92,8 +92,7 @@ public sealed class DocumentRestoreReplayPlan
         var covered = authoritative.Entries.Where(entry => watermark.Covers(entry.OccurredAt)).ToArray();
         var pending = covered
             .Where(entry => !restored.PresentEntryIds.Contains(entry.Id))
-            .OrderBy(entry => entry.OccurredAt)
-            .ThenBy(entry => entry.Id)
+            .Order(DocumentDispositionEntry.ReplayOrder)
             .ToArray();
         return Result.Ok(new DocumentRestoreReplayPlan(
             pending,

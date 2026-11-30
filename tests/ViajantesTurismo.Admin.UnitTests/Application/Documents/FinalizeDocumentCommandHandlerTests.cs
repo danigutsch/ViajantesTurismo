@@ -25,7 +25,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -54,7 +54,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
         var command = new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext());
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
@@ -82,8 +82,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader("CHANGED-SOURCE-VERSION"));
@@ -110,8 +109,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader());
@@ -148,8 +146,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader("CHANGED-SOURCE-VERSION"));
@@ -178,8 +175,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader { MissingSource = DocumentSourceKind.Tour });
@@ -206,8 +202,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader { MissingSource = DocumentSourceKind.Booking });
@@ -255,7 +250,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -276,7 +271,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -300,7 +295,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
         var auditContext = DocumentAuditTestData.CreateContext();
 
         var command = new FinalizeDocumentCommand(document.Id, auditContext);
@@ -333,7 +328,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
         var command = new FinalizeDocumentCommand(document.Id, null!);
 
         // Act
@@ -378,7 +373,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -402,7 +397,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
         var auditContext = DocumentAuditTestData.CreateContext();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         var command = new FinalizeDocumentCommand(document.Id, auditContext);
 
@@ -429,7 +424,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var auditContext = DocumentAuditTestData.CreateContext();
         var store = new FakeDocumentStore();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         var command = new FinalizeDocumentCommand(documentId, auditContext);
 
@@ -471,7 +466,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(replacement.Id, replacement);
         var unitOfWork = new FakeUnitOfWork();
         var sourceVersions = new FakeDocumentSourceVersionReader();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, sourceVersions);
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, sourceVersions);
         var context = DocumentAuditTestData.CreateContext();
         var firstFinalization = await handler.Handle(new FinalizeDocumentCommand(previous.Id, context), CancellationToken.None);
         firstFinalization.IsSuccess.ShouldBeTrue();
@@ -504,7 +499,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -551,7 +546,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(previous.Id, previous);
         store.Documents.Add(replacement.Id, replacement);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -608,8 +603,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(second.Id, second);
         store.Documents.Add(third.Id, third);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader("SOURCE-VERSION-3"));
@@ -655,7 +649,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var store = new FakeDocumentStore();
         store.Documents.Add(replacement.Id, replacement);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
 
         // Act
         var result = await handler.Handle(new FinalizeDocumentCommand(replacement.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
@@ -698,8 +692,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(older.Id, older);
         store.Documents.Add(newer.Id, newer);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader());
@@ -750,8 +743,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         store.Documents.Add(older.Id, older);
         store.Documents.Add(newer.Id, newer);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(
-            store,
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store,
             unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader());

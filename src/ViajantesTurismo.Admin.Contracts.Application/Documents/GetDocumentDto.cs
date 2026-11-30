@@ -101,6 +101,15 @@ public sealed record GetDocumentDto
         get; init;
     }
 
+    /// <summary>
+    /// Gets whether this revision can no longer be finalized because a database restore could not reproduce the finalized
+    /// artifact of its document, so staff must regenerate the document. The next finalized revision clears it.
+    /// </summary>
+    public bool RequiresRegeneration
+    {
+        get; init;
+    }
+
     /// <summary>Gets current source and template warnings for a pending contract review decision.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public DocumentReviewFreshnessWarningsDto ReviewFreshnessWarnings

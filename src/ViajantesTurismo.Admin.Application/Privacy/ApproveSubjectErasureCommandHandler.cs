@@ -1,18 +1,20 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
 /// <summary>
 /// Approves a pending erasure. While two or more staff members are active the approver must be a different active member
-/// than the requester; a refused approval changes nothing.
+/// than the requester; a refused approval changes nothing. The decision is recorded in the disposition history.
 /// </summary>
 public sealed class ApproveSubjectErasureCommandHandler(
     ISubjectRequestCaseStore cases,
     StaffingReader staffing,
     SubjectErasureExecutor executor,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<ApproveSubjectErasureCommand, Result>
 {
@@ -34,6 +36,7 @@ public sealed class ApproveSubjectErasureCommandHandler(
             return approved;
         }
 
+        SubjectRequestHistoryRecords.Record(history, subjectCase);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

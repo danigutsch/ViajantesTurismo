@@ -14,7 +14,8 @@ is required.
 
 Namespaces follow the folder layout under `ViajantesTurismo.HostedTests`; class names and traits are unchanged. Use `--filter-namespace`,
 `--filter-class` or `--filter-trait` to select a seam. Playwright browser installation is required only when browser
-tests run.
+tests run. The tests use Chromium; the Firefox and WebKit policy checks run only when `VT_BROWSER_ENGINES` selects them, as
+described in the [security baseline](../../docs/security/security-baseline.md#browser-security-headers).
 
 | Folder | Entry point and responsibility |
 | --- | --- |

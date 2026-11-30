@@ -563,6 +563,16 @@ While the revision is `InReview` and the requirement is pending, the Management 
 "Manual review required" notice with an **Acknowledge changes** button and disables **Approve**; a
 rejected acknowledgement shows the page's error alert.
 
+A database restore can leave a lineage marked for regeneration when the replay of the disposition history
+cannot reproduce a recorded finalization; see
+[Replay after a restore](operations/document-retention-and-legal-hold.md#replay-after-a-restore). The
+document read model exposes this as `requiresRegeneration` on the marked revision and on every older
+revision of the lineage. Finalizing such a revision returns `409 Conflict`. The Management Web document
+page shows a "Regeneration required" notice with a **Regenerate document** button and disables
+**Finalize**. The payment instructions page shows the same notice on the revision and disables
+**Finalize printable HTML**; **Select for regeneration** starts the new revision. A regenerated revision
+carries no requirement, and finalizing it clears the mark. A sole Admin completes these steps alone.
+
 ## Privacy and security rules
 
 - Do not put personal data in logs, telemetry tags, metric dimensions, URL paths, file paths, object

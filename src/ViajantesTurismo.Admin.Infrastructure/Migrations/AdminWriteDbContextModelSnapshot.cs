@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129231901_RecordDocumentRevisionTravelers";
+    public override string LastMigrationId => "20261130023218_AddSubjectRequestHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -485,6 +485,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<int?>("ActiveStaffCount")
+                    .HasColumnType("integer");
+
                 b.Property<string>("ActorId")
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
@@ -492,6 +495,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("AuthorityReference")
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
+
+                b.Property<string>("ContentSha256")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<Guid?>("DocumentLineageId")
                     .HasColumnType("uuid");
@@ -530,11 +537,25 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<Guid?>("ReleaseRequestId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset?>("ReviewDueAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("SubjectCustomerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SubjectRequestKind")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
                 b.Property<Guid>("TargetId")
                     .HasColumnType("uuid");
+
+                b.Property<string>("VerificationMethod")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
 
                 b.HasKey("Id");
 
@@ -546,7 +567,13 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_entries_HoldPlacementComplete", "\"Kind\" <> 'HoldPlaced' OR (\"HoldBasis\" IS NOT NULL AND \"PurposeCode\" IS NOT NULL AND \"AuthorityReference\" IS NOT NULL\n    AND \"EffectiveFrom\" IS NOT NULL AND \"ReviewDueAt\" IS NOT NULL)");
 
+                        t.HasCheckConstraint("CK_entries_HoldReleaseRequestNamed", "\"Kind\" NOT IN ('HoldReleaseProposed', 'HoldReleaseWithdrawn') OR (\"DocumentLineageId\" IS NOT NULL AND \"ActorId\" IS NOT NULL AND \"ReleaseRequestId\" IS NOT NULL AND (\"Kind\" <> 'HoldReleaseProposed' OR (\"ReasonCode\" IS NOT NULL AND \"ActiveStaffCount\" IS NOT NULL)))");
+
                         t.HasCheckConstraint("CK_entries_IdempotencyPurgeNamed", "\"Kind\" <> 'IdempotencyEntryPurged' OR (\"IdempotencyScope\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_entries_RevisionFinalizedNamed", "\"Kind\" <> 'RevisionFinalized' OR (\"DocumentLineageId\" IS NOT NULL AND \"ContentSha256\" IS NOT NULL AND \"ReasonCode\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_entries_SubjectRequestNamed", "\"Kind\" NOT IN ('SubjectRequestOpened', 'SubjectIdentityVerified', 'SubjectAccessExportDelivered', 'SubjectErasureRequested', 'SubjectErasureCompleted', 'SubjectErasureRefused', 'SubjectRequestRejected') OR (\"SubjectCustomerId\" IS NOT NULL AND \"SubjectRequestKind\" IS NOT NULL AND \"ActorId\" IS NOT NULL)");
                     });
             });
 
@@ -821,6 +848,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("HighestRevision")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("RegenerationRequiredRevisionId")
+                    .HasColumnType("uuid");
 
                 b.Property<Guid?>("TourId")
                     .HasColumnType("uuid");

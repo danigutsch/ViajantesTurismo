@@ -141,6 +141,45 @@ public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
         return Result.Ok(request);
     }
 
+    /// <summary>
+    /// Makes a recorded request pending again in a restored database. The staffing rule was decided at the source, so the
+    /// request keeps its recorded staff count and is not approved here, whatever the staffing is now.
+    /// </summary>
+    /// <param name="proposal">The recorded request.</param>
+    /// <returns>The pending request, or a validation failure.</returns>
+    public static Result<DocumentHoldReleaseRequest> RestorePending(DocumentHoldReleaseProposal proposal)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        if (proposal.RequestId == Guid.Empty || proposal.HoldId == Guid.Empty || proposal.DocumentLineageId == Guid.Empty)
+        {
+            return DocumentHoldReleaseErrors.Invalid("hold").ConvertError<DocumentHoldReleaseRequest>();
+        }
+
+        if (!ValidActor(proposal.ProposedBy) || !Utc(proposal.ProposedAt) || proposal.ActiveStaffCount < 0)
+        {
+            return DocumentHoldReleaseErrors.Invalid("actor").ConvertError<DocumentHoldReleaseRequest>();
+        }
+
+        if (!IsValidReasonCode(proposal.ReasonCode))
+        {
+            return DocumentHoldReleaseErrors.Invalid("reasonCode").ConvertError<DocumentHoldReleaseRequest>();
+        }
+
+        return Result.Ok(new DocumentHoldReleaseRequest(
+            proposal.RequestId,
+            proposal.HoldId,
+            proposal.DocumentLineageId,
+            proposal.ProposedBy,
+            proposal.ReasonCode,
+            proposal.ProposedAt,
+            proposal.ActiveStaffCount));
+    }
+
+    /// <summary>Returns the recorded fields of the request for the disposition history.</summary>
+    /// <returns>The proposal.</returns>
+    public DocumentHoldReleaseProposal ToProposal() =>
+        new(Id, HoldId, DocumentLineageId, ProposedBy, ReasonCode, ProposedAt, RequestActiveStaffCount);
+
     /// <summary>Returns whether a release reason is an opaque code: ASCII letters, digits and <c>. _ : -</c>, at most <see cref="MaxReasonCodeLength" /> long.</summary>
     /// <param name="reasonCode">The submitted reason code.</param>
     /// <returns><see langword="true" /> when the code is valid.</returns>
@@ -172,6 +211,32 @@ public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
         }
 
         Decide(approverId, at, staffing);
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Decides a pending request in a restored database as the source recorded its approval. The second-person rule was
+    /// decided at the source, so it is not evaluated again.
+    /// </summary>
+    /// <param name="approvedBy">The recorded approver.</param>
+    /// <param name="approvedAt">The recorded UTC approval instant.</param>
+    /// <param name="activeStaffCount">The active staff count the approval read.</param>
+    /// <returns>Success, a conflict when the request is decided, or a validation failure.</returns>
+    public Result RestoreApproval(string approvedBy, DateTimeOffset approvedAt, int activeStaffCount)
+    {
+        if (!IsPending)
+        {
+            return DocumentHoldReleaseErrors.AlreadyDecided();
+        }
+
+        if (!ValidActor(approvedBy) || !Utc(approvedAt) || approvedAt < ProposedAt || activeStaffCount < 0)
+        {
+            return DocumentHoldReleaseErrors.Invalid("actor");
+        }
+
+        ApprovedBy = approvedBy;
+        ApprovedAt = approvedAt;
+        ApprovalActiveStaffCount = activeStaffCount;
         return Result.Ok();
     }
 

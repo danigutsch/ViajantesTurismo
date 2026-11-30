@@ -77,7 +77,9 @@ public sealed class MigrationDocumentRevisionTravelersPostgreSqlTests(PostgreSql
         await scope.Provision(ct);
         await using var context = MigrationBaselineFixture.CreateContext("admin", database.ConnectionString);
         var migrator = context.GetService<IMigrator>();
-        await migrator.MigrateAsync(Target, ct);
+
+        // The seed is stored through the current Admin model, so it needs the latest schema before the rollback.
+        await migrator.MigrateAsync(null, ct);
         var seed = await DocumentRevisionTravelersMigrationSeed.Store(context, ct);
         await migrator.MigrateAsync(Predecessor, ct);
         await scope.GrantAdminExpansion([], [("public", "DocumentDrafts"), ("public", "Booking")], createsSchema: false, ct);
@@ -112,6 +114,9 @@ public sealed class MigrationDocumentRevisionTravelersPostgreSqlTests(PostgreSql
         // Act
         await migrator.MigrateAsync(Target, ct);
         var expanded = await MigrationBaselineFixture.Capture(database, ct);
+
+        // The seed is stored through the current Admin model, so it needs the latest schema before the rollback.
+        await migrator.MigrateAsync(null, ct);
         var seed = await DocumentRevisionTravelersMigrationSeed.Store(ef, ct);
         await migrator.MigrateAsync(Predecessor, ct);
         var contracted = await MigrationBaselineFixture.Capture(database, ct);

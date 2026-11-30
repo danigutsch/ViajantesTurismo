@@ -11,6 +11,19 @@ internal static class PaymentPageData
     /// <summary>A staff directory with one active member, so the sole Admin approves alone.</summary>
     public const string SoleActiveStaff = """{"activeStaffCount":1,"requiresSecondPerson":false,"members":[]}""";
 
+    /// <summary>
+    /// Builds one approved instruction revision whose document a database restore marked for regeneration, or the same
+    /// revision without that mark.
+    /// </summary>
+    public static string ApprovedInstruction(Guid bookingId, bool requiresRegeneration)
+    {
+        var revisions = JsonNode.Parse(InstructionRevisions(bookingId, 1)).ShouldNotBeNull().AsArray();
+        var document = revisions[0].ShouldNotBeNull().AsObject()["document"].ShouldNotBeNull().AsObject();
+        document["status"] = 3;
+        document["requiresRegeneration"] = requiresRegeneration;
+        return revisions.ToJsonString();
+    }
+
     /// <summary>Builds retained synthetic instruction revisions in newest-first order.</summary>
     public static string InstructionRevisions(Guid bookingId, int count)
     {

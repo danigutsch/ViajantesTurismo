@@ -9,7 +9,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Payments;
 
 /// <summary>
 /// Covers the payment-instruction path of two rules: an approval keeps the second-person requirement of the staffing at
-/// creation, and each generated revision records the travelers of its booking.
+/// creation, and each generated or regenerated revision records the travelers of its booking.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
@@ -85,6 +85,30 @@ public sealed class PaymentInstructionHardeningPostgreSqlTests(PostgreSqlTestSer
 
         // Assert
         var travelers = await session.ReadRevisionTravelers(documentId, ct);
+        Guid[] expected = draft.CompanionCustomerId is { } companionId ? [draft.PrincipalCustomerId, companionId] : [draft.PrincipalCustomerId];
+        travelers.ShouldBe(expected);
+        expected.Length.ShouldBe(withCompanion ? 2 : 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Regenerated_instructions_record_the_travelers_of_their_booking(bool withCompanion)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        var draft = PaymentInstructionDraftScenario.Create(scenario.Clock.GetUtcNow(), withCompanion);
+        await using var session = scenario.Open();
+        await draft.Seed(session, ct);
+        var firstId = await draft.Generate(session, ct);
+
+        // Act
+        var replacementId = await draft.Regenerate(session, firstId, ct);
+
+        // Assert
+        replacementId.ShouldNotBe(firstId);
+        var travelers = await session.ReadRevisionTravelers(replacementId, ct);
         Guid[] expected = draft.CompanionCustomerId is { } companionId ? [draft.PrincipalCustomerId, companionId] : [draft.PrincipalCustomerId];
         travelers.ShouldBe(expected);
         expected.Length.ShouldBe(withCompanion ? 2 : 1);

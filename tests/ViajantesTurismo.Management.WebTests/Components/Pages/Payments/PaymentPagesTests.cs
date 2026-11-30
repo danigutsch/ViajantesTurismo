@@ -631,6 +631,34 @@ public sealed class PaymentPagesTests : BunitContext
         page.FindAll("nav[aria-label='Independent review pages']").ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_instruction_revision_that_a_restore_marked_says_it_must_be_regenerated_and_cannot_be_finalized(bool requiresRegeneration)
+    {
+        // Arrange
+        var bookingId = Guid.CreateVersion7();
+        Handler.Instructions = PaymentPageData.ApprovedInstruction(bookingId, requiresRegeneration);
+
+        // Act
+        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
+        page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem());
+
+        // Assert
+        var notices = page.FindAll("section [role='status'][data-regeneration-required]");
+        notices.Count.ShouldBe(requiresRegeneration ? 1 : 0);
+        var finalize = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Finalize printable HTML");
+        finalize.HasAttribute("disabled").ShouldBe(requiresRegeneration);
+        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Select for regeneration");
+        if (requiresRegeneration)
+        {
+            var notice = notices.ShouldHaveSingleItem();
+            notice.TextContent.ShouldContain("could not reproduce the finalized instructions", StringComparison.Ordinal);
+            notice.TextContent.ShouldContain("Select for regeneration", StringComparison.Ordinal);
+            finalize.GetAttribute("aria-describedby").ShouldBe(notice.Id);
+        }
+    }
+
     [Fact]
     public void Regeneration_from_an_older_page_returns_to_the_newest_revision()
     {

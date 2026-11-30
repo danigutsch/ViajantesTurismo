@@ -3,13 +3,17 @@ namespace ViajantesTurismo.Management.WebTests.Components.Pages.Documents;
 /// <summary>Test data factory for document details page tests.</summary>
 internal static class DocumentDetailsTestData
 {
-    /// <summary>Builds a document DTO in the given status with one editable field unless fields are supplied; finalized-like statuses get a finalized time.</summary>
+    /// <summary>
+    /// Builds a document DTO in the given status with one editable field unless fields are supplied; finalized-like statuses
+    /// get a finalized time. It can state that a restore requires the document to be regenerated.
+    /// </summary>
     public static GetDocumentDto Create(
         DocumentStatusDto status,
         bool hasFinalizedArtifact = false,
         bool requiresManualReview = false,
         DocumentManualReviewReasonsDto manualReviewReasons = DocumentManualReviewReasonsDto.None,
-        IReadOnlyList<GetDocumentFieldDto>? fields = null) => new()
+        IReadOnlyList<GetDocumentFieldDto>? fields = null,
+        bool requiresRegeneration = false) => new()
         {
             Id = Guid.CreateVersion7(),
             BookingId = Guid.CreateVersion7(),
@@ -37,6 +41,7 @@ internal static class DocumentDetailsTestData
                 : null,
             HasFinalizedArtifact = hasFinalizedArtifact,
             RequiresManualReview = requiresManualReview,
-            ManualReviewReasons = manualReviewReasons
+            ManualReviewReasons = manualReviewReasons,
+            RequiresRegeneration = requiresRegeneration
         };
 }

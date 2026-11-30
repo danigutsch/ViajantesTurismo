@@ -191,6 +191,9 @@ public sealed partial class Booking : IEntity<Guid>
         get; private set;
     }
 
+    /// <summary>Gets whether the booking holds staff free text: notes or a discount reason.</summary>
+    public bool HasStaffText => Notes is not null || Discount.Reason is not null;
+
     /// <summary>
     /// The total amount paid so far.
     /// </summary>

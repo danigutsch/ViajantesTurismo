@@ -12,14 +12,40 @@ Public Web and Management Web emit:
 
 Management Web keeps `connect-src` to `'self'`. The Blazor Server circuit uses a WebSocket on the same host and
 port as the page, which `'self'` covers; a browser that does not match WebSockets against `'self'` falls back to
-long polling on the same origin. Its `img-src` admits the site, `data:` URIs used by the site stylesheets, and the
-flag folder of the pinned flag stylesheet
-(`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/`). Management Web renders no image from another
-origin: catalog previews are proxied through the site and the Branding page shows no logo image. A page that needs
-another image origin must add it to the policy in `ManagementWebSecurityHeaders`; an architecture test keeps the flag
-folder in step with the stylesheet address in `App.razor`. The browser refresh socket of `dotnet watch` runs on
-another port and is not admitted. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
+long polling on the same origin. Its policy names no remote source: `img-src` admits the site and `data:` URIs used by
+the site stylesheets. Management Web loads no stylesheet, script or image from another origin: it serves its own copy
+of the `flag-icons` 7.0.0 stylesheet and flag images from `wwwroot/lib/flag-icons`
+([provenance](../FOSS_COMPLIANCE.md#vendored-browser-assets)), catalog previews are proxied through the site and the
+Branding page shows no logo image. A page that needs another origin must add it to the policy in
+`ManagementWebSecurityHeaders`; architecture tests keep the policy and the Management Web markup, stylesheets and
+scripts free of remote sources. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
 styles and scripts by default.
+
+The policy is the same in every environment, and the browser refresh of `dotnet watch` works under it. With the
+pinned .NET SDK 11.0.100 the refresh scripts load from `/_framework/` on the site and their WebSocket connects to
+`/_framework/dotnet-browser-tools/connect` on the site; Management Web forwards it to the watcher at the loopback
+address in `ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS`, which the browser never sees. That SDK no longer sets
+`ASPNETCORE_AUTO_RELOAD_WS_ENDPOINT`, the separate port an SDK 10 watcher asks the browser to open, so Development
+needs no extra connection source. A test keeps `connect-src` at `'self'` in Development, Staging and Production.
+
+Browser tests prove the image and connection policies in Chromium on every run (`ContentSecurityPolicyBrowserTests`)
+and in Firefox and WebKit on request (`ContentSecurityPolicyOtherEngineTests`): the circuit connects and answers a
+click, a flag image loads from the site, and an image or WebSocket from another origin is refused, including the
+content delivery network that served the flags before. CI installs only the Chromium
+headless shell, so each Firefox or WebKit case is skipped unless `VT_BROWSER_ENGINES` names its engine. Install the
+pinned builds after a build, then select the engines:
+
+```bash
+dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+  --browser firefox --browser webkit
+VT_BROWSER_ENGINES=firefox,webkit dotnet test \
+  --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+  --filter-class '*ContentSecurityPolicyOtherEngineTests'
+```
+
+The install downloads about 200 MB. WebKit also needs the system libraries its installer names; on Ubuntu 26.04
+these are `libevent-2.1-7t64`, `libavif16` and `libmanette-0.2-0`. A selected engine that cannot start fails its
+tests.
 
 A stylesheet or script loaded from another origin carries a subresource integrity hash and `crossorigin="anonymous"`;
 an architecture test rejects markup without them.
@@ -45,7 +71,7 @@ Named policies separate endpoint risk:
 - `catalog-mutation`: Catalog management writes and AI draft generation.
 - `admin-mutation`: Admin API mutation baseline.
 - `admin-import`: customer CSV import and commit endpoints.
-- `management-login`: starting a Management Web sign-in, 20 per minute for one remote address by default. A
+- `management-login`: starting a Management Web sign-in, 60 per minute for one remote address by default. A
   deployment sets `Security:RateLimiting:SignIn:PermitsPerMinute` (1 to 6000) when many staff share one address;
   a value outside the range fails startup. An anonymous
   request to any other protected Management Web path is redirected to `/login` with a local `returnUrl`, so only

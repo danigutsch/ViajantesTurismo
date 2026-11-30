@@ -69,6 +69,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddScoped<IPaymentHistoryStore>(provider => provider.GetRequiredService<PaymentHistoryStore>());
         services.AddTourPersistence();
         services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         services.AddScoped<IDocumentQueryService, DocumentQueryService>();
         services.Replace(ServiceDescriptor.Singleton<IDocumentSourceVersionReader, UnexpectedContractSourceVersionReader>());
         services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
@@ -180,6 +181,21 @@ internal sealed class PaymentTestSession : IAsyncDisposable
             FROM "DocumentDrafts"
             WHERE "Id" = {documentId}
             """).SingleAsync(ct);
+    /// <summary>Reads the finalization that the disposition history records for a document revision, and the digest the revision stores.</summary>
+    public async Task<(DocumentDispositionEntry Entry, string? SealedSha256)> ReadRecordedFinalization(Guid documentId, CancellationToken ct)
+    {
+        var entry = await Context.DocumentDispositionEntries.AsNoTracking()
+            .SingleAsync(candidate => candidate.Kind == DocumentDispositionKind.RevisionFinalized && candidate.TargetId == documentId, ct);
+        var sealedSha256 = await Context.DocumentDrafts.AsNoTracking()
+            .Where(document => document.Id == documentId)
+            .Select(document => document.FinalizedArtifactSha256)
+            .SingleAsync(ct);
+        return (entry, sealedSha256);
+    }
+    /// <summary>Reads the void that the disposition history records for a document revision; a revision has at most one.</summary>
+    public Task<DocumentDispositionEntry> ReadRecordedVoid(Guid documentId, CancellationToken ct) =>
+        Context.DocumentDispositionEntries.AsNoTracking()
+            .SingleAsync(candidate => candidate.Kind == DocumentDispositionKind.RevisionVoided && candidate.TargetId == documentId, ct);
     /// <summary>Counts persisted payment account rows.</summary>
     public async Task<int> AccountCount(CancellationToken ct) => await Context.Set<PaymentAccountRow>().CountAsync(ct);
     /// <summary>Counts persisted payment audit rows.</summary>

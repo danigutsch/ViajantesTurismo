@@ -4,11 +4,16 @@ namespace ViajantesTurismo.ArchitectureTests.Conventions;
 
 /// <summary>
 /// Guards the Razor UIs that load a stylesheet or script from another origin: each such element must pin the resource with a
-/// subresource integrity hash and request it without credentials.
+/// subresource integrity hash and request it without credentials. Management Web goes further and references no stylesheet,
+/// script or image from another origin at all.
 /// </summary>
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.SecurityCategory)]
 public sealed partial class ExternalResourceIntegrityTests
 {
+    private const string ManagementWeb = "ViajantesTurismo.Management.Web";
+
+    private static readonly string[] SourceExtensions = [".razor", ".cshtml", ".html", ".css", ".js", ".svg"];
+
     private static readonly string[] Hosts =
     [
         "ViajantesTurismo.Management.Web",
@@ -37,6 +42,39 @@ public sealed partial class ExternalResourceIntegrityTests
         markupFiles.ShouldNotBeEmpty();
         report.ShouldBe(string.Empty);
     }
+
+    [Fact]
+    public void Management_web_references_no_stylesheet_script_or_image_from_another_origin()
+    {
+        // Arrange
+        var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
+        var sources = Directory.EnumerateFiles(Path.Combine(root, "src", ManagementWeb), "*.*", SearchOption.AllDirectories)
+            .Where(static path => SourceExtensions.Contains(Path.GetExtension(path), StringComparer.Ordinal))
+            .Where(static path => !path.Split(Path.DirectorySeparatorChar).Any(static segment => segment is "bin" or "obj"))
+            .ToList();
+
+        // Act
+        var offenders = sources
+            .Select(static path => (path, text: File.ReadAllText(path)))
+            .SelectMany(
+                static source => CrossOriginElement().Matches(source.text).Concat(CrossOriginStylesheetAddress().Matches(source.text)).Concat(CrossOriginScriptImport().Matches(source.text)),
+                (source, match) => $"{Path.GetRelativePath(root, source.path)}: {(match.Value.Length > 160 ? match.Value[..160] : match.Value)}");
+        var report = string.Join(Environment.NewLine, offenders);
+
+        // Assert
+        sources.Count(static path => path.EndsWith(".razor", StringComparison.Ordinal)).ShouldBeGreaterThan(0);
+        sources.Count(static path => path.EndsWith(".css", StringComparison.Ordinal)).ShouldBeGreaterThan(0);
+        report.ShouldBe(string.Empty);
+    }
+
+    [GeneratedRegex("""<(?:link|script|img|source|video|audio|iframe|embed|object|use|image)\b[^>]*\b(?:href|src|srcset|poster|data)\s*=\s*["']\s*(?:https?:)?//[^>]*>""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CrossOriginElement();
+
+    [GeneratedRegex("""(?:url\(\s*["']?|@import\s+["'])\s*(?:https?:)?//[^)"'\s]*""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CrossOriginStylesheetAddress();
+
+    [GeneratedRegex("""\b(?:import|from)\s*\(?\s*["'](?:https?:)?//[^"']*""", RegexOptions.CultureInvariant)]
+    private static partial Regex CrossOriginScriptImport();
 
     [GeneratedRegex("""<(?:link|script)\b[^>]*\b(?:href|src)\s*=\s*["'](?:https?:)?//[^>]*>""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ExternalResourceElement();
