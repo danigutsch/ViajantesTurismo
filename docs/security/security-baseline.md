@@ -90,6 +90,37 @@ documents the intended topology and trusted hops, the visitor quotas that replic
 and their process-local fallback, the local multi-replica evidence, and the remaining deployed topology and
 effective-configuration evidence.
 
+## Host header filtering
+
+Admin API, Catalog API, Management Web and Public Web use the ASP.NET Core host filter, which answers `400` to a
+request whose `Host` header is not in `AllowedHosts`. The same startup check runs in all four
+(`RequireExplicitAllowedHosts` in `ViajantesTurismo.ServiceDefaults`); it has no rule for a particular service,
+proxy or platform:
+
+- In Development the check does not run and any host is accepted, so local orchestration and test hosts need no
+  host list.
+- In every other environment startup fails with an options validation error that names `AllowedHosts` when the
+  setting is missing, empty or contains an entry that accepts every host (`*`, `0.0.0.0` or `[::]`).
+- A deployment in which another component already validates the `Host` header may set
+  `Security:HostFiltering:AllowAnyHost` to `true`. The service then starts with a host list that accepts every
+  host. This is a recorded decision of that deployment, not a default.
+
+What each service lists depends on how requests reach it:
+
+- The filter runs before forwarded headers are applied, so it compares the `Host` header as it arrives at the
+  service. When a reverse proxy keeps the original header, list the public host names. When the proxy replaces
+  it, list the name the proxy sends.
+- A service that other services call by an internal name lists that internal name.
+- A health probe that addresses an instance by IP address sends that address as its `Host` header and gets `400`
+  unless the probe sends a listed host name or the address is listed.
+- Entries carry no port. `*.example.test` matches subdomains but not `example.test` itself.
+
+References:
+
+- [Host filtering with the Kestrel web server](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/host-filtering)
+- [Kestrel security considerations](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/security-considerations)
+- [Configure ASP.NET Core to work with proxy servers and load balancers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer)
+
 ## Outbound provider endpoints
 
 The AI text provider endpoint, `AI:ImageText:LiteLlm:Endpoint`, must be an absolute HTTPS URI because the provider key

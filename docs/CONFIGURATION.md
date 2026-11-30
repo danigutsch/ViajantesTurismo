@@ -10,6 +10,7 @@ overridden per environment.
 
 | Key | Default | Unit/range | Safe to log | Consumed by | Notes |
 | --- | --- | --- | --- | --- | --- |
+| `AllowedHosts` | None outside Development; `*` in Development | Semicolon-separated host names without ports; `*.example.test` matches subdomains only | Yes | Admin API, Catalog API, Management Web, Public Web | Host names the ASP.NET Core host filter accepts in the `Host` header; other requests get `400`. Outside Development startup fails when it is missing, empty or contains `*`, `0.0.0.0` or `[::]`, unless `Security:HostFiltering:AllowAnyHost` is `true`. See the [security baseline](security/security-baseline.md#host-header-filtering). |
 | `Authentication:Authority` | None; required | Absolute HTTPS OIDC authority URI; HTTP only with the explicit Development override | Yes | `ViajantesTurismo.Management.Web` | Deployment-provided OIDC authority for the Management BFF and required token exchange. |
 | `Authentication:Issuer` | None; required | Absolute HTTPS issuer URI; HTTP only with the explicit Development override | Yes | `ViajantesTurismo.Management.Web` | Expected issuer for Management OIDC validation. |
 | `Authentication:ClientId` | None; required | Non-empty string | Yes | `ViajantesTurismo.Management.Web` | Confidential OIDC client identifier used for Management sign-in and token exchange. |
@@ -25,12 +26,14 @@ overridden per environment.
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
 | `SchemaChanges:Owner` | `GovernedExecutor`; `RuntimeMigrations` in Development | `GovernedExecutor` or `RuntimeMigrations` | Yes | `ViajantesTurismo.MigrationService` | Selects who changes the application schemas. `GovernedExecutor` makes the initializer verify the expected schema state without writing and fail when a database is behind. `RuntimeMigrations` lets it apply EF migrations and initialize the event store. Startup fails on any other value. See [schema change ownership](../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership). |
+| `Security:HostFiltering:AllowAnyHost` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only when another component validates the `Host` header before requests reach the service. It lets the service start outside Development with an `AllowedHosts` value that accepts every host. A value that is not a boolean fails startup. |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `60` | Integer from 1 to 6000 | Yes | `ViajantesTurismo.Management.Web` | Sign-in starts one remote address may make per minute. Startup fails outside the range. Every page an anonymous browser opens spends one start, so raise it when many staff share one address. See the [security baseline](security/security-baseline.md#rate-limiting). |
 
 Environment variable form:
 
 | Key | Environment variable |
 | --- | --- |
+| `AllowedHosts` | `AllowedHosts` |
 | `Authentication:Authority` | `Authentication__Authority` |
 | `Authentication:Issuer` | `Authentication__Issuer` |
 | `Authentication:ClientId` | `Authentication__ClientId` |
@@ -47,6 +50,7 @@ Environment variable form:
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
 | `SchemaChanges:Owner` | `SchemaChanges__Owner` |
+| `Security:HostFiltering:AllowAnyHost` | `Security__HostFiltering__AllowAnyHost` |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
 
 What a deployment outside Development must set before a service starts:
@@ -364,7 +368,7 @@ Analyzer coverage should be conservative:
 | --- | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Production configuration | Already documented in OpenTelemetry guidance. |
 | Catalog projection batch size | Configuration candidate | Defer until projection runtime ownership and operational tuning needs are clear. |
-| `AllowedHosts` | Hosting configuration | Review separately before changing production defaults. |
+| `AllowedHosts` | Production configuration | Required outside Development on every HTTP service; documented in the production table above. |
 | CDN asset URLs | External asset policy | Decide asset strategy before configuring broadly. |
 | Endpoint paths, route templates, and contract limits | Constant or domain/API invariant | Keep centralized constants and validation rules unless the public contract changes. |
 | Feature flags | No active production flags | Add only with a current feature that needs controlled rollout, then document owner and expiry. |

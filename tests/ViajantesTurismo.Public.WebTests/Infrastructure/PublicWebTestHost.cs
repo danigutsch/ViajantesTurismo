@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Public.WebTests.Infrastructure;
 /// <summary>Hosts the Public Web application with controlled dependencies for tests.</summary>
 internal static class PublicWebTestHost
 {
-    /// <summary>Creates a test host with the catalog and branding clients replaced by fakes unless supplied, optionally setting environment, canonical sitemap origin and extra configuration.</summary>
+    /// <summary>Creates a test host with the catalog and branding clients replaced by fakes unless supplied, optionally setting environment, canonical sitemap origin and extra configuration. Outside Development it allows the <c>localhost</c> host unless <c>AllowedHosts</c> is supplied.</summary>
     public static WebApplicationFactory<IPublicWebAssemblyMarker> CreateFactory(
             IPublicCatalogApiClient? catalogApiClient = null,
             IBrandingApiClient? brandingApiClient = null,
@@ -21,6 +21,13 @@ internal static class PublicWebTestHost
         {
             settings ??= [];
             settings[PublicSiteLinks.CanonicalOriginKey] = canonicalOrigin;
+        }
+
+        if (environment is not null && !string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
+        {
+            settings ??= [];
+            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            settings.TryAdd("AllowedHosts", "localhost");
         }
 
         return WebApplicationTestHost.Create<IPublicWebAssemblyMarker>(
@@ -48,6 +55,7 @@ internal static class PublicWebTestHost
         startInfo.ArgumentList.Add(typeof(IPublicWebAssemblyMarker).Assembly.Location);
         startInfo.ArgumentList.Add("--environment=Production");
         startInfo.ArgumentList.Add("--urls=http://127.0.0.1:0");
+        startInfo.ArgumentList.Add("--AllowedHosts=public.example.test");
         startInfo.ArgumentList.Add("--PublicWeb:Sitemap:CanonicalOrigin=" + canonicalOrigin);
 
         using var process = new Process { StartInfo = startInfo };

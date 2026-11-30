@@ -63,6 +63,12 @@ internal static class AdminApiTestHost
             Environments.Production,
             StringComparison.Ordinal);
         var configuration = CreateConfiguration(disableMalwareScanner);
+        if (!string.Equals(hostEnvironment, Environments.Development, StringComparison.OrdinalIgnoreCase))
+        {
+            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            configuration["AllowedHosts"] = "localhost";
+        }
+
         configureConfiguration?.Invoke(configuration);
 
         return WebApplicationTestHost.Create<AdminApiHostEntryPoint>(

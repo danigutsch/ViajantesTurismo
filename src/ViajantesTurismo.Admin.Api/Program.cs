@@ -22,6 +22,7 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
+using ViajantesTurismo.ServiceDefaults.HostFiltering;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -38,6 +39,7 @@ builder.Services.AddUnhandledExceptionHandler();
 builder.Services.AddAuthenticationEventTelemetry();
 builder.Services.AddRateLimitEventTelemetry();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.RequireExplicitAllowedHosts();
 builder.Services.AddAdminSecurityBaseline(builder.Configuration);
 builder.Services.AddApiSecurity(
         builder.Configuration,

@@ -19,6 +19,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- Read only by the build-time OpenAPI document generator, which serves no requests. -->
+        <Content Update="appsettings.OpenApiGeneration.json" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+
+    <ItemGroup>
         <InternalsVisibleTo Include="ViajantesTurismo.Admin.UnitTests" />
         <InternalsVisibleTo Include="ViajantesTurismo.Admin.ApiServiceTests" />
         <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />

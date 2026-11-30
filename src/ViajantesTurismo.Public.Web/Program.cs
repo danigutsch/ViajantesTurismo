@@ -8,6 +8,7 @@ using ViajantesTurismo.Public.Web.Branding;
 using ViajantesTurismo.Public.Web.Catalog;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
+using ViajantesTurismo.ServiceDefaults.HostFiltering;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
 using ViajantesTurismo.Resources;
 
@@ -19,6 +20,7 @@ builder.AddApplicationDefaults(static options =>
     options.ConfigureResilience = PublicCatalogClientServiceCollectionExtensions.ConfigureResilience;
 }).AddViajantesTurismoTelemetry();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.RequireExplicitAllowedHosts();
 builder.AddSharedRateLimitStore(ResourceNames.Cache);
 builder.Services.AddPublicWebSecurityBaseline();
 builder.Services.AddPublicCatalogClient();

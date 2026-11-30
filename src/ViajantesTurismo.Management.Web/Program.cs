@@ -10,6 +10,7 @@ using ViajantesTurismo.Management.Web.Components.Pages.Payments;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
+using ViajantesTurismo.ServiceDefaults.HostFiltering;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ builder.AddApplicationDefaults(ViajantesTurismoServiceDefaults.Configure).AddVia
 builder.AddRedisOutputCache(ResourceNames.Cache);
 builder.Services.AddOutputCache();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.RequireExplicitAllowedHosts();
 builder.Services.AddManagementAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddManagementWebRateLimiting();
 

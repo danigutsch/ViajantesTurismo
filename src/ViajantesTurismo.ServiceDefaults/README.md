@@ -30,6 +30,13 @@ resilience, and service discovery.
 - Circuit breaker patterns
 - Timeout handling
 
+### Explicit allowed hosts
+
+- `RequireExplicitAllowedHosts()` makes a web host fail startup outside Development while `AllowedHosts` is missing, empty or
+  accepts every host, unless `Security:HostFiltering:AllowAnyHost` is `true`.
+- The check has no application-specific rule, so every HTTP host calls it the same way. See
+  [host header filtering](../../docs/security/security-baseline.md#host-header-filtering).
+
 ### Shared visitor quotas
 
 - `AddSharedRateLimitStore(connectionName)` registers SharedKernel's Redis fixed-window store with the application key prefix
