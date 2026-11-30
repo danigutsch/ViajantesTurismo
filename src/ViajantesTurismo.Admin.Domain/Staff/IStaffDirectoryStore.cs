@@ -8,10 +8,10 @@ public interface IStaffDirectoryStore
     /// <returns><see langword="true" /> when the directory is not empty.</returns>
     Task<bool> HasMembers(CancellationToken ct);
 
-    /// <summary>Returns the subjects of every active member.</summary>
+    /// <summary>Returns the tenure of every member, active or not.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
-    /// <returns>The active subjects.</returns>
-    Task<IReadOnlyList<string>> GetActiveSubjectIds(CancellationToken ct);
+    /// <returns>The tenures.</returns>
+    Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct);
 
     /// <summary>Loads a member for a change.</summary>
     /// <param name="id">The member identifier.</param>

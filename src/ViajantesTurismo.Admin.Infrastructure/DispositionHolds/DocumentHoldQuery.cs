@@ -17,6 +17,14 @@ internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext) : IDocume
             .SingleOrDefaultAsync(ct);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> FindLineageIdsOfBooking(Guid bookingId, CancellationToken ct) =>
+        await dbContext.DocumentLineages
+            .AsNoTracking()
+            .Where(lineage => lineage.BookingId == bookingId)
+            .Select(lineage => lineage.Id)
+            .ToListAsync(ct);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Hold>> ListForLineage(Guid lineageId, CancellationToken ct)
     {
         var scope = DocumentHoldScopes.ForLineage(lineageId);

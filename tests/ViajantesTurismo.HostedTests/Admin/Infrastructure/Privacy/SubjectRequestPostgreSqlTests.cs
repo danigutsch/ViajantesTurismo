@@ -90,6 +90,57 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
     }
 
     [Fact]
+    public async Task An_erasure_clears_a_discount_reason_on_a_booking_without_notes_and_keeps_the_amount()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await session.CompleteWithDiscountReason(bookingId, ct);
+        var before = await session.Locate(principalId, ct);
+        var caseId = await session.OpenVerified("Erasure", principalId, ct);
+
+        // Act
+        var erased = await session.Send(new RequestSubjectErasureCommand(caseId, "admin-1"), ct);
+        var after = await session.Locate(principalId, ct);
+        var (amount, reason) = await session.ReadDiscount(bookingId, ct);
+        var read = await session.Find(caseId, ct);
+
+        // Assert
+        before.Bookings.ShouldHaveSingleItem().HasNotes.ShouldBeTrue();
+        erased.IsSuccess.ShouldBeTrue();
+        after.Bookings.ShouldHaveSingleItem().HasNotes.ShouldBeFalse();
+        amount.ShouldBe(10m);
+        reason.ShouldBeNull();
+        read.ShouldNotBeNull().ErasedBookingNoteCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_former_companion_still_reaches_the_documents_generated_while_on_the_booking()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
+        await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]), ct);
+        var before = await session.Locate(companionId, ct);
+
+        // Act
+        var removed = await session.RemoveCompanion(bookingId, ct);
+        var after = await session.Locate(companionId, ct);
+
+        // Assert
+        removed.IsSuccess.ShouldBeTrue();
+        before.Documents.Count.ShouldBe(2);
+        after.Documents.Count.ShouldBe(2);
+        after.Bookings.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task An_access_export_lists_the_subjects_document_revisions()
     {
         // Arrange

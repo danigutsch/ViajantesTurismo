@@ -18,6 +18,9 @@ count, registers the initial member, so a fresh installation counts one.
   approves the record or accepts an independent review of the current revision, after which the
   creator may approve. A creator's own review is rejected. A review by a member who has since been
   deactivated doesn't count.
+- **A record created while two or more members were active** keeps that requirement until it completes,
+  even when the directory later has one active member. Register a second member to complete it, or
+  create a new revision or record, which follows the staffing at its own creation.
 
 When Management can't read the staff directory, it hides independent review and shows a notice
 instead. The Admin API still applies the rule to every completion.

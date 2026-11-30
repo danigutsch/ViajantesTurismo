@@ -59,6 +59,9 @@ public interface IDocumentsApiClient
     /// <summary>Approves the pending release of a disposition hold; the approver must be a different active staff member.</summary>
     Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct);
 
+    /// <summary>Withdraws the pending release of a disposition hold; the hold stays in effect and a new release can be requested.</summary>
+    Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct);
+
     /// <summary>Lists one bounded page of holds across documents.</summary>
     /// <param name="query">The state, basis, released-since and paging filters.</param>
     /// <param name="ct">The caller cancellation token.</param>

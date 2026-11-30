@@ -113,6 +113,19 @@ internal sealed class PaymentTestSession : IAsyncDisposable
 
         await Context.SaveEntities(ct);
     }
+    /// <summary>Deactivates an active staff member as another member, then commits.</summary>
+    public async Task DeactivateStaff(string subject, string actorId, DateTimeOffset at, CancellationToken ct)
+    {
+        var members = await Context.StaffMembers.ToListAsync(ct);
+        var current = ActiveStaff.Of(members.Where(member => member.IsActive).Select(member => member.SubjectId));
+        members.Single(member => member.SubjectId == subject).Deactivate(actorId, at, current).IsSuccess.ShouldBeTrue();
+        await Context.SaveEntities(ct);
+    }
+
+    /// <summary>Reads the traveler customer IDs a document revision recorded when it was generated.</summary>
+    public async Task<IReadOnlyList<Guid>> ReadRevisionTravelers(Guid documentId, CancellationToken ct) =>
+        await Context.DocumentDrafts.AsNoTracking().Where(document => document.Id == documentId).Select(document => document.TravelerCustomerIds).SingleAsync(ct);
+
     /// <summary>Resolves the payment instruction workflow.</summary>
     public PaymentInstructionWorkflow Instructions => _provider.GetRequiredService<PaymentInstructionWorkflow>();
 

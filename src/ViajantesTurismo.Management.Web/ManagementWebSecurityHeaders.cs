@@ -9,7 +9,13 @@ namespace ViajantesTurismo.Management.Web;
 /// </summary>
 internal static class ManagementWebSecurityHeaders
 {
-    private const string ContentSecurityPolicy = "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' ws: wss:";
+    /// <summary>
+    /// The policy of every response except a document artifact download. Images come from the site, from <c>data:</c> URIs in
+    /// the site stylesheets, and from the flag folder of the stylesheet pinned in <c>App.razor</c>; an architecture test keeps
+    /// that folder in step with the stylesheet address. Connections stay on the site: <c>'self'</c> covers the WebSocket of
+    /// the Blazor circuit, which has the same host and port as the page.
+    /// </summary>
+    private const string ContentSecurityPolicy = "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}'; img-src 'self' data: https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/; font-src 'self' data:; connect-src 'self'";
 
     /// <summary>
     /// The name of the cascading value that carries the document response's nonce from <c>App</c> through <c>Routes</c> to interactive

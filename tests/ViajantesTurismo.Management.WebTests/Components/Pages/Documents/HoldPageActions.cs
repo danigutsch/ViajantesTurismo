@@ -22,4 +22,12 @@ internal static class HoldPageActions
         await cut.Find("#hold-authority").ChangeAsync(new ChangeEventArgs { Value = "AUTH-9" });
         await cut.Find("#hold-review").ChangeAsync(new ChangeEventArgs { Value = "2030-01-02" });
     }
+
+    /// <summary>Requests the release of a hold through the release dialog with a valid synthetic reason code.</summary>
+    public static async Task RequestRelease(IRenderedComponent<Details> cut, Guid holdId)
+    {
+        await cut.Find($"button[aria-label='Release hold {holdId}']").ClickAsync();
+        await cut.Find("#release-reason-code").InputAsync(new ChangeEventArgs { Value = "CLAIM-CLOSED" });
+        await cut.Find("[role='dialog'] form").SubmitAsync();
+    }
 }

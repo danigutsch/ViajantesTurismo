@@ -5,7 +5,10 @@ using ViajantesTurismo.Admin.Infrastructure.Payments;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Privacy;
 
-/// <summary>Locates a subject's bookings and documents through the bookings that name the customer and erases unfinalized document revisions.</summary>
+/// <summary>
+/// Locates a subject's bookings through the bookings that name the customer, and its documents through those bookings
+/// and through the travelers each revision recorded when it was generated. It also erases unfinalized document revisions.
+/// </summary>
 /// <param name="dbContext">The write context whose transaction the erasure joins.</param>
 /// <param name="timeProvider">Dates the disposition history entry of each erased revision.</param>
 internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext, TimeProvider timeProvider) : ISubjectRecordStore
@@ -25,11 +28,12 @@ internal sealed class SubjectRecordStore(AdminWriteDbContext dbContext, TimeProv
                 booking.Id,
                 booking.Status,
                 booking.PrincipalCustomer.CustomerId == customerId,
-                booking.Notes != null,
+                booking.Notes != null || booking.Discount.Reason != null,
                 financialBookingIds.Contains(booking.Id)))
             .ToListAsync(ct);
         var documents = await dbContext.DocumentDrafts.AsNoTracking()
-            .Where(document => document.BookingId != null && bookingIds.Contains(document.BookingId.Value))
+            .Where(document => document.BookingId != null
+                && (bookingIds.Contains(document.BookingId.Value) || document.TravelerCustomerIds.Contains(customerId)))
             .OrderBy(document => document.CreatedAt)
             .ThenBy(document => document.Id)
             .Select(document => new SubjectDocumentRecord(

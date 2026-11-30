@@ -24,4 +24,22 @@ internal static class SubjectCustomerErasureTestData
         harness.Tours.Add(tour);
         return booking;
     }
+
+    /// <summary>Stores a tour with one completed booking for the customer whose discount carries a staff-written reason, and returns the booking.</summary>
+    public static Booking CompletedBookingWithDiscountReason(SubjectRequestHarness harness, Guid customerId)
+    {
+        ArgumentNullException.ThrowIfNull(harness);
+        var tour = EntityBuilders.BuildTour();
+        var booking = tour.AddBooking(
+            TourBookingRequest.CreateSingle(
+                customerId, BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.Percentage(10m, "Returning after knee surgery")),
+            harness.Clock.GetUtcNow().UtcDateTime).Value;
+        if (tour.ConfirmBooking(booking.Id).IsFailure || tour.CompleteBooking(booking.Id).IsFailure)
+        {
+            throw new InvalidOperationException("The synthetic booking could not be prepared.");
+        }
+
+        harness.Tours.Add(tour);
+        return booking;
+    }
 }

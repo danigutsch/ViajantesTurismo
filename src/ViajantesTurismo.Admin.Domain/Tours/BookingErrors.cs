@@ -157,6 +157,14 @@ public static class BookingErrors
             detail: $"This booking is {status} and cannot be modified.");
 
     /// <summary>
+    /// Indicates that the travelers cannot change while a disposition hold restrains a document generated for the booking.
+    /// </summary>
+    /// <returns>A Result representing the error.</returns>
+    public static Result TravelersUnderDocumentHold() =>
+        Result.Conflict(
+            detail: "A document of this booking is under a disposition hold, so its travelers cannot change. Release the hold first.");
+
+    /// <summary>
     /// Indicates that the principal and companion customers cannot be the same person.
     /// </summary>
     /// <returns>A Result representing the error.</returns>

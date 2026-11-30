@@ -3,7 +3,10 @@ namespace ViajantesTurismo.Admin.Domain.Privacy;
 /// <summary>Locates and erases the records linked to a data subject.</summary>
 public interface ISubjectRecordStore
 {
-    /// <summary>Locates the records linked to an Admin customer: the document revisions of every booking that names the customer.</summary>
+    /// <summary>
+    /// Locates the records linked to an Admin customer: every booking that names the customer, the document revisions of
+    /// those bookings, and the revisions generated while the customer was a traveler of a booking they have since left.
+    /// </summary>
     /// <param name="customerId">The subject's customer identifier.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The inventory.</returns>

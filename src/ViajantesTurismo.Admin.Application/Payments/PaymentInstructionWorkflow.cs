@@ -87,7 +87,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                         [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
                     var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Document.Revision
                         ? review.ActorId : null;
-                    if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer))
+                    if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
                     {
                         return FinancialErrors.IndependentReviewRequired().ConvertError<Guid>();
                     }

@@ -691,6 +691,23 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Clears the staff free text of a booking, its notes and the reason of its discount, in any booking status. Prices are unchanged.
+    /// </summary>
+    /// <param name="bookingId">The ID of the booking.</param>
+    /// <returns>A result indicating success or failure.</returns>
+    public Result EraseBookingStaffText(Guid bookingId)
+    {
+        var bookingResult = FindBooking(bookingId).ToNotFoundResult(bookingId, "this tour");
+        if (bookingResult.IsFailure)
+        {
+            return bookingResult.ConvertError();
+        }
+
+        bookingResult.Value.EraseStaffText();
+        return Result.Ok();
+    }
+
+    /// <summary>
     /// Updates the discount of a booking.
     /// </summary>
     /// <param name="bookingId">The ID of the booking to update.</param>
@@ -720,6 +737,30 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Gets the customers who travel on a booking, which a document generated for the booking records: the principal
+    /// traveler, then the companion when present.
+    /// </summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <returns>One or two customer identifiers, or none when the tour has no such booking.</returns>
+    public IReadOnlyList<Guid> GetBookingTravelerCustomerIds(Guid bookingId) =>
+        _bookings.FirstOrDefault(booking => booking.Id == bookingId) switch
+        {
+            null => [],
+            { CompanionCustomer: null } booking => [booking.PrincipalCustomer.CustomerId],
+            { CompanionCustomer: { } companion } booking => [booking.PrincipalCustomer.CustomerId, companion.CustomerId],
+        };
+
+    /// <summary>
+    /// Gets whether updating the booking with the given companion would change who travels on it, so the caller knows
+    /// to check the booking's documents for a disposition hold first.
+    /// </summary>
+    /// <param name="bookingId">The booking.</param>
+    /// <param name="companionCustomerId">The proposed companion, or <see langword="null" /> for none.</param>
+    /// <returns><see langword="true" /> when the companion would be added, replaced or removed.</returns>
+    public bool ChangesBookingTravelers(Guid bookingId, Guid? companionCustomerId) =>
+        _bookings.FirstOrDefault(booking => booking.Id == bookingId)?.ChangesCompanion(companionCustomerId) ?? false;
+
+    /// <summary>
     /// Updates the details of a booking (room type, bikes, companion).
     /// </summary>
     /// <param name="bookingId">The ID of the booking to update.</param>
@@ -727,13 +768,18 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     /// <param name="principalBikeType">The new bike type for the principal customer.</param>
     /// <param name="companionCustomerId">The companion customer ID (null to remove the companion).</param>
     /// <param name="companionBikeType">The bike type for the companion (required if a companion present).</param>
+    /// <param name="documentsUnderHold">
+    /// Whether a disposition hold restrains a document generated for the booking. A held document keeps the booking's
+    /// travelers as they are, so the update is refused when it would add, replace or remove the companion.
+    /// </param>
     /// <returns>A result indicating success or failure.</returns>
     public Result UpdateBookingDetails(
         Guid bookingId,
         RoomType roomType,
         BikeType principalBikeType,
         Guid? companionCustomerId,
-        BikeType? companionBikeType)
+        BikeType? companionBikeType,
+        bool documentsUnderHold = false)
     {
         var bookingResult = FindBooking(bookingId).ToNotFoundResult(bookingId, "this tour");
         if (bookingResult.IsFailure)
@@ -756,6 +802,11 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         if (companionBikeType.HasValue && !Enum.IsDefined(companionBikeType.Value))
         {
             return BookingErrors.InvalidBikeType(companionBikeType.Value);
+        }
+
+        if (documentsUnderHold && booking.ChangesCompanion(companionCustomerId))
+        {
+            return BookingErrors.TravelersUnderDocumentHold();
         }
 
         var principalBikePrice = GetBikePrice(principalBikeType);

@@ -69,12 +69,13 @@ public sealed class StaffDirectoryPersistenceTests
         var byId = await store.GetById(second.Id, ct);
         var bySubject = await store.FindBySubject("staff-0002", ct);
         var unknown = await store.FindBySubject("staff-0003", ct);
-        var active = await store.GetActiveSubjectIds(ct);
+        var tenures = await store.GetTenures(ct);
 
         // Assert
         byId.ShouldNotBeNull().IsActive.ShouldBeFalse();
         bySubject.ShouldNotBeNull().Id.ShouldBe(second.Id);
         unknown.ShouldBeNull();
-        active.ShouldBe(["admin-0001"]);
+        tenures.Where(tenure => tenure.IsActive).Select(tenure => tenure.SubjectId).ShouldBe(["admin-0001"]);
+        tenures.Where(tenure => !tenure.IsActive).ShouldHaveSingleItem().ShouldBe(new StaffTenure("staff-0002", Now, Now.AddMinutes(1)));
     }
 }

@@ -37,6 +37,42 @@ public sealed class SubjectCustomerErasureTests
     }
 
     [Fact]
+    public async Task An_erasure_clears_the_discount_reason_and_keeps_the_discount_amount()
+    {
+        // Arrange
+        var harness = new SubjectRequestHarness();
+        var ct = TestContext.Current.CancellationToken;
+        var booking = SubjectCustomerErasureTestData.CompletedBookingWithDiscountReason(harness, harness.Customer.Id);
+        var totalPrice = booking.TotalPrice;
+        harness.Records.Link(harness.Customer.Id, new SubjectBookingRecord(booking.Id, BookingStatus.Completed, true, true, false));
+        var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
+
+        // Act
+        var result = await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        booking.Discount.Reason.ShouldBeNull();
+        booking.Discount.Type.ShouldBe(DiscountType.Percentage);
+        booking.Discount.Amount.ShouldBe(10m);
+        booking.TotalPrice.ShouldBe(totalPrice);
+        harness.Cases.Cases.ShouldHaveSingleItem().ErasedBookingNoteCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Clearing_the_staff_text_of_an_unknown_booking_is_not_found()
+    {
+        // Arrange
+        var tour = Testing.Behavior.EntityBuilders.BuildTour();
+
+        // Act
+        var result = tour.EraseBookingStaffText(Guid.CreateVersion7());
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.NotFound);
+    }
+
+    [Fact]
     public async Task An_erasure_is_refused_while_the_customer_has_a_confirmed_booking()
     {
         // Arrange

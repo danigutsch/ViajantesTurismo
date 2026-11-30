@@ -7,8 +7,14 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 /// <summary>Builds document drafts, lineages and content for infrastructure tests.</summary>
 internal static class DocumentDraftInfrastructureTestData
 {
-    /// <summary>Creates draft content for the tour service contract template at the given template version.</summary>
-    public static DocumentDraftContent CreateContent(string templateVersion = "1") => new(
+    /// <summary>Gets the synthetic principal traveler that the default content records.</summary>
+    public static Guid TravelerCustomerId { get; } = new("0193a3c1-6b1e-7c3a-9f0e-5d2b7a4c8e12");
+
+    /// <summary>
+    /// Creates draft content for the tour service contract template at the given template version, generated for the
+    /// given travelers or, by default, for one synthetic traveler.
+    /// </summary>
+    public static DocumentDraftContent CreateContent(string templateVersion = "1", IReadOnlyList<Guid>? travelerCustomerIds = null) => new(
         "tour-service-contract",
         templateVersion,
         Guid.CreateVersion7().ToString("N"),
@@ -27,7 +33,8 @@ internal static class DocumentDraftInfrastructureTestData
         "system-ui, sans-serif",
         "Viajantes Turismo")
     {
-        BrandingSourceRevision = 1
+        BrandingSourceRevision = 1,
+        TravelerCustomerIds = travelerCustomerIds ?? [TravelerCustomerId]
     };
 
     /// <summary>Creates a fixed audit context for document operations.</summary>
@@ -36,13 +43,13 @@ internal static class DocumentDraftInfrastructureTestData
         "9a3ca841b4354928861c660a6e4e1b99").Value;
 
     /// <summary>Creates a lineage holding one revision and no pending domain events.</summary>
-    public static DocumentLineage CreateLineage(DateTime createdAt, Guid? bookingId = null)
+    public static DocumentLineage CreateLineage(DateTime createdAt, Guid? bookingId = null, IReadOnlyList<Guid>? travelerCustomerIds = null)
     {
         var result = DocumentLineage.Create(
             bookingId ?? Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
-            CreateContent(),
+            CreateContent(travelerCustomerIds: travelerCustomerIds),
             createdAt,
             CreateAuditContext());
         result.IsSuccess.ShouldBeTrue();
@@ -57,7 +64,7 @@ internal static class DocumentDraftInfrastructureTestData
             tourId,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
-            CreateContent(),
+            CreateContent(travelerCustomerIds: []),
             createdAt,
             CreateAuditContext());
         result.IsSuccess.ShouldBeTrue();

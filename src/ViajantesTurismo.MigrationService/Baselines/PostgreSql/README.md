@@ -1,4 +1,4 @@
-# PostgreSQL baseline rehearsal
+`admin-document-disposition-history`, `admin-document-idempotency-purge-history`, `admin-document-revision-travelers` |# PostgreSQL baseline rehearsal
 
 These baseline scripts describe fresh databases at the recorded EF migration boundaries. The
 governed runner rehearses the exact script bytes on disposable PostgreSQL databases. Initialization

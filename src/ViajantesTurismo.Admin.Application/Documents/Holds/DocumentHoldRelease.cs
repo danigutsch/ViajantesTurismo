@@ -4,14 +4,14 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
-/// <summary>Shares the release steps of the release request and release approval handlers.</summary>
+/// <summary>Shares the release steps of the release request, approval and withdrawal handlers.</summary>
 internal static class DocumentHoldRelease
 {
     private const string ReleasingActorParameter = "releasedBy";
     private const string ReasonCodeParameter = "reasonCode";
     private const string ReleaseLockPrefix = "admin:document-hold-release:";
 
-    /// <summary>Returns the transaction lock that serializes every release request and approval of one hold.</summary>
+    /// <summary>Returns the transaction lock that serializes every release request, approval and withdrawal of one hold.</summary>
     /// <param name="holdId">The hold identifier.</param>
     /// <returns>The lock key.</returns>
     public static string LockFor(Guid holdId) => string.Concat(ReleaseLockPrefix, holdId.ToString("N"));
@@ -69,7 +69,7 @@ internal static class DocumentHoldRelease
         return audit.IsFailure ? audit.ConvertError<Hold>() : Result.Ok(hold);
     }
 
-    /// <summary>Defers the metadata-only rejection audit of a release request or approval and returns the rejection.</summary>
+    /// <summary>Defers the metadata-only rejection audit of a release request, approval or withdrawal and returns the rejection.</summary>
     /// <param name="rejection">The rejection to return.</param>
     /// <param name="command">The command that carries the deferred audit.</param>
     /// <param name="documentId">The document revision the command named.</param>

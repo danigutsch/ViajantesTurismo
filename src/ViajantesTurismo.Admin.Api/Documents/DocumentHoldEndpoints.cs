@@ -62,6 +62,15 @@ internal static class DocumentHoldEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
             .WithAdminMetadata("ApproveDocumentHoldRelease", "Approves the pending release of a disposition hold and releases it. The approver must be a different active staff member than the requester; a self-approval is a conflict and the hold stays in effect.", "Approves a document hold release.");
+
+        documentsGroup.MapPost("/{id:guid}/holds/{holdId:guid}/release/withdraw", WithdrawRelease)
+            .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
+            .RequireAuthorization(AdminAuthorization.DocumentHold)
+            .Produces<GetDocumentHoldDto>()
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .WithAdminMetadata("WithdrawDocumentHoldRelease", "Withdraws the pending release of a disposition hold. The hold stays in effect and a new release can be requested under the current staffing. The requester and every other holder of the hold permission may withdraw; a hold without a pending release is a conflict.", "Withdraws a document hold release request.");
     }
 
     private static async Task<IResult> PlaceHold(
@@ -159,6 +168,20 @@ internal static class DocumentHoldEndpoints
         CancellationToken ct)
     {
         var result = await sender.Send(new ApproveDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        return result.IsFailure
+            ? ToError(result.ConvertError())
+            : TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow()));
+    }
+
+    private static async Task<IResult> WithdrawRelease(
+        [FromRoute] Guid id,
+        [FromRoute] Guid holdId,
+        [FromServices] ISender sender,
+        [FromServices] TimeProvider timeProvider,
+        HttpContext httpContext,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(new WithdrawDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
         return result.IsFailure
             ? ToError(result.ConvertError())
             : TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow()));

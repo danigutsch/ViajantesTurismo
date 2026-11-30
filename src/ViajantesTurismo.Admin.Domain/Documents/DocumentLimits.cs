@@ -44,6 +44,9 @@ public static class DocumentLimits
     /// </summary>
     public const int MaxTravelerNameLength = (2 * AdminDomainLimits.MaxNameLength) + 1;
 
+    /// <summary>The most travelers a booking has: the principal traveler and one companion.</summary>
+    public const int MaxTravelersPerBooking = 2;
+
     /// <summary>The maximum requested document locale length, the practical BCP 47 language tag limit.</summary>
     public const int MaxLocaleLength = 35;
 

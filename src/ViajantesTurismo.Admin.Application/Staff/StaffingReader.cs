@@ -29,7 +29,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
     {
         if (await store.HasMembers(ct))
         {
-            return ActiveStaff.Of(await store.GetActiveSubjectIds(ct));
+            return ActiveStaff.Of(await store.GetTenures(ct));
         }
 
         var initial = StaffMember.RegisterInitial(actorId, displayName, clock.GetUtcNow());

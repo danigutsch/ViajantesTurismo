@@ -28,7 +28,8 @@ internal sealed class DocumentFieldTestStore(DocumentLineage lineage) : IDocumen
             "sans-serif",
             "Test Operator")
         {
-            BrandingSourceRevision = 1
+            BrandingSourceRevision = 1,
+            TravelerCustomerIds = [Guid.CreateVersion7()]
         };
         var created = DocumentLineage.Create(
             Guid.CreateVersion7(),

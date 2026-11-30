@@ -1,3 +1,4 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
 
@@ -6,7 +7,10 @@ namespace ViajantesTurismo.Admin.UnitTests.Documents;
 /// <summary>Test data for document lineages.</summary>
 internal static class DocumentLineageTestData
 {
-    /// <summary>Creates draft content for the service contract template at the given version.</summary>
+    /// <summary>Gets the synthetic principal traveler that the default content records.</summary>
+    public static Guid TravelerCustomerId { get; } = new("0193a3c1-6b1e-7c3a-9f0e-5d2b7a4c8e11");
+
+    /// <summary>Creates draft content for the service contract template at the given version, generated for one traveler.</summary>
     public static DocumentDraftContent CreateContent(string templateVersion = "1", string? sourceVersion = null) => new(
         "tour-service-contract",
         templateVersion,
@@ -36,8 +40,19 @@ internal static class DocumentLineageTestData
         "Inter",
         "Viajantes Turismo")
     {
-        BrandingSourceRevision = 1
+        BrandingSourceRevision = 1,
+        TravelerCustomerIds = [TravelerCustomerId]
     };
+
+    /// <summary>Creates draft content for a tour document, which names no traveler.</summary>
+    public static DocumentDraftContent CreateTourContent(string templateVersion = "1", string? sourceVersion = null)
+    {
+        var content = CreateContent(templateVersion, sourceVersion);
+        return content with
+        {
+            TravelerCustomerIds = []
+        };
+    }
 
     /// <summary>Creates a valid contract lineage with its creation domain events cleared.</summary>
     public static DocumentLineage Create(Guid? bookingId = null, DateTime? now = null)
@@ -53,4 +68,23 @@ internal static class DocumentLineageTestData
         result.Value.ClearDomainEvents();
         return result.Value;
     }
+
+    /// <summary>Creates draft content generated for the given travelers.</summary>
+    public static DocumentDraftContent CreateContentFor(IReadOnlyList<Guid> travelerCustomerIds, string templateVersion = "1")
+    {
+        var content = CreateContent(templateVersion);
+        return content with
+        {
+            TravelerCustomerIds = travelerCustomerIds
+        };
+    }
+
+    /// <summary>Tries to create a contract lineage whose first revision is generated for the given travelers.</summary>
+    public static Result<DocumentLineage> CreateForTravelers(IReadOnlyList<Guid> travelerCustomerIds) => DocumentLineage.Create(
+        Guid.CreateVersion7(),
+        DocumentType.BookingConfirmationContract,
+        DocumentAudience.Customer,
+        CreateContentFor(travelerCustomerIds),
+        new DateTime(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc),
+        DocumentAuditTestData.CreateContext());
 }

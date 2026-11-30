@@ -205,6 +205,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                 DocumentAuditOperation.PlaceHold => reasonCode == DocumentAuditReasonCode.ManualHoldPlacement,
                 DocumentAuditOperation.ReleaseHold => reasonCode == DocumentAuditReasonCode.ManualHoldRelease,
                 DocumentAuditOperation.ProposeHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseProposal,
+                DocumentAuditOperation.WithdrawHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseWithdrawal,
                 DocumentAuditOperation.AcknowledgeChanges => reasonCode == DocumentAuditReasonCode.ManualAcknowledgement,
                 DocumentAuditOperation.Read or DocumentAuditOperation.Download => reasonCode == DocumentAuditReasonCode.None,
                 _ => false,
@@ -253,6 +254,11 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                     DocumentAuditReasonCode.StateConflict or
                     DocumentAuditReasonCode.ValidationRejected or
                     DocumentAuditReasonCode.IndependentApprovalRequired,
+                DocumentAuditOperation.WithdrawHoldRelease => reasonCode is
+                    DocumentAuditReasonCode.DocumentNotFound or
+                    DocumentAuditReasonCode.HoldNotFound or
+                    DocumentAuditReasonCode.StateConflict or
+                    DocumentAuditReasonCode.ValidationRejected,
                 _ => false,
             },
             _ => false,
@@ -310,7 +316,8 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         outcome == DocumentAuditOutcome.Rejected && reasonCode == DocumentAuditReasonCode.DocumentNotFound;
 
     private static bool IsHoldOperation(DocumentAuditOperation operation) =>
-        operation is DocumentAuditOperation.PlaceHold or DocumentAuditOperation.ReleaseHold or DocumentAuditOperation.ProposeHoldRelease;
+        operation is DocumentAuditOperation.PlaceHold or DocumentAuditOperation.ReleaseHold or DocumentAuditOperation.ProposeHoldRelease
+            or DocumentAuditOperation.WithdrawHoldRelease;
 
     private static bool HasValidHoldMetadata(
         Guid? holdId,

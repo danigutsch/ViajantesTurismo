@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129045727_AddDocumentIdempotencyPurgeHistory";
+    public override string LastMigrationId => "20261129231901_RecordDocumentRevisionTravelers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -708,6 +708,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("TourId")
                     .HasColumnType("uuid");
+
+                b.PrimitiveCollection<Guid[]>("TravelerCustomerIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]");
 
                 b.Property<string>("Type")
                     .IsRequired()

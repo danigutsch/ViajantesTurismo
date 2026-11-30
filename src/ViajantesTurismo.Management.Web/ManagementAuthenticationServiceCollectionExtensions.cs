@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -77,7 +75,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
             })
             .AddCookie(options =>
@@ -89,6 +87,13 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
                 options.Cookie.Path = "/";
                 options.ExpireTimeSpan = ManagementAuthenticationDefaults.SessionLifetime;
                 options.SlidingExpiration = false;
+                options.LoginPath = ManagementAuthenticationDefaults.LoginPath;
+                options.ReturnUrlParameter = ManagementAuthenticationDefaults.ReturnUrlParameter;
+                options.Events.OnRedirectToAccessDenied = static context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
             })
             .AddOpenIdConnect(options =>
             {
@@ -121,9 +126,7 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             options.AbsoluteLifetime = ManagementAuthenticationDefaults.SessionLifetime;
         });
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
-                .RequireAuthenticatedUser()
-                .Build());
+            .SetFallbackPolicy(ManagementAuthorization.StaffPolicy);
         services.AddSingleton<IUserSessionLock, PostgreSqlUserSessionLock>();
         services.AddSingleton<IUserTokenCacheConcurrency>(provider => new PostgreSqlUserTokenCacheConcurrency(
             provider.GetRequiredKeyedService<NpgsqlDataSource>(TokenCacheDataSourceName)));

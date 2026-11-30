@@ -21,6 +21,7 @@ overridden per environment.
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `00:05:00` | .NET `TimeSpan` round-trip `c` format; greater than zero | Yes | `ViajantesTurismo.Catalog.Application` integration event handlers | Controls how long an idempotency lock is held while processing one integration event. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
+| `Security:RateLimiting:SignIn:PermitsPerMinute` | `20` | Integer from 1 to 6000 | Yes | `ViajantesTurismo.Management.Web` | Sign-in starts one remote address may make per minute. Startup fails outside the range. Raise it when many staff share one address. See the [security baseline](security/security-baseline.md#rate-limiting). |
 
 Environment variable form:
 
@@ -37,6 +38,7 @@ Environment variable form:
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `CatalogIntegrationEvents__IdempotencyLockDuration` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
+| `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
 
 Production configuration rules:
 
@@ -207,6 +209,7 @@ runtime settings unless deployment docs explicitly promote them.
 | --- | --- | --- |
 | Resource names such as `cache`, `database`, and `catalog-api` | Aspire/service-discovery identity | Use `ResourceNames`; do not inline strings in AppHost orchestration code. |
 | Public Web sitemap canonical origin | Local AppHost endpoint reference | AppHost injects `PublicWeb__Sitemap__CanonicalOrigin` from the Public Web HTTPS endpoint so local crawler URLs match the active Aspire endpoint. |
+| Management Web sign-in limit | Local AppHost configuration | When `AppHost:ManagementWeb:SignInPermitsPerMinute` is set, AppHost passes it to Management Web as `Security__RateLimiting__SignIn__PermitsPerMinute`. The hosted tests set `600` because every browser of a run signs in from one machine. Unset, Management Web keeps its default. |
 | Container image SHA-256 values | Local orchestration supply-chain pins | Keep as AppHost constants; not runtime configuration. |
 | AppHost performance smoke variables | Local opt-in tooling | Keep as environment variables for the local performance harness. |
 | Launch profile localhost ports | Developer tooling | Keep in `launchSettings.json`; not production runtime configuration. |

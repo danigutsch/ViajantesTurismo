@@ -16,7 +16,7 @@ internal static class CatalogAiTextGenerationDependencyInjection
     internal static TApplicationBuilder AddCatalogAiTextGeneration<TApplicationBuilder>(this TApplicationBuilder builder)
         where TApplicationBuilder : IHostApplicationBuilder
     {
-        var options = CreateOptions(builder.Configuration);
+        var options = CreateOptions(builder.Configuration, builder.Environment);
 
         builder.Services.AddSingleton(options);
         var adapterAssembly = typeof(LiteLlmImageTextGenerator).Assembly;
@@ -38,15 +38,11 @@ internal static class CatalogAiTextGenerationDependencyInjection
         return builder;
     }
 
-    private static LiteLlmImageTextGeneratorOptions CreateOptions(IConfiguration configuration)
+    private static LiteLlmImageTextGeneratorOptions CreateOptions(IConfiguration configuration, IHostEnvironment environment)
     {
         var section = configuration.GetSection(LiteLlmImageTextGeneratorOptions.SectionName);
         var endpointValue = section[nameof(LiteLlmImageTextGeneratorOptions.Endpoint)];
-        Uri? endpoint = null;
-        if (!string.IsNullOrWhiteSpace(endpointValue))
-        {
-            Uri.TryCreate(endpointValue, UriKind.Absolute, out endpoint);
-        }
+        var endpoint = string.IsNullOrWhiteSpace(endpointValue) ? null : RequireProviderEndpoint(endpointValue, environment);
 
         return new LiteLlmImageTextGeneratorOptions
         {
@@ -55,5 +51,24 @@ internal static class CatalogAiTextGenerationDependencyInjection
             Model = section[nameof(LiteLlmImageTextGeneratorOptions.Model)],
             ChatCompletionsPath = section[nameof(LiteLlmImageTextGeneratorOptions.ChatCompletionsPath)] ?? "/v1/chat/completions"
         };
+    }
+
+    /// <summary>
+    /// Parses the configured provider endpoint. The provider key travels to it, so it must be an absolute HTTPS URI; plain HTTP
+    /// is accepted only in Development. The exception names the configuration key and never the configured value.
+    /// </summary>
+    private static Uri RequireProviderEndpoint(string endpointValue, IHostEnvironment environment)
+    {
+        const string key = $"{LiteLlmImageTextGeneratorOptions.SectionName}:{nameof(LiteLlmImageTextGeneratorOptions.Endpoint)}";
+        if (!Uri.TryCreate(endpointValue, UriKind.Absolute, out var endpoint))
+        {
+            throw new InvalidOperationException($"Configuration value '{key}' must be an absolute URI.");
+        }
+
+        var isHttps = string.Equals(endpoint.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal);
+        var isDevelopmentHttp = environment.IsDevelopment() && string.Equals(endpoint.Scheme, Uri.UriSchemeHttp, StringComparison.Ordinal);
+        return isHttps || isDevelopmentHttp
+            ? endpoint
+            : throw new InvalidOperationException($"Configuration value '{key}' must use HTTPS; HTTP is accepted only in Development.");
     }
 }

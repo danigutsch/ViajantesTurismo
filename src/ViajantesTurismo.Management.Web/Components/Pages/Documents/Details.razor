@@ -211,9 +211,12 @@
                                                         <p class="small mb-1" data-pending-release>
                                                             Release requested by @pendingRelease.ProposedBy on @FormatDate(pendingRelease.ProposedAt), reason @pendingRelease.ReasonCode.
                                                             A different active staff member must approve it; the hold stays in effect.
+                                                            Withdraw the request to make a new one under the current staffing.
                                                         </p>
                                                         <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_holdBusy"
                                                                 aria-label="@($"Approve release of hold {hold.Id}")" @onclick="() => ApproveRelease(hold)">Approve release</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@_holdBusy"
+                                                                aria-label="@($"Withdraw release request of hold {hold.Id}")" @onclick="() => WithdrawRelease(hold)">Withdraw request</button>
                                                     }
                                                     else if (hold.ReleasedAt is null)
                                                     {
@@ -607,6 +610,38 @@
                 _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
                     ? "A different active staff member must approve this release. The hold stays in effect."
                     : new HttpOutcomeMessages("The hold release could not be approved.").For(outcome.Kind);
+            }
+        }
+        finally
+        {
+            _holdBusy = false;
+        }
+    }
+
+    private async Task WithdrawRelease(GetDocumentHoldDto hold)
+    {
+        if (_holdBusy)
+        {
+            return;
+        }
+
+        _holdBusy = true;
+        _holdStatusMessage = null;
+        _holdErrorMessage = null;
+        try
+        {
+            var outcome = await DocumentsApi.WithdrawHoldRelease(CurrentDocumentId, hold.Id, CancellationToken.None);
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } kept })
+            {
+                _holdStatusMessage = $"Release request of hold {kept.Id} withdrawn and recorded in the audit trail. The hold stays in effect.";
+                await LoadHolds();
+                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+            }
+            else
+            {
+                _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
+                    ? "This hold has no pending release request. Reload the page to see its current state."
+                    : new HttpOutcomeMessages("The release request could not be withdrawn.").For(outcome.Kind);
             }
         }
         finally

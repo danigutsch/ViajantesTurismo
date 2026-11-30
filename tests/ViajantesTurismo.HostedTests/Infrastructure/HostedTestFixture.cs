@@ -35,6 +35,8 @@ public sealed class HostedTestFixture : IAsyncLifetime
     internal const string IsolatedSystemStack = "system-isolated";
 
     private const string CollectorName = "opentelemetry-collector";
+    private const string ManagementWebSignInPermitsPerMinuteKey = "AppHost:ManagementWeb:SignInPermitsPerMinute";
+    private const string ManagementWebSignInPermitsPerMinute = "600";
     private const string FixtureDatabaseName = "fixture";
     // Each pool keeps idle connections only briefly, so a finished test or quiet worker returns its connections to the server.
     private const int ConnectionIdleSeconds = 15;
@@ -234,6 +236,8 @@ public sealed class HostedTestFixture : IAsyncLifetime
             var configuration = new Dictionary<string, string?>(launch.Configuration, StringComparer.Ordinal)
             {
                 ["Payments:GeneratedDirectory"] = Path.Combine(folder.Folder(stack), "payments"),
+                // Every browser of a run signs in from this machine, so the run would exhaust the per-address sign-in limit.
+                [ManagementWebSignInPermitsPerMinuteKey] = ManagementWebSignInPermitsPerMinute,
             };
             string[] healthy = launch.Profile is HostedProfile.System
                 ? [ResourceNames.Api, ResourceNames.WebApp, ResourceNames.PublicWebApp]

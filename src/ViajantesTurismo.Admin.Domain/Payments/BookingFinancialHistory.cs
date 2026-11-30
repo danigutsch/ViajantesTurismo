@@ -80,7 +80,7 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Changed().ConvertError<Guid>();
         }
-        var staffed = StaffedApproval(scheduleId, draft.Number, draft.CreatedBy, approval, staffing);
+        var staffed = StaffedApproval(scheduleId, draft.Number, draft.CreatedBy, draft.CreatedAt, approval, staffing);
         if (staffed.IsFailure)
         {
             return staffed.ConvertError<FinancialApproval, Guid>();
@@ -129,7 +129,7 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Unavailable().ConvertError<Guid>();
         }
-        var staffed = StaffedApproval(quoteId, 1, quote.CreatedBy, approval, staffing);
+        var staffed = StaffedApproval(quoteId, 1, quote.CreatedBy, quote.CreatedAt, approval, staffing);
         if (staffed.IsFailure)
         {
             return staffed.ConvertError<FinancialApproval, Guid>();
@@ -198,12 +198,12 @@ public sealed partial class BookingFinancialHistory
     private bool Withdrawn(Guid id) => _state.Withdrawals.Any(item => item.TargetId == id);
     private static FinancialApprovalState Stamp(FinancialApproval approval) => new(approval.ActorId, approval.ApprovedAt, approval.Reason, approval.ActiveStaffCount);
 
-    private Result<FinancialApproval> StaffedApproval(Guid targetId, int revision, string creatorId, FinancialApproval approval, ActiveStaff staffing)
+    private Result<FinancialApproval> StaffedApproval(Guid targetId, int revision, string creatorId, DateTimeOffset createdAt, FinancialApproval approval, ActiveStaff staffing)
     {
         ArgumentNullException.ThrowIfNull(staffing);
         var accepted = _state.Reviews.LastOrDefault(item => item.TargetId == targetId && item.TargetRevision == revision) is { ChangesRequested: false } review
             ? review.ReviewerId : null;
-        return IndependentReview.IsSatisfied(staffing, creatorId, approval.ActorId, accepted)
+        return IndependentReview.IsSatisfied(staffing, creatorId, approval.ActorId, accepted, createdAt)
             ? Result.Ok(approval.WithActiveStaffCount(staffing.Count))
             : FinancialErrors.IndependentReviewRequired().ConvertError<FinancialApproval>();
     }

@@ -131,6 +131,15 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     /// <summary>Holds whose pending release was approved, in call order.</summary>
     public List<Guid> ApprovedReleases { get; } = [];
 
+    /// <summary>When set, a withdraw-release call returns this failure kind.</summary>
+    public HttpOutcomeKind? WithdrawReleaseFailure
+    {
+        get; set;
+    }
+
+    /// <summary>Holds whose pending release was withdrawn, in call order.</summary>
+    public List<Guid> WithdrawnReleases { get; } = [];
+
     /// <summary>When set, a list-holds call returns this failure kind.</summary>
     public HttpOutcomeKind? ListHoldsFailure
     {
@@ -321,6 +330,24 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         };
         Holds[index] = released;
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released));
+    }
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
+    {
+        WithdrawnReleases.Add(holdId);
+        if (WithdrawReleaseFailure is { } failure)
+        {
+            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+        }
+
+        var index = Holds.FindIndex(hold => hold.Id == holdId);
+        var kept = Holds[index] with
+        {
+            PendingRelease = null,
+        };
+        Holds[index] = kept;
+        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, kept));
     }
 
     /// <inheritdoc />

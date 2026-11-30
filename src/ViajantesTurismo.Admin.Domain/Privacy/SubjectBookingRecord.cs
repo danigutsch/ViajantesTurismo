@@ -6,7 +6,7 @@ namespace ViajantesTurismo.Admin.Domain.Privacy;
 /// <param name="BookingId">The booking identifier.</param>
 /// <param name="Status">The booking status.</param>
 /// <param name="IsPrincipal">Whether the subject is the principal traveller rather than the companion.</param>
-/// <param name="HasNotes">Whether the booking holds staff notes, which can contain personal data.</param>
+/// <param name="HasNotes">Whether the booking holds staff free text, its notes or a discount reason, which can contain personal data.</param>
 /// <param name="HasFinancialRecords">Whether the booking holds payment or financial records.</param>
 public sealed record SubjectBookingRecord(Guid BookingId, BookingStatus Status, bool IsPrincipal, bool HasNotes, bool HasFinancialRecords)
 {

@@ -128,6 +128,12 @@
         <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-document-idempotency-purge-history-verify.sql"
                  Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-document-revision-travelers.sql"
+                 Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-document-revision-travelers-verify.sql"
+                 Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
         <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/catalog-gallery-access-audit.sql"
                  Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />

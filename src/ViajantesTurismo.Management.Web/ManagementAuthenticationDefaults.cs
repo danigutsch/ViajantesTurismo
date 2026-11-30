@@ -46,9 +46,14 @@ internal static class ManagementAuthenticationDefaults
     /// </summary>
     internal const string DataProtectionCertificatePasswordConfigurationKey = "Authentication:DataProtection:CertificatePassword";
     /// <summary>
-    /// Path that starts the OIDC login challenge.
+    /// Path that starts the OIDC login challenge. A challenge for any other path redirects here, so the sign-in rate limit
+    /// covers every start of a sign-in.
     /// </summary>
     internal const string LoginPath = "/login";
+    /// <summary>
+    /// Query parameter that carries the local path to return to after sign-in.
+    /// </summary>
+    internal const string ReturnUrlParameter = "returnUrl";
     /// <summary>
     /// Path that signs the user out.
     /// </summary>

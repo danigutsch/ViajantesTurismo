@@ -10,8 +10,26 @@ Public Web and Management Web emit:
 - `X-Content-Type-Options: nosniff`
 - `Permissions-Policy`
 
-Management Web allows `connect-src 'self' ws: wss:` for Blazor Server SignalR. Public Web keeps `connect-src`
-to `self`. Both browser clients reject inline styles and scripts by default.
+Management Web keeps `connect-src` to `'self'`. The Blazor Server circuit uses a WebSocket on the same host and
+port as the page, which `'self'` covers; a browser that does not match WebSockets against `'self'` falls back to
+long polling on the same origin. Its `img-src` admits the site, `data:` URIs used by the site stylesheets, and the
+flag folder of the pinned flag stylesheet
+(`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/`). Management Web renders no image from another
+origin: catalog previews are proxied through the site and the Branding page shows no logo image. A page that needs
+another image origin must add it to the policy in `ManagementWebSecurityHeaders`; an architecture test keeps the flag
+folder in step with the stylesheet address in `App.razor`. The browser refresh socket of `dotnet watch` runs on
+another port and is not admitted. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
+styles and scripts by default.
+
+A stylesheet or script loaded from another origin carries a subresource integrity hash and `crossorigin="anonymous"`;
+an architecture test rejects markup without them.
+
+## Management Web access
+
+Management Web admits only an authenticated user who holds a staff role: `Admin`, `Operator`, `Reader` or
+`OperationsScheduleController`. The fallback policy, the Blazor pages and the media preview apply it; pages and
+endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
+the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
 ## CORS
 
@@ -27,6 +45,12 @@ Named policies separate endpoint risk:
 - `catalog-mutation`: Catalog management writes and AI draft generation.
 - `admin-mutation`: Admin API mutation baseline.
 - `admin-import`: customer CSV import and commit endpoints.
+- `management-login`: starting a Management Web sign-in, 20 per minute for one remote address by default. A
+  deployment sets `Security:RateLimiting:SignIn:PermitsPerMinute` (1 to 6000) when many staff share one address;
+  a value outside the range fails startup. An anonymous
+  request to any other protected Management Web path is redirected to `/login` with a local `returnUrl`, so only
+  that endpoint starts a sign-in at the identity provider. Signed-in staff, static assets and health checks are not
+  limited.
 
 Remote-IP policies depend on trusted forwarded-header configuration when an API runs behind a reverse proxy or
 load balancer. Configure `Security:ForwardedHeaders:KnownProxies` or
@@ -39,6 +63,12 @@ The [public visitor deployment validation record](../operations/public-visitor-d
 documents the intended topology and trusted hops, the visitor quotas that replicas share through Redis
 and their process-local fallback, the local multi-replica evidence, and the remaining deployed topology and
 effective-configuration evidence.
+
+## Outbound provider endpoints
+
+The AI text provider endpoint, `AI:ImageText:LiteLlm:Endpoint`, must be an absolute HTTPS URI because the provider key
+travels to it. Plain HTTP is accepted only in Development. An invalid or non-HTTPS value fails Catalog startup with an
+error that names the key and not the value. Without an endpoint the provider stays unconfigured.
 
 ## Sensitive data logging
 

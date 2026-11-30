@@ -13,6 +13,9 @@ public sealed class FakeDocumentHoldQuery(InMemoryDispositionHoldStore store) : 
     /// <summary>Gets or sets the release requests whose pending entries the reads report.</summary>
     public InMemoryDocumentHoldReleaseStore Releases { get; set; } = new();
 
+    /// <summary>Gets the lineages of each booking that has documents.</summary>
+    public Dictionary<Guid, Guid[]> LineagesByBooking { get; } = [];
+
     /// <summary>Gets the lineage of each known document id.</summary>
     public Dictionary<Guid, Guid> LineageByDocument { get; } = [];
 
@@ -22,6 +25,10 @@ public sealed class FakeDocumentHoldQuery(InMemoryDispositionHoldStore store) : 
     /// <inheritdoc />
     public Task<Guid?> FindLineageId(Guid documentId, CancellationToken ct) =>
         Task.FromResult(LineageByDocument.TryGetValue(documentId, out var lineageId) ? (Guid?)lineageId : null);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Guid>> FindLineageIdsOfBooking(Guid bookingId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Guid>>(LineagesByBooking.TryGetValue(bookingId, out var lineageIds) ? lineageIds : []);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Hold>> ListForLineage(Guid lineageId, CancellationToken ct)

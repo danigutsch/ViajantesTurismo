@@ -80,6 +80,8 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
         services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
+        services.AddScoped<WithdrawDocumentHoldReleaseCommandHandler>();
+        services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
         services.AddScoped<ListDocumentHoldsQueryHandler>();
         services.AddScoped<GetDocumentHoldQueryHandler>();
         services.AddScoped<ListDocumentHoldOverviewQueryHandler>();
@@ -135,6 +137,41 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     /// <summary>Releases a hold as a synthetic actor and returns the outcome without asserting success.</summary>
     public Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, CancellationToken ct) =>
         TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0003")), ct);
+
+    /// <summary>Requests a release as the given actor and returns the outcome without asserting success.</summary>
+    public Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext(actorId)), ct);
+
+    /// <summary>Withdraws the pending release request of a hold as the given actor through the Admin transaction and rollback hook.</summary>
+    public Task<Result<Hold>> TryWithdrawRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        RunResultCommand<WithdrawDocumentHoldReleaseCommand, Hold, WithdrawDocumentHoldReleaseCommandHandler>(
+            new WithdrawDocumentHoldReleaseCommand(documentId, holdId, AuditContext(actorId)), ct);
+
+    /// <summary>Registers the first subject as the initial staff member and every other subject as an active member, then commits.</summary>
+    public async Task SeedStaff(IReadOnlyList<string> subjects, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(subjects);
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var at = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        context.StaffMembers.Add(StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value);
+        var active = new List<string> { subjects[0] };
+        foreach (var subject in subjects.Skip(1))
+        {
+            context.StaffMembers.Add(StaffMember.Register(Guid.CreateVersion7(), subject, "Member " + subject, subjects[0], at, ActiveStaff.Of(active)).Value);
+            active.Add(subject);
+        }
+
+        await context.SaveEntities(ct);
+    }
+
+    /// <summary>Counts the stored release requests of a hold, pending or decided.</summary>
+    public async Task<int> CountReleaseRequests(Guid holdId, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().DocumentHoldReleaseRequests.AsNoTracking()
+            .CountAsync(request => request.HoldId == holdId, ct);
+    }
 
     /// <summary>Attempts release through the transaction behavior while a transaction is already open.</summary>
     public async Task<Result<Hold>> TryReleaseInsideTransaction(Guid documentId, Guid holdId, CancellationToken ct)

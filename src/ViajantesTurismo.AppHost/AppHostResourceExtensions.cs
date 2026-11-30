@@ -36,6 +36,14 @@ internal static class AppHostResourceExtensions
     private const string AuthenticationClientSecretEnvironmentVariable = "Authentication__ClientSecret";
     private const string AuthenticationTokenExchangeEnabledEnvironmentVariable = "Authentication__TokenExchange__Enabled";
     private const string AuthenticationTokenExchangeProviderEnvironmentVariable = "Authentication__TokenExchange__Provider";
+
+    /// <summary>
+    /// AppHost configuration key for the sign-in starts one remote address may make per minute at Management Web. When set, the
+    /// AppHost passes it on; otherwise Management Web keeps its own default. The hosted tests set it because they sign in many
+    /// browsers from one machine.
+    /// </summary>
+    internal const string ManagementWebSignInPermitsPerMinuteKey = "AppHost:ManagementWeb:SignInPermitsPerMinute";
+    private const string ManagementWebSignInPermitsPerMinuteEnvironmentVariable = "Security__RateLimiting__SignIn__PermitsPerMinute";
     private const string KeycloakBootstrapAdminUsernameEnvironmentVariable = "KC_BOOTSTRAP_ADMIN_USERNAME";
     private const string KeycloakBootstrapAdminPasswordEnvironmentVariable = "KC_BOOTSTRAP_ADMIN_PASSWORD";
     private const string KeycloakManagementClientSecretEnvironmentVariable = "MANAGEMENT_WEB_CLIENT_SECRET";
@@ -325,7 +333,7 @@ internal static class AppHostResourceExtensions
     /// Adds the Catalog API service.
     /// </summary>
     /// <param name="builder">The distributed application builder.</param>
-    /// <param name="adminDatabase">The Admin database resource that owns integration-event transport.</param>
+    /// <param name="adminDatabase">The Admin database resource the service waits for; the service receives no connection string for it.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
     /// <param name="migrationService">The migration service resource.</param>
     /// <param name="clamAv">The optional private ClamAV scanner resource.</param>
@@ -349,7 +357,6 @@ internal static class AppHostResourceExtensions
         var catalogApi = builder.AddDevelopmentAspNetCoreProject(
                 ResourceNames.CatalogApi,
                 "../ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj")
-            .WithReference(adminDatabase)
             .WithReference(catalogDatabase)
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
@@ -475,6 +482,11 @@ internal static class AppHostResourceExtensions
             managementWeb
                 .WithEnvironment(AuthenticationClientIdEnvironmentVariable, ResourceNames.WebApp)
                 .WithEnvironment(AuthenticationClientSecretEnvironmentVariable, managementWebClientSecret);
+        }
+
+        if (builder.Configuration[ManagementWebSignInPermitsPerMinuteKey] is { Length: > 0 } signInPermitsPerMinute)
+        {
+            managementWeb.WithEnvironment(ManagementWebSignInPermitsPerMinuteEnvironmentVariable, signInPermitsPerMinute);
         }
 
         return managementWeb;
