@@ -55,6 +55,22 @@ public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixtu
     }
 
     [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
+    public async Task Authenticated_management_disposition_history_page_meets_the_automated_WCAG_smoke_check()
+    {
+        // Arrange
+        const string route = "/operations/disposition-history";
+        var heading = Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Disposition history", Level = 1 });
+
+        // Act
+        await NavigateTo(route);
+
+        // Assert
+        await Expect(heading).ToBeVisibleAsync();
+        await Expect(Page.GetByLabel("Export file")).ToBeVisibleAsync();
+        await BrowserAccessibilitySmokeAsset.Verify(Page, route);
+    }
+
+    [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
     public async Task Synthetic_image_without_alt_reports_the_WCAG_route_and_rule()
     {
         // Arrange
