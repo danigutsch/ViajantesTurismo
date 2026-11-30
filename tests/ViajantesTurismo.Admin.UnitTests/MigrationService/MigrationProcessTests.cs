@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.UnitTests.Infrastructure;
 using ViajantesTurismo.MigrationService;
@@ -28,6 +29,36 @@ public sealed class MigrationProcessTests
         // Assert
         host.HasHealthCheck("self", "live").ShouldBeTrue();
         host.Registers<DatabaseInitializationWorker>().ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task The_entry_point_passes_startup_validation_outside_development_as_the_governed_verifier(string environmentName)
+    {
+        // Arrange
+        using var entryPoint = MigrationEntryPoint.Build(environmentName);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => entryPoint.ValidateStartup(TestContext.Current.CancellationToken));
+
+        // Assert
+        failure.ShouldBeNull();
+        entryPoint.Owner.ShouldBe(SchemaChangeOwner.GovernedExecutor);
+    }
+
+    [Fact]
+    public async Task The_entry_point_fails_startup_validation_only_for_its_own_setting()
+    {
+        // Arrange
+        using var entryPoint = MigrationEntryPoint.Build("Production", "--SchemaChanges:Owner=7");
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => entryPoint.ValidateStartup(TestContext.Current.CancellationToken));
+
+        // Assert
+        failure.ShouldBeOfType<OptionsValidationException>().Message.ShouldBe(
+            "SchemaChanges:Owner must be GovernedExecutor or RuntimeMigrations.");
     }
 
     [Fact]
