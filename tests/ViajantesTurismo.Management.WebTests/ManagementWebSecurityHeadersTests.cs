@@ -39,7 +39,7 @@ public sealed class ManagementWebSecurityHeadersTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("connect-src 'self' ws: wss:", StringComparison.Ordinal);
+        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("default-src 'self';", StringComparison.Ordinal);
         response.Headers.GetValues("X-Frame-Options").ShouldHaveSingleItem().ShouldBe("DENY");
         response.Headers.GetValues("Referrer-Policy").ShouldHaveSingleItem().ShouldBe("no-referrer");
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
@@ -73,9 +73,38 @@ public sealed class ManagementWebSecurityHeadersTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("connect-src 'self' ws: wss:", StringComparison.Ordinal);
+        response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem().ShouldContain("default-src 'self';", StringComparison.Ordinal);
         response.Headers.GetValues("X-Frame-Options").ShouldHaveSingleItem().ShouldBe("DENY");
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
+    }
+
+    [Fact]
+    public async Task Management_web_image_and_connection_policies_admit_only_the_site_and_the_pinned_flag_images()
+    {
+        // Arrange
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(webBuilder => webBuilder
+                .UseTestServer()
+                .ConfigureServices(static services => services.AddTestRequestBindingDefaults().AddCspNonce())
+                .Configure(app =>
+                {
+                    app.UseManagementWebSecurityHeaders();
+                    app.Run(static context => Results.Ok().ExecuteAsync(context));
+                }))
+            .StartAsync(Xunit.TestContext.Current.CancellationToken);
+        using var client = host.GetTestClient();
+
+        // Act
+        using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        var policy = response.Headers.GetValues("Content-Security-Policy").ShouldHaveSingleItem();
+        var directives = policy.Split(';', StringSplitOptions.TrimEntries);
+        directives.ShouldContain("connect-src 'self'");
+        directives.ShouldContain("img-src 'self' data: https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/");
+        policy.ShouldNotContain("ws:", StringComparison.Ordinal);
+        policy.ShouldNotContain("wss:", StringComparison.Ordinal);
+        policy.ShouldNotContain(" https:;", StringComparison.Ordinal);
     }
 
     [Fact]

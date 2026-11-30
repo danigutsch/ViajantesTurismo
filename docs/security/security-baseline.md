@@ -10,8 +10,16 @@ Public Web and Management Web emit:
 - `X-Content-Type-Options: nosniff`
 - `Permissions-Policy`
 
-Management Web allows `connect-src 'self' ws: wss:` for Blazor Server SignalR. Public Web keeps `connect-src`
-to `self`. Both browser clients reject inline styles and scripts by default.
+Management Web keeps `connect-src` to `'self'`. The Blazor Server circuit uses a WebSocket on the same host and
+port as the page, which `'self'` covers; a browser that does not match WebSockets against `'self'` falls back to
+long polling on the same origin. Its `img-src` admits the site, `data:` URIs used by the site stylesheets, and the
+flag folder of the pinned flag stylesheet
+(`https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.0.0/flags/`). Management Web renders no image from another
+origin: catalog previews are proxied through the site and the Branding page shows no logo image. A page that needs
+another image origin must add it to the policy in `ManagementWebSecurityHeaders`; an architecture test keeps the flag
+folder in step with the stylesheet address in `App.razor`. The browser refresh socket of `dotnet watch` runs on
+another port and is not admitted. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
+styles and scripts by default.
 
 A stylesheet or script loaded from another origin carries a subresource integrity hash and `crossorigin="anonymous"`;
 an architecture test rejects markup without them.
