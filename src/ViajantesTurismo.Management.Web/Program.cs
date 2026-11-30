@@ -17,6 +17,7 @@ builder.AddApplicationDefaults(ViajantesTurismoServiceDefaults.Configure).AddVia
 builder.AddRedisOutputCache(ResourceNames.Cache);
 builder.Services.AddOutputCache();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.RequireExplicitAllowedHosts();
 builder.Services.AddManagementAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddManagementWebRateLimiting();
 

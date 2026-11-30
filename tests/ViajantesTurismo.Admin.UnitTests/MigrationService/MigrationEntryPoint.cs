@@ -15,8 +15,8 @@ internal sealed class MigrationEntryPoint(IHost host) : IDisposable
 
     /// <summary>
     /// Builds the entry point's host in <paramref name="environmentName"/> with the three connection strings and
-    /// <paramref name="settings"/>. It sets no host list and no forwarded header trust: only the HTTP services
-    /// read those.
+    /// <paramref name="settings"/>. It sets no host list, no client address source and no signing key: only the HTTP
+    /// services read those.
     /// </summary>
     public static MigrationEntryPoint Build(string environmentName, params string[] settings) => new(WorkerTestHost.Build(
         typeof(MigrationProcess).Assembly,

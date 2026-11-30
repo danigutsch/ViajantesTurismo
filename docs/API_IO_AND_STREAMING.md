@@ -369,7 +369,8 @@ Admin imports share five requests per minute per remote IP. Catalog image upload
 mutation budget of 20 requests per minute per remote IP. Branding management settings reads and
 updates, logo uploads, and logo deletion share a separate budget of 20 requests per minute per remote IP.
 Each API applies trusted forwarded headers before evaluating the partition. Clients behind the same
-proxy or NAT share a budget if the API observes the same remote address. These fixed windows are
+proxy or NAT share a budget if the API observes the same remote address, and IPv6 clients whose addresses have
+the same first 64 bits share one. These fixed windows are
 request admission budgets. The separate in-flight limit decision needs a deployed replica memory budget
 and measured memory use with the production host, scanner, and stores.
 

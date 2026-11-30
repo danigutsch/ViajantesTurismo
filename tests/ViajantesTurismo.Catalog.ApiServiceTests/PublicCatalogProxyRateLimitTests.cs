@@ -199,6 +199,29 @@ public sealed class PublicCatalogProxyRateLimitTests
     }
 
     [Fact]
+    public async Task IPv6_callers_in_one_64_bit_prefix_share_an_allowance_and_other_prefixes_keep_their_own()
+    {
+        // Arrange
+        await using var proxy = new PublicCatalogProxyTestScope();
+        using var caller = proxy.CreateDirectCatalogCaller(IPAddress.Parse("2001:db8:1:2::1"));
+        using var samePrefixCaller = proxy.CreateDirectCatalogCaller(IPAddress.Parse("2001:db8:1:2:aaaa::7"));
+        using var otherPrefixCaller = proxy.CreateDirectCatalogCaller(IPAddress.Parse("2001:db8:1:3::1"));
+        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
+        {
+            using var response = await caller.GetAsync(new Uri("/api/v1/public/catalog/tours/browse/page", UriKind.Relative), TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        // Act
+        using var samePrefixResponse = await samePrefixCaller.GetAsync(new Uri("/api/v1/public/catalog/tours/browse/page", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var otherPrefixResponse = await otherPrefixCaller.GetAsync(new Uri("/api/v1/public/catalog/tours/browse/page", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        // Assert
+        samePrefixResponse.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        otherPrefixResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Untrusted_direct_catalog_callers_cannot_mint_allowances_with_forwarded_headers()
     {
         // Arrange

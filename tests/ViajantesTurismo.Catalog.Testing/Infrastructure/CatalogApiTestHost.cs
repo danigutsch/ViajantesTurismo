@@ -36,6 +36,12 @@ internal static class CatalogApiTestHost
         return Create(environment, null, null, null, null, null);
     }
 
+    /// <summary>Creates an authenticated host for the environment with startup configuration overrides.</summary>
+    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(string environment, Action<Dictionary<string, string?>> configureConfiguration)
+    {
+        return Create(environment, null, null, null, null, null, configureConfiguration: configureConfiguration);
+    }
+
     /// <summary>Creates an authenticated host backed by the given tour and public content stores.</summary>
     public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
@@ -242,6 +248,10 @@ internal static class CatalogApiTestHost
 
         if (!string.Equals(hostEnvironment, Environments.Development, StringComparison.OrdinalIgnoreCase))
         {
+            // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
+            configuration["AllowedHosts"] = "localhost";
+            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
             configuration[$"{MediaObjectStorageSectionName}:Endpoint"] = "https://seaweedfs.example";
             configuration[$"{MediaObjectStorageSectionName}:Bucket"] = "media";
             configuration[$"{MediaObjectStorageSectionName}:AccessKey"] = "access";

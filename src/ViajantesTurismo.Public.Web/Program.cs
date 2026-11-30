@@ -19,6 +19,7 @@ builder.AddApplicationDefaults(static options =>
     options.ConfigureResilience = PublicCatalogClientServiceCollectionExtensions.ConfigureResilience;
 }).AddViajantesTurismoTelemetry();
 builder.AddConfiguredTrustedForwardedHeaders();
+builder.RequireExplicitAllowedHosts();
 builder.AddSharedRateLimitStore(ResourceNames.Cache);
 builder.Services.AddPublicWebSecurityBaseline();
 builder.Services.AddPublicCatalogClient();

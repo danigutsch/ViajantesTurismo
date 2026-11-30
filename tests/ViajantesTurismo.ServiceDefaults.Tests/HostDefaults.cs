@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.ServiceDiscovery;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using SharedKernel.ServiceDefaults;
@@ -28,6 +30,16 @@ internal sealed class HostDefaults : IDisposable
 
     /// <summary>Gets the services registered to run with the host.</summary>
     public IEnumerable<IHostedService> HostedServices => _host.Services.GetServices<IHostedService>();
+
+    /// <summary>Gets the schemes a service name may resolve to: whether every scheme is allowed, and the listed ones.</summary>
+    public (bool AllowAllSchemes, string[] AllowedSchemes) ServiceSchemes
+    {
+        get
+        {
+            var discovery = _host.Services.GetRequiredService<IOptions<ServiceDiscoveryOptions>>().Value;
+            return (discovery.AllowAllSchemes, [.. discovery.AllowedSchemes]);
+        }
+    }
 
     /// <summary>Adds the SharedKernel service defaults and the ViajantesTurismo telemetry on top.</summary>
     public static void Add<TBuilder>(TBuilder builder) where TBuilder : IHostApplicationBuilder
