@@ -23,7 +23,7 @@ internal sealed class DocumentRestoreReplayTarget(
     {
         ArgumentNullException.ThrowIfNull(placement);
 
-        if (await holdStore.Find(placement.HoldId, ct) is not null)
+        if (await FindHold(placement.HoldId, ct) is not null)
         {
             return DocumentReplayOutcome.AlreadyApplied;
         }
@@ -59,7 +59,7 @@ internal sealed class DocumentRestoreReplayTarget(
         DateTimeOffset releasedAt,
         CancellationToken ct)
     {
-        var hold = await holdStore.Find(holdId, ct);
+        var hold = await FindHold(holdId, ct);
         if (hold is null)
         {
             return DocumentReplayOutcome.Missing;
@@ -71,6 +71,84 @@ internal sealed class DocumentRestoreReplayTarget(
         }
 
         hold.Release(releasedBy, reasonCode, releasedAt);
+        return DocumentReplayOutcome.Applied;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+
+        var requests = dbContext.DocumentHoldReleaseRequests;
+        if (await requests.FindAsync([proposal.RequestId], ct) is not null)
+        {
+            return DocumentReplayOutcome.AlreadyApplied;
+        }
+
+        // The source had at most one pending request per hold, on a hold that was still in effect.
+        if (await FindHold(proposal.HoldId, ct) is not { IsReleased: false }
+            || requests.Local.Any(request => request.HoldId == proposal.HoldId && request.IsPending)
+            || await requests.AnyAsync(request => request.HoldId == proposal.HoldId && request.ApprovedAt == null, ct))
+        {
+            return DocumentReplayOutcome.Missing;
+        }
+
+        var restored = DocumentHoldReleaseRequest.RestorePending(proposal);
+        if (restored.IsFailure)
+        {
+            throw new InvalidOperationException("A replayed hold release request could not be restored.");
+        }
+
+        _ = requests.Add(restored.Value);
+        return DocumentReplayOutcome.Applied;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct)
+    {
+        var requests = dbContext.DocumentHoldReleaseRequests;
+        var request = await requests.FindAsync([requestId], ct);
+        if (request is null)
+        {
+            return DocumentReplayOutcome.AlreadyApplied;
+        }
+
+        if (!request.IsPending)
+        {
+            return DocumentReplayOutcome.Missing;
+        }
+
+        // A stored request is removed at once, like the other removals, so a later request of the same hold in this replay
+        // never meets it. A request this replay restored was never stored, so it is only dropped from the pending changes.
+        var tracked = dbContext.Entry(request);
+        if (tracked.State != EntityState.Added)
+        {
+            _ = await requests.Where(stored => stored.Id == requestId && stored.ApprovedAt == null).ExecuteDeleteAsync(ct);
+        }
+
+        tracked.State = EntityState.Detached;
+        return DocumentReplayOutcome.Applied;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
+        Guid requestId,
+        string approvedBy,
+        DateTimeOffset approvedAt,
+        int activeStaffCount,
+        CancellationToken ct)
+    {
+        var request = await dbContext.DocumentHoldReleaseRequests.FindAsync([requestId], ct);
+        if (request is null || !request.IsPending)
+        {
+            return DocumentReplayOutcome.AlreadyApplied;
+        }
+
+        if (request.RestoreApproval(approvedBy, approvedAt, activeStaffCount).IsFailure)
+        {
+            throw new InvalidOperationException("A replayed hold release approval could not be applied.");
+        }
+
         return DocumentReplayOutcome.Applied;
     }
 
@@ -155,4 +233,9 @@ internal sealed class DocumentRestoreReplayTarget(
 
         return DocumentReplayOutcome.Applied;
     }
+
+    // A hold this replay restored is tracked and not stored yet, so the store cannot find it; the tracked holds come first.
+    private async Task<Hold?> FindHold(Guid holdId, CancellationToken ct) =>
+        dbContext.ChangeTracker.Entries<Hold>().Select(entry => entry.Entity).FirstOrDefault(hold => hold.Id == holdId)
+        ?? await holdStore.Find(holdId, ct);
 }

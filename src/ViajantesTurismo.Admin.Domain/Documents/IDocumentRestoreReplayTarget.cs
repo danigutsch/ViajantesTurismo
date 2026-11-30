@@ -9,6 +9,24 @@ public interface IDocumentRestoreReplayTarget
     /// <summary>Releases the hold as recorded, unless it is already released; a hold that is absent is <see cref="DocumentReplayOutcome.Missing" />.</summary>
     Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct);
 
+    /// <summary>
+    /// Makes a recorded hold release request pending again unless the restored state already has the request. A hold that
+    /// is absent or released, or that already has another pending request, is <see cref="DocumentReplayOutcome.Missing" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct);
+
+    /// <summary>
+    /// Removes a pending hold release request the history records as withdrawn. A request that is absent is
+    /// <see cref="DocumentReplayOutcome.AlreadyApplied" />; a decided request is <see cref="DocumentReplayOutcome.Missing" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct);
+
+    /// <summary>
+    /// Decides a pending hold release request as the history records its approval. A request that is absent or already
+    /// decided is <see cref="DocumentReplayOutcome.AlreadyApplied" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(Guid requestId, string approvedBy, DateTimeOffset approvedAt, int activeStaffCount, CancellationToken ct);
+
     /// <summary>Removes an unfinalized document revision the history records as removed, and its lineage when it becomes empty.</summary>
     Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct);
 

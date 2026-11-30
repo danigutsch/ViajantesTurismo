@@ -24,10 +24,8 @@ internal sealed class DocumentDispositionHistoryStore(AdminWriteDbContext dbCont
     {
         var entries = await dbContext.DocumentDispositionEntries.AsNoTracking()
             .Where(entry => entry.OccurredAt >= since)
-            .OrderBy(entry => entry.OccurredAt)
-            .ThenBy(entry => entry.Id)
             .ToArrayAsync(ct);
-        return new DocumentDispositionHistorySnapshot(since, entries, await FindLatestWatermark(ct));
+        return new DocumentDispositionHistorySnapshot(since, [.. entries.Order(DocumentDispositionEntry.ReplayOrder)], await FindLatestWatermark(ct));
     }
 
     /// <inheritdoc />

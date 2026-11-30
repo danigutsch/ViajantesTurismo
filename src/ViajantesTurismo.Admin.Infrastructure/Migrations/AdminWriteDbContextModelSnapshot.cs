@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129231901_RecordDocumentRevisionTravelers";
+    public override string LastMigrationId => "20261130014204_AddDocumentHoldReleaseRequestHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -485,6 +485,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<int?>("ActiveStaffCount")
+                    .HasColumnType("integer");
+
                 b.Property<string>("ActorId")
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
@@ -530,6 +533,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<Guid?>("ReleaseRequestId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset?>("ReviewDueAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -545,6 +551,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_entries_HoldChangeAttributed", "\"Kind\" NOT IN ('HoldPlaced', 'HoldReleased') OR (\"DocumentLineageId\" IS NOT NULL AND \"ActorId\" IS NOT NULL\n    AND (\"Kind\" <> 'HoldReleased' OR \"ReasonCode\" IS NOT NULL))");
 
                         t.HasCheckConstraint("CK_entries_HoldPlacementComplete", "\"Kind\" <> 'HoldPlaced' OR (\"HoldBasis\" IS NOT NULL AND \"PurposeCode\" IS NOT NULL AND \"AuthorityReference\" IS NOT NULL\n    AND \"EffectiveFrom\" IS NOT NULL AND \"ReviewDueAt\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_entries_HoldReleaseRequestNamed", "\"Kind\" NOT IN ('HoldReleaseProposed', 'HoldReleaseWithdrawn') OR (\"DocumentLineageId\" IS NOT NULL AND \"ActorId\" IS NOT NULL AND \"ReleaseRequestId\" IS NOT NULL AND (\"Kind\" <> 'HoldReleaseProposed' OR (\"ReasonCode\" IS NOT NULL AND \"ActiveStaffCount\" IS NOT NULL)))");
 
                         t.HasCheckConstraint("CK_entries_IdempotencyPurgeNamed", "\"Kind\" <> 'IdempotencyEntryPurged' OR (\"IdempotencyScope\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL)");
                     });

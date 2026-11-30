@@ -38,7 +38,18 @@ public sealed class DocumentHoldReleaseWithdrawalTests
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualHoldReleaseWithdrawal);
         audit.ActorId.ShouldBe(actorId);
         audit.HoldId.ShouldBe(placed.Value.Id);
-        harness.History.Entries.ShouldHaveSingleItem().Kind.ShouldBe(DocumentDispositionKind.HoldPlaced);
+        harness.History.Entries.Select(entry => entry.Kind).ShouldBe(
+        [
+            DocumentDispositionKind.HoldPlaced,
+            DocumentDispositionKind.HoldReleaseProposed,
+            DocumentDispositionKind.HoldReleaseWithdrawn,
+        ]);
+        var proposal = harness.History.Entries[1];
+        var withdrawal = harness.History.Entries[2];
+        (withdrawal.TargetId, withdrawal.DocumentLineageId, withdrawal.ActorId, withdrawal.ReleaseRequestId, withdrawal.OccurredAt)
+            .ShouldBe((placed.Value.Id, harness.LineageId, actorId, proposal.ReleaseRequestId.ShouldNotBeNull(), harness.Now));
+        withdrawal.ReasonCode.ShouldBeNull();
+        withdrawal.ActiveStaffCount.ShouldBeNull();
     }
 
     [Fact]

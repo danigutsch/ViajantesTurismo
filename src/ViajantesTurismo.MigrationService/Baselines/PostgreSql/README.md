@@ -1,4 +1,4 @@
-`admin-document-disposition-history`, `admin-document-idempotency-purge-history`, `admin-document-revision-travelers` |# PostgreSQL baseline rehearsal
+# PostgreSQL baseline rehearsal
 
 These baseline scripts describe fresh databases at the recorded EF migration boundaries. The
 governed runner rehearses the exact script bytes on disposable PostgreSQL databases. Initialization
@@ -28,7 +28,7 @@ expansion `SHA256SUMS`.
 
 | Owner | Governed forward order after its baseline |
 | --- | --- |
-| Admin | `admin-current-ef-schema`, `admin-document-maintenance-scheduler`, `admin-workflow-correlation`, `admin-staff-directory`, `admin-payment-approval-staff-count`, `admin-document-hold-release-requests`, `admin-branding-recovery-actions`, `admin-tour-scoped-documents`, `admin-subject-requests`, `admin-subject-request-customer-scope`, `admin-messaging-control-audit`, `admin-document-disposition-history`, `admin-document-idempotency-purge-history` |
+| Admin | `admin-current-ef-schema`, `admin-document-maintenance-scheduler`, `admin-workflow-correlation`, `admin-staff-directory`, `admin-payment-approval-staff-count`, `admin-document-hold-release-requests`, `admin-branding-recovery-actions`, `admin-tour-scoped-documents`, `admin-subject-requests`, `admin-subject-request-customer-scope`, `admin-messaging-control-audit`, `admin-document-disposition-history`, `admin-document-idempotency-purge-history`, `admin-document-revision-travelers`, `admin-document-hold-release-request-history` |
 | Catalog | `catalog-current-ef-schema`, `catalog-operations-schema`, `catalog-event-causation`, `catalog-workflow-correlation`, `catalog-gallery-access-audit`, `catalog-photo-credits` |
 | Branding | `branding-workflow-correlation` after Catalog finishes its own expansion |
 

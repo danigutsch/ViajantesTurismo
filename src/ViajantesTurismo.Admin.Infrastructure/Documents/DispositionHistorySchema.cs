@@ -20,4 +20,7 @@ internal static class DispositionHistorySchema
 
     /// <summary>The check that an idempotency purge entry names the scope and key of the removed entry.</summary>
     public const string IdempotencyPurgeCheck = "CK_entries_IdempotencyPurgeNamed";
+
+    /// <summary>The check that a release request entry names its request, lineage and actor, and a proposal its reason and staff count.</summary>
+    public const string HoldReleaseRequestCheck = "CK_entries_HoldReleaseRequestNamed";
 }

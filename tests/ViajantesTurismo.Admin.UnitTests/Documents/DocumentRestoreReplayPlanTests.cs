@@ -171,6 +171,26 @@ public sealed class DocumentRestoreReplayPlanTests
     }
 
     [Fact]
+    public void Create_replays_a_release_request_before_the_release_that_decides_it_at_the_same_instant()
+    {
+        // Arrange
+        var holdId = Guid.CreateVersion7();
+        var at = BackupPoint.AddMinutes(10);
+        var proposal = new DocumentHoldReleaseProposal(Guid.CreateVersion7(), holdId, LineageId, "actor-0001", "reason.case-closed", at, 1);
+        var released = DocumentDispositionEntry.HoldReleased(holdId, LineageId, "actor-0001", "reason.case-closed", at, proposal.RequestId, 1).Value;
+        var proposed = DocumentDispositionEntry.HoldReleaseProposed(proposal).Value;
+        var removal = DocumentDispositionTestData.Removal(LineageId, at);
+        var watermark = DocumentDispositionTestData.Watermark(BackupPoint.AddMinutes(30));
+        var snapshot = DocumentDispositionTestData.Snapshot(BackupPoint, watermark, removal, released, proposed);
+
+        // Act
+        var plan = DocumentRestoreReplayPlan.Create(BackupPoint, snapshot, DocumentDispositionTestData.Restored()).Value;
+
+        // Assert
+        plan.Pending.Select(entry => entry.Id).ShouldBe([proposed.Id, released.Id, removal.Id]);
+    }
+
+    [Fact]
     public void Create_does_not_copy_a_watermark_the_restore_already_holds()
     {
         // Arrange

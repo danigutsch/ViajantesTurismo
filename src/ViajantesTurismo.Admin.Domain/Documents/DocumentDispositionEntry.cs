@@ -8,8 +8,9 @@ using SharedKernel.Results;
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
-/// One append-only entry of the authoritative document disposition history: a hold placed or released, a document
-/// record or idempotency entry removed, or a customer profile or booking staff text erased for a data subject. Each entry
+/// One append-only entry of the authoritative document disposition history: a hold placed or released, a hold release
+/// requested or withdrawn, a document record or idempotency entry removed, or a customer profile or booking staff text
+/// erased for a data subject. Each entry
 /// names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the changes made
 /// after its backup point.
 /// </summary>
@@ -81,13 +82,13 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the opaque placing or releasing actor of a hold change.</summary>
+    /// <summary>Gets the opaque actor who placed or released a hold, or who requested or withdrew its release.</summary>
     public string? ActorId
     {
         get; private init;
     }
 
-    /// <summary>Gets the opaque reason code of a release, or the fixed code of an erasure.</summary>
+    /// <summary>Gets the opaque reason code of a release or a release request, or the fixed code of an erasure.</summary>
     public string? ReasonCode
     {
         get; private init;
@@ -122,6 +123,24 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
     {
         get; private init;
     }
+
+    /// <summary>Gets the release request that a request, withdrawal or release entry names, or null for a release recorded without one.</summary>
+    public Guid? ReleaseRequestId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the active staff count read when a release was requested or, on a release entry, when it was approved.</summary>
+    public int? ActiveStaffCount
+    {
+        get; private init;
+    }
+
+    /// <summary>
+    /// Gets the order a restore replays entries in: by the time they occurred, then in the order one change writes them (a
+    /// placement, a release request, a withdrawal, a release, then removals and erasures), then by identifier.
+    /// </summary>
+    public static IComparer<DocumentDispositionEntry> ReplayOrder { get; } = Comparer<DocumentDispositionEntry>.Create(CompareForReplay);
 
     /// <summary>Records the placement of a hold with every field needed to re-establish it.</summary>
     /// <param name="placement">The placed hold.</param>
@@ -170,7 +189,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         string reasonCode,
         DateTimeOffset releasedAt)
     {
-        if (holdId == Guid.Empty || documentLineageId == Guid.Empty || !IsCode(releasedBy) || !IsCode(reasonCode) || !IsUtc(releasedAt))
+        if (!IsRelease(holdId, documentLineageId, releasedBy, reasonCode, releasedAt))
         {
             return Invalid();
         }
@@ -179,6 +198,95 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         {
             ActorId = releasedBy,
             ReasonCode = reasonCode,
+        });
+    }
+
+    /// <summary>
+    /// Records the release of a hold that a release request decided, with the request and the active staff count the
+    /// approval read, so a restore replay can decide the same request.
+    /// </summary>
+    /// <param name="holdId">The released hold.</param>
+    /// <param name="documentLineageId">The lineage the hold restrained.</param>
+    /// <param name="releasedBy">The opaque approving actor.</param>
+    /// <param name="reasonCode">The opaque release reason code.</param>
+    /// <param name="releasedAt">When the hold was released, in UTC.</param>
+    /// <param name="releaseRequestId">The approved release request.</param>
+    /// <param name="approvalActiveStaffCount">The active staff count read when the release was approved.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> HoldReleased(
+        Guid holdId,
+        Guid documentLineageId,
+        string releasedBy,
+        string reasonCode,
+        DateTimeOffset releasedAt,
+        Guid releaseRequestId,
+        int approvalActiveStaffCount)
+    {
+        if (!IsRelease(holdId, documentLineageId, releasedBy, reasonCode, releasedAt) || releaseRequestId == Guid.Empty || approvalActiveStaffCount < 0)
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.HoldReleased, holdId, documentLineageId, releasedAt)
+        {
+            ActorId = releasedBy,
+            ReasonCode = reasonCode,
+            ReleaseRequestId = releaseRequestId,
+            ActiveStaffCount = approvalActiveStaffCount,
+        });
+    }
+
+    /// <summary>Records a hold release request with every field needed to make it pending again.</summary>
+    /// <param name="proposal">The requested release.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> HoldReleaseProposed(DocumentHoldReleaseProposal proposal)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+
+        if (proposal.RequestId == Guid.Empty ||
+            proposal.HoldId == Guid.Empty ||
+            proposal.DocumentLineageId == Guid.Empty ||
+            !IsCode(proposal.ProposedBy) ||
+            !IsCode(proposal.ReasonCode) ||
+            !IsUtc(proposal.ProposedAt) ||
+            proposal.ActiveStaffCount < 0)
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(
+            DocumentDispositionKind.HoldReleaseProposed, proposal.HoldId, proposal.DocumentLineageId, proposal.ProposedAt)
+        {
+            ActorId = proposal.ProposedBy,
+            ReasonCode = proposal.ReasonCode,
+            ReleaseRequestId = proposal.RequestId,
+            ActiveStaffCount = proposal.ActiveStaffCount,
+        });
+    }
+
+    /// <summary>Records that a pending hold release request was withdrawn.</summary>
+    /// <param name="holdId">The hold that stays in effect.</param>
+    /// <param name="documentLineageId">The lineage the hold restrains.</param>
+    /// <param name="releaseRequestId">The withdrawn release request.</param>
+    /// <param name="withdrawnBy">The opaque withdrawing actor.</param>
+    /// <param name="withdrawnAt">When the request was withdrawn, in UTC.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> HoldReleaseWithdrawn(
+        Guid holdId,
+        Guid documentLineageId,
+        Guid releaseRequestId,
+        string withdrawnBy,
+        DateTimeOffset withdrawnAt)
+    {
+        if (holdId == Guid.Empty || documentLineageId == Guid.Empty || releaseRequestId == Guid.Empty || !IsCode(withdrawnBy) || !IsUtc(withdrawnAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(DocumentDispositionKind.HoldReleaseWithdrawn, holdId, documentLineageId, withdrawnAt)
+        {
+            ActorId = withdrawnBy,
+            ReleaseRequestId = releaseRequestId,
         });
     }
 
@@ -268,7 +376,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         return Kind switch
         {
             DocumentDispositionKind.HoldPlaced => target.RestoreHold(ToPlacement(), ct),
-            DocumentDispositionKind.HoldReleased => target.ReleaseHold(TargetId, ActorId!, ReasonCode!, OccurredAt, ct),
+            DocumentDispositionKind.HoldReleased => ReplayRelease(target, ct),
+            DocumentDispositionKind.HoldReleaseProposed => target.RestoreHoldReleaseRequest(ToProposal(), ct),
+            DocumentDispositionKind.HoldReleaseWithdrawn => target.WithdrawHoldReleaseRequest(ReleaseRequestId!.Value, ct),
             DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => target.RemoveDraftRevision(TargetId, ct),
             DocumentDispositionKind.AuditRecordPurged => target.RemoveAuditRecord(TargetId, ct),
             DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
@@ -277,6 +387,55 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }
+
+    // A release entry that names its request also decides that request, so the restore keeps the approval the source recorded.
+    private async Task<DocumentReplayOutcome> ReplayRelease(IDocumentRestoreReplayTarget target, CancellationToken ct)
+    {
+        var released = await target.ReleaseHold(TargetId, ActorId!, ReasonCode!, OccurredAt, ct).ConfigureAwait(false);
+        if (released == DocumentReplayOutcome.Missing || ReleaseRequestId is not { } requestId || ActiveStaffCount is not { } staffCount)
+        {
+            return released;
+        }
+
+        var decided = await target.ApproveHoldReleaseRequest(requestId, ActorId!, OccurredAt, staffCount, ct).ConfigureAwait(false);
+        return decided == DocumentReplayOutcome.AlreadyApplied ? released : decided;
+    }
+
+    private DocumentHoldReleaseProposal ToProposal() => new(
+        ReleaseRequestId!.Value,
+        TargetId,
+        DocumentLineageId!.Value,
+        ActorId!,
+        ReasonCode!,
+        OccurredAt,
+        ActiveStaffCount!.Value);
+
+    private static int CompareForReplay(DocumentDispositionEntry? first, DocumentDispositionEntry? second)
+    {
+        if (first is null || second is null)
+        {
+            return (first is null ? 0 : 1) - (second is null ? 0 : 1);
+        }
+
+        var byTime = first.OccurredAt.CompareTo(second.OccurredAt);
+        if (byTime != 0)
+        {
+            return byTime;
+        }
+
+        var byStep = StepOf(first.Kind).CompareTo(StepOf(second.Kind));
+        return byStep != 0 ? byStep : first.Id.CompareTo(second.Id);
+    }
+
+    // The position of a kind among the entries one change can write at the same instant.
+    private static int StepOf(DocumentDispositionKind kind) => kind switch
+    {
+        DocumentDispositionKind.HoldPlaced => 0,
+        DocumentDispositionKind.HoldReleaseProposed => 1,
+        DocumentDispositionKind.HoldReleaseWithdrawn => 2,
+        DocumentDispositionKind.HoldReleased => 3,
+        _ => 4,
+    };
 
     private DocumentHoldPlacement ToPlacement() => new(
         TargetId,
@@ -333,6 +492,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
 
     private static bool IsUtc(DateTimeOffset value) => value.Offset == TimeSpan.Zero;
+
+    private static bool IsRelease(Guid holdId, Guid documentLineageId, string releasedBy, string reasonCode, DateTimeOffset releasedAt) =>
+        holdId != Guid.Empty && documentLineageId != Guid.Empty && IsCode(releasedBy) && IsCode(reasonCode) && IsUtc(releasedAt);
 
     private static Result<DocumentDispositionEntry> Invalid() =>
         DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>();

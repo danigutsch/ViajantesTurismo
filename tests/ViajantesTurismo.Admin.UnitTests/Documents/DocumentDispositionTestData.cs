@@ -9,6 +9,10 @@ internal static class DocumentDispositionTestData
     public static DocumentHoldPlacement Placement(Guid holdId, Guid lineageId, DateTimeOffset placedAt) => new(
         holdId, lineageId, "LegalClaim", "purpose.claim-001", "authority:case-0001", "actor-0001", placedAt, placedAt, placedAt.AddDays(90), null);
 
+    /// <summary>Creates the recorded proposal of a release request for a hold, made while <paramref name="activeStaffCount" /> members were active.</summary>
+    public static DocumentHoldReleaseProposal Proposal(Guid requestId, Guid holdId, Guid lineageId, DateTimeOffset proposedAt, int activeStaffCount) =>
+        new(requestId, holdId, lineageId, "actor-0001", "reason.case-closed", proposedAt, activeStaffCount);
+
     /// <summary>Creates a snapshot that starts exactly where a replay for the backup point needs it to.</summary>
     public static DocumentDispositionHistorySnapshot Snapshot(
         DateTimeOffset backupPoint, DocumentDispositionWatermark watermark, params DocumentDispositionEntry[] entries) =>

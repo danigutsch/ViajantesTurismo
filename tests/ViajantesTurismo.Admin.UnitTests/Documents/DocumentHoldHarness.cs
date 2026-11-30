@@ -35,7 +35,7 @@ internal sealed class DocumentHoldHarness
         Place = new PlaceDocumentHoldCommandHandler(Query, Store, Clock, auditWriter, History);
         Release = new ReleaseDocumentHoldCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
         ApproveRelease = new ApproveDocumentHoldReleaseCommandHandler(Query, Store, Releases, StaffReader, Clock, auditWriter, History);
-        WithdrawRelease = new WithdrawDocumentHoldReleaseCommandHandler(Query, Store, Releases, Clock, auditWriter);
+        WithdrawRelease = new WithdrawDocumentHoldReleaseCommandHandler(Query, Store, Releases, Clock, auditWriter, History);
         List = new ListDocumentHoldsQueryHandler(Query, Clock);
         Get = new GetDocumentHoldQueryHandler(Query, Clock);
         Overview = new ListDocumentHoldOverviewQueryHandler(Query, Clock);

@@ -85,6 +85,8 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
         services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
+        services.AddScoped<ApproveDocumentHoldReleaseCommandHandler>();
+        services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
         services.AddScoped<WithdrawDocumentHoldReleaseCommandHandler>();
         services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
         services.AddScoped<ListDocumentHoldsQueryHandler>();
@@ -155,6 +157,31 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     public Task<Result<Hold>> TryWithdrawRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
         RunResultCommand<WithdrawDocumentHoldReleaseCommand, Hold, WithdrawDocumentHoldReleaseCommandHandler>(
             new WithdrawDocumentHoldReleaseCommand(documentId, holdId, AuditContext(actorId)), ct);
+
+    /// <summary>Approves the pending release request of a hold as the given actor through the Admin transaction and rollback hook.</summary>
+    public Task<Result<Hold>> TryApproveRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        RunResultCommand<ApproveDocumentHoldReleaseCommand, Hold, ApproveDocumentHoldReleaseCommandHandler>(
+            new ApproveDocumentHoldReleaseCommand(documentId, holdId, AuditContext(actorId)), ct);
+
+    /// <summary>Reads every stored release request, pending or decided, ordered by identifier.</summary>
+    public async Task<StoredHoldReleaseRequest[]> ReadReleaseRequests(CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().DocumentHoldReleaseRequests.AsNoTracking()
+            .OrderBy(request => request.Id)
+            .Select(request => new StoredHoldReleaseRequest(
+                request.Id,
+                request.HoldId,
+                request.DocumentLineageId,
+                request.ProposedBy,
+                request.ReasonCode,
+                request.ProposedAt,
+                request.RequestActiveStaffCount,
+                request.ApprovedBy,
+                request.ApprovedAt,
+                request.ApprovalActiveStaffCount))
+            .ToArrayAsync(ct);
+    }
 
     /// <summary>Registers the first subject as the initial staff member and every other subject as an active member, then commits.</summary>
     public async Task SeedStaff(IReadOnlyList<string> subjects, CancellationToken ct)

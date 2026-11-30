@@ -17,6 +17,12 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
         get; private set;
     }
 
+    /// <summary>Gets the last proposal passed to <see cref="RestoreHoldReleaseRequest" />.</summary>
+    public DocumentHoldReleaseProposal? RestoredProposal
+    {
+        get; private set;
+    }
+
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
     {
@@ -27,6 +33,22 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct) =>
         Record($"release-hold {holdId:N} {releasedBy} {reasonCode}");
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct)
+    {
+        RestoredProposal = proposal;
+        return Record($"restore-release-request {proposal.RequestId:N}");
+    }
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct) =>
+        Record($"withdraw-release-request {requestId:N}");
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
+        Guid requestId, string approvedBy, DateTimeOffset approvedAt, int activeStaffCount, CancellationToken ct) =>
+        Record($"approve-release-request {requestId:N} {approvedBy} {activeStaffCount}");
 
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct) => Record($"remove-draft {revisionId:N}");

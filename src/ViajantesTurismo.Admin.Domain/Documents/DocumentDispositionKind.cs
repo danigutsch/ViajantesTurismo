@@ -25,5 +25,11 @@ public enum DocumentDispositionKind
     CustomerAnonymized,
 
     /// <summary>An approved data-subject erasure cleared the staff free text of a booking that names the subject.</summary>
-    BookingStaffTextErased
+    BookingStaffTextErased,
+
+    /// <summary>The release of a disposition hold was requested. With one active staff member the same change also releases the hold.</summary>
+    HoldReleaseProposed,
+
+    /// <summary>A pending hold release request was withdrawn, so the hold stays in effect.</summary>
+    HoldReleaseWithdrawn
 }

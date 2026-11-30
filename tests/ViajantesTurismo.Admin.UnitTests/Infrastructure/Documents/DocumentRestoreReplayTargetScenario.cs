@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -38,6 +39,14 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
 
     /// <summary>Gets whether the write context tracks any hold.</summary>
     public bool TracksAnyHold => scope.DbContext.ChangeTracker.Entries<Hold>().Any();
+
+    /// <summary>Gets the release requests the write context tracks, restored or loaded.</summary>
+    public IReadOnlyList<DocumentHoldReleaseRequest> TrackedRequests =>
+        [.. scope.DbContext.ChangeTracker.Entries<DocumentHoldReleaseRequest>().Select(entry => entry.Entity)];
+
+    /// <summary>Creates the recorded proposal of a release request for <paramref name="hold" />.</summary>
+    public static DocumentHoldReleaseProposal ProposalFor(Hold hold) =>
+        new(Guid.CreateVersion7(), hold.Id, Guid.CreateVersion7(), "actor-0001", "reason.case-closed", Now.AddHours(1), 2);
 
     /// <summary>Creates a scenario with an empty restored database and hold store.</summary>
     public static DocumentRestoreReplayTargetScenario Create() => new();

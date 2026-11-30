@@ -29,6 +29,11 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
                 """
                 "Kind" <> 'IdempotencyEntryPurged' OR ("IdempotencyScope" IS NOT NULL AND "IdempotencyKey" IS NOT NULL)
                 """);
+            table.HasCheckConstraint(
+                DispositionHistorySchema.HoldReleaseRequestCheck,
+                """
+                "Kind" NOT IN ('HoldReleaseProposed', 'HoldReleaseWithdrawn') OR ("DocumentLineageId" IS NOT NULL AND "ActorId" IS NOT NULL AND "ReleaseRequestId" IS NOT NULL AND ("Kind" <> 'HoldReleaseProposed' OR ("ReasonCode" IS NOT NULL AND "ActiveStaffCount" IS NOT NULL)))
+                """);
         });
         entity.HasKey(record => record.Id);
         entity.Property(record => record.Id).ValueGeneratedNever();

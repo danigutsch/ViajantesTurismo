@@ -10,6 +10,7 @@ namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 /// Requests the release of a disposition hold and records the request or the rejection in the document audit trail. With
 /// one active staff member the sole Admin's request releases the hold at once. With two or more, the hold stays in effect
 /// until a different active member approves the request through <see cref="ApproveDocumentHoldReleaseCommandHandler" />.
+/// Every request is recorded in the disposition history, so a restore replay can make a pending one pending again.
 /// </summary>
 public sealed class ReleaseDocumentHoldCommandHandler(
     IDocumentHoldQuery holdQuery,
@@ -72,6 +73,7 @@ public sealed class ReleaseDocumentHoldCommandHandler(
         }
 
         releaseStore.Add(request.Value);
+        history.Add(DocumentDispositionHistoryRecords.Proposed(request.Value));
         if (request.Value.IsPending)
         {
             var proposal = await auditWriter.AddHold(

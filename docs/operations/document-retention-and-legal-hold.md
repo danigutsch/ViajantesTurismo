@@ -267,7 +267,9 @@ The Admin database keeps an append-only history of document dispositions in the
 | Entry kind | Written by | Records |
 | --- | --- | --- |
 | `HoldPlaced` | Hold placement | Hold ID, lineage, basis, purpose code, authority reference, placing actor, placement, effective, review and expiry times |
-| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, lineage, releasing actor, release reason code and time |
+| `HoldReleaseProposed` | Release request, pending or approved at once for a sole Admin | Hold ID, request ID, lineage, requesting actor, release reason code, active staff count and time |
+| `HoldReleaseWithdrawn` | Withdrawal of a pending release request | Hold ID, request ID, lineage, withdrawing actor and time |
+| `HoldReleased` | Sole-Admin release, or approval by a second active staff member | Hold ID, request ID, lineage, releasing actor, release reason code, active staff count at approval and time |
 | `DraftRevisionPurged` | Draft retention purge | Removed revision ID, lineage and time |
 | `DraftRevisionErased` | Approved data-subject erasure | Removed revision ID, lineage and time |
 | `AuditRecordPurged` | Audit retention purge | Removed audit record ID, the stamped lineage (or none) and time |
@@ -285,9 +287,16 @@ idempotency purge receives the entries it deleted from SharedKernel `PurgeExpire
 saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
 triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
 of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
-`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. Apply the governed
-`admin-document-disposition-history` and then `admin-document-idempotency-purge-history` expansions
+`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. The rollback of
+`AddDocumentHoldReleaseRequestHistory` refuses while an entry names a release request or a staff count.
+Apply the governed `admin-document-disposition-history`, `admin-document-idempotency-purge-history` and
+`admin-document-hold-release-request-history` expansions, in the
+[Admin forward order](../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/README.md),
 before starting a release that includes the history.
+
+Every release request writes a `HoldReleaseProposed` entry, also the one a sole Admin's release
+approves at once. The release entry names the request it decided, so the replay restores the request
+together with its approval.
 
 The history doesn't yet cover these changes:
 
@@ -296,8 +305,9 @@ The history doesn't yet cover these changes:
   from the restricted case record.
 - **A revision that the source finalized after the backup point.** It comes back unfinalized. The replay
   removes only the revisions the history records as erased, so decide on such a revision by hand.
-- **Hold release requests and audit records written after the backup point.** These are lost with the
-  restore. A replayed release doesn't restore its request or approval row.
+- **Document audit records written after the backup point.** These are lost with the restore. The
+  replay restores a hold, its release and its release requests, but not the audit records of those
+  actions.
 
 ### Completeness watermark
 
@@ -319,12 +329,20 @@ watermark. The replay refuses and changes nothing in these cases:
   than the real one.
 - The restore holds a history entry from the snapshot period that the authoritative copy lacks. The
   copy is then not authoritative.
-- The restore contradicts the history. For example, it lacks a hold that the history releases, or it
-  finalized a revision that the history removed.
+- The restore contradicts the history. For example, it lacks a hold that the history releases, it
+  finalized a revision that the history removed, or it holds another pending release request for a
+  hold whose request the history records.
 
 Otherwise the replay applies, in the order they occurred, every covered entry that the restore lacks.
+Entries with the same time apply in the order one change writes them: a placement, a release request,
+a withdrawal, a release, then removals and erasures.
 It re-creates a hold with its recorded ID, releases a hold as recorded, and removes recorded revisions,
 emptied lineages, audit records and idempotency entries, the last by their stored scope and key.
+It makes a recorded release request pending again with its recorded ID, requester, reason code and
+staff count, and removes a request the history records as withdrawn. A recorded release also decides
+its request with the recorded approver, time and staff count. The staffing rule was decided at the
+source, so the replay does not evaluate it again. A hold placed after the backup point takes its later
+request and release in the same replay.
 It anonymizes a recorded customer with the recorded time and clears the notes and the discount reason
 of each recorded booking. A customer or booking that the restore lacks, or that is already erased, is
 left as it is.
@@ -341,6 +359,9 @@ the restore until the replay removes it again: `DocumentDispositionReplayPostgre
 `SubjectErasureReplayPostgreSqlTests` restores a copy taken before an erasure. The copy brings the
 profile, the staff text and the erased draft back. A replay whose watermark ends before the erasure
 leaves them, and the covering replay erases them again.
+`DocumentHoldReleaseRequestReplayPostgreSqlTests` restores copies taken before a release request, a
+withdrawal and an approval. After the replay the restore holds the same release requests as the source,
+with one and with two active staff members, and a restored pending request can be approved.
 
 ### External prerequisites
 

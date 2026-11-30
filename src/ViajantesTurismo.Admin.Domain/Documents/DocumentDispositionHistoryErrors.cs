@@ -53,8 +53,8 @@ public static class DocumentDispositionHistoryErrors
         field: "since",
         message: "The history snapshot starts too late.");
 
-    /// <summary>Refuses a replay whose restored state lacks a record that a history entry acts on.</summary>
+    /// <summary>Refuses a replay whose restored state contradicts a history entry, such as a released hold that is absent.</summary>
     /// <returns>A conflict.</returns>
     public static Result ReplayInconsistent() =>
-        Result.Conflict(detail: "The restored database lacks a hold that the authoritative disposition history releases.");
+        Result.Conflict(detail: "The restored database contradicts the authoritative disposition history, for example it lacks a hold that the history releases.");
 }
