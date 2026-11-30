@@ -190,6 +190,7 @@ group log records by application resource and severity. Use the owner and EventI
 | `CustomersApiClient/1` | Unexpected create outcome (warning) | status, outcome kind | Did customer creation return an unexpected outcome? | `logs`, Recent warnings and errors | keep |
 | `ToursApiClient/1` | Unexpected create outcome (warning) | status, outcome kind | Did tour creation return an unexpected outcome? | `logs`, Recent warnings and errors | keep |
 | `CustomerImportLog/1` | Import refused after scanner failure (warning) | error type | Did scanner failure prevent an import? | `logs`, Recent warnings and errors | keep |
+| `DispositionHistoryLog/1` | Disposition history replay refused after scanner failure (warning) | error type | Did scanner failure prevent a restore replay? | `logs`, Recent warnings and errors | keep |
 | `BrandingCacheLog/1` | Public cache invalidated (information) | cache area | Did the Branding write invalidate its cache? | `logs`, Recent logs | keep |
 | `BrandingCacheLog/2` | Public cache invalidation failed (warning) | cache area, error type | Why is a Branding value still cached? | `logs`, Recent warnings and errors | keep |
 | `CatalogCacheLog/1` | Public cache invalidated (information) | cache area | Did the Catalog write invalidate its cache? | `logs`, Recent logs | keep |

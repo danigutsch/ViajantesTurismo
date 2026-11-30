@@ -132,6 +132,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/operations/branding-recovery` | GetBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
 | `POST` | `/api/v1/operations/branding-recovery/begin` | BeginBrandingProjectionRecovery | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
 | `POST` | `/api/v1/operations/branding-recovery/reseed-authorization` | AuthorizeBrandingReseed | management API | required | `ViajantesTurismo.Admin.Api/Operations/BrandingRecoveryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/export` | ExportDocumentDispositionHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/replay` | ReplayDocumentDispositionHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
+| `POST` | `/api/v1/operations/disposition-history/watermarks` | RecordDocumentDispositionWatermark | management API | required | `ViajantesTurismo.Admin.Api/Operations/DispositionHistoryEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance` | GetDocumentMaintenanceHistory | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}` | GetDocumentMaintenanceTimeline | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |
 | `GET` | `/api/v1/operations/document-maintenance/{job}/executions` | GetDocumentMaintenanceExecutions | management API | required | `ViajantesTurismo.Admin.Api/Operations/DocumentMaintenanceEndpoints.cs` |

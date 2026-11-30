@@ -23,6 +23,8 @@ internal static class AdminAuthorization
     public const string CustomerWrite = "customer.write";
     /// <summary>Permission to manage generated documents.</summary>
     public const string DocumentManage = "document.manage";
+    /// <summary>Permission to record the completeness watermark of the document disposition history, export the history and replay an export into a restored database; granted to Admin only.</summary>
+    public const string DispositionHistory = "operations.disposition-history";
     /// <summary>Permission to place, release and list disposition holds on document lineages, and to approve or withdraw a release request; granted to Admin only by default.</summary>
     public const string DocumentHold = "document.hold";
     /// <summary>Permission to read generated error documentation.</summary>
@@ -71,6 +73,7 @@ internal static class AdminAuthorization
                 CustomerWrite,
                 DocumentManage,
                 DocumentHold,
+                DispositionHistory,
                 DocumentationRead,
                 OperationsRead,
                 OperationsMessagingControl,

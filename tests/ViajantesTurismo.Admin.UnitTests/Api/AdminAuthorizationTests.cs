@@ -37,6 +37,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.CustomerWrite,
             AdminAuthorization.DocumentManage,
             AdminAuthorization.DocumentHold,
+            AdminAuthorization.DispositionHistory,
             AdminAuthorization.DocumentationRead,
             AdminAuthorization.OperationsRead,
             AdminAuthorization.OperationsMessagingControl,
@@ -58,6 +59,22 @@ public sealed class AdminAuthorizationTests
         // Assert
         actualPermissions.Except(expectedPermissions, StringComparer.Ordinal).ShouldBeEmpty();
         expectedPermissions.Except(actualPermissions, StringComparer.Ordinal).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Only_the_admin_role_can_record_export_and_replay_the_disposition_history()
+    {
+        // Arrange
+        var permissionsByRole = AdminAuthorization.PermissionsByRole;
+
+        // Act
+        var granted = permissionsByRole
+            .Where(role => role.Value.Contains(AdminAuthorization.DispositionHistory, StringComparer.Ordinal))
+            .Select(role => role.Key)
+            .ToArray();
+
+        // Assert
+        granted.ShouldBe(["Admin"]);
     }
 
     [Fact]
