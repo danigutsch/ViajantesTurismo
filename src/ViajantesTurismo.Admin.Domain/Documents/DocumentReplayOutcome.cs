@@ -10,5 +10,11 @@ public enum DocumentReplayOutcome
     AlreadyApplied,
 
     /// <summary>The restored state contradicts the history, for example a released hold that is absent or a removed draft that is finalized.</summary>
-    Missing
+    Missing,
+
+    /// <summary>
+    /// The restored state cannot reproduce a recorded finalization, so nothing was finalized and the document must be
+    /// regenerated. The lineage is marked when the restore holds it.
+    /// </summary>
+    RegenerationRequired
 }

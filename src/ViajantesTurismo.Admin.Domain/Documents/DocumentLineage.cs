@@ -75,6 +75,18 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         get; private set;
     }
 
+    /// <summary>
+    /// Gets the revision that the source of record finalized and whose artifact a restore could not reproduce, or
+    /// <see langword="null" />. While it is set the lineage must be regenerated; the next finalized revision clears it.
+    /// </summary>
+    public Guid? RegenerationRequiredRevisionId
+    {
+        get; private set;
+    }
+
+    /// <summary>Gets whether a restore lost the finalized artifact of this lineage, so staff must regenerate the document.</summary>
+    public bool RequiresRegeneration => RegenerationRequiredRevisionId is not null;
+
     /// <summary>Gets the highest revision number ever allocated in this lineage.</summary>
     public int HighestRevision
     {
@@ -350,7 +362,9 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     /// <param name="documentId">The document revision identifier.</param>
     /// <returns>A success result when the revision can be finalized; otherwise, a state conflict.</returns>
     public Result EnsureCanFinalize(Guid documentId) =>
-        GetRevision(documentId)?.EnsureCanFinalize() ?? DocumentErrors.DocumentNotFound();
+        documentId == RegenerationRequiredRevisionId
+            ? DocumentLineageErrors.RegenerationRequired()
+            : GetRevision(documentId)?.EnsureCanFinalize() ?? DocumentErrors.DocumentNotFound();
 
     /// <summary>Checks that the template one revision was generated from is still current.</summary>
     /// <param name="documentId">The document revision identifier.</param>
@@ -399,6 +413,11 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         }
 
         var target = GetRevision(documentId);
+        if (documentId == RegenerationRequiredRevisionId)
+        {
+            return DocumentLineageErrors.RegenerationRequired();
+        }
+
         if (target is null)
         {
             return DocumentErrors.DocumentNotFound();
@@ -429,11 +448,75 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         var recordResult = RecordFinalizedRevision(target.Revision);
         if (recordResult.IsSuccess)
         {
+            RegenerationRequiredRevisionId = null;
             Version++;
             AddSuccessfulAudit(target, DocumentAuditOperation.Finalize, auditContext);
         }
 
         return recordResult;
+    }
+
+    /// <summary>Describes the finalization of one finalized revision for the disposition history: identifiers, the content digest and a reason code.</summary>
+    /// <param name="documentId">The finalized revision.</param>
+    /// <returns>The history entry, or a failure when the revision is absent or not finalized.</returns>
+    public Result<DocumentDispositionEntry> DescribeFinalization(Guid documentId) =>
+        GetRevision(documentId) is { FinalizedAt: { } finalizedAt, FinalizedArtifactSha256: { } sha256 } revision
+            ? DocumentDispositionEntry.RevisionFinalized(new DocumentFinalizationRecord(
+                revision.Id, Id, sha256, new DateTimeOffset(DateTime.SpecifyKind(finalizedAt, DateTimeKind.Utc))))
+            : DocumentDispositionHistoryErrors.InvalidEntry().ConvertError<DocumentDispositionEntry>();
+
+    /// <summary>
+    /// Applies a finalization the source of record recorded to this restored lineage. The revision is sealed again, with the
+    /// recorded time, only when the artifact rendered from the restored draft has the recorded digest; the source decided
+    /// the review and approval. Otherwise nothing is finalized: the lineage is marked as requiring regeneration, the revision
+    /// can no longer be finalized and the artifacts that finalization superseded are superseded, so neither other content
+    /// nor an outdated artifact is presented as the finalized one.
+    /// </summary>
+    /// <param name="finalization">The recorded finalization.</param>
+    /// <param name="renderedArtifact">The artifact rendered from the restored revision, or null when it cannot be rendered.</param>
+    /// <param name="rendererVersion">The build identities of the renderer that produced the artifact, when known.</param>
+    /// <returns>
+    /// <see cref="DocumentReplayOutcome.Applied" /> when the revision was sealed, <see cref="DocumentReplayOutcome.AlreadyApplied" />
+    /// when it already holds the recorded content, <see cref="DocumentReplayOutcome.RegenerationRequired" /> when the
+    /// recorded content cannot be reproduced, and <see cref="DocumentReplayOutcome.Missing" /> when the restore finalized
+    /// other content or a later revision.
+    /// </returns>
+    public DocumentReplayOutcome RestoreFinalization(DocumentFinalizationRecord finalization, byte[]? renderedArtifact, string? rendererVersion)
+    {
+        ArgumentNullException.ThrowIfNull(finalization);
+
+        var revision = GetRevision(finalization.RevisionId);
+        if (revision is null)
+        {
+            return RequireRegeneration(finalization, lostRevision: null);
+        }
+
+        if (revision.FinalizedAt is not null)
+        {
+            return revision.HasSealedContent(finalization.ContentSha256) ? DocumentReplayOutcome.AlreadyApplied : DocumentReplayOutcome.Missing;
+        }
+
+        if (renderedArtifact is null
+            || !string.Equals(DocumentArtifactBody.ComputeSha256(renderedArtifact), finalization.ContentSha256, StringComparison.Ordinal))
+        {
+            return RequireRegeneration(finalization, revision);
+        }
+
+        var finalizedAt = finalization.FinalizedAt.UtcDateTime;
+        if (CanFinalizeRevision(revision.Revision).IsFailure || revision.RestoreFinalization(renderedArtifact, finalizedAt, rendererVersion).IsFailure)
+        {
+            return DocumentReplayOutcome.Missing;
+        }
+
+        foreach (var previous in _revisions.Where(candidate => candidate.Revision < revision.Revision && candidate.Status == DocumentStatus.Finalized))
+        {
+            _ = previous.Supersede(finalizedAt);
+        }
+
+        HighestFinalizedRevision = revision.Revision;
+        RegenerationRequiredRevisionId = null;
+        Version++;
+        return DocumentReplayOutcome.Applied;
     }
 
     /// <summary>
@@ -460,6 +543,27 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         DateTime now,
         DocumentAuditContext auditContext) =>
         Apply(documentId, revision => revision.Void(reason, now), DocumentAuditOperation.Void, auditContext);
+
+    // The finalization history advanced at the source of record. The lost revision and every older one can no longer be
+    // finalized here, and the artifacts that finalization superseded are superseded here too, so none of them is presented
+    // as the current one. A revision the restore lacks was generated after every revision it holds.
+    private DocumentReplayOutcome RequireRegeneration(DocumentFinalizationRecord finalization, DocumentDraft? lostRevision)
+    {
+        if (RegenerationRequiredRevisionId != finalization.RevisionId)
+        {
+            foreach (var previous in _revisions.Where(candidate =>
+                         candidate.Status == DocumentStatus.Finalized && (lostRevision is null || candidate.Revision < lostRevision.Revision)))
+            {
+                _ = previous.Supersede(finalization.FinalizedAt.UtcDateTime);
+            }
+
+            RegenerationRequiredRevisionId = finalization.RevisionId;
+            HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lostRevision?.Revision ?? 0);
+            Version++;
+        }
+
+        return DocumentReplayOutcome.RegenerationRequired;
+    }
 
     private Result Apply(
         Guid documentId,

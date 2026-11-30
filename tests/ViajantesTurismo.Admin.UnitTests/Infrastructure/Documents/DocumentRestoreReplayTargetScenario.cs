@@ -107,6 +107,28 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
         return revision.Id;
     }
 
+    /// <summary>Saves a lineage whose only revision is an unfinalized draft of a registered template and returns that revision.</summary>
+    public async Task<DocumentDraft> AddDraftRevision(CancellationToken ct)
+    {
+        var lineage = DocumentLineageTestData.Create(now: Now.UtcDateTime);
+        var dbContext = scope.DbContext;
+        dbContext.DocumentLineages.Add(lineage);
+        await dbContext.SaveChangesAsync(ct);
+        dbContext.ChangeTracker.Clear();
+        return lineage.Revisions.ShouldHaveSingleItem();
+    }
+
+    /// <summary>Saves what the target tracked, then reads the lineage of the revision from the restored database.</summary>
+    public async Task<DocumentLineage> SaveAndReadLineage(Guid revisionId, CancellationToken ct)
+    {
+        var dbContext = scope.DbContext;
+        await dbContext.SaveChangesAsync(ct);
+        dbContext.ChangeTracker.Clear();
+        return await dbContext.DocumentLineages.AsNoTracking()
+            .Include(lineage => lineage.Revisions)
+            .SingleAsync(lineage => lineage.Revisions.Any(revision => revision.Id == revisionId), ct);
+    }
+
     /// <summary>Returns whether the restored database still holds the revision.</summary>
     public Task<bool> HasRevision(Guid revisionId, CancellationToken ct) =>
         scope.DbContext.DocumentDrafts.AsNoTracking().AnyAsync(document => document.Id == revisionId, ct);

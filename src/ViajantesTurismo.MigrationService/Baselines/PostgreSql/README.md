@@ -28,7 +28,7 @@ expansion `SHA256SUMS`.
 
 | Owner | Governed forward order after its baseline |
 | --- | --- |
-| Admin | `admin-current-ef-schema`, `admin-document-maintenance-scheduler`, `admin-workflow-correlation`, `admin-staff-directory`, `admin-payment-approval-staff-count`, `admin-document-hold-release-requests`, `admin-branding-recovery-actions`, `admin-tour-scoped-documents`, `admin-subject-requests`, `admin-subject-request-customer-scope`, `admin-messaging-control-audit`, `admin-document-disposition-history`, `admin-document-idempotency-purge-history`, `admin-document-revision-travelers`, `admin-document-hold-release-request-history` |
+| Admin | `admin-current-ef-schema`, `admin-document-maintenance-scheduler`, `admin-workflow-correlation`, `admin-staff-directory`, `admin-payment-approval-staff-count`, `admin-document-hold-release-requests`, `admin-branding-recovery-actions`, `admin-tour-scoped-documents`, `admin-subject-requests`, `admin-subject-request-customer-scope`, `admin-messaging-control-audit`, `admin-document-disposition-history`, `admin-document-idempotency-purge-history`, `admin-document-revision-travelers`, `admin-document-hold-release-request-history`, `admin-document-finalization-history` |
 | Catalog | `catalog-current-ef-schema`, `catalog-operations-schema`, `catalog-event-causation`, `catalog-workflow-correlation`, `catalog-gallery-access-audit`, `catalog-photo-credits` |
 | Branding | `branding-workflow-correlation` after Catalog finishes its own expansion |
 

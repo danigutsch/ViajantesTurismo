@@ -18,6 +18,9 @@ public static class DocumentDispositionLimits
     /// <summary>The maximum length of the stored key of a purged idempotency entry, matching the idempotency store.</summary>
     public const int MaxIdempotencyKeyLength = 255;
 
+    /// <summary>The length of the hexadecimal SHA-256 digest of a finalized artifact in a history entry.</summary>
+    public const int ContentSha256Length = 64;
+
     /// <summary>
     /// How long a history entry may take to commit after it occurred. A watermark may only claim completeness up to this
     /// long before it is recorded, and a replay reads history from this long before the backup point.

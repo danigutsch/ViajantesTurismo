@@ -303,6 +303,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             DocumentAuditOperation.UpdateField => UpdateField(new UpdateDocumentFieldCommand(documentId, "greeting", StaffOverride, auditContext), ct),
             DocumentAuditOperation.Approve => RunDocumentDecision<ApproveDocumentCommand, ApproveDocumentCommandHandler>(
                 new ApproveDocumentCommand(documentId, auditContext), null, ct),
+            DocumentAuditOperation.Finalize => RunDocumentDecision<FinalizeDocumentCommand, FinalizeDocumentCommandHandler>(
+                new FinalizeDocumentCommand(documentId, auditContext), null, ct),
             DocumentAuditOperation.Void => RunDocumentDecision<VoidDocumentCommand, VoidDocumentCommandHandler>(
                 new VoidDocumentCommand(documentId, voidReason, auditContext), null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),

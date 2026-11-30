@@ -36,6 +36,7 @@ internal static class MigrationBaselineFixture
         "admin-document-idempotency-purge-history",
         "admin-document-revision-travelers",
         "admin-document-hold-release-request-history",
+        "admin-document-finalization-history",
     ];
 
     private static readonly string[] CatalogForwardAssets =

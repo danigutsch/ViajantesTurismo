@@ -23,4 +23,7 @@ internal static class DispositionHistorySchema
 
     /// <summary>The check that a release request entry names its request, lineage and actor, and a proposal its reason and staff count.</summary>
     public const string HoldReleaseRequestCheck = "CK_entries_HoldReleaseRequestNamed";
+
+    /// <summary>The check that a finalization entry names its lineage, the digest of the sealed artifact and its reason code.</summary>
+    public const string RevisionFinalizedCheck = "CK_entries_RevisionFinalizedNamed";
 }

@@ -276,6 +276,7 @@ The Admin database keeps an append-only history of document dispositions in the
 | `IdempotencyEntryPurged` | Idempotency retention purge | Stored scope and key of the removed entry, its owning lineage (or none) and time |
 | `CustomerAnonymized` | Approved data-subject erasure | Customer ID, the reason code `SubjectErasure` and the anonymization time |
 | `BookingStaffTextErased` | Approved data-subject erasure | Booking ID, the reason code `SubjectErasure` and time |
+| `RevisionFinalized` | Finalization of an approved revision, also of payment instructions | Revision ID, lineage, the SHA-256 digest of the sealed artifact, the reason code `ApprovedRevisionFinalized` and the finalization time |
 
 Entries hold only opaque identifiers and codes, the same values as the hold table and the audit trail.
 They never hold document content, names or request text. An erasure writes one `CustomerAnonymized` entry for the
@@ -288,9 +289,11 @@ saves their history entries in the purge transaction, so a rolled-back purge rec
 triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
 of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
 `AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. The rollback of
-`AddDocumentHoldReleaseRequestHistory` refuses while an entry names a release request or a staff count.
-Apply the governed `admin-document-disposition-history`, `admin-document-idempotency-purge-history` and
-`admin-document-hold-release-request-history` expansions, in the
+`AddDocumentHoldReleaseRequestHistory` refuses while an entry names a release request or a staff count. The
+rollback of `AddDocumentFinalizationHistory` refuses while an entry holds an artifact digest or a lineage is marked
+for regeneration.
+Apply the governed `admin-document-disposition-history`, `admin-document-idempotency-purge-history`,
+`admin-document-hold-release-request-history` and `admin-document-finalization-history` expansions, in the
 [Admin forward order](../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/README.md),
 before starting a release that includes the history.
 
@@ -298,13 +301,20 @@ Every release request writes a `HoldReleaseProposed` entry, also the one a sole 
 approves at once. The release entry names the request it decided, so the replay restores the request
 together with its approval.
 
+A finalization writes a `RevisionFinalized` entry in the transaction that seals the artifact. The entry
+holds the digest of the sealed bytes, not the bytes, and no actor. The payment instruction workflow
+writes the same entry for the encrypted artifact it seals.
+
 The history doesn't yet cover these changes:
 
 - **Data-subject request cases and their audit records written after the backup point.** The replay
   erases the data again, but it does not restore the case or its audit trail. Record the outcome again
   from the restricted case record.
-- **A revision that the source finalized after the backup point.** It comes back unfinalized. The replay
-  removes only the revisions the history records as erased, so decide on such a revision by hand.
+- **A revision that the source voided after the backup point.** The history does not record a void, so
+  the revision comes back finalized. Void it again on the restore.
+- **Drafts, field edits, reviews and approvals made after the backup point.** They are ordinary data
+  that the restore loses. The history records what happened to a finalized artifact, not how the draft
+  reached it.
 - **Document audit records written after the backup point.** These are lost with the restore. The
   replay restores a hold, its release and its release requests, but not the audit records of those
   actions.
@@ -346,6 +356,23 @@ request and release in the same replay.
 It anonymizes a recorded customer with the recorded time and clears the notes and the discount reason
 of each recorded booking. A customer or booking that the restore lacks, or that is already erased, is
 left as it is.
+It handles a recorded finalization by content, never by status:
+
+- It renders the restored draft the way finalization does and compares the SHA-256 digest with the
+  recorded one. When they match, it seals the revision again with the recorded time and supersedes the
+  older finalized revision. The source decided the review and the approval, so the replay does not ask
+  for them again.
+- When they differ, it finalizes nothing. This is the case when the draft was edited after the backup
+  point, when the restore lacks the revision, when the template version is no longer registered and for
+  every payment instruction, whose artifact is sealed encrypted. The replay marks the lineage for
+  regeneration (`DocumentLineages.RegenerationRequiredRevisionId`), supersedes the finalized revisions
+  that the lost finalization superseded at the source, and counts the entry as `RegenerationRequired` in
+  its report. The marked revision and every older one can no longer be finalized: a later attempt is
+  `409 Conflict`. Staff regenerate the document, and finalizing the new revision clears the mark.
+- A lineage that the restore lacks entirely has nothing to mark. The report still counts it.
+- A restore that already finalized the revision with other content contradicts the history and refuses
+  the replay.
+
 It copies the applied entries and the watermark into the restore's own history in the same transaction.
 Entries after the watermark are counted and left unapplied; record a later watermark and run the replay
 again. A repeated replay changes nothing. The report contains counts only.
@@ -362,6 +389,10 @@ leaves them, and the covering replay erases them again.
 `DocumentHoldReleaseRequestReplayPostgreSqlTests` restores copies taken before a release request, a
 withdrawal and an approval. After the replay the restore holds the same release requests as the source,
 with one and with two active staff members, and a restored pending request can be approved.
+`DocumentFinalizationReplayPostgreSqlTests` restores copies taken before a finalization. An unchanged
+draft is sealed again with the bytes, the digest and the time of the source. A draft that was edited
+before it was finalized stays unfinalized, its lineage is marked and a later finalization of that
+revision is refused.
 
 ### External prerequisites
 

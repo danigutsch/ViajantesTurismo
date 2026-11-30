@@ -22,6 +22,7 @@ internal sealed class DocumentLineageConfiguration : IEntityTypeConfiguration<Do
         entity.Property(lineage => lineage.Audience).HasConversion<string>().IsRequired();
         entity.Property(lineage => lineage.HighestRevision).IsRequired();
         entity.Property(lineage => lineage.HighestFinalizedRevision).IsRequired();
+        entity.Property(lineage => lineage.RegenerationRequiredRevisionId);
         entity.Property(lineage => lineage.Version).IsConcurrencyToken().IsRequired();
         entity.HasIndex(lineage => new { lineage.BookingId, lineage.Type })
             .IsUnique()

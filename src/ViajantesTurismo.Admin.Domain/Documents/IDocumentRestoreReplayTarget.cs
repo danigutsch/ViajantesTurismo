@@ -47,4 +47,13 @@ public interface IDocumentRestoreReplayTarget
     /// no staff text is <see cref="DocumentReplayOutcome.AlreadyApplied" />.
     /// </summary>
     Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct);
+
+    /// <summary>
+    /// Finalizes a revision the history records as finalized when the restored draft renders the recorded content. A revision
+    /// that already holds that content is <see cref="DocumentReplayOutcome.AlreadyApplied" />. A revision that is absent or
+    /// renders other content is left unfinalized and is <see cref="DocumentReplayOutcome.RegenerationRequired" />; its
+    /// lineage is marked when the restore holds it. A revision the restore finalized with other content is
+    /// <see cref="DocumentReplayOutcome.Missing" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct);
 }

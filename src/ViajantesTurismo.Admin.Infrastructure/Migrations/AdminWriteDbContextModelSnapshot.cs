@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130014204_AddDocumentHoldReleaseRequestHistory";
+    public override string LastMigrationId => "20261130021754_AddDocumentFinalizationHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -496,6 +496,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<string>("ContentSha256")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<Guid?>("DocumentLineageId")
                     .HasColumnType("uuid");
 
@@ -555,6 +559,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_entries_HoldReleaseRequestNamed", "\"Kind\" NOT IN ('HoldReleaseProposed', 'HoldReleaseWithdrawn') OR (\"DocumentLineageId\" IS NOT NULL AND \"ActorId\" IS NOT NULL AND \"ReleaseRequestId\" IS NOT NULL AND (\"Kind\" <> 'HoldReleaseProposed' OR (\"ReasonCode\" IS NOT NULL AND \"ActiveStaffCount\" IS NOT NULL)))");
 
                         t.HasCheckConstraint("CK_entries_IdempotencyPurgeNamed", "\"Kind\" <> 'IdempotencyEntryPurged' OR (\"IdempotencyScope\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_entries_RevisionFinalizedNamed", "\"Kind\" <> 'RevisionFinalized' OR (\"DocumentLineageId\" IS NOT NULL AND \"ContentSha256\" IS NOT NULL AND \"ReasonCode\" IS NOT NULL)");
                     });
             });
 
@@ -829,6 +835,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("HighestRevision")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("RegenerationRequiredRevisionId")
+                    .HasColumnType("uuid");
 
                 b.Property<Guid?>("TourId")
                     .HasColumnType("uuid");

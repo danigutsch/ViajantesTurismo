@@ -5,8 +5,8 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
 /// <summary>
-/// Turns a placed or released hold, or a requested or withdrawn release, into its disposition history entry; a change that
-/// cannot form one is a programming error.
+/// Turns a placed or released hold, a requested or withdrawn release, or a finalized revision into its disposition history
+/// entry; a change that cannot form one is a programming error.
 /// </summary>
 internal static class DocumentDispositionHistoryRecords
 {
@@ -77,6 +77,17 @@ internal static class DocumentDispositionHistoryRecords
         return Required(
             DocumentDispositionEntry.HoldReleased(hold.Id, request.DocumentLineageId, releasedBy, reasonCode, releasedAt, request.Id, staffCount),
             "A released hold could not form its disposition history entry.");
+    }
+
+    /// <summary>Returns the entry of a revision that was just finalized: identifiers, the content digest and a reason code.</summary>
+    /// <param name="lineage">The lineage that owns the revision.</param>
+    /// <param name="documentId">The finalized revision.</param>
+    /// <returns>The entry.</returns>
+    public static DocumentDispositionEntry Finalized(DocumentLineage lineage, Guid documentId)
+    {
+        ArgumentNullException.ThrowIfNull(lineage);
+
+        return Required(lineage.DescribeFinalization(documentId), "A finalized revision could not form its disposition history entry.");
     }
 
     private static DocumentDispositionEntry Required(Result<DocumentDispositionEntry> entry, string failure) =>

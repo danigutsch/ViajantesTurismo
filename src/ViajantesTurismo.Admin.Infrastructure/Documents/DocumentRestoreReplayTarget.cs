@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -9,15 +10,18 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>
 /// Applies replayed disposition changes to a restored Admin database inside the replay transaction. Removals, including
-/// purged idempotency entries, run immediately in that transaction; hold changes and erasures are tracked and saved with
-/// the copied history.
+/// purged idempotency entries, run immediately in that transaction; hold changes, erasures and finalizations are tracked
+/// and saved with the copied history.
 /// </summary>
 internal sealed class DocumentRestoreReplayTarget(
     AdminWriteDbContext dbContext,
     IDispositionHoldStore holdStore,
     ICustomerStore customers,
-    ITourStore tours) : IDocumentRestoreReplayTarget
+    ITourStore tours,
+    DocumentTemplateRegistry? templates = null) : IDocumentRestoreReplayTarget
 {
+    private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
+
     /// <inheritdoc />
     public async Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
     {
@@ -232,6 +236,27 @@ internal sealed class DocumentRestoreReplayTarget(
         }
 
         return DocumentReplayOutcome.Applied;
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(finalization);
+
+        var lineage = await dbContext.DocumentLineages
+            .Include(candidate => candidate.Revisions.OrderBy(revision => revision.Revision))
+            .ThenInclude(revision => revision.Fields.OrderBy(field => field.SortOrder))
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(candidate => candidate.Id == finalization.DocumentLineageId, ct);
+        if (lineage is null)
+        {
+            // The restore holds nothing of this document, so there is no lineage to mark; the replay report counts it.
+            return DocumentReplayOutcome.RegenerationRequired;
+        }
+
+        var revision = lineage.GetRevision(finalization.RevisionId);
+        var rendered = revision is { FinalizedAt: null } ? DocumentFinalizationReproduction.Render(revision, _templates, ct) : null;
+        return lineage.RestoreFinalization(finalization, rendered, DocumentFinalizationReproduction.RendererVersion);
     }
 
     // A hold this replay restored is tracked and not stored yet, so the store cannot find it; the tracked holds come first.

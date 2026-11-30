@@ -332,7 +332,8 @@ expansions before starting a release that includes the history. Apply `admin-doc
 before a release that records the travellers of each document revision; its
 [backfill limit](data-subject-requests.md#erasure-rules) applies to revisions that already exist.
 Apply `admin-document-hold-release-request-history` after it, before a release that records hold
-release requests in the history.
+release requests in the history, and then `admin-document-finalization-history`, before a release that
+records finalizations.
 Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
 copy and a protected restore rehearsal remain
 [external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).

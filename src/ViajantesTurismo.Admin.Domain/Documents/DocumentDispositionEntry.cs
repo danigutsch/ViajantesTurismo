@@ -9,8 +9,8 @@ namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
 /// One append-only entry of the authoritative document disposition history: a hold placed or released, a hold release
-/// requested or withdrawn, a document record or idempotency entry removed, or a customer profile or booking staff text
-/// erased for a data subject. Each entry
+/// requested or withdrawn, a document record or idempotency entry removed, a customer profile or booking staff text
+/// erased for a data subject, or a document revision finalized. Each entry
 /// names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the changes made
 /// after its backup point.
 /// </summary>
@@ -18,6 +18,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
 {
     /// <summary>The reason code of the entries that an approved data-subject erasure writes for a profile and its bookings.</summary>
     public const string SubjectErasureReasonCode = "SubjectErasure";
+
+    /// <summary>The reason code of the entry that the finalization of an approved document revision writes.</summary>
+    public const string FinalizationReasonCode = "ApprovedRevisionFinalized";
 
     private DocumentDispositionEntry(DocumentDispositionKind kind, Guid targetId, Guid? documentLineageId, DateTimeOffset occurredAt)
     {
@@ -46,7 +49,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the hold, the removed record, or the customer or booking that an erasure changed.</summary>
+    /// <summary>Gets the hold, the removed record, the customer or booking that an erasure changed, or the finalized revision.</summary>
     public Guid TargetId
     {
         get; private init;
@@ -88,7 +91,7 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the opaque reason code of a release or a release request, or the fixed code of an erasure.</summary>
+    /// <summary>Gets the opaque reason code of a release or a release request, or the fixed code of an erasure or a finalization.</summary>
     public string? ReasonCode
     {
         get; private init;
@@ -132,6 +135,12 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
 
     /// <summary>Gets the active staff count read when a release was requested or, on a release entry, when it was approved.</summary>
     public int? ActiveStaffCount
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the lowercase hexadecimal SHA-256 digest of the artifact that a finalization sealed.</summary>
+    public string? ContentSha256
     {
         get; private init;
     }
@@ -365,6 +374,32 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
     public static Result<DocumentDispositionEntry> BookingStaffTextErased(Guid bookingId, DateTimeOffset erasedAt) =>
         SubjectErased(DocumentDispositionKind.BookingStaffTextErased, bookingId, erasedAt);
 
+    /// <summary>
+    /// Records that an approved revision was finalized: the revision, its lineage, the digest of the sealed artifact and a
+    /// fixed reason code. The entry holds no document content.
+    /// </summary>
+    /// <param name="finalization">The finalization.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> RevisionFinalized(DocumentFinalizationRecord finalization)
+    {
+        ArgumentNullException.ThrowIfNull(finalization);
+
+        if (finalization.RevisionId == Guid.Empty ||
+            finalization.DocumentLineageId == Guid.Empty ||
+            !IsSha256(finalization.ContentSha256) ||
+            !IsUtc(finalization.FinalizedAt))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(
+            DocumentDispositionKind.RevisionFinalized, finalization.RevisionId, finalization.DocumentLineageId, finalization.FinalizedAt)
+        {
+            ReasonCode = FinalizationReasonCode,
+            ContentSha256 = finalization.ContentSha256,
+        });
+    }
+
     /// <summary>Applies the recorded change to a restored database through <paramref name="target" />.</summary>
     /// <param name="target">The restored database's replay operations.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
@@ -384,6 +419,8 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
             DocumentDispositionKind.CustomerAnonymized => target.AnonymizeCustomer(TargetId, OccurredAt, ct),
             DocumentDispositionKind.BookingStaffTextErased => target.EraseBookingStaffText(TargetId, ct),
+            DocumentDispositionKind.RevisionFinalized => target.RestoreFinalization(
+                new DocumentFinalizationRecord(TargetId, DocumentLineageId!.Value, ContentSha256!, OccurredAt), ct),
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }
@@ -492,6 +529,9 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
 
     private static bool IsUtc(DateTimeOffset value) => value.Offset == TimeSpan.Zero;
+
+    private static bool IsSha256(string? value) =>
+        value is { Length: DocumentDispositionLimits.ContentSha256Length } && value.All(character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
 
     private static bool IsRelease(Guid holdId, Guid documentLineageId, string releasedBy, string reasonCode, DateTimeOffset releasedAt) =>
         holdId != Guid.Empty && documentLineageId != Guid.Empty && IsCode(releasedBy) && IsCode(reasonCode) && IsUtc(releasedAt);

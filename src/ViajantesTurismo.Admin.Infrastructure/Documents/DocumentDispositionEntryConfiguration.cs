@@ -34,6 +34,11 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
                 """
                 "Kind" NOT IN ('HoldReleaseProposed', 'HoldReleaseWithdrawn') OR ("DocumentLineageId" IS NOT NULL AND "ActorId" IS NOT NULL AND "ReleaseRequestId" IS NOT NULL AND ("Kind" <> 'HoldReleaseProposed' OR ("ReasonCode" IS NOT NULL AND "ActiveStaffCount" IS NOT NULL)))
                 """);
+            table.HasCheckConstraint(
+                DispositionHistorySchema.RevisionFinalizedCheck,
+                """
+                "Kind" <> 'RevisionFinalized' OR ("DocumentLineageId" IS NOT NULL AND "ContentSha256" IS NOT NULL AND "ReasonCode" IS NOT NULL)
+                """);
         });
         entity.HasKey(record => record.Id);
         entity.Property(record => record.Id).ValueGeneratedNever();
@@ -47,6 +52,7 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
         entity.Property(record => record.ReasonCode).HasMaxLength(DocumentDispositionLimits.MaxCodeLength);
         entity.Property(record => record.IdempotencyScope).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyScopeLength);
         entity.Property(record => record.IdempotencyKey).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyKeyLength);
+        entity.Property(record => record.ContentSha256).HasMaxLength(DocumentDispositionLimits.ContentSha256Length);
         entity.HasIndex(record => record.OccurredAt);
     }
 }

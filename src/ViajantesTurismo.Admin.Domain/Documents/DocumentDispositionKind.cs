@@ -31,5 +31,8 @@ public enum DocumentDispositionKind
     HoldReleaseProposed,
 
     /// <summary>A pending hold release request was withdrawn, so the hold stays in effect.</summary>
-    HoldReleaseWithdrawn
+    HoldReleaseWithdrawn,
+
+    /// <summary>An approved document revision was finalized and its artifact sealed.</summary>
+    RevisionFinalized
 }

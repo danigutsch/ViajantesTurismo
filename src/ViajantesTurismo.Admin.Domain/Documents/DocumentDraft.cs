@@ -805,6 +805,29 @@ public sealed class DocumentDraft : IEntity<Guid>
             return canFinalize;
         }
 
+        return Seal(artifactContent, now, rendererVersion);
+    }
+
+    /// <summary>
+    /// Seals the artifact a restore replay rendered for a revision the source of record finalized, with the recorded time.
+    /// The source decided the review and approval, so the revision need not be approved; a revision that is already
+    /// finalized or retired is a state conflict.
+    /// </summary>
+    internal Result RestoreFinalization(byte[] artifactContent, DateTime finalizedAt, string? rendererVersion)
+    {
+        ArgumentNullException.ThrowIfNull(artifactContent);
+
+        return FinalizedAt is null
+            ? Seal(artifactContent, finalizedAt, rendererVersion)
+            : DocumentErrors.InvalidStatusTransition(Status, DocumentStatus.Finalized);
+    }
+
+    /// <summary>Returns whether the revision was sealed with an artifact of the given SHA-256 digest.</summary>
+    internal bool HasSealedContent(string sha256) =>
+        FinalizedAt is not null && string.Equals(FinalizedArtifactSha256, sha256, StringComparison.Ordinal);
+
+    private Result Seal(byte[] artifactContent, DateTime now, string? rendererVersion)
+    {
         if (artifactContent.Length == 0)
         {
             return DocumentErrors.ArtifactContentRequired();

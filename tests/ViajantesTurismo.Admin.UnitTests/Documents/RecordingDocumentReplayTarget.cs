@@ -23,6 +23,12 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
         get; private set;
     }
 
+    /// <summary>Gets the last finalization passed to <see cref="RestoreFinalization" />.</summary>
+    public DocumentFinalizationRecord? RestoredFinalization
+    {
+        get; private set;
+    }
+
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
     {
@@ -66,6 +72,13 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
 
     /// <inheritdoc />
     public Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => Record($"erase-booking-text {bookingId:N}");
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct)
+    {
+        RestoredFinalization = finalization;
+        return Record($"restore-finalization {finalization.RevisionId:N} {finalization.ContentSha256}");
+    }
 
     private Task<DocumentReplayOutcome> Record(string call)
     {

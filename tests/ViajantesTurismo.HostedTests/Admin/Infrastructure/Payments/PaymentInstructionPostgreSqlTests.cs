@@ -6,6 +6,7 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing.Behavior;
@@ -133,6 +134,9 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         var finalized = await restarted.Instructions.Change(documentId,
             new UpdatePaymentInstructionsDto { ExpectedDocumentVersion = reapproved.DocumentVersion, Confirmed = true, Reason = FinancialReasonDto.InstructionFinalized }, "owner", IdempotencyKey.From("instruction-finalize"), PaymentInstructionAuditOperation.Finalized, ct);
         finalized.IsSuccess.ShouldBeTrue();
+        var (recordedFinalization, sealedSha256) = await restarted.ReadRecordedFinalization(documentId, ct);
+        recordedFinalization.ContentSha256.ShouldBe(sealedSha256.ShouldNotBeNull());
+        recordedFinalization.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
         var downloaded = await restarted.Instructions.Download(documentId, "owner", ct);
         downloaded.IsSuccess.ShouldBeTrue();
         var provenance = await restarted.ReadArtifactProvenance(documentId, ct);
