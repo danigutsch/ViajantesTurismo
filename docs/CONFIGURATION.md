@@ -49,6 +49,18 @@ Environment variable form:
 | `SchemaChanges:Owner` | `SchemaChanges__Owner` |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
 
+What a deployment outside Development must set before a service starts:
+
+| Decision | Setting |
+| --- | --- |
+| Which key signs disposition history exports (Admin API only) | `Documents:DispositionHistory:Signing:KeyId` and `Key`; see the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface) |
+
+The migration service is not an HTTP service and does not read this setting. Outside Development it
+needs no setting of its own: `SchemaChanges:Owner` defaults to `GovernedExecutor`, so it verifies the
+schemas without changing them and fails until the governed executor has brought each database up to the
+release. In the AppHost model the HTTP services wait for it to complete, so they do not start against an
+older schema.
+
 Production configuration rules:
 
 - keep production-overridable settings visible in this section
