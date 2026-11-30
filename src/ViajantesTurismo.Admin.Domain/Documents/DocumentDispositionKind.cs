@@ -34,5 +34,26 @@ public enum DocumentDispositionKind
     HoldReleaseWithdrawn,
 
     /// <summary>An approved document revision was finalized and its artifact sealed.</summary>
-    RevisionFinalized
+    RevisionFinalized,
+
+    /// <summary>A data-subject request case was opened.</summary>
+    SubjectRequestOpened,
+
+    /// <summary>The identity of the requester of a data-subject request case was verified.</summary>
+    SubjectIdentityVerified,
+
+    /// <summary>The access export of a data-subject request case was delivered; the first delivery completes the case.</summary>
+    SubjectAccessExportDelivered,
+
+    /// <summary>The erasure of a data-subject request case was requested and waits for its approval.</summary>
+    SubjectErasureRequested,
+
+    /// <summary>The erasure of a data-subject request case was approved and carried out.</summary>
+    SubjectErasureCompleted,
+
+    /// <summary>The erasure of a data-subject request case was approved and refused under a retention exception.</summary>
+    SubjectErasureRefused,
+
+    /// <summary>A data-subject request case was closed without fulfilment.</summary>
+    SubjectRequestRejected
 }

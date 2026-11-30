@@ -1,3 +1,5 @@
+using ViajantesTurismo.Admin.Domain.Privacy;
+
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>Applies replayed disposition changes to a restored database inside the replay transaction.</summary>
@@ -56,4 +58,11 @@ public interface IDocumentRestoreReplayTarget
     /// <see cref="DocumentReplayOutcome.Missing" />.
     /// </summary>
     Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct);
+
+    /// <summary>
+    /// Brings a data-subject request case to the state a recorded change left it in. A recorded opening creates a case the
+    /// restore lacks. A case that already shows the change is <see cref="DocumentReplayOutcome.AlreadyApplied" />; a case
+    /// that is absent, or not in the state the change starts from, is <see cref="DocumentReplayOutcome.Missing" />.
+    /// </summary>
+    Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct);
 }

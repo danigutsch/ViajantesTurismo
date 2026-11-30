@@ -146,6 +146,12 @@
         <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-document-finalization-history-verify.sql"
                  Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-subject-request-history.sql"
+                 Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/admin-subject-request-history-verify.sql"
+                 Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" />
         <Content Include="../../src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/catalog-gallery-access-audit.sql"
                  Link="Fixtures/MigrationExpansions/%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" />

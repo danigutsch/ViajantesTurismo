@@ -4,13 +4,14 @@ using System.Text;
 using JetBrains.Annotations;
 using SharedKernel.Domain;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
 /// <summary>
 /// One append-only entry of the authoritative document disposition history: a hold placed or released, a hold release
 /// requested or withdrawn, a document record or idempotency entry removed, a customer profile or booking staff text
-/// erased for a data subject, or a document revision finalized. Each entry
+/// erased for a data subject, a document revision finalized, or a data-subject request case changed. Each entry
 /// names what it acted on and when, and carries only opaque identifiers and codes, so a restore can replay the changes made
 /// after its backup point.
 /// </summary>
@@ -49,7 +50,10 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the hold, the removed record, the customer or booking that an erasure changed, or the finalized revision.</summary>
+    /// <summary>
+    /// Gets the hold, the removed record, the customer or booking that an erasure changed, the finalized revision, or the
+    /// data-subject request case.
+    /// </summary>
     public Guid TargetId
     {
         get; private init;
@@ -85,13 +89,19 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the opaque actor who placed or released a hold, or who requested or withdrew its release.</summary>
+    /// <summary>
+    /// Gets the opaque actor who placed or released a hold, who requested or withdrew its release, or who changed a
+    /// data-subject request case.
+    /// </summary>
     public string? ActorId
     {
         get; private init;
     }
 
-    /// <summary>Gets the opaque reason code of a release or a release request, or the fixed code of an erasure or a finalization.</summary>
+    /// <summary>
+    /// Gets the opaque reason code of a release, a release request or a rejected data-subject request case, the fixed code
+    /// of an erasure or a finalization, or the retention exception that refused an erasure.
+    /// </summary>
     public string? ReasonCode
     {
         get; private init;
@@ -133,7 +143,10 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the active staff count read when a release was requested or, on a release entry, when it was approved.</summary>
+    /// <summary>
+    /// Gets the active staff count read when a release was requested or, on a release entry, when it was approved, or the
+    /// count an erasure request or an erasure decision of a data-subject request case read.
+    /// </summary>
     public int? ActiveStaffCount
     {
         get; private init;
@@ -145,9 +158,28 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         get; private init;
     }
 
+    /// <summary>Gets the Admin customer a data-subject request case is about.</summary>
+    public Guid? SubjectCustomerId
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets the right the subject of a data-subject request case exercises.</summary>
+    public string? SubjectRequestKind
+    {
+        get; private init;
+    }
+
+    /// <summary>Gets how the identity of the requester of a data-subject request case was verified.</summary>
+    public string? VerificationMethod
+    {
+        get; private init;
+    }
+
     /// <summary>
     /// Gets the order a restore replays entries in: by the time they occurred, then in the order one change writes them (a
-    /// placement, a release request, a withdrawal, a release, then removals and erasures), then by identifier.
+    /// placement, a release request, a withdrawal, a release, removals, erasures and finalizations, then the changes of a
+    /// data-subject request case from its opening to its closing), then by identifier.
     /// </summary>
     public static IComparer<DocumentDispositionEntry> ReplayOrder { get; } = Comparer<DocumentDispositionEntry>.Create(CompareForReplay);
 
@@ -400,6 +432,43 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         });
     }
 
+    /// <summary>
+    /// Records a change to a data-subject request case: the case, the subject's customer, the right exercised, the actor and
+    /// the time, and the staff count, verification method, refusal reason or rejection reason code of the change. The entry
+    /// holds no reference to the restricted case or evidence record and no personal data besides the customer identifier.
+    /// </summary>
+    /// <param name="change">The change.</param>
+    /// <returns>The entry, or a validation failure.</returns>
+    public static Result<DocumentDispositionEntry> SubjectRequestChanged(SubjectRequestRecordedChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        if (KindOf(change.Action) is not { } kind ||
+            change.CaseId == Guid.Empty ||
+            change.SubjectCustomerId == Guid.Empty ||
+            !Enum.IsDefined(change.Kind) ||
+            !IsCode(change.ActorId) ||
+            !IsUtc(change.OccurredAt) ||
+            change.ActiveStaffCount < 0 ||
+            (change.VerificationMethod is { } method && !Enum.IsDefined(method)) ||
+            (change.RefusalReason is { } refusal && !Enum.IsDefined(refusal)) ||
+            (change.RejectionReasonCode is { } rejection && !IsCode(rejection)) ||
+            !CarriesItsDetail(change))
+        {
+            return Invalid();
+        }
+
+        return Result.Ok(new DocumentDispositionEntry(kind, change.CaseId, null, change.OccurredAt)
+        {
+            SubjectCustomerId = change.SubjectCustomerId,
+            SubjectRequestKind = change.Kind.ToString(),
+            ActorId = change.ActorId,
+            ActiveStaffCount = change.ActiveStaffCount,
+            VerificationMethod = change.VerificationMethod?.ToString(),
+            ReasonCode = change.RefusalReason?.ToString() ?? change.RejectionReasonCode,
+        });
+    }
+
     /// <summary>Applies the recorded change to a restored database through <paramref name="target" />.</summary>
     /// <param name="target">The restored database's replay operations.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
@@ -421,6 +490,13 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
             DocumentDispositionKind.BookingStaffTextErased => target.EraseBookingStaffText(TargetId, ct),
             DocumentDispositionKind.RevisionFinalized => target.RestoreFinalization(
                 new DocumentFinalizationRecord(TargetId, DocumentLineageId!.Value, ContentSha256!, OccurredAt), ct),
+            DocumentDispositionKind.SubjectRequestOpened
+                or DocumentDispositionKind.SubjectIdentityVerified
+                or DocumentDispositionKind.SubjectAccessExportDelivered
+                or DocumentDispositionKind.SubjectErasureRequested
+                or DocumentDispositionKind.SubjectErasureCompleted
+                or DocumentDispositionKind.SubjectErasureRefused
+                or DocumentDispositionKind.SubjectRequestRejected => target.RestoreSubjectRequestChange(ToSubjectRequestChange(), ct),
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }
@@ -471,8 +547,67 @@ public sealed class DocumentDispositionEntry : IEntity<Guid>
         DocumentDispositionKind.HoldReleaseProposed => 1,
         DocumentDispositionKind.HoldReleaseWithdrawn => 2,
         DocumentDispositionKind.HoldReleased => 3,
+        DocumentDispositionKind.SubjectRequestOpened => 5,
+        DocumentDispositionKind.SubjectIdentityVerified => 6,
+        DocumentDispositionKind.SubjectAccessExportDelivered => 7,
+        DocumentDispositionKind.SubjectErasureRequested => 8,
+        DocumentDispositionKind.SubjectErasureCompleted or DocumentDispositionKind.SubjectErasureRefused => 9,
+        DocumentDispositionKind.SubjectRequestRejected => 10,
         _ => 4,
     };
+
+    private static DocumentDispositionKind? KindOf(SubjectRequestAction action) => action switch
+    {
+        SubjectRequestAction.Opened => DocumentDispositionKind.SubjectRequestOpened,
+        SubjectRequestAction.IdentityVerified => DocumentDispositionKind.SubjectIdentityVerified,
+        SubjectRequestAction.ExportDelivered => DocumentDispositionKind.SubjectAccessExportDelivered,
+        SubjectRequestAction.ErasureRequested => DocumentDispositionKind.SubjectErasureRequested,
+        SubjectRequestAction.ErasureCompleted => DocumentDispositionKind.SubjectErasureCompleted,
+        SubjectRequestAction.ErasureRefused => DocumentDispositionKind.SubjectErasureRefused,
+        SubjectRequestAction.Rejected => DocumentDispositionKind.SubjectRequestRejected,
+        _ => null,
+    };
+
+    // Each change carries the detail a replay needs to apply it: the method of a verification, the staff count of an
+    // erasure request or decision, the retention exception of a refusal and the reason code of a rejection.
+    private static bool CarriesItsDetail(SubjectRequestRecordedChange change) => change.Action switch
+    {
+        SubjectRequestAction.IdentityVerified => change.VerificationMethod is not null,
+        SubjectRequestAction.ErasureRequested or SubjectRequestAction.ErasureCompleted => change.ActiveStaffCount is not null,
+        SubjectRequestAction.ErasureRefused => change.ActiveStaffCount is not null && change.RefusalReason is not null,
+        SubjectRequestAction.Rejected => change.RejectionReasonCode is not null,
+        _ => true,
+    };
+
+    // The entry was valid when it was recorded; a value this build cannot read means the history is not this application's.
+    private SubjectRequestRecordedChange ToSubjectRequestChange()
+    {
+        var action = Kind switch
+        {
+            DocumentDispositionKind.SubjectRequestOpened => SubjectRequestAction.Opened,
+            DocumentDispositionKind.SubjectIdentityVerified => SubjectRequestAction.IdentityVerified,
+            DocumentDispositionKind.SubjectAccessExportDelivered => SubjectRequestAction.ExportDelivered,
+            DocumentDispositionKind.SubjectErasureRequested => SubjectRequestAction.ErasureRequested,
+            DocumentDispositionKind.SubjectErasureCompleted => SubjectRequestAction.ErasureCompleted,
+            DocumentDispositionKind.SubjectErasureRefused => SubjectRequestAction.ErasureRefused,
+            _ => SubjectRequestAction.Rejected,
+        };
+        var refused = action == SubjectRequestAction.ErasureRefused;
+        return new SubjectRequestRecordedChange(
+            TargetId, SubjectCustomerId!.Value, Parse<SubjectRequestKind>(SubjectRequestKind), action, ActorId!, OccurredAt)
+        {
+            ActiveStaffCount = ActiveStaffCount,
+            VerificationMethod = VerificationMethod is null ? null : Parse<IdentityVerificationMethod>(VerificationMethod),
+            RefusalReason = refused ? Parse<SubjectRequestRefusalReason>(ReasonCode) : null,
+            RejectionReasonCode = action == SubjectRequestAction.Rejected ? ReasonCode : null,
+        };
+    }
+
+    private static TEnum Parse<TEnum>(string? name)
+        where TEnum : struct, Enum =>
+        Enum.TryParse<TEnum>(name, ignoreCase: false, out var value) && Enum.IsDefined(value) && !int.TryParse(name, CultureInfo.InvariantCulture, out _)
+            ? value
+            : throw new InvalidOperationException("A replayed data-subject request change names an unknown value.");
 
     private DocumentHoldPlacement ToPlacement() => new(
         TargetId,

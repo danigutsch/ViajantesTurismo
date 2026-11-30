@@ -13,6 +13,7 @@ namespace ViajantesTurismo.Admin.Domain.Privacy;
 public sealed class SubjectRequestCase : IAggregateRoot<Guid>
 {
     private readonly List<IDomainEvent> _events = [];
+    private readonly List<SubjectRequestRecordedChange> _unrecordedChanges = [];
 
     private SubjectRequestCase(
         Guid id,
@@ -265,6 +266,42 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         return Result.Ok(subjectCase);
     }
 
+    /// <summary>
+    /// Returns the reference a case shows when a restore replay opened it from the disposition history, which does not hold
+    /// the reference to the restricted case record. It names the case, so staff can find the restricted record by it.
+    /// </summary>
+    /// <param name="caseId">The case.</param>
+    /// <returns>The placeholder reference.</returns>
+    public static string RestoredCaseReference(Guid caseId) => $"restored:{caseId:N}";
+
+    /// <summary>
+    /// Opens a case again as the disposition history records its opening, on a restore that lacks it. The reference is the
+    /// <see cref="RestoredCaseReference" /> placeholder and the receipt date is the opening instant, because the history holds
+    /// neither. Nothing is audited: the source of record audited the opening.
+    /// </summary>
+    /// <param name="change">The recorded opening.</param>
+    /// <returns>The case awaiting verification, or a validation failure that never echoes a value.</returns>
+    public static Result<SubjectRequestCase> RestoreOpened(SubjectRequestRecordedChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        if (change.Action != SubjectRequestAction.Opened || change.CaseId == Guid.Empty || change.SubjectCustomerId == Guid.Empty
+            || !Enum.IsDefined(change.Kind) || !ValidActor(change.ActorId) || !Utc(change.OccurredAt))
+        {
+            return SubjectRequestErrors.Invalid("change").ConvertError<SubjectRequestCase>();
+        }
+
+        return Result.Ok(new SubjectRequestCase(
+            change.CaseId,
+            change.Kind,
+            change.SubjectCustomerId,
+            RestoredCaseReference(change.CaseId),
+            change.OccurredAt,
+            change.ActorId,
+            change.OccurredAt,
+            SubjectRequestStatus.AwaitingVerification));
+    }
+
     /// <summary>Returns whether a value is an opaque code: ASCII letters, digits and <c>. _ : -</c>, at most <see cref="SubjectRequestLimits.MaxCodeLength" /> long.</summary>
     /// <param name="value">The submitted value.</param>
     /// <returns><see langword="true" /> when the value is an opaque code.</returns>
@@ -485,6 +522,66 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         return Result.Ok();
     }
 
+    /// <summary>
+    /// Returns the changes made since the last call, in order, for the disposition history, and forgets them. A command
+    /// records them in the transaction that saves the case.
+    /// </summary>
+    /// <returns>The changes not yet handed out.</returns>
+    public IReadOnlyList<SubjectRequestRecordedChange> TakeUnrecordedChanges()
+    {
+        SubjectRequestRecordedChange[] changes = [.. _unrecordedChanges];
+        _unrecordedChanges.Clear();
+        return changes;
+    }
+
+    /// <summary>Returns whether the case already shows a change the disposition history records, or a later one.</summary>
+    /// <param name="change">The recorded change.</param>
+    /// <returns><see langword="true" /> when a restore replay has nothing to apply.</returns>
+    public bool Reflects(SubjectRequestRecordedChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        return change.Action switch
+        {
+            SubjectRequestAction.Opened => true,
+            SubjectRequestAction.IdentityVerified => VerifiedAt is not null,
+            SubjectRequestAction.ExportDelivered => LastExportedAt >= change.OccurredAt,
+            SubjectRequestAction.ErasureRequested => ErasureRequestedAt is not null,
+            SubjectRequestAction.ErasureCompleted or SubjectRequestAction.ErasureRefused => ErasureApprovedAt is not null,
+            SubjectRequestAction.Rejected => Status == SubjectRequestStatus.Rejected,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Applies a change the disposition history records to this restored case, with the recorded actor, time and staff count.
+    /// The staffing rule and the retention exceptions were decided at the source of record, so they are not evaluated again,
+    /// and nothing is audited. The outcome counts of an erasure and the evidence reference of a verification stay empty,
+    /// because the history does not hold them.
+    /// </summary>
+    /// <param name="change">The recorded change.</param>
+    /// <returns>Success, or a conflict when the case is not in the state the change starts from.</returns>
+    public Result Restore(SubjectRequestRecordedChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        if (change.CaseId != Id || change.SubjectCustomerId != SubjectCustomerId || change.Kind != Kind
+            || !ValidActor(change.ActorId) || !Utc(change.OccurredAt))
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        return change.Action switch
+        {
+            SubjectRequestAction.IdentityVerified => RestoreVerification(change),
+            SubjectRequestAction.ExportDelivered => RestoreExport(change),
+            SubjectRequestAction.ErasureRequested => RestoreErasureRequest(change),
+            SubjectRequestAction.ErasureCompleted or SubjectRequestAction.ErasureRefused => RestoreErasureDecision(change),
+            SubjectRequestAction.Rejected => RestoreRejection(change),
+            _ => SubjectRequestErrors.StateConflict(),
+        };
+    }
+
     /// <inheritdoc />
     public IReadOnlyCollection<IDomainEvent> GetDomainEvents() => _events.AsReadOnly();
 
@@ -493,6 +590,81 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
 
     /// <inheritdoc />
     public override string ToString() => $"SubjectRequestCase {Id:N} [redacted]";
+
+    private Result RestoreVerification(SubjectRequestRecordedChange change)
+    {
+        if (Status != SubjectRequestStatus.AwaitingVerification || change.VerificationMethod is not { } method || !Enum.IsDefined(method))
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        VerificationMethod = method;
+        VerifiedBy = change.ActorId;
+        VerifiedAt = change.OccurredAt;
+        Status = SubjectRequestStatus.Verified;
+        return Result.Ok();
+    }
+
+    private Result RestoreExport(SubjectRequestRecordedChange change)
+    {
+        if (EnsureCanExport().IsFailure)
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        ExportDeliveryCount++;
+        LastExportedAt = change.OccurredAt;
+        if (Status == SubjectRequestStatus.Verified)
+        {
+            Close(SubjectRequestStatus.Completed, change.ActorId, change.OccurredAt);
+        }
+
+        return Result.Ok();
+    }
+
+    private Result RestoreErasureRequest(SubjectRequestRecordedChange change)
+    {
+        if (Kind != SubjectRequestKind.Erasure || Status != SubjectRequestStatus.Verified || change.ActiveStaffCount is not { } staffCount || staffCount < 1)
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        ErasureRequestedBy = change.ActorId;
+        ErasureRequestedAt = change.OccurredAt;
+        ErasureRequestActiveStaffCount = staffCount;
+        Status = SubjectRequestStatus.AwaitingErasureApproval;
+        return Result.Ok();
+    }
+
+    private Result RestoreErasureDecision(SubjectRequestRecordedChange change)
+    {
+        var refused = change.Action == SubjectRequestAction.ErasureRefused;
+        if (Status != SubjectRequestStatus.AwaitingErasureApproval || change.ActiveStaffCount is not { } staffCount || staffCount < 1
+            || change.OccurredAt < ErasureRequestedAt || refused != (change.RefusalReason is not null)
+            || (change.RefusalReason is { } reason && !Enum.IsDefined(reason)))
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        ErasureApprovedBy = change.ActorId;
+        ErasureApprovedAt = change.OccurredAt;
+        ErasureApprovalActiveStaffCount = staffCount;
+        RefusalReason = change.RefusalReason;
+        Close(refused ? SubjectRequestStatus.Refused : SubjectRequestStatus.Completed, change.ActorId, change.OccurredAt);
+        return Result.Ok();
+    }
+
+    private Result RestoreRejection(SubjectRequestRecordedChange change)
+    {
+        if (IsClosed || !IsOpaqueCode(change.RejectionReasonCode))
+        {
+            return SubjectRequestErrors.StateConflict();
+        }
+
+        RejectionReasonCode = change.RejectionReasonCode;
+        Close(SubjectRequestStatus.Rejected, change.ActorId, change.OccurredAt);
+        return Result.Ok();
+    }
 
     private void Close(SubjectRequestStatus status, string actorId, DateTimeOffset at)
     {
@@ -509,7 +681,15 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         IdentityVerificationMethod? verificationMethod = null,
         SubjectRequestRefusalReason? refusalReason = null,
         int? erasedRecordCount = null,
-        int? retainedRecordCount = null) =>
+        int? retainedRecordCount = null)
+    {
+        _unrecordedChanges.Add(new SubjectRequestRecordedChange(Id, SubjectCustomerId, Kind, action, actorId, at)
+        {
+            ActiveStaffCount = activeStaffCount,
+            VerificationMethod = verificationMethod,
+            RefusalReason = refusalReason,
+            RejectionReasonCode = action == SubjectRequestAction.Rejected ? RejectionReasonCode : null,
+        });
         _events.Add(new SubjectRequestChangedDomainEvent(
             Guid.CreateVersion7(),
             Id,
@@ -522,6 +702,7 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
             erasedRecordCount,
             retainedRecordCount,
             at));
+    }
 
     private static Result ValidateActor(string actorId, DateTimeOffset at) =>
         ValidActor(actorId) && Utc(at) ? Result.Ok() : SubjectRequestErrors.Invalid("actor");

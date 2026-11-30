@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.UnitTests.Documents;
 
@@ -25,6 +26,12 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
 
     /// <summary>Gets the last finalization passed to <see cref="RestoreFinalization" />.</summary>
     public DocumentFinalizationRecord? RestoredFinalization
+    {
+        get; private set;
+    }
+
+    /// <summary>Gets the last change passed to <see cref="RestoreSubjectRequestChange" />.</summary>
+    public SubjectRequestRecordedChange? RestoredSubjectRequestChange
     {
         get; private set;
     }
@@ -78,6 +85,13 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     {
         RestoredFinalization = finalization;
         return Record($"restore-finalization {finalization.RevisionId:N} {finalization.ContentSha256}");
+    }
+
+    /// <inheritdoc />
+    public Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct)
+    {
+        RestoredSubjectRequestChange = change;
+        return Record($"restore-subject-request {change.CaseId:N} {change.Action}");
     }
 
     private Task<DocumentReplayOutcome> Record(string call)

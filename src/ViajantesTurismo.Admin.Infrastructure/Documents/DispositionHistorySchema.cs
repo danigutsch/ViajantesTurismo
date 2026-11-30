@@ -26,4 +26,7 @@ internal static class DispositionHistorySchema
 
     /// <summary>The check that a finalization entry names its lineage, the digest of the sealed artifact and its reason code.</summary>
     public const string RevisionFinalizedCheck = "CK_entries_RevisionFinalizedNamed";
+
+    /// <summary>The check that a data-subject request entry names the subject's customer, the right exercised and the actor.</summary>
+    public const string SubjectRequestCheck = "CK_entries_SubjectRequestNamed";
 }

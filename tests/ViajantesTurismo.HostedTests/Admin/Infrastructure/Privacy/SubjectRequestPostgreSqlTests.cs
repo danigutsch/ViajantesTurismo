@@ -64,7 +64,11 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         [
             (DocumentDispositionKind.DraftRevisionErased, draftId, lineage.Id),
             (DocumentDispositionKind.CustomerAnonymized, principalId, null),
-            (DocumentDispositionKind.BookingStaffTextErased, bookingId, null)
+            (DocumentDispositionKind.BookingStaffTextErased, bookingId, null),
+            (DocumentDispositionKind.SubjectRequestOpened, caseId, null),
+            (DocumentDispositionKind.SubjectIdentityVerified, caseId, null),
+            (DocumentDispositionKind.SubjectErasureRequested, caseId, null),
+            (DocumentDispositionKind.SubjectErasureCompleted, caseId, null)
         ]);
     }
 

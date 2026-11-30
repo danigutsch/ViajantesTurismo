@@ -3,6 +3,7 @@ using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -127,6 +128,15 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
         return await dbContext.DocumentLineages.AsNoTracking()
             .Include(lineage => lineage.Revisions)
             .SingleAsync(lineage => lineage.Revisions.Any(revision => revision.Id == revisionId), ct);
+    }
+
+    /// <summary>Saves what the target tracked, then reads the data-subject request case from the restored database.</summary>
+    public async Task<SubjectRequestCase?> SaveAndReadCase(Guid caseId, CancellationToken ct)
+    {
+        var dbContext = scope.DbContext;
+        await dbContext.SaveChangesAsync(ct);
+        dbContext.ChangeTracker.Clear();
+        return await dbContext.SubjectRequestCases.AsNoTracking().SingleOrDefaultAsync(subjectCase => subjectCase.Id == caseId, ct);
     }
 
     /// <summary>Returns whether the restored database still holds the revision.</summary>

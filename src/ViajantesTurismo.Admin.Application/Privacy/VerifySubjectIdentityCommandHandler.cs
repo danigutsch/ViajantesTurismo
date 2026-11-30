@@ -1,6 +1,7 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
@@ -8,6 +9,7 @@ namespace ViajantesTurismo.Admin.Application.Privacy;
 /// <summary>Verifies the identity of a case's requester and audits the method without the evidence.</summary>
 public sealed class VerifySubjectIdentityCommandHandler(
     ISubjectRequestCaseStore cases,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<VerifySubjectIdentityCommand, Result>
 {
@@ -33,6 +35,7 @@ public sealed class VerifySubjectIdentityCommandHandler(
             return verified;
         }
 
+        SubjectRequestHistoryRecords.Record(history, subjectCase);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

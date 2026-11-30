@@ -28,13 +28,14 @@ public sealed class SubjectErasureHistoryTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var anonymizedAt = harness.Customer.AnonymizedAt.ShouldNotBeNull();
-        harness.History.Entries.Select(entry => (entry.Kind, entry.TargetId)).ShouldBe(
+        var erasureEntries = harness.History.Entries.Where(entry => entry.SubjectCustomerId is null).ToArray();
+        erasureEntries.Select(entry => (entry.Kind, entry.TargetId)).ShouldBe(
         [
             (DocumentDispositionKind.CustomerAnonymized, harness.Customer.Id),
             (DocumentDispositionKind.BookingStaffTextErased, withNotes.Id),
             (DocumentDispositionKind.BookingStaffTextErased, withoutNotes.BookingId),
         ]);
-        foreach (var entry in harness.History.Entries)
+        foreach (var entry in erasureEntries)
         {
             (entry.OccurredAt, entry.ReasonCode, entry.DocumentLineageId, entry.ActorId)
                 .ShouldBe((anonymizedAt, DocumentDispositionEntry.SubjectErasureReasonCode, null, null));
@@ -47,7 +48,7 @@ public sealed class SubjectErasureHistoryTests
     }
 
     [Fact]
-    public async Task A_refused_erasure_records_nothing()
+    public async Task A_refused_erasure_records_no_erasure_entry()
     {
         // Arrange
         var harness = new SubjectRequestHarness();
@@ -61,7 +62,7 @@ public sealed class SubjectErasureHistoryTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         harness.Cases.Cases.ShouldHaveSingleItem().Status.ShouldBe(SubjectRequestStatus.Refused);
-        harness.History.Entries.ShouldBeEmpty();
+        harness.History.Entries.Where(entry => entry.SubjectCustomerId is null).ShouldBeEmpty();
     }
 
     [Fact]
@@ -78,6 +79,6 @@ public sealed class SubjectErasureHistoryTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        harness.History.Entries.ShouldBeEmpty();
+        harness.History.Entries.Where(entry => entry.SubjectCustomerId is null).ShouldBeEmpty();
     }
 }

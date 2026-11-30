@@ -2,14 +2,19 @@ using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
-/// <summary>Opens a case for a known customer; resending the same request succeeds without a second case.</summary>
+/// <summary>
+/// Opens a case for a known customer and records the opening in the disposition history; resending the same request
+/// succeeds without a second case.
+/// </summary>
 public sealed class OpenSubjectRequestCommandHandler(
     ISubjectRequestCaseStore cases,
     ICustomerStore customers,
+    IDocumentDispositionHistoryStore history,
     TimeProvider clock,
     IUnitOfWork unitOfWork) : ICommandHandler<OpenSubjectRequestCommand, Result>
 {
@@ -46,6 +51,7 @@ public sealed class OpenSubjectRequestCommandHandler(
         }
 
         cases.Add(opened.Value);
+        SubjectRequestHistoryRecords.Record(history, opened.Value);
         await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }

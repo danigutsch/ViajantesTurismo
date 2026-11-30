@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
@@ -39,6 +40,11 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
                 """
                 "Kind" <> 'RevisionFinalized' OR ("DocumentLineageId" IS NOT NULL AND "ContentSha256" IS NOT NULL AND "ReasonCode" IS NOT NULL)
                 """);
+            table.HasCheckConstraint(
+                DispositionHistorySchema.SubjectRequestCheck,
+                """
+                "Kind" NOT IN ('SubjectRequestOpened', 'SubjectIdentityVerified', 'SubjectAccessExportDelivered', 'SubjectErasureRequested', 'SubjectErasureCompleted', 'SubjectErasureRefused', 'SubjectRequestRejected') OR ("SubjectCustomerId" IS NOT NULL AND "SubjectRequestKind" IS NOT NULL AND "ActorId" IS NOT NULL)
+                """);
         });
         entity.HasKey(record => record.Id);
         entity.Property(record => record.Id).ValueGeneratedNever();
@@ -53,6 +59,8 @@ internal sealed class DocumentDispositionEntryConfiguration : IEntityTypeConfigu
         entity.Property(record => record.IdempotencyScope).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyScopeLength);
         entity.Property(record => record.IdempotencyKey).HasMaxLength(DocumentDispositionLimits.MaxIdempotencyKeyLength);
         entity.Property(record => record.ContentSha256).HasMaxLength(DocumentDispositionLimits.ContentSha256Length);
+        entity.Property(record => record.SubjectRequestKind).HasMaxLength(SubjectRequestLimits.MaxEnumNameLength);
+        entity.Property(record => record.VerificationMethod).HasMaxLength(SubjectRequestLimits.MaxEnumNameLength);
         entity.HasIndex(record => record.OccurredAt);
     }
 }

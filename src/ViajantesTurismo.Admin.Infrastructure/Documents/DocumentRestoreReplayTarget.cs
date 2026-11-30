@@ -4,14 +4,15 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>
 /// Applies replayed disposition changes to a restored Admin database inside the replay transaction. Removals, including
-/// purged idempotency entries, run immediately in that transaction; hold changes, erasures and finalizations are tracked
-/// and saved with the copied history.
+/// purged idempotency entries, run immediately in that transaction; hold changes, erasures, finalizations and the changes
+/// of data-subject request cases are tracked and saved with the copied history.
 /// </summary>
 internal sealed class DocumentRestoreReplayTarget(
     AdminWriteDbContext dbContext,
@@ -257,6 +258,44 @@ internal sealed class DocumentRestoreReplayTarget(
         var revision = lineage.GetRevision(finalization.RevisionId);
         var rendered = revision is { FinalizedAt: null } ? DocumentFinalizationReproduction.Render(revision, _templates, ct) : null;
         return lineage.RestoreFinalization(finalization, rendered, DocumentFinalizationReproduction.RendererVersion);
+    }
+
+    /// <inheritdoc />
+    public async Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        // A case this replay opened is tracked and not stored yet; the lookup by key finds it before it asks the database.
+        var cases = dbContext.SubjectRequestCases;
+        var subjectCase = await cases.FindAsync([change.CaseId], ct);
+        if (change.Action == SubjectRequestAction.Opened)
+        {
+            if (subjectCase is not null)
+            {
+                return DocumentReplayOutcome.AlreadyApplied;
+            }
+
+            var opened = SubjectRequestCase.RestoreOpened(change);
+            if (opened.IsFailure)
+            {
+                throw new InvalidOperationException("A replayed data-subject request case could not be opened.");
+            }
+
+            _ = cases.Add(opened.Value);
+            return DocumentReplayOutcome.Applied;
+        }
+
+        if (subjectCase is null)
+        {
+            return DocumentReplayOutcome.Missing;
+        }
+
+        if (subjectCase.Reflects(change))
+        {
+            return DocumentReplayOutcome.AlreadyApplied;
+        }
+
+        return subjectCase.Restore(change).IsSuccess ? DocumentReplayOutcome.Applied : DocumentReplayOutcome.Missing;
     }
 
     // A hold this replay restored is tracked and not stored yet, so the store cannot find it; the tracked holds come first.

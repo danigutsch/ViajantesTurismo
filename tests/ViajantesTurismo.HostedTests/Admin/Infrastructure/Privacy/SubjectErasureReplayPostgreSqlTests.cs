@@ -67,7 +67,7 @@ public sealed class SubjectErasureReplayPostgreSqlTests(PostgreSqlTestServerFixt
         sourceDiscount.Reason.ShouldBeNull();
 
         // The history names the customer and the booking with a fixed reason code and nothing else.
-        authoritative.Entries.Where(entry => entry.Kind != DocumentDispositionKind.DraftRevisionErased)
+        authoritative.Entries.Where(entry => entry.Kind != DocumentDispositionKind.DraftRevisionErased && entry.SubjectCustomerId is null)
             .OrderBy(entry => entry.Kind)
             .Select(entry => (entry.Kind, entry.TargetId, entry.ReasonCode, entry.DocumentLineageId, entry.ActorId, entry.OccurredAt))
             .ToArray()
@@ -76,7 +76,7 @@ public sealed class SubjectErasureReplayPostgreSqlTests(PostgreSqlTestServerFixt
                 (DocumentDispositionKind.CustomerAnonymized, principalId, DocumentDispositionEntry.SubjectErasureReasonCode, null, null, sourceSubject.AnonymizedAt.ShouldNotBeNull()),
                 (DocumentDispositionKind.BookingStaffTextErased, bookingId, DocumentDispositionEntry.SubjectErasureReasonCode, null, null, sourceSubject.AnonymizedAt.ShouldNotBeNull()),
             ]);
-        authoritative.Entries.Count.ShouldBe(3);
+        authoritative.Entries.Count(entry => entry.SubjectCustomerId is null).ShouldBe(3);
 
         // The restore taken before the erasure brings the personal data, the staff text and the erased draft back.
         restored.FirstName.ShouldNotBe(Customer.AnonymizedText);
