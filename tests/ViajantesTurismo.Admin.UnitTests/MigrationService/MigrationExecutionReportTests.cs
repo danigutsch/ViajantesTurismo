@@ -148,4 +148,35 @@ public sealed class MigrationExecutionReportTests
             step?["id"], step?["phase"], step?["outcome"], step?["failureCode"])));
         summary.ShouldBe("recover-1:recover:failed:cancelled|recover-2:recover:notStarted:");
     }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(3, 3)]
+    public async Task A_report_path_taken_during_the_run_is_kept_and_fails_a_successful_run(int status, int expected)
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "report.json");
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero));
+        var digest = new string('C', 64);
+        MigrationStep[] steps = [new(MigrationPhase.Expand, 1, "one.sql", digest, MigrationTransaction.Atomic, 30, 5, false)];
+        var manifest = new MigrationManifest(
+            1, "catalog-009", "catalog", ["1.0"], "1.1", steps, [],
+            new MigrationRecovery(MigrationRecoveryKind.ForwardOnly, new MigrationArtifact("recovery.md", digest)));
+        var recorder = new MigrationExecutionRecorder(path, "execute", "1.0", clock);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        recorder.Bind(manifest, digest, steps, recoveryRun: false);
+        await File.WriteAllTextAsync(path, "other evidence", TestContext.Current.CancellationToken);
+
+        // Act
+        var written = await recorder.Write(status, output, error);
+
+        // Assert
+        written.ShouldBe(expected);
+        error.ToString().ShouldContain("Cannot write the migration report.", StringComparison.Ordinal);
+        output.ToString().ShouldBeEmpty();
+        var kept = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        kept.ShouldBe("other evidence");
+    }
 }
