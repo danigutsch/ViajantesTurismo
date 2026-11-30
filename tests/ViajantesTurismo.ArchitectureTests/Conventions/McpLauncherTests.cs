@@ -58,6 +58,7 @@ public sealed class McpLauncherTests
     [InlineData("""{ "command": "dotnet", "args": ["pinned", 5] }""", "must be strings")]
     [InlineData("""{ "type": "remote", "url": "https://mcp.invalid/" }""", "'url'")]
     [InlineData("""{ "type": "http", "command": "dotnet", "args": ["pinned"] }""", "type 'http'")]
+    [InlineData("""{ "type": 5, "command": "dotnet", "args": ["pinned"] }""", "type '5'")]
     [InlineData("""{ "command": "dotnet", "args": ["pinned"], "env": { "TOKEN": "value" } }""", "'env'")]
     [InlineData("""{ "command": ["dotnet", "pinned"], "environment": { "TOKEN": "value" } }""", "'environment'")]
     [InlineData("""{ "command": "dotnet", "args": ["pinned"], "envFile": ".env" }""", "'envFile'")]

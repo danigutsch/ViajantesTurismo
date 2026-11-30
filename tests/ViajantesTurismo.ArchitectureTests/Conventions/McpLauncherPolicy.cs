@@ -37,7 +37,8 @@ internal static class McpLauncherPolicy
 
             violations.AddRange(ForbiddenProperties.Where(property => server.Value.TryGetProperty(property, out _))
                 .Select(property => $"{server.Name} must not set '{property}'; a repository server is a local process without endpoints or environment values."));
-            if (server.Value.TryGetProperty("type", out var type) && !LocalTypes.Contains(type.GetString(), StringComparer.Ordinal))
+            if (server.Value.TryGetProperty("type", out var type)
+                && (type.ValueKind != JsonValueKind.String || !LocalTypes.Contains(type.GetString(), StringComparer.Ordinal)))
             {
                 violations.Add($"{server.Name} has type '{type}'; use a local stdio process.");
             }
