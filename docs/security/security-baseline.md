@@ -21,6 +21,24 @@ folder in step with the stylesheet address in `App.razor`. The browser refresh s
 another port and is not admitted. Public Web keeps `connect-src` to `self`. Both browser clients reject inline
 styles and scripts by default.
 
+Browser tests prove the image and connection policies in Chromium on every run (`ContentSecurityPolicyBrowserTests`)
+and in Firefox and WebKit on request (`ContentSecurityPolicyOtherEngineTests`): the circuit connects and answers a
+click, a flag image loads, and an image or WebSocket from another origin is refused. CI installs only the Chromium
+headless shell, so each Firefox or WebKit case is skipped unless `VT_BROWSER_ENGINES` names its engine. Install the
+pinned builds after a build, then select the engines:
+
+```bash
+dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+  --browser firefox --browser webkit
+VT_BROWSER_ENGINES=firefox,webkit dotnet test \
+  --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+  --filter-class '*ContentSecurityPolicyOtherEngineTests'
+```
+
+The install downloads about 200 MB. WebKit also needs the system libraries its installer names; on Ubuntu 26.04
+these are `libevent-2.1-7t64`, `libavif16` and `libmanette-0.2-0`. A selected engine that cannot start fails its
+tests.
+
 A stylesheet or script loaded from another origin carries a subresource integrity hash and `crossorigin="anonymous"`;
 an architecture test rejects markup without them.
 
