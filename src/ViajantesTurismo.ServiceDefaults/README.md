@@ -30,12 +30,9 @@ resilience, and service discovery.
 - Circuit breaker patterns
 - Timeout handling
 
-### Explicit allowed hosts
-
-- `RequireExplicitAllowedHosts()` makes a web host fail startup outside Development while `AllowedHosts` is missing, empty or
-  accepts every host, unless `Security:HostFiltering:AllowAnyHost` is `true`.
-- The check has no application-specific rule, so every HTTP host calls it the same way. See
-  [host header filtering](../../docs/security/security-baseline.md#host-header-filtering).
+- `ServiceDefaults:HealthPorts`, `ServiceDefaults:HealthHosts` and `ServiceDefaults:HealthCacheDuration` are optional deployment
+  settings of SharedKernel's defaults; none is set here. See
+  [health endpoint exposure](../../docs/security/security-baseline.md#health-endpoint-exposure).
 
 ### Shared visitor quotas
 
@@ -50,6 +47,19 @@ resilience, and service discovery.
 
 - .NET Aspire service discovery integration
 - Automatic service endpoint resolution
+- Outside Development a service name resolves to `https` endpoints only, unless `ServiceDefaults:AllowedServiceSchemes` lists the
+  schemes. See [service-to-service schemes](../../docs/security/security-baseline.md#service-to-service-schemes).
+
+### Startup checks owned by SharedKernel
+
+The HTTP hosts call these extensions from `SharedKernel.AspNetCore` directly; this project adds no rule to them.
+
+- `RequireExplicitAllowedHosts()` makes a web host fail startup outside Development while `AllowedHosts` is missing, empty or
+  accepts every host, unless `Security:HostFiltering:AllowAnyHost` is `true`. See
+  [host header filtering](../../docs/security/security-baseline.md#host-header-filtering).
+- `AddConfiguredTrustedForwardedHeaders()` makes a web host with a remote-address rate-limit policy fail startup outside
+  Development until `Security:ForwardedHeaders` lists a trusted proxy or network, or `DirectClientConnections` is `true`. See
+  [client address trust](../../docs/security/security-baseline.md#client-address-trust).
 
 ## Usage
 

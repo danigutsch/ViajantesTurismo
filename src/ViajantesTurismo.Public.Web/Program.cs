@@ -8,7 +8,6 @@ using ViajantesTurismo.Public.Web.Branding;
 using ViajantesTurismo.Public.Web.Catalog;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
-using ViajantesTurismo.ServiceDefaults.HostFiltering;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
 using ViajantesTurismo.Resources;
 

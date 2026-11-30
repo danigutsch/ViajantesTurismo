@@ -52,9 +52,12 @@ forwarding handler. It overwrites outgoing `X-Forwarded-For` with the resolved r
 of copying the incoming header chain. Catalog independently resolves that outgoing header against its
 own trusted peer configuration.
 
-The owning service binds `Security:ForwardedHeaders:KnownProxies`, `KnownNetworks`, and `ForwardLimit`.
-No environment-specific trust entries are committed in the AppHost or application settings. The
-default local composition relies on framework loopback trust. Explicit trust entries replace the
+The owning service binds `Security:ForwardedHeaders:KnownProxies`, `KnownNetworks`, `ForwardLimit` and
+`DirectClientConnections`. No environment-specific trust entries are committed in the AppHost or application
+settings. The default local composition runs in Development and relies on framework loopback trust. In any
+other environment each service refuses to start until its trusted peers are listed or
+`DirectClientConnections` states that clients connect to it directly; see
+[client address trust](../security/security-baseline.md#client-address-trust). Explicit trust entries replace the
 loopback defaults. A network entry alone does not establish forwarding depth; configure a positive
 `ForwardLimit` explicitly for each service's observed inbound chain. Public Web's ingress chain and
 Catalog's service-to-service chain require separate accounting.
@@ -96,7 +99,8 @@ names, limits, routes, key prefix and degraded-mode decision:
   `cache` connection string exists; without it, as in the Admin profile, each process enforces its allowance
   alone and `SharedKernel.AspNetCore.RateLimiting/4401` says so once per policy (a warning outside Development).
 - `AddSharedRemoteIpFixedWindowPolicy` from `SharedKernel.AspNetCore.RateLimiting` partitions by the resolved
-  remote address, as `AddRemoteIpFixedWindowPolicy` does, with IPv4-mapped IPv6 addresses counted as IPv4.
+  remote address, as `AddRemoteIpFixedWindowPolicy` does. IPv4-mapped IPv6 addresses count as IPv4, and IPv6
+  addresses with the same first 64 bits are one visitor with one key.
 - One Lua script per decision runs `INCRBY` and gives a new key its window with `PEXPIRE`, so Redis
   serializes increments from every replica. A refused decision reports `Retry-After` from the key's
   remaining time. This is the fixed-window pattern of the

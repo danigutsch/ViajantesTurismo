@@ -67,6 +67,8 @@ internal static class AdminApiTestHost
         {
             // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
             configuration["AllowedHosts"] = "localhost";
+            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
         }
 
         configureConfiguration?.Invoke(configuration);

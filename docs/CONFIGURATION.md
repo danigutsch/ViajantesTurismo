@@ -26,8 +26,16 @@ overridden per environment.
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
 | `SchemaChanges:Owner` | `GovernedExecutor`; `RuntimeMigrations` in Development | `GovernedExecutor` or `RuntimeMigrations` | Yes | `ViajantesTurismo.MigrationService` | Selects who changes the application schemas. `GovernedExecutor` makes the initializer verify the expected schema state without writing and fail when a database is behind. `RuntimeMigrations` lets it apply EF migrations and initialize the event store. Startup fails on any other value. See [schema change ownership](../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership). |
+| `Security:ForwardedHeaders:DirectClientConnections` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only on a service that clients reach directly, with nothing in front of it that forwards requests. Outside Development each service fails startup until this is `true` or a trusted proxy or network is listed. A value that is not a boolean fails startup. See the [security baseline](security/security-baseline.md#client-address-trust). |
+| `Security:ForwardedHeaders:ForwardLimit` | The number of `KnownProxies` entries, else the framework default of 1 | Positive integer | Yes | Admin API, Catalog API, Management Web, Public Web | Number of forwarded hops read from `X-Forwarded-For`. Set it from the hops that append to the header; a network entry does not imply a count. |
+| `Security:ForwardedHeaders:KnownNetworks:N` | None | CIDR network, one per index | Yes | Admin API, Catalog API, Management Web, Public Web | Networks of the components allowed to supply the client address and scheme in forwarded headers. |
+| `Security:ForwardedHeaders:KnownProxies:N` | None | IP address, one per index | Yes | Admin API, Catalog API, Management Web, Public Web | Addresses of the components allowed to supply the client address and scheme in forwarded headers. Without an entry here or in `KnownNetworks`, forwarded headers are accepted from loopback only. |
 | `Security:HostFiltering:AllowAnyHost` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only when another component validates the `Host` header before requests reach the service. It lets the service start outside Development with an `AllowedHosts` value that accepts every host. A value that is not a boolean fails startup. |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `60` | Integer from 1 to 6000 | Yes | `ViajantesTurismo.Management.Web` | Sign-in starts one remote address may make per minute. Startup fails outside the range. Every page an anonymous browser opens spends one start, so raise it when many staff share one address. See the [security baseline](security/security-baseline.md#rate-limiting). |
+| `ServiceDefaults:AllowedServiceSchemes:N` | Empty: every scheme in Development, `https` only in any other environment | URI scheme name, one per index | Yes | Every service that resolves another service by name: Management Web and Public Web today | Schemes a service name such as `https+http://catalog-api` may resolve to. Outside Development an unset list never falls back to `http`. List `https` and `http` only where traffic between services is encrypted outside the application. The list replaces the default in every environment. See the [security baseline](security/security-baseline.md#service-to-service-schemes). |
+| `ServiceDefaults:HealthCacheDuration` | `00:00:00` | .NET `TimeSpan`; zero or greater | Yes | Admin API, Catalog API, Management Web, Public Web | How long one health report answers later requests to the same endpoint. Zero runs the checks for every request. Keep it shorter than the failure threshold of whatever probes the service. |
+| `ServiceDefaults:HealthHosts:N` | Empty: every host | Host pattern, one per index, such as `internal.example.test` or `*:8081` | Yes | Admin API, Catalog API, Management Web, Public Web | `/health` and `/alive` match only requests for these hosts. The client writes the `Host` header, so this restricts the endpoints only where a component in front of the service fixes or filters that header. |
+| `ServiceDefaults:HealthPorts:N` | Empty: every listener | Port from 1 to 65535, one per index | Yes | Admin API, Catalog API, Management Web, Public Web | `/health` and `/alive` answer only requests that arrived on one of these local ports; other requests get `404`. Use it with a second listener that only probes can reach. See the [security baseline](security/security-baseline.md#health-endpoint-exposure). |
 
 Environment variable form:
 
@@ -50,16 +58,29 @@ Environment variable form:
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
 | `SchemaChanges:Owner` | `SchemaChanges__Owner` |
+| `Security:ForwardedHeaders:DirectClientConnections` | `Security__ForwardedHeaders__DirectClientConnections` |
+| `Security:ForwardedHeaders:ForwardLimit` | `Security__ForwardedHeaders__ForwardLimit` |
+| `Security:ForwardedHeaders:KnownNetworks:N` | `Security__ForwardedHeaders__KnownNetworks__N` |
+| `Security:ForwardedHeaders:KnownProxies:N` | `Security__ForwardedHeaders__KnownProxies__N` |
 | `Security:HostFiltering:AllowAnyHost` | `Security__HostFiltering__AllowAnyHost` |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
+| `ServiceDefaults:AllowedServiceSchemes:N` | `ServiceDefaults__AllowedServiceSchemes__N` |
+| `ServiceDefaults:HealthCacheDuration` | `ServiceDefaults__HealthCacheDuration` |
+| `ServiceDefaults:HealthHosts:N` | `ServiceDefaults__HealthHosts__N` |
+| `ServiceDefaults:HealthPorts:N` | `ServiceDefaults__HealthPorts__N` |
 
-What a deployment outside Development must set before a service starts:
+What a deployment outside Development must set on each HTTP service before it starts:
 
 | Decision | Setting |
 | --- | --- |
+| Which host names the service answers to | `AllowedHosts`, or `Security:HostFiltering:AllowAnyHost` when another component validates the `Host` header |
+| Where the client address comes from | `Security:ForwardedHeaders:KnownProxies` or `KnownNetworks` (with `ForwardLimit` for more than one hop), or `Security:ForwardedHeaders:DirectClientConnections` when clients connect directly |
+| Which schemes reach other services | Nothing when the other service has an `https` endpoint; `ServiceDefaults:AllowedServiceSchemes` when it is reached over `http` |
 | Which key signs disposition history exports (Admin API only) | `Documents:DispositionHistory:Signing:KeyId` and `Key`; see the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface) |
 
-The migration service is not an HTTP service and does not read this setting. Outside Development it
+The three health settings are optional and change nothing until they are set.
+
+The migration service is not an HTTP service and reads none of these settings. Outside Development it
 needs no setting of its own: `SchemaChanges:Owner` defaults to `GovernedExecutor`, so it verifies the
 schemas without changing them and fails until the governed executor has brought each database up to the
 release. In the AppHost model the HTTP services wait for it to complete, so they do not start against an

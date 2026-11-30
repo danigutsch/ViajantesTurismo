@@ -22,7 +22,6 @@ using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
-using ViajantesTurismo.ServiceDefaults.HostFiltering;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 

@@ -10,7 +10,6 @@ using ViajantesTurismo.Catalog.Api.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
-using ViajantesTurismo.ServiceDefaults.HostFiltering;
 using ViajantesTurismo.ServiceDefaults.RateLimiting;
 using ViajantesTurismo.Resources;
 

@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.ServiceDiscovery;
 using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 
 namespace ViajantesTurismo.Management.WebTests.Infrastructure;
@@ -13,8 +15,11 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
     private readonly string _directory = Directory.CreateTempSubdirectory("vt-management-web-").FullName;
     private readonly WebApplicationFactory<CustomerCreationState> _factory;
 
-    /// <summary>Creates the host with the given <c>AllowedHosts</c> value.</summary>
-    public ProductionManagementWebTestHost(string allowedHosts)
+    /// <summary>
+    /// Creates the host with the given <c>AllowedHosts</c> value. It states that clients connect directly, as test clients do, unless
+    /// <paramref name="settings"/> says otherwise; those settings are applied last.
+    /// </summary>
+    public ProductionManagementWebTestHost(string allowedHosts, IReadOnlyDictionary<string, string?>? settings = null)
     {
         var certificatePath = Path.Combine(_directory, "data-protection.pfx");
         using (var key = RSA.Create(2048))
@@ -28,6 +33,12 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
         configuration["Authentication:DataProtection:CertificatePath"] = certificatePath;
         configuration["Authentication:DataProtection:CertificatePassword"] = CertificatePassword;
         configuration["AllowedHosts"] = allowedHosts;
+        configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            configuration[key] = value;
+        }
+
         _factory = WebApplicationTestHost.Create<CustomerCreationState>(
             environment: Environments.Production,
             configuration: configuration);
@@ -35,6 +46,13 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
 
     /// <summary>Starts the host on first use and returns a client for it.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
+
+    /// <summary>Starts the host on first use and reads the schemes a service name may resolve to: whether every scheme is allowed, and the listed ones.</summary>
+    public (bool AllowAllSchemes, string[] AllowedSchemes) ReadServiceSchemes()
+    {
+        var discovery = _factory.Services.GetRequiredService<IOptions<ServiceDiscoveryOptions>>().Value;
+        return (discovery.AllowAllSchemes, [.. discovery.AllowedSchemes]);
+    }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

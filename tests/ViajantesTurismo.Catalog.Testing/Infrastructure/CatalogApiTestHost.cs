@@ -250,6 +250,8 @@ internal static class CatalogApiTestHost
         {
             // Outside Development the host refuses to start without an explicit host list; the test server answers as localhost.
             configuration["AllowedHosts"] = "localhost";
+            // It also refuses to start until it knows where the client address comes from; test clients connect directly.
+            configuration["Security:ForwardedHeaders:DirectClientConnections"] = bool.TrueString;
             configuration[$"{MediaObjectStorageSectionName}:Endpoint"] = "https://seaweedfs.example";
             configuration[$"{MediaObjectStorageSectionName}:Bucket"] = "media";
             configuration[$"{MediaObjectStorageSectionName}:AccessKey"] = "access";

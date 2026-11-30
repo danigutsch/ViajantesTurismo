@@ -10,7 +10,6 @@ using ViajantesTurismo.Management.Web.Components.Pages.Payments;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
-using ViajantesTurismo.ServiceDefaults.HostFiltering;
 
 var builder = WebApplication.CreateBuilder(args);
 

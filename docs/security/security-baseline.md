@@ -71,19 +71,44 @@ Named policies separate endpoint risk:
 - `catalog-mutation`: Catalog management writes and AI draft generation.
 - `admin-mutation`: Admin API mutation baseline.
 - `admin-import`: customer CSV import and commit endpoints.
-- `management-login`: starting a Management Web sign-in, 60 per minute for one remote address by default. A
+- `management-login`: starting a Management Web sign-in, 60 per minute for one client by default. A
   deployment sets `Security:RateLimiting:SignIn:PermitsPerMinute` (1 to 6000) when many staff share one address;
   a value outside the range fails startup. An anonymous
   request to any other protected Management Web path is redirected to `/login` with a local `returnUrl`, so only
   that endpoint starts a sign-in at the identity provider. Signed-in staff, static assets and health checks are not
   limited.
 
-Remote-IP policies depend on trusted forwarded-header configuration when an API runs behind a reverse proxy or
-load balancer. Configure `Security:ForwardedHeaders:KnownProxies` or
-`Security:ForwardedHeaders:KnownNetworks` for the trusted proxy hops before enabling production traffic through
-that proxy; otherwise clients can share the proxy IP rate-limit bucket. Set
-`Security:ForwardedHeaders:ForwardLimit` explicitly from the expected `X-Forwarded-For` proxy hop count when
-traffic crosses multiple proxies; CIDR network entries do not imply a hop count.
+Every policy above gives one client one allowance, and the client is the remote address the service resolves:
+
+- an IPv4 address is one client, and an IPv4-mapped IPv6 address counts as that IPv4 address;
+- IPv6 addresses with the same first 64 bits are one client, because a client that is assigned a prefix can use
+  any address in it. Devices that share such a prefix share an allowance, as devices behind one IPv4 address do.
+  The shared visitor quota keys follow the same rule, so the counts of IPv6 clients start again once when the
+  replicas move to this rule.
+
+### Client address trust
+
+A policy keyed on the client address is only as good as the address the service sees. When another component
+forwards requests to a service and the service does not trust it, every client appears with that component's
+address and shares one allowance. The service cannot tell this apart from clients that connect directly, so the
+deployment states which it is. Admin API, Catalog API, Management Web and Public Web run the same startup check
+(`AddConfiguredTrustedForwardedHeaders` in `SharedKernel.AspNetCore`):
+
+- In Development the check does not run; forwarded headers are accepted from loopback, which local orchestration
+  and test hosts use.
+- In every other environment startup fails with an options validation error that names the rate-limit policies
+  of the service, until one of these is set:
+    - `Security:ForwardedHeaders:KnownProxies` or `Security:ForwardedHeaders:KnownNetworks` lists the components
+      that forward requests to the service; or
+    - `Security:ForwardedHeaders:DirectClientConnections` is `true`, which states that clients connect to the
+      service directly. It records the decision and does not change how forwarded headers are read.
+- Set `Security:ForwardedHeaders:ForwardLimit` from the number of hops that append to `X-Forwarded-For` when
+  requests cross more than one; a network entry does not imply a hop count.
+
+Each service decides for the connections it receives. A service that only other services call lists those
+callers or their network, or states direct connections when the callers do not forward a client address. The
+build-time OpenAPI document generator serves no requests and states direct connections in its own settings file,
+which is not published.
 
 The [public visitor deployment validation record](../operations/public-visitor-deployment-validation.md)
 documents the intended topology and trusted hops, the visitor quotas that replicas share through Redis
@@ -94,8 +119,8 @@ effective-configuration evidence.
 
 Admin API, Catalog API, Management Web and Public Web use the ASP.NET Core host filter, which answers `400` to a
 request whose `Host` header is not in `AllowedHosts`. The same startup check runs in all four
-(`RequireExplicitAllowedHosts` in `ViajantesTurismo.ServiceDefaults`); it has no rule for a particular service,
-proxy or platform:
+(`RequireExplicitAllowedHosts` in `SharedKernel.AspNetCore`); it has no rule for a particular service or
+deployment:
 
 - In Development the check does not run and any host is accepted, so local orchestration and test hosts need no
   host list.
@@ -120,6 +145,40 @@ References:
 - [Host filtering with the Kestrel web server](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/host-filtering)
 - [Kestrel security considerations](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/security-considerations)
 - [Configure ASP.NET Core to work with proxy servers and load balancers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer)
+
+## Service-to-service schemes
+
+Management Web and Public Web address the APIs by service name with `https+http://`, which asks for an `https`
+endpoint and, failing that, an `http` one. The shared service defaults decide which schemes a name may resolve
+to:
+
+- In Development every scheme is allowed, so local orchestration can use either endpoint.
+- In every other environment only `https` is allowed unless the deployment lists schemes in
+  `ServiceDefaults:AllowedServiceSchemes`. A missing or misnamed `https` endpoint then fails the request instead
+  of sending it unencrypted.
+- A deployment in which traffic between services is encrypted outside the application, and the services speak
+  `http` to each other, lists both `https` and `http`. This is a recorded decision of that deployment, not a
+  default.
+
+The integration event workers, the migration service and the database observability service use the same
+defaults and call no service by name, so the setting does not affect them today.
+
+## Health endpoint exposure
+
+`/health` and `/alive` answer on every listener and for every host name by default, because whatever probes a
+service reaches it the way clients do until the deployment says otherwise. Three optional settings narrow that;
+none is set in the repository and nothing changes until a deployment sets one:
+
+- `ServiceDefaults:HealthPorts` keeps the endpoints off the listener that clients use. Make the service listen
+  on a second port that only probes can reach, list that port, and point every probe at it. The port is the one
+  of the connection, so a client cannot choose it.
+- `ServiceDefaults:HealthHosts` matches the `Host` header, which the client writes. It restricts the endpoints
+  only where a component in front of the service fixes or filters that header.
+- `ServiceDefaults:HealthCacheDuration` answers requests from one report for the given time, so the checks run
+  at most once per duration and endpoint whatever the request rate.
+
+Setting the port or the host list without moving the probes makes the probes fail. The host filter still applies
+to these endpoints; see [host header filtering](#host-header-filtering).
 
 ## Outbound provider endpoints
 
