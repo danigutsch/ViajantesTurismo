@@ -616,6 +616,25 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         return await RunProcess(settings, ct);
     }
 
+    /// <summary>Runs the initializer entry point with the supplied host settings after removing the named inherited ones.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunInitializer(
+        IReadOnlyDictionary<string, string> environment, IReadOnlyCollection<string> removed, CancellationToken ct)
+    {
+        using var scratch = new TemporaryDirectory();
+        var settings = CreateProcessSettings(scratch.Path);
+        foreach (var name in removed)
+        {
+            settings.Environment.Remove(name);
+        }
+
+        foreach (var (name, value) in environment)
+        {
+            settings.Environment[name] = value;
+        }
+
+        return await RunProcess(settings, ct);
+    }
+
     /// <summary>Runs the migration CLI with empty connection settings so the local host cannot start.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> RunLocalWithoutDatabase(
         string[] arguments, CancellationToken ct)

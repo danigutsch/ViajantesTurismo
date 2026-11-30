@@ -2,10 +2,12 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Branding;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
@@ -28,15 +30,21 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     private readonly Func<IServiceProvider, CancellationToken, Task> developmentDataOperation;
     private readonly IHostEnvironment environment;
     private readonly Func<IServiceProvider, CancellationToken, Task> migrationOperation;
+    private readonly SchemaChangeOwner schemaChangeOwner;
     private readonly ServiceProvider serviceProvider;
+    private readonly Func<IServiceProvider, CancellationToken, Task<IReadOnlyList<GovernedSchemaGap>>> verificationOperation;
 
     private DatabaseInitializationWorkerHarness(
         ServiceProvider serviceProvider,
         IHostEnvironment environment,
         Func<IServiceProvider, CancellationToken, Task> migrationOperation,
         Func<IServiceProvider, CancellationToken, Task> developmentDataOperation,
-        MigrationStoreResolutionProbe? storeProbe = null)
+        MigrationStoreResolutionProbe? storeProbe = null,
+        SchemaChangeOwner schemaChangeOwner = SchemaChangeOwner.RuntimeMigrations,
+        Func<IServiceProvider, CancellationToken, Task<IReadOnlyList<GovernedSchemaGap>>>? verificationOperation = null)
     {
+        this.schemaChangeOwner = schemaChangeOwner;
+        this.verificationOperation = verificationOperation ?? (static (_, _) => Task.FromResult<IReadOnlyList<GovernedSchemaGap>>([]));
         this.serviceProvider = serviceProvider;
         this.environment = environment;
         this.migrationOperation = migrationOperation;
@@ -61,7 +69,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     public IMeterFactory MeterFactory => serviceProvider.GetRequiredService<IMeterFactory>();
 
     /// <summary>
-    /// Creates a production-environment harness whose migration runs <paramref name="initializationOperation"/> and development data is a no-op.
+    /// Creates a production-environment harness that owns schema changes, whose migration runs <paramref name="initializationOperation"/> and development data is a no-op.
     /// </summary>
     public static DatabaseInitializationWorkerHarness Create(Func<CancellationToken, Task> initializationOperation)
     {
@@ -72,7 +80,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     }
 
     /// <summary>
-    /// Creates a harness for <paramref name="environmentName"/> with the given migration and development data operations.
+    /// Creates a harness for <paramref name="environmentName"/> that owns schema changes, with the given migration and development data operations.
     /// </summary>
     public static DatabaseInitializationWorkerHarness Create(
         string environmentName,
@@ -99,7 +107,38 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     }
 
     /// <summary>
-    /// Creates a harness for <paramref name="environmentName"/> that uses the default initialization over in-memory stores.
+    /// Creates a harness for <paramref name="environmentName"/> where the governed executor owns schema changes and the
+    /// verification reports <paramref name="gaps"/>.
+    /// </summary>
+    public static DatabaseInitializationWorkerHarness CreateGoverned(
+        string environmentName,
+        IReadOnlyList<GovernedSchemaGap> gaps,
+        Func<CancellationToken, Task> migrationOperation,
+        Func<CancellationToken, Task> developmentDataOperation)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(environmentName);
+        ArgumentNullException.ThrowIfNull(gaps);
+        ArgumentNullException.ThrowIfNull(migrationOperation);
+        ArgumentNullException.ThrowIfNull(developmentDataOperation);
+
+        var services = new ServiceCollection();
+        services.AddMetrics();
+        var environment = new TestHostEnvironment("ViajantesTurismo.MigrationService.Tests")
+        {
+            EnvironmentName = environmentName,
+        };
+
+        return new DatabaseInitializationWorkerHarness(
+            services.BuildServiceProvider(),
+            environment,
+            (_, ct) => migrationOperation(ct),
+            (_, ct) => developmentDataOperation(ct),
+            schemaChangeOwner: SchemaChangeOwner.GovernedExecutor,
+            verificationOperation: (_, _) => Task.FromResult(gaps));
+    }
+
+    /// <summary>
+    /// Creates a harness for <paramref name="environmentName"/> that uses the default initialization over in-memory stores and the default schema owner of that environment.
     /// </summary>
     public static DatabaseInitializationWorkerHarness CreateWithDefaultInitialization(string environmentName)
     {
@@ -136,6 +175,8 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         {
             EnvironmentName = environmentName,
         });
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddSchemaChangeOwnership();
         services.AddScoped<IBrandingSettingsStore, EmptyBrandingSettingsStore>();
         services.AddIntegrationEventOutbox<AdminWriteDbContext>();
         services.AddDbContext<AdminWriteDbContext>(options =>
@@ -164,14 +205,23 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     /// <summary>
     /// Creates a worker using the harness operations and activity source.
     /// </summary>
-    public DatabaseInitializationWorker CreateWorker()
+    public DatabaseInitializationWorker CreateWorker() => CreateWorker(NullLogger<DatabaseInitializationWorker>.Instance);
+
+    /// <summary>
+    /// Creates a worker using the harness operations and activity source that writes to <paramref name="logger"/>.
+    /// </summary>
+    public DatabaseInitializationWorker CreateWorker(ILogger logger)
     {
+        ArgumentNullException.ThrowIfNull(logger);
+
         return new DatabaseInitializationWorker(
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             environment,
-            NullLogger<DatabaseInitializationWorker>.Instance,
+            logger,
             MeterFactory,
+            schemaChangeOwner,
             migrationOperation,
+            verificationOperation,
             developmentDataOperation,
             activitySource);
     }
@@ -185,7 +235,8 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             environment,
             NullLoggerFactory.Instance,
-            MeterFactory);
+            MeterFactory,
+            serviceProvider.GetRequiredService<IOptions<SchemaChangeOptions>>());
     }
 
     /// <summary>
@@ -199,7 +250,8 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             environment,
             loggerFactory,
-            MeterFactory);
+            MeterFactory,
+            serviceProvider.GetRequiredService<IOptions<SchemaChangeOptions>>());
     }
 
     /// <summary>

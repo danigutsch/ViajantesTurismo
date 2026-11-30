@@ -189,7 +189,10 @@ Target environment assumptions:
 - The first production deployment target is not selected yet.
 - Each environment owns its secrets, connection strings, DNS names, and platform resource names.
 - Application artifacts are immutable between environments.
-- The migration service is the deployment gate for database schema changes.
+- The governed migration executor changes database schemas before the application rolls out. The
+  migration service gates startup: outside Development it verifies the expected schema state and
+  writes nothing. See
+  [schema change ownership](../../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership).
 - Public Web and Management Web are externally reachable; backend APIs should be private unless the
   selected platform requires a controlled ingress path for smoke checks.
 
@@ -436,7 +439,8 @@ and region decisions.
 
 Signals:
 
-- Migration service exits with failure.
+- Migration service exits with failure. `GovernedSchemaStateException` on standard error means a
+  database is behind the release and the governed executor has not run for it.
 - API services do not become ready.
 - `/health` stays unhealthy or unavailable.
 

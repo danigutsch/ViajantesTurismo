@@ -21,6 +21,7 @@ overridden per environment.
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `00:05:00` | .NET `TimeSpan` round-trip `c` format; greater than zero | Yes | `ViajantesTurismo.Catalog.Application` integration event handlers | Controls how long an idempotency lock is held while processing one integration event. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
+| `SchemaChanges:Owner` | `GovernedExecutor`; `RuntimeMigrations` in Development | `GovernedExecutor` or `RuntimeMigrations` | Yes | `ViajantesTurismo.MigrationService` | Selects who changes the application schemas. `GovernedExecutor` makes the initializer verify the expected schema state without writing and fail when a database is behind. `RuntimeMigrations` lets it apply EF migrations and initialize the event store. Startup fails on any other value. See [schema change ownership](../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership). |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `60` | Integer from 1 to 6000 | Yes | `ViajantesTurismo.Management.Web` | Sign-in starts one remote address may make per minute. Startup fails outside the range. Every page an anonymous browser opens spends one start, so raise it when many staff share one address. See the [security baseline](security/security-baseline.md#rate-limiting). |
 
 Environment variable form:
@@ -38,6 +39,7 @@ Environment variable form:
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `CatalogIntegrationEvents__IdempotencyLockDuration` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
+| `SchemaChanges:Owner` | `SchemaChanges__Owner` |
 | `Security:RateLimiting:SignIn:PermitsPerMinute` | `Security__RateLimiting__SignIn__PermitsPerMinute` |
 
 Production configuration rules:

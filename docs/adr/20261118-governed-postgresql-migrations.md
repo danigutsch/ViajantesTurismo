@@ -22,6 +22,9 @@ drift detection, and script provenance. Review generated SQL and provider-specif
 together. Retain the existing Aspire migration and initialization flow for local development
 and tests during adoption. The protected production deployment invokes the executor with
 separate credentials before rolling out the matching application release.
+`SchemaChanges:Owner` names the owner of schema changes for the startup initializer. Outside
+Development it defaults to the governed executor. The initializer then verifies the expected
+schema state read-only and stops the rollout when a database is behind.
 [EF Core deployment strategies](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
 
 ### Migration manifest
@@ -142,7 +145,11 @@ the database. Limit report fields to migration identifiers, digests, counts, tim
 
 EF changes continue to get model-drift coverage. The approved production identity applies only
 the reviewed release artifacts. Every context owner must maintain scripts, explicit preconditions,
-and recovery evidence. Runtime DDL removal depends on the baseline and rehearsal coverage above.
+and recovery evidence. Outside Development the startup initializer runs no DDL unless the
+environment sets `SchemaChanges:Owner` to `RuntimeMigrations`. An environment that relies on the
+governed default depends on the baseline and rehearsal coverage above. The initializer check
+covers EF migration history and the presence of the event-store tables. Column-level drift stays
+with the reviewed verification scripts.
 
 ## Status
 
@@ -161,6 +168,10 @@ Invalid and conflicting indexes require the reviewed recovery path. The executor
 reviewed reversible or compensating recovery SQL and run a separate read-only gate without
 repeating committed recovery after interruption. The protected job supplies authenticated
 retirement and recovery evidence before the executor runs contract.
+The startup initializer reads its
+[schema change owner](../../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership)
+from configuration. It applies EF migrations in Development and verifies the governed state
+without writing in every other environment.
 Production deployment wiring, old and new application rehearsal, and verified baseline scripts
 and roles for each context remain prerequisites for cutover.
 

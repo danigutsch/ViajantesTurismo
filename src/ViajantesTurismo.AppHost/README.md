@@ -105,6 +105,10 @@ The default run uses the Full product profile. The hosted test fixture explicitl
 for both web applications or Admin for integration tests that need only the Admin and Catalog API
 surfaces. The default publish exports the Full product graph with developer tools disabled.
 [ADR-048](../../docs/adr/20261120-apphost-resource-modes.md) records the composition policy.
+Run mode starts every project in Development, so the migration service applies EF migrations
+itself. The published model leaves
+[`SchemaChanges:Owner`](../ViajantesTurismo.MigrationService/README.md#schema-change-ownership) to the
+deployment, where the default makes the migration service verify the governed schema state.
 
 | Resource | Full run | System tests | Admin tests | Default publish |
 | --- | --- | --- | --- | --- |

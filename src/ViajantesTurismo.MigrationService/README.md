@@ -4,13 +4,16 @@ Database initialization service for application startup.
 
 ## Purpose
 
-Short-lived process that runs Entity Framework Core migrations in every environment and atomically
-initializes synthetic Admin data only in Development. It ensures database schemas are up to date
-before the APIs start.
+Short-lived process that gates application startup on the database schemas. In Development it
+applies the Entity Framework Core migrations itself and atomically initializes synthetic Admin data.
+In every other environment it changes nothing by default. It verifies that the
+[governed executor](#governed-migration-execution) already brought each database to the state this
+release expects, and fails when one is behind.
 
 ## Responsibilities
 
-- **Migrations**: Apply pending EF Core migrations to database
+- **Schema ownership**: Apply pending EF Core migrations, or verify the governed schema state without
+  writing, as selected by [`SchemaChanges:Owner`](#schema-change-ownership)
 - **Development data initialization**: Atomically populate the complete synthetic Admin data set only
   in Development
 - **Startup Order**: Runs before API service starts (via `WaitForCompletion()`)
@@ -59,6 +62,34 @@ and returns an explicit process status. Dependent services wait for successful c
 
 Invoke the initializer without a positional command and pass configuration through the usual .NET host
 options or environment variables. An unknown positional command returns usage status `2` before the host starts.
+
+## Schema change ownership
+
+`SchemaChanges:Owner` (environment variable `SchemaChanges__Owner`) selects who may change the
+application schemas when the initializer runs. The host validates the option when it starts.
+
+| Value | Initializer behavior |
+| --- | --- |
+| `GovernedExecutor` | Read-only check. The EF history of the Admin, Catalog, Branding and Management Security contexts must record every migration of this build, and the Catalog event-store tables must exist. The initializer runs no DDL and no Branding bootstrap. |
+| `RuntimeMigrations` | Applies the EF migrations of the four contexts, initializes the event-store schema and runs the Branding revision bootstrap. |
+
+When the option is unset, the owner is `RuntimeMigrations` in the Development environment and
+`GovernedExecutor` in every other one. AppHost run mode starts the initializer in Development, so
+local runs and the hosted tests keep initializing empty databases. A published deployment starts it
+without that environment and gets the governed check.
+
+With `GovernedExecutor` the initializer fails closed. When a database is behind, the process logs
+one error per store with the store name, the number of unrecorded migrations and the first one. It
+exits with status `1` and writes `ViajantesTurismo.MigrationService.GovernedSchemaStateException`
+to standard error. Dependent services wait for successful completion, so none of them starts
+against a schema older than its code. Run the governed `execute` command for the release and start
+the initializer again. A database ahead of this release passes, because expansion runs before the
+matching application rolls out. The check reads the EF history tables and the PostgreSQL catalog.
+In such an environment the initializer's logins need only `USAGE` on the application schemas and
+`SELECT` on the history tables.
+
+Setting `RuntimeMigrations` outside Development is an explicit decision for an environment without
+the governed lifecycle, such as a disposable preview. The initializer logs a warning on each run.
 
 ## Finalized artifact integrity report
 
@@ -268,4 +299,4 @@ includes reads by the application versions and grants as well as the SQL gate.
 
 - **Admin, Catalog, Branding, and Management Security Infrastructure**: Database contexts and migrations
 - **ViajantesTurismo.ServiceDefaults**: Service discovery and telemetry
-- **Entity Framework Core**: Migration execution
+- **Entity Framework Core**: Migration execution and migration history checks
