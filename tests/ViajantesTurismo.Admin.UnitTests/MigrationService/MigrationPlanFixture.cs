@@ -95,6 +95,21 @@ internal sealed class MigrationPlanFixture : IDisposable
         return (exitCode, output.ToString(), error.ToString());
     }
 
+    /// <summary>Gets a report path inside the fixture directory; nothing is created there.</summary>
+    internal string ReportPath => Path.Combine(directory.Path, "report.json");
+
+    /// <summary>Runs the execute command with trailing options and captures its status and output.</summary>
+    internal async Task<(int ExitCode, string Output, string Error)> Execute(CancellationToken ct, params string[] options)
+    {
+        var manifestPath = Path.Combine(directory.Path, "manifest.json");
+        await File.WriteAllTextAsync(manifestPath, Manifest.ToJsonString(JsonSerializerOptions.Web), ct);
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var exitCode = await MigrationExecutionCommand.Run(
+            ["execute", manifestPath, "--from", "2026.11.1", .. options], output, error, ct);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+
     /// <inheritdoc />
     public void Dispose() => directory.Dispose();
 

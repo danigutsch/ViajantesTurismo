@@ -172,6 +172,10 @@ The startup initializer reads its
 [schema change owner](../../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership)
 from configuration. It applies EF migrations in Development and verifies the governed state
 without writing in every other environment.
+Each executor command can write an
+[execution report](../../src/ViajantesTurismo.MigrationService/README.md#execution-report) with the
+declared statement and lock budgets, timing, outcome and row counts of every step. The budget
+values themselves remain a review decision for each manifest.
 Production deployment wiring, old and new application rehearsal, and verified baseline scripts
 and roles for each context remain prerequisites for cutover.
 

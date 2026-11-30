@@ -590,7 +590,8 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
     /// <summary>Runs the real migration service command with the fixture's credentials.</summary>
     public async Task<(int ExitCode, string Output, string Error)> Run(
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
-        string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false)
+        string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false,
+        string report = "")
     {
         var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
@@ -605,6 +606,12 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
             settings.ArgumentList.Add(proof.Sha256);
         }
 
+        if (report.Length > 0)
+        {
+            settings.ArgumentList.Add("--report");
+            settings.ArgumentList.Add(report);
+        }
+
         settings.Environment["VT_MIGRATION_DEPLOYMENT_TARGET"] = "synthetic-test";
         var owner = asBranding ? BrandingOwner : Owner;
         var verifier = asBranding ? BrandingVerifier : Verifier;
@@ -615,6 +622,9 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
 
         return await RunProcess(settings, ct);
     }
+
+    /// <summary>Names a report artifact inside this scenario's scratch directory without creating it.</summary>
+    public string ReportPath(string name) => Path.Combine(directory.FullName, name + ".report.json");
 
     /// <summary>Runs the initializer entry point with the supplied host settings after removing the named inherited ones.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> RunInitializer(

@@ -171,6 +171,44 @@ lock. The journal keeps the old attempts. Process status 0 means every step sele
 command completed, 1 means validation or execution failed, 2 means incorrect usage, and 130 means the operator interrupted
 the command. The source release is supplied by the protected deployment job.
 
+### Execution report
+
+Add `--report <path>` as the last option of `execute`, `contract` or `recover` to write a review
+artifact for a rehearsal or an execution. The path must name a new file in an existing directory.
+The executor checks this before it connects and never replaces an earlier report, so use one path
+per invocation.
+
+```bash
+dotnet run --project src/ViajantesTurismo.MigrationService -- \
+  execute path/to/manifest.json --from 2026.11.1 --report path/to/rehearsal-1.json
+```
+
+The report is indented UTF-8 JSON with `schemaVersion` `1`.
+
+| Field | Content |
+| --- | --- |
+| `action`, `context`, `migrationId`, `manifestSha256`, `sourceRelease`, `targetRelease`, `toolVersion` | The invocation and the exact manifest it ran |
+| `startedAt`, `finishedAt`, `durationMilliseconds` | Executor clock and elapsed time of the whole run, including connection setup and journal work |
+| `outcome`, `failureCode` | `completed`, `prepared` while contract steps remain, `failed` or `interrupted`. The code is set for a failure outside any step. |
+| `steps[].id`, `phase`, `order`, `transaction`, `scriptSha256` | The journal identity of each step this command selects, in execution order |
+| `steps[].timeoutSeconds`, `steps[].lockTimeoutSeconds` | The statement and lock budgets the manifest declares and the executor applied |
+| `steps[].startedAt`, `finishedAt`, `durationMilliseconds` | Timing of the whole step. These are `null` for a step that did not run. |
+| `steps[].outcome`, `steps[].failureCode` | `completed`, `alreadyCompleted`, `failed` or `notStarted`, with the same sanitized code the command prints |
+| `steps[].affectedRows`, `steps[].batches` | Rows and batches a `data` step committed in this invocation. These are `null` for other steps. |
+| `totals` | Step counts by outcome, summed affected rows and summed step duration |
+
+Budgets apply to each statement. A `data` step runs one statement per batch, so compare its
+duration divided by `batches` with `timeoutSeconds`. The duration of an `online` step also covers
+its catalog check and verification script. A resumed `data` step reports only the rows of this
+invocation. The journal keeps the cumulative checkpoints.
+
+The report contains manifest identifiers, digests, budgets, timing, counts and failure codes. It
+contains no SQL text, parameter values, connection settings or database error messages. With
+`--report` the command also prints the SHA-256 of the written file and one `report totals` line.
+Attach the file and that digest to the rehearsal result. A run that fails after manifest
+validation still writes its report. An interrupted run writes it before returning status 130. A
+report that cannot be written turns a successful status into 1.
+
 ### Online index expansion
 
 An `expand` step with transaction policy `online` declares `onlineIndex` and a separately
