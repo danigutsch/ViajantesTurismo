@@ -148,8 +148,8 @@ In-process rules can stay in unit or component suites. Provider-backed scenarios
 cross-deployable scenarios belong to system. The typed test attributes still govern runtime selection.
 
 The checked-in inventory is the only source of the taxonomy: it describes the actual projects, their owners, current
-seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty `requiredTypes` list says that the local inventory
-has no established test type for that SUT yet.
+seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
+`requiredTypes` list says that the local inventory has no established test type for that SUT yet.
 
 The pinned repository tool provides the verifier. The CI Lint job runs this command as an advisory report; run it
 locally during the naming and ownership migration.
