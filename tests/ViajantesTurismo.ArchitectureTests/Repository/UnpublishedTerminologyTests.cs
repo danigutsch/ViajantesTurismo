@@ -8,7 +8,7 @@ public sealed class UnpublishedTerminologyTests
 
     // TODO(#1090): Remove this test and its term list in the first application publication PR.
     [Fact]
-    public async Task Application_sources_avoid_unpublished_compatibility_terminology()
+    public async Task Repository_files_avoid_unpublished_compatibility_terminology()
     {
         // Arrange
         var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
@@ -21,7 +21,7 @@ public sealed class UnpublishedTerminologyTests
         var result = await TestGit.TryRun(root,
             [
                 "grep", "--untracked", "--line-number", "--only-matching", "-I", "--ignore-case", "--fixed-strings",
-                "-f", TermListPath, "--", "src", "tests", "docs",
+                "-f", TermListPath, "--", ".", $":(exclude){TermListPath}",
             ],
             cancellationToken);
 
