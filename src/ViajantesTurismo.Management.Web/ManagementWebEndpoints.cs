@@ -54,6 +54,7 @@ internal static class ManagementWebEndpoints
 
         app.MapDocumentArtifactProxy();
         app.MapGalleryPlacementDiagnostics();
+        app.MapDispositionHistoryExport();
 
         app.MapStaticAssets()
             .AllowAnonymous();
