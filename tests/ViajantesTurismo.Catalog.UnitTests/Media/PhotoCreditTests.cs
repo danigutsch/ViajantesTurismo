@@ -66,6 +66,22 @@ public sealed class PhotoCreditTests
     }
 
     [Fact]
+    public void A_published_credit_without_a_source_address_preserves_the_creator()
+    {
+        // Arrange
+        var fields = PhotoCreditTestData.Fields(sourceUrl: null);
+        var credit = PhotoCreditTestData.Published(fields);
+
+        // Act
+        var publicCredit = credit.GetPublicCredit();
+
+        // Assert
+        publicCredit.ShouldNotBeNull();
+        publicCredit.OriginalSourceUrl.ShouldBeNull();
+        publicCredit.Parties.ShouldHaveSingleItem().Name.ShouldBe(fields.CreatorName);
+    }
+
+    [Fact]
     public void An_approved_credit_is_not_public_until_it_is_published()
     {
         // Arrange
