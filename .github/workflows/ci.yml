@@ -599,8 +599,8 @@ jobs:
           dotnet repo verify-dependabot --root .
           dotnet repo verify --root .
 
-      - name: Report test taxonomy
-        run: dotnet repo verify-test-taxonomy --root . --report
+      - name: Check test taxonomy
+        run: dotnet repo verify-test-taxonomy --root .
 
       - name: Check generated documentation
         run: |

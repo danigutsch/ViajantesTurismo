@@ -90,3 +90,62 @@ for the browser, Aspire, and database lanes.
 | `ViajantesTurismo.Management.WebTests` | `ViajantesTurismo.Management.Web` | `Integration` | `test-server` | [HTTP requests through the Management Web test host](ViajantesTurismo.Management.WebTests/ForwardedHeadersHostTests.cs) |
 | `ViajantesTurismo.Public.WebTests` | `ViajantesTurismo.Public.Web` | `Integration` | `test-server` | [HTTP requests through the Public Web test host](ViajantesTurismo.Public.WebTests/Hosting/PublicWebEndpointTests.cs) |
 | `ViajantesTurismo.ServiceDefaults.Tests` | `ViajantesTurismo.ServiceDefaults` | `Integration` | `in-process-host` | [Host defaults with test-owned telemetry exporters](ViajantesTurismo.ServiceDefaults.Tests/ServiceDefaultsTelemetryTests.cs) |
+
+### Seam diagrams
+
+Each flowchart zooms into one suite of the table above: the test project, its fixture or entry point, the SUT and the
+dependencies the fixture supplies. Edge labels carry the dependency mode from the
+[test taxonomy inventory](../.config/test-taxonomy.json). A repository test fails when a suite with an `Integration`
+or `System` seam has no flowchart here, or when its flowchart omits a registered SUT or dependency mode.
+
+#### Branding infrastructure seam diagram
+
+```mermaid
+flowchart LR
+    suite["ViajantesTurismo.Branding.InfrastructureTests"]
+    scenario["BrandingStoreScenario"]
+    sut["ViajantesTurismo.Branding.Infrastructure<br/>EfBrandingSettingsStore and Branding outbox"]
+    database[("EF Core in-memory database")]
+    suite -->|storage-and-database-fixtures| scenario
+    scenario --> sut
+    sut -->|settings, revisions and outbox rows| database
+```
+
+#### Management Web test host seam diagram
+
+```mermaid
+flowchart LR
+    suite["ViajantesTurismo.Management.WebTests"]
+    host["WebApplicationTestHost and ManagementWebEndpointTestHost<br/>ASP.NET Core TestServer"]
+    sut["ViajantesTurismo.Management.Web"]
+    doubles["Test-supplied API clients and authentication handlers"]
+    suite -->|test-server| host
+    host -->|in-memory HTTP requests| sut
+    sut --> doubles
+```
+
+#### Public Web test host seam diagram
+
+```mermaid
+flowchart LR
+    suite["ViajantesTurismo.Public.WebTests"]
+    host["PublicWebTestHost<br/>WebApplicationFactory on ASP.NET Core TestServer"]
+    sut["ViajantesTurismo.Public.Web"]
+    doubles["FakePublicCatalogApiClient and FakeBrandingApiClient"]
+    suite -->|test-server| host
+    host -->|in-memory HTTP requests| sut
+    sut --> doubles
+```
+
+#### Service defaults host seam diagram
+
+```mermaid
+flowchart LR
+    suite["ViajantesTurismo.ServiceDefaults.Tests"]
+    host["HostDefaults<br/>generic host built in the test process"]
+    sut["ViajantesTurismo.ServiceDefaults"]
+    exporters["Test-owned collecting exporters<br/>activities, metrics and log records"]
+    suite -->|in-process-host| host
+    host --> sut
+    sut --> exporters
+```

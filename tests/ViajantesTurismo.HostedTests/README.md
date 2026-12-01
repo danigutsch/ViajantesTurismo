@@ -305,3 +305,76 @@ the [test taxonomy inventory](../../.config/test-taxonomy.json) when the suite a
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Management.Web` | `System` | `browser-and-aspire` | [Staff booking workflow on the hosted Management Web](Admin/System/Bookings/WorkflowIntegrityTests.cs) |
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.MigrationService` | `Integration` | `postgresql` | [MigrationService forward and rollback rehearsal](Migrations/CatalogMigrationRehearsalPostgreSqlTests.cs) |
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Public.Web` | `System` | `browser-and-aspire` | [Public Web published-tour browsing through the hosted stack](Admin/System/PostTransportValidation/PostTransportValidationTests.cs) |
+
+### Hosted seam diagram
+
+The flowchart zooms into this suite: the fixtures and entry points on the left, the SUTs of the table above in the
+middle and the real dependencies on the right. Edge labels carry the dependency mode from the inventory. A repository
+test fails when the flowchart is missing or omits a registered SUT or dependency mode.
+
+```mermaid
+flowchart LR
+    suite["ViajantesTurismo.HostedTests"]
+    subgraph fixtures[Fixtures and entry points]
+        hosted["HostedTestFixture<br/>assembly fixture"]
+        stacks["Aspire application stacks<br/>api, system, system-isolated"]
+        systemFixture["AspireSystemTestFixture"]
+        serverFixture["PostgreSqlTestServerFixture"]
+        leases["HostedTestFixture.Databases<br/>test-owned database leases"]
+        browserHost["ManagementWebBrowserTestBase<br/>ManagementWebBrowserHost on loopback Kestrel"]
+    end
+    subgraph integration[Integration SUTs]
+        adminApi["ViajantesTurismo.Admin.Api"]
+        adminInfrastructure["ViajantesTurismo.Admin.Infrastructure"]
+        adminWorker["ViajantesTurismo.Admin.IntegrationEventWorker"]
+        catalogInfrastructure["ViajantesTurismo.Catalog.Infrastructure"]
+        managementSecurity["ViajantesTurismo.Management.Security"]
+        migrationService["ViajantesTurismo.MigrationService"]
+    end
+    managementWeb["ViajantesTurismo.Management.Web<br/>Integration and System"]
+    subgraph system[System SUTs]
+        appHost["ViajantesTurismo.AppHost"]
+        catalogApi["ViajantesTurismo.Catalog.Api"]
+        catalogWorker["ViajantesTurismo.Catalog.IntegrationEventWorker"]
+        publicWeb["ViajantesTurismo.Public.Web"]
+    end
+    subgraph dependencies[Real dependencies]
+        postgres[("PostgreSQL")]
+        redis[("Redis")]
+        keycloak["Keycloak"]
+        clamav["ClamAV"]
+        seaweedfs[("SeaweedFS")]
+        collector["OpenTelemetry Collector"]
+        objects[("Test-owned objects")]
+        browser["Chromium through Playwright"]
+    end
+    suite --> hosted
+    suite --> browserHost
+    hosted --> stacks
+    hosted --> leases
+    hosted --> serverFixture
+    stacks --> systemFixture
+    stacks -->|aspire-services| adminApi
+    serverFixture -->|postgresql| adminInfrastructure
+    serverFixture -->|postgresql| adminWorker
+    serverFixture -->|postgresql| migrationService
+    leases -->|postgresql| managementSecurity
+    leases -->|postgresql-and-object-storage| catalogInfrastructure
+    browserHost -->|browser-and-loopback-kestrel| managementWeb
+    systemFixture -->|browser-and-aspire| appHost
+    systemFixture -->|browser-and-aspire| managementWeb
+    systemFixture -->|browser-and-aspire| publicWeb
+    systemFixture -->|aspire-services| catalogApi
+    systemFixture -->|aspire-services| catalogWorker
+    hosted -->|starts on demand| postgres
+    hosted -->|starts on demand| redis
+    hosted -->|starts on demand| keycloak
+    hosted -->|starts on demand| clamav
+    hosted -->|starts on demand| seaweedfs
+    hosted -->|starts on demand| collector
+    serverFixture --> postgres
+    leases --> postgres
+    catalogInfrastructure --> objects
+    browserHost --> browser
+    systemFixture --> browser
+```

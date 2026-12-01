@@ -8,7 +8,7 @@ public sealed class IntegrationSeamRegisterTests
         "| `WebTests` | `Web` | `Integration` | `test-server` | [HTTP test](WebTests/WebEndpointTests.cs) |";
 
     [Fact]
-    public void Every_registered_integration_and_system_seam_documents_its_tested_entrypoint()
+    public void Every_registered_integration_and_system_seam_documents_its_tested_entrypoint_and_seam_diagram()
     {
         // Arrange
         var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
@@ -91,5 +91,42 @@ public sealed class IntegrationSeamRegisterTests
         // Assert
         var violation = violations.ShouldHaveSingleItem();
         violation.ShouldContain(correction, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait(TestTraitNames.CategoryName, TestTraits.DocumentationCategory)]
+    [InlineData("")]
+    [InlineData("```mermaid\nsequenceDiagram\n    WebTests->>Web: test-server\n```")]
+    [InlineData("```mermaid\nflowchart LR\n    suite[\"AdminWebTests\"] -->|test-server| sut[\"Web\"]\n```")]
+    public void Reports_a_suite_without_a_flowchart_seam_diagram(string diagram)
+    {
+        // Arrange
+        using var repository = IntegrationSeamRegisterFixture.Create(ValidRow, diagram);
+
+        // Act
+        var violations = IntegrationSeamRegisterPolicy.FindViolations(repository.RootPath);
+
+        // Assert
+        violations.ShouldBe(["tests/SEAMS.md should include a Mermaid flowchart seam diagram for WebTests."]);
+    }
+
+    [Theory]
+    [Trait(TestTraitNames.CategoryName, TestTraits.DocumentationCategory)]
+    [InlineData(
+        "```mermaid\nflowchart LR\n    suite[\"WebTests\"] -->|test-server| host[\"Test host\"]\n```",
+        "The seam diagram for WebTests in tests/SEAMS.md should show Web.")]
+    [InlineData(
+        "```mermaid\nflowchart LR\n    suite[\"WebTests\"] --> sut[\"Web\"]\n```",
+        "The seam diagram for WebTests in tests/SEAMS.md should label dependency mode 'test-server' for Web.")]
+    public void Reports_a_seam_diagram_that_omits_a_registered_part(string diagram, string correction)
+    {
+        // Arrange
+        using var repository = IntegrationSeamRegisterFixture.Create(ValidRow, diagram);
+
+        // Act
+        var violations = IntegrationSeamRegisterPolicy.FindViolations(repository.RootPath);
+
+        // Assert
+        violations.ShouldBe([correction]);
     }
 }
