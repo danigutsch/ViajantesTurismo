@@ -255,6 +255,25 @@ Remove the pinned image from the selected local engine cache:
 dotnet browsermcp clean
 ```
 
+Lifecycle and rollback check, 2026-12-01, on Linux with rootless Podman 5.7.0, OpenCode 1.19.4 and
+tool `0.1.0-alpha.1027.1` (`PLAYWRIGHT_MCP_ENGINE=podman`; Docker Engine is not installed on that
+host and was not checked):
+
+| Step | Result |
+| --- | --- |
+| `dotnet browsermcp prepare` | Exit 0; the pinned digest was present afterwards. |
+| `opencode mcp list` | `aspire` and `playwright` connected. |
+| `dotnet browsermcp serve`, driven over stdio | One container from the pinned digest: network `none`, read-only root, `no-new-privileges`, `tmpfs` only, no ports, binds or logs. |
+| `browser_navigate` to a local `data:` page | Loaded; the title was returned. |
+| `browser_navigate` to an `http:` address | `net::ERR_INTERNET_DISCONNECTED`: networking is off by default. |
+| `browser_close`, then closing stdin | Exit 0; the engine removed the container. |
+| `mcp.playwright.enabled` set to `false`, `opencode mcp list` | `playwright disabled`, `aspire` connected, no container started. |
+| `dotnet browsermcp clean` | Exit 0; the image was removed. No container or volume remained. |
+| `dotnet browsermcp serve` without the image | Exit 125, `image not known`: no implicit pull. |
+
+The network opt-in and an OpenCode-approved navigation to a running local service were not part of
+this check.
+
 When updating Playwright MCP:
 
 1. Review the upstream release and Dockerfile.
