@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="ViajantesTurismo.ServiceDefaults.Tests" />
+    <InternalsVisibleTo Include="ViajantesTurismo.ServiceDefaults.Tests.Integration" />
   </ItemGroup>
 
   <ItemGroup>

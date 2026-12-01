@@ -46,9 +46,9 @@ state or a bounded synchronization signal when work spans hosts.
 
 | Scenario | Minimal input and reset | Existing test seam and expected outcome |
 | --- | --- | --- |
-| Admin Tour retirement | Synthetic staff with each relevant role, one tour with a chosen booking state, fresh API state per scenario | `TourRetirementEndpointTests` in Admin.ApiServiceTests exercises denied and accepted transitions through HTTP. |
-| Catalog management update and public read | Seed one synthetic tour for successive edits or one published content record with a fixed locale. Recreate the host and store for each attempt. | `CatalogReproductionTests` in Catalog.ApiServiceTests verifies the stale-write conflict and the approved localized response through HTTP. |
-| Public localized browsing and admission | One synthetic published tour, fixed locale and independent in-process hosts. Recreate hosts to reset quotas. | `PublicCatalogDeploymentTrustTests` in Catalog.ApiServiceTests proves visitor isolation with controlled addresses. |
+| Admin Tour retirement | Synthetic staff with each relevant role, one tour with a chosen booking state, fresh API state per scenario | `TourRetirementEndpointTests` in Admin.Api.Tests.Api exercises denied and accepted transitions through HTTP. |
+| Catalog management update and public read | Seed one synthetic tour for successive edits or one published content record with a fixed locale. Recreate the host and store for each attempt. | `CatalogReproductionTests` in Catalog.Api.Tests.Api verifies the stale-write conflict and the approved localized response through HTTP. |
+| Public localized browsing and admission | One synthetic published tour, fixed locale and independent in-process hosts. Recreate hosts to reset quotas. | `PublicCatalogDeploymentTrustTests` in Catalog.Api.Tests.Api proves visitor isolation with controlled addresses. |
 | Management document proxy | A synthetic Admin or unauthorized operator and an in-memory downstream outcome. Create a fresh host per test. | `DocumentArtifactProxyEndpointTests` in Management.WebTests checks access and the safe download envelope. |
 | Management browser form | A synthetic role and one owned booking or tour. Start the System stack with its conformance realm, use a fresh browser context and a unique scenario record. | Existing `Admin/System` tests provide accessible selectors and bounded UI waits. Verify the named validation or workflow status. |
 | Catalog projection retry | One synthetic tour event, the known projection checkpoint and a controlled retry outcome. Recreate the runner fixture each time. | `CatalogProjectionRunnerTests` in Catalog.UnitTests inspects projection progress against the known state. |
@@ -62,7 +62,7 @@ bearer issuer. Each attempt creates a new host, tour store, unit of work and cli
 and the scenario seeds at most one synthetic booking.
 
 ```sh
-dotnet test --project tests/ViajantesTurismo.Admin.ApiServiceTests/ViajantesTurismo.Admin.ApiServiceTests.csproj \
+dotnet test --project tests/ViajantesTurismo.Admin.Api.Tests.Api/ViajantesTurismo.Admin.Api.Tests.Api.csproj \
   -c Release --filter-class '*TourRetirementReproductionTests'
 ```
 
@@ -83,7 +83,7 @@ fixture class again.
 Run the Catalog API fixture class from the repository root with the pinned packages staged.
 
 ```sh
-dotnet test --project tests/ViajantesTurismo.Catalog.ApiServiceTests/ViajantesTurismo.Catalog.ApiServiceTests.csproj \
+dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj \
   -c Release --filter-class '*CatalogReproductionTests'
 ```
 

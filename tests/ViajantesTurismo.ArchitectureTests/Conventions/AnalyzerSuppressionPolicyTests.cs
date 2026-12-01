@@ -7,7 +7,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
 {
     private static readonly HashSet<string> ApprovedSuppressMessageFiles =
     [
-        "tests/ViajantesTurismo.Admin.ApiServiceTests/Documents/DocumentPrivacyTelemetryCapture.cs",
+        "tests/ViajantesTurismo.Admin.Api.Tests.Api/Documents/DocumentPrivacyTelemetryCapture.cs",
         "tests/ViajantesTurismo.HostedTests/Catalog/Infrastructure/Tours/CatalogTourSlugLockPostgreSqlTests.cs",
         "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Finances.razor.cs",
         "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Instructions.razor.cs",
@@ -119,7 +119,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             "custom-config:.editorconfig:SKTEST005",
             "custom-config:.editorconfig:SKTEST006",
             "custom-config:.editorconfig:SKTEST018",
-            "custom-config:.editorconfig:SKTEST010:tests/ViajantesTurismo.Admin.ApiServiceTests/Documents/DocumentPrivacyTelemetryCapture.cs:none",
+            "custom-config:.editorconfig:SKTEST010:tests/ViajantesTurismo.Admin.Api.Tests.Api/Documents/DocumentPrivacyTelemetryCapture.cs:none",
             "custom-config:.editorconfig:SKTEST010:tests/ViajantesTurismo.HostedTests/Catalog/Infrastructure/Tours/CatalogTourSlugLockPostgreSqlTests.cs:none",
             "custom-config:.editorconfig:SKTEST010:tests/ViajantesTurismo.Catalog.UnitTests/PollingBackgroundServiceTestHarness.cs:none",
             "custom-config:.editorconfig:SKTEST023:tests/**.cs:warning",

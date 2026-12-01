@@ -7,6 +7,10 @@ internal static class TestCoverageMatrixTestsHelpers
 {
     private const string ArchitectureTestProject = "ViajantesTurismo.ArchitectureTests";
 
+    /// <summary>Suffixes of suites named <c>&lt;SUT&gt;.Tests.&lt;Type&gt;</c> that can directly own a source project.</summary>
+    private static readonly string[] TypedSuiteSuffixes =
+        [".Tests.Unit", ".Tests.Component", ".Tests.Api", ".Tests.Contract", ".Tests.Integration", ".Tests.System"];
+
     /// <summary>One matrix row: source projects that match, and the test projects that may directly own them.</summary>
     private sealed record CategoryRule(string Category, Func<string, bool> Matches, string[] OwnerSuffixes);
 
@@ -14,7 +18,7 @@ internal static class TestCoverageMatrixTestsHelpers
     private static readonly CategoryRule[] Rules =
     [
         new("Contracts", name => name.Contains(".Contracts.", StringComparison.Ordinal), ["ContractTests"]),
-        new("Api", name => name.EndsWith(".Api", StringComparison.Ordinal), ["ApiServiceTests"]),
+        new("Api", name => name.EndsWith(".Api", StringComparison.Ordinal), [".Tests.Api"]),
         new("Web", name => name.EndsWith(".Web", StringComparison.Ordinal), ["WebTests"]),
         new("DomainOrApplication",
             name => name.EndsWith(".Domain", StringComparison.Ordinal)
@@ -22,10 +26,10 @@ internal static class TestCoverageMatrixTestsHelpers
             ["UnitTests", "BehaviorTests"]),
         new("Infrastructure",
             name => name.EndsWith(".Infrastructure", StringComparison.Ordinal),
-            ["UnitTests", "InfrastructureTests", "HostedTests"]),
+            ["UnitTests", ".Tests.Integration", "HostedTests"]),
         new("Library",
             _ => true,
-            ["UnitTests", "Tests", "HostedTests", "WebTests", "ApiServiceTests", "ContractTests"])
+            ["UnitTests", "Tests", "HostedTests", "WebTests", "ContractTests", .. TypedSuiteSuffixes])
     ];
 
     /// <summary>
@@ -38,7 +42,7 @@ internal static class TestCoverageMatrixTestsHelpers
             "Tested through Admin.UnitTests and Admin.BehaviorTests, which reach it through Admin.Application "
             + "and not by a direct project reference.",
         ["ViajantesTurismo.Branding.AspNetCore"] =
-            "Tested through Catalog.ApiServiceTests (BrandingApiEndpointTests) against the Catalog host; "
+            "Tested through Catalog.Api.Tests.Api (BrandingApiEndpointTests) against the Catalog host; "
             + "it has no test project of its own."
     };
 
@@ -68,11 +72,15 @@ internal static class TestCoverageMatrixTestsHelpers
         var sources = SelectSourceProjectNames(solutionProjects);
         var testReferences = solutionProjects.Where(path => path.StartsWith("tests/", StringComparison.Ordinal))
             .Select(path => (Name: Path.GetFileNameWithoutExtension(path), References: ReadReferences(root, path)))
-            .Where(test => test.Name != ArchitectureTestProject && test.Name.EndsWith("Tests", StringComparison.Ordinal))
+            .Where(test => test.Name != ArchitectureTestProject && IsTestSuite(test.Name))
             .ToArray();
 
         return [.. sources.Where(source => !IsCovered(source, testReferences))];
     }
+
+    private static bool IsTestSuite(string name) =>
+        name.EndsWith("Tests", StringComparison.Ordinal)
+        || TypedSuiteSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal));
 
     private static bool IsCovered(string source, (string Name, string[] References)[] tests)
     {

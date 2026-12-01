@@ -124,6 +124,18 @@ findings belong in maintained security or threat-model docs rather than this ove
 - [CI and local validation flow](ci-validation-flows.md) includes generated validation workflow
   diagrams.
 
+## Test seam diagrams
+
+The diagrams above stop at the runtime containers. Each integration and system test project has a zoomed seam diagram
+next to its seam register, showing the test project, its fixture, the SUTs and the dependencies the fixture supplies.
+
+- [Hosted integration and system tests](../../tests/ViajantesTurismo.HostedTests/README.md#hosted-seam-diagram):
+  Aspire stacks, PostgreSQL, object storage and browser seams.
+- [Branding infrastructure tests](../../tests/TEST_FIXTURE_SEAM.md#branding-infrastructure-seam-diagram)
+- [Management Web tests](../../tests/TEST_FIXTURE_SEAM.md#management-web-test-host-seam-diagram)
+- [Public Web tests](../../tests/TEST_FIXTURE_SEAM.md#public-web-test-host-seam-diagram)
+- [Service defaults tests](../../tests/TEST_FIXTURE_SEAM.md#service-defaults-host-seam-diagram)
+
 ## Refresh
 
 Run `dotnet docs generate --config docs/architecture/generated-diagrams.json` after changing generated diagram sources or

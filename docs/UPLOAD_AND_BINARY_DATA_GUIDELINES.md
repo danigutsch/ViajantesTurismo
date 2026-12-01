@@ -297,9 +297,9 @@ Unverified (recommended, not sourced):
 - Fuzzing guidance and the PNG decompression-bomb text.
 - `DisableRequestSizeLimit` guidance and "do not dispose `Request.Body` yourself".
 
-[branding-intake-tests]: ../tests/ViajantesTurismo.Branding.InfrastructureTests/BrandingLogoIntakeTests.cs
-[branding-kestrel-tests]: ../tests/ViajantesTurismo.Catalog.ApiServiceTests/Branding/BrandingLogoUploadOverKestrelTests.cs
-[branding-wire-format]: ../tests/ViajantesTurismo.Branding.InfrastructureTests/BrandingLogoWireFormatTests.cs
+[branding-intake-tests]: ../tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingLogoIntakeTests.cs
+[branding-kestrel-tests]: ../tests/ViajantesTurismo.Catalog.Api.Tests.Api/Branding/BrandingLogoUploadOverKestrelTests.cs
+[branding-wire-format]: ../tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingLogoWireFormatTests.cs
 [clamav-protocol]: https://docs.clamav.net/manual/Usage/ClamdProtocol.html#instream
 [csp-default-src]: https://www.w3.org/TR/CSP3/#directive-default-src
 [csp-sandbox]: https://www.w3.org/TR/CSP3/#directive-sandbox

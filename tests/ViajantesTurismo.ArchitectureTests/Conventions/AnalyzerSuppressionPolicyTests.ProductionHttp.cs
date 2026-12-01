@@ -967,8 +967,8 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         var analyzerTestsProjectPath = Path.Combine(
             repositoryRoot,
             "tests",
-            "ViajantesTurismo.Architecture.Analyzers.Tests",
-            "ViajantesTurismo.Architecture.Analyzers.Tests.csproj");
+            "ViajantesTurismo.Architecture.Analyzers.Tests.Unit",
+            "ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj");
         var analyzerReadmePath = Path.Combine(repositoryRoot, "src", "ViajantesTurismo.Architecture.Analyzers", "README.md");
         var solutionPath = Path.Combine(repositoryRoot, "ViajantesTurismo.slnx");
         var allProjectFiles = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.csproj")
@@ -1057,7 +1057,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         analyzerProject.ShouldNotContain("SharedKernel.", StringComparison.Ordinal);
         analyzerTestsProject.ShouldContain("SharedKernel.Testing.Roslyn", StringComparison.Ordinal);
         solution.ShouldContain("src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj", StringComparison.Ordinal);
-        solution.ShouldContain("tests/ViajantesTurismo.Architecture.Analyzers.Tests/ViajantesTurismo.Architecture.Analyzers.Tests.csproj", StringComparison.Ordinal);
+        solution.ShouldContain("tests/ViajantesTurismo.Architecture.Analyzers.Tests.Unit/ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj", StringComparison.Ordinal);
         analyzerReadme.ShouldContain("## Enforcement", StringComparison.Ordinal);
         analyzerReadme.ShouldContain("OutputItemType=\"Analyzer\"", StringComparison.Ordinal);
         codeFixProjectExists.ShouldBeFalse();

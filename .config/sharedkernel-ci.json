@@ -126,14 +126,14 @@
       "name": "fast-validation-1",
       "projects": [
         "tests/ViajantesTurismo.Catalog.UnitTests/ViajantesTurismo.Catalog.UnitTests.csproj",
-        "tests/ViajantesTurismo.Admin.ApiServiceTests/ViajantesTurismo.Admin.ApiServiceTests.csproj",
-        "tests/ViajantesTurismo.Branding.InfrastructureTests/ViajantesTurismo.Branding.InfrastructureTests.csproj",
+        "tests/ViajantesTurismo.Admin.Api.Tests.Api/ViajantesTurismo.Admin.Api.Tests.Api.csproj",
+        "tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/ViajantesTurismo.Branding.Infrastructure.Tests.Integration.csproj",
         "tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj",
         "tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj",
         "tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj",
         "tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj",
-        "tests/ViajantesTurismo.ServiceDefaults.Tests/ViajantesTurismo.ServiceDefaults.Tests.csproj",
-        "tests/ViajantesTurismo.DatabaseObservability.Tests/ViajantesTurismo.DatabaseObservability.Tests.csproj"
+        "tests/ViajantesTurismo.ServiceDefaults.Tests.Integration/ViajantesTurismo.ServiceDefaults.Tests.Integration.csproj",
+        "tests/ViajantesTurismo.DatabaseObservability.Tests.Component/ViajantesTurismo.DatabaseObservability.Tests.Component.csproj"
       ],
       "openApi": [
         "admin",
@@ -146,9 +146,9 @@
       "projects": [
         "tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj",
         "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj",
-        "tests/ViajantesTurismo.Architecture.Analyzers.Tests/ViajantesTurismo.Architecture.Analyzers.Tests.csproj",
+        "tests/ViajantesTurismo.Architecture.Analyzers.Tests.Unit/ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj",
         "tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj",
-        "tests/ViajantesTurismo.Catalog.ApiServiceTests/ViajantesTurismo.Catalog.ApiServiceTests.csproj",
+        "tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj",
         "tests/ViajantesTurismo.Admin.BehaviorTests/ViajantesTurismo.Admin.BehaviorTests.csproj",
         "tests/ViajantesTurismo.Catalog.BehaviorTests/ViajantesTurismo.Catalog.BehaviorTests.csproj"
       ]

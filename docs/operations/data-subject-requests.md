@@ -180,7 +180,7 @@ Find the restricted case record by the case ID and keep the receipt there.
 - Handlers: `src/ViajantesTurismo.Admin.Application/Privacy/`.
 - Tests: `tests/ViajantesTurismo.Admin.UnitTests/Domain/Privacy/`,
   `tests/ViajantesTurismo.Admin.UnitTests/Application/Privacy/` and
-  `tests/ViajantesTurismo.Admin.ApiServiceTests/Privacy/`.
+  `tests/ViajantesTurismo.Admin.Api.Tests.Api/Privacy/`.
 - [Privacy classification and redaction](../privacy-classification.md).
 - [EU guidance on requests from individuals][eu-requests].
 - [Brazil LGPD, Articles 18 and 19](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm).

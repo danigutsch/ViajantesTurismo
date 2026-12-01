@@ -19,7 +19,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="ViajantesTurismo.DatabaseObservability.Tests" />
+    <InternalsVisibleTo Include="ViajantesTurismo.DatabaseObservability.Tests.Component" />
   </ItemGroup>
 
 </Project>

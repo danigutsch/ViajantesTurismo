@@ -24,7 +24,7 @@ public sealed class AdminFeatureOwnershipTests
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Bookings/DeleteBooking/DeleteBookingCommandHandlerTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Bookings/UpdateBookingDetails/UpdateBookingDetailsCommandHandlerTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Tours/CreateTour/CreateTourCommandHandlerTests.cs")]
-    [InlineData("tests/ViajantesTurismo.Admin.ApiServiceTests/Tours/TourCurrencyEndpointTests.cs")]
+    [InlineData("tests/ViajantesTurismo.Admin.Api.Tests.Api/Tours/TourCurrencyEndpointTests.cs")]
     [InlineData("src/ViajantesTurismo.Admin.Api/Customers/CreateCustomer/CreateCustomerEndpoint.cs")]
     [InlineData("src/ViajantesTurismo.Admin.Api/Customers/UpdateCustomer/UpdateCustomerEndpoint.cs")]
     [InlineData("src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportEndpoints.cs")]
@@ -38,9 +38,9 @@ public sealed class AdminFeatureOwnershipTests
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Customers/CreateCustomer/CreateCustomerCommandHandlerTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Customers/UpdateCustomer/UpdateCustomerCommandHandlerTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Api/Customers/Import/CustomerImportEndpointsTests.cs")]
-    [InlineData("tests/ViajantesTurismo.Admin.ApiServiceTests/Customers/Import/CustomerImportUploadOverKestrelTests.cs")]
-    [InlineData("tests/ViajantesTurismo.Admin.ApiServiceTests/Customers/Import/AdminImportRateLimitOverKestrelTests.cs")]
-    [InlineData("tests/ViajantesTurismo.Admin.ApiServiceTests/Customers/Import/CustomerImportKestrelScenario.cs")]
+    [InlineData("tests/ViajantesTurismo.Admin.Api.Tests.Api/Customers/Import/CustomerImportUploadOverKestrelTests.cs")]
+    [InlineData("tests/ViajantesTurismo.Admin.Api.Tests.Api/Customers/Import/AdminImportRateLimitOverKestrelTests.cs")]
+    [InlineData("tests/ViajantesTurismo.Admin.Api.Tests.Api/Customers/Import/CustomerImportKestrelScenario.cs")]
     public void Files_live_with_their_feature(string relativePath)
     {
         // Arrange

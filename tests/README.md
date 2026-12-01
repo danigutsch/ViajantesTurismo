@@ -143,24 +143,29 @@ fixture contract as a repository-wide test abstraction.
 
 The [test taxonomy inventory](../.config/test-taxonomy.json) declares which tracked production projects, test suites,
 and test-support projects exist. The entries carry the direct project owner, the existing seam and its dependency,
-capabilities, CI lane, and any temporary naming or ownership exception. Behavior describes scenario intent.
+capabilities, CI lane, and any reviewed naming or ownership exception. Behavior describes scenario intent.
 In-process rules can stay in unit or component suites. Provider-backed scenarios belong to integration, while
 cross-deployable scenarios belong to system. The typed test attributes still govern runtime selection.
+
+A suite with one SUT and one type is named `<SUT>.Tests.<Type>` and carries no exception. A suite that covers several
+SUTs or types stays combined only with a reviewed, permanent reason. The inventory records that reason in the
+`migrationException` field, which is the only exception field the validator reads; the name does not mean that a
+migration is pending.
 
 The checked-in inventory is the only source of the taxonomy: it describes the actual projects, their owners, current
 seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
 `requiredTypes` list says that the local inventory has no established test type for that SUT yet.
 
-The pinned repository tool provides the verifier. The CI Lint job runs this command as an advisory report; run it
-locally during the naming and ownership migration.
+The pinned repository tool provides the verifier. The CI Lint job runs this command as a required check: any
+diagnostic fails the job. Run it locally before pushing a change to test projects, seams or the inventory.
 
 ```sh
-dotnet repo verify-test-taxonomy --root . --report
+dotnet repo verify-test-taxonomy --root .
 ```
 
 The validator reads tracked files and explicit declarations. Stage new project files and seam registers before running
 it. Use the diagnostics to register omitted projects, correct type and ownership entries, and split or document
-legacy suites. Strict enforcement follows the migration.
+combined suites. Add `--report` only to list the diagnostics without failing; CI does not use it.
 
 The live Project check behind `--github-project` is not used here. Project fields would duplicate the inventory and
 have to be kept in step with it by hand.
@@ -219,10 +224,10 @@ Legacy values map as: `api-integration` and `database-integration` to `integrati
 | `*.BehaviorTests` | `behavior` | assembly |
 | `*.ContractTests` | `contract` | assembly |
 | `ArchitectureTests` | `architecture` | assembly |
-| `Architecture.Analyzers.Tests` | `unit` | assembly |
-| `ServiceDefaults.Tests` | `integration` | assembly |
-| `*.ApiServiceTests` | `integration` | assembly |
-| `Branding.InfrastructureTests` | `integration` | assembly |
+| `Architecture.Analyzers.Tests.Unit` | `unit` | assembly |
+| `ServiceDefaults.Tests.Integration` | `integration` | assembly |
+| `*.Api.Tests.Api` | `integration` | assembly |
+| `Branding.Infrastructure.Tests.Integration` | `integration` | assembly |
 | `Management.WebTests` bUnit classes under `Components/` | `component` | class |
 | `Management.WebTests` non-bUnit classes under `Components/`, `Services/`, `Infrastructure/` and plain handler or store classes | `unit` | class |
 | `Management.WebTests` classes that start a `TestServer` or `ManagementWebEndpointTestHost` | `integration` | class |
