@@ -1,0 +1,5 @@
+[
+  {"symbol": "ViajantesTurismo.Branding.Infrastructure.BrandingRecoveryAuditRecord.Create(string, System.Guid, long, ViajantesTurismo.Branding.Infrastructure.BrandingReseedPublication, string, string, string, System.DateTimeOffset)", "file": null, "metric": "parameters", "actual": 8, "min": null, "max": 7},
+  {"symbol": "ViajantesTurismo.Branding.Infrastructure.BrandingSettingsRecord.BrandingSettingsRecord(System.Guid, string, string, string, string, string, string, string, string?, string?)", "file": null, "metric": "parameters", "actual": 10, "min": null, "max": 7},
+  {"symbol": "ViajantesTurismo.Branding.Infrastructure.BrandingSettingsRevisionRecord.BrandingSettingsRevisionRecord(System.Guid, System.Guid, long, string, string, string, string, string, string, string, string?, string?, System.DateTimeOffset)", "file": null, "metric": "parameters", "actual": 13, "min": null, "max": 7}
+]

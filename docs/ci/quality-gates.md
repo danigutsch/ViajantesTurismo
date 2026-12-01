@@ -16,9 +16,35 @@ limit needs a path-scoped `.editorconfig` exception that names its owner and the
 `BookingFinancialHistory.Persistence.cs` is the only one today. Lower the threshold as exceptions are
 refactored; never raise it.
 
-Cognitive complexity and duplicate-code detection are intentionally not enforced: no .NET analyzer provides
-them, and an external tool would add a supply-chain dependency for a signal that review and the complexity
-limit already cover. Review those concerns explicitly rather than reading a passing build as proof of them.
+## Production code metrics
+
+The required Solution Build job measures every tracked C# project under `src/` and `scripts/` after locked restore.
+It builds the SharedKernel metrics CLI from the immutable source revision in the workflow. The application owns the
+[targets and per-symbol allowances](../../.config/code-metrics/) and [project selection](../../scripts/check-code-metrics.sh).
+The complete per-project reports and failing measurements are in the `code-metrics` artifact for seven days.
+
+| Metric | Target | Application policy |
+| --- | ---: | --- |
+| Cognitive complexity | ≤15 | Gate explicit routines. Nesting costs make this complementary to branch count. |
+| Branch complexity | ≤20 | Gate explicit routines. The existing CA1502 analyzer retains its own counting rules and limit. |
+| Parameters | ≤7 | Gate explicit routine signatures, including constructors. Review primary constructors manually. |
+| Physical routine length | ≤60 | Gate all projects. Review physical length under each project’s `Migrations/` directory with its EF schema changes. |
+| Type coupling | ≤30 | Review against project role. HTTP mapping and service registration reference numerous framework and contract types. |
+| Shared-state cohesion | ≥0.30 | Review types declaring instance state with at least four eligible methods. Inspect which methods and fields connect each pair. |
+
+Apply a gate to every measured symbol on each build. Older outliers have one allowance per project, framework, symbol and metric.
+A new signature or a value beyond its allowance fails. When a change reduces an outlier, lower its recorded value or remove the entry
+once it meets the target. Architecture maintainers review increases individually with evidence and the owning team. Keep API compatibility,
+validation order and persistence contracts intact when choosing a simplification. Duplication remains a code-review concern.
+
+To reproduce, stage the pinned application candidate, restore the solution in locked mode, and build the metrics tool from the
+exact SharedKernel revision in `ci.yml`. From the application root, pass the path to the Release DLL:
+
+```bash
+bash scripts/check-code-metrics.sh /path/to/SharedKernel.CodeMetrics.Tool.dll
+```
+
+The [production baseline](code-metrics-baseline.md) records the project inventory, measurement gaps, and reasons for the thresholds.
 
 ## Formatting
 

@@ -1,0 +1,3 @@
+[
+  {"symbol": "ViajantesTurismo.Catalog.Contracts.Http.CatalogTourImageUploadRequest.CatalogTourImageUploadRequest(System.IO.Stream, long, string, string, string, string?, string?, string?)", "file": null, "metric": "parameters", "actual": 8, "min": null, "max": 7}
+]

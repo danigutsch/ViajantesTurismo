@@ -258,7 +258,8 @@ Keep suppressions narrow and do not use guard clauses instead of domain validati
 
 The SDK analyzers use `AnalysisLevel=latest`, `AnalysisMode=All`, and warnings as errors.
 SharedKernel analyzers and architecture checks remain enabled, and `CA1502` limits cyclomatic complexity
-through `CodeMetricsConfig.txt`. Cognitive complexity and duplicate-code detection are not enforced.
+through `CodeMetricsConfig.txt`. The CI metrics gate checks cognitive and branch complexity, routine parameters and physical length.
+Reviewers assess duplication, coupling and shared-state cohesion.
 See [quality gates](ci/quality-gates.md) for the complexity limit, coverage policy, and branch protection.
 
 ### NuGet audit and restore policy

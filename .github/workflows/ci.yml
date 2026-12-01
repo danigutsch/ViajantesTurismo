@@ -307,7 +307,7 @@ jobs:
     needs: detect-changes
     if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && needs.detect-changes.outputs.build_required == 'true' }}
     runs-on: ${{ vars.CI_UBUNTU_RUNNER }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -349,6 +349,32 @@ jobs:
           path: |
             TestResults/restore-warnings.json
             TestResults/build-warnings.json
+          retention-days: 7
+      - name: Checkout code metrics tool
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: danigutsch/PandaBear.SharedKernel
+          ref: 029a329c30ba9d89bf852e70516cf18e7d5617c0
+          path: .local/code-metrics-source
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tools
+      - name: Build code metrics tool
+        working-directory: .local/code-metrics-source
+        run: |
+          dotnet restore tools/SharedKernel.CodeMetrics.Tool --locked-mode
+          dotnet build tools/SharedKernel.CodeMetrics.Tool -c Release --no-restore
+      - name: Check production metrics
+        id: metrics
+        run: bash scripts/check-code-metrics.sh .local/code-metrics-source/tools/SharedKernel.CodeMetrics.Tool/bin/Release/net11.0/SharedKernel.CodeMetrics.Tool.dll
+      - name: Upload code metrics reports
+        if: ${{ !cancelled() && steps.metrics.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code-metrics
+          path: TestResults/code-metrics/
+          if-no-files-found: error
           retention-days: 7
       - name: Record revision and symbol hashes
         run: dotnet run --project "$SHAREDKERNEL_SOURCE/tools/SharedKernel.CI.Tool" -c Release --no-build -- coverage record-symbols

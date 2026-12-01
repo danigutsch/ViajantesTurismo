@@ -1,0 +1,7 @@
+[
+  {"symbol": "ViajantesTurismo.Management.Web.Components.Pages.Payments.Finances.ApplyWindow(ViajantesTurismo.Admin.Contracts.Application.GetBookingFinancialPageDto, ViajantesTurismo.Admin.Contracts.Application.BookingFinancialSection, System.Guid?)", "file": null, "metric": "branchComplexity", "actual": 21, "min": null, "max": 20},
+  {"symbol": "ViajantesTurismo.Management.Web.Components.Pages.Payments.Finances.ApplyWindow(ViajantesTurismo.Admin.Contracts.Application.GetBookingFinancialPageDto, ViajantesTurismo.Admin.Contracts.Application.BookingFinancialSection, System.Guid?)", "file": null, "metric": "sourceLines", "actual": 89, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Management.Web.Components.Pages.Payments.Finances.Load()", "file": null, "metric": "sourceLines", "actual": 63, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Management.Web.ManagementAuthenticationServiceCollectionExtensions.EnsureConfigured(string?, string?, string?, string?, string?, string?, string?, bool, string?, string?, Microsoft.Extensions.Hosting.IHostEnvironment)", "file": null, "metric": "parameters", "actual": 11, "min": null, "max": 7},
+  {"symbol": "ViajantesTurismo.Management.Web.ManagementAuthenticationServiceCollectionExtensions.AddManagementAuthentication(Microsoft.Extensions.DependencyInjection.IServiceCollection, Microsoft.Extensions.Configuration.IConfiguration, Microsoft.Extensions.Hosting.IHostEnvironment)", "file": null, "metric": "sourceLines", "actual": 114, "min": null, "max": 60}
+]
