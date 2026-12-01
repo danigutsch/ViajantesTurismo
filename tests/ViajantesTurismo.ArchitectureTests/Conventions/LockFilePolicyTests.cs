@@ -1,3 +1,5 @@
+using SharedKernel.Testing;
+
 namespace ViajantesTurismo.ArchitectureTests.Conventions;
 
 /// <summary>
@@ -104,5 +106,39 @@ public static class LockFilePolicyTests
         string.Join(", ", redundant).ShouldBe(
             string.Empty,
             "A library lock file that every other lock covers adds nothing: list the project in lockExemptProjects, opt it out and delete the lock. Remove one redundant library at a time in sorted order and check again.");
+    }
+
+    [Theory]
+    [InlineData("src/Demo.Library/obj/project.assets.json")]
+    [InlineData(".build/obj/Demo.Library/project.assets.json")]
+    public static void Restore_assets_are_found_beside_the_project_or_in_the_devcontainer_output(string location)
+    {
+        // Arrange
+        using var workspace = new TemporaryDirectory();
+        var assets = Path.Combine(workspace.Path, location);
+        Directory.CreateDirectory(Path.GetDirectoryName(assets)!);
+        File.WriteAllText(assets, "{}");
+
+        // Act
+        var found = LockFilePolicyFiles.FindRestoreAssets(workspace.Path, "src/Demo.Library/Demo.Library.csproj");
+
+        // Assert
+        found.ShouldBe(assets);
+    }
+
+    [Fact]
+    public static void Restore_assets_of_another_project_are_not_found()
+    {
+        // Arrange
+        using var workspace = new TemporaryDirectory();
+        var other = Path.Combine(workspace.Path, ".build", "obj", "Demo.Other");
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "project.assets.json"), "{}");
+
+        // Act
+        var found = LockFilePolicyFiles.FindRestoreAssets(workspace.Path, "src/Demo.Library/Demo.Library.csproj");
+
+        // Assert
+        found.ShouldBeNull();
     }
 }

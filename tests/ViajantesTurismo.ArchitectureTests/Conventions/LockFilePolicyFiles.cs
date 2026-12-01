@@ -50,8 +50,8 @@ internal static class LockFilePolicyFiles
     /// <summary>Gets the <c>name/version</c> libraries that the restored assets of <paramref name="project"/> resolve.</summary>
     public static string[] ReadResolvedPackages(string project)
     {
-        var assets = Path.Combine(Root, Path.GetDirectoryName(project)!, "obj", "project.assets.json");
-        if (!File.Exists(assets))
+        var assets = FindRestoreAssets(Root, project);
+        if (assets is null)
         {
             return [];
         }
@@ -67,8 +67,21 @@ internal static class LockFilePolicyFiles
     }
 
     /// <summary>Indicates whether the restored assets of <paramref name="project"/> exist.</summary>
-    public static bool HasRestoreAssets(string project) =>
-        File.Exists(Path.Combine(Root, Path.GetDirectoryName(project)!, "obj", "project.assets.json"));
+    public static bool HasRestoreAssets(string project) => FindRestoreAssets(Root, project) is not null;
+
+    /// <summary>
+    /// Finds the restored assets of <paramref name="project"/> under <paramref name="root"/>: beside the project, or under
+    /// <c>.build/obj/&lt;project name&gt;</c>, where <c>Directory.Build.props</c> moves intermediate output inside the devcontainer.
+    /// </summary>
+    public static string? FindRestoreAssets(string root, string project)
+    {
+        string[] candidates =
+        [
+            Path.Combine(root, Path.GetDirectoryName(project)!, "obj", "project.assets.json"),
+            Path.Combine(root, ".build", "obj", Path.GetFileNameWithoutExtension(project), "project.assets.json"),
+        ];
+        return Array.Find(candidates, File.Exists);
+    }
 
     /// <summary>Indicates whether <paramref name="project"/> is an application, worker, AppHost, test runner or other executable.</summary>
     public static bool IsExecutable(string project)

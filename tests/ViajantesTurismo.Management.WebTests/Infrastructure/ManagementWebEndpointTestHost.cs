@@ -35,6 +35,8 @@ internal static class ManagementWebEndpointTestHost
         return await new HostBuilder()
             .ConfigureWebHost(webBuilder => webBuilder
                 .UseTestServer()
+                // The devcontainer sets ASPNETCORE_ENVIRONMENT=Development, where a rejected form throws instead of answering 400.
+                .UseEnvironment(Environments.Production)
                 .ConfigureServices(static services => services.AddTestRequestBindingDefaults())
                 .ConfigureServices(services =>
                 {
