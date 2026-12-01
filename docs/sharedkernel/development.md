@@ -6,13 +6,14 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1041.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1041.1)
-from clean library revision `ca6c5d96fcbad97b88afd6143bc5a9ffe0c122de`. The candidate approves
-`github/codeql-action` v4.39.5 in the action pin manifest that the Lint job verifies workflows against,
-and adds `SecureFile.WriteAllBytes`, which the app does not call. The pin records Linux and Windows
-package consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46724454571) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46728265554)
+The app pins [`0.1.0-alpha.1049.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1049.1)
+from clean library revision `c9596192ebac8c6d0974cb2b1e38a46d48eb7f6e`. The candidate makes `stage-candidate`
+retry a failing release download up to seven times, 63 seconds of waits instead of seven, so a short period
+of server errors no longer fails a CI job. It also adds the code-metrics tool and the opt-in `SKSTYLE020`
+analyzer, which the app does not use yet. The pin records Linux and Windows package consumption and NativeAOT
+for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46741660211) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46745644664)
 
 ## Compatible dependency updates
 
@@ -57,6 +58,10 @@ The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.Ident
 log and HTTP client identifiers.
 
 ## Earlier candidates
+
+Candidate [`0.1.0-alpha.1041.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1041.1)
+approved `github/codeql-action` v4.39.5 in the action pin manifest and added `SecureFile.WriteAllBytes`.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46728265554)
 
 Candidate [`0.1.0-alpha.1027.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1027.1)
 added the exposure defaults for HTTP hosts: the explicit allowed hosts check, the client address trust check,
