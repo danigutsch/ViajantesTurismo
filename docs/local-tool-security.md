@@ -148,6 +148,15 @@ and health outcomes in the validation receipt.
 Stop the AppHost after collecting the result. The [AppHost runbook](../src/ViajantesTurismo.AppHost/README.md)
 describes the resource graph and telemetry configuration.
 
+#### Aspire MCP rollback
+
+To take the Aspire MCP server out of use, set `mcp.aspire.enabled` to `false` in `opencode.json` and
+remove the `aspire` entry from `.mcp.json` and `.vscode/mcp.json`, or check out the last verified
+revision of those three files. The server is a stdio process started by the client, so it stops when
+the client closes and leaves no container, volume, or background service. The AppHost isn't affected:
+`dotnet tool run aspire run` and the dashboard work without the MCP server. To resume, restore the
+files and run `dotnet tool restore`.
+
 #### Resource-specific tools
 
 Use the Aspire resource health and scoped diagnostic tools for the current AppHost resources. Add a

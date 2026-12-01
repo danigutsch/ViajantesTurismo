@@ -153,6 +153,30 @@ fixed external deadlines, material risk reduction, or prerequisites that unlock 
 higher-value items. Record the evidence, owner, review date, and displaced work in the
 pull request that changes canonical roadmap data.
 
+## GitHub Project views
+
+[Project 1 "Roadmap"](https://github.com/users/danigutsch/projects/1) is a set of saved views over the
+issues. It isn't a second roadmap: nothing in it is edited as planning data, and it has no date,
+iteration, or extra taxonomy fields.
+
+| View | Layout | Filter | Purpose |
+| --- | --- | --- | --- |
+| Execution | Table | `is:open` | All open work with Status, Triage priority, Assignees, Parent issue, and Sub-issues progress. |
+| Now | Board by Status | `is:open status:Todo,"In Progress"` | Active flow. |
+| Roadmap | Roadmap | `is:open` | Projection by milestone when one is set; the model doesn't plan by date. |
+| Next up | Table | `is:open status:Todo triage-priority:"P0 - gap closure","P1 - security and safety"` | Work to pick next. |
+| Blocked | Table | `is:open has:roadmap-blocked-by` | Items whose `Roadmap blocked by` field is set. |
+| Epic delivery | Table | `is:open label:"type: epic"` | Open epics with their sub-issue progress. |
+
+Untriaged work stays visible in Execution as `P3 - untriaged` and is left out of Next up; no view sorts
+it into the ranked work. The built-in workflows `Item closed`, `Pull request merged`,
+`Auto-add sub-issues to project`, and `Item added to project` are enabled, so closing an issue or
+merging its pull request moves the item to Done.
+
+Views are created through the GitHub GraphQL API (`createProjectV2View`, `updateProjectV2View`) with a
+token that has the `project` scope. The API sets a view's name, layout, filter, and visible fields;
+grouping and sorting are set in the Project page.
+
 ## GitHub projection policy
 
 - Issues are execution records.
