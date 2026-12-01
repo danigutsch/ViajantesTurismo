@@ -6,14 +6,13 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1027.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1027.1)
-from clean library revision `6387868d2658a7643804445b8d2ce9480e439c1a`. The candidate adds the
-exposure defaults for HTTP hosts: the explicit allowed hosts check, the client address trust check,
-IPv6 prefix partitions in the remote-address rate-limit policies and `https`-only service names
-outside Development. The pin records Linux and Windows package consumption and NativeAOT for
-`net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46503936832) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46507769937)
+The app pins [`0.1.0-alpha.1041.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1041.1)
+from clean library revision `ca6c5d96fcbad97b88afd6143bc5a9ffe0c122de`. The candidate approves
+`github/codeql-action` v4.39.5 in the action pin manifest that the Lint job verifies workflows against,
+and adds `SecureFile.WriteAllBytes`, which the app does not call. The pin records Linux and Windows
+package consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46724454571) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46728265554)
 
 ## Compatible dependency updates
 
@@ -58,6 +57,11 @@ The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.Ident
 log and HTTP client identifiers.
 
 ## Earlier candidates
+
+Candidate [`0.1.0-alpha.1027.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1027.1)
+added the exposure defaults for HTTP hosts: the explicit allowed hosts check, the client address trust check,
+IPv6 prefix partitions in the remote-address rate-limit policies and `https`-only service names outside Development.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46507769937)
 
 Candidate [`0.1.0-alpha.774.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.774.1)
 updated the host, observability and mediator registration names and introduced the short .NET tool commands.
