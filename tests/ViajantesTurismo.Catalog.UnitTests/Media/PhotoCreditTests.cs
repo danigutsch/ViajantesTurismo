@@ -320,6 +320,26 @@ public sealed class PhotoCreditTests
         credit.CreatorName.ShouldBe("Ana Silva");
     }
 
+    [Theory]
+    [InlineData("", nameof(PhotoCreditFields.CreatorName))]
+    [InlineData("Bruno Costa", nameof(PhotoCreditFields.LicenseTermsUrl))]
+    public void A_rejected_revision_reports_the_first_failing_validation_stage_and_preserves_the_public_fields(string name, string expectedField)
+    {
+        // Arrange
+        var original = PhotoCreditTestData.Fields();
+        var credit = PhotoCreditTestData.Published(original);
+        var replacement = PhotoCreditTestData.Fields(creatorName: name, license: ContentLicenseKind.CcBySa);
+
+        // Act
+        var result = credit.Revise(replacement);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldHaveSingleItem().ShouldBe(expectedField);
+        credit.Fields.ShouldBe(original);
+        credit.IsPublished.ShouldBeTrue();
+    }
+
     [Fact]
     public void Recording_requires_fields()
     {
