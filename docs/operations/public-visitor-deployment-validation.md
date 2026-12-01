@@ -168,12 +168,12 @@ trusted entries, forwarding limits, and invalid configuration rejection.
 Reproduce the focused runs with:
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.Catalog.ApiServiceTests/ViajantesTurismo.Catalog.ApiServiceTests.csproj \
-    --filter-class ViajantesTurismo.Catalog.ApiServiceTests.PublicCatalogDeploymentTrustTests \
-    ViajantesTurismo.Catalog.ApiServiceTests.PublicCatalogProxyRateLimitTests \
-    ViajantesTurismo.Catalog.ApiServiceTests.CatalogApiSecurityBaselineTests
-dotnet test --project tests/ViajantesTurismo.ServiceDefaults.Tests/ViajantesTurismo.ServiceDefaults.Tests.csproj \
-    --filter-namespace ViajantesTurismo.ServiceDefaults.Tests.RateLimiting
+dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj \
+    --filter-class ViajantesTurismo.Catalog.Api.Tests.Api.PublicCatalogDeploymentTrustTests \
+    ViajantesTurismo.Catalog.Api.Tests.Api.PublicCatalogProxyRateLimitTests \
+    ViajantesTurismo.Catalog.Api.Tests.Api.CatalogApiSecurityBaselineTests
+dotnet test --project tests/ViajantesTurismo.ServiceDefaults.Tests.Integration/ViajantesTurismo.ServiceDefaults.Tests.Integration.csproj \
+    --filter-namespace ViajantesTurismo.ServiceDefaults.Tests.Integration.RateLimiting
 dotnet test --project tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj \
     --filter-class ViajantesTurismo.Public.WebTests.ForwardedHeadersHostTests
 ```

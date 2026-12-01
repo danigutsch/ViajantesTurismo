@@ -475,7 +475,7 @@ test fails for any document route without an expected policy.
 The Management Web document pages and download proxy also require the `Admin` role. Logs, telemetry
 and audit records carry only the operation, outcome, reason code, correlation and opaque
 identifiers. `DocumentRouteAuthorityTests`, `DocumentPrivacySafeguardTests` and
-`DocumentHoldEndpointTests` in `Admin.ApiServiceTests/Documents/` cover the denied roles, the
+`DocumentHoldEndpointTests` in `Admin.Api.Tests.Api/Documents/` cover the denied roles, the
 anonymous and unknown-role cases, the sole-Admin principal and the content-free logs.
 
 ## Storage, retention, audit, and regeneration

@@ -90,7 +90,7 @@ Per-feature wire-test checklist (real Kestrel, `tests/ViajantesTurismo.UploadWir
 - `RequestLifetimeProbe` with `RequestProbeStartupFilter` for token cancellation and read sizes; `WireTimeout.Default` bounds waits.
 - Cover over-limit (`413`), over-file-limit, stalled client (`408`), and persistence not happening. Admin customer import and
   Catalog media upload have such tests; the Branding logo `PUT` has endpoint tests, and
-  `BrandingLogoIntake.Process` has unit tests in `ViajantesTurismo.Branding.InfrastructureTests`.
+  `BrandingLogoIntake.Process` has unit tests in `ViajantesTurismo.Branding.Infrastructure.Tests.Integration`.
 - Use `docs/TEST_GUIDELINES.md` and the `xunit-v3-mtp-test-stack` skill for runner details.
 
 ## Diagnostics to expect

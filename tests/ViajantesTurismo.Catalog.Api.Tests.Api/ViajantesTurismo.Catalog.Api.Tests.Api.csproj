@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>ViajantesTurismo.Catalog.Api.Tests.Api</RootNamespace>
+        <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="System.Net" />
+        <Using Include="System.Net.Http.Json" />
+        <Using Include="Microsoft.AspNetCore.Http" />
+        <Using Include="SharedKernel.Branding" />
+        <Using Include="Microsoft.AspNetCore.Hosting" />
+        <Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <Using Include="Microsoft.Extensions.DependencyInjection" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="SharedKernel.Testing.AspNetCore" />
+        <Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+        <Using Include="ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure" />
+        <Using Include="ViajantesTurismo.Catalog.Contracts.Http" />
+        <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure" />
+        <Using Include="ViajantesTurismo.Admin.Testing.Fakes" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
+        <PackageReference Include="PandaBear.SharedKernel.AI" />
+        <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Api\ViajantesTurismo.Catalog.Api.csproj" />
+        <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Contracts.Http\ViajantesTurismo.Catalog.Contracts.Http.csproj" />
+        <ProjectReference Include="..\..\src\ViajantesTurismo.Public.Web\ViajantesTurismo.Public.Web.csproj" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Assertions" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Http" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.MalwareScanning" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Logging" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.AI" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Snapshots" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.ObjectStorage" />
+        <ProjectReference Include="..\ViajantesTurismo.Catalog.Testing\ViajantesTurismo.Catalog.Testing.csproj" />
+        <ProjectReference Include="..\ViajantesTurismo.UploadWire.Testing\ViajantesTurismo.UploadWire.Testing.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\ViajantesTurismo.Admin.Testing\Fakes\FakeTimeProvider.cs" Link="Infrastructure\FakeTimeProvider.cs" />
+        <Compile Include="../fixtures/reproduction/ReproductionFixtureEnvironment.cs" Link="Reproduction/Shared/ReproductionFixtureEnvironment.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="ViajantesTurismo.Testing" />
+        <ProjectReference Include="..\ViajantesTurismo.Testing\ViajantesTurismo.Testing.csproj" />
+    </ItemGroup>
+</Project>

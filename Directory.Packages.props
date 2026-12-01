@@ -89,7 +89,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.0" />
     <!--
-      An unpinned Architecture.Analyzers.Tests restore follows Coverlet MTP's
+      An unpinned Architecture.Analyzers.Tests.Unit restore follows Coverlet MTP's
       DependencyInjection 10.0.14 minimum. Recheck after a Coverlet update.
       Remove the pin when the analyzer tests resolve the selected DependencyInjection version.
     -->

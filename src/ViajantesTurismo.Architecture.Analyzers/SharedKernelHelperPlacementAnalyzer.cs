@@ -55,6 +55,7 @@ public sealed class SharedKernelHelperPlacementAnalyzer : DiagnosticAnalyzer
             var owners = ReadMappings(options, OwnersKey);
             var assemblyName = compilation.Compilation.AssemblyName ?? string.Empty;
             var isTest = assemblyName.EndsWith("Tests", StringComparison.Ordinal)
+                || assemblyName.Contains(".Tests.", StringComparison.Ordinal)
                 || assemblyName.EndsWith(".Testing", StringComparison.Ordinal);
             var evidence = new ConcurrentBag<(string Name, Location Location, ImmutableArray<string> Dependencies)>();
             compilation.RegisterSemanticModelAction(model => Collect(model, candidates, isTest, evidence));

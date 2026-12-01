@@ -171,7 +171,7 @@ the deployment environment and use operation names and counts in routine telemet
 
 ```bash
 dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class '*MediaInfrastructureContainerTests'
-dotnet test --project tests/ViajantesTurismo.Catalog.ApiServiceTests --filter-class '*MediaUploadOverKestrelTests'
+dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Api --filter-class '*MediaUploadOverKestrelTests'
 ```
 
 References:
