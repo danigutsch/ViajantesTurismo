@@ -8,7 +8,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ViajantesTurismo.Admin.UnitTests" />
-        <InternalsVisibleTo Include="ViajantesTurismo.Admin.ApiServiceTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Admin.Api.Tests.Api" />
         <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
     </ItemGroup>
 

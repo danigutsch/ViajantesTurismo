@@ -722,7 +722,7 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 - Disposition history and replay tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentRestoreReplayPlanTests.cs` and
   `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
 - Export file and operator surface tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentDispositionHistoryExportTests.cs`,
-  `tests/ViajantesTurismo.Admin.ApiServiceTests/Operations/DispositionHistoryEndpointTests.cs` and
+  `tests/ViajantesTurismo.Admin.Api.Tests.Api/Operations/DispositionHistoryEndpointTests.cs` and
   `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionExportReplayPostgreSqlTests.cs`.
 - Regeneration review tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).

@@ -20,7 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.ApiServiceTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.Api.Tests.Api" />
     </ItemGroup>
 
     <ItemGroup>

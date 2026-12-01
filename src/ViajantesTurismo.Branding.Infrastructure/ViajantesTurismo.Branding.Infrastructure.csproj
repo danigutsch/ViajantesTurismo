@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Branding.InfrastructureTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Branding.Infrastructure.Tests.Integration" />
         <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
     </ItemGroup>
 

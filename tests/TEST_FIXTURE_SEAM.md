@@ -86,10 +86,10 @@ for the browser, Aspire, and database lanes.
 
 | Suite | SUT | Type | Dependency mode | Tested entry point |
 | --- | --- | --- | --- | --- |
-| `ViajantesTurismo.Branding.InfrastructureTests` | `ViajantesTurismo.Branding.Infrastructure` | `Integration` | `storage-and-database-fixtures` | [Branding settings store through the persistence scenario](ViajantesTurismo.Branding.InfrastructureTests/BrandingSettingsRevisionTests.cs) |
+| `ViajantesTurismo.Branding.Infrastructure.Tests.Integration` | `ViajantesTurismo.Branding.Infrastructure` | `Integration` | `storage-and-database-fixtures` | [Branding settings store through the persistence scenario](ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingSettingsRevisionTests.cs) |
 | `ViajantesTurismo.Management.WebTests` | `ViajantesTurismo.Management.Web` | `Integration` | `test-server` | [HTTP requests through the Management Web test host](ViajantesTurismo.Management.WebTests/ForwardedHeadersHostTests.cs) |
 | `ViajantesTurismo.Public.WebTests` | `ViajantesTurismo.Public.Web` | `Integration` | `test-server` | [HTTP requests through the Public Web test host](ViajantesTurismo.Public.WebTests/Hosting/PublicWebEndpointTests.cs) |
-| `ViajantesTurismo.ServiceDefaults.Tests` | `ViajantesTurismo.ServiceDefaults` | `Integration` | `in-process-host` | [Host defaults with test-owned telemetry exporters](ViajantesTurismo.ServiceDefaults.Tests/ServiceDefaultsTelemetryTests.cs) |
+| `ViajantesTurismo.ServiceDefaults.Tests.Integration` | `ViajantesTurismo.ServiceDefaults` | `Integration` | `in-process-host` | [Host defaults with test-owned telemetry exporters](ViajantesTurismo.ServiceDefaults.Tests.Integration/ServiceDefaultsTelemetryTests.cs) |
 
 ### Seam diagrams
 
@@ -102,7 +102,7 @@ or `System` seam has no flowchart here, or when its flowchart omits a registered
 
 ```mermaid
 flowchart LR
-    suite["ViajantesTurismo.Branding.InfrastructureTests"]
+    suite["ViajantesTurismo.Branding.Infrastructure.Tests.Integration"]
     scenario["BrandingStoreScenario"]
     sut["ViajantesTurismo.Branding.Infrastructure<br/>EfBrandingSettingsStore and Branding outbox"]
     database[("EF Core in-memory database")]
@@ -141,7 +141,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    suite["ViajantesTurismo.ServiceDefaults.Tests"]
+    suite["ViajantesTurismo.ServiceDefaults.Tests.Integration"]
     host["HostDefaults<br/>generic host built in the test process"]
     sut["ViajantesTurismo.ServiceDefaults"]
     exporters["Test-owned collecting exporters<br/>activities, metrics and log records"]

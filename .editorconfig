@@ -361,5 +361,5 @@ dotnet_diagnostic.SKTEST010.severity = none
 
 # Framework HTTP sources are internal. The privacy capture deliberately subscribes globally and filters trace IDs.
 # Owner: Admin API test maintainers. Remove when framework source identities are publicly available.
-[tests/ViajantesTurismo.Admin.ApiServiceTests/Documents/DocumentPrivacyTelemetryCapture.cs]
+[tests/ViajantesTurismo.Admin.Api.Tests.Api/Documents/DocumentPrivacyTelemetryCapture.cs]
 dotnet_diagnostic.SKTEST010.severity = none

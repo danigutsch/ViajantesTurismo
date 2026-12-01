@@ -41,7 +41,7 @@ These are curated observations from source, not an automatically evaluated depen
 
 | Context | Endpoints and UI | Commands, DTOs, validation, and mapping | Persistence and tests | Coupling or blocker |
 | --- | --- | --- | --- | --- |
-| Admin | `ViajantesTurismo.Admin.Api/{Tours,Bookings,Customers,Documents}`; bookings already have operation-specific endpoint files | `Admin.Application/Bookings/*` and `Tours/*` use operation folders; `Customers/Import` and `Documents` group workflows; `Admin.Application/Mappings` is centralized; `Admin.Contracts.Application` mixes root DTOs with Bookings/Documents folders | `Admin.Infrastructure` owns read/write contexts, stores, configurations, and migrations; `Admin.UnitTests`, `Admin.ApiServiceTests`, `Admin.ContractTests`, `Admin.BehaviorTests`, and `HostedTests` cover different seams | Endpoint response reloads use broad `IQueryService`; aggregate capacity and booking mutations share transactional rules; import and document workflows cross multiple operations |
+| Admin | `ViajantesTurismo.Admin.Api/{Tours,Bookings,Customers,Documents}`; bookings already have operation-specific endpoint files | `Admin.Application/Bookings/*` and `Tours/*` use operation folders; `Customers/Import` and `Documents` group workflows; `Admin.Application/Mappings` is centralized; `Admin.Contracts.Application` mixes root DTOs with Bookings/Documents folders | `Admin.Infrastructure` owns read/write contexts, stores, configurations, and migrations; `Admin.UnitTests`, `Admin.Api.Tests.Api`, `Admin.ContractTests`, `Admin.BehaviorTests`, and `HostedTests` cover different seams | Endpoint response reloads use broad `IQueryService`; aggregate capacity and booking mutations share transactional rules; import and document workflows cross multiple operations |
 | Catalog | `Catalog.Api/{Tours,Media,PublicContent}` owns versioned routes by feature | `Catalog.Application/{Tours,Media,PublicContent}` owns feature services and event handlers. Wire DTOs and clients live in Catalog contract projects. Domain validation stays in `Catalog.Domain` | `Catalog.Infrastructure/{Tours,Media,PublicContent}` owns the feature stores and persistence configuration. Tests cover the owning feature and cross-host contracts | Tour responses distinguish event acceptance from projection visibility. Media commits span object storage and metadata |
 | Public Web | `ViajantesTurismo.Public.Web/Components/Pages/{Home,Gallery,Tours}` and `Components/Shared` | Catalog and Branding compose their anonymous clients locally. The host owns culture normalization, sitemap, cache, and security. Localized resources also use `ViajantesTurismo.Resources` | No application-owned database. `ViajantesTurismo.Public.WebTests` covers feature rendering and host behavior | Culture normalization, canonical URLs, sitemap, and cache variation must agree. Anonymous pages use only public clients |
 | Management Web | `ViajantesTurismo.Management.Web/Components/Pages/{Tours,Bookings,Customers,Catalog,Branding,Documents,Payments}` owns operator workflows | Booking forms and document hold controls live with their pages. Customer form models, wizard state, and import preview and mapping code live under `Customers`. Contract projects own the HTTP clients | No business DbContext in web. Protected ticket/token stores are host infrastructure. `Management.WebTests` covers workflow components and host seams. `HostedTests/Management` exercises the browser seam | Preserve the scoped wizard lifetime, customer data handling, token exchange, antiforgery, and streaming downloads |
@@ -149,7 +149,7 @@ audit, retention, and artifact storage together. Regeneration is a separate work
 Prerequisites: inventory current consumers and test seams; record any intended contract change
 separately. Risks: aggregate-wide transaction rules, broad query contracts, generated metadata,
 and concurrent date/document work. Gate each step with Admin.UnitTests and the affected
-Admin.ApiServiceTests/ContractTests; use HostedTests/Admin/Api and HostedTests/Admin/Infrastructure for
+Admin.Api.Tests.Api and Admin.ContractTests; use HostedTests/Admin/Api and HostedTests/Admin/Infrastructure for
 database behavior and BehaviorTests/UI/HostedTests/Admin/System for the workflow actually changed.
 
 ## Catalog sequence
@@ -164,7 +164,7 @@ Media expose their own registration methods. Catalog persistence owns the databa
 outbox, and inbox, and the worker explicitly starts projection and reconciliation. Consumers can
 register a clock or tour read-model store before the defaults are applied.
 
-Run `Catalog.UnitTests`, `Catalog.ApiServiceTests`, and `Catalog.ContractTests` for changes to
+Run `Catalog.UnitTests`, `Catalog.Api.Tests.Api`, and `Catalog.ContractTests` for changes to
 the Catalog surface. The API suite exercises upload and stream disposal over Kestrel. The hosted
 Catalog tests cover projections, reconciliation, and storage with provider-backed fixtures.
 
@@ -195,7 +195,7 @@ locally. The host composes the other individual client registrations and owns au
 token exchange, antiforgery, protected persistence, and the document download proxy.
 
 Run `Management.WebTests` for workflow and host changes. For changes spanning API or browser
-seams, run the relevant `Admin.ApiServiceTests` and `HostedTests` cases, including Management
+seams, run the relevant `Admin.Api.Tests.Api` and `HostedTests` cases, including Management
 browser and Admin system scenarios. The architecture suite checks the placement of the moved
 state and components. Coordinate changes to host authentication with the separate
 authentication-ticket expiry work.
