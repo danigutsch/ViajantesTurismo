@@ -7,8 +7,16 @@ internal static class IntegrationSeamRegisterFixture
 {
     private const string Register = "tests/SEAMS.md";
 
-    /// <summary>Creates one integration seam and the supplied Markdown rows.</summary>
-    internal static TemporaryWorkspace Create(string rows)
+    /// <summary>A flowchart naming the suite, its SUT and its dependency mode.</summary>
+    internal const string ValidDiagram = """
+        ```mermaid
+        flowchart LR
+            suite["WebTests"] -->|test-server| sut["Web"]
+        ```
+        """;
+
+    /// <summary>Creates one integration seam with the supplied Markdown rows and seam diagram.</summary>
+    internal static TemporaryWorkspace Create(string rows, string diagram = ValidDiagram)
     {
         var workspace = new TemporaryWorkspace();
         workspace.WriteFile(".config/test-taxonomy.json", $$"""
@@ -30,6 +38,8 @@ internal static class IntegrationSeamRegisterFixture
             | Suite | SUT | Type | Dependency mode | Tested entry point |
             | --- | --- | --- | --- | --- |
             {rows}
+
+            {diagram}
 
             ## Examples for other testing lanes
 

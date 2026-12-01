@@ -3,12 +3,14 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace ViajantesTurismo.ArchitectureTests.Conventions;
 
-/// <summary>Verifies that registered integration and system seams identify their tested entrypoints.</summary>
+/// <summary>Verifies that registered integration and system seams identify their tested entrypoints and seam diagrams.</summary>
 internal static class IntegrationSeamRegisterPolicy
 {
     private const string SectionHeading = "## Integration and system test seams";
+    private const string CodeFence = "```";
+    private const string MermaidFence = CodeFence + "mermaid";
 
-    /// <summary>Returns missing, undeclared, and mismatched test seam documentation.</summary>
+    /// <summary>Returns missing, undeclared, and mismatched test seam documentation and diagrams.</summary>
     internal static string[] FindViolations(string repositoryRoot)
     {
         using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(repositoryRoot, ".config", "test-taxonomy.json")));
@@ -69,17 +71,77 @@ internal static class IntegrationSeamRegisterPolicy
             {
                 violations.Add($"{group.Key} should document the {seam.Type} seam for {seam.Suite} and {seam.Sut}.");
             }
+
+            var flowcharts = ReadFlowcharts(register);
+            foreach (var suite in group.GroupBy(seam => Path.GetFileNameWithoutExtension(seam.Suite), StringComparer.Ordinal))
+            {
+                var flowchart = flowcharts.FirstOrDefault(terms => terms.Contains(suite.Key));
+                if (flowchart is null)
+                {
+                    violations.Add($"{group.Key} should include a Mermaid flowchart seam diagram for {suite.Key}.");
+                    continue;
+                }
+
+                foreach (var seam in suite)
+                {
+                    var sut = Path.GetFileNameWithoutExtension(seam.Sut);
+                    if (!flowchart.Contains(sut))
+                    {
+                        violations.Add($"The seam diagram for {suite.Key} in {group.Key} should show {sut}.");
+                    }
+
+                    if (!flowchart.Contains(seam.Dependency))
+                    {
+                        violations.Add($"The seam diagram for {suite.Key} in {group.Key} should label dependency mode '{seam.Dependency}' for {sut}.");
+                    }
+                }
+            }
         }
 
         return [.. violations];
     }
 
-    private static IEnumerable<string[]> ReadRows(string register) => File.ReadLines(register)
+    private static IEnumerable<string> ReadSection(string register) => File.ReadLines(register)
         .SkipWhile(line => line != SectionHeading)
         .Skip(1)
-        .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal))
+        .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal));
+
+    private static IEnumerable<string[]> ReadRows(string register) => ReadSection(register)
         .Where(line => line.StartsWith("| `", StringComparison.Ordinal))
         .Select(line => line.Trim('|').Split('|', StringSplitOptions.TrimEntries).Select(cell => cell.Trim('`')).ToArray());
+
+    private static List<HashSet<string>> ReadFlowcharts(string register)
+    {
+        var flowcharts = new List<HashSet<string>>();
+        List<string>? block = null;
+        foreach (var line in ReadSection(register).Select(line => line.Trim()))
+        {
+            if (block is null)
+            {
+                block = line == MermaidFence ? [] : null;
+            }
+            else if (line != CodeFence)
+            {
+                block.Add(line);
+            }
+            else
+            {
+                if (block.FirstOrDefault()?.StartsWith("flowchart ", StringComparison.Ordinal) == true)
+                {
+                    flowcharts.Add(block.SelectMany(ReadTerms).ToHashSet(StringComparer.Ordinal));
+                }
+
+                block = null;
+            }
+        }
+
+        return flowcharts;
+    }
+
+    private static IEnumerable<string> ReadTerms(string line) => string
+        .Concat(line.Select(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' ? character : ' '))
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(term => term.Trim('.', '-'));
 
     private static bool LinksToTestInSuite(string repositoryRoot, string register, string suite, string entrypoint)
     {

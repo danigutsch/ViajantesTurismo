@@ -151,16 +151,16 @@ The checked-in inventory is the only source of the taxonomy: it describes the ac
 seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
 `requiredTypes` list says that the local inventory has no established test type for that SUT yet.
 
-The pinned repository tool provides the verifier. The CI Lint job runs this command as an advisory report; run it
-locally during the naming and ownership migration.
+The pinned repository tool provides the verifier. The CI Lint job runs this command as a required check: any
+diagnostic fails the job. Run it locally before pushing a change to test projects, seams or the inventory.
 
 ```sh
-dotnet repo verify-test-taxonomy --root . --report
+dotnet repo verify-test-taxonomy --root .
 ```
 
 The validator reads tracked files and explicit declarations. Stage new project files and seam registers before running
 it. Use the diagnostics to register omitted projects, correct type and ownership entries, and split or document
-legacy suites. Strict enforcement follows the migration.
+legacy suites. Add `--report` only to list the diagnostics without failing; CI does not use it.
 
 The live Project check behind `--github-project` is not used here. Project fields would duplicate the inventory and
 have to be kept in step with it by hand.
