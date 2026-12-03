@@ -90,11 +90,12 @@ containers, so it builds nothing and takes no gate.
 
 ### Parallelism and PostgreSQL connections
 
-`ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It runs
-at most 12 tests at once with the conservative algorithm, whatever the host core count. A command-line `--max-threads`
-still overrides it. Twelve is the measured knee on a 24-core host: the full project took 207 to 219 seconds at 12 and
-201 to 211 seconds at 24, but one of three runs at 24 peaked above 12 GB. Memory follows the three stacks more than the
-thread count, and the tests mostly wait on HTTP and PostgreSQL. Runs at 12 used about six cores on average.
+`ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It keeps
+the conservative algorithm and sets no thread cap, so xUnit runs one test per logical processor. A command-line
+`--max-threads` still overrides it. An earlier cap of 12 was removed in December 2026: on a 24-core host, fifteen full
+runs at 24 took 230 to 312 seconds and the run peaked at 6 GB. Memory follows the three stacks more than the thread
+count, and the tests mostly wait on HTTP and PostgreSQL. A test that waits for a timing condition needs a budget that
+holds at this parallelism; the booking concurrency scenario waits up to 30 seconds for that reason.
 
 `HostedTestFixture` bounds every Npgsql pool with SharedKernel's `PostgreSqlConnectionPoolOptions`. A test-owned
 database's pools hold at most five connections, and each application pool of a stack holds at most three. Idle
