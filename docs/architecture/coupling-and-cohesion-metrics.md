@@ -1,6 +1,7 @@
 # Coupling and cohesion measurement proposal
 
-Status: research recommendation; no new collector, dependency, alert, or merge blocker is installed.
+The [production baseline](../ci/code-metrics-baseline.md) now records type coupling and shared-state cohesion.
+The [quality gates](../ci/quality-gates.md) own the adopted routine policy. The project graph, dispatch and placement reports below remain proposals.
 Owner: application architecture maintainers. Reviewed October 20, 2026.
 Scope: ViajantesTurismo application projects. Referenced reusable packages are external boundary
 nodes for this report, not targets for library changes.
@@ -103,7 +104,7 @@ review candidates, with a link to the full artifact; do not generate mass annota
 After the observation window, use advisory reports for sustained rises or cross-context edges that
 need review. Architecture maintainers review trends monthly and classify concrete findings. Prefer
 a specific boundary test or behavior-preserving ownership improvement over a global coupling cap.
-No metric-only failure blocks a merge under this proposal.
+This proposal keeps coupling and cohesion advisory.
 
 A new blocker requires a separate approved policy, reproducibility on supported hosts, an owned
 baseline, an exemption lifecycle, evidence from real regressions, and a low false-positive rate.
@@ -116,7 +117,7 @@ introduce a dependency merely to improve a metric.
 The metric definitions and measurement cautions were reviewed against
 [Microsoft's code metrics reference](https://learn.microsoft.com/en-us/visualstudio/code-quality/code-metrics-values).
 It documents class coupling, maintainability, complexity, and inheritance signals; this proposal's
-project graph, cohesion proxy, and rollout are repository-specific choices. None is a measured
-baseline yet. Existing [boundary diagrams](boundaries-and-dependencies.md),
+project graph, cohesion proxy, and rollout are repository-specific choices. The production baseline above records the adopted measures.
+Existing [boundary diagrams](boundaries-and-dependencies.md),
 [architecture tests](../../tests/ViajantesTurismo.ArchitectureTests/README.md), and
 [vertical slice plan](../vertical-slice-migration-plan.md) supply current ownership context.

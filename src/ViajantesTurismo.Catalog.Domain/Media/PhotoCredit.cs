@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using JetBrains.Annotations;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
@@ -164,7 +163,7 @@ public sealed class PhotoCredit
 
     /// <summary>Gets the public credit for display and image metadata, only while the credit is published.</summary>
     /// <returns>The approved public fields, or <see langword="null"/> when the credit is not published.</returns>
-    public PublicContentCredit? GetPublicCredit() => IsPublished && TryCreateAttribution(Fields, out var attribution, out _)
+    public PublicContentCredit? GetPublicCredit() => IsPublished && CreateAttribution(Fields).TryGetValue(out var attribution)
         ? attribution.ToPublicCredit()
         : null;
 
@@ -204,11 +203,11 @@ public sealed class PhotoCredit
             errors[nameof(PhotoCreditFields.CreatorKind)] = ["The creator kind is not defined."];
         }
 
-        if (errors.Count == 0 && !TryCreateAttribution(fields, out _, out var rightsErrors))
+        if (errors.Count == 0 && CreateAttribution(fields).ErrorDetails?.ValidationErrors is { } rightsErrors)
         {
             foreach (var (field, messages) in rightsErrors)
             {
-                errors[field] = messages;
+                errors[FieldName(field)] = [.. messages];
             }
         }
 
@@ -223,43 +222,21 @@ public sealed class PhotoCredit
         }
     }
 
-    private static bool TryCreateAttribution(
-        PhotoCreditFields fields,
-        [NotNullWhen(true)] out ContentAttribution? attribution,
-        out Dictionary<string, string[]> errors)
+    private static Result<ContentAttribution> CreateAttribution(PhotoCreditFields fields)
     {
-        errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        attribution = null;
         var license = ContentLicense.Create(fields.License, termsUrl: fields.LicenseTermsUrl?.Value);
         if (license.IsFailure)
         {
-            AddRightsErrors(errors, license.ErrorDetails?.ValidationErrors);
-            return false;
+            return license.ConvertError<ContentLicense, ContentAttribution>();
         }
 
-        var result = ContentAttribution.Create(new ContentAttributionDefinition
+        return ContentAttribution.Create(new ContentAttributionDefinition
         {
             Title = fields.WorkTitle,
             Parties = [new ContentCreditParty(fields.CreatorName, ContentCreditRole.Creator, fields.CreatorKind)],
             OriginalSourceUrl = fields.SourceUrl?.Value,
             License = license.Value,
         });
-        if (result.IsFailure)
-        {
-            AddRightsErrors(errors, result.ErrorDetails?.ValidationErrors);
-            return false;
-        }
-
-        attribution = result.Value;
-        return true;
-    }
-
-    private static void AddRightsErrors(Dictionary<string, string[]> errors, IReadOnlyDictionary<string, IReadOnlyList<string>>? rightsErrors)
-    {
-        foreach (var (field, messages) in rightsErrors ?? new Dictionary<string, IReadOnlyList<string>>())
-        {
-            errors[FieldName(field)] = [.. messages];
-        }
     }
 
     /// <summary>Maps a rights field to the reviewed field; sanitized text already satisfies the one-line text rules.</summary>

@@ -1,0 +1,3 @@
+[
+  {"symbol": "ViajantesTurismo.Branding.AspNetCore.BrandingEndpoints.MapBrandingEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)", "file": null, "metric": "sourceLines", "actual": 63, "min": null, "max": 60}
+]

@@ -1,0 +1,9 @@
+[
+  {"symbol": "ViajantesTurismo.Catalog.Application.IntegrationEvents.IdempotentIntegrationHandler<TIntegrationEvent>.Handle(TIntegrationEvent, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 78, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Media.MediaImageAccessibilityDraftService.GenerateDraft(System.Guid, ViajantesTurismo.Catalog.Application.Media.MediaImageAccessibilityDraftInput, System.Threading.CancellationToken)", "file": null, "metric": "branchComplexity", "actual": 23, "min": null, "max": 20},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Media.MediaImageAccessibilityDraftService.GenerateDraft(System.Guid, ViajantesTurismo.Catalog.Application.Media.MediaImageAccessibilityDraftInput, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 119, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Media.MediaImageUploadIntake.Accept(ViajantesTurismo.Catalog.Application.Media.MediaImageUploadIntakeRequest, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 187, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Tours.CatalogProjectionRunner.Project(System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 65, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Tours.CatalogTourPresentationService.ApplyGalleryIntents(System.Guid, long, System.Guid?, System.Threading.CancellationToken)", "file": null, "metric": "cognitiveComplexity", "actual": 18, "min": null, "max": 15},
+  {"symbol": "ViajantesTurismo.Catalog.Application.Tours.CatalogTourReadModelProjection.Apply(SharedKernel.EventSourcing.EventEnvelope, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 70, "min": null, "max": 60}
+]

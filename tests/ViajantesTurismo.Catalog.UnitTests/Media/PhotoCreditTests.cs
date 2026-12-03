@@ -66,6 +66,22 @@ public sealed class PhotoCreditTests
     }
 
     [Fact]
+    public void A_published_credit_without_a_source_address_preserves_the_creator()
+    {
+        // Arrange
+        var fields = PhotoCreditTestData.Fields(sourceUrl: null);
+        var credit = PhotoCreditTestData.Published(fields);
+
+        // Act
+        var publicCredit = credit.GetPublicCredit();
+
+        // Assert
+        publicCredit.ShouldNotBeNull();
+        publicCredit.OriginalSourceUrl.ShouldBeNull();
+        publicCredit.Parties.ShouldHaveSingleItem().Name.ShouldBe(fields.CreatorName);
+    }
+
+    [Fact]
     public void An_approved_credit_is_not_public_until_it_is_published()
     {
         // Arrange
@@ -318,6 +334,26 @@ public sealed class PhotoCreditTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         credit.Status.ShouldBe(PhotoCreditStatus.Published);
         credit.CreatorName.ShouldBe("Ana Silva");
+    }
+
+    [Theory]
+    [InlineData("", nameof(PhotoCreditFields.CreatorName))]
+    [InlineData("Bruno Costa", nameof(PhotoCreditFields.LicenseTermsUrl))]
+    public void A_rejected_revision_reports_the_first_failing_validation_stage_and_preserves_the_public_fields(string name, string expectedField)
+    {
+        // Arrange
+        var original = PhotoCreditTestData.Fields();
+        var credit = PhotoCreditTestData.Published(original);
+        var replacement = PhotoCreditTestData.Fields(creatorName: name, license: ContentLicenseKind.CcBySa);
+
+        // Act
+        var result = credit.Revise(replacement);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldHaveSingleItem().ShouldBe(expectedField);
+        credit.Fields.ShouldBe(original);
+        credit.IsPublished.ShouldBeTrue();
     }
 
     [Fact]

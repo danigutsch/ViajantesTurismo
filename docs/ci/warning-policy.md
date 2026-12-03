@@ -27,7 +27,7 @@ a blocker; an unknown or incomplete analysis is not evidence of success.
 | Coverage | Changed-code coverage below the configured 90% combined executable-line/condition threshold, malformed evidence, or missing required instrumentation | Whole-tree trends are advisory; targeted exclusions require evidence and review | Application/test owners add meaningful coverage; CI maintainers own Quality Gate and evidence validation |
 
 Complexity limits and the analysis gaps of the local build are documented in
-[quality gates](quality-gates.md); do not imply the build measures duplication or cognitive complexity.
+[quality gates](quality-gates.md). Solution Build also enforces production code metrics. Reviewers assess duplication.
 
 Do not bypass required failures with `continue-on-error`, ignored exit codes, broad catch wrappers,
 or unconditional successful aggregate checks. Optional advisory steps must be explicitly identified

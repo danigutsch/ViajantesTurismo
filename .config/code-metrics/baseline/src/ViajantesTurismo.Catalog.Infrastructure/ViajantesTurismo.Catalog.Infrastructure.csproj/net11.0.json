@@ -1,0 +1,5 @@
+[
+  {"symbol": "ViajantesTurismo.Catalog.Infrastructure.Media.PublicMediaImageConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<ViajantesTurismo.Catalog.Domain.Media.PublicMediaImage>)", "file": null, "metric": "sourceLines", "actual": 80, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Infrastructure.Tours.EfCatalogGalleryReadStore.ListAlbums(SharedKernel.BuildingBlocks.ContentCulture, string?, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 67, "min": null, "max": 60},
+  {"symbol": "ViajantesTurismo.Catalog.Infrastructure.Tours.EfCatalogGalleryReadStore.GetAlbum(string, SharedKernel.BuildingBlocks.ContentCulture, string?, System.Threading.CancellationToken)", "file": null, "metric": "sourceLines", "actual": 66, "min": null, "max": 60}
+]
