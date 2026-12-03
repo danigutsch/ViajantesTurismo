@@ -32,6 +32,15 @@ runs:
         tool: SharedKernel.CI.Tool
         library-root: ${{ inputs.sharedkernel-library-root }}
 
+    # Restored packages are untrusted: the staging step below checks each one against the SHA-256 of the pin, downloads
+    # only what is missing and refuses a package that differs. The packages are public; nothing private is cached.
+    - name: Reuse the staged SharedKernel candidate
+      if: ${{ inputs.sharedkernel-library-root == '' && inputs.sharedkernel-candidate-feed == '' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .local/sharedkernel-feed
+        key: sharedkernel-feed-${{ runner.os }}-${{ hashFiles('.config/sharedkernel-candidate.json') }}
+
     - name: Stage pinned SharedKernel candidate
       shell: pwsh
       env:

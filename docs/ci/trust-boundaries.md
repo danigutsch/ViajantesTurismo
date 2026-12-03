@@ -56,6 +56,11 @@ package version, and package SHA-256 hashes.
   downloads release assets over HTTPS without a token, and verifies every package hash before it
   enters `.local/sharedkernel-feed`. Package source mapping restores `PandaBear.SharedKernel.*` only
   from that feed.
+- `setup-ci-prerequisites` keeps `.local/sharedkernel-feed` in the Actions cache, keyed by the runner system and the
+  hash of the pin, so a job downloads release assets only after the pin changes. A restored feed is untrusted input:
+  `stage-candidate` runs after the restore, checks every package against the pinned hash, downloads only what is
+  missing and refuses a package that differs. Any pull request can read the caches of its base branch, so nothing
+  private may be written under that path.
 - `danigutsch/PandaBear.SharedKernel` action references have two roots: the scanner action equals the pinned
   `libraryRevision`; reusable workflows, `setup-dotnet-tool`, `source-ref` and `revision` use one shared-workflow SHA
   that moves with it in the pin bump.
