@@ -6,14 +6,14 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1049.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1049.1)
-from clean library revision `c9596192ebac8c6d0974cb2b1e38a46d48eb7f6e`. The candidate makes `stage-candidate`
-retry a failing release download up to seven times, 63 seconds of waits instead of seven, so a short period
-of server errors no longer fails a CI job. It also adds the code-metrics tool and the opt-in `SKSTYLE020`
-analyzer, which the app does not use yet. The pin records Linux and Windows package consumption and NativeAOT
-for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46741660211) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46745644664)
+The app pins [`0.1.0-alpha.1074.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1074.1)
+from clean library revision `48d7170804c8a839a78c6bef1d005e66cd05367d`. Its release carries `candidate-packages.tar`, one
+archive of every package: `stage-candidate` downloads it first and falls back to single packages. Its action pin
+manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The pin records
+Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
+`dotnet release merge-evidence`.
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47152340777) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47162658668)
 
 ## Compatible dependency updates
 
@@ -58,6 +58,10 @@ The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.Ident
 log and HTTP client identifiers.
 
 ## Earlier candidates
+
+Candidate [`0.1.0-alpha.1049.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1049.1)
+raised the release download retries of `stage-candidate` to seven and added the code-metrics tool.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46745644664)
 
 Candidate [`0.1.0-alpha.1041.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1041.1)
 approved `github/codeql-action` v4.39.5 in the action pin manifest and added `SecureFile.WriteAllBytes`.
