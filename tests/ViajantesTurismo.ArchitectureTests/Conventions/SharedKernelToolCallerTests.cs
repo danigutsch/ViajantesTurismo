@@ -31,7 +31,6 @@ public sealed class SharedKernelToolCallerTests
             ".github/workflows/dependency-review.yml",
             ".github/workflows/devcontainer-smoke.yml",
             ".github/workflows/release-prep.yml",
-            ".github/workflows/roadmap-maintenance.yml",
             ".github/workflows/sync-labels.yml",
             "opencode.json",
             "setup-dev.ps1",

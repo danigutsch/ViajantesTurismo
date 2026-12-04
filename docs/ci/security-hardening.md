@@ -9,8 +9,7 @@ which ones remain deferred for a later implementation or tooling decision.
 ## Current posture
 
 - External GitHub Actions are SHA-pinned in `.github/workflows/**`.
-- Workflow jobs use least-privilege `permissions`. The declared write scopes and the separate
-  Roadmap App token are listed in the [action provenance review](pin-update-review.md#current-action-provenance).
+- Workflow jobs use least-privilege `permissions`. The declared write scopes are listed in the [action provenance review](pin-update-review.md#current-action-provenance).
 - The shared CI setup path restores NuGet packages in locked mode and restores repo-pinned
   `.NET` local tools through `.config/dotnet-tools.json`.
 - `actionlint` uses its release checksum file. `gitleaks` uses the checksum recorded in the

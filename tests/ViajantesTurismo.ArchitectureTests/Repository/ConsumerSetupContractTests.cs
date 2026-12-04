@@ -223,7 +223,6 @@ public sealed class ConsumerSetupContractTests
 
     [Theory]
     [InlineData("ci.yml")]
-    [InlineData("roadmap-maintenance.yml")]
     [InlineData("release-prep.yml")]
     [InlineData("devcontainer-smoke.yml")]
     public async Task Workflow_callers_pass_repository_overrides_through_explicit_action_inputs(string workflowName)
