@@ -1,11 +1,10 @@
-# Mutation Testing Evaluation
+# Mutation Testing
 
-This document records the current decision on mutation testing for ViajantesTurismo,
-focusing on `Stryker.NET` compatibility with the repository's test stack.
+This document records how ViajantesTurismo uses mutation testing with `Stryker.NET`.
 
-## Current repository test stack
+## Test stack
 
-The repository currently standardizes on:
+The repository standardizes on:
 
 - xUnit v3
 - Microsoft.Testing.Platform (MTP)
@@ -13,66 +12,46 @@ The repository currently standardizes on:
     - `"test": { "runner": "Microsoft.Testing.Platform" }`
 - `xunit.v3.mtp-v2` across test projects via central package management
 
-Relevant local references:
-
-- `global.json`
-- `Directory.Packages.props`
-- `docs/TEST_GUIDELINES.md`
-
-## Upstream Stryker.NET support status
-
-### Current evidence
-
-- Stryker.NET documentation exposes an `mtp` test-runner option, but marks Microsoft
-  Testing Platform support as **preview**.
-- `dotnet-stryker` `5.0.0` discovers the Catalog domain smoke tests when `test-runner` is set to
-  `mtp`. Its bundled compiler skips the SharedKernel Domain and Results source generators through
-  `ReferencesNewerCompiler` because they target a newer Roslyn version. The ordinary Release build
-  loads those generators.
-- Upstream compatibility reports indicate that Stryker.NET can still struggle with xUnit v3
-  even without MTP enabled, producing unexpected test-case warnings and unusable mutation
-  results.
-- This repository uses the stricter combination of xUnit v3 **and** MTP across the suite,
-  which increases compatibility risk rather than reducing it.
-
-### Practical implication
-
-Even though Stryker.NET has an `mtp` mode that can run contained smoke targets, current upstream
-evidence does not justify treating xUnit v3 + MTP mutation runs as broadly trustworthy for this
-repository.
-
 ## Decision
 
-Mutation testing with `Stryker.NET` remains **local-only and non-gating**. Revisit when the MTP
-runner leaves preview and the mutation compiler can load the generators used by the app.
+Mutation testing is **adopted and gates CI** for the configured targets, by owner decision of December 2026, while the
+Stryker.NET MTP runner is still a preview upstream. The `Mutation Testing` workflow
+(`.github/workflows/mutation-testing.yml`) runs `dotnet ci run-mutation-tests` on pull requests that touch a mutated
+project, its unit tests or the mutation configuration, on every push to `main`, weekly, and on manual dispatch. A target
+whose score is below its `thresholds.break` fails the job.
 
-## Why it stays local-only
+What the preview status means in practice:
 
-1. The repository baseline is intentionally xUnit v3 + MTP.
-2. Upstream Stryker.NET support for this combination is not mature enough to trust broadly.
-3. Broad adoption would likely require additional project-level configuration before the results
-   can be trusted across the suite.
-4. A mutation score is only useful if the underlying test-discovery and coverage mapping are
-   reliable; current upstream signals do not provide that confidence.
+- Treat a surprising result as a possible tool fault first: re-run the target once, and follow the triage workflow
+  below before changing code.
+- A Stryker.NET update can move scores without any change to the tests. Measure the targets again in the same change
+  that moves `mutation.strykerVersion`, and set the floors from that measurement.
+- Stryker's bundled compiler can skip a source generator that targets a newer Roslyn version than it carries
+  (`ReferencesNewerCompiler`). Mutants in code that depends on such a generator then show as compile errors and do not
+  count toward the score.
 
-## Recommended repository posture
-
-- Keep `Stryker.NET` limited to the documented local smoke targets right now.
-- Do not add mutation-testing CI jobs while xUnit v3 + MTP support remains preview.
-- Keep the repository standard on xUnit v3 + MTP instead of weakening the test stack to suit a
-  mutation-testing tool.
-
-## Limited smoke guidance
-
-The repository contains local smoke targets for contained unit-test and Roslyn analyzer/source-generator projects.
+## Targets and measured scores
 
 - configs: the `mutation.configFiles` of `.config/sharedkernel-ci.json`, run in order
-- Stryker.NET version: `mutation.strykerVersion` (`5.0.0`), installed on first use under
+- Stryker.NET version: `mutation.strykerVersion` (`5.2.0`), installed on first use under
   `TestResults/tools/dotnet-stryker/<version>` and kept out of the tool manifest
 - runner: `mtp`
 - command: `dotnet ci run-mutation-tests`
 
-Run all configured smoke targets from the repository root:
+Measured with `dotnet-stryker` 5.2.0 in December 2026; the three targets together take under four minutes:
+
+| Config | Tests found | Score | `thresholds.break` |
+| --- | --- | --- | --- |
+| Catalog domain | 625 | 83.73% | 83 |
+| Catalog application | 625 | 55.56% | 55 |
+| Admin application | 2,128 | 91.74% | 90 |
+
+The Catalog floors are set at the measured scores so that the gate stops a regression today. They are below the
+target of this document (at least 80 percent, 90 for domain code) and are raised as surviving mutants are killed.
+The Catalog application target mutates four files whose behavior is mostly proven by hosted tests, so few of its
+mutants are reached by the unit tests.
+
+Run all configured targets from the repository root:
 
 ```bash
 dotnet ci run-mutation-tests
@@ -81,21 +60,16 @@ dotnet ci run-mutation-tests
 The command stops at the first failing config and prints each config's output when its run ends.
 Stryker writes its `StrykerOutput` reports next to each config file.
 
-Treat the result as a local signal, not a repository-wide quality gate. A config fails the run when
-its score falls below its `thresholds.break`.
-
-Constraints for any future expansion:
+Constraints for adding a target:
 
 - prefer contained unit-test projects first
 - prefer projects that reference fewer other projects before higher-level test projects
 - keep tested logic in the lowest layer where the behavior belongs
 - do not change repository-wide test runner settings
-- treat any result as non-authoritative until upstream xUnit v3 + MTP support is clearly stable
 
 ## Mutation result triage workflow
 
-Use this workflow for local smoke findings and for any future stable adoption. Do not add tests for
-every survivor mechanically.
+Use this workflow for every mutation finding. Do not add tests for every survivor mechanically.
 
 1. Confirm the run is trustworthy.
    - Use `test-runner: mtp` for this repository's xUnit v3 + MTP stack.
@@ -126,8 +100,8 @@ become flaky without improving mutation signal.
 
 ## Mutants that stay alive
 
-Every other mutant of the three configured Stryker configs is killed. Four mutants in three places stay alive because no
-observable behavior differs. None is excluded in a Stryker config.
+Four mutants in three places stay alive because no observable behavior differs. None is excluded in a Stryker config.
+They were recorded with `dotnet-stryker` 5.0.0; the other survivors of the 5.2.0 measurement above are not triaged yet.
 
 | Config | Location | Mutation | Why it stays alive |
 | --- | --- | --- | --- |
@@ -152,9 +126,9 @@ Roll out mutation testing from the lowest dependency layer upward:
 4. Infrastructure and API integration tests only after local targets are stable.
 5. Browser/system tests only by explicit exception; mutation testing is usually poor value there.
 
-Every Stryker config sets `thresholds.break` to at least 80 percent and below its measured score,
-so a score under the floor fails the local `run-mutation-tests` run. CI does not run mutation tests while Stryker.NET MTP support is
-preview. Prefer target-specific baselines:
+Every Stryker config sets `thresholds.break` at or just below its measured score, so a score under the floor fails
+`run-mutation-tests` locally and in CI. The aim for each target is at least 80 percent. Prefer target-specific
+baselines:
 
 - 100 percent is reasonable for small deterministic value objects, analyzers, parsers, and pure
   mapping logic when survivors represent real missed behavior.
@@ -165,18 +139,8 @@ preview. Prefer target-specific baselines:
 
 ## Revisit conditions
 
-Revisit mutation-testing adoption only when at least one of these becomes true:
-
-- upstream `Stryker.NET` explicitly documents stable xUnit v3 + MTP support
-- the current xUnit v3/MTP incompatibility issues are resolved with confirmed real-world success
-- a contained local spike proves accurate mutation results without requiring repository-standard
-  exceptions
-
-## Recommendation summary
-
-- **Adopt now:** No
-- **Use for a limited subset now:** Local smoke only
-- **Broad adoption:** Not adopted
+Revisit the gate when a Stryker.NET update makes scores unstable between runs of the same code, or when upstream
+documents stable xUnit v3 + MTP support, which removes the preview caveats above.
 
 ## References
 
@@ -184,5 +148,5 @@ Revisit mutation-testing adoption only when at least one of these becomes true:
 - `global.json`
 - `Directory.Packages.props`
 - <https://stryker-mutator.io/docs/stryker-net/configuration/>
-- upstream `Stryker.NET` xUnit v3/MTP support issue tracker
+- <https://stryker-mutator.io/blog/stryker-net-mtp-runner/>
 - <https://xunit.net/docs/getting-started/v3/microsoft-testing-platform>

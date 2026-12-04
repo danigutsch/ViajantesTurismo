@@ -169,17 +169,16 @@ Official references:
 
 Mutation-testing note:
 
-- See [Mutation Testing Evaluation](MUTATION_TESTING.md) for the current repository posture on
-  `Stryker.NET` with xUnit v3 + Microsoft.Testing.Platform and the triage workflow for survived,
-  no-coverage, timeout, and equivalent mutations.
-- Limited local smoke targets exist for contained unit-test and Roslyn analyzer/source-generator
-  projects. Run all configured targets from the repository root:
+- See [Mutation Testing](MUTATION_TESTING.md) for the targets, their measured scores and floors, and the triage
+  workflow for survived, no-coverage, timeout, and equivalent mutations.
+- The `Mutation Testing` workflow gates the configured targets in CI. Run them from the repository root:
 
 ```bash
 dotnet ci run-mutation-tests
 ```
 
-Do not gate CI on this while Stryker.NET MTP support remains in preview.
+A target fails when its score is below its `thresholds.break`. The Stryker.NET MTP runner is a preview upstream, so
+re-run a surprising result once before changing code.
 
 ### Code Coverage with MTP + xUnit v3
 
