@@ -67,7 +67,7 @@ CodeQL and Markdownlint tags. All 22 checkout declarations disable persisted cre
 The metadata, snapshot and review workflows resolve `./tool-source/.github/actions/setup-dotnet-tool`
 from the checkout selected by the caller's `source-repository` and `source-ref`. Include that checkout
 in a pin review. The direct application-only actions cover artifact download, SARIF upload, changed
-files, Markdownlint and GitHub App token creation. Both the inherited Actionlint workflow and the
+files and Markdownlint. Both the inherited Actionlint workflow and the
 application Lint job install ShellCheck from the runner distribution. Those packages are an
 acquisition gap under the [binary acquisition baseline](security-hardening.md#downloaded-binary-expectations).
 
@@ -76,9 +76,7 @@ non-Dependabot PRs that require dependency review. The reusable workflow consume
 submission. Dependency review, PR metadata, Actionlint and the scanner start with read-only
 contents. The SARIF upload requests `security-events: write` for available reports on pushes,
 scheduled or manual runs, and same-repository PRs. Label sync has `issues: write` on pushes to main
-and manual runs. Manual Roadmap Maintenance requests a separate, short-lived GitHub App token
-after plan verification for its create-only PR step. The App token requests `contents: write`,
-`pull-requests: write`, and `issues: read`. The job's `GITHUB_TOKEN` has read permissions.
+and manual runs.
 [Trust boundary map](trust-boundaries.md) ·
 [GitHub reusable workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-and-permissions-for-nested-workflows)
 
