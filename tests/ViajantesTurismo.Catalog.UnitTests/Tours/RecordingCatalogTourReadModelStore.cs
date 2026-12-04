@@ -9,6 +9,8 @@ public sealed class RecordingCatalogTourReadModelStore : ICatalogTourReadModelSt
 
     private readonly List<(Guid CatalogTourId, bool IsPublished, long StreamVersion, long Position, DateTimeOffset UpdatedAt)> publicationChanges = [];
 
+    private readonly List<(Guid CatalogTourId, long StreamVersion)> streamVersionAdvances = [];
+
     public IReadOnlyList<(Guid CatalogTourId, CatalogTourPresentationUpdate Update, long StreamVersion, long Position, DateTimeOffset UpdatedAt)> PresentationUpdates => presentationUpdates;
 
     public IReadOnlyList<(Guid CatalogTourId, bool IsPublished, long StreamVersion, long Position, DateTimeOffset UpdatedAt)> PublicationChanges => publicationChanges;
@@ -61,7 +63,16 @@ public sealed class RecordingCatalogTourReadModelStore : ICatalogTourReadModelSt
         CatalogTourGalleryChanged gallery, long streamVersion, long position, DateTimeOffset updatedAt, CancellationToken ct) =>
         throw new NotSupportedException();
 
+    /// <summary>Gets or sets whether the tour row is found when a stream version is advanced.</summary>
+    public bool TourIsProjected { get; set; } = true;
+
+    /// <summary>Gets the stream version advances in the order they were requested.</summary>
+    public IReadOnlyList<(Guid CatalogTourId, long StreamVersion)> StreamVersionAdvances => streamVersionAdvances;
+
     /// <inheritdoc />
-    public ValueTask<bool> AdvanceStreamVersion(Guid catalogTourId, long streamVersion, CancellationToken ct) =>
-        throw new NotSupportedException();
+    public ValueTask<bool> AdvanceStreamVersion(Guid catalogTourId, long streamVersion, CancellationToken ct)
+    {
+        streamVersionAdvances.Add((catalogTourId, streamVersion));
+        return ValueTask.FromResult(TourIsProjected);
+    }
 }
