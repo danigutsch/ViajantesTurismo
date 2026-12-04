@@ -98,7 +98,7 @@ public sealed partial class AdminTestArchitectureGuardTests
     }
 
     [Fact]
-    public void Hosted_tests_should_run_twelve_tests_at_once_with_the_conservative_algorithm()
+    public void Hosted_tests_should_use_the_conservative_algorithm_without_a_thread_cap()
     {
         // Arrange
         var hostedRoot = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "tests", "ViajantesTurismo.HostedTests");
@@ -110,7 +110,7 @@ public sealed partial class AdminTestArchitectureGuardTests
 
         // Assert
         settings.GetProperty("parallelizeTestCollections").GetBoolean().ShouldBeTrue();
-        settings.GetProperty("maxParallelThreads").GetInt32().ShouldBe(12, "more parallel tests cost memory for little wall time; see ADR-018");
+        settings.GetProperty("maxParallelThreads").GetInt32().ShouldBe(0, "a thread cap is a global throttle; see ADR-018");
         settings.GetProperty("parallelAlgorithm").GetString().ShouldBe("conservative");
         project.ShouldContain(
             "<Content Include=\"ViajantesTurismo.HostedTests.xunit.runner.json\" CopyToOutputDirectory=\"PreserveNewest\" />",

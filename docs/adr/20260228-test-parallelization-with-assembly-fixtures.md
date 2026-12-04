@@ -164,8 +164,14 @@ The fixture's server now gets its own arguments. It turns off `fsync`, `synchron
 which PostgreSQL documents for a cluster that is thrown away and recreated, and the drop share fell to 18–27%. It
 raises `max_connections` from 200 to 500 for that server only; the AppHost keeps 200. The worst case of 117
 application connections plus two saturated five-connection pools per running test then fits up to 24 threads. The
-runner configuration now runs 12 tests at once. Twenty-four was a little faster but crossed 12 GB in one of three
+runner configuration then ran 12 tests at once. Twenty-four was a little faster but crossed 12 GB in one of three
 runs; four was 25% slower even on the non-durable server.
+
+In December 2026 the cap was removed: the runner uses one thread per logical processor, 24 on that host. In fifteen
+full runs at 24 the memory of the run peaked at 6 GB and 792 tests took 230 to 312 seconds. Two of the first five
+runs failed one booking concurrency test whose 10-second wait for the persistence barrier ran out; with that wait at
+30 seconds, four of the next five runs passed and one test process aborted without a message or a dump; five
+further runs all passed.
 
 A lease gate, a semaphore around test database leases sized from the connection budget, was rejected. A budget built
 from pool maxima allows about seven tests with leases at once, fewer than the 12 that ran with a measured peak of 30

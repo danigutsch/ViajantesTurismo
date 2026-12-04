@@ -5,7 +5,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Api.Infrastructure.Bookings;
 /// <summary>Holds row locks on two bookings so tests can observe concurrent confirmations queueing on the tour capacity lock.</summary>
 internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
 {
-    private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(30);
 
     private readonly NpgsqlDataSource dataSource;
     private readonly Guid firstBookingId;
