@@ -91,6 +91,8 @@ flowchart LR
     repo --> dependency_review
     devcontainer_smoke[Devcontainer Smoke]
     repo --> devcontainer_smoke
+    mutation_testing[Mutation Testing]
+    repo --> mutation_testing
     pr_metadata[PR Metadata]
     repo --> pr_metadata
     release_prep[Release Prep]

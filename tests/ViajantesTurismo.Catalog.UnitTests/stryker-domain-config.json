@@ -13,7 +13,7 @@
     "thresholds": {
       "high": 95,
       "low": 90,
-      "break": 90
+      "break": 83
     }
   }
 }

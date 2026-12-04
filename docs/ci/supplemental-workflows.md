@@ -101,6 +101,14 @@ protects against a high-impact failure mode that should block merges when detect
 `Secret Scan` also runs on `merge_group` so a required merge-queue build reports the same
 check name instead of stalling on a missing governance result.
 
+## Mutation testing workflow
+
+`.github/workflows/mutation-testing.yml` runs `dotnet ci run-mutation-tests`, the Stryker.NET targets listed in
+`.config/sharedkernel-ci.json`. It runs on pull requests that touch a mutated project, its unit tests or the mutation
+configuration, on every push to `main`, weekly, and on manual dispatch. A target whose mutation score is below its
+`thresholds.break` fails the job. The job installs the pinned `dotnet-stryker` version from nuget.org at run time and
+uploads the Stryker reports as an artifact. See [Mutation Testing](../MUTATION_TESTING.md) for the targets and floors.
+
 ## Devcontainer smoke workflow
 
 A separate workflow (`.github/workflows/devcontainer-smoke.yml`) runs supplemental
