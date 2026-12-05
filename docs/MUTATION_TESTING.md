@@ -42,14 +42,18 @@ Measured with `dotnet-stryker` 5.2.0 in December 2026; the three targets togethe
 
 | Config | Tests found | Score | `thresholds.break` |
 | --- | --- | --- | --- |
-| Catalog domain | 625 | 83.73% | 83 |
-| Catalog application | 625 | 55.56% | 55 |
+| Catalog domain | 656 | 97.63% | 95 |
+| Catalog application | 656 | 88.89% | 85 |
 | Admin application | 2,128 | 91.74% | 90 |
 
-The Catalog floors are set at the measured scores so that the gate stops a regression today. They are below the
-target of this document (at least 80 percent, 90 for domain code) and are raised as surviving mutants are killed.
-The Catalog application target mutates four files whose behavior is mostly proven by hosted tests, so few of its
-mutants are reached by the unit tests.
+Every floor is at or above the aim of this document (at least 80 percent, 90 for domain code) and below the measured
+score. The Catalog application target mutates four files and only about 18 of its mutants are in scope, so one more
+survivor moves its score by about five points.
+
+Some mutants are reported as compile errors and do not count: 9 in the Catalog domain target, 5 in Catalog application and
+58 in Admin application. In this measurement they are ordinary invalid mutants, such as a removed block that leaves a
+method without a return value, a removed initializer of a required member, or `Count()` replaced by `Sum()`. No
+source generator was skipped.
 
 Run all configured targets from the repository root:
 
