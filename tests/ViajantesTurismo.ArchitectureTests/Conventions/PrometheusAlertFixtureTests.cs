@@ -8,10 +8,17 @@ namespace ViajantesTurismo.ArchitectureTests.Conventions;
 public sealed class PrometheusAlertFixtureTests
 {
     [Theory]
-    [InlineData("ratio-alerts.rules.yml", "http-5xx-ratio", "test:http_5xx_ratio", "Http5xxRatio")]
-    [InlineData("ratio-alerts.rules.yml", "catalog-event-errors", "test:catalog_event_errors", "CatalogEventErrors")]
-    [InlineData("collector-export-alert.rules.yml", "collector-export-failing", "test:collector_export_failures", "CollectorExportFailing")]
-    public void Native_alert_fixture_uses_the_provisioned_expression_threshold_and_hold(string fixtureFile, string uid, string recordName, string alertName)
+    [InlineData("ratio-alerts.rules.yml", "http-5xx-ratio", "test:http_5xx_ratio", "Http5xxRatio", "gt", ">")]
+    [InlineData("ratio-alerts.rules.yml", "catalog-event-errors", "test:catalog_event_errors", "CatalogEventErrors", "gt", ">")]
+    [InlineData("collector-export-alert.rules.yml", "collector-export-failing", "test:collector_export_failures", "CollectorExportFailing", "gt", ">")]
+    [InlineData("collector-scrape-alert.rules.yml", "collector-self-telemetry-down", "test:collector_internal_scrape", "CollectorInternalScrapeDown", "lt", "<")]
+    public void Native_alert_fixture_uses_the_provisioned_expression_threshold_and_hold(
+        string fixtureFile,
+        string uid,
+        string recordName,
+        string alertName,
+        string evaluator,
+        string comparison)
     {
         // Arrange
         const string thresholdPrefix = "params: [";
@@ -33,8 +40,8 @@ public sealed class PrometheusAlertFixtureTests
             .SkipWhile(line => line != $"- alert: {alertName}").Take(3).ToArray();
 
         // Assert
-        provisionedLines.ShouldContain("type: gt");
+        provisionedLines.ShouldContain($"type: {evaluator}");
         AlertExpressions(record).ShouldHaveSingleItem().ShouldBe(expression);
-        alert.ShouldBe([$"- alert: {alertName}", $"expr: {recordName} > {threshold}", hold]);
+        alert.ShouldBe([$"- alert: {alertName}", $"expr: {recordName} {comparison} {threshold}", hold]);
     }
 }
