@@ -171,14 +171,14 @@ Release workflow inputs consumed by the AppHost:
 | `VT_ASPIRE_DEPLOYMENT_VERSION` | `calculate` `informational_version` | Deployment metadata environment value |
 | `VT_ASPIRE_SOURCE_REVISION` | workflow commit SHA | Deployment traceability metadata |
 
-The Aspire 17.0.0 source documents these APIs.
+The Aspire 17.0.1 source documents these APIs.
 
-- [`ExecutableResourceBuilderExtensions.PublishAsDockerFile`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ExecutableResourceBuilderExtensions.cs)
-- [`ContainerResourceBuilderExtensions.WithImageTag`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ContainerResourceBuilderExtensions.cs)
-- [`ContainerResourceBuilderExtensions.WithImageRegistry`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ContainerResourceBuilderExtensions.cs)
-- [`ResourceBuilderExtensions.WithImagePushOptions`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ResourceBuilderExtensions.cs)
-- [`ResourceBuilderExtensions.WithManifestPublishingCallback`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ResourceBuilderExtensions.cs)
-- [`ContainerImageAnnotation`](https://github.com/microsoft/aspire/blob/v17.0.0/src/Aspire.Hosting/ApplicationModel/ContainerImageAnnotation.cs)
+- [`ExecutableResourceBuilderExtensions.PublishAsDockerFile`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ExecutableResourceBuilderExtensions.cs)
+- [`ContainerResourceBuilderExtensions.WithImageTag`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ContainerResourceBuilderExtensions.cs)
+- [`ContainerResourceBuilderExtensions.WithImageRegistry`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ContainerResourceBuilderExtensions.cs)
+- [`ResourceBuilderExtensions.WithImagePushOptions`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ResourceBuilderExtensions.cs)
+- [`ResourceBuilderExtensions.WithManifestPublishingCallback`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ResourceBuilderExtensions.cs)
+- [`ContainerImageAnnotation`](https://github.com/microsoft/aspire/blob/v17.0.1/src/Aspire.Hosting/ApplicationModel/ContainerImageAnnotation.cs)
 
 ## Code Organization
 

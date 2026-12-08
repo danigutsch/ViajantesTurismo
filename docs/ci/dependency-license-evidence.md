@@ -5,6 +5,7 @@ or by January 20, 2027, whichever comes first. This record does not grant genera
 
 ## Contents
 
+- [Magick.NET 15.1.2 security update](#magicknet-1512-security-update)
 - [Published .970.1 candidate](#published-9701-candidate)
 - [Snapshot failure and correction](#snapshot-failure-and-correction)
 - [StreamJsonRpc metadata review](#streamjsonrpc-metadata-review)
@@ -23,6 +24,67 @@ or by January 20, 2027, whichever comes first. This record does not grant genera
 - [Playwright ObjectModel dependency](#playwright-objectmodel-dependency)
 - [Remaining decision](#remaining-decision)
 - [Candidate that targets net11 only](#candidate-that-targets-net11-only)
+
+## Magick.NET 15.1.2 security update
+
+On December 8, 2026, the app owner approved the license-metadata exception for the exact
+`Magick.NET-Q8-AnyCPU` `15.1.2` archive. The exception applies to clean SharedKernel candidate
+`0.1.0-alpha.1074.1` at revision `48d7170804c8a839a78c6bef1d005e66cd05367d`. It classifies the archive's
+Apache-2.0 nuspec metadata for dependency review. Native redistribution obligations remain in the
+distribution audit. The existing approval for `StreamJsonRpc` `2.25.29` carries forward on its
+unchanged archive.
+
+| Verified input | SHA-256 |
+| --- | --- |
+| `Magick.NET-Q8-AnyCPU` `15.1.2` package | `2a212263e72a67a5ed4f97ddaf72ed12eff0437c9b6f8a749b0134b9eb8933ad` |
+| `Magick.NET-Q8-AnyCPU` `15.1.2` nuspec | `c715729e171af2423794a3c319969cd434e0dd8d498826c707e846173c2edd56` |
+| `Magick.NET-Q8-AnyCPU` `15.1.2` notice | `558a23e8d3dfc50d06263f571c805e02f4df62c9c7c7fd6128bf705b6777b74c` |
+| `Magick.NET.Core` `15.1.2` package | `f2d1086dfd8a58088ce33bc1efc2c94878e4ecccf4972228c133fd46f5c1dd6b` |
+
+The restored archives equal the NuGet flat-container downloads byte for byte. Both vendor packages
+passed `dotnet nuget verify` with the ImageMagick Studio LLC author signature and the NuGet.org
+repository signature. All 11 lock contexts resolve `15.1.2` with one content hash, and
+`dotnet repo dependency verify-license-exceptions` accepts both approved packages.
+`PandaBear.SharedKernel.ImageProcessing` `0.1.0-alpha.1074.1` declares `15.1.1` as its minimum, so
+the central version selects `15.1.2`; the candidate's own validation ran on `15.1.1`.
+
+The publisher release moves ImageMagick to 7.1.2-37 and names eight ImageMagick advisories fixed
+since `15.1.1`: GHSA-vv46-hfqg-834x, GHSA-2f4j-mw5x-pwj5, GHSA-4245-c586-mpqr, GHSA-8gq7-vwh9-5pj8,
+GHSA-fhgm-cvxq-2mrx, GHSA-mgx5-6pwr-j4wc, GHSA-qcxq-qcc7-c3v2 and GHSA-5gg9-p566-q4cg. It also
+updates fontconfig, harfbuzz, libffi, liblzma, openexr and zstd.
+[Publisher release](https://github.com/dlemstra/Magick.NET/releases/tag/15.1.2)
+
+### Magick.NET-Q8-AnyCPU 15.1.2 native provenance
+
+All eight native members changed from `15.1.1`. Each one traces to Magick.Native release
+`2026.1207.1204`, built by
+[run `47816397244`](https://github.com/dlemstra/Magick.Native/actions/runs/47816397244). The review
+read archives, source metadata, run and artifact metadata and file headers, and executed no native
+member. Hosted job logs were not read. The
+[FOSS compliance record](../FOSS_COMPLIANCE.md#magicknet-native-provenance) summarizes the
+lineage and lists the inputs that are still pending.
+
+| Runtime member under `runtimes/` | Packaged SHA-256 | Released binary SHA-256 | Match |
+| --- | --- | --- | --- |
+| `linux-x64/native/Magick.Native-Q8-x64.dll.so` | `88d0718c00423db4c81eb86a37948448ac3464aca2fd584d8f73e2a5a6364b5d` | Same | Exact bytes |
+| `linux-arm64/native/Magick.Native-Q8-arm64.dll.so` | `864c0fb6b45344762f5f532267c480f003a832af257600afcf0f09e535710aed` | Same | Exact bytes |
+| `linux-musl-x64/native/Magick.Native-Q8-x64.dll.so` | `01dc5247b6d1bde2d101c408ac4c24d86d92f99671b0e4257e0c46068309aa6b` | Same | Exact bytes |
+| `linux-musl-arm64/native/Magick.Native-Q8-arm64.dll.so` | `5626cbb343eca8caa5899380b12135d888f2d95c6b293ce5ebb465f1e592bbd2` | Same | Exact bytes |
+| `osx-arm64/native/Magick.Native-Q8-arm64.dll.dylib` | `1e3054ceff8130f8b896234e85e1e07075e997f370c5ece5e8b7a32f1fb13be5` | Same | Exact bytes |
+| `win-x64/native/Magick.Native-Q8-x64.dll` | `d663479fbde9743f9e016137a8a03a5cac0167ee593045f7073e396bf3ef2631` | `425e6b7869fec82f48b735d27d66ccdfc1374e14861c42a558c9688246448979` | After PE signing fields; same CodeView |
+| `win-x86/native/Magick.Native-Q8-x86.dll` | `e4392b312cd8dcc7ea079a32d9130f2b351e0c254274bb6ff67b5022a622bd1c` | `a27f3ab91b2c8bfdbc229e21c17a2f70b2a883f340b56d2e16c32da5a83e2a39` | After PE signing fields; same CodeView |
+| `win-arm64/native/Magick.Native-Q8-arm64.dll` | `0bd5fb89ae8c61b96e6d1e75f8319936085a50407638f448f9a3626f6c8c3811` | `741d39ee06029776b6b295fc418fd23a05d92c9425643c8d41db6a825d557cda` | After PE signing fields; same CodeView |
+
+The eight release archives and `metadata.zip` match the artifacts of that run by digest and size.
+The Windows build script configures `/static /Q8 /noOpenMP /linkRuntime`, and the pinned ImageMagick
+commit `7f2697b5` downloads ImageMagick
+[Dependencies `2026.12.05.2320`](https://github.com/ImageMagick/Dependencies/releases/tag/2026.12.05.2320).
+The native notice of all three Windows archives is one file with 38 vendor source headings, and the
+package notice contains it verbatim. The audited artifacts include no full PDB, linker map
+or vendor inventory, so static object attribution and native redistribution obligations remain open.
+[Native release](https://github.com/dlemstra/Magick.Native/releases/tag/2026.1207.1204) ·
+[Native version pin](https://github.com/dlemstra/Magick.NET/blob/6ae4bd45160b9de0b6e16f7f7a30602ab452b817/src/Magick.Native/Magick.Native.version) ·
+[Dependencies pin](https://github.com/ImageMagick/ImageMagick/blob/7f2697b5372ddd9ee47a8ee9ddedfa996090b07f/.github/build/shared/download-dependencies.sh)
 
 ## Published .970.1 candidate
 

@@ -170,27 +170,27 @@ Public artifact attestations are not provided; no application attestation guaran
 
 ## Magick.NET native provenance
 
-The pinned `Magick.NET-Q8-AnyCPU` `15.1.1` package bundles eight native ImageMagick libraries. A
-static review on November 27, 2026 traced each one to its vendor build. The archive and member
-digests were rechecked against the restored package on November 29. No native code ran during
-either check.
+The pinned `Magick.NET-Q8-AnyCPU` `15.1.2` package bundles eight native ImageMagick libraries. A
+static review on December 8, 2026 traced each one to its vendor build and compared the archive and
+member digests with the restored package. No native code ran during the check.
 
-- The package archive SHA-256 is `0b7948aac734b12557ff0c496690a1ab62f3f16a0cf8fbe7bd3780e1ecd741c8`.
+- The package archive SHA-256 is `2a212263e72a67a5ed4f97ddaf72ed12eff0437c9b6f8a749b0134b9eb8933ad`.
   It matches the approved digest. All 11 lock contexts resolve this version with the same content
   hash.
-- The package names Magick.NET commit `971fff54`. Its native version file pins Magick.Native
-  release `2026.1124.1839`, whose tag names commit `aba23cde`.
+- The package names Magick.NET commit `6ae4bd45`. Its native version file pins Magick.Native
+  release `2026.1207.1204`, whose tag names commit `98779fb8`.
 - The eight native release archives and the metadata archive match, by digest and size, the
   uploads of the successful
-  [native build run `45461873947`](https://github.com/dlemstra/Magick.Native/actions/runs/45461873947).
+  [native build run `47816397244`](https://github.com/dlemstra/Magick.Native/actions/runs/47816397244).
 - All four Linux members and the macOS arm64 member match their released binaries byte for byte.
 - The three Windows members match after two PE signing fields are restored and the certificate
   table is removed. Their CodeView identities also match.
-- All three Windows jobs provisioned the same 38 static libraries from ImageMagick
-  [Dependencies `2026.11.16.0952`](https://github.com/ImageMagick/Dependencies/releases/tag/2026.11.16.0952).
+- The pinned ImageMagick commit downloads the Windows static libraries from ImageMagick
+  [Dependencies `2026.12.05.2320`](https://github.com/ImageMagick/Dependencies/releases/tag/2026.12.05.2320).
+  This comes from the build source; the hosted job logs were not read.
   The 38 vendor source headings in the native notice match the notice in the package.
 
-The [dependency license evidence](ci/dependency-license-evidence.md#magicknet-q8-anycpu-1511-native-provenance)
+The [dependency license evidence](ci/dependency-license-evidence.md#magicknet-q8-anycpu-1512-native-provenance)
 lists each member and its digest. The audited artifacts publish no full PDB, linker map or
 equivalent record. This evidence therefore proves build lineage, not which object files the static
 link included.
