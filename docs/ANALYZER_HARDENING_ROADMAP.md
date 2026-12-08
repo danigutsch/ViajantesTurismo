@@ -90,8 +90,9 @@ The architecture test uses these allowlists as the approved broad-suppression in
 entries must exactly match current repository suppressions so removed suppressions cannot be
 reintroduced without review.
 
-The `NoWarn` inventory is empty. The hosted test project uses `Microsoft.NET.Sdk` and sets
-`ASPIRE_SUPPRESS_CLI_RUN_HOOK` so Microsoft.Testing.Platform owns its entry point.
+The `NoWarn` inventory is empty. The hosted test project uses `Microsoft.NET.Sdk`. Since
+`Aspire.Hosting.AppHost` 17.0.1, its build targets leave the entry point of a
+Microsoft.Testing.Platform application in place, so the project sets no run hook property.
 
 The architecture-test suppression guard owns this allowlist and should fail if new broad
 suppression surfaces appear without review.

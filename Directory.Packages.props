@@ -9,16 +9,15 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Aspire hosting and service clients, plus S3 storage -->
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Npgsql" Version="17.0.0" />
-    <!-- Keep the stable Aspire EF adapter while its Aspire 17 successor is in preview. -->
-    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.0" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Npgsql" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
+    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.1" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
     <!-- ASP.NET Core authentication and EF-backed Data Protection -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
@@ -67,7 +66,6 @@
     <!-- PostgreSQL caching and EF Core provider -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Postgres" Version="1.2.2" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <PackageVersion Include="Npgsql.OpenTelemetry" Version="11.0.0" />
     <!-- Blazor components and OpenAPI generation -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
@@ -87,6 +85,11 @@
     </PackageVersion>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <!--
+      Aspire.Npgsql.EntityFrameworkCore.PostgreSQL 17.0.1 requires 11.0.0, which an unpinned
+      restore selects beside EF Core 11.0.1. Remove the pin when the adapter's minimum
+      matches the selected EF Core version.
+    -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.1" />
     <!--
       An unpinned Architecture.Analyzers.Tests.Unit restore follows Coverlet MTP's
@@ -104,17 +107,17 @@
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
-    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
     <PackageVersion Include="Reqnroll.xunit.v3" Version="3.3.4" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
-    <PackageVersion Include="xunit.v3.assert" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
     <!-- Benchmarks, annotations, image processing and the PostgreSQL driver -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
-    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
+    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup>

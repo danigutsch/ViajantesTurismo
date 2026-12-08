@@ -4,8 +4,6 @@
         <RootNamespace>ViajantesTurismo.HostedTests</RootNamespace>
         <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
         <AspireCliInvocationMode>DnxPinned</AspireCliInvocationMode>
-        <!-- The infrastructure fixture uses the CLI bundle. Microsoft.Testing.Platform owns the test entry point. -->
-        <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
     </PropertyGroup>
     <ItemGroup>
         <Using Include="Xunit" />
