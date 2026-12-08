@@ -26,8 +26,20 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>Overrides the response for a document lookup, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentDto>>>? GetDocumentHandler
+    {
+        get; set;
+    }
+
     /// <summary>Document returned by a regenerate call when no outcome is configured.</summary>
     public GetDocumentDto? RegeneratedDocument
+    {
+        get; set;
+    }
+
+    /// <summary>Overrides a regenerate response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentDto>>>? RegenerateHandler
     {
         get; set;
     }
@@ -55,6 +67,12 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
 
     /// <summary>Document returned by an acknowledge-changes call instead of the stored one.</summary>
     public GetDocumentDto? AcknowledgedDocument
+    {
+        get; set;
+    }
+
+    /// <summary>Overrides an acknowledgement response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentDto>>>? AcknowledgeHandler
     {
         get; set;
     }
@@ -110,8 +128,20 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>Overrides a hold placement response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentHoldDto>>>? PlaceHoldHandler
+    {
+        get; set;
+    }
+
     /// <summary>When set, a hold release returns this failure kind instead of releasing.</summary>
     public HttpOutcomeKind? ReleaseHoldFailure
+    {
+        get; set;
+    }
+
+    /// <summary>Overrides a hold release response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentHoldDto>>>? ReleaseHoldHandler
     {
         get; set;
     }
@@ -128,11 +158,23 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>Overrides an approve-release response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentHoldDto>>>? ApproveReleaseHandler
+    {
+        get; set;
+    }
+
     /// <summary>Holds whose pending release was approved, in call order.</summary>
     public List<Guid> ApprovedReleases { get; } = [];
 
     /// <summary>When set, a withdraw-release call returns this failure kind.</summary>
     public HttpOutcomeKind? WithdrawReleaseFailure
+    {
+        get; set;
+    }
+
+    /// <summary>Overrides a withdraw-release response, including its completion time.</summary>
+    public Func<Guid, Task<HttpOutcome<GetDocumentHoldDto>>>? WithdrawReleaseHandler
     {
         get; set;
     }
@@ -161,6 +203,12 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>Overrides a hold overview response, including its completion time.</summary>
+    public Func<DocumentHoldOverviewQuery, Task<HttpOutcome<GetDocumentHoldOverviewPageDto>>>? AsyncOverviewHandler
+    {
+        get; set;
+    }
+
     /// <summary>When set, an overview call returns this failure kind.</summary>
     public HttpOutcomeKind? OverviewFailure
     {
@@ -181,6 +229,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct)
     {
         DocumentLookupCount++;
+        if (GetDocumentHandler is { } handler)
+        {
+            return handler(id);
+        }
+
         return GetDocumentException is null
             ? Task.FromResult(DocumentOutcome(_documents.GetValueOrDefault(id)))
             : Task.FromResult(TransportFailure());
@@ -213,6 +266,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentDto>> AcknowledgeChanges(Guid documentId, CancellationToken ct)
     {
         AcknowledgedDocumentIds.Add(documentId);
+        if (AcknowledgeHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         return Task.FromResult(AcknowledgeFailure is { } failure
             ? Failed<GetDocumentDto>(failure)
             : DocumentOutcome(AcknowledgedDocument ?? GetRequiredDocument(documentId)));
@@ -239,6 +297,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentDto>> Regenerate(Guid documentId, string idempotencyKey, CancellationToken ct)
     {
         RegenerationKeys.Add(idempotencyKey);
+        if (RegenerateHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         return Task.FromResult(RegenerationOutcome ?? DocumentOutcome(RegeneratedDocument ?? GetRequiredDocument(documentId)));
     }
 
@@ -256,6 +319,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentHoldDto>> PlaceHold(Guid documentId, CreateDocumentHoldDto dto, CancellationToken ct)
     {
         PlacedHolds.Add((documentId, dto));
+        if (PlaceHoldHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         if (PlaceHoldFailure is { } failure)
         {
             return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
@@ -276,6 +344,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentHoldDto>> ReleaseHold(Guid documentId, Guid holdId, ReleaseDocumentHoldDto dto, CancellationToken ct)
     {
         ReleasedHolds.Add((documentId, holdId, dto));
+        if (ReleaseHoldHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         if (ReleaseHoldFailure is { } failure)
         {
             return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
@@ -314,6 +387,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
     {
         ApprovedReleases.Add(holdId);
+        if (ApproveReleaseHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         if (ApproveReleaseFailure is { } failure)
         {
             return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
@@ -336,6 +414,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
     {
         WithdrawnReleases.Add(holdId);
+        if (WithdrawReleaseHandler is { } handler)
+        {
+            return handler(documentId);
+        }
+
         if (WithdrawReleaseFailure is { } failure)
         {
             return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
@@ -354,6 +437,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     public Task<HttpOutcome<GetDocumentHoldOverviewPageDto>> ListHoldOverview(DocumentHoldOverviewQuery query, CancellationToken ct)
     {
         OverviewQueries.Add(query);
+        if (AsyncOverviewHandler is { } handler)
+        {
+            return handler(query);
+        }
+
         if ((query.DocumentId is null ? OverviewFailure : ListHoldsFailure) is { } failure)
         {
             return Task.FromResult(Failed<GetDocumentHoldOverviewPageDto>(failure));
@@ -364,6 +452,19 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
                 ? ScopedHoldPage(query, documentId)
                 : new GetDocumentHoldOverviewPageDto { Items = [], Page = query.Page, PageSize = query.PageSize, HasMore = false });
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, page));
+    }
+
+    /// <summary>Releases a delayed documents response after the intervening steps finish.</summary>
+    public static async Task ReleaseAfter(Func<Task> whilePending, Action release)
+    {
+        try
+        {
+            await whilePending();
+        }
+        finally
+        {
+            release();
+        }
     }
 
     private GetDocumentHoldOverviewPageDto ScopedHoldPage(DocumentHoldOverviewQuery query, Guid documentId) => new()
