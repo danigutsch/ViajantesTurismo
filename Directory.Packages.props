@@ -97,6 +97,13 @@
       Remove the pin when the analyzer tests resolve the selected DependencyInjection version.
     -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <!--
+      Transitive pin. Branding.Infrastructure keeps no lock file and reaches this package only
+      through Aspire.Npgsql and OpenTelemetry, which ask for 11.0.0, while every locked project
+      resolves 11.0.1 through Hosting. Remove the pin when those packages require the selected
+      .NET servicing version.
+    -->
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <!-- OpenTelemetry hosting and instrumentation -->
@@ -114,6 +121,14 @@
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
     <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <!--
+      Transitive pins. Catalog.Testing keeps no lock file and reaches xunit only through
+      PandaBear.SharedKernel.Testing, which asks for 4.0.3, while every locked test project
+      resolves the version selected above. Remove the pins when the SharedKernel candidate
+      is built against that version.
+    -->
+    <PackageVersion Include="xunit.v3.common" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <!-- Benchmarks, annotations, image processing and the PostgreSQL driver -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
