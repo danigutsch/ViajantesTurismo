@@ -17,9 +17,10 @@ Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, m
 
 ## Compatible dependency updates
 
-The Npgsql driver and EF provider, EF Core, EF-backed Data Protection and the design-time
-CLI use 11.0.0. The Aspire EF adapter stays on 13.6.5 while its Aspire 17 successor is in
-preview. EF Design 11.0.0 allows Roslyn Workspaces 5.9.0, so `Directory.Packages.props`
+The Npgsql driver and EF provider use 11.0.0. EF Core, EF-backed Data Protection and the
+ASP.NET Core and extension packages use 11.0.1, the December 2026 security release. The
+Aspire EF adapter stays on 13.6.5 until its stable 17.0.1 release has passed the update
+cooldown. EF Design 11.0.1 allows Roslyn Workspaces 5.9.0, so `Directory.Packages.props`
 keeps both Workspaces packages on the compiler's 5.12.0. Each central transitive pin there
 records the graph an unpinned restore selects and when to remove it.
 
