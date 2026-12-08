@@ -351,6 +351,10 @@
     private GetDocumentDto? _document;
     private readonly Dictionary<string, string> _fieldValues = new(StringComparer.Ordinal);
     private bool _loading = true;
+    private int _documentLoadVersion;
+    private int _holdLoadVersion;
+    private Guid? _documentRouteId;
+    private int _documentVisitVersion;
     private bool _notFound;
     private string? _errorMessage;
     private bool _acknowledging;
@@ -384,17 +388,40 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_documentRouteId != Id)
+        {
+            _documentRouteId = Id;
+            _documentVisitVersion++;
+            _acknowledging = false;
+            _regenerating = false;
+            _holdBusy = false;
+            _holdStatusMessage = null;
+            _holdErrorMessage = null;
+            _releaseErrorMessage = null;
+            _releasingHold = null;
+            _pendingFocus = null;
+            _placeErrors.Clear();
+            ClearPlaceForm();
+        }
+
         await LoadDocument();
     }
 
     private async Task LoadDocument()
     {
+        var loadVersion = ++_documentLoadVersion;
+        _holdLoadVersion++;
         _loading = true;
         _notFound = false;
         _errorMessage = null;
         _loadErrorMessage = null;
 
         var outcome = await DocumentsApi.GetDocumentById(Id, CancellationToken.None);
+        if (loadVersion != _documentLoadVersion)
+        {
+            return;
+        }
+
         _document = outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } document }
             ? document
             : null;
@@ -427,12 +454,14 @@
 
     private async Task LoadHolds(int? requestedPage = null)
     {
+        var loadVersion = ++_holdLoadVersion;
         var page = requestedPage ?? _holdPage?.Page ?? 1;
         _holdPage = null;
         _releaseButtons.Clear();
         _holdErrorMessage = null;
         if (_document is null)
         {
+            _holdsLoading = false;
             return;
         }
 
@@ -442,6 +471,11 @@
             var outcome = await DocumentsApi.ListHoldOverview(
                 new DocumentHoldOverviewQuery(Page: page) { DocumentId = _document.Id },
                 CancellationToken.None);
+            if (loadVersion != _holdLoadVersion)
+            {
+                return;
+            }
+
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { IsLineageRestrained: not null } holds })
             {
                 _holdPage = holds;
@@ -453,7 +487,10 @@
         }
         finally
         {
-            _holdsLoading = false;
+            if (loadVersion == _holdLoadVersion)
+            {
+                _holdsLoading = false;
+            }
         }
     }
 
@@ -503,6 +540,13 @@
 
     private void BackToPlaceForm() => _confirmingPlacement = false;
 
+    private void ClearPlaceForm()
+    {
+        _confirmingPlacement = false;
+        _form.Basis = _form.PurposeCode = _form.AuthorityReference = string.Empty;
+        _form.ReviewDueDate = _form.ExpiryDate = null;
+    }
+
     private async Task ConfirmPlaceHold()
     {
         if (_holdBusy || _form.ReviewDueDate is not { } reviewDue)
@@ -510,6 +554,7 @@
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _holdBusy = true;
         _holdErrorMessage = null;
         var dto = new CreateDocumentHoldDto
@@ -523,14 +568,16 @@
         try
         {
             var outcome = await DocumentsApi.PlaceHold(CurrentDocumentId, dto, CancellationToken.None);
+            if (visitVersion != _documentVisitVersion)
+            {
+                return;
+            }
+
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } hold })
             {
                 _holdStatusMessage = $"Hold {hold.Id} placed by {hold.PlacedBy} on {FormatDate(hold.PlacedAt)} and recorded in the audit trail.";
-                _confirmingPlacement = false;
-                _form.Basis = _form.PurposeCode = _form.AuthorityReference = string.Empty;
-                _form.ReviewDueDate = _form.ExpiryDate = null;
-                await LoadHolds();
-                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+                ClearPlaceForm();
+                await ReloadHoldsAndFocus(visitVersion);
             }
             else
             {
@@ -539,7 +586,10 @@
         }
         finally
         {
-            _holdBusy = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _holdBusy = false;
+            }
         }
     }
 
@@ -570,19 +620,24 @@
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _holdBusy = true;
         _releaseErrorMessage = null;
         try
         {
             var outcome = await DocumentsApi.ReleaseHold(CurrentDocumentId, hold.Id, new ReleaseDocumentHoldDto { ReasonCode = reasonCode }, CancellationToken.None);
+            if (visitVersion != _documentVisitVersion)
+            {
+                return;
+            }
+
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } released })
             {
                 _holdStatusMessage = released.PendingRelease is null
                     ? $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail."
                     : $"Release of hold {released.Id} requested and recorded in the audit trail. The hold stays in effect until a different active staff member approves it.";
                 _releasingHold = null;
-                await LoadHolds();
-                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+                await ReloadHoldsAndFocus(visitVersion);
             }
             else
             {
@@ -591,7 +646,19 @@
         }
         finally
         {
-            _holdBusy = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _holdBusy = false;
+            }
+        }
+    }
+
+    private async Task ReloadHoldsAndFocus(int visitVersion)
+    {
+        await LoadHolds();
+        if (visitVersion == _documentVisitVersion)
+        {
+            _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
         }
     }
 
@@ -602,17 +669,22 @@
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _holdBusy = true;
         _holdStatusMessage = null;
         _holdErrorMessage = null;
         try
         {
             var outcome = await DocumentsApi.ApproveHoldRelease(CurrentDocumentId, hold.Id, CancellationToken.None);
+            if (visitVersion != _documentVisitVersion)
+            {
+                return;
+            }
+
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } released })
             {
                 _holdStatusMessage = $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail.";
-                await LoadHolds();
-                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+                await ReloadHoldsAndFocus(visitVersion);
             }
             else
             {
@@ -623,7 +695,10 @@
         }
         finally
         {
-            _holdBusy = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _holdBusy = false;
+            }
         }
     }
 
@@ -634,17 +709,22 @@
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _holdBusy = true;
         _holdStatusMessage = null;
         _holdErrorMessage = null;
         try
         {
             var outcome = await DocumentsApi.WithdrawHoldRelease(CurrentDocumentId, hold.Id, CancellationToken.None);
+            if (visitVersion != _documentVisitVersion)
+            {
+                return;
+            }
+
             if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } kept })
             {
                 _holdStatusMessage = $"Release request of hold {kept.Id} withdrawn and recorded in the audit trail. The hold stays in effect.";
-                await LoadHolds();
-                _pendingFocus = () => _holdsHeading.FocusAsync().AsTask();
+                await ReloadHoldsAndFocus(visitVersion);
             }
             else
             {
@@ -655,7 +735,10 @@
         }
         finally
         {
-            _holdBusy = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _holdBusy = false;
+            }
         }
     }
 
@@ -688,6 +771,7 @@
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _acknowledging = true;
         try
         {
@@ -695,7 +779,10 @@
         }
         finally
         {
-            _acknowledging = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _acknowledging = false;
+            }
         }
     }
 
@@ -705,37 +792,42 @@
 
     private async Task Regenerate()
     {
-        if (_regenerating)
+        var resourceId = CurrentDocumentId;
+        if (_regenerating || (_regenerationDocumentId == resourceId && _regeneration.IsBusy))
         {
             return;
         }
 
+        var visitVersion = _documentVisitVersion;
         _regenerating = true;
-        var resourceId = CurrentDocumentId;
         if (_regenerationDocumentId != resourceId)
         {
             _regeneration = new IdempotentSubmission<GetDocumentDto>();
             _regenerationDocumentId = resourceId;
         }
 
+        var regeneration = _regeneration;
         try
         {
             await ExecuteAction(async () =>
             {
-                var outcome = _regeneration.HasPending
-                    ? await _regeneration.Retry(CancellationToken.None)
-                    : await _regeneration.Submit("regenerate", (key, ct) => DocumentsApi.Regenerate(resourceId, key, ct), CancellationToken.None);
+                var outcome = regeneration.HasPending
+                    ? await regeneration.Retry(CancellationToken.None)
+                    : await regeneration.Submit("regenerate", (key, ct) => DocumentsApi.Regenerate(resourceId, key, ct), CancellationToken.None);
                 return outcome ?? new HttpOutcome<GetDocumentDto> { Kind = HttpOutcomeKind.TransportFailure };
             }, "The document could not be regenerated.");
 
-            if (_document is not null && _document.Id != Id)
+            if (visitVersion == _documentVisitVersion && _document is not null && _document.Id != Id)
             {
                 Navigation.NavigateTo($"/documents/{_document.Id}");
             }
         }
         finally
         {
-            _regenerating = false;
+            if (visitVersion == _documentVisitVersion)
+            {
+                _regenerating = false;
+            }
         }
     }
 
@@ -755,9 +847,15 @@
 
     private async Task ExecuteAction(Func<Task<HttpOutcome<GetDocumentDto>>> action, string errorMessage)
     {
+        var visitVersion = _documentVisitVersion;
         _errorMessage = null;
 
         var outcome = await action();
+        if (visitVersion != _documentVisitVersion)
+        {
+            return;
+        }
+
         if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } document })
         {
             _errorMessage = new HttpOutcomeMessages(errorMessage).For(outcome.Kind);

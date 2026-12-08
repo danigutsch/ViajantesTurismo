@@ -1,0 +1,9 @@
+groups:
+  - name: collector-scrape-alert-tests
+    interval: 1m
+    rules:
+      - record: test:collector_internal_scrape
+        expr: "min(up{job=\"otel-collector-internal\"}) or vector(0)"
+      - alert: CollectorInternalScrapeDown
+        expr: test:collector_internal_scrape < 1
+        for: 5m
