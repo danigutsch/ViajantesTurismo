@@ -29,7 +29,8 @@ internal static class AnalyzerTestHarness
     public static CSharpCompilation CreateCompilation(
         string source,
         string assemblyName = AdminApiAssemblyName,
-        string path = "TestSource.cs")
+        string path = "TestSource.cs",
+        string supportSource = AnalyzerTestSupport.Source)
     {
         var compilation = SharedKernel.Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(
             source,
@@ -37,7 +38,7 @@ internal static class AnalyzerTestHarness
             assemblyName: assemblyName,
             path: path);
         var supportTree = CSharpSyntaxTree.ParseText(
-            AnalyzerTestSupport.Source,
+            supportSource,
             new CSharpParseOptions(LanguageVersion.Preview),
             path: "AnalyzerTestSupport.cs");
         var compilationWithSupport = compilation.AddSyntaxTrees(supportTree);
@@ -70,9 +71,10 @@ internal static class AnalyzerTestHarness
         string source,
         string assemblyName = AdminApiAssemblyName,
         string path = "TestSource.cs",
-        AnalyzerConfigOptionsProvider? optionsProvider = null)
+        AnalyzerConfigOptionsProvider? optionsProvider = null,
+        string supportSource = AnalyzerTestSupport.Source)
     {
-        var compilation = CreateCompilation(source, assemblyName, path);
+        var compilation = CreateCompilation(source, assemblyName, path, supportSource);
         var analyzerOptions = optionsProvider is null ? new AnalyzerOptions([]) : new AnalyzerOptions([], optionsProvider);
         var compilationOptions = new CompilationWithAnalyzersOptions(
             analyzerOptions,

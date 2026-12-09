@@ -94,6 +94,17 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
         _overrides.Add(services => services.Replace(ServiceDescriptor.Singleton(implementation)));
     }
 
+    /// <summary>Makes the host see every authenticated caller with the given subject, or with none; call before the first client is created.</summary>
+    public void AuthenticateCallersAs(string? subject)
+    {
+        if (_host is not null)
+        {
+            throw new InvalidOperationException("Change caller authentication before creating a client.");
+        }
+
+        _overrides.Add(services => CallerSubjectOverride.Apply(services, subject));
+    }
+
     /// <summary>Makes the host's event store reject every append as a stream revision conflict.</summary>
     public void RejectAppendsAsConflicts() => Replace<IEventStore>(new ConflictingAppendEventStore(_events));
 
@@ -109,6 +120,17 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
         await Images.Upsert(image, ct);
         Objects.Seed(RenditionObjectKey, "rendition"u8, "image/jpeg", "sha256:ride");
         return image;
+    }
+
+    /// <summary>Links the given number of ready images to the seeded tour, none of them the cover.</summary>
+    public async Task AddReadyImages(int count, CancellationToken ct)
+    {
+        for (var order = 0; order < count; order++)
+        {
+            var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
+                TourId, $"bulk-source-{order}.jpg", $"bulk-640-{order}.jpg", $"sha256:bulk-{order}", "Riders on a mountain pass", order, isCover: false);
+            await Images.Upsert(image, ct);
+        }
     }
 
     /// <summary>Creates a client authenticated with the given role.</summary>

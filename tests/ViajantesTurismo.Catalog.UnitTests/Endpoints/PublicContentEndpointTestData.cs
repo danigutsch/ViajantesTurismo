@@ -23,4 +23,39 @@ internal static class PublicContentEndpointTestData
         });
         return request;
     }
+
+    /// <summary>Creates the home hero content with a Portuguese variant that still needs human review.</summary>
+    public static UpsertPublicContentRequest CreateWelcomeRequestInReview()
+    {
+        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        request.Variants.Add(CreateWelcomeRequest().Variants.First());
+        request.Variants.Add(new PublicContentVariantDto
+        {
+            Language = PublicContentLanguageTags.PortugueseBrazil,
+            Title = "Bem-vindo",
+            Body = "Pedale conosco",
+            RequiresHumanReview = true
+        });
+        return request;
+    }
+
+    /// <summary>Creates the home hero content with its Portuguese variant listed before the English one.</summary>
+    public static UpsertPublicContentRequest CreatePortugueseFirstWelcomeRequest()
+    {
+        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        foreach (var variant in CreateWelcomeRequest().Variants.Reverse())
+        {
+            request.Variants.Add(variant);
+        }
+
+        return request;
+    }
+
+    /// <summary>Creates the home hero content with only its English variant.</summary>
+    public static UpsertPublicContentRequest CreateEnglishOnlyWelcomeRequest()
+    {
+        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        request.Variants.Add(CreateWelcomeRequest().Variants.First());
+        return request;
+    }
 }

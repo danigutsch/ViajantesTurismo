@@ -51,6 +51,10 @@ internal sealed class CatalogTourAuthoringScenario
         get;
     }
 
+    /// <summary>Creates a presentation service over this scenario's stream whose projection reads go through the given store.</summary>
+    internal CatalogTourPresentationService CreateServiceReading(ICatalogTourReadModelStore readModel) =>
+        new(eventStore, readModel, SlugLock, new TestCatalogTourMutationLock(), new CatalogTourReadModelProjection(ReadModel, Intents), images, Intents);
+
     /// <summary>Stages an unpublished tour at stream version 1.</summary>
     internal async Task<CatalogTourDraftReadModel> SeedDraft(string slug, CancellationToken ct)
     {
