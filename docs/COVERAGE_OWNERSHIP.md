@@ -71,12 +71,14 @@ count. Two rules decide ownership:
 | `Catalog.Api.Tests.Api` | `Branding.AspNetCore`, whose endpoints only the Catalog API hosts |
 | `Branding.ContractTests` | Branding HTTP and integration-event contracts |
 | `ArchitectureTests` | The architecture sources of `RepositoryDocumentation` |
-| `HostedTests` | Admin and Catalog infrastructure, `Management.Security` and `MigrationService` |
+| `HostedTests` | Admin, Branding and Catalog infrastructure, `Management.Security` and `MigrationService` |
 | `Management.WebTests` | `Management.Web` |
 | `Public.WebTests` | `Public.Web` |
 
 `HostedTests` owns only the persistence projects and the migration service: their relational, object-storage and
-migration paths run nowhere else. It owns no application, API or web code, so a handler or an HTTP client that only a
+migration paths run nowhere else. Branding infrastructure keeps its conventional owner, which runs on the EF Core
+in-memory provider; `HostedTests` adds the PostgreSQL-only logo storage, reclamation and deployment bootstrap paths. It
+owns no application, API or web code, so a handler or an HTTP client that only a
 hosted journey reaches needs a test in its own project.
 
 Add an entry when a test project gains focused tests for another project's files; do not add one to make a pull request
