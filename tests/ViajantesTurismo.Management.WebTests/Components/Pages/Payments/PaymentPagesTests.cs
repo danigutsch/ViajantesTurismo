@@ -966,9 +966,9 @@ public sealed class PaymentPagesTests : BunitContext
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.Find("#schedule-obligation"));
         page.Find("#schedule-obligation").Change("100");
-        page.Find("#quote-agreed").Change("2030-01-05T12:00");
-        page.Find("#quote-expiry").Change("2030-01-06T12:00");
-        page.Find("#refund-time").Change("2030-01-05T12:00");
+        page.Find("#quote-agreed").Change("2030-01-05T12:00:00");
+        page.Find("#quote-expiry").Change("2030-01-06T12:00:00");
+        page.Find("#refund-time").Change("2030-01-07T08:30:00");
         page.FindAll("label").ShouldHaveSingleItem(item => item.TextContent.Contains("I checked evidence", StringComparison.Ordinal)).QuerySelector("input").ShouldNotBeNull().Change(true);
 
         // Act
@@ -980,6 +980,23 @@ public sealed class PaymentPagesTests : BunitContext
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
         payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(12);
         payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
+        string?[] instants =
+        [
+            payload.RootElement.TryGetProperty("agreedAt", out var agreedAt) ? agreedAt.GetString() : null,
+            payload.RootElement.TryGetProperty("expiresAt", out var expiresAt) ? expiresAt.GetString() : null,
+            payload.RootElement.TryGetProperty("performedAt", out var performedAt) ? performedAt.GetString() : null,
+        ];
+        string?[] expectedInstants = suffix switch
+        {
+            "/quotes" => ["2030-01-05T12:00:00+00:00", "2030-01-06T12:00:00+00:00", null],
+            "/refunds" => [null, null, "2030-01-07T08:30:00+00:00"],
+            _ => [null, null, null],
+        };
+        instants.ShouldBe(expectedInstants);
+        if (suffix == "/schedules")
+        {
+            payload.RootElement.GetProperty("obligationEuro").GetDecimal().ShouldBe(100m);
+        }
     }
 
     [Theory]

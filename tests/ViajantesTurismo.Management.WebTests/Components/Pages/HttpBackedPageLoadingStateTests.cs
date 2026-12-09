@@ -51,4 +51,19 @@ public sealed class HttpBackedPageLoadingStateTests : BunitContext
         page.WaitForAssertion(() => page.Find("section[aria-label='Requests']").TextContent.ShouldContain("Identity verified", StringComparison.Ordinal));
         page.Markup.ShouldNotContain("Loading the requests…", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_request_status_this_page_does_not_know_is_shown_as_the_API_sent_it()
+    {
+        // Arrange
+        _gate.SetResult();
+        using var scenario = new SubjectRequestsScenario(this, SubjectRequestsScenario.List("Access", "Archived"));
+
+        // Act
+        var page = Render<SubjectRequests>();
+
+        // Assert
+        page.WaitForAssertion(() => page.Find("section[aria-label='Requests']").TextContent.ShouldContain("Archived", StringComparison.Ordinal));
+        page.FindAll("section[aria-label='Requests'] [role='alert']").ShouldBeEmpty();
+    }
 }

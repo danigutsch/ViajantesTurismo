@@ -45,6 +45,21 @@ public sealed class ManagementAuthenticationServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void An_authority_that_is_not_an_absolute_URI_is_rejected_at_startup()
+    {
+        // Arrange
+        var configuration = ManagementAuthenticationTestConfiguration.Create(authority: "identity/realms/viajantes");
+        var environment = new TestHostEnvironment("ViajantesTurismo.Management.WebTests") { EnvironmentName = Environments.Development };
+
+        // Act
+        Action action = () => ManagementAuthenticationTestHost.Create(configuration, environment);
+
+        // Assert
+        var exception = action.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("must be an HTTPS absolute URI", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Development_configuration_requires_explicit_keycloak_token_exchange_settings()
     {
         // Arrange
