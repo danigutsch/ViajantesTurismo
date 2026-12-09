@@ -222,4 +222,112 @@ public sealed class MediaImageUploadIntakeHardeningTests
         thrown.Message.ShouldBe("database unavailable");
         objectStore.CallCount(ObjectStoreOperation.Delete).ShouldBe(1);
     }
+
+    [Fact]
+    public async Task Accept_rejects_an_empty_media_image_ID_before_scanning_or_storage()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
+        var imageStore = new InMemoryPublicMediaImageStore(originalImage);
+        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
+        var intake = IntakeTestSetup.CreateIntake(objectStore, imageStore, scanner);
+        var request = IntakeTestSetup.CreateRequest(content, "photo.jpg", "image/jpeg", Guid.Empty);
+
+        // Act
+        var result = await intake.Accept(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors[nameof(MediaImageUploadIntakeRequest.MediaImageId)].ShouldHaveSingleItem().ShouldBe("Media image id is required.");
+        scanner.ScanCount.ShouldBe(0);
+        objectStore.ObjectKeys.ShouldBeEmpty();
+        imageStore.Current.Id.ShouldBe(originalImage.Id);
+    }
+
+    [Fact]
+    public async Task Accept_returns_the_image_already_stored_for_an_identical_upload_without_storing_or_announcing_it_again()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, isCover: true);
+        var uploads = new ExistingImageUploadStore(existing);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        var outbox = new CapturingIntegrationEventOutbox();
+        var intake = MediaImageUploadIntakeTestFactory.CreateWithUploadStore(
+            new StubMediaUploadScanner(MediaUploadScanResult.Passed), objectStore, uploads, outbox, new MediaUploadValidationOptions());
+
+        // Act
+        var result = await intake.Accept(IntakeTestSetup.CreateRequest(content, "photo.jpg", "image/jpeg"), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Ok);
+        result.Value.Image.ShouldBeSameAs(existing);
+        result.Value.OriginalStoredEvent.ShouldBeNull();
+        result.Value.ScanStatus.ShouldBe(MediaUploadScanStatus.Passed);
+        uploads.Fingerprints.ShouldHaveSingleItem().ShouldNotBeEmpty();
+        uploads.SaveCount.ShouldBe(0);
+        outbox.IntegrationEvent.ShouldBeNull();
+        objectStore.ObjectKeys.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1199, 8000, 40_000_000)]
+    [InlineData(8000, 799, 40_000_000)]
+    [InlineData(8000, 8000, 959_999)]
+    public async Task Accept_rejects_an_identical_upload_whose_stored_image_exceeds_a_decoded_limit(int maxWidth, int maxHeight, long maxPixels)
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, isCover: true);
+        var uploads = new ExistingImageUploadStore(existing);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        var outbox = new CapturingIntegrationEventOutbox();
+        var options = new MediaUploadValidationOptions
+        {
+            MaxDecodedWidth = maxWidth,
+            MaxDecodedHeight = maxHeight,
+            MaxDecodedPixelCount = maxPixels
+        };
+        var intake = MediaImageUploadIntakeTestFactory.CreateWithUploadStore(
+            new StubMediaUploadScanner(MediaUploadScanResult.Passed), objectStore, uploads, outbox, options);
+
+        // Act
+        var result = await intake.Accept(IntakeTestSetup.CreateRequest(content, "photo.jpg", "image/jpeg"), TestContext.Current.CancellationToken);
+
+        // Assert
+        existing.Dimensions.ShouldBe(new MediaImageDimensions(1200, 800));
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors["Content"].ShouldHaveSingleItem()
+            .ShouldBe("Image content could not be decoded or exceeds the configured decoded image limits.");
+        uploads.SaveCount.ShouldBe(0);
+        outbox.IntegrationEvent.ShouldBeNull();
+        objectStore.ObjectKeys.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Accept_propagates_a_cancellation_during_scanning_instead_of_reporting_the_scanner_as_unavailable()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(64, 32);
+        using var cancellation = new CancellationTokenSource();
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
+        var imageStore = new InMemoryPublicMediaImageStore(originalImage);
+        var outbox = new CapturingIntegrationEventOutbox();
+        var intake = MediaImageUploadIntakeTestFactory.Create(new CancelingMediaUploadScanner(cancellation), objectStore, imageStore, outbox);
+        Func<Task> accept = async () => await intake.Accept(IntakeTestSetup.CreateRequest(content, "photo.jpg", "image/jpeg"), cancellation.Token);
+
+        // Act
+        var cancelled = await accept.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        cancelled.CancellationToken.ShouldBe(cancellation.Token);
+        objectStore.ObjectKeys.ShouldBeEmpty();
+        outbox.IntegrationEvent.ShouldBeNull();
+        imageStore.Current.Id.ShouldBe(originalImage.Id);
+    }
 }

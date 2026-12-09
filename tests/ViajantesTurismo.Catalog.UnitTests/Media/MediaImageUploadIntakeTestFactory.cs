@@ -39,4 +39,21 @@ internal static class MediaImageUploadIntakeTestFactory
             Options.Create(validationOptions),
             logger ?? NullLogger<MediaImageUploadIntake>.Instance, timeProvider ?? TimeProvider.System);
     }
+
+    /// <summary>Creates an intake over the given upload reservation store, with a default logger and clock.</summary>
+    public static MediaImageUploadIntake CreateWithUploadStore(
+        IMediaUploadScanner scanner,
+        IObjectStore objectStore,
+        IMediaImageUploadStore uploadStore,
+        CapturingIntegrationEventOutbox outbox,
+        MediaUploadValidationOptions options) =>
+        new(
+            new MediaUploadValidator(options),
+            scanner,
+            objectStore,
+            uploadStore,
+            outbox,
+            Options.Create(options),
+            NullLogger<MediaImageUploadIntake>.Instance,
+            TimeProvider.System);
 }

@@ -281,4 +281,51 @@ public sealed class MediaImageOriginalStoredIntegrationHandlerTests
         var remainingObjectKey = objectStore.ObjectKeys.ShouldHaveSingleItem();
         remainingObjectKey.ShouldBe("uploads/original.jpg");
     }
+
+    [Fact]
+    public async Task Handle_refuses_an_original_whose_image_metadata_does_not_exist()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(640, 320);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        objectStore.Seed("uploads/original.jpg", content, "image/jpeg");
+        var other = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), content.Length);
+        var imageStore = new InMemoryPublicMediaImageStore(other);
+        var handler = new MediaImageOriginalStoredIntegrationHandler(objectStore, imageStore, new TestCatalogTourMutationLock());
+        var notification = new MediaImageOriginalStoredIntegrationEvent(
+            Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), Guid.CreateVersion7(), "uploads/original.jpg", 1);
+        Func<Task> handle = async () => await handler.Handle(notification, TestContext.Current.CancellationToken);
+
+        // Act
+        var refused = await handle.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        refused.Message.ShouldBe("Media image metadata must exist before processing starts.");
+        objectStore.ObjectKeys.ShouldHaveSingleItem().ShouldBe("uploads/original.jpg");
+        imageStore.Current.ProcessingStatus.ShouldBe(MediaImageProcessingStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Handle_deletes_stored_variants_when_the_request_is_cancelled_while_saving_metadata()
+    {
+        // Arrange
+        var mediaImageId = Guid.CreateVersion7();
+        var content = CatalogTestImages.CreateJpeg(640, 320);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        objectStore.Seed("uploads/original.jpg", content, "image/jpeg");
+        using var cancellation = new CancellationTokenSource();
+        var imageStore = new CancelingPublicMediaImageStore(
+            PublicMediaImageTestFactory.CreatePendingImage(mediaImageId, content.Length), cancellation);
+        var handler = new MediaImageOriginalStoredIntegrationHandler(objectStore, imageStore, new TestCatalogTourMutationLock());
+        var notification = new MediaImageOriginalStoredIntegrationEvent(
+            Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), mediaImageId, "uploads/original.jpg", 1);
+        Func<Task> handle = async () => await handler.Handle(notification, cancellation.Token);
+
+        // Act
+        await handle.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        objectStore.CallCount(ObjectStoreOperation.Put).ShouldBeGreaterThan(0);
+        objectStore.ObjectKeys.ShouldHaveSingleItem().ShouldBe("uploads/original.jpg");
+    }
 }

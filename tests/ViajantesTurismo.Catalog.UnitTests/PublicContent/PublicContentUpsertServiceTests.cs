@@ -1,3 +1,4 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
@@ -43,5 +44,120 @@ public sealed class PublicContentUpsertServiceTests
         saved.ShouldNotBeNull();
         saved.Key.ShouldBe("HOME.HERO");
         saved.PublicationState.ShouldBe(PublicContentPublicationState.ReviewRequired);
+    }
+
+    [Fact]
+    public async Task Upsert_refuses_a_request_without_variants_and_saves_nothing()
+    {
+        // Arrange
+        var store = new TestPublicContentStore();
+        var service = new PublicContentUpsertService(store);
+        var request = new UpsertPublicContentRequest
+        {
+            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
+            Variants = null!
+        };
+
+        // Act
+        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants are required.");
+        saved.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Upsert_refuses_a_missing_variant_entry_and_saves_nothing()
+    {
+        // Arrange
+        var store = new TestPublicContentStore();
+        var service = new PublicContentUpsertService(store);
+        var request = new UpsertPublicContentRequest
+        {
+            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
+        };
+        request.Variants.Add(new PublicContentVariantDto
+        {
+            Language = PublicContentLanguageTags.EnglishUnitedStates,
+            Title = "Welcome",
+            Body = "Ride with us"
+        });
+        request.Variants.Add(null!);
+
+        // Act
+        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants cannot contain null entries.");
+        saved.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Upsert_reports_the_fields_of_an_invalid_variant_and_saves_nothing()
+    {
+        // Arrange
+        var store = new TestPublicContentStore();
+        var service = new PublicContentUpsertService(store);
+        var request = new UpsertPublicContentRequest
+        {
+            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
+        };
+        request.Variants.Add(new PublicContentVariantDto
+        {
+            Language = PublicContentLanguageTags.EnglishUnitedStates,
+            Title = " ",
+            Body = "Ride with us"
+        });
+
+        // Act
+        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldContain(nameof(PublicContentVariant.Title));
+        saved.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Saved_content_is_read_back_by_its_validated_key()
+    {
+        // Arrange
+        IPublicContentStore store = new TestPublicContentStore();
+        var service = new PublicContentUpsertService(store);
+        var request = new UpsertPublicContentRequest
+        {
+            SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
+        };
+        request.Variants.Add(new PublicContentVariantDto
+        {
+            Language = PublicContentLanguageTags.EnglishUnitedStates,
+            Title = "Welcome",
+            Body = "Ride with us"
+        });
+        request.Variants.Add(new PublicContentVariantDto
+        {
+            Language = PublicContentLanguageTags.PortugueseBrazil,
+            Title = "Bem-vindo",
+            Body = "Pedale conosco"
+        });
+        var upserted = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var key = PublicContentKey.Create("home.hero").Value;
+        var otherKey = PublicContentKey.Create("home.footer").Value;
+
+        // Act
+        var found = await store.GetContent(key, TestContext.Current.CancellationToken);
+        var missing = await store.GetContent(otherKey, TestContext.Current.CancellationToken);
+
+        // Assert
+        upserted.IsSuccess.ShouldBeTrue();
+        found.ShouldNotBeNull().ContentKey.ShouldBe(key);
+        missing.ShouldBeNull();
     }
 }
