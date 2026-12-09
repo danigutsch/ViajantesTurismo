@@ -851,6 +851,7 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
             isAmbiguous = false;
         }
         else if (operation.Syntax.SpanStart < localReference.Syntax.SpanStart
+            && !IsAssignmentThroughReference(operation, localReference)
             && IsWriteToLocal(operation, local, localReference))
         {
             if (operation is ISimpleAssignmentOperation assignment
@@ -875,6 +876,14 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
         {
             FindReachingLocalInitializer(child, local, localReference, ref initializer, ref isAmbiguous);
         }
+    }
+
+    // A reference inside an assignment target, such as the receiver of "((T)alias).RequestUri = value", is the write being
+    // examined, not an earlier write to the alias. A cast or parenthesis moves the assignment start before the reference.
+    private static bool IsAssignmentThroughReference(IOperation operation, ILocalReferenceOperation localReference)
+    {
+        return operation is IAssignmentOperation assignment
+            && assignment.Target.Syntax.Span.Contains(localReference.Syntax.Span);
     }
 
     private static bool IsOperationAncestor(IOperation candidate, IOperation operation)
