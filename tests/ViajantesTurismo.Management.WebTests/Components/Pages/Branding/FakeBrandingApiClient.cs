@@ -35,6 +35,15 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
     /// <summary>Branding settings returned by reads and replaced by successful saves.</summary>
     public BrandingSettingsDto Branding { get; set; } = CreateDefaultBranding();
 
+    /// <summary>Gate awaited by a settings read before it answers.</summary>
+    public Task LoadGate { get; set; } = Task.CompletedTask;
+
+    /// <summary>Gate awaited by a settings save before it answers.</summary>
+    public Task SaveGate { get; set; } = Task.CompletedTask;
+
+    /// <summary>Gate awaited by a logo upload or removal, after the request was recorded and before it answers.</summary>
+    public Task LogoGate { get; set; } = Task.CompletedTask;
+
     /// <summary>When true, reads return an empty-body outcome.</summary>
     public bool ReturnEmptyGetResponse
     {
@@ -72,58 +81,60 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
     }
 
     /// <summary>Returns the current branding with an entity tag, or an empty-body outcome when configured.</summary>
-    public Task<HttpOutcome<BrandingManagementDocument>> GetSettings(CancellationToken ct)
+    public async Task<HttpOutcome<BrandingManagementDocument>> GetSettings(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await LoadGate.WaitAsync(ct);
         if (ReturnEmptyGetResponse || (ReturnEmptyGetResponseAfterSave && SavedBranding is not null))
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<BrandingManagementDocument>(HttpOutcomeKind.EmptyBody, HttpStatusCode.OK));
+            return HttpOutcomeMapper.Status<BrandingManagementDocument>(HttpOutcomeKind.EmptyBody, HttpStatusCode.OK);
         }
 
         GetCount++;
         var document = new BrandingManagementDocument(ToManagement(Branding), BrandingEntityTags.Format(SourceEpoch, SourceRevision));
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, document));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, document);
     }
 
     /// <summary>Records the entity tag, then applies the configured failure or stores the request as the new branding.</summary>
-    public Task<HttpOutcome<BrandingManagementSettingsDto>> SaveSettings(BrandingSettingsDto request, string entityTag, CancellationToken ct)
+    public async Task<HttpOutcome<BrandingManagementSettingsDto>> SaveSettings(BrandingSettingsDto request, string entityTag, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await SaveGate.WaitAsync(ct);
         SavedEntityTag = entityTag;
 
         if (FailPrecondition)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
+            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
                 HttpOutcomeKind.UnexpectedStatus,
-                HttpStatusCode.PreconditionFailed));
+                HttpStatusCode.PreconditionFailed);
         }
 
         if (ReturnMalformedValidationProblem)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
+            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
                 HttpOutcomeKind.MalformedBody,
-                HttpStatusCode.BadRequest));
+                HttpStatusCode.BadRequest);
         }
 
         if (ValidationErrors is not null)
         {
-            return Task.FromResult(new HttpOutcome<BrandingManagementSettingsDto>
+            return new HttpOutcome<BrandingManagementSettingsDto>
             {
                 Kind = HttpOutcomeKind.ValidationProblem,
                 StatusCode = HttpStatusCode.BadRequest,
                 ValidationErrors = ValidationErrors
-            });
+            };
         }
 
         if (ReturnEmptySaveResponse)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.EmptyBody, HttpStatusCode.OK));
+            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.EmptyBody, HttpStatusCode.OK);
         }
 
         SavedBranding = request;
         Branding = request;
         SourceRevision++;
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToManagement(request)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToManagement(request));
     }
 
     /// <summary>Entity tag received by the latest upload call.</summary>
@@ -176,6 +187,7 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
         UploadedContent = buffer.ToArray();
         UploadedContentType = contentType;
         UploadedEntityTag = entityTag;
+        await LogoGate.WaitAsync(ct);
 
         if (UploadFailureStatus is { } status)
         {
@@ -196,18 +208,19 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
     }
 
     /// <summary>Records the remove call, then clears the stored logo URL or applies the configured upload failure.</summary>
-    public Task<HttpOutcome<BrandingManagementSettingsDto>> RemoveLogo(string entityTag, CancellationToken ct)
+    public async Task<HttpOutcome<BrandingManagementSettingsDto>> RemoveLogo(string entityTag, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await LogoGate.WaitAsync(ct);
         RemovedEntityTag = entityTag;
         if (UploadFailureStatus is { } status)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.UnexpectedStatus, status));
+            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.UnexpectedStatus, status);
         }
 
         Branding.LogoUri = null;
         SourceRevision++;
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToManagement(Branding)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToManagement(Branding));
     }
 
     private BrandingManagementSettingsDto ToManagement(BrandingSettingsDto settings) => new()
