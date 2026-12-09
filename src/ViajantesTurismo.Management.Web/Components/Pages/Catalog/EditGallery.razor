@@ -224,7 +224,10 @@ else
             return new ListSlice<CatalogGalleryPhotoOptionDto>(page.Items, page.Total);
         }
 
-        throw new HttpRequestException("The gallery photo search failed.");
+        _error = new HttpOutcomeMessages("The photo library could not be searched. Try again.").For(result.Kind);
+        // The picker calls this from its own event handling, which does not re-render this page.
+        await InvokeAsync(StateHasChanged);
+        return new ListSlice<CatalogGalleryPhotoOptionDto>([], 0);
     }
 
     private async Task<IReadOnlyList<CatalogGalleryPhotoOptionDto>> Lookup(IReadOnlyList<Guid> keys, CancellationToken ct)

@@ -261,7 +261,7 @@ internal static class DocumentEndpoints
                 DocumentAuditOutcome.Rejected,
                 DocumentAuditReasonCode.DocumentNotFound,
                 ct);
-            return auditResult.IsFailure ? ToError(auditResult) : ToError(DocumentErrors.DocumentNotFound());
+            return ToError(Audited(httpContext.RequestServices, DocumentAuditOperation.Read, auditResult, DocumentErrors.DocumentNotFound()));
         }
 
         var successfulAudit = await documentAuditWriter.Add(
@@ -274,7 +274,8 @@ internal static class DocumentEndpoints
             DocumentAuditOutcome.Succeeded,
             DocumentAuditReasonCode.None,
             ct);
-        return successfulAudit.IsFailure ? ToError(successfulAudit) : TypedResults.Ok(document);
+        var recorded = Audited(httpContext.RequestServices, DocumentAuditOperation.Read, successfulAudit, Result.Ok());
+        return recorded.IsFailure ? ToError(recorded) : TypedResults.Ok(document);
     }
 
     [ObserveDocumentOperation(DocumentOperation.Review)]
@@ -483,9 +484,9 @@ internal static class DocumentEndpoints
                 metadata?.TourId,
                 metadata?.Revision,
                 DocumentAuditOutcome.Rejected,
-                GetFailureReasonCode(failure),
+                GetDownloadRefusalReasonCode(failure),
                 ct);
-            return auditResult.IsFailure ? ToError(auditResult) : ToError(failure);
+            return ToError(Audited(httpContext.RequestServices, DocumentAuditOperation.Download, auditResult, failure));
         }
 
         var artifact = result.Value;
@@ -499,9 +500,10 @@ internal static class DocumentEndpoints
             DocumentAuditOutcome.Succeeded,
             DocumentAuditReasonCode.None,
             ct);
-        if (successfulAudit.IsFailure)
+        var recorded = Audited(httpContext.RequestServices, DocumentAuditOperation.Download, successfulAudit, Result.Ok());
+        if (recorded.IsFailure)
         {
-            return ToError(successfulAudit);
+            return ToError(recorded);
         }
 
         httpContext.Response.Headers.CacheControl = "no-store";
@@ -619,7 +621,7 @@ internal static class DocumentEndpoints
             }
         }
 
-        return await documentAuditWriter.Add(
+        var auditResult = await documentAuditWriter.Add(
             metadata.Context,
             metadata.Operation,
             metadata.DocumentId,
@@ -629,6 +631,22 @@ internal static class DocumentEndpoints
             DocumentAuditOutcome.Rejected,
             DocumentAuditReasonCode.StateConflict,
             ct);
+        return Audited(serviceProvider, metadata.Operation, auditResult, auditResult);
+    }
+
+    /// <summary>
+    /// Returns the outcome of an audited operation, or a server-side failure when its audit record could not be written.
+    /// The caller sent nothing wrong then, so the evidence problem is logged and never returned as a validation error.
+    /// </summary>
+    private static Result Audited(IServiceProvider services, DocumentAuditOperation operation, Result audit, Result outcome)
+    {
+        if (!audit.TryGetError(out var error))
+        {
+            return outcome;
+        }
+
+        services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DocumentEndpoints)).DocumentAuditNotRecorded(operation, error.Detail);
+        return DocumentAuditErrors.AuditStoreUnavailable();
     }
 
     /// <summary>Creates the trusted audit context with the request's server-generated correlation identifier.</summary>
@@ -649,13 +667,11 @@ internal static class DocumentEndpoints
         return auditContextResult.Value;
     }
 
-    private static DocumentAuditReasonCode GetFailureReasonCode(Result result) => result.Status switch
+    /// <summary>Names a refused download with one of the two reasons a rejected download audit accepts.</summary>
+    private static DocumentAuditReasonCode GetDownloadRefusalReasonCode(Result result) => result.Status switch
     {
         ResultStatus.NotFound => DocumentAuditReasonCode.DocumentNotFound,
-        ResultStatus.Conflict => DocumentAuditReasonCode.ArtifactUnavailable,
-        ResultStatus.Invalid => DocumentAuditReasonCode.ValidationRejected,
-        ResultStatus.Unavailable => DocumentAuditReasonCode.BrandingUnavailable,
-        _ => DocumentAuditReasonCode.None
+        _ => DocumentAuditReasonCode.ArtifactUnavailable
     };
 
     private static IResult ToError(Result result) => result.Status switch

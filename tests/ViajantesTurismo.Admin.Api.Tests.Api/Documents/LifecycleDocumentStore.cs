@@ -2,7 +2,7 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 
-/// <summary>Document store holding one booking contract lineage, as a draft or finalized with a sealed artifact.</summary>
+/// <summary>Document store holding one booking document lineage, as a draft or finalized with a sealed artifact.</summary>
 internal sealed class LifecycleDocumentStore : IDocumentStore
 {
     private static readonly DateTime CreatedAt = new(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc);
@@ -20,12 +20,15 @@ internal sealed class LifecycleDocumentStore : IDocumentStore
     public DocumentDraft Document => lineage.Revisions.ShouldHaveSingleItem();
 
     /// <summary>Creates a store whose document is still a draft, so it has no artifact.</summary>
-    public static LifecycleDocumentStore Draft() => new(CreateLineage(), null);
+    public static LifecycleDocumentStore Draft() => new(CreateLineage(DocumentType.BookingConfirmationContract), null);
+
+    /// <summary>Creates a store whose document is a payment instruction, which only the payment workflow may release.</summary>
+    public static LifecycleDocumentStore PaymentInstructions() => new(CreateLineage(DocumentType.PaymentInstructions), null);
 
     /// <summary>Creates a store whose document was reviewed, approved and finalized with the artifact.</summary>
     public static LifecycleDocumentStore Finalized(byte[] artifact)
     {
-        var lineage = CreateLineage();
+        var lineage = CreateLineage(DocumentType.BookingConfirmationContract);
         var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
         var audit = Audit();
         lineage.BeginReview(documentId, CreatedAt, audit).IsSuccess.ShouldBeTrue();
@@ -52,7 +55,7 @@ internal sealed class LifecycleDocumentStore : IDocumentStore
 
     private static DocumentAuditContext Audit() => DocumentAuditContext.Create("synthetic-staff", Guid.CreateVersion7().ToString("N")).Value;
 
-    private static DocumentLineage CreateLineage()
+    private static DocumentLineage CreateLineage(DocumentType type)
     {
         var field = DocumentField.Create("greeting", "Greeting", "Hello", DocumentPrivacyClassification.PersonalData, true).Value;
         var content = new DocumentDraftContent(
@@ -76,7 +79,7 @@ internal sealed class LifecycleDocumentStore : IDocumentStore
         };
         var lineage = DocumentLineage.Create(
             Guid.CreateVersion7(),
-            DocumentType.BookingConfirmationContract,
+            type,
             DocumentAudience.Customer,
             content,
             CreatedAt,
