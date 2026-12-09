@@ -776,4 +776,213 @@ public sealed class CatalogToursApiClientTests
         preview.ShouldBeNull();
         content.IsDisposed.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task GenerateMediaImageAccessibilityDraft_posts_the_draft_request_and_reads_the_drafted_image()
+    {
+        // Arrange
+        var requestMethod = string.Empty;
+        var requestPath = string.Empty;
+        var requestBody = string.Empty;
+        var imageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
+        {
+            requestMethod = request.Method.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            requestBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
+            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+                {
+                  "id":"33333333-3333-3333-3333-333333333333",
+                  "responsiveVariants":[],
+                  "altText":"Ciclista em uma estrada de serra",
+                  "isDecorative":false,
+                  "requiresHumanReview":true,
+                  "isAiGenerated":true
+                }
+                """);
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GenerateMediaImageAccessibilityDraft(
+            imageId,
+            new PublicMediaImageAccessibilityDraftRequest { Language = "pt-BR", Context = "Mountain stage" },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        requestMethod.ShouldBe(HttpMethods.Post);
+        requestPath.ShouldBe("/api/v1/catalog/media/images/33333333-3333-3333-3333-333333333333/accessibility-draft");
+        requestBody.ShouldContain("\"language\":\"pt-BR\"", StringComparison.Ordinal);
+        requestBody.ShouldContain("\"context\":\"Mountain stage\"", StringComparison.Ordinal);
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.Succeeded);
+        var image = outcome.Value.ShouldNotBeNull();
+        image.Id.ShouldBe(imageId);
+        image.AltText.ShouldBe("Ciclista em uma estrada de serra");
+        image.IsAiGenerated.ShouldBeTrue();
+        image.RequiresHumanReview.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task GenerateMediaImageAccessibilityDraft_returns_not_found_when_the_image_is_missing()
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GenerateMediaImageAccessibilityDraft(
+            Guid.CreateVersion7(),
+            new PublicMediaImageAccessibilityDraftRequest(),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetNextPendingReviewImage_reads_the_next_image_or_an_empty_review_queue(bool hasPendingImage)
+    {
+        // Arrange
+        var requestMethod = string.Empty;
+        var requestPath = string.Empty;
+        var tourId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var body = hasPendingImage
+            ? """
+              {"image":{
+                "id":"33333333-3333-3333-3333-333333333333",
+                "responsiveVariants":[],
+                "altText":"Cyclist on a mountain pass",
+                "isDecorative":false,
+                "requiresHumanReview":true,
+                "isAiGenerated":true
+              }}
+              """
+            : """{"image":null}""";
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
+        {
+            requestMethod = request.Method.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return CatalogToursApiClientTestsHelpers.JsonResponse(body);
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetNextPendingReviewImage(tourId, TestContext.Current.CancellationToken);
+
+        // Assert
+        requestMethod.ShouldBe(HttpMethods.Get);
+        requestPath.ShouldBe("/api/v1/catalog/tours/11111111-1111-1111-1111-111111111111/images/review/next");
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.Succeeded);
+        var pendingImageId = outcome.Value.ShouldNotBeNull().Image?.Id;
+        pendingImageId.ShouldBe(hasPendingImage ? Guid.Parse("33333333-3333-3333-3333-333333333333") : null);
+    }
+
+    [Fact]
+    public async Task GetTourImages_preserves_a_not_found_outcome_without_images()
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetTourImages(Guid.CreateVersion7(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
+        outcome.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task UploadTourImage_resends_a_seekable_upload_of_undeclared_length_from_its_start()
+    {
+        // Arrange
+        long? declaredLength = null;
+        var bodies = new List<string>();
+        using var content = new MemoryStream("image-bytes"u8.ToArray(), writable: false);
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(async (request, ct) =>
+        {
+            var multipart = request.Content.ShouldNotBeNull();
+            declaredLength = multipart.Headers.ContentLength;
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                using var buffer = new MemoryStream();
+                await multipart.CopyToAsync(buffer, ct);
+                bodies.Add(System.Text.Encoding.UTF8.GetString(buffer.ToArray()));
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+        var upload = new CatalogTourImageUploadRequest(content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
+        {
+            ContentLength = 0
+        };
+
+        // Act
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
+        bodies.Count.ShouldBe(2);
+        bodies[0].ShouldContain("image-bytes", StringComparison.Ordinal);
+        bodies[1].ShouldBe(bodies[0]);
+        declaredLength.ShouldBe(System.Text.Encoding.UTF8.GetByteCount(bodies[0]));
+    }
+
+    [Fact]
+    public async Task UploadTourImage_sends_the_file_when_the_transport_serializes_synchronously()
+    {
+        // Arrange
+        var requestBody = string.Empty;
+        using var content = new MemoryStream("image-bytes"u8.ToArray(), writable: false);
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
+        {
+            using var buffer = new MemoryStream();
+            request.Content.ShouldNotBeNull().CopyTo(buffer, null, TestContext.Current.CancellationToken);
+            requestBody = System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+        var upload = new CatalogTourImageUploadRequest(content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
+        {
+            ContentLength = 0
+        };
+
+        // Act
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
+        requestBody.ShouldContain("image-bytes", StringComparison.Ordinal);
+        requestBody.ShouldContain("filename=mountain.jpg", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UploadTourImage_preserves_local_content_read_failures_from_synchronous_serialization()
+    {
+        // Arrange
+        const string failureMessage = "The selected image could not be read.";
+        using var content = new ThrowingReadStream(new IOException(failureMessage));
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
+        {
+            request.Content.ShouldNotBeNull().CopyTo(Stream.Null, null, TestContext.Current.CancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        Func<Task> action = async () => await sut.UploadTourImage(
+            Guid.CreateVersion7(),
+            new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await action.ShouldThrow<IOException>();
+        exception.Message.ShouldBe(failureMessage);
+        content.IsDisposed.ShouldBeTrue();
+    }
 }

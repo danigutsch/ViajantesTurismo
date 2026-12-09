@@ -529,4 +529,119 @@ public sealed class CustomersApiClientTests
         // Assert
         _ = await action.ShouldThrow<OperationCanceledException>();
     }
+
+    [Fact]
+    public async Task Customer_option_search_posts_the_query_limit_and_excluded_customer_and_reads_the_matches()
+    {
+        // Arrange
+        var excludedCustomerId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        var request = string.Empty;
+        string? body = null;
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(async (message, ct) =>
+        {
+            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
+            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
+            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+                {"items":[{"id":"11111111-1111-1111-1111-111111111111","firstName":"Alice","lastName":"Rider",
+                           "email":"alice@example.test","bikeType":1}],"total":12}
+                """);
+        });
+        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+
+        // Act
+        var outcome = await sut.SearchCustomerOptions(
+            new CustomerOptionSearchDto("ali", 10, excludedCustomerId), TestContext.Current.CancellationToken);
+
+        // Assert
+        request.ShouldBe("POST /api/v1/customers/options/search");
+        body.ShouldBe("""{"query":"ali","limit":10,"excludedCustomerId":"22222222-2222-2222-2222-222222222222"}""");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var options = outcome.Value.ShouldNotBeNull();
+        options.Total.ShouldBe(12);
+        options.Items.ShouldHaveSingleItem().Email.ShouldBe("alice@example.test");
+    }
+
+    [Fact]
+    public async Task Customer_option_search_requires_a_request()
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => CatalogToursApiClientTestsHelpers.JsonResponse("{}"));
+        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+        Func<Task> search = async () => await sut.SearchCustomerOptions(null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await search.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
+    }
+
+    [Fact]
+    public async Task CommitImportWithResolutions_without_progress_posts_the_file_to_the_commit_route()
+    {
+        // Arrange
+        var request = string.Empty;
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(message =>
+        {
+            request = $"{message.Method} {message.RequestUri?.AbsolutePath}";
+            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+                { "successCount": 2, "errorCount": 0 }
+                """);
+        });
+        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
+
+        // Act
+        var outcome = await sut.CommitImportWithResolutions(
+            new byte[] { 1, 2, 3 },
+            "customers.csv",
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["alice@example.test"] = "overwrite" },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        request.ShouldBe("POST /api/v1/customers/import/commit");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Value.ShouldNotBeNull().SuccessCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_client_without_progress_support_imports_through_its_plain_overloads()
+    {
+        // Arrange
+        var fileContent = new byte[] { 1, 2, 3 };
+        var resolutions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["alice@example.test"] = "keep" };
+        var progress = new Progress<long>();
+        var client = new ProgressUnawareCustomersApiClient();
+        ICustomersApiClient sut = client;
+
+        // Act
+        var import = await sut.ImportCustomers(fileContent, "customers.csv", progress, TestContext.Current.CancellationToken);
+        var commit = await sut.CommitImportWithResolutions(fileContent, "customers.csv", resolutions, progress, TestContext.Current.CancellationToken);
+
+        // Assert
+        import.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        import.Value.ShouldNotBeNull().SuccessCount.ShouldBe(3);
+        commit.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        commit.Value.ShouldNotBeNull().SuccessCount.ShouldBe(1);
+        client.ImportedFileNames.ShouldBe(["customers.csv"]);
+        client.CommittedResolutions.ShouldHaveSingleItem().ShouldBeSameAs(resolutions);
+    }
+
+    [Fact]
+    public async Task CreateCustomer_reports_and_logs_a_transport_failure_without_a_status()
+    {
+        // Arrange
+        var logger = new RecordingLogger<CustomersApiClient>();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => throw new HttpRequestException("synthetic transport failure"));
+        var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient, logger);
+
+        // Act
+        var outcome = await sut.CreateCustomer(BuildCreateCustomerDto(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.TransportFailure);
+        outcome.StatusCode.ShouldBeNull();
+        var entry = logger.Records.ShouldHaveSingleItem();
+        entry.Level.ShouldBe(LogLevel.Warning);
+        entry.State.ShouldContain(value => value.Key == "OutcomeKind" && value.Value?.ToString() == "TransportFailure");
+    }
 }

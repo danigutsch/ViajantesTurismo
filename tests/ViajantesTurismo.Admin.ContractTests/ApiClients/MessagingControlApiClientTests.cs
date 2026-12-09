@@ -124,4 +124,26 @@ public sealed class MessagingControlApiClientTests
         // Assert
         outcome.Kind.ShouldBe(expected);
     }
+
+    [Fact]
+    public async Task An_export_with_the_outbox_row_and_deliveries_of_the_event_is_accepted()
+    {
+        // Arrange
+        const string export = $$"""
+            {"eventId":"{{EventId}}","exportedAtUtc":"2026-11-25T10:30:00Z",
+             "outbox":{"storageId":"11111111-1111-1111-1111-111111111111","eventId":"{{EventId}}","eventType":"T","recordedAt":"2026-11-25T10:30:00Z","attempts":0,"lastAttemptAt":null,"nextAttemptAt":null},
+             "catalogDeliveries":[{"storageId":"22222222-2222-2222-2222-222222222222","eventId":"{{EventId}}","eventType":"T","recordedAt":"2026-11-25T10:30:00Z","attempts":1,"lastAttemptAt":null,"nextAttemptAt":null,"terminalAt":null}]}
+            """;
+        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(export, HttpStatusCode.OK));
+        var sut = new MessagingControlApiClient(client);
+
+        // Act
+        var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var exported = outcome.Value.ShouldNotBeNull();
+        exported.Outbox.ShouldNotBeNull().EventId.ShouldBe(EventId);
+        exported.CatalogDeliveries.ShouldHaveSingleItem().EventId.ShouldBe(EventId);
+    }
 }

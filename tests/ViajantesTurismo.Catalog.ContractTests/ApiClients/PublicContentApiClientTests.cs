@@ -184,4 +184,21 @@ public sealed class PublicContentApiClientTests
         errors.Keys.ShouldContain(nameof(PublicContentVariantDto.Title));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
+    public async Task GetContent_preserves_a_failed_outcome_without_an_empty_content_list(HttpStatusCode status, HttpOutcomeKind expected)
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(status));
+        var sut = new PublicContentApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetContent(TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(expected);
+        outcome.StatusCode.ShouldBe(status);
+        outcome.Value.ShouldBeNull();
+    }
 }

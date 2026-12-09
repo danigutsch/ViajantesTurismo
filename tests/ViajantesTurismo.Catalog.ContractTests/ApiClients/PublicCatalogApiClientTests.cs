@@ -350,4 +350,176 @@ public sealed class PublicCatalogApiClientTests
             : HttpOutcomeKind.EmptyBody);
         outcome.Value.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task GetPublicContent_requests_the_default_culture_when_none_is_given(string? culture)
+    {
+        // Arrange
+        var requestPath = string.Empty;
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
+        {
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetPublicContent("home.hero", culture, TestContext.Current.CancellationToken);
+
+        // Assert
+        requestPath.ShouldBe("/api/v1/public/catalog/content/home.hero?culture=en-US");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
+    }
+
+    [Fact]
+    public async Task GetPublishedTourSitemapEntries_requests_the_bounded_sitemap_and_reads_its_entries()
+    {
+        // Arrange
+        HttpMethod? method = null;
+        var requestPath = string.Empty;
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
+        {
+            method = request.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+                [{"slug":"serra-da-canastra","updatedAt":"2026-11-25T10:30:00+00:00"}]
+                """);
+        });
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetPublishedTourSitemapEntries(1_000, TestContext.Current.CancellationToken);
+
+        // Assert
+        method.ShouldBe(HttpMethod.Get);
+        requestPath.ShouldBe("/api/v1/public/catalog/tours/browse/sitemap?limit=1000");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var entry = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
+        entry.Slug.ShouldBe("serra-da-canastra");
+        entry.UpdatedAt.ShouldBe(new DateTimeOffset(2026, 11, 25, 10, 30, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task GetPublishedTourSitemapEntries_preserves_an_unexpected_upstream_status()
+    {
+        // Arrange
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.BadGateway));
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetPublishedTourSitemapEntries(10, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
+        outcome.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("pt-BR", null, "/api/v1/public/catalog/gallery?culture=pt-BR")]
+    [InlineData("pt-BR", "2", "/api/v1/public/catalog/gallery?culture=pt-BR&page=2")]
+    [InlineData("en US", "a&b", "/api/v1/public/catalog/gallery?culture=en%20US&page=a%26b")]
+    public async Task ListPublishedAlbums_requests_the_gallery_index_for_the_culture_and_optional_page(
+        string culture, string? page, string expectedPath)
+    {
+        // Arrange
+        HttpMethod? method = null;
+        var requestPath = string.Empty;
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
+        {
+            method = request.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return PublicCatalogApiClientTestsHelpers.JsonResponse("""{"page":2,"pageSize":12,"total":30,"albums":[]}""");
+        });
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.ListPublishedAlbums(culture, page, TestContext.Current.CancellationToken);
+
+        // Assert
+        method.ShouldBe(HttpMethod.Get);
+        requestPath.ShouldBe(expectedPath);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var index = outcome.Value.ShouldNotBeNull();
+        index.Page.ShouldBe(2);
+        index.PageSize.ShouldBe(12);
+        index.Total.ShouldBe(30);
+        index.Albums.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("serra", null, "/api/v1/public/catalog/gallery/serra?culture=pt-BR")]
+    [InlineData("serra", "3", "/api/v1/public/catalog/gallery/serra?culture=pt-BR&page=3")]
+    [InlineData("serra/da canastra", null, "/api/v1/public/catalog/gallery/serra%2Fda%20canastra?culture=pt-BR")]
+    public async Task GetPublishedAlbum_escapes_the_slug_and_requests_the_optional_page(string slug, string? page, string expectedPath)
+    {
+        // Arrange
+        HttpMethod? method = null;
+        var requestPath = string.Empty;
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(request =>
+        {
+            method = request.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return PublicCatalogApiClientTestsHelpers.JsonResponse("""
+                {"slug":"serra","title":"Serra da Canastra","titleLanguage":"pt-BR","page":1,"pageSize":24,"photoCount":0,"photos":[]}
+                """);
+        });
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetPublishedAlbum(slug, "pt-BR", page, TestContext.Current.CancellationToken);
+
+        // Assert
+        method.ShouldBe(HttpMethod.Get);
+        requestPath.ShouldBe(expectedPath);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var album = outcome.Value.ShouldNotBeNull();
+        album.Slug.ShouldBe("serra");
+        album.Title.ShouldBe("Serra da Canastra");
+        album.TitleLanguage.ShouldBe("pt-BR");
+        album.Photos.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GetPublishedAlbum_returns_not_found_for_an_unpublished_album()
+    {
+        // Arrange
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var sut = new PublicCatalogApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetPublishedAlbum("serra", "pt-BR", null, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Gallery_requests_reject_a_blank_culture_before_sending(bool album)
+    {
+        // Arrange
+        var requestCount = 0;
+        using var httpClient = PublicCatalogApiClientTestsHelpers.CreateClient(_ =>
+        {
+            requestCount++;
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var sut = new PublicCatalogApiClient(httpClient);
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        Func<Task> action = album
+            ? async () => await sut.GetPublishedAlbum("serra", " ", null, ct)
+            : async () => await sut.ListPublishedAlbums(" ", null, ct);
+
+        // Assert
+        await action.ShouldThrow<ArgumentException>();
+        requestCount.ShouldBe(0);
+    }
 }

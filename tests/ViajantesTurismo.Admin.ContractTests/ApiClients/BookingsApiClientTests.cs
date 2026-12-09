@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using HttpOutcomeKind = SharedKernel.HttpClients.HttpOutcomeKind;
@@ -287,5 +289,49 @@ public sealed class BookingsApiClientTests
         entry.Message.ShouldBe("Booking create returned BadRequest with outcome MalformedBody.");
         entry.Message.Contains("booking@example.test", StringComparison.Ordinal).ShouldBeFalse();
         entry.State.Any(value => value.Value?.ToString()?.Contains("booking@example.test", StringComparison.Ordinal) == true).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CreateBooking_tags_its_activity_with_the_status_and_outcome()
+    {
+        // Arrange
+        var stoppedActivities = new ConcurrentQueue<Activity>();
+        using var listener = AdminContractsClientTelemetryTestsHelpers.CreateActivityListener(stoppedActivities);
+        using var rootActivity = AdminContractsClientTelemetryTestsHelpers.StartRootActivity();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(System.Net.HttpStatusCode.Conflict));
+        var sut = new BookingsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.CreateBooking(AdminApiClientTestsHelpers.CreateBooking(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        var activity = AdminContractsClientTelemetryTestsHelpers.SingleActivity(stoppedActivities, rootActivity, "bookings.create");
+        activity.Kind.ShouldBe(ActivityKind.Client);
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.api_area", "admin"));
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.operation", "bookings.create"));
+        activity.TagObjects.ShouldContain(new KeyValuePair<string, object?>("http.response.status_code", 409));
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.admin_command.outcome", "Conflict"));
+    }
+
+    [Fact]
+    public async Task CreateBooking_reports_a_transport_failure_without_a_status()
+    {
+        // Arrange
+        var stoppedActivities = new ConcurrentQueue<Activity>();
+        using var listener = AdminContractsClientTelemetryTestsHelpers.CreateActivityListener(stoppedActivities);
+        using var rootActivity = AdminContractsClientTelemetryTestsHelpers.StartRootActivity();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => throw new HttpRequestException("synthetic transport failure"));
+        var sut = new BookingsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.CreateBooking(AdminApiClientTestsHelpers.CreateBooking(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.TransportFailure);
+        outcome.StatusCode.ShouldBeNull();
+        var activity = AdminContractsClientTelemetryTestsHelpers.SingleActivity(stoppedActivities, rootActivity, "bookings.create");
+        activity.TagObjects.Any(tag => tag.Key == "http.response.status_code").ShouldBeFalse();
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.admin_command.outcome", "TransportFailure"));
     }
 }

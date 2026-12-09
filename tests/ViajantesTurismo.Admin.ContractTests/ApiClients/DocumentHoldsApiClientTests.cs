@@ -243,4 +243,26 @@ public sealed class DocumentHoldsApiClientTests
         uri.ShouldBe($"/api/v1/documents/holds?documentId={documentId:D}&page=2&pageSize=25");
         result.Value.ShouldNotBeNull().IsLineageRestrained.ShouldBe(true);
     }
+
+    [Fact]
+    public async Task ListHoldOverview_sends_the_release_lower_bound_as_an_escaped_round_trip_instant()
+    {
+        // Arrange
+        string? uri = null;
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            uri = request.RequestUri?.PathAndQuery;
+            return ContractHttpClientTestHelper.JsonResponse("""{"items":[],"page":1,"pageSize":25,"hasMore":false}""");
+        });
+        var sut = new DocumentsApiClient(httpClient);
+        var query = new DocumentHoldOverviewQuery("Released", ReleasedSince: new DateTimeOffset(2026, 12, 1, 8, 30, 0, TimeSpan.FromHours(-3)));
+
+        // Act
+        var result = await sut.ListHoldOverview(query, TestContext.Current.CancellationToken);
+
+        // Assert
+        uri.ShouldBe("/api/v1/documents/holds?state=Released&releasedSince=2026-12-01T08%3A30%3A00.0000000-03%3A00&page=1&pageSize=25");
+        result.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        result.Value.ShouldNotBeNull().Items.ShouldBeEmpty();
+    }
 }
