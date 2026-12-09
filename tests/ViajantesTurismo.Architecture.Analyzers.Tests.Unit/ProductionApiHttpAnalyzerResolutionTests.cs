@@ -188,6 +188,24 @@ public sealed class ProductionApiHttpAnalyzerResolutionTests
     }
 
     [Theory]
+    [InlineData("object boxed = request; ((HttpRequestMessage)boxed).RequestUri = runtimeUri;")]
+    [InlineData("var alias = request; object boxed = alias; ((HttpRequestMessage)boxed).RequestUri = runtimeUri;")]
+    [InlineData("var alias = request; alias.RequestUri = runtimeUri;")]
+    public async Task Runtime_request_URI_mutation_through_a_definite_alias_invalidates_the_original_destination(string mutation)
+    {
+        // Arrange
+        ArgumentException.ThrowIfNullOrWhiteSpace(mutation);
+        var source = ProductionApiHttpAnalyzerTestData.ConfigureSource(
+            $"{CatalogRequest}{mutation} _ = client.SendAsync(request);");
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("new HttpRequestMessage { Method = HttpMethod.Post, RequestUri = new Uri(\"https+http://catalog-api/v1\") }")]
     [InlineData("new HttpRequestMessage(HttpMethod.Get, \"https+http://catalog-api/v1\") { Version = new Version(2, 0) }")]
     public async Task Request_initializers_that_set_other_properties_keep_the_known_destination(string request)
