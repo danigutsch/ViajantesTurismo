@@ -1,0 +1,42 @@
+using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain.Staff;
+
+namespace ViajantesTurismo.Admin.UnitTests.Application.Staff;
+
+public sealed class StaffRegistrationRejectionTests
+{
+    [Fact]
+    public async Task Registering_a_member_without_a_display_name_is_invalid_and_adds_no_member()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
+        var savesBefore = harness.UnitOfWork.SaveEntitiesCallCount;
+
+        // Act
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, " ", StaffDirectoryHarness.AdminId), ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        harness.Store.Members.ShouldHaveSingleItem().SubjectId.ShouldBe(StaffDirectoryHarness.AdminId);
+        harness.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
+    }
+
+    [Fact]
+    public async Task Registering_a_subject_that_is_already_an_active_member_is_refused()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
+
+        // Act
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Again", StaffDirectoryHarness.AdminId), ct);
+
+        // Assert
+        result.ShouldBe(StaffErrors.AlreadyRegistered().ConvertError<Guid>());
+        harness.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe("Ana Admin");
+    }
+}
