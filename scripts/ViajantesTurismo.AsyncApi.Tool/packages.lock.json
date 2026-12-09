@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "PandaBear.SharedKernel.CommandLine.Analyzers": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1286.1, )",
+        "resolved": "0.1.0-alpha.1286.1",
+        "contentHash": "sCw5VK4EZp9JTCdpc2MIs3AzZudEvksdIOw0JDpoqR4SxmcUqEdKjiv5QRrQ9rrA9JjiO/q8NCtUvF439p2pEg=="
+      },
       "PandaBear.SharedKernel.Documentation": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1286.1, )",

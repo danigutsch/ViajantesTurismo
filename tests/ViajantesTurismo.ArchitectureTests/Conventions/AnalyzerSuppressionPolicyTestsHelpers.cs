@@ -10,7 +10,13 @@ namespace ViajantesTurismo.ArchitectureTests.Conventions;
 internal static class AnalyzerSuppressionPolicyTestsHelpers
 {
     private const string ApprovedGeneratedCodeSection = "[**/Migrations/*.cs]";
-    private const string ProductionApiHttpDiagnosticId = "VTARCH001";
+    private const string ProductionApiHttpDiagnosticId = "SKASPNET002";
+
+    // An unusable catalog silences SKASPNET002, so hiding the catalog diagnostic hides the boundary rule with it.
+    private const string ServiceBoundaryCatalogDiagnosticId = "SKASPNET003";
+    private const string ServiceBoundaryAnalyzerPackage = "PandaBear.SharedKernel.AspNetCore.Analyzers";
+    private const string ServiceBoundaryAnalyzerAssembly = "SharedKernel.AspNetCore.Analyzers";
+    private const string ServiceBoundaryCatalogFileName = "ServiceBoundaries.txt";
 
     private static readonly MetadataReference CoreLibraryReference = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
     private static readonly CSharpParseOptions RepositoryParseOptions = new(
@@ -189,12 +195,12 @@ internal static class AnalyzerSuppressionPolicyTestsHelpers
         violations.AddRange(root.DescendantTrivia(descendIntoTrivia: true)
             .Where(static trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia)
                 && ContainsProductionHttpPragmaDisableInAnyBranch(trivia.ToString()))
-            .Select(trivia => $"{displayPath}:L{sourceText.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber + 1} conditional VTARCH001 pragma suppression"));
+            .Select(trivia => $"{displayPath}:L{sourceText.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber + 1} conditional SKASPNET002 pragma suppression"));
 
         return [.. violations];
     }
 
-    /// <summary>Finds broad VTARCH001 suppressions in the analyzer configuration or project file, returned as offenses.</summary>
+    /// <summary>Finds broad SKASPNET002 suppressions in the analyzer configuration or project file, returned as offenses.</summary>
     public static string[] FindBroadProductionHttpSuppressions(string repositoryRoot, string filePath)
     {
         var text = File.ReadAllText(filePath);
@@ -202,11 +208,11 @@ internal static class AnalyzerSuppressionPolicyTestsHelpers
         return FindBroadProductionHttpSuppressionsInSource(text, relativePath);
     }
 
-    /// <summary>Finds broad VTARCH001 suppressions in the configuration text, reported against the display path.</summary>
+    /// <summary>Finds broad SKASPNET002 suppressions in the configuration text, reported against the display path.</summary>
     public static string[] FindBroadProductionHttpSuppressionsInSource(string text, string displayPath)
     {
         var violations = FindNoWarnDiagnosticEntries(text)
-            .Where(static entry => string.Equals(entry, ProductionApiHttpDiagnosticId, StringComparison.OrdinalIgnoreCase))
+            .Where(static entry => IsServiceBoundaryDiagnosticId(entry))
             .Select(entry => $"{displayPath}:{entry}")
             .ToList();
         violations.AddRange(FindForbiddenAnalyzerPolicyInputs(text, displayPath));
@@ -233,7 +239,7 @@ internal static class AnalyzerSuppressionPolicyTestsHelpers
         return [.. violations];
     }
 
-    /// <summary>Finds pragma directives, including those in disabled branches, that disable VTARCH001 in the file.</summary>
+    /// <summary>Finds pragma directives, including those in disabled branches, that disable SKASPNET002 in the file.</summary>
     public static string[] FindProductionHttpPragmaSuppressions(string repositoryRoot, string filePath)
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(File.ReadAllText(filePath), RepositoryParseOptions);
@@ -329,19 +335,125 @@ internal static class AnalyzerSuppressionPolicyTestsHelpers
     {
         return project.Descendants().Any(static element =>
         {
-            var itemPath = (element.Attribute("Include")?.Value ?? element.Attribute("Update")?.Value)?.Replace('\\', '/');
+            var item = (element.Attribute("Include")?.Value ?? element.Attribute("Update")?.Value)?.Replace('\\', '/');
 
-            if (string.Equals(element.Name.LocalName, "ProjectReference", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(element.Name.LocalName, "PackageReference", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(element.Name.LocalName, "GlobalPackageReference", StringComparison.OrdinalIgnoreCase))
             {
-                var outputItemType = element.Attribute("OutputItemType")?.Value
-                    ?? element.Elements().FirstOrDefault(static child => string.Equals(child.Name.LocalName, "OutputItemType", StringComparison.OrdinalIgnoreCase))?.Value;
-                return itemPath?.EndsWith("/ViajantesTurismo.Architecture.Analyzers.csproj", StringComparison.OrdinalIgnoreCase) == true
-                    && string.Equals(outputItemType, "Analyzer", StringComparison.OrdinalIgnoreCase);
+                return string.Equals(item, ServiceBoundaryAnalyzerPackage, StringComparison.OrdinalIgnoreCase);
             }
 
             return string.Equals(element.Name.LocalName, "Analyzer", StringComparison.OrdinalIgnoreCase)
-                && itemPath?.Contains("ViajantesTurismo.Architecture.Analyzers", StringComparison.OrdinalIgnoreCase) == true;
+                && item?.Contains(ServiceBoundaryAnalyzerAssembly, StringComparison.OrdinalIgnoreCase) == true;
         });
+    }
+
+    /// <summary>Finds what keeps the analyzer package of the project file from running as a private analyzer.</summary>
+    public static string[] FindWeakenedProductionHttpAnalyzerReferences(string repositoryRoot, string filePath)
+    {
+        var relativePath = Path.GetRelativePath(repositoryRoot, filePath).Replace('\\', '/');
+        return FindWeakenedProductionHttpAnalyzerReferencesInProject(File.ReadAllText(filePath), relativePath);
+    }
+
+    /// <summary>Finds what keeps the analyzer package of the project XML from running as a private analyzer.</summary>
+    public static string[] FindWeakenedProductionHttpAnalyzerReferencesInProject(string projectXml, string displayPath)
+    {
+        ArgumentNullException.ThrowIfNull(projectXml);
+        var violations = new List<string>();
+        foreach (var element in XDocument.Parse(projectXml).Descendants()
+            .Where(static element => string.Equals(element.Name.LocalName, "PackageReference", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (ListsValue(element.Attribute("Remove")?.Value, ServiceBoundaryAnalyzerPackage))
+            {
+                violations.Add($"{displayPath}: removes {ServiceBoundaryAnalyzerPackage}");
+                continue;
+            }
+
+            var item = element.Attribute("Include")?.Value ?? element.Attribute("Update")?.Value;
+            if (!string.Equals(item, ServiceBoundaryAnalyzerPackage, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var excluded = ReadItemMetadata(element, "ExcludeAssets");
+            var included = ReadItemMetadata(element, "IncludeAssets");
+            if (ListsValue(excluded, "analyzers")
+                || ListsValue(excluded, "all")
+                || (included is not null && !ListsValue(included, "analyzers") && !ListsValue(included, "all")))
+            {
+                violations.Add($"{displayPath}: drops the analyzer assets of {ServiceBoundaryAnalyzerPackage}");
+            }
+        }
+
+        return [.. violations];
+    }
+
+    /// <summary>Finds project items that take the service-boundary catalog away from the compiler.</summary>
+    public static string[] FindServiceBoundaryCatalogRemovals(string repositoryRoot, string filePath)
+    {
+        var relativePath = Path.GetRelativePath(repositoryRoot, filePath).Replace('\\', '/');
+        return FindServiceBoundaryCatalogRemovalsInProject(File.ReadAllText(filePath), relativePath);
+    }
+
+    /// <summary>Finds items of the project XML that take the service-boundary catalog away from the compiler.</summary>
+    public static string[] FindServiceBoundaryCatalogRemovalsInProject(string projectXml, string displayPath)
+    {
+        ArgumentNullException.ThrowIfNull(projectXml);
+        return [.. XDocument.Parse(projectXml).Descendants()
+            .Where(static element => string.Equals(element.Name.LocalName, "AdditionalFiles", StringComparison.OrdinalIgnoreCase))
+            .Where(static element => element.Attribute("Remove")?.Value is { Length: > 0 } removed
+                && (removed.Contains(ServiceBoundaryCatalogFileName, StringComparison.OrdinalIgnoreCase)
+                    || removed.Contains('*', StringComparison.Ordinal)
+                    || removed.Contains("@(", StringComparison.Ordinal)))
+            .Select(element => $"{displayPath}: AdditionalFiles Remove=\"{element.Attribute("Remove")?.Value}\"")];
+    }
+
+    /// <summary>Reports whether the build file passes the service-boundary catalog to every project under src.</summary>
+    public static bool PassesServiceBoundaryCatalogToSourceProjects(string buildFileXml)
+    {
+        ArgumentNullException.ThrowIfNull(buildFileXml);
+        return XDocument.Parse(buildFileXml).Descendants()
+            .Where(static element => string.Equals(element.Name.LocalName, "AdditionalFiles", StringComparison.Ordinal))
+            .Any(static element =>
+                string.Equals(
+                    element.Attribute("Include")?.Value,
+                    "$(MSBuildThisFileDirectory).config/" + ServiceBoundaryCatalogFileName,
+                    StringComparison.Ordinal)
+                && element.Attribute("Condition") is null
+                && string.Equals(
+                    element.Parent?.Attribute("Condition")?.Value,
+                    "'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))",
+                    StringComparison.Ordinal));
+    }
+
+    /// <summary>Reads the assembly names the service-boundary catalog lists as service projects.</summary>
+    public static string[] ReadServiceBoundaryCatalogAssemblies(string catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        return [.. catalog.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n')
+            .Select(static line => line.Trim())
+            .Where(static line => line.Length > 0 && line[0] != '#')
+            .Select(static line => line.Split('|', StringSplitOptions.TrimEntries))
+            .Where(static cells => cells.Length == 3 && string.Equals(cells[1], "assembly", StringComparison.Ordinal))
+            .Select(static cells => cells[2])];
+    }
+
+    private static bool IsServiceBoundaryDiagnosticId(string value)
+    {
+        return string.Equals(value, ProductionApiHttpDiagnosticId, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, ServiceBoundaryCatalogDiagnosticId, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ListsValue(string? list, string value)
+    {
+        return list?.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Contains(value, StringComparer.OrdinalIgnoreCase) == true;
+    }
+
+    private static string? ReadItemMetadata(XElement item, string name)
+    {
+        return item.Attribute(name)?.Value
+            ?? item.Elements().FirstOrDefault(child => string.Equals(child.Name.LocalName, name, StringComparison.OrdinalIgnoreCase))?.Value;
     }
 
     private static IEnumerable<string> EnumerateRepositoryFiles(DirectoryInfo directory, string searchPattern)
@@ -678,6 +790,7 @@ internal static class AnalyzerSuppressionPolicyTestsHelpers
 
         return suppressesDiagnostics
             && (string.Equals(key, $"dotnet_diagnostic.{ProductionApiHttpDiagnosticId}.severity", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, $"dotnet_diagnostic.{ServiceBoundaryCatalogDiagnosticId}.severity", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(key, "dotnet_analyzer_diagnostic.category-Architecture.severity", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(key, "dotnet_analyzer_diagnostic.severity", StringComparison.OrdinalIgnoreCase));
     }

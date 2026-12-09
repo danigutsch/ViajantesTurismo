@@ -32,7 +32,7 @@ read-model, persistence, serializer, and EF materialization false positives.
 | ID | Rule | Mechanism | Severity | Code fix | Status | Roadmap |
 | --- | --- | --- | --- | --- | --- | --- |
 | DDD001 | Domain events implementing `IDomainEvent` end with `DomainEvent` | `SKSTYLE008` in `PandaBear.SharedKernel.Style.Analyzers` | Warning | Rename when no conflict exists | Shipped | — |
-| DDD002 | Integration events end with `IntegrationEvent` | Analyzer candidate | Warning | Rename when no conflict exists | Candidate | — |
+| DDD002 | Integration events implementing `IIntegrationEvent` end with `IntegrationEvent` | `SKSTYLE022` in `PandaBear.SharedKernel.Style.Analyzers`, enabled in `.editorconfig` | Warning | Rename when no conflict exists | Shipped | — |
 | DDD003 | Domain types do not expose non-private, non-`init` setters | `SKDOM001` in `PandaBear.SharedKernel.Domain.Analyzers` | Warning | Make setter private when safe | Shipped | RM-149, RM-152 |
 | DDD004 | Domain types do not expose mutable collections outside their assembly | `SKDOM002`, plus SDK rules CA1002, CA1819, and CA2227 | Warning | None | Shipped | RM-149 |
 | DDD005 | Application, API, and UI code does not repeat domain decisions from raw state | Review and skill-driven audit | — | None | Decided: no analyzer | RM-151 |
@@ -71,7 +71,7 @@ scope by design.
 
 No domain-rule suppressions exist. A new suppression must target one declaration, carry a code-owner-reviewed
 justification, and extend the allowlist in `AnalyzerSuppressionPolicyTests`, which currently permits only exact-site
-`VTARCH001` pragmas. Project-wide `NoWarn`, `.editorconfig` severity downgrades, and `SuppressMessage` attributes are not
+`SKASPNET002` pragmas. Project-wide `NoWarn`, `.editorconfig` severity downgrades, and `SuppressMessage` attributes are not
 allowed for these rules.
 
 ## Prioritization
@@ -198,7 +198,7 @@ Each implementation issue should include:
 - code-fix decision
 - analyzer tests and public API or release-note updates
 
-Open follow-ups: DDD002 analyzer if integration-event naming drifts, and the behavior-placement fixes listed in the
+Open follow-ups: the behavior-placement fixes listed in the
 [domain model audit](domain/domain-model-audit.md#findings).
 
 ## Related Documentation

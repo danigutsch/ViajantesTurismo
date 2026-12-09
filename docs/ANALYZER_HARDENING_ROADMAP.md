@@ -228,8 +228,9 @@ Remaining Phase 2 backlog:
 
 Candidate future custom rules still worth evaluating:
 
-- Done: error classes must end with `Errors` (`VTARCH003`) and integration events must end with
-  `IntegrationEvent` (`VTARCH002`), both in `ViajantesTurismo.Architecture.Analyzers`
+- Done: error classes must end with `Errors` (`SKDOM004` in `PandaBear.SharedKernel.Domain.Analyzers`) and
+  integration events must end with `IntegrationEvent` (`SKSTYLE022` in `PandaBear.SharedKernel.Style.Analyzers`,
+  enabled in `.editorconfig`)
 - focused guardrails for known repository architecture conventions that are too specific for
   off-the-shelf analyzers and too noisy for architecture tests alone
 

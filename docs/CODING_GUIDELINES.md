@@ -378,6 +378,31 @@ See [TEST_GUIDELINES.md](TEST_GUIDELINES.md).
 - Preserve existing route templates, middleware order, authorization, validation, and contracts.
 - Do not add endpoint registries, reflection scanning, or framework layers for simple mappings.
 
+## Service boundaries
+
+Admin.Api and Catalog.Api do not call each other over ordinary HTTP. They communicate through a versioned
+integration event, explicitly approved gRPC, or an in-process module call. The SharedKernel `SKASPNET002` analyzer
+reports a named or typed HTTP client, a base address, or a request URI in one API that names the other.
+
+The rule reads the services from [the service-boundary catalog](../.config/ServiceBoundaries.txt), which
+`Directory.Build.props` passes to every project under `src/`. Each service lists its API assembly, its Aspire
+resource name and the constant that holds it, and the namespaces and types of its HTTP clients. Catalog.Api hosts
+the Branding routes, so Branding clients belong to the Catalog service. `SKASPNET003` reports a catalog row that
+cannot be used; `SKASPNET002` reports nothing until that row is corrected. Add a row when an API gains a resource
+name or a client namespace.
+
+An approved exception suppresses one statement with `#pragma warning disable SKASPNET002`, a
+`// Justification:` comment, and an entry in the allowlist of `AnalyzerSuppressionPolicyTests`. `NoWarn`,
+`.editorconfig` severities, `WarningsNotAsErrors`, `SuppressMessage` attributes, rule sets, extra analyzer
+configuration files, and disabled analyzer execution are not accepted for this rule.
+
+## Tool wrappers
+
+Projects under `scripts/` named `*.Tool` are thin wrappers: they parse arguments, load configuration, compose
+dependencies, write output, and select an exit code. Each references `PandaBear.SharedKernel.CommandLine.Analyzers`
+as a private analyzer package. `SKCLI001` reports an HTTP request that the tool sends itself, and `SKCLI002` reports
+a type besides the type of its entry point. Move both into a project under `src/`.
+
 ## Native AOT Compatibility
 
 ### Project configuration

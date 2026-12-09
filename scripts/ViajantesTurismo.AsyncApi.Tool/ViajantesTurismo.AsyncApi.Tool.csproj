@@ -3,14 +3,10 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <IsPackable>false</IsPackable>
-        <ViajantesTurismoToolWrapper>true</ViajantesTurismoToolWrapper>
     </PropertyGroup>
 
     <ItemGroup>
-        <CompilerVisibleProperty Include="ViajantesTurismoToolWrapper" />
-        <ProjectReference Include="../../src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj"
-                          OutputItemType="Analyzer" ReferenceOutputAssembly="false"
-                          PrivateAssets="all" IsAspireProjectResource="false" />
+        <PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

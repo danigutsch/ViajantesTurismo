@@ -224,7 +224,6 @@ Legacy values map as: `api-integration` and `database-integration` to `integrati
 | `*.BehaviorTests` | `behavior` | assembly |
 | `*.ContractTests` | `contract` | assembly |
 | `ArchitectureTests` | `architecture` | assembly |
-| `Architecture.Analyzers.Tests.Unit` | `unit` | assembly |
 | `ServiceDefaults.Tests.Integration` | `integration` | assembly |
 | `*.Api.Tests.Api` | `integration` | assembly |
 | `Branding.Infrastructure.Tests.Integration` | `integration` | assembly |

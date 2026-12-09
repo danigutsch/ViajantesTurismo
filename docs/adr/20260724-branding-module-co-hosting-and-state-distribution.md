@@ -325,7 +325,7 @@ As of 2026-10-25 this decision is implemented in code; no production deployment 
 - Branding `branding` and `public-branding` OpenAPI artifacts are generated from Catalog.Api with
   `dotnet ci openapi refresh --target branding`. Catalog's own `v1` document includes
   the co-hosted Branding routes; there is no Branding-only `v1` artifact.
-- `VTARCH001` is enabled in Admin.Api and Catalog.Api; Branding HTTP clients resolve to the Catalog
+- `SKASPNET002` is enabled in Admin.Api and Catalog.Api; Branding HTTP clients resolve to the Catalog
   API destination.
 
 Recorded deviations:

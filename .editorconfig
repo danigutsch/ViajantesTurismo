@@ -156,6 +156,8 @@ dotnet_diagnostic.SKSTYLE017.severity = warning
 # ArgumentOutOfRangeException guard tags would be churn.
 dotnet_diagnostic.SKSTYLE018.severity = none
 dotnet_diagnostic.SKSTYLE021.severity = warning
+# Integration event names are repository-owned, so every type that implements IIntegrationEvent carries the suffix.
+dotnet_diagnostic.SKSTYLE022.severity = warning
 dotnet_diagnostic.SKTEST001.severity = warning
 dotnet_diagnostic.SKTEST002.severity = warning
 dotnet_diagnostic.SKTEST003.severity = warning

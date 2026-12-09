@@ -2,44 +2,59 @@ using System.Xml.Linq;
 
 namespace ViajantesTurismo.ArchitectureTests.Conventions;
 
-/// <summary>Checks the declaration of the application repository's thin-tool analyzer opt-in.</summary>
+/// <summary>Checks that a repository tool opts in to the SharedKernel thin-tool analyzers.</summary>
 internal static class ToolWrapperRegistrationPolicy
 {
-    private const string WrapperFlag = "ViajantesTurismoToolWrapper";
-    private const string AnalyzerProject = "ViajantesTurismo.Architecture.Analyzers";
+    private const string AnalyzerPackage = "PandaBear.SharedKernel.CommandLine.Analyzers";
+    private const string AnalyzerAssets = "analyzers";
 
     /// <summary>Reports the wrapper project's registration errors.</summary>
     public static string[] Inspect(string root, string projectPath, XDocument project)
     {
         var relativePath = Path.GetRelativePath(root, projectPath).Replace('\\', '/');
+        var references = project.Descendants("PackageReference")
+            .Where(static reference => string.Equals(reference.Attribute("Include")?.Value, AnalyzerPackage, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (references.Length == 0)
+        {
+            return [$"{relativePath} must opt in to SKCLI001 and SKCLI002 with a {AnalyzerPackage} package reference."];
+        }
+
         var diagnostics = new List<string>();
-        if (!string.Equals(project.Descendants(WrapperFlag).LastOrDefault()?.Value, "true", StringComparison.OrdinalIgnoreCase))
+        if (references.Any(static reference => !HasAsset(ReadMetadata(reference, "PrivateAssets"), "all")))
         {
-            diagnostics.Add($"{relativePath} must opt in to VTARCH004 with {WrapperFlag}=true.");
+            diagnostics.Add($"{relativePath} must keep the {AnalyzerPackage} package reference private with PrivateAssets=all.");
         }
 
-        var compilerProperties = project.Descendants("CompilerVisibleProperty")
-            .SelectMany(static element => element.Attribute("Include")?.Value.Split(';', StringSplitOptions.TrimEntries) ?? []);
-        if (!compilerProperties.Contains(WrapperFlag, StringComparer.Ordinal))
+        if (references.Any(static reference => DropsAnalyzers(reference)))
         {
-            diagnostics.Add($"{relativePath} must expose {WrapperFlag} through CompilerVisibleProperty for VTARCH004.");
+            diagnostics.Add($"{relativePath} must keep the analyzer assets of the {AnalyzerPackage} package reference.");
         }
 
-        var projectDirectory = Path.GetDirectoryName(projectPath) ?? root;
-        var analyzerProject = Path.Combine(root, "src", AnalyzerProject, $"{AnalyzerProject}.csproj");
-        if (!project.Descendants("ProjectReference").Any(reference => IsAnalyzerReference(reference, projectDirectory, analyzerProject)))
+        if (project.Descendants("PackageReference").Any(static reference => Removes(reference)))
         {
-            diagnostics.Add($"{relativePath} must include the {AnalyzerProject} analyzer project reference with OutputItemType=Analyzer and ReferenceOutputAssembly=false.");
+            diagnostics.Add($"{relativePath} must not remove the {AnalyzerPackage} package reference.");
         }
 
         return [.. diagnostics];
     }
 
-    private static bool IsAnalyzerReference(XElement item, string projectDirectory, string analyzerProject) =>
-        item.Attribute("Include")?.Value is { Length: > 0 } include &&
-        string.Equals(Path.GetFullPath(include.Replace('\\', '/'), projectDirectory), analyzerProject, StringComparison.Ordinal) &&
-        string.Equals(ReadMetadata(item, "OutputItemType"), "Analyzer", StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(ReadMetadata(item, "ReferenceOutputAssembly"), "false", StringComparison.OrdinalIgnoreCase);
+    private static bool DropsAnalyzers(XElement reference)
+    {
+        var excluded = ReadMetadata(reference, "ExcludeAssets");
+        var included = ReadMetadata(reference, "IncludeAssets");
+        return HasAsset(excluded, AnalyzerAssets)
+            || HasAsset(excluded, "all")
+            || (included is not null && !HasAsset(included, AnalyzerAssets) && !HasAsset(included, "all"));
+    }
+
+    private static bool Removes(XElement reference) =>
+        reference.Attribute("Remove")?.Value.Split(';', StringSplitOptions.TrimEntries)
+            .Contains(AnalyzerPackage, StringComparer.OrdinalIgnoreCase) == true;
+
+    private static bool HasAsset(string? assets, string asset) =>
+        assets?.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Contains(asset, StringComparer.OrdinalIgnoreCase) == true;
 
     private static string? ReadMetadata(XElement item, string name) => item.Element(name)?.Value ?? item.Attribute(name)?.Value;
 }

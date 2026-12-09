@@ -53,6 +53,8 @@
 
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))">
 		<AdditionalFiles Include="$(MSBuildThisFileDirectory).config/GovernedLiterals.txt" />
+		<!-- The services SKASPNET002 keeps apart; the rule runs only in the assemblies the catalog lists. -->
+		<AdditionalFiles Include="$(MSBuildThisFileDirectory).config/ServiceBoundaries.txt" />
 	</ItemGroup>
 
 	<!-- Restore records the package folder spelled as NUGET_PACKAGES spells it. A caller that adds or drops the trailing

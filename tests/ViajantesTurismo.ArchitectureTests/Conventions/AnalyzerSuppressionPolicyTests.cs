@@ -113,6 +113,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             "custom-config:.editorconfig:SKSTYLE017",
             "custom-config:.editorconfig:SKSTYLE018",
             "custom-config:.editorconfig:SKSTYLE021",
+            "custom-config:.editorconfig:SKSTYLE022",
             "custom-config:.editorconfig:SKTEST001",
             "custom-config:.editorconfig:SKTEST002",
             "custom-config:.editorconfig:SKTEST003",
