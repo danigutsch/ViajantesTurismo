@@ -58,10 +58,6 @@ public sealed partial class MediaObjectReconciliationService(
                     await objectStore.Delete(orphan, ct).ConfigureAwait(false);
                     deleted.Add(orphan);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
                     RecordDeleteFailure(orphan, failed, exception);

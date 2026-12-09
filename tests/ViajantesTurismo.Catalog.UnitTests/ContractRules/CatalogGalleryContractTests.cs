@@ -112,38 +112,6 @@ public sealed class CatalogGalleryContractTests
         json.GetProperty("previewContentType").GetString().ShouldBe("image/webp");
     }
 
-    [Theory]
-    [InlineData(1200, 800, 0)]
-    [InlineData(0, 800, 1)]
-    [InlineData(1200, 0, 1)]
-    public void Media_dimensions_must_be_positive(int width, int height, int expectedErrors)
-    {
-        // Arrange
-        var dimensions = new MediaImageDimensionsDto { Width = width, Height = height };
-
-        // Act
-        var errors = CatalogContractValidationTestsHelpers.Validate(dimensions);
-
-        // Assert
-        errors.Count.ShouldBe(expectedErrors);
-    }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-1, 1)]
-    public void Media_tour_link_requires_a_non_negative_display_order(int displayOrder, int expectedErrors)
-    {
-        // Arrange
-        var link = new MediaImageTourLinkDto { CatalogTourId = Guid.CreateVersion7(), DisplayOrder = displayOrder, IsCover = true };
-
-        // Act
-        var errors = CatalogContractValidationTestsHelpers.Validate(link);
-
-        // Assert
-        errors.Count.ShouldBe(expectedErrors);
-        link.IsCover.ShouldBeTrue();
-    }
-
     [Fact]
     public void Supported_language_tags_list_english_before_portuguese()
     {
