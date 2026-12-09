@@ -178,6 +178,22 @@ public sealed class PublicSitemapTests
     }
 
     [Fact]
+    public async Task Sitemap_XML_returns_non_cacheable_service_unavailable_when_the_catalog_transport_throws()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient { ThrowHttpRequestExceptionOnListRequests = true };
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Sitemap_XML_returns_non_cacheable_service_unavailable_when_catalog_cancels_upstream()
     {
         // Arrange

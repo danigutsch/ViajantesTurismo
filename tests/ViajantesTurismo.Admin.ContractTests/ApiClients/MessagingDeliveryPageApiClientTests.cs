@@ -16,6 +16,7 @@ public sealed class MessagingDeliveryPageApiClientTests
     [InlineData("""{"rows":[],"nextRecordedAt":"2026-11-25T10:30:00Z","nextStorageId":null}""")]
     [InlineData("""{"rows":[],"nextRecordedAt":null,"nextStorageId":"11111111-1111-1111-1111-111111111111"}""")]
     [InlineData("""{"rows":[],"nextRecordedAt":"2026-11-25T10:30:00Z","nextStorageId":"00000000-0000-0000-0000-000000000000"}""")]
+    [InlineData("""{"rows":[],"nextRecordedAt":"2026-11-25T10:30:00Z","nextStorageId":"11111111-1111-1111-1111-111111111111"}""")]
     public async Task Delivery_pages_reject_null_rows_and_invalid_cursor_pairs(string body)
     {
         // Arrange

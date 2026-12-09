@@ -259,6 +259,13 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<GetDocumentHoldQueryHandler>().Handle(new GetDocumentHoldQuery(documentId, holdId), ct);
     }
 
+    /// <summary>Reads every hold of the lineage of the document through the list handler.</summary>
+    public async Task<Result<IReadOnlyList<GetDocumentHoldDto>>> List(Guid documentId, CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ListDocumentHoldsQueryHandler>().Handle(new ListDocumentHoldsQuery(documentId), ct);
+    }
+
     /// <summary>Reads one overview page through the overview handler.</summary>
     public async Task<Result<GetDocumentHoldOverviewPageDto>> Overview(ListDocumentHoldOverviewQuery query, CancellationToken ct)
     {

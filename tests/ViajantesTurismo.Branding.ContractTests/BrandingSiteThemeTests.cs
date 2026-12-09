@@ -59,6 +59,10 @@ public sealed class BrandingSiteThemeTests
     [InlineData(nameof(BrandingSettingsDto.PrimaryColor), "#7DD3FC")]
     [InlineData(nameof(BrandingSettingsDto.AccentColor), "#F97316")]
     [InlineData(nameof(BrandingSettingsDto.BackgroundColor), "#6B7280")]
+    [InlineData(nameof(BrandingSettingsDto.BackgroundColor), "#000000")]
+    [InlineData(nameof(BrandingSettingsDto.PrimaryColor), "#FFFFFF")]
+    [InlineData(nameof(BrandingSettingsDto.AccentColor), "#FFFFFF")]
+    [InlineData(nameof(BrandingSettingsDto.TextColor), "#FFFFFF")]
     public void A_colour_that_breaks_a_contrast_rule_is_refused_on_its_field(string field, string color)
     {
         // Arrange
@@ -114,5 +118,45 @@ public sealed class BrandingSiteThemeTests
         // Assert
         draft.IsFailure.ShouldBeFalse();
         draft.Value.Review().Errors.ShouldNotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(nameof(BrandingSettingsDto.PrimaryColor), null)]
+    [InlineData(nameof(BrandingSettingsDto.AccentColor), "red")]
+    [InlineData(nameof(BrandingSettingsDto.BackgroundColor), "#GGGGGG")]
+    [InlineData(nameof(BrandingSettingsDto.TextColor), "")]
+    [InlineData(nameof(BrandingSettingsDto.HeadingFontFamily), null)]
+    [InlineData(nameof(BrandingSettingsDto.BodyFontFamily), "Comic Sans MS")]
+    public void An_unreadable_colour_or_font_is_refused_on_its_field_for_a_draft_too(string field, string? value)
+    {
+        // Arrange
+        var settings = BrandingSiteThemeTestData.CreateSettings();
+        typeof(BrandingSettingsDto).GetProperty(field).ShouldNotBeNull().SetValue(settings, value);
+
+        // Act
+        var theme = BrandingSiteTheme.Create(settings);
+        var draft = BrandingSiteTheme.CreateDraft(settings);
+
+        // Assert
+        theme.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([field]);
+        draft.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([field]);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("Comic Sans MS", null)]
+    [InlineData(" GEORGIA ", GenericFontFamily.Serif)]
+    [InlineData(" inter ", GenericFontFamily.SansSerif)]
+    public void Only_an_allowed_font_family_has_a_generic_fallback(string? family, GenericFontFamily? expected)
+    {
+        // Arrange
+        var requested = family;
+
+        // Act
+        var fallback = BrandingSiteTheme.FontFallback(requested);
+
+        // Assert
+        fallback.ShouldBe(expected);
     }
 }

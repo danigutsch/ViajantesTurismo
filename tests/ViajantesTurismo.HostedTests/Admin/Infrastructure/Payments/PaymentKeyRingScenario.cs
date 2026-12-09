@@ -41,6 +41,27 @@ internal sealed class PaymentKeyRingScenario : IDisposable
         }
         return new PaymentProtection(new ConfigurationBuilder().AddInMemoryCollection(entries).Build());
     }
+    /// <summary>Opens payment protection from the first-certificate configuration with one setting replaced.</summary>
+    public PaymentProtection OpenWith(string key, string? value, bool enabled = true)
+    {
+        var entries = new Dictionary<string, string?>
+        {
+            ["Payments:Enabled"] = enabled ? "true" : "false",
+            ["Payments:Protection:KeyDirectory"] = Keys,
+            ["Payments:Protection:CertificatePath"] = Path.Combine(_directory, "first.pfx"),
+            [key] = value
+        };
+        return new PaymentProtection(new ConfigurationBuilder().AddInMemoryCollection(entries).Build());
+    }
+    /// <summary>Writes the first certificate without its private key and returns the PFX path.</summary>
+    public string WriteCertificateWithoutPrivateKey()
+    {
+        using var certificate = X509CertificateLoader.LoadPkcs12FromFile(Path.Combine(_directory, "first.pfx"), null, X509KeyStorageFlags.EphemeralKeySet);
+        using var publicOnly = X509CertificateLoader.LoadCertificate(certificate.RawData);
+        var path = Path.Combine(_directory, "public-only.pfx");
+        File.WriteAllBytes(path, publicOnly.Export(X509ContentType.Pfx));
+        return path;
+    }
     /// <summary>Creates a new data-protection key in the key directory protected by the second certificate.</summary>
     public void RotateKeys()
     {

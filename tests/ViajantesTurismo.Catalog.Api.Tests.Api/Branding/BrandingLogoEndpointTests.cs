@@ -781,4 +781,44 @@ public sealed class BrandingLogoEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         store.Logos.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Deleting_the_logo_returns_precondition_failed_when_another_writer_commits_first()
+    {
+        // Arrange
+        var store = TestBrandingSettingsStore.Seeded();
+        store.SaveException = new Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException("synthetic stale revision");
+        await using var factory = BrandingApiTestHost.Create(store);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await BrandingLogoRequests.DeleteLogo(client, "*");
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        body.ShouldContain(BrandingManagementProblemCodes.PreconditionFailed, StringComparison.Ordinal);
+        body.ShouldNotContain("synthetic stale revision", StringComparison.Ordinal);
+        store.WriteCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Settings_put_rejects_a_logo_URI_before_any_settings_exist()
+    {
+        // Arrange
+        var store = new TestBrandingSettingsStore();
+        await using var factory = BrandingApiTestHost.Create(store);
+        using var client = factory.CreateClient();
+        var request = BrandingSettingsTestData.CreateDto();
+        request.LogoUri = "/api/v1/public/branding/logo/0000000000000000000000000000000000000000000000000000000000000000";
+
+        // Act
+        using var response = await BrandingManagementRequests.PutSettings(client, request, "*");
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        problem.ShouldNotBeNull().Errors.Keys.ShouldContain(nameof(BrandingSettingsDto.LogoUri));
+        store.WriteCount.ShouldBe(0);
+    }
 }

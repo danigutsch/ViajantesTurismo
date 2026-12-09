@@ -26,6 +26,24 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         get; set;
     }
 
+    /// <summary>When true, tour list, sitemap and gallery index requests throw <see cref="HttpRequestException"/>.</summary>
+    public bool ThrowHttpRequestExceptionOnListRequests
+    {
+        get; set;
+    }
+
+    /// <summary>When true, tour detail and album requests throw <see cref="HttpRequestException"/>.</summary>
+    public bool ThrowHttpRequestExceptionOnDetailsRequests
+    {
+        get; set;
+    }
+
+    /// <summary>When true, content requests throw <see cref="HttpRequestException"/>.</summary>
+    public bool ThrowHttpRequestExceptionOnContentRequests
+    {
+        get; set;
+    }
+
     /// <summary>When true, media requests throw <see cref="OperationCanceledException"/>.</summary>
     public bool ThrowOperationCanceledExceptionOnMediaRequests
     {
@@ -224,6 +242,11 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         {
             throw new OperationCanceledException("Catalog request canceled upstream.");
         }
+
+        if (ThrowHttpRequestExceptionOnListRequests)
+        {
+            throw new HttpRequestException("Catalog unavailable.");
+        }
     }
 
     /// <summary>Returns the tour with the given slug, not found if absent, honoring the failure switches.</summary>
@@ -234,6 +257,11 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         if (ThrowOperationCanceledExceptionOnDetailsRequests)
         {
             throw new OperationCanceledException("Catalog details request canceled upstream.");
+        }
+
+        if (ThrowHttpRequestExceptionOnDetailsRequests)
+        {
+            throw new HttpRequestException("Catalog unavailable.");
         }
 
         if (FailDetailsRequests)
@@ -291,6 +319,11 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         if (ThrowOperationCanceledExceptionOnContentRequests)
         {
             throw new OperationCanceledException("Catalog content request canceled upstream.");
+        }
+
+        if (ThrowHttpRequestExceptionOnContentRequests)
+        {
+            throw new HttpRequestException("Catalog unavailable.");
         }
 
         if (FailContentRequests)
@@ -353,6 +386,11 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         if (ThrowOperationCanceledExceptionOnDetailsRequests)
         {
             throw new OperationCanceledException("Catalog album request canceled upstream.");
+        }
+
+        if (ThrowHttpRequestExceptionOnDetailsRequests)
+        {
+            throw new HttpRequestException("Catalog unavailable.");
         }
 
         if (FailDetailsRequests)

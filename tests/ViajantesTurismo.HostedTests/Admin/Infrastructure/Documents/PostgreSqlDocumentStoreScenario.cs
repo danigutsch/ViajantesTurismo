@@ -1080,6 +1080,18 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         }
     }
 
+    /// <summary>Runs one batch of a single job through the registered document maintenance drain.</summary>
+    public async Task<int> RunMaintenanceBatch(DocumentMaintenanceJob job, DateTimeOffset now, CancellationToken ct)
+    {
+        using var host = CreateDocumentCommandHost(services =>
+        {
+            services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
+            services.AddMediator();
+        }, addRuntimeBackgroundServices: true);
+        await using var scope = host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<DocumentMaintenanceDrain>().RunBatch(job, ct);
+    }
+
     /// <summary>Starts the registered workers, then reads their committed history from an independent host.</summary>
     public async Task<(DocumentMaintenanceHistoryDto History, GetDocumentMaintenanceTimelineDto DraftTimeline)> ReadMaintenanceAfterWorkerStartup(
         DateTimeOffset now, CancellationToken ct)

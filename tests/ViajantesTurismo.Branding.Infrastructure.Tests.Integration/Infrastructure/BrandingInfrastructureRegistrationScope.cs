@@ -36,6 +36,21 @@ internal sealed class BrandingInfrastructureRegistrationScope : IDisposable
         return new BrandingInfrastructureRegistrationScope(builder.Services.BuildServiceProvider());
     }
 
+    /// <summary>Creates a scope through the registration overload that takes no relay choice.</summary>
+    public static BrandingInfrastructureRegistrationScope CreateWithDefaultRegistration()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            EnvironmentName = "Production"
+        });
+        builder.Configuration["ConnectionStrings:catalog-database"] = "Host=localhost;Database=catalog-database;Username=postgres";
+        builder.Services.AddOpenTelemetry().WithTracing(static _ => { });
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.AddBrandingInfrastructure();
+
+        return new BrandingInfrastructureRegistrationScope(builder.Services.BuildServiceProvider());
+    }
+
     /// <summary>Resolves the Branding settings store.</summary>
     public IBrandingSettingsStore GetBrandingSettingsStore()
     {

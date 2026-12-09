@@ -1,5 +1,6 @@
 using Bunit;
 using SharedKernel.Blazor.Site;
+using ViajantesTurismo.Public.Web.Components.Shared;
 
 namespace ViajantesTurismo.Public.WebTests.Components.Shared;
 
@@ -204,5 +205,93 @@ public sealed class TourImageRenditionsTests : BunitContext
         imageElements[0].GetAttribute("fetchpriority").ShouldBe("high");
         imageElements[1].GetAttribute("loading").ShouldBe("lazy");
         imageElements[1].GetAttribute("fetchpriority").ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("image/webp", 320, 800, 1200, 800)]
+    [InlineData("image/jpeg", 320, 480, 600, 600)]
+    [InlineData("image/avif", 640, 641, 642, 640)]
+    public void Card_uses_the_smallest_rendition_that_stays_sharp_or_else_the_largest(
+        string contentType, int firstWidth, int secondWidth, int thirdWidth, int expectedWidth)
+    {
+        // Arrange
+        var image = PublicTourTestData.CreateImage("Card image") with
+        {
+            ResponsiveVariants =
+            [
+                new CatalogMediaImageVariantDto { Width = secondWidth, Height = 1, ContentType = contentType, FileSizeBytes = 1 },
+                new CatalogMediaImageVariantDto { Width = thirdWidth, Height = 1, ContentType = contentType, FileSizeBytes = 1 },
+                new CatalogMediaImageVariantDto { Width = firstWidth, Height = 1, ContentType = contentType, FileSizeBytes = 1 }
+            ]
+        };
+
+        // Act
+        var card = TourImageRenditions.Card(image);
+
+        // Assert
+        card.ShouldNotBeNull().Width.ShouldBe(expectedWidth);
+    }
+
+    [Fact]
+    public void Card_prefers_a_universal_format_and_has_no_rendition_when_none_is_served()
+    {
+        // Arrange
+        var mixed = PublicTourTestData.CreateImage("Mixed formats") with
+        {
+            ResponsiveVariants =
+            [
+                new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/webp", FileSizeBytes = 1 },
+                new CatalogMediaImageVariantDto { Width = 1280, Height = 853, ContentType = "image/png", FileSizeBytes = 1 }
+            ]
+        };
+        var unserved = PublicTourTestData.CreateImage("Unsupported format") with
+        {
+            ResponsiveVariants = [new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/gif", FileSizeBytes = 1 }]
+        };
+
+        // Act
+        var mixedCard = TourImageRenditions.Card(mixed);
+        var unservedCard = TourImageRenditions.Card(unserved);
+
+        // Assert
+        mixedCard.ShouldNotBeNull().ContentType.ShouldBe("image/png");
+        unservedCard.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Media_addresses_are_refused_for_a_content_type_that_is_not_served()
+    {
+        // Arrange
+        var variant = new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/gif", FileSizeBytes = 1 };
+        Action buildPath = () => _ = PublicMediaComponentTestsHelpers.Path(Services, Guid.CreateVersion7(), variant);
+
+        // Act
+        var exception = buildPath.ShouldThrow<ArgumentOutOfRangeException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("variant");
+        exception.ActualValue.ShouldBe("image/gif");
+    }
+
+    [Fact]
+    public void Gallery_orders_png_sources_after_the_other_served_formats()
+    {
+        // Arrange
+        var image = PublicTourTestData.CreateImage("Layered formats") with
+        {
+            ResponsiveVariants =
+            [
+                new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/png", FileSizeBytes = 1 },
+                new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/jpeg", FileSizeBytes = 1 },
+                new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/webp", FileSizeBytes = 1 }
+            ]
+        };
+
+        // Act
+        var cut = Render<ImageGrid>(parameters => parameters.Add(component => component.Images, PublicMediaComponentTestsHelpers.Gallery(Services, [image])));
+
+        // Assert
+        var types = cut.FindAll("source").Select(source => source.GetAttribute("type")).ToArray();
+        types.ShouldBe(["image/webp", "image/jpeg", "image/png"]);
     }
 }

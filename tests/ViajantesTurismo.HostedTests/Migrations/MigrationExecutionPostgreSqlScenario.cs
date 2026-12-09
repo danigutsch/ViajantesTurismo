@@ -563,6 +563,49 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         return path;
     }
 
+    /// <summary>Replaces the first step script of a written manifest with exact bytes and rebinds the manifest to their digest.</summary>
+    public static async Task ReplaceFirstStepScript(string manifest, byte[] content, CancellationToken ct)
+    {
+        var folder = Path.GetDirectoryName(manifest).ShouldNotBeNull();
+        await File.WriteAllBytesAsync(Path.Combine(folder, "step-1.sql"), content, ct);
+        var document = JsonNode.Parse(await File.ReadAllTextAsync(manifest, ct)).ShouldNotBeNull().AsObject();
+        var step = document["steps"].ShouldNotBeNull().AsArray()[0].ShouldNotBeNull().AsObject();
+        step["sha256"] = Convert.ToHexString(SHA256.HashData(content));
+        await File.WriteAllTextAsync(manifest, document.ToJsonString(), ct);
+    }
+
+    /// <summary>Replaces one member of a written manifest, addressed by a slash-separated path of property names and array positions, with the JSON given.</summary>
+    public static async Task ReplaceManifestMember(string manifest, string memberPath, string json, CancellationToken ct)
+    {
+        var document = JsonNode.Parse(await File.ReadAllTextAsync(manifest, ct)).ShouldNotBeNull();
+        var segments = memberPath.Split('/');
+        var parent = document;
+        foreach (var segment in segments[..^1])
+        {
+            parent = (parent is JsonArray items ? items[int.Parse(segment, CultureInfo.InvariantCulture)] : parent[segment]).ShouldNotBeNull();
+        }
+
+        var value = JsonNode.Parse(json);
+        if (parent is JsonArray array)
+        {
+            array[int.Parse(segments[^1], CultureInfo.InvariantCulture)] = value;
+        }
+        else
+        {
+            parent[segments[^1]] = value;
+        }
+
+        await File.WriteAllTextAsync(manifest, document.ToJsonString(), ct);
+    }
+
+    /// <summary>Writes a retirement receipt file with exact content next to the manifest and returns it with its digest.</summary>
+    public async Task<(string Path, string Sha256)> WriteRetirementContent(string name, string content, CancellationToken ct)
+    {
+        var file = Path.Combine(directory.FullName, name + ".retirement.json");
+        await File.WriteAllTextAsync(file, content, ct);
+        return (file, Digest(content));
+    }
+
     /// <summary>Writes the synthetic retirement receipt using this test's database identity.</summary>
     public async Task<(string Path, string Sha256)> WriteRetirement(
         string manifest, string migrationId, CancellationToken ct, string deploymentTarget = "synthetic-test", bool rehearsalPassed = true)
@@ -591,7 +634,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
     public async Task<(int ExitCode, string Output, string Error)> Run(
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
         string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false,
-        string report = "")
+        string report = "", string deploymentTarget = "synthetic-test")
     {
         var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
@@ -612,7 +655,7 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
             settings.ArgumentList.Add(report);
         }
 
-        settings.Environment["VT_MIGRATION_DEPLOYMENT_TARGET"] = "synthetic-test";
+        settings.Environment["VT_MIGRATION_DEPLOYMENT_TARGET"] = deploymentTarget;
         var owner = asBranding ? BrandingOwner : Owner;
         var verifier = asBranding ? BrandingVerifier : Verifier;
         settings.Environment["VT_MIGRATION_OWNER_CONNECTION"] = ConnectionString(owner);

@@ -258,9 +258,12 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         return Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
     }
 
+    /// <summary>Gets the review decisions sent for a document, in order: request changes, approve, finalize or void.</summary>
+    public List<(string Decision, Guid DocumentId)> ReviewDecisions { get; } = [];
+
     /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> RequestChanges(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
+        Task.FromResult(Decide(nameof(RequestChanges), documentId));
 
     /// <inheritdoc />
     public async Task<HttpOutcome<GetDocumentDto>> AcknowledgeChanges(Guid documentId, CancellationToken ct)
@@ -287,11 +290,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> Approve(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
+        Task.FromResult(Decide(nameof(Approve), documentId));
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> Finalize(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
+        Task.FromResult(Decide(nameof(Finalize), documentId));
 
     /// <inheritdoc />
     public async Task<HttpOutcome<GetDocumentDto>> Regenerate(Guid documentId, string idempotencyKey, CancellationToken ct)
@@ -307,7 +310,19 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
 
     /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> Void(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
+        Task.FromResult(Decide(nameof(Void), documentId));
+
+    private HttpOutcome<GetDocumentDto> Decide(string decision, Guid documentId)
+    {
+        ReviewDecisions.Add((decision, documentId));
+        return DocumentOutcome(DecidedDocument ?? GetRequiredDocument(documentId));
+    }
+
+    /// <summary>Gets or sets the document returned after a review decision; the stored document when unset.</summary>
+    public GetDocumentDto? DecidedDocument
+    {
+        get; set;
+    }
 
     /// <inheritdoc />
     public async Task<DocumentArtifactResponse?> DownloadFinalizedArtifact(Guid documentId, CancellationToken ct) =>
