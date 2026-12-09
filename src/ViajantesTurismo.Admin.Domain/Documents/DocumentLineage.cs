@@ -292,6 +292,11 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             return DocumentErrors.DocumentNotFound().ConvertError<DocumentDraft>();
         }
 
+        if (_revisions.Any(revision => revision.ReplacesDocumentId == replacesDocumentId))
+        {
+            return DocumentErrors.RevisionAlreadyReplaced().ConvertError<DocumentDraft>();
+        }
+
         var revisionResult = replaced.CreateReplacement(content, HighestRevision + 1, createdAt);
         if (revisionResult.IsSuccess)
         {

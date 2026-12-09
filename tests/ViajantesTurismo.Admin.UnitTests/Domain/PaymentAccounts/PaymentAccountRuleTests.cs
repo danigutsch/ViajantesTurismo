@@ -376,6 +376,30 @@ public sealed class PaymentAccountRuleTests
         PaymentAccount.Restore(state).Value.Status.ShouldBe(PaymentAccountStatus.Draft);
     }
 
+    [Theory]
+    [InlineData("missing-review-entry")]
+    [InlineData("missing-revision-entry")]
+    public void Stored_accounts_with_a_missing_review_or_revision_entry_fail_to_restore(string corruption)
+    {
+        // Arrange
+        var account = StaffingAwareReviewTestData.DraftAccount();
+        StaffingAwareReviewTestData.Verify(account, "owner", TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        var state = account.ExportState();
+        var corrupt = corruption switch
+        {
+            "missing-review-entry" => state with { Reviews = [.. state.Reviews, null!], Version = state.Version + 1 },
+            "missing-revision-entry" => state with { Revisions = [.. state.Revisions, null!], Version = state.Version + 1 },
+            _ => throw new ArgumentOutOfRangeException(nameof(corruption))
+        };
+
+        // Act
+        var restored = PaymentAccount.Restore(corrupt);
+
+        // Assert
+        restored.Status.ShouldBe(ResultStatus.Invalid);
+        PaymentAccount.Restore(state).IsSuccess.ShouldBeTrue();
+    }
+
     [Fact]
     public void Accounts_revisions_and_their_stored_snapshots_never_print_recipient_details()
     {

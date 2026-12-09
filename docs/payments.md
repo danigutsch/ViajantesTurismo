@@ -77,7 +77,8 @@ sensitive history API routes retain their existing response shapes.
 6. Exact reconciliation requires matching frozen amounts, reference, currency, fees, selected
    installments, timely due date and evidenced settlement instant. Late, short, excess, fee-bearing
    or mismatched receipts require the corresponding explicit reason. Cash and EUR credit remain
-   separate. Residual cash can be credited later using the receipt's original agreed conversion
+   separate, but the first credit of a receipt cannot exceed its gross cash at the agreed
+   conversion. Residual cash can be credited later using the receipt's original agreed conversion
    basis; each additional reconciliation is appended and explicitly approved. Unapplied EUR credit
    can be allocated later or refunded.
 7. Record an already performed partial or full refund with its original cash basis, EUR credit to
@@ -95,7 +96,8 @@ be deleted. Overdue status uses the configured business date, independently of p
 
 Account replacement, retirement, withdrawal, stale terms, cancellation, quote expiry, supersession
 and voiding block further affected instruction delivery. Every finalization and download rechecks
-eligibility. Regeneration creates an immutable revision. Files already downloaded cannot be revoked.
+eligibility. Regeneration creates an immutable revision and starts only from the current revision.
+Files already downloaded cannot be revoked.
 
 ## Persistence and operation
 

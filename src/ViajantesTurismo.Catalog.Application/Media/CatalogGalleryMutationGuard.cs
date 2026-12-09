@@ -36,7 +36,13 @@ public sealed class CatalogGalleryMutationGuard(
 
                     var events = await eventStore.Load(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), afterRevision: null, ct).ConfigureAwait(false);
                     var aggregate = CatalogTour.Rehydrate(events.OrderBy(envelope => envelope.Revision.Value).Select(envelope => envelope.Data));
-                    if (aggregate.Id != id || !aggregate.CanEditGallery(canPublish, tour.IsPubliclyVisible, tour.StreamVersion))
+                    if (aggregate.Id != id)
+                    {
+                        await lease.DisposeAsync().ConfigureAwait(false);
+                        return Result.Forbidden<IAsyncDisposable>("Gallery changes require publication permission while the tour projection does not match its history.");
+                    }
+
+                    if (!aggregate.CanEditGallery(canPublish, tour.IsPubliclyVisible, tour.StreamVersion))
                     {
                         await lease.DisposeAsync().ConfigureAwait(false);
                         return Result.Forbidden<IAsyncDisposable>("Published gallery changes require publication permission.");

@@ -197,8 +197,25 @@ public sealed class FinancialValueTests
             state.Refunds[0],
             state.RefundCorrections[0],
             state.Reversals[0],
-            state.Reviews[0]
+            state.Reviews[0],
+            state.Withdrawals[0]
         ];
+
+        // Act
+        var printed = records.Select(record => (Expected: $"{record.GetType().Name} [redacted]", Actual: record.ToString())).ToArray();
+
+        // Assert
+        printed.ShouldAllSatisfy(item => item.Actual.ShouldBe(item.Expected));
+    }
+
+    [Fact]
+    public void Stored_payment_instruction_terms_never_print_their_content_in_diagnostics()
+    {
+        // Arrange
+        var scenario = new PaymentScenario();
+        var installment = scenario.ApproveSchedule();
+        var terms = scenario.Tour.CreateBookingPaymentInstruction(scenario.Booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [installment.Id], null, "secret-reference", PaymentScenario.Now).Value.ExportState();
+        object[] records = [terms, terms.Installments[0]];
 
         // Act
         var printed = records.Select(record => (Expected: $"{record.GetType().Name} [redacted]", Actual: record.ToString())).ToArray();

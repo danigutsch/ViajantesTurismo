@@ -264,6 +264,25 @@ public sealed class FinancialReceiptRuleTests
     }
 
     [Fact]
+    public void A_first_credit_cannot_exceed_the_gross_cash_of_the_receipt()
+    {
+        // Arrange
+        var scenario = new PaymentScenario();
+        var installment = scenario.ApproveSchedule();
+        var receipt = scenario.RecordReceipt(100m, 5m, installment);
+        var version = scenario.History.Version;
+
+        // Act
+        var excessive = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, receipt, 100.01m, null, [], "owner", PaymentScenario.Now);
+        var gross = scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, version, receipt, 100m, null, [], "owner", PaymentScenario.Now);
+
+        // Assert
+        excessive.Status.ShouldBe(ResultStatus.Invalid);
+        excessive.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
+        gross.IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
     public void A_withdrawn_quote_can_no_longer_convert_a_receipt()
     {
         // Arrange

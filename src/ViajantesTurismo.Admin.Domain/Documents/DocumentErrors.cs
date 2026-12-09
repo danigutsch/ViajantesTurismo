@@ -93,6 +93,10 @@ public static class DocumentErrors
     public static Result DocumentChangedByAnotherRequest() => Result.Conflict(
         detail: "The document was changed by another request. Reload and retry.");
 
+    /// <summary>Returns a conflict when a newer revision already replaced the revision being regenerated.</summary>
+    public static Result RevisionAlreadyReplaced() => Result.Conflict(
+        detail: "A newer revision already replaced this document revision. Regenerate the current revision.");
+
     /// <summary>Returns a conflict when a document revision lineage key already exists.</summary>
     public static Result DocumentRevisionAlreadyExists() => Result.Conflict(
         detail: "A document revision already exists for this booking. Reload and retry.");
