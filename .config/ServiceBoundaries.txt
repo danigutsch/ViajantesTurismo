@@ -1,0 +1,19 @@
+# Service-boundary catalog of SKASPNET002: service | kind | value
+# A production API must not call the other over ordinary HTTP. Kinds and rules:
+# https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.AspNetCore.Analyzers/README.md#skaspnet002
+
+admin   | name              | Admin API
+admin   | assembly          | ViajantesTurismo.Admin.Api
+admin   | resource          | api
+admin   | resource-constant | ViajantesTurismo.Resources.ResourceNames.Api
+admin   | client-namespace  | ViajantesTurismo.Admin.Contracts.Http
+
+# Catalog.Api hosts the Branding routes, so Branding HTTP clients and contracts reach the Catalog API.
+catalog | name              | Catalog API
+catalog | assembly          | ViajantesTurismo.Catalog.Api
+catalog | resource          | catalog-api
+catalog | resource-constant | ViajantesTurismo.Resources.ResourceNames.CatalogApi
+catalog | client-namespace  | ViajantesTurismo.Catalog.Contracts.Http
+catalog | client-namespace  | ViajantesTurismo.Branding.Contracts.Http
+catalog | client-type       | SharedKernel.Branding.IBrandingApiClient
+catalog | client-type       | SharedKernel.Branding.BrandingApiClient

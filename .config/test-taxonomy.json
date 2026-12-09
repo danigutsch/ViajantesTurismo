@@ -12,7 +12,6 @@
     {"path":"src/ViajantesTurismo.Admin.Infrastructure/ViajantesTurismo.Admin.Infrastructure.csproj","directOwner":"Admin","requiredTypes":["Integration","Unit"]},
     {"path":"src/ViajantesTurismo.Admin.IntegrationEventWorker/ViajantesTurismo.Admin.IntegrationEventWorker.csproj","directOwner":"Admin","requiredTypes":["Integration","Unit"]},
     {"path":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","directOwner":"Application platform","requiredTypes":["Architecture","System"]},
-    {"path":"src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj","directOwner":"Architecture","requiredTypes":["Unit"]},
     {"path":"src/ViajantesTurismo.Branding.AspNetCore/ViajantesTurismo.Branding.AspNetCore.csproj","directOwner":"Branding","requiredTypes":["Api"]},
     {"path":"src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj","directOwner":"Branding","requiredTypes":["Contract"]},
     {"path":"src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj","directOwner":"Branding","requiredTypes":["Contract"]},
@@ -75,13 +74,6 @@
         {"sut":"src/ViajantesTurismo.Admin.IntegrationEventWorker/ViajantesTurismo.Admin.IntegrationEventWorker.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["event-dispatch"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["token-and-ticket-lifecycle"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["migration-orchestration"],"lane":"fast-validation-1"}
-      ]
-    },
-    {
-      "path": "tests/ViajantesTurismo.Architecture.Analyzers.Tests.Unit/ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj",
-      "register": "tests/TEST_FIXTURE_SEAM.md",
-      "seams": [
-        {"sut":"src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj","type":"Unit","dependency":"roslyn-in-process","capabilities":["diagnostics"],"lane":"fast-validation-2"}
       ]
     },
     {

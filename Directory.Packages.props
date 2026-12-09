@@ -46,7 +46,6 @@
       compiler version and passes without package version conflicts.
     -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <!--
       EF Design 11.0.1 also allows MSBuild Workspaces 5.9.0, and an unpinned restore fails
       with NU1608. Recheck alongside CSharp.Workspaces.
@@ -91,12 +90,6 @@
       matches the selected EF Core version.
     -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.1" />
-    <!--
-      An unpinned Architecture.Analyzers.Tests.Unit restore follows Coverlet MTP's
-      DependencyInjection 10.0.14 minimum. Recheck after a Coverlet update.
-      Remove the pin when the analyzer tests resolve the selected DependencyInjection version.
-    -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!--
       Transitive pin. Branding.Infrastructure keeps no lock file and reaches this package only
       through Aspire.Npgsql and OpenTelemetry, which ask for 11.0.0, while every locked project
@@ -158,6 +151,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Blazor" Version="0.1.0-alpha.1286.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Blazor.Site" Version="0.1.0-alpha.1286.1" />
     <PackageVersion Include="PandaBear.SharedKernel.BuildingBlocks" Version="0.1.0-alpha.1286.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.CommandLine.Analyzers" Version="0.1.0-alpha.1286.1" />
     <PackageVersion Include="PandaBear.SharedKernel.ContentRights" Version="0.1.0-alpha.1286.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.Abstractions" Version="0.1.0-alpha.1286.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore" Version="0.1.0-alpha.1286.1" />

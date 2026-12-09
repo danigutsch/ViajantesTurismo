@@ -15,10 +15,10 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     RegisterFirst();
                     RegisterSecond();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void RegisterFirst() { }
@@ -30,9 +30,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001
+            #pragma warning disable SKASPNET002
                     Register();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void Register() { }
@@ -43,12 +43,12 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     {
                         RegisterFirst();
                         RegisterSecond();
                     }
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void RegisterFirst() { }
@@ -60,12 +60,12 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(bool enabled)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     if (enabled)
                     {
                         Register();
                     }
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void Register() { }
@@ -76,13 +76,13 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     Run(() =>
                     {
                         RegisterFirst();
                         RegisterSecond();
                     });
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void Run(System.Action action) { }
@@ -95,9 +95,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(ServiceCollection services)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     _ = (services.AddHttpClient("catalog-api"), services.AddHttpClient("branding-api"));
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -106,9 +106,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(ServiceCollection services, bool useCatalog)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     _ = useCatalog ? services.AddHttpClient("catalog-api") : services.AddHttpClient("branding-api");
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -117,9 +117,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(ServiceCollection services)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     services.AddHttpClient(ResourceNames.CatalogApi, client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"));
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -128,9 +128,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(HttpClient client, HttpRequestMessage request, Uri brandingUri, Uri catalogUri)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     var pair = new Pair(client.BaseAddress = brandingUri, request.RequestUri = catalogUri);
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -139,9 +139,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(HttpClient client)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     client.BaseAddress = new Uri("https+http://branding-api");
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -150,9 +150,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(HttpClient client, Uri brandingUri)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     client.BaseAddress = brandingUri;
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -161,9 +161,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(ServiceCollection services)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     services.AddHttpClient<IBrandingApiClient, BrandingApiClient>(ResourceNames.CatalogApi);
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -172,9 +172,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure(ServiceCollection services)
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     services.AddHttpClient<ICatalogClient, BrandingAdapter>();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
             }
             """;
@@ -183,9 +183,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     Register();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private void Register() { }
@@ -196,9 +196,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public void Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     var registration = Register();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private object Register() => new();
@@ -209,9 +209,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             {
                 public object Configure()
                 {
-            #pragma warning disable VTARCH001 // Justification: approved synchronous exception reviewed by architecture owners.
+            #pragma warning disable SKASPNET002 // Justification: approved synchronous exception reviewed by architecture owners.
                     return Register();
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
                 }
 
                 private object Register() => new();
@@ -261,9 +261,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         // Arrange
         const string source = """
             #if NET10_0
-            #pragma warning disable VTARCH001
+            #pragma warning disable SKASPNET002
             services.AddHttpClient(ResourceNames.CatalogApi);
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
             #endif
             """;
 
@@ -285,9 +285,9 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         ArgumentException.ThrowIfNullOrWhiteSpace(symbol);
         var source = $$"""
             #if {{symbol}}
-            #pragma warning disable VTARCH001
+            #pragma warning disable SKASPNET002
             services.AddHttpClient(ResourceNames.CatalogApi);
-            #pragma warning restore VTARCH001
+            #pragma warning restore SKASPNET002
             #endif
             """;
 
@@ -321,17 +321,17 @@ public sealed partial class AnalyzerSuppressionPolicyTests
 
         // Assert
         matchesAllowlist.ShouldBeTrue(
-            $"Expected VTARCH001 pragma suppressions to match the code-owner-reviewed exact-site allowlist, but found:{Environment.NewLine}{string.Join(Environment.NewLine, actualSuppressions)}");
+            $"Expected SKASPNET002 pragma suppressions to match the code-owner-reviewed exact-site allowlist, but found:{Environment.NewLine}{string.Join(Environment.NewLine, actualSuppressions)}");
         attributeSuppressions.ShouldBeEmpty();
     }
 
     [Theory]
-    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Architecture\", \"VTARCH001: Production HTTP\")] public sealed class Suppressed { }")]
-    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Architecture\", \"VT\" + \"ARCH001\")] public sealed class Suppressed { }")]
-    [InlineData("[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(\"Architecture\", \"VTARCH001\")] public sealed class Suppressed { }")]
-    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(category: \"Architecture\", \"VTARCH001\")] public sealed class Suppressed { }")]
-    [InlineData("[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(category: \"Architecture\", \"VTARCH001\")] public sealed class Suppressed { }")]
-    [InlineData("using Suppress = System.Diagnostics.CodeAnalysis.SuppressMessageAttribute; [Suppress(\"Architecture\", \"VTARCH001\")] public sealed class Suppressed { }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Architecture\", \"SKASPNET002: Production HTTP\")] public sealed class Suppressed { }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Architecture\", \"SK\" + \"ASPNET002\")] public sealed class Suppressed { }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(\"Architecture\", \"SKASPNET002\")] public sealed class Suppressed { }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.SuppressMessage(category: \"Architecture\", \"SKASPNET002\")] public sealed class Suppressed { }")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(category: \"Architecture\", \"SKASPNET002\")] public sealed class Suppressed { }")]
+    [InlineData("using Suppress = System.Diagnostics.CodeAnalysis.SuppressMessageAttribute; [Suppress(\"Architecture\", \"SKASPNET002\")] public sealed class Suppressed { }")]
     public void Production_HTTP_suppress_message_attributes_should_be_rejected(string source)
     {
         // Arrange
@@ -352,7 +352,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         // Arrange
         ArgumentException.ThrowIfNullOrWhiteSpace(attributeType);
         var aliasSource = $"global using Ignore = System.Diagnostics.CodeAnalysis.{attributeType};";
-        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(aliasSource, "GlobalAliases.cs")
@@ -368,7 +368,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     {
         // Arrange
         const string globalUsingSource = "global using System.Diagnostics.CodeAnalysis;";
-        const string consumerSource = "[assembly: UnconditionalSuppressMessage(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: UnconditionalSuppressMessage(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(
@@ -388,7 +388,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     {
         // Arrange
         const string globalUsingSource = "global using CA = System.Diagnostics.CodeAnalysis;";
-        const string consumerSource = "[assembly: CA::SuppressMessage(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: CA::SuppressMessage(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(
@@ -412,7 +412,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             global using CA = System.Diagnostics.CodeAnalysis;
             #endif
             """;
-        const string consumerSource = "[assembly: CA::SuppressMessage(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: CA::SuppressMessage(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(
@@ -441,7 +441,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
                 .CodeAnalysis.{{attributeType}};
             #endif
             """;
-        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(aliasSource, "ConditionalGlobalAliases.cs")
@@ -461,7 +461,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             global using Ignore = Contoso.SuppressMessageAttribute;
             #endif
             """;
-        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(aliasSource, "ConditionalGlobalAliases.cs")
@@ -479,7 +479,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         const string suppressionAttributeName = "SuppressMessage";
         var source = $$"""
             #if NET10_0
-            [assembly: System.Diagnostics.CodeAnalysis.{{suppressionAttributeName}}("Architecture", "VTARCH001")]
+            [assembly: System.Diagnostics.CodeAnalysis.{{suppressionAttributeName}}("Architecture", "SKASPNET002")]
             #endif
             """;
 
@@ -502,7 +502,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         const string suppressionAttributeName = "SuppressMessage";
         var source = $$"""
             #if {{symbol}}
-            [assembly: System.Diagnostics.CodeAnalysis.{{suppressionAttributeName}}("Architecture", "VTARCH001")]
+            [assembly: System.Diagnostics.CodeAnalysis.{{suppressionAttributeName}}("Architecture", "SKASPNET002")]
             #endif
             """;
 
@@ -542,7 +542,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     {
         // Arrange
         const string source = """
-            [assembly: Contoso.SuppressMessage("Architecture", "VTARCH001")]
+            [assembly: Contoso.SuppressMessage("Architecture", "SKASPNET002")]
 
             namespace Contoso
             {
@@ -578,7 +578,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
                 }
             }
             """;
-        const string consumerSource = "using Contoso; [assembly: SuppressMessage(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "using Contoso; [assembly: SuppressMessage(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(
@@ -670,7 +670,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
                 /* split active syntax */
                 .CodeAnalysis.SuppressMessageAttribute;
             """;
-        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"VTARCH001\")]";
+        const string consumerSource = "[assembly: Ignore(\"Architecture\", \"SKASPNET002\")]";
 
         // Act
         var violations = AnalyzerSuppressionPolicyTestsHelpers.FindProductionHttpSuppressMessageSuppressionsInSource(aliasSource, "GlobalAliases.cs")
@@ -704,7 +704,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     public void Unresolved_cross_file_suppress_message_check_IDs_should_be_rejected()
     {
         // Arrange
-        const string idsSource = "public static class RuleIds { public const string HttpBoundary = \"VTARCH001\"; }";
+        const string idsSource = "public static class RuleIds { public const string HttpBoundary = \"SKASPNET002\"; }";
         const string suppressionSource = """
             using Ignore = System.Diagnostics.CodeAnalysis.SuppressMessageAttribute;
             [assembly: Ignore("Architecture", RuleIds.HttpBoundary)]
@@ -741,9 +741,11 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     }
 
     [Theory]
-    [InlineData("dotnet_diagnostic.VTARCH001.severity = none")]
-    [InlineData("dotnet_diagnostic.VTARCH001.severity = silent")]
-    [InlineData("dotnet_diagnostic.VTARCH001.severity = suggestion")]
+    [InlineData("dotnet_diagnostic.SKASPNET002.severity = none")]
+    [InlineData("dotnet_diagnostic.SKASPNET002.severity = silent")]
+    [InlineData("dotnet_diagnostic.SKASPNET002.severity = suggestion")]
+    [InlineData("dotnet_diagnostic.SKASPNET003.severity = none")]
+    [InlineData("dotnet_diagnostic.SKASPNET003.severity = suggestion")]
     [InlineData("dotnet_analyzer_diagnostic.category-Architecture.severity = none")]
     [InlineData("dotnet_analyzer_diagnostic.category-Architecture.severity = silent")]
     [InlineData("dotnet_analyzer_diagnostic.category-Architecture.severity = suggestion")]
@@ -781,15 +783,16 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     }
 
     [Theory]
-    [InlineData("<NoWarn>vtarch001</NoWarn>")]
-    [InlineData("<NoWarn>&#x56;TARCH001</NoWarn>")]
-    [InlineData("<NoWarn><![CDATA[VTARCH001]]></NoWarn>")]
-    [InlineData("<WarningsNotAsErrors>CS0001,VTARCH001</WarningsNotAsErrors>")]
-    [InlineData("<warningsnotaserrors>$(WarningsNotAsErrors);vtarch001</warningsnotaserrors>")]
+    [InlineData("<NoWarn>skaspnet002</NoWarn>")]
+    [InlineData("<NoWarn>&#x53;KASPNET002</NoWarn>")]
+    [InlineData("<NoWarn><![CDATA[SKASPNET002]]></NoWarn>")]
+    [InlineData("<NoWarn>$(NoWarn);SKASPNET003</NoWarn>")]
+    [InlineData("<WarningsNotAsErrors>CS0001,SKASPNET002</WarningsNotAsErrors>")]
+    [InlineData("<warningsnotaserrors>$(WarningsNotAsErrors);skaspnet002</warningsnotaserrors>")]
     [InlineData("<WarningsNotAsErrors>CS0618</WarningsNotAsErrors>")]
     [InlineData("<Project><PropertyGroup><TreatWarningsAsErrors>false</TreatWarningsAsErrors></PropertyGroup></Project>")]
     [InlineData("<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"policy.txt\" /></ItemGroup></Project>")]
-    [InlineData("<Project><PropertyGroup><CodeAnalysisRuleSet>disable-vtarch001.ruleset</CodeAnalysisRuleSet></PropertyGroup></Project>")]
+    [InlineData("<Project><PropertyGroup><CodeAnalysisRuleSet>disable-skaspnet002.ruleset</CodeAnalysisRuleSet></PropertyGroup></Project>")]
     public void Production_HTTP_msbuild_suppressions_should_be_rejected(string setting)
     {
         // Arrange
@@ -853,7 +856,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var project = $"<Project><ItemGroup><{itemName} {operation}=\"{path}\" /></ItemGroup></Project>";
-        const string policy = "dotnet_diagnostic.VTARCH001.severity = none";
+        const string policy = "dotnet_diagnostic.SKASPNET002.severity = none";
 
         // Act
         var inputViolations = AnalyzerSuppressionPolicyTestsHelpers.FindBroadProductionHttpSuppressionsInSource(project, "Project.csproj");
@@ -865,17 +868,11 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     }
 
     [Theory]
-    [InlineData(
-        "<Project><ItemGroup><ProjectReference Include=\"../ViajantesTurismo.Architecture.Analyzers/"
-        + "ViajantesTurismo.Architecture.Analyzers.csproj\" OutputItemType=\"Analyzer\" /></ItemGroup></Project>")]
-    [InlineData(
-        "<Project><ItemGroup><ProjectReference Include=\"../ViajantesTurismo.Architecture.Analyzers/"
-        + "ViajantesTurismo.Architecture.Analyzers.csproj\"><OutputItemType>Analyzer</OutputItemType>"
-        + "</ProjectReference></ItemGroup></Project>")]
-    [InlineData(
-        "<Project><ItemGroup><ProjectReference Update=\"../ViajantesTurismo.Architecture.Analyzers/"
-        + "ViajantesTurismo.Architecture.Analyzers.csproj\" OutputItemType=\"Analyzer\" /></ItemGroup></Project>")]
-    [InlineData("<Project><ItemGroup><Analyzer Include=\"../ViajantesTurismo.Architecture.Analyzers.dll\" /></ItemGroup></Project>")]
+    [InlineData("""<Project><ItemGroup><PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" /></ItemGroup></Project>""")]
+    [InlineData("""<Project><ItemGroup><PackageReference Include="pandabear.sharedkernel.aspnetcore.analyzers"><PrivateAssets>all</PrivateAssets></PackageReference></ItemGroup></Project>""")]
+    [InlineData("""<Project><ItemGroup><PackageReference Update="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" /></ItemGroup></Project>""")]
+    [InlineData("""<Project><ItemGroup><GlobalPackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" /></ItemGroup></Project>""")]
+    [InlineData("""<Project><ItemGroup><Analyzer Include="../SharedKernel.AspNetCore.Analyzers.dll" /></ItemGroup></Project>""")]
     public void Production_HTTP_analyzer_opt_in_shapes_should_be_detected(string projectXml)
     {
         // Arrange
@@ -889,17 +886,86 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     }
 
     [Fact]
-    public void Ordinary_project_references_should_not_enable_the_production_HTTP_analyzer()
+    public void Other_package_references_should_not_enable_the_production_HTTP_analyzer()
     {
         // Arrange
-        const string projectXml = "<Project><ItemGroup><ProjectReference Include=\"../ViajantesTurismo.Architecture.Analyzers/"
-            + "ViajantesTurismo.Architecture.Analyzers.csproj\" /></ItemGroup></Project>";
+        const string projectXml = """
+            <Project><ItemGroup>
+                <PackageReference Include="PandaBear.SharedKernel.AspNetCore" />
+                <PackageReference Include="PandaBear.SharedKernel.AspNetCore.CodeFixes" PrivateAssets="all" />
+            </ItemGroup></Project>
+            """;
 
         // Act
         var enablesAnalyzer = AnalyzerSuppressionPolicyTestsHelpers.EnablesProductionHttpAnalyzerInProject(projectXml);
 
         // Assert
         enablesAnalyzer.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" ExcludeAssets="analyzers" />""")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all" ExcludeAssets="all" />""")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.AspNetCore.Analyzers" PrivateAssets="all"><IncludeAssets>compile</IncludeAssets></PackageReference>""")]
+    [InlineData("""<PackageReference Update="PandaBear.SharedKernel.AspNetCore.Analyzers" ExcludeAssets="runtime;analyzers" />""")]
+    [InlineData("""<PackageReference Remove="PandaBear.SharedKernel.AspNetCore.Analyzers" />""")]
+    public void Production_HTTP_analyzer_references_that_drop_the_analyzer_should_be_rejected(string item)
+    {
+        // Arrange
+        var projectXml = $"<Project><ItemGroup>{item}</ItemGroup></Project>";
+
+        // Act
+        var violations = AnalyzerSuppressionPolicyTestsHelpers.FindWeakenedProductionHttpAnalyzerReferencesInProject(projectXml, "Project.csproj");
+
+        // Assert
+        violations.ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData("""<AdditionalFiles Remove="$(MSBuildThisFileDirectory).config/ServiceBoundaries.txt" />""")]
+    [InlineData("""<AdditionalFiles Remove="**/servicEboundaries.txt" />""")]
+    [InlineData("""<AdditionalFiles Remove="@(AdditionalFiles)" />""")]
+    [InlineData("""<AdditionalFiles Remove="**/*.txt" />""")]
+    public void Removing_the_service_boundary_catalog_from_the_compiler_should_be_rejected(string item)
+    {
+        // Arrange
+        var projectXml = $"<Project><ItemGroup>{item}</ItemGroup></Project>";
+
+        // Act
+        var violations = AnalyzerSuppressionPolicyTestsHelpers.FindServiceBoundaryCatalogRemovalsInProject(projectXml, "Project.csproj");
+
+        // Assert
+        violations.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void Removing_another_additional_file_should_remain_allowed()
+    {
+        // Arrange
+        const string projectXml = """<Project><ItemGroup><AdditionalFiles Remove="CodeMetricsConfig.txt" /></ItemGroup></Project>""";
+
+        // Act
+        var violations = AnalyzerSuppressionPolicyTestsHelpers.FindServiceBoundaryCatalogRemovalsInProject(projectXml, "Project.csproj");
+
+        // Assert
+        violations.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""<ItemGroup><AdditionalFiles Include="$(MSBuildThisFileDirectory).config/ServiceBoundaries.txt" /></ItemGroup>""")]
+    [InlineData("""<ItemGroup Condition="'$(MSBuildProjectName)' == 'ViajantesTurismo.Admin.Api'"><AdditionalFiles Include="$(MSBuildThisFileDirectory).config/ServiceBoundaries.txt" /></ItemGroup>""")]
+    [InlineData("""<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))"><AdditionalFiles Include="$(MSBuildThisFileDirectory).config/ServiceBoundaries.txt" Condition="'$(Configuration)' == 'Release'" /></ItemGroup>""")]
+    [InlineData("""<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and $([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(MSBuildThisFileDirectory)src'))"><AdditionalFiles Include="$(MSBuildThisFileDirectory).config/GovernedLiterals.txt" /></ItemGroup>""")]
+    public void A_catalog_that_is_not_passed_to_every_source_project_should_be_rejected(string itemGroup)
+    {
+        // Arrange
+        var buildFileXml = $"<Project>{itemGroup}</Project>";
+
+        // Act
+        var passesCatalog = AnalyzerSuppressionPolicyTestsHelpers.PassesServiceBoundaryCatalogToSourceProjects(buildFileXml);
+
+        // Assert
+        passesCatalog.ShouldBeFalse();
     }
 
     [Fact]
@@ -926,51 +992,10 @@ public sealed partial class AnalyzerSuppressionPolicyTests
     }
 
     [Fact]
-    public void Production_HTTP_analyzer_public_API_baselines_should_be_enforced()
+    public void Production_HTTP_analyzer_should_be_the_shared_kernel_package_enabled_in_every_production_API()
     {
         // Arrange
         var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var projectPath = Path.Combine(
-            repositoryRoot,
-            "src",
-            "ViajantesTurismo.Architecture.Analyzers",
-            "ViajantesTurismo.Architecture.Analyzers.csproj");
-
-        // Act
-        var project = XDocument.Load(projectPath);
-        var publicApiAnalyzerReferences = project.Descendants()
-            .Where(static element => string.Equals(element.Name.LocalName, "PackageReference", StringComparison.Ordinal)
-                && string.Equals(
-                    element.Attribute("Include")?.Value,
-                    "Microsoft.CodeAnalysis.PublicApiAnalyzers",
-                    StringComparison.Ordinal))
-            .ToArray();
-
-        // Assert
-        publicApiAnalyzerReferences.ShouldHaveSingleItem(static reference =>
-            string.Equals(reference.Attribute("PrivateAssets")?.Value, "all", StringComparison.OrdinalIgnoreCase)
-            || reference.Elements().Any(static element =>
-                string.Equals(element.Name.LocalName, "PrivateAssets", StringComparison.Ordinal)
-                && string.Equals(element.Value, "all", StringComparison.OrdinalIgnoreCase)));
-    }
-
-    [Fact]
-    public void Production_HTTP_analyzer_should_be_app_owned_and_enabled_in_every_production_API()
-    {
-        // Arrange
-        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var analyzerProjectPath = Path.Combine(
-            repositoryRoot,
-            "src",
-            "ViajantesTurismo.Architecture.Analyzers",
-            "ViajantesTurismo.Architecture.Analyzers.csproj");
-        var analyzerTestsProjectPath = Path.Combine(
-            repositoryRoot,
-            "tests",
-            "ViajantesTurismo.Architecture.Analyzers.Tests.Unit",
-            "ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj");
-        var analyzerReadmePath = Path.Combine(repositoryRoot, "src", "ViajantesTurismo.Architecture.Analyzers", "README.md");
-        var solutionPath = Path.Combine(repositoryRoot, "ViajantesTurismo.slnx");
         var allProjectFiles = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.csproj")
             .Where(path => !AnalyzerSuppressionPolicyTestsHelpers.IsIgnoredPath(path))
             .ToArray();
@@ -986,80 +1011,112 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             .ToArray();
 
         // Act
-        var analyzerProject = File.ReadAllText(analyzerProjectPath);
-        var analyzerTestsProject = File.ReadAllText(analyzerTestsProjectPath);
-        var analyzerReadme = File.ReadAllText(analyzerReadmePath);
-        var solution = File.ReadAllText(solutionPath);
         var productionApiProjectSet = productionApiProjects.ToHashSet(StringComparer.Ordinal);
-        var allowedAnalyzerProjectFiles = productionApiProjects.ToHashSet(StringComparer.Ordinal);
-        allowedAnalyzerProjectFiles.Add(analyzerProjectPath);
-        allowedAnalyzerProjectFiles.Add(analyzerTestsProjectPath);
-        var namingConventionProjects = allProjectFiles
-            .Where(path => path.StartsWith(Path.Combine(repositoryRoot, "src") + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            .Where(path => path.EndsWith(".Domain.csproj", StringComparison.Ordinal)
-                || path.EndsWith(".Contracts.IntegrationEvents.csproj", StringComparison.Ordinal))
-            .ToArray();
-        allowedAnalyzerProjectFiles.UnionWith(namingConventionProjects);
-        var scriptsPath = Path.Combine(repositoryRoot, "scripts") + Path.DirectorySeparatorChar;
-        var toolWrapperProjects = allProjectFiles
-            .Where(path => path.StartsWith(scriptsPath, StringComparison.Ordinal))
-            .Where(path => XDocument.Load(path).Descendants("ViajantesTurismoToolWrapper")
-                .Any(element => string.Equals(element.Value, "true", StringComparison.OrdinalIgnoreCase)))
-            .ToArray();
-        allowedAnalyzerProjectFiles.UnionWith(toolWrapperProjects);
-        var enabledToolWrapperProjects = toolWrapperProjects
-            .Where(AnalyzerSuppressionPolicyTestsHelpers.EnablesProductionHttpAnalyzer)
-            .ToArray();
-        var namingConventionAnalyzerReferences = namingConventionProjects
-            .Where(path => File.ReadAllText(path).Contains("ViajantesTurismo.Architecture.Analyzers", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
         var enabledProductionProjects = productionApiProjects
             .Where(AnalyzerSuppressionPolicyTestsHelpers.EnablesProductionHttpAnalyzer)
-            .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
-            .ToArray();
-        var productionAnalyzerReferences = productionApiProjects
-            .Where(path => File.ReadAllText(path).Contains("ViajantesTurismo.Architecture.Analyzers", StringComparison.OrdinalIgnoreCase))
-            .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
             .ToArray();
         var enabledNonProductionProjects = allProjectFiles
             .Where(path => !productionApiProjectSet.Contains(path))
-            .Where(path => !namingConventionProjects.Contains(path))
-            .Where(path => !toolWrapperProjects.Contains(path))
             .Where(AnalyzerSuppressionPolicyTestsHelpers.EnablesProductionHttpAnalyzer)
-            .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
-            .ToArray();
-        var unauthorizedAnalyzerProjectReferences = allProjectFiles
-            .Where(path => !allowedAnalyzerProjectFiles.Contains(path))
-            .Where(path => File.ReadAllText(path).Contains("ViajantesTurismo.Architecture.Analyzers", StringComparison.OrdinalIgnoreCase))
             .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
             .ToArray();
         var centralAnalyzerEnablement = centralBuildFiles
+            .Where(path => !string.Equals(Path.GetFileName(path), "Directory.Packages.props", StringComparison.Ordinal))
             .Where(AnalyzerSuppressionPolicyTestsHelpers.EnablesProductionHttpAnalyzer)
             .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
             .ToArray();
-        var centralAnalyzerReferences = centralBuildFiles
-            .Where(path => File.ReadAllText(path).Contains("ViajantesTurismo.Architecture.Analyzers", StringComparison.OrdinalIgnoreCase))
-            .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
+        var weakenedAnalyzerReferences = allProjectFiles.Concat(centralBuildFiles)
+            .SelectMany(path => AnalyzerSuppressionPolicyTestsHelpers.FindWeakenedProductionHttpAnalyzerReferences(repositoryRoot, path))
             .ToArray();
-        var codeFixProjectExists = Directory.Exists(Path.Combine(repositoryRoot, "src", "ViajantesTurismo.Architecture.CodeFixes"));
 
         // Assert
         productionApiProjects.Length.ShouldBe(2);
-        enabledProductionProjects.Length.ShouldBe(productionApiProjects.Length);
-        productionAnalyzerReferences.Length.ShouldBe(productionApiProjects.Length);
-        namingConventionProjects.Length.ShouldBe(5);
-        namingConventionAnalyzerReferences.Length.ShouldBe(namingConventionProjects.Length);
+        enabledProductionProjects.ShouldBe(productionApiProjects);
         enabledNonProductionProjects.ShouldBeEmpty();
-        unauthorizedAnalyzerProjectReferences.ShouldBeEmpty();
-        enabledToolWrapperProjects.ShouldBe(toolWrapperProjects);
         centralAnalyzerEnablement.ShouldBeEmpty();
-        centralAnalyzerReferences.ShouldBeEmpty();
-        analyzerProject.ShouldNotContain("SharedKernel.", StringComparison.Ordinal);
-        analyzerTestsProject.ShouldContain("SharedKernel.Testing.Roslyn", StringComparison.Ordinal);
-        solution.ShouldContain("src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj", StringComparison.Ordinal);
-        solution.ShouldContain("tests/ViajantesTurismo.Architecture.Analyzers.Tests.Unit/ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj", StringComparison.Ordinal);
-        analyzerReadme.ShouldContain("## Enforcement", StringComparison.Ordinal);
-        analyzerReadme.ShouldContain("OutputItemType=\"Analyzer\"", StringComparison.Ordinal);
-        codeFixProjectExists.ShouldBeFalse();
+        weakenedAnalyzerReferences.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Service_boundary_catalog_should_reach_every_production_API()
+    {
+        // Arrange
+        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
+        var catalogPath = Path.Combine(repositoryRoot, ".config", "ServiceBoundaries.txt");
+        var productionApiAssemblies = Directory.GetFiles(
+            Path.Combine(repositoryRoot, "src"),
+            "ViajantesTurismo.*.Api.csproj",
+            SearchOption.AllDirectories)
+            .Where(path => !AnalyzerSuppressionPolicyTestsHelpers.IsIgnoredPath(path))
+            .Select(static path => Path.GetFileNameWithoutExtension(path))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var buildFiles = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.csproj")
+            .Concat(AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.props"))
+            .Concat(AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.targets"))
+            .Where(path => !AnalyzerSuppressionPolicyTestsHelpers.IsIgnoredPath(path))
+            .ToArray();
+
+        // Act
+        var catalogAssemblies = AnalyzerSuppressionPolicyTestsHelpers.ReadServiceBoundaryCatalogAssemblies(File.ReadAllText(catalogPath))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var passesCatalog = AnalyzerSuppressionPolicyTestsHelpers.PassesServiceBoundaryCatalogToSourceProjects(
+            File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Build.props")));
+        var catalogRemovals = buildFiles
+            .SelectMany(path => AnalyzerSuppressionPolicyTestsHelpers.FindServiceBoundaryCatalogRemovals(repositoryRoot, path))
+            .ToArray();
+
+        // Assert
+        productionApiAssemblies.Length.ShouldBe(2);
+        catalogAssemblies.ShouldBe(productionApiAssemblies);
+        passesCatalog.ShouldBeTrue();
+        catalogRemovals.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Repository_should_own_no_analyzer_and_take_naming_rules_from_the_shared_kernel()
+    {
+        // Arrange
+        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
+        var sourceRoot = Path.Combine(repositoryRoot, "src") + Path.DirectorySeparatorChar;
+        var allProjectFiles = AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(repositoryRoot, "*.csproj")
+            .Where(path => !AnalyzerSuppressionPolicyTestsHelpers.IsIgnoredPath(path))
+            .ToArray();
+        var domainProjects = allProjectFiles
+            .Where(path => path.StartsWith(sourceRoot, StringComparison.Ordinal) && path.EndsWith(".Domain.csproj", StringComparison.Ordinal))
+            .ToArray();
+
+        // Act
+        var roslynComponentProjects = allProjectFiles
+            .Where(static path => XDocument.Load(path).Descendants("IsRoslynComponent")
+                .Any(static element => string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase)))
+            .Select(path => Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))
+            .ToArray();
+        var domainProjectsWithErrorClassRule = domainProjects
+            .Where(static path => XDocument.Load(path).Descendants("PackageReference")
+                .Any(static reference => string.Equals(
+                    reference.Attribute("Include")?.Value,
+                    "PandaBear.SharedKernel.Domain.Analyzers",
+                    StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        var rootBuildProperties = File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Build.props"));
+        var editorConfig = File.ReadAllLines(Path.Combine(repositoryRoot, ".editorconfig"));
+        var integrationEventSuffixSettings = editorConfig
+            .Select(static line => string.Concat(line.Where(static character => !char.IsWhiteSpace(character))))
+            .Where(static line => line.StartsWith("dotnet_diagnostic.SKSTYLE022.severity=", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var errorClassSuffixSettings = editorConfig
+            .Select(static line => string.Concat(line.Where(static character => !char.IsWhiteSpace(character))))
+            .Where(static line => line.StartsWith("dotnet_diagnostic.SKDOM004.severity=", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        // Assert
+        roslynComponentProjects.ShouldBeEmpty();
+        domainProjects.Length.ShouldBe(2);
+        domainProjectsWithErrorClassRule.ShouldBe(domainProjects);
+        rootBuildProperties.ShouldContain("<PackageReference Include=\"PandaBear.SharedKernel.Style.Analyzers\" PrivateAssets=\"all\" />", StringComparison.Ordinal);
+        integrationEventSuffixSettings.ShouldBe(["dotnet_diagnostic.SKSTYLE022.severity=warning"]);
+        errorClassSuffixSettings.ShouldBeEmpty();
     }
 }

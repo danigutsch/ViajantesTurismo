@@ -24,31 +24,19 @@ public sealed class ToolWrapperRegistrationTests
     }
 
     [Theory]
-    [InlineData("ViajantesTurismoToolWrapper", "opt in")]
-    [InlineData("CompilerVisibleProperty", "CompilerVisibleProperty")]
-    [InlineData("ProjectReference", "analyzer project reference")]
-    [InlineData("OutputItemType", "analyzer project reference")]
-    [InlineData("ReferenceOutputAssembly", "analyzer project reference")]
-    public void A_missing_registration_element_has_an_actionable_diagnostic(string missingElement, string expectedMessage)
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.Documentation" />""", "must opt in to SKCLI001 and SKCLI002")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" />""", "PrivateAssets=all")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="compile" />""", "PrivateAssets=all")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" ExcludeAssets="analyzers" />""", "analyzer assets")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" ExcludeAssets="all" />""", "analyzer assets")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all"><IncludeAssets>compile</IncludeAssets></PackageReference>""", "analyzer assets")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" /><PackageReference Remove="PandaBear.SharedKernel.CommandLine.Analyzers" />""", "must not remove")]
+    public void A_broken_registration_has_an_actionable_diagnostic(string items, string expectedMessage)
     {
         // Arrange
         var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
         var path = Path.Combine(root, "scripts", "Example.Tool", "Example.Tool.csproj");
-        var project = XDocument.Parse("""
-            <Project Sdk="Microsoft.NET.Sdk">
-                <PropertyGroup>
-                    <ViajantesTurismoToolWrapper>true</ViajantesTurismoToolWrapper>
-                </PropertyGroup>
-                <ItemGroup>
-                    <CompilerVisibleProperty Include="ViajantesTurismoToolWrapper" />
-                    <ProjectReference Include="../../src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj">
-                        <OutputItemType>Analyzer</OutputItemType>
-                        <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-                    </ProjectReference>
-                </ItemGroup>
-            </Project>
-            """);
-        project.Descendants(missingElement).ShouldHaveSingleItem().Remove();
+        var project = XDocument.Parse($"""<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>{items}</ItemGroup></Project>""");
 
         // Act
         var diagnostics = ToolWrapperRegistrationPolicy.Inspect(root, path, project);
@@ -57,5 +45,22 @@ public sealed class ToolWrapperRegistrationTests
         var diagnostic = diagnostics.ShouldHaveSingleItem();
         diagnostic.ShouldContain("scripts/Example.Tool/Example.Tool.csproj", StringComparison.Ordinal);
         diagnostic.ShouldContain(expectedMessage, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />""")]
+    [InlineData("""<PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers"><PrivateAssets>all</PrivateAssets><IncludeAssets>analyzers; build</IncludeAssets></PackageReference>""")]
+    public void A_private_analyzer_package_reference_is_a_complete_registration(string items)
+    {
+        // Arrange
+        var root = RepositoryRoot.Locate("ViajantesTurismo.slnx");
+        var path = Path.Combine(root, "scripts", "Example.Tool", "Example.Tool.csproj");
+        var project = XDocument.Parse($"""<Project Sdk="Microsoft.NET.Sdk"><ItemGroup>{items}</ItemGroup></Project>""");
+
+        // Act
+        var diagnostics = ToolWrapperRegistrationPolicy.Inspect(root, path, project);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
     }
 }

@@ -17,7 +17,6 @@
     </Folder>
     <Folder Name="/src/">
         <Project Path="src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj" />
-        <Project Path="src/ViajantesTurismo.Architecture.Analyzers/ViajantesTurismo.Architecture.Analyzers.csproj" />
         <Project Path="src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj" />
         <Project Path="src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj" />
         <Project Path="src/ViajantesTurismo.Admin.IntegrationEventWorker/ViajantesTurismo.Admin.IntegrationEventWorker.csproj" />
@@ -63,7 +62,6 @@
         <Project Path="tests/ViajantesTurismo.DatabaseObservability.Tests.Component/ViajantesTurismo.DatabaseObservability.Tests.Component.csproj" />
         <Project Path="tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj" />
         <Project Path="tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj" />
-        <Project Path="tests/ViajantesTurismo.Architecture.Analyzers.Tests.Unit/ViajantesTurismo.Architecture.Analyzers.Tests.Unit.csproj" />
         <Project Path="tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj" />
         <Project Path="tests/ViajantesTurismo.Admin.BehaviorTests/ViajantesTurismo.Admin.BehaviorTests.csproj" />
         <Project Path="tests/ViajantesTurismo.Admin.Api.Tests.Api/ViajantesTurismo.Admin.Api.Tests.Api.csproj" />

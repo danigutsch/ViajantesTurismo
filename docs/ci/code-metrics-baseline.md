@@ -6,8 +6,10 @@ The metrics engine is SharedKernel revision `029a329c30ba9d89bf852e70516cf18e7d5
 in [Solution Build](../../.github/workflows/ci.yml). The [quality gates](quality-gates.md#production-code-metrics)
 describe how to reproduce the reports, apply the bounds and retire allowances.
 
-The inventory includes all 30 projects under `src/` and both maintained .NET tools under `scripts/`.
+The inventory includes all 30 projects under `src/` and both maintained .NET tools under `scripts/` at that revision.
 Architecture.Analyzers targets `netstandard2.0`. The other 31 target `net11.0`.
+Architecture.Analyzers has since been removed, because SharedKernel analyzer packages supply its rules. Its figures
+below describe the measured revision only, and its allowances are retired.
 The two benchmark projects and 21 test or test-support projects are separate workloads.
 
 ## Coverage of the measurements

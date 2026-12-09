@@ -17,7 +17,6 @@ public sealed class ConstantOwnershipTests
     [InlineData("ViajantesTurismo.Management.Web/ManagementAuthenticationDefaults.cs", "\"Keycloak\"")]
     [InlineData("ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs", "\"text/html; charset=utf-8\"")]
     [InlineData("ViajantesTurismo.Management.Web/DocumentArtifactProxyEndpoints.cs", "\"text/html; charset=utf-8\"")]
-    [InlineData("ViajantesTurismo.Architecture.Analyzers/ProductionApiHttpAnalyzer.cs", "SharedKernelBrandingNamespace")]
     public void Consumers_use_the_canonical_application_policy_constants(string sourcePath, string localDeclaration)
     {
         // Arrange

@@ -27,7 +27,7 @@ stay with that context's test support.
 | Public content `culture` and legacy `language` query keys | `ViajantesTurismo.Catalog.Contracts.Http.PublicContentCultureQuery` owns the keys used by the Catalog client, cache normalization, and Public Web redirects. |
 | `Keycloak` token exchange selector | `ViajantesTurismo.Resources.TokenExchangeProviderNames` owns the configuration value set by AppHost and validated by Management Web. |
 | Finalized HTML artifact content type | The Admin HTTP contract `DocumentArtifactResponse` owns the media type and its UTF-8 wire form. The client and both download endpoints reference that contract. |
-| Branding routes namespace string | `ProductionApiHttpAnalyzer.BrandingRoutesNamespace` identifies the Branding route symbols inspected by that analyzer. The literal namespace is part of analyzer behavior. |
+| Branding client type names | `.config/ServiceBoundaries.txt` names the SharedKernel Branding client types that `SKASPNET002` treats as calls to the Catalog API. The catalog is analyzer input, so it spells the names out. |
 
 The Branding and Catalog upload `Content` fields belong to different validation contracts. The customer mobile
 field in domain validation and the CSV import column are independent. Branding's Catalog URL version and the

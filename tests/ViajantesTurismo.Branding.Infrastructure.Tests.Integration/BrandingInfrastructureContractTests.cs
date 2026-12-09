@@ -23,14 +23,14 @@ public sealed class BrandingInfrastructureContractTests
     {
         // Arrange
         var serializer = new BrandingIntegrationEventSerializer();
-        var integrationEvent = new UnregisteredBrandingTestEvent(Guid.CreateVersion7(), DateTimeOffset.UnixEpoch);
+        var integrationEvent = new UnregisteredBrandingTestIntegrationEvent(Guid.CreateVersion7(), DateTimeOffset.UnixEpoch);
 
         // Act
         var serialize = () => serializer.Serialize(integrationEvent);
 
         // Assert
         serialize.ShouldThrow<NotSupportedException>()
-            .Message.ShouldContain(nameof(UnregisteredBrandingTestEvent), StringComparison.Ordinal);
+            .Message.ShouldContain(nameof(UnregisteredBrandingTestIntegrationEvent), StringComparison.Ordinal);
     }
 
     [Fact]
