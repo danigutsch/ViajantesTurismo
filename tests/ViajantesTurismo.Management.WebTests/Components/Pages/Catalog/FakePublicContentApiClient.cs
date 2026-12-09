@@ -21,6 +21,12 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     /// <summary>Content entries returned by the fake and replaced by a successful save.</summary>
     public PublicContentDto[] Content { get; set; } = [];
 
+    /// <summary>Gates awaited by successive overview page reads, after each read has taken its snapshot of the content.</summary>
+    public Queue<Task> PageGates { get; } = new();
+
+    /// <summary>Gate awaited by a save before it answers.</summary>
+    public Task SaveGate { get; set; } = Task.CompletedTask;
+
     /// <summary>When true, the list call returns a transport failure.</summary>
     public bool ThrowOnGetContent
     {
@@ -67,17 +73,28 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<PublicContentOverviewPageDto>> GetContentPage(string? page, CancellationToken ct)
+    public async Task<HttpOutcome<PublicContentOverviewPageDto>> GetContentPage(string? page, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         pageRequests.Add(page);
+        var outcome = ReadContentPage(page);
+        if (PageGates.TryDequeue(out var gate))
+        {
+            await gate.WaitAsync(ct);
+        }
+
+        return outcome;
+    }
+
+    private HttpOutcome<PublicContentOverviewPageDto> ReadContentPage(string? page)
+    {
         if (ThrowOnGetContent)
         {
-            return Task.FromResult(new HttpOutcome<PublicContentOverviewPageDto>
+            return new HttpOutcome<PublicContentOverviewPageDto>
             {
                 Kind = HttpOutcomeKind.TransportFailure,
                 Message = "HTTP transport failed."
-            });
+            };
         }
 
         var window = PageWindow.Create(page, PublicContentOverviewPageDto.ItemsPerPage, Content.Length);
@@ -86,8 +103,8 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
             .Take(window.Take)
             .Select(entry => new PublicContentOverviewItemDto(entry.Key, entry.PublicationState))
             .ToArray();
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
-            new PublicContentOverviewPageDto(entries, Content.Length)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
+            new PublicContentOverviewPageDto(entries, Content.Length));
     }
 
     /// <inheritdoc />
@@ -102,27 +119,33 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, CancellationToken ct)
+    public async Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await SaveGate.WaitAsync(ct);
+        return Save(key, request);
+    }
+
+    private HttpOutcome<PublicContentDto> Save(string key, UpsertPublicContentRequest request)
+    {
 
         if (ThrowOnSaveContent)
         {
-            return Task.FromResult(new HttpOutcome<PublicContentDto>
+            return new HttpOutcome<PublicContentDto>
             {
                 Kind = HttpOutcomeKind.TransportFailure,
                 Message = "HTTP transport failed."
-            });
+            };
         }
 
         if (ValidationException is not null)
         {
-            return Task.FromResult(new HttpOutcome<PublicContentDto>
+            return new HttpOutcome<PublicContentDto>
             {
                 Kind = HttpOutcomeKind.ValidationProblem,
                 StatusCode = HttpStatusCode.BadRequest,
                 ValidationErrors = ValidationException.ValidationErrors
-            });
+            };
         }
 
         SavedKey = key;
@@ -144,6 +167,6 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 
         Content = [saved];
 
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, saved));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, saved);
     }
 }

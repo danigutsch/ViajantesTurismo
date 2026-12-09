@@ -214,6 +214,12 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         get; set;
     }
 
+    /// <summary>Gets or sets the exception a preview request throws instead of answering.</summary>
+    public Exception? MediaPreviewFailure
+    {
+        get; set;
+    }
+
     /// <summary>Media id of the latest preview request.</summary>
     public Guid? LastMediaId
     {
@@ -243,6 +249,12 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     /// <summary>Gets the page requests made by the Catalog list.</summary>
     public List<(int Page, CatalogTourListSort Sort, bool Descending)> TourPageRequests { get; } = [];
 
+    /// <summary>Gate awaited by a single tour read before it answers.</summary>
+    public Task TourReadGate { get; set; } = Task.CompletedTask;
+
+    /// <summary>Gate awaited by a presentation save before it answers.</summary>
+    public Task PresentationSaveGate { get; set; } = Task.CompletedTask;
+
     /// <inheritdoc />
     public Task<HttpOutcome<CatalogTourPageDto>> GetTourPage(int page, CatalogTourListSort sort, bool descending, CancellationToken ct)
     {
@@ -264,23 +276,24 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         await GetTour(id, includeImages: true, ct);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await TourReadGate.WaitAsync(ct);
         LastTourReadIncludedImages = includeImages;
 
         if (ThrowOnGetTours)
         {
-            return Task.FromResult(TransportFailure<CatalogTourDto>());
+            return TransportFailure<CatalogTourDto>();
         }
 
         var tour = Tours.SingleOrDefault(tour => tour.Id == id);
         if (tour is null)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
+            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound);
         }
 
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(tour, includeImages)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(tour, includeImages));
     }
 
     /// <summary>Records the request, applies the configured failure or updates the stored tour's presentation fields and version.</summary>
@@ -288,37 +301,38 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         await UpdatePresentation(id, request, includeImages: true, ct);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
+    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
         Guid id, UpsertCatalogTourPresentationRequest request, bool includeImages, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        await PresentationSaveGate.WaitAsync(ct);
         LastPresentationResponseIncludedImages = includeImages;
 
         if (ValidationException is not null)
         {
-            return Task.FromResult(ValidationFailure<CatalogTourDto>(ValidationException));
+            return ValidationFailure<CatalogTourDto>(ValidationException);
         }
 
         LastPresentationRequest = request;
         if (FailTransportOnUpdate)
         {
-            return Task.FromResult(TransportFailure<CatalogTourDto>());
+            return TransportFailure<CatalogTourDto>();
         }
 
         if (ThrowAcceptedOnUpdate)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.Accepted));
+            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.Accepted);
         }
 
         if (ThrowConflictOnUpdate)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
         }
 
         var tour = Tours.SingleOrDefault(tour => tour.Id == id);
         if (tour is null)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
+            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound);
         }
 
         var updated = tour with
@@ -334,7 +348,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         };
 
         Tours = [.. Tours.Select(current => current.Id == id ? updated : current)];
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(updated, includeImages)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(updated, includeImages));
     }
 
     private static CatalogTourDto ProjectImages(CatalogTourDto tour, bool includeImages) => includeImages
@@ -476,6 +490,11 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         if (ThrowOnMediaPreview)
         {
             throw new HttpRequestException("Catalog unavailable.");
+        }
+
+        if (MediaPreviewFailure is { } failure)
+        {
+            throw failure;
         }
 
         return Task.FromResult(Media);

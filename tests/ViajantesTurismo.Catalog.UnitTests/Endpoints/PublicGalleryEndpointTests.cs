@@ -25,4 +25,26 @@ public sealed class PublicGalleryEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
+
+    [Theory]
+    [InlineData("/api/v1/public/catalog/gallery")]
+    [InlineData("/api/v1/public/catalog/gallery?culture=pt-BR")]
+    [InlineData("/api/v1/public/catalog/gallery/andes")]
+    public async Task Gallery_of_a_published_tour_with_a_reviewed_photo_is_served_without_caching(string path)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await CatalogTourEndpointScenario.Create(published: true, ct);
+        await scenario.AddReadyImage(ct);
+        using var client = scenario.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        body.ShouldContain("andes", StringComparison.Ordinal);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
 }

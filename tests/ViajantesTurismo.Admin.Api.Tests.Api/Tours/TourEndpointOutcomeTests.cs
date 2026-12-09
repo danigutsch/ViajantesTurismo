@@ -79,4 +79,26 @@ public sealed class TourEndpointOutcomeTests
         response.Headers.Location.ShouldBe(new Uri($"/api/v1/tours/{tourId}/retirement", UriKind.Relative));
         sender.Requests.ShouldHaveSingleItem();
     }
+
+    [Fact]
+    public async Task An_updated_tour_is_answered_without_content()
+    {
+        // Arrange
+        var sender = new FixedOutcomeSender(ResultStatus.Ok);
+        var (factory, _) = OutcomeTestHost.CreateWithReads(sender);
+        await using var host = factory;
+        using var client = host.CreateClient();
+        AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await client.PutAsJsonAsync(
+            new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative), DtoBuilders.BuildUpdateTourDto(), ct);
+        var body = await response.Content.ReadAsByteArrayAsync(ct);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        body.ShouldBeEmpty();
+        sender.Requests.ShouldHaveSingleItem();
+    }
 }
