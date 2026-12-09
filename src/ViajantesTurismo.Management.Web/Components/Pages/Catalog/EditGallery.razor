@@ -242,6 +242,8 @@ else
         }
 
         _error = new HttpOutcomeMessages("The selected photos could not be loaded. Refresh to try again.").For(result.Kind);
+        // The picker calls this from its own event handling, which does not re-render this page.
+        await InvokeAsync(StateHasChanged);
         return [];
     }
 
