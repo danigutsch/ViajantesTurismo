@@ -21,10 +21,10 @@ else if (_notFound)
     </div>
     <NavLink href="/tours" class="btn btn-secondary">Back to Tours</NavLink>
 }
-else if (!string.IsNullOrEmpty(_errorMessage))
+else if (!string.IsNullOrEmpty(_loadError))
 {
     <div class="alert alert-danger" role="alert">
-        @_errorMessage
+        @_loadError
     </div>
     <NavLink href="/tours" class="btn btn-secondary">Back to Tours</NavLink>
 }
@@ -190,6 +190,7 @@ Bike rental"/>
     private bool _pendingRedirect;
     private bool _redirectCancelled;
     private CancellationTokenSource? _redirectCts;
+    private string? _loadError;
     private string? _errorMessage;
 
     /// <inheritdoc />
@@ -222,7 +223,7 @@ Bike rental"/>
         }
         else
         {
-            _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load the tour")).For(outcome.Kind);
+            _loadError = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load the tour")).For(outcome.Kind);
         }
 
         _loading = false;

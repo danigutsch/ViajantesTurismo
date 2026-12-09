@@ -190,6 +190,27 @@ public class EditPageTests : BunitContext
     }
 
     [Fact]
+    public async Task A_failed_update_keeps_the_form_and_the_entered_values()
+    {
+        // Arrange
+        var tour = await EditPageTestsHelper.CreateTestTour(_fakeToursApi);
+        _fakeToursApi.SetUpdateTourOutcome(FakeApiClientOutcomes.TransportFailure());
+        var cut = Render<Edit>(parameters => parameters
+            .Add(p => p.Id, tour.Id));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find("form").Submit());
+
+        // Assert
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0, TimeSpan.FromSeconds(2));
+        cut.FindAll(".alert-danger").ShouldHaveSingleItem().GetAttribute("role").ShouldBe("alert");
+        cut.Find("input#name").GetAttribute("value").ShouldBe("Updated Tour");
+        cut.FindAll("button[type='submit']").ShouldHaveSingleItem().HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Submission_shows_spinner_and_disabled_button()
     {
         // Arrange
