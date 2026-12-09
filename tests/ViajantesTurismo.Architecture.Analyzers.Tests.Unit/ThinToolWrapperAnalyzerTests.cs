@@ -16,6 +16,16 @@ public sealed class ThinToolWrapperAnalyzerTests
     [InlineData("http.GetFromJsonAsync<string>(\"/items\")", "GetFromJsonAsync")]
     [InlineData("invoker.SendAsync(new HttpRequestMessage(), default)", "SendAsync")]
     [InlineData("http.SendAsync(new HttpRequestMessage())", "SendAsync")]
+    [InlineData("http.SendAsync(new HttpRequestMessage(), System.Threading.CancellationToken.None)", "SendAsync")]
+    [InlineData("http.Send(new HttpRequestMessage())", "Send")]
+    [InlineData("invoker.Send(new HttpRequestMessage(), default)", "Send")]
+    [InlineData("http.GetAsync(\"/items\")", "GetAsync")]
+    [InlineData("http.GetByteArrayAsync(\"/items\")", "GetByteArrayAsync")]
+    [InlineData("http.GetStreamAsync(\"/items\")", "GetStreamAsync")]
+    [InlineData("http.PostAsync(\"/items\", new StringContent(\"item\"))", "PostAsync")]
+    [InlineData("http.PutAsync(\"/items\", new StringContent(\"item\"))", "PutAsync")]
+    [InlineData("http.PatchAsync(\"/items\", new StringContent(\"item\"))", "PatchAsync")]
+    [InlineData("http.DeleteAsync(\"/items\")", "DeleteAsync")]
     public async Task Tool_wrappers_delegate_direct_HTTP_requests_to_source_clients(string request, string methodName)
     {
         // Arrange
@@ -153,5 +163,43 @@ public sealed class ThinToolWrapperAnalyzerTests
         {
             diagnostics.ShouldBeEmpty();
         }
+    }
+
+    [Fact]
+    public async Task Tool_wrappers_can_manage_transport_lifetime_without_sending_requests()
+    {
+        // Arrange
+        const string source = """
+            namespace Demo.Tools;
+
+            internal static class Tool
+            {
+                public static void Run(HttpClient http, HttpMessageInvoker invoker)
+                {
+                    http.CancelPendingRequests();
+                    invoker.Dispose();
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(
+            new ThinToolWrapperAnalyzer(), source, optionsProvider: ToolOptions);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Initialize_requires_a_context()
+    {
+        // Arrange
+        var analyzer = new ThinToolWrapperAnalyzer();
+
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => analyzer.Initialize(null!));
+
+        // Assert
+        exception.ParamName.ShouldBe("context");
     }
 }

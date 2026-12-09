@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using Microsoft.CodeAnalysis.Diagnostics;
 using SharedKernel.Testing.Roslyn;
 
 namespace ViajantesTurismo.Architecture.Analyzers.Tests.Unit;
@@ -178,5 +179,51 @@ public sealed class SharedKernelHelperPlacementAnalyzerTests
             message.ShouldContain("Xunit.Assert", StringComparison.Ordinal);
             message.ShouldContain("SharedKernel.Testing.InvariantStringWriter", StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task Candidate_in_a_compilation_without_an_assembly_name_is_reported_as_a_source_helper()
+    {
+        // Arrange
+        var options = new TestAnalyzerConfigOptionsProvider(ImmutableDictionary<string, string>.Empty
+            .Add(CandidateConfiguration, "Demo.Helpers.ElapsedHelper=clock"));
+        var compilation = AnalyzerTestHarness.CreateCompilation(HelperSource).WithAssemblyName(null);
+        var analyzerOptions = new AnalyzerOptions([], options);
+
+        // Act
+        var diagnostics = await compilation.WithAnalyzers([new SharedKernelHelperPlacementAnalyzer()], analyzerOptions)
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var message = diagnostics.ShouldHaveSingleItem().GetMessage(CultureInfo.InvariantCulture);
+        message.ShouldContain("source helper 'Demo.Helpers.ElapsedHelper'", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ViajantesTurismo.Admin.Application", "public static object Box(dynamic value) => value;")]
+    [InlineData("ViajantesTurismo.Admin.UnitTests", "public static string Name(CatalogTour tour) => tour.ToString() ?? string.Empty;")]
+    public async Task Candidate_with_a_dynamic_or_repository_local_dependency_is_not_recommended(string assembly, string member)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo.Helpers;
+
+            internal sealed class CatalogTour { }
+
+            internal static class ElapsedHelper
+            {
+                {{member}}
+            }
+            """;
+        var options = new TestAnalyzerConfigOptionsProvider(ImmutableDictionary<string, string>.Empty
+            .Add(CandidateConfiguration, "Demo.Helpers.ElapsedHelper=clock"));
+        var analyzer = new SharedKernelHelperPlacementAnalyzer();
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(
+            analyzer, source, assembly, optionsProvider: options);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
     }
 }

@@ -146,4 +146,23 @@ public sealed class MessagingControlApiClientTests
         exported.Outbox.ShouldNotBeNull().EventId.ShouldBe(EventId);
         exported.CatalogDeliveries.ShouldHaveSingleItem().EventId.ShouldBe(EventId);
     }
+
+    [Fact]
+    public async Task An_export_of_an_event_without_an_outbox_row_or_deliveries_is_accepted()
+    {
+        // Arrange
+        const string export = $$"""{"eventId":"{{EventId}}","exportedAtUtc":"2026-11-25T10:30:00Z","outbox":null,"catalogDeliveries":[]}""";
+        using var client = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse(export, HttpStatusCode.OK));
+        var sut = new MessagingControlApiClient(client);
+
+        // Act
+        var outcome = await sut.ExportDiagnostics(EventId, Request, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var exported = outcome.Value.ShouldNotBeNull();
+        exported.EventId.ShouldBe(EventId);
+        exported.Outbox.ShouldBeNull();
+        exported.CatalogDeliveries.ShouldBeEmpty();
+    }
 }

@@ -30,4 +30,41 @@ public sealed class PublicCatalogResilienceTests
         // Assert
         handled.ShouldBe(retried);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_quota_answer_to_a_request_without_an_absolute_address_is_still_retried(bool relative)
+    {
+        // Arrange
+        var options = new HttpStandardResilienceOptions();
+        PublicCatalogClientServiceCollectionExtensions.ConfigureResilience(options);
+        using var request = new HttpRequestMessage
+        {
+            RequestUri = relative ? new Uri("/api/v1/public/catalog/tours/browse/page", UriKind.Relative) : null
+        };
+        using var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests) { RequestMessage = request };
+        var context = ResilienceContextPool.Shared.Get(TestContext.Current.CancellationToken);
+        context.SetRequestMessage(request);
+
+        // Act
+        var handled = await options.Retry.ShouldHandle(new RetryPredicateArguments<HttpResponseMessage>(context, Outcome.FromResult(response), 0));
+        ResilienceContextPool.Shared.Return(context);
+
+        // Assert
+        handled.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Resilience_configuration_requires_options()
+    {
+        // Arrange
+        Action configure = () => PublicCatalogClientServiceCollectionExtensions.ConfigureResilience(null!);
+
+        // Act
+        var exception = configure.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("options");
+    }
 }

@@ -331,4 +331,39 @@ public sealed class TourPagesTests
         response.Headers.GetValues("Pragma").ShouldHaveSingleItem().ShouldBe("no-cache");
         content.ShouldContain("<h1 class=\"site-section__title\">Page not found</h1>", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Portuguese_tour_details_label_the_sections_and_the_photo_pager_in_the_page_language()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient();
+        var photos = Enumerable.Range(0, 9)
+            .Select(index => PublicTourTestData.CreateImage(FormattableString.Invariant($"Foto da estrada {index}")) with
+            {
+                IsCover = index == 0,
+                SortOrder = index
+            })
+            .ToArray();
+        catalogApi.AddTour(PublicTourTestData.CreateDetails("caminho-norte", "Caminho Norte") with
+        {
+            Images = photos
+        });
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
+        using var client = factory.CreateClient();
+        var ct = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await client.GetAsync(new Uri("/pt/group-bike-tours/caminho-norte", UriKind.Relative), ct);
+        var content = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(ct));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        content.ShouldContain("Sobre esta viagem", StringComparison.Ordinal);
+        content.ShouldContain("Roteiro", StringComparison.Ordinal);
+        content.ShouldContain("Galeria", StringComparison.Ordinal);
+        content.ShouldContain("Todas as viagens", StringComparison.Ordinal);
+        content.ShouldContain("aria-label=\"Páginas de fotos\"", StringComparison.Ordinal);
+        content.ShouldContain("Próxima", StringComparison.Ordinal);
+        content.ShouldContain("href=\"/pt/group-bike-tours/caminho-norte?page=2\"", StringComparison.Ordinal);
+    }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using SharedKernel.ContentRights;
 using ViajantesTurismo.Public.Web.Components.Shared;
 
 namespace ViajantesTurismo.Public.WebTests.Components.Shared;
@@ -118,5 +119,27 @@ public sealed class GalleryPhotoCreditsTests
 
         // Assert
         labels.Details.ShouldBe(expectedDetails);
+    }
+
+    [Fact]
+    public void A_credit_without_a_source_or_an_established_creator_kind_is_still_shown()
+    {
+        // Arrange
+        var credits = new GalleryPhotoCredits(PublicPageCulture.FromPath(new PathString("/en/")));
+        var credit = GalleryPhotoCreditsTestData.Credit(CatalogPhotoCreditLicense.Copyright) with
+        {
+            CreatorKind = CatalogPhotoCreditCreatorKind.Unknown,
+            SourceUrl = null,
+        };
+
+        // Act
+        var item = credits.Item(GalleryPhotoCreditsTestData.Photo(credit));
+
+        // Assert
+        var shown = item.ShouldNotBeNull().Credit;
+        shown.OriginalSourceUrl.ShouldBeNull();
+        var creator = shown.Parties.ShouldHaveSingleItem();
+        creator.Name.ShouldBe("Ana Silva");
+        creator.EntityKind.ShouldBe(ContentCreditEntityKind.Unknown);
     }
 }
