@@ -89,4 +89,26 @@ public sealed class CustomerCreateTests
         // Assert
         result.IsFailure.ShouldBeTrue();
     }
+
+    [Fact]
+    public void Create_rejects_an_email_holding_the_replacement_character_of_corrupted_text()
+    {
+        // Arrange
+        var validDefinition = CustomerMapper.MapToDefinition(EntityBuilders.BuildCustomer(null));
+        var definition = validDefinition with
+        {
+            ContactInfo = validDefinition.ContactInfo with
+            {
+                Email = "jo\uFFFDo@example.com"
+            }
+        };
+        var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
+
+        // Act
+        var result = Customer.Create(definition, today);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(CustomerErrors.InvalidEmailFormat().ErrorDetails.ShouldNotBeNull().Detail);
+    }
 }

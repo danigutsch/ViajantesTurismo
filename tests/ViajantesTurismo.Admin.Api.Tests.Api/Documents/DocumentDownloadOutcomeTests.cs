@@ -74,7 +74,7 @@ public sealed class DocumentDownloadOutcomeTests
     }
 
     [Fact]
-    public async Task A_refused_download_whose_rejection_cannot_be_audited_reports_the_audit_failure()
+    public async Task A_refused_download_whose_rejection_cannot_be_audited_is_a_server_side_failure()
     {
         // Arrange
         var store = LifecycleDocumentStore.Draft();
@@ -90,8 +90,9 @@ public sealed class DocumentDownloadOutcomeTests
         var body = await response.Content.ReadAsStringAsync(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeTrue();
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        body.Contains("Document audit persistence is unavailable.", StringComparison.Ordinal).ShouldBeTrue();
+        body.Contains("The document revision is invalid.", StringComparison.Ordinal).ShouldBeFalse();
         auditStore.Records.ShouldBeEmpty();
     }
 }

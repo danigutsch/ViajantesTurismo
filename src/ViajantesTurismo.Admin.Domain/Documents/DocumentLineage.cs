@@ -499,8 +499,8 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     /// <returns>
     /// <see cref="DocumentReplayOutcome.Applied" /> when the revision was sealed, <see cref="DocumentReplayOutcome.AlreadyApplied" />
     /// when it already holds the recorded content, <see cref="DocumentReplayOutcome.RegenerationRequired" /> when the
-    /// recorded content cannot be reproduced, and <see cref="DocumentReplayOutcome.Missing" /> when the restore finalized
-    /// other content or a later revision.
+    /// recorded content cannot be reproduced or the restore lacks the revision, and
+    /// <see cref="DocumentReplayOutcome.Missing" /> when the restore finalized other content or a later revision.
     /// </returns>
     public DocumentReplayOutcome RestoreFinalization(DocumentFinalizationRecord finalization, byte[]? renderedArtifact, string? rendererVersion)
     {

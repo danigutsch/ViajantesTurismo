@@ -199,7 +199,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     }
 
     [Fact]
-    public async Task A_failed_library_search_is_raised_to_the_page_error_handling()
+    public async Task A_failed_library_search_is_reported_on_the_page_and_keeps_the_editor()
     {
         // Arrange
         var state = FakeGalleryEditorApiClient.LegacyState with
@@ -211,14 +211,14 @@ public sealed class GalleryEditorStateTests : BunitContext
             ? HttpOutcomeMapper.Status<CatalogGalleryPhotoOptionsDto>(HttpOutcomeKind.TimedOut, HttpStatusCode.GatewayTimeout)
             : await FakeGalleryEditorApiClient.CreatePhotoPage(request);
         var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        var find = cut.Find("#gallery-photos-find");
 
         // Act
-        var open = async () => await find.ClickAsync();
+        await cut.Find("#gallery-photos-find").ClickAsync();
 
         // Assert
-        var failure = await open.ShouldThrow<HttpRequestException>();
-        failure.Message.ShouldBe("The gallery photo search failed.");
+        cut.FindAll("div.alert-danger[role='alert']").ShouldHaveSingleItem()
+            .TextContent.ShouldBe("The photo library could not be searched. Try again.");
+        cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
     }
 
     [Fact]
