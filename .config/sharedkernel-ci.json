@@ -306,6 +306,7 @@
           "tests": "ViajantesTurismo.HostedTests",
           "covers": [
             "src/ViajantesTurismo.Admin.Infrastructure/*",
+            "src/ViajantesTurismo.Branding.Infrastructure/*",
             "src/ViajantesTurismo.Catalog.Infrastructure/*",
             "src/ViajantesTurismo.Management.Security/*",
             "src/ViajantesTurismo.MigrationService/*"
