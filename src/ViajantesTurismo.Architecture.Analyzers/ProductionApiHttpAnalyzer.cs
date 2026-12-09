@@ -279,7 +279,7 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
         {
             var constantDestination = resolutionMode == DestinationResolutionMode.NamedClient
                 ? GetNamedClientDestination(constantString)
-                : GetKnownValueDestination(constantString, allowBareResourceName: false);
+                : GetKnownValueDestination(constantString);
             if (constantDestination != ApiDestination.None)
             {
                 return constantDestination;
@@ -612,7 +612,7 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
             sourceApi);
 
         return resolvedDestination
-            ?? GetKnownValueDestination(candidate.ToString(), allowBareResourceName: false);
+            ?? GetKnownValueDestination(candidate.ToString());
     }
 
     private static ApiDestination? AppendUriComponent(
@@ -720,7 +720,7 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
             return false;
         }
 
-        destination = GetKnownValueDestination(value.Substring(0, authorityEnd), allowBareResourceName: false);
+        destination = GetKnownValueDestination(value.Substring(0, authorityEnd));
         return true;
     }
 
@@ -1017,18 +1017,9 @@ public sealed class ProductionApiHttpAnalyzer : DiagnosticAnalyzer
         return operation.ChildOperations.Any(child => ContainsLocalReference(child, local));
     }
 
-    private static ApiDestination GetKnownValueDestination(string value, bool allowBareResourceName)
+    private static ApiDestination GetKnownValueDestination(string value)
     {
         var candidate = value.Trim();
-        if (allowBareResourceName)
-        {
-            var directDestination = GetResourceValueDestination(candidate);
-            if (directDestination != ApiDestination.None)
-            {
-                return directDestination;
-            }
-        }
-
         return Uri.TryCreate(candidate, UriKind.Absolute, out var uri)
             ? GetResourceValueDestination(uri.Host)
             : ApiDestination.None;
