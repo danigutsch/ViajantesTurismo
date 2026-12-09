@@ -201,9 +201,8 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     internal static Result<PaymentAccount> Restore(PaymentAccountState? state)
     {
         if (state is null || state.SchemaVersion != 1 || state.Id == Guid.Empty || state.Version < 1 || !ValidLabel(state.Label)
-            || !Enum.IsDefined(state.Status) || state.Revisions is not { Length: > 0 } || state.Reviews is null
-            || state.Version < state.Revisions.Length + state.Reviews.Length
-            || state.Revisions.Any(revision => revision is null) || state.Reviews.Any(review => review is null))
+            || !Enum.IsDefined(state.Status) || !HasStoredEntries(state)
+            || state.Version < state.Revisions.Length + state.Reviews.Length)
         {
             return PaymentAccountErrors.Invalid("storedAccount").ConvertError<PaymentAccount>();
         }
@@ -243,6 +242,10 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         }
         return Result.Ok(account);
     }
+
+    private static bool HasStoredEntries(PaymentAccountState state) =>
+        state.Revisions is { Length: > 0 } && state.Reviews is not null
+        && !state.Revisions.Any(revision => revision is null) && !state.Reviews.Any(review => review is null);
 
     private static string? AcceptedReviewer(PaymentAccountState state, PaymentAccountRevisionState revision) =>
         state.Reviews.FirstOrDefault(review => review is not null && review.Revision == revision.Number && review.Outcome == PaymentAccountReviewOutcome.Approved

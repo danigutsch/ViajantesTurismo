@@ -584,6 +584,28 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         return Result.Ok();
     }
 
+    private static Result ValidateUpdatedSelections(RoomType roomType, BikeType principalBikeType, BikeType? companionBikeType)
+    {
+        if (!Enum.IsDefined(roomType))
+        {
+            return BookingErrors.InvalidRoomType(roomType);
+        }
+
+        if (!Enum.IsDefined(principalBikeType))
+        {
+            return BookingErrors.InvalidBikeType(principalBikeType);
+        }
+
+        if (companionBikeType.HasValue && !Enum.IsDefined(companionBikeType.Value))
+        {
+            return BookingErrors.InvalidBikeType(companionBikeType.Value);
+        }
+
+        return principalBikeType == BikeType.None || companionBikeType == BikeType.None
+            ? BookingErrors.BikeTypeNotSelected()
+            : Result.Ok();
+    }
+
     private decimal GetBikePrice(BikeType bikeType) => bikeType switch
     {
         BikeType.Regular => Pricing.RegularBikePrice,
@@ -789,19 +811,10 @@ public sealed partial class Tour : IAggregateRoot<Guid>
 
         var booking = bookingResult.Value;
 
-        if (!Enum.IsDefined(roomType))
+        var selections = ValidateUpdatedSelections(roomType, principalBikeType, companionBikeType);
+        if (selections.IsFailure)
         {
-            return BookingErrors.InvalidRoomType(roomType);
-        }
-
-        if (!Enum.IsDefined(principalBikeType))
-        {
-            return BookingErrors.InvalidBikeType(principalBikeType);
-        }
-
-        if (companionBikeType.HasValue && !Enum.IsDefined(companionBikeType.Value))
-        {
-            return BookingErrors.InvalidBikeType(companionBikeType.Value);
+            return selections;
         }
 
         if (documentsUnderHold && booking.ChangesCompanion(companionCustomerId))

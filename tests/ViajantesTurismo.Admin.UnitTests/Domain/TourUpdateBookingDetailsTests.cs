@@ -298,4 +298,25 @@ public class TourUpdateBookingDetailsTests
         tour.CurrentCustomerCount.ShouldBe(2);
     }
 
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateBookingDetails_when_a_traveler_has_no_bike_selected_returns_invalid_and_keeps_the_booking(bool forCompanion)
+    {
+        // Arrange
+        var tour = EntityBuilders.BuildTour();
+        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour, new SingleBookingOptions()).Value;
+        var principal = booking.PrincipalCustomer;
+
+        // Act
+        var result = forCompanion
+            ? tour.UpdateBookingDetails(booking.Id, RoomType.DoubleOccupancy, BikeType.Regular, Guid.CreateVersion7(), BikeType.None)
+            : tour.UpdateBookingDetails(booking.Id, RoomType.DoubleOccupancy, BikeType.None, null, null);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        booking.PrincipalCustomer.ShouldBe(principal);
+        booking.CompanionCustomer.ShouldBeNull();
+    }
 }
