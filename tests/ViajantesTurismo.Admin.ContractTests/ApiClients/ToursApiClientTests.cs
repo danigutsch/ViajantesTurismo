@@ -1,3 +1,7 @@
+using SharedKernel.Testing.Logging;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using HttpOutcomeKind = SharedKernel.HttpClients.HttpOutcomeKind;
 using CatalogToursApiClientTestsHelpers = SharedKernel.Testing.Contracts.ContractHttpClientTestHelper;
@@ -161,5 +165,130 @@ public sealed class ToursApiClientTests
         requestMethod.ShouldBe(HttpMethods.Put);
         requestPath.ShouldBe("/api/v1/tours/11111111-1111-1111-1111-111111111111");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+    }
+
+    [Fact]
+    public async Task Tour_option_search_posts_the_query_and_limit_and_reads_the_matches()
+    {
+        // Arrange
+        var request = string.Empty;
+        string? body = null;
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(async (message, ct) =>
+        {
+            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
+            body = message.Content is null ? null : await message.Content.ReadAsStringAsync(ct);
+            return CatalogToursApiClientTestsHelpers.JsonResponse("""
+                {"items":[{"id":"11111111-1111-1111-1111-111111111111","name":"First tour","identifier":"TOUR-1","startDate":"2026-08-01"}],
+                 "total":14}
+                """);
+        });
+        var sut = new ToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.SearchTourOptions(new TourOptionSearchDto("first", 10), TestContext.Current.CancellationToken);
+
+        // Assert
+        request.ShouldBe("POST /api/v1/tours/options/search");
+        body.ShouldBe("""{"query":"first","limit":10}""");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        var options = outcome.Value.ShouldNotBeNull();
+        options.Total.ShouldBe(14);
+        options.Items.ShouldHaveSingleItem().Identifier.ShouldBe("TOUR-1");
+    }
+
+    [Fact]
+    public async Task Tour_option_search_requires_a_request()
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => CatalogToursApiClientTestsHelpers.JsonResponse("{}"));
+        var sut = new ToursApiClient(httpClient);
+        Func<Task> search = async () => await sut.SearchTourOptions(null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await search.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("request");
+    }
+
+    [Fact]
+    public async Task CreateTour_logs_non_success_outcome_without_response_body()
+    {
+        // Arrange
+        var logger = new RecordingLogger<ToursApiClient>();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ =>
+            CatalogToursApiClientTestsHelpers.JsonResponse("not json TOUR-SECRET", System.Net.HttpStatusCode.BadRequest));
+        var sut = new ToursApiClient(httpClient, logger);
+
+        // Act
+        var outcome = await sut.CreateTour(AdminApiClientTestsHelpers.CreateTour(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
+        var entry = logger.Records.ShouldHaveSingleItem();
+        entry.Level.ShouldBe(LogLevel.Warning);
+        entry.Message.ShouldBe("Tour create returned BadRequest with outcome MalformedBody.");
+        entry.Message.Contains("TOUR-SECRET", StringComparison.Ordinal).ShouldBeFalse();
+        entry.State.Any(value => value.Value?.ToString()?.Contains("TOUR-SECRET", StringComparison.Ordinal) == true).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CreateTour_does_not_log_a_successful_outcome()
+    {
+        // Arrange
+        var logger = new RecordingLogger<ToursApiClient>();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(System.Net.HttpStatusCode.Created));
+        var sut = new ToursApiClient(httpClient, logger);
+
+        // Act
+        var outcome = await sut.CreateTour(AdminApiClientTestsHelpers.CreateTour(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        logger.Records.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task CreateTour_tags_its_activity_with_the_status_and_outcome()
+    {
+        // Arrange
+        var stoppedActivities = new ConcurrentQueue<Activity>();
+        using var listener = AdminContractsClientTelemetryTestsHelpers.CreateActivityListener(stoppedActivities);
+        using var rootActivity = AdminContractsClientTelemetryTestsHelpers.StartRootActivity();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(System.Net.HttpStatusCode.Conflict));
+        var sut = new ToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.CreateTour(AdminApiClientTestsHelpers.CreateTour(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        var activity = AdminContractsClientTelemetryTestsHelpers.SingleActivity(stoppedActivities, rootActivity, "tours.create");
+        activity.Kind.ShouldBe(ActivityKind.Client);
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.api_area", "admin"));
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.operation", "tours.create"));
+        activity.TagObjects.ShouldContain(new KeyValuePair<string, object?>("http.response.status_code", 409));
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.admin_command.outcome", "Conflict"));
+    }
+
+    [Fact]
+    public async Task CreateTour_reports_a_transport_failure_without_a_status()
+    {
+        // Arrange
+        var stoppedActivities = new ConcurrentQueue<Activity>();
+        using var listener = AdminContractsClientTelemetryTestsHelpers.CreateActivityListener(stoppedActivities);
+        using var rootActivity = AdminContractsClientTelemetryTestsHelpers.StartRootActivity();
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => throw new HttpRequestException("synthetic transport failure"));
+        var sut = new ToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.CreateTour(AdminApiClientTestsHelpers.CreateTour(), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.TransportFailure);
+        outcome.StatusCode.ShouldBeNull();
+        var activity = AdminContractsClientTelemetryTestsHelpers.SingleActivity(stoppedActivities, rootActivity, "tours.create");
+        activity.TagObjects.Any(tag => tag.Key == "http.response.status_code").ShouldBeFalse();
+        activity.Tags.ShouldContain(new KeyValuePair<string, string?>("viajantes.admin_command.outcome", "TransportFailure"));
     }
 }

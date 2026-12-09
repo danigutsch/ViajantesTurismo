@@ -254,4 +254,63 @@ public sealed class DispositionHistoryApiClientTests
         outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);
         outcome.Value.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, HttpOutcomeKind.ValidationProblem)]
+    [InlineData(HttpStatusCode.Unauthorized, HttpOutcomeKind.Unauthorized)]
+    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
+    public async Task Export_reports_a_refusal_without_reading_its_body(HttpStatusCode status, HttpOutcomeKind expected)
+    {
+        // Arrange
+        using var http = ContractHttpClientTestHelper.CreateClient(_ => ContractHttpClientTestHelper.JsonResponse("""{"detail":"refused"}""", status));
+        var client = new DispositionHistoryApiClient(http);
+
+        // Act
+        var outcome = await client.Export(null, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(expected);
+        outcome.StatusCode.ShouldBe(status);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Export_refuses_a_response_without_a_content_type()
+    {
+        // Arrange
+        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent("{}"u8.ToArray()) });
+        var client = new DispositionHistoryApiClient(http);
+
+        // Act
+        var outcome = await client.Export(null, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
+        outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Export_takes_the_extended_attachment_name_when_the_server_sends_one()
+    {
+        // Arrange
+        using var http = ContractHttpClientTestHelper.CreateClient(_ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            response.Content.Headers.ContentDisposition = new ContentDispositionHeaderValue("attachment")
+            {
+                FileNameStar = "document-disposition-history-20261130T090000Z.json",
+            };
+            return response;
+        });
+        var client = new DispositionHistoryApiClient(http);
+
+        // Act
+        var outcome = await client.Export(null, TestContext.Current.CancellationToken);
+        await using var file = outcome.Value.ShouldNotBeNull();
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        file.FileName.ShouldBe("document-disposition-history-20261130T090000Z.json");
+    }
 }
