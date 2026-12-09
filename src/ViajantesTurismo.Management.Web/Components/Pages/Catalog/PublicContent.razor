@@ -141,7 +141,22 @@
         }
     }
 
-    private void ShowSummary() => _summaryItems = ValidationSummaryItems.From(FormContext, FieldIds);
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> VariantFieldIds =
+    [
+        new(nameof(PublicContentVariantFormModel.Title), "title"),
+        new(nameof(PublicContentVariantFormModel.Body), "body"),
+        new(nameof(PublicContentVariantFormModel.SeoTitle), "seo-title"),
+        new(nameof(PublicContentVariantFormModel.MetaDescription), "meta-description"),
+        new(nameof(PublicContentVariantFormModel.ShareSummary), "share-summary")
+    ];
+
+    private void ShowSummary() => _summaryItems =
+    [
+        .. ValidationSummaryItems.From(FormContext, FieldIds),
+        .. _model.Variants.SelectMany(variant => VariantFieldIds.SelectMany(field => FormContext
+            .GetValidationMessages(FormContext.Field($"{variant.Language}.{field.Key}"))
+            .Select(message => new ErrorSummaryItem($"{GetLanguageId(variant.Language)}-{field.Value}", $"{GetLanguageLabel(variant.Language)}: {message}"))))
+    ];
 
     /// <inheritdoc />
     public void Dispose() => _binder?.Dispose();
