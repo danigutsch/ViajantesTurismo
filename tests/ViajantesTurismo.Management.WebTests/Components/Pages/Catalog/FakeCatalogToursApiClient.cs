@@ -402,7 +402,15 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     {
         ct.ThrowIfCancellationRequested();
         Interlocked.Increment(ref getTourImagesRequests);
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Images.ToArray()));
+        return Task.FromResult(FailImagesWith is { } failure
+            ? HttpOutcomeMapper.Status<CatalogMediaImageDto[]>(failure, HttpStatusCode.ServiceUnavailable)
+            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Images.ToArray()));
+    }
+
+    /// <summary>When set, the legacy image list returns this failure instead of <see cref="Images"/>.</summary>
+    public HttpOutcomeKind? FailImagesWith
+    {
+        get; set;
     }
 
     /// <summary>Returns the next pending image or a configured outcome.</summary>
