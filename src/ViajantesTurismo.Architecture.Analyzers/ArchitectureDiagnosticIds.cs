@@ -23,9 +23,6 @@ public static class ArchitectureDiagnosticIds
     /// <summary>Diagnostic emitted for a direct HTTP request in a tool wrapper.</summary>
     public const string ToolWrapperHttp = "VTARCH004";
 
-    /// <summary>Advisory placement evidence for an explicitly selected helper class.</summary>
-    public const string SharedKernelHelperPlacement = "VTARCH005";
-
     /// <summary>Diagnostic emitted when a tool defines a type outside its command entry point.</summary>
     public const string ToolWrapperImplementationType = "VTARCH006";
 }
