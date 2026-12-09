@@ -223,7 +223,108 @@
     ],
     "symbolDirectories": [
       "src"
-    ]
+    ],
+    "ownership": {
+      "owners": [
+        {
+          "tests": "ViajantesTurismo.Admin.UnitTests",
+          "covers": [
+            "src/ViajantesTurismo.Admin.Api/*",
+            "src/ViajantesTurismo.Admin.Application/*",
+            "src/ViajantesTurismo.Admin.Contracts.Application/*",
+            "src/ViajantesTurismo.Admin.Domain/*",
+            "src/ViajantesTurismo.Admin.Infrastructure/*",
+            "src/ViajantesTurismo.Admin.IntegrationEventWorker/*",
+            "src/ViajantesTurismo.Management.Security/*",
+            "src/ViajantesTurismo.MigrationService/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Admin.BehaviorTests",
+          "covers": [
+            "src/ViajantesTurismo.Admin.Application/*",
+            "src/ViajantesTurismo.Admin.Domain/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Admin.ContractTests",
+          "covers": [
+            "src/ViajantesTurismo.Admin.Api/AdminOpenApiDocuments.cs",
+            "src/ViajantesTurismo.Admin.Contracts.Application/*",
+            "src/ViajantesTurismo.Admin.Contracts.Http/*",
+            "src/ViajantesTurismo.Admin.Contracts.IntegrationEvents/*",
+            "src/ViajantesTurismo.RepositoryDocumentation/AsyncApi/*",
+            "src/ViajantesTurismo.Resources/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.ArchitectureTests",
+          "covers": [
+            "src/ViajantesTurismo.RepositoryDocumentation/Architecture/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Branding.ContractTests",
+          "covers": [
+            "src/ViajantesTurismo.Branding.Contracts.Http/*",
+            "src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Catalog.Api.Tests.Api",
+          "covers": [
+            "src/ViajantesTurismo.Branding.AspNetCore/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Catalog.BehaviorTests",
+          "covers": [
+            "src/ViajantesTurismo.Catalog.Application/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Catalog.ContractTests",
+          "covers": [
+            "src/ViajantesTurismo.Catalog.Contracts.Application/*",
+            "src/ViajantesTurismo.Catalog.Contracts.Http/*",
+            "src/ViajantesTurismo.Catalog.Contracts.IntegrationEvents/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Catalog.UnitTests",
+          "covers": [
+            "src/ViajantesTurismo.Catalog.Api/*",
+            "src/ViajantesTurismo.Catalog.Application/*",
+            "src/ViajantesTurismo.Catalog.Contracts.Application/*",
+            "src/ViajantesTurismo.Catalog.Contracts.IntegrationEvents/*",
+            "src/ViajantesTurismo.Catalog.Domain/*",
+            "src/ViajantesTurismo.Catalog.Infrastructure/*",
+            "src/ViajantesTurismo.Catalog.IntegrationEventWorker/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.HostedTests",
+          "covers": [
+            "src/ViajantesTurismo.Admin.Infrastructure/*",
+            "src/ViajantesTurismo.Catalog.Infrastructure/*",
+            "src/ViajantesTurismo.Management.Security/*",
+            "src/ViajantesTurismo.MigrationService/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Management.WebTests",
+          "covers": [
+            "src/ViajantesTurismo.Management.Web/*"
+          ]
+        },
+        {
+          "tests": "ViajantesTurismo.Public.WebTests",
+          "covers": [
+            "src/ViajantesTurismo.Public.Web/*"
+          ]
+        }
+      ]
+    }
   },
   "mutation": {
     "strykerVersion": "5.2.0",

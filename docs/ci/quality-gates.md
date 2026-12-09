@@ -84,8 +84,9 @@ trends; selected slices do not represent repository-wide trends.
 the `coverage.include` patterns (`src/*.cs`, `src/*.razor`), and the `coverage.exclude` patterns
 (migrations, `obj`, generated files, and AppHost). It runs its own zero-context `git diff <base>...HEAD`
 with repository Git configuration and attributes neutralized, reads every `*.cobertura*.xml` under each
-`--report`, and refuses a report with a document type declaration. A line is covered when any report hits
-it. A file without a coverage entry is exempt only when the Release portable PDBs that
+`--report`, and refuses a report with a document type declaration. A line is covered when a report of a
+test project that owns its file hits it; `coverage.ownership` names the owners, as
+[Coverage Ownership](../COVERAGE_OWNERSHIP.md#enforcement) describes. A file without a coverage entry is exempt only when the Release portable PDBs that
 `coverage record-symbols` recorded name its current content hash and map no executable code to it.
 Missing, stale, or executable symbol evidence still fails. This supports interface-only files without
 hiding uninstrumented application code. Its JSON output defaults to `TestResults/coverage-gate.json`.

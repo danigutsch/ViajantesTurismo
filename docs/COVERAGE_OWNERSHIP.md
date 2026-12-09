@@ -49,6 +49,39 @@ dotnet tool run reportgenerator "-reports:TestResults/selection/execution/result
 Aggregation is useful for exploration, but threshold decisions should still be made at the source
 assembly and owning test-lane level.
 
+## Enforcement
+
+The changed-code gate in [quality gates](ci/quality-gates.md#changed-code-policy) counts a changed line as covered only
+when a test project that owns its file hits it. A hit from any other test project is reported as incidental and does not
+count. Two rules decide ownership:
+
+- A test project named `X.Tests` or `X.Tests.<Type>` owns the source project `X`. For example,
+  `ViajantesTurismo.Admin.Api.Tests.Api` owns `ViajantesTurismo.Admin.Api`.
+- `coverage.ownership.owners` in `.config/sharedkernel-ci.json` lists every other owner: the test project and the source
+  paths it covers. A source project can have several owners.
+
+| Test project | Owns |
+| --- | --- |
+| `Admin.UnitTests` | Admin API, application, application contracts, domain, infrastructure and event worker; `Management.Security`; `MigrationService` |
+| `Admin.BehaviorTests` | Admin application and domain |
+| `Admin.ContractTests` | Admin HTTP, application and integration-event contracts; `Resources`; the OpenAPI and AsyncAPI document sources |
+| `Catalog.UnitTests` | Catalog API, application, application and integration-event contracts, domain, infrastructure and event worker |
+| `Catalog.BehaviorTests` | Catalog application |
+| `Catalog.ContractTests` | Catalog HTTP, application and integration-event contracts |
+| `Catalog.Api.Tests.Api` | `Branding.AspNetCore`, whose endpoints only the Catalog API hosts |
+| `Branding.ContractTests` | Branding HTTP and integration-event contracts |
+| `ArchitectureTests` | The architecture sources of `RepositoryDocumentation` |
+| `HostedTests` | Admin and Catalog infrastructure, `Management.Security` and `MigrationService` |
+| `Management.WebTests` | `Management.Web` |
+| `Public.WebTests` | `Public.Web` |
+
+`HostedTests` owns only the persistence projects and the migration service: their relational, object-storage and
+migration paths run nowhere else. It owns no application, API or web code, so a handler or an HTTP client that only a
+hosted journey reaches needs a test in its own project.
+
+Add an entry when a test project gains focused tests for another project's files; do not add one to make a pull request
+pass.
+
 ## Threshold guidance
 
 - Prefer 100 percent direct coverage for small pure libraries, analyzers, parsers, value objects,
@@ -69,8 +102,7 @@ Every exception should state:
 3. which test lane gives the closest useful signal
 4. when to revisit the exception
 
-Broad repository-wide coverage percentages should be treated as trend data, not a merge gate, until
-per-assembly ownership and threshold reporting are proven in CI.
+Broad repository-wide coverage percentages are trend data, not a merge gate.
 
 SharedKernel implementation coverage is owned by the separate library repository. Application
 coverage includes `ViajantesTurismo.*` assemblies; package-consumer integration tests remain here.
