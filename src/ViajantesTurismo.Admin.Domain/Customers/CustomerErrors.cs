@@ -37,24 +37,6 @@ public static class CustomerErrors
         message: "BedType must be a defined selection.");
 
     /// <summary>
-    /// Indicates that the first name is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyFirstName() => Result.Invalid(
-        detail: "First name is required.",
-        field: "FirstName",
-        message: "First name is required.");
-
-    /// <summary>
-    /// Indicates that the last name is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyLastName() => Result.Invalid(
-        detail: "Last name is required.",
-        field: "LastName",
-        message: "Last name is required.");
-
-    /// <summary>
     /// Indicates that the gender is empty.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
@@ -98,24 +80,6 @@ public static class CustomerErrors
         detail: "Birth date cannot be in the future.",
         field: "BirthDate",
         message: "Birth date cannot be in the future.");
-
-    /// <summary>
-    /// Indicates that the first name exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result FirstNameTooLong() => Result.Invalid(
-        detail: "First name cannot exceed 128 characters.",
-        field: "FirstName",
-        message: "First name cannot exceed 128 characters.");
-
-    /// <summary>
-    /// Indicates that the last name exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result LastNameTooLong() => Result.Invalid(
-        detail: "Last name cannot exceed 128 characters.",
-        field: "LastName",
-        message: "Last name cannot exceed 128 characters.");
 
     /// <summary>
     /// Indicates that the gender exceeds maximum length.

@@ -202,7 +202,8 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     {
         if (state is null || state.SchemaVersion != 1 || state.Id == Guid.Empty || state.Version < 1 || !ValidLabel(state.Label)
             || !Enum.IsDefined(state.Status) || state.Revisions is not { Length: > 0 } || state.Reviews is null
-            || state.Version < state.Revisions.Length + state.Reviews.Length)
+            || state.Version < state.Revisions.Length + state.Reviews.Length
+            || state.Revisions.Any(revision => revision is null) || state.Reviews.Any(review => review is null))
         {
             return PaymentAccountErrors.Invalid("storedAccount").ConvertError<PaymentAccount>();
         }

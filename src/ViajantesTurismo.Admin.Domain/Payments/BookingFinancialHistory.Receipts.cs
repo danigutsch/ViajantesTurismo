@@ -252,7 +252,8 @@ public sealed partial class BookingFinancialHistory
             return false;
         }
         var cashRefunded = ActiveRefunds().Where(item => item.ReceiptId == receipt.Id).Sum(item => Math.Max(0, item.OriginalCashBasis - NominalCash(receipt.Id, item.EuroCreditReversed)));
-        return (Reconciliation(receipt.Id) is null && cashRefunded == 0 || converted.Value.Amount <= receipt.Gross - receipt.Fees - cashRefunded)
+        var cashLimit = Reconciliation(receipt.Id) is null && cashRefunded == 0 ? receipt.Gross : receipt.Gross - receipt.Fees - cashRefunded;
+        return converted.Value.Amount <= cashLimit
             && (Reconciliation(receipt.Id) is null || Reconciliation(receipt.Id)?.QuoteId == draft.QuoteId);
     }
     private bool Reversed(Guid receiptId) => _state.Reversals.Any(item => item.ReceiptId == receiptId);

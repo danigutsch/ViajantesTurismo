@@ -273,6 +273,27 @@ public sealed class DocumentLineageTests
     }
 
     [Fact]
+    public void CreateRevision_rejects_a_revision_that_was_already_replaced()
+    {
+        // Arrange
+        var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
+        var lineage = DocumentLineageTestData.Create(now: now);
+        var first = lineage.Revisions.ShouldHaveSingleItem();
+        var second = lineage.CreateRevision(first.Id, DocumentLineageTestData.CreateContent("2"), now.AddMinutes(1), DocumentAuditTestData.CreateContext());
+        var version = lineage.Version;
+
+        // Act
+        var stale = lineage.CreateRevision(first.Id, DocumentLineageTestData.CreateContent("3"), now.AddMinutes(2), DocumentAuditTestData.CreateContext());
+        var current = lineage.CreateRevision(second.Value.Id, DocumentLineageTestData.CreateContent("3"), now.AddMinutes(2), DocumentAuditTestData.CreateContext());
+
+        // Assert
+        stale.Status.ShouldBe(ResultStatus.Conflict);
+        lineage.Version.ShouldBe(version + 1);
+        current.IsSuccess.ShouldBeTrue();
+        lineage.HighestRevision.ShouldBe(3);
+    }
+
+    [Fact]
     public void BeginReview_emits_matching_event_and_increments_version_once()
     {
         // Arrange

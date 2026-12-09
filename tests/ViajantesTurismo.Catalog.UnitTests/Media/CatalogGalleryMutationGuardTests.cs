@@ -101,6 +101,7 @@ public sealed class CatalogGalleryMutationGuardTests
 
         // Assert
         refused.Status.ShouldBe(ResultStatus.Forbidden);
+        refused.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Gallery changes require publication permission while the tour projection does not match its history.");
         retried.Status.ShouldBe(ResultStatus.Ok);
     }
 }
