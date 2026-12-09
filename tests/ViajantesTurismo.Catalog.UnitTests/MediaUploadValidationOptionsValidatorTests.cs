@@ -21,6 +21,40 @@ public sealed class MediaUploadValidationOptionsValidatorTests
         exception.Message.ShouldContain("Media upload maximum length must be greater than zero.", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("width", 0, "Media upload maximum decoded width must be greater than zero.")]
+    [InlineData("width", -1, "Media upload maximum decoded width must be greater than zero.")]
+    [InlineData("height", 0, "Media upload maximum decoded height must be greater than zero.")]
+    [InlineData("height", -1, "Media upload maximum decoded height must be greater than zero.")]
+    [InlineData("pixels", 0, "Media upload maximum decoded pixel count must be greater than zero.")]
+    [InlineData("pixels", -1, "Media upload maximum decoded pixel count must be greater than zero.")]
+    public void Validate_fails_when_a_decoded_limit_is_not_positive(string limit, int value, string expectedMessage)
+    {
+        // Arrange
+        using var fixture = new CatalogMediaTestServices(options =>
+        {
+            switch (limit)
+            {
+                case "width":
+                    options.MaxDecodedWidth = value;
+                    break;
+                case "height":
+                    options.MaxDecodedHeight = value;
+                    break;
+                default:
+                    options.MaxDecodedPixelCount = value;
+                    break;
+            }
+        });
+
+        // Act
+        Action action = () => _ = fixture.ValidationOptions;
+
+        // Assert
+        var exception = action.ShouldThrow<OptionsValidationException>();
+        exception.Message.ShouldContain(expectedMessage, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Validate_fails_when_no_content_types_are_allowed()
     {

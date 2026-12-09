@@ -342,6 +342,29 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     }
 
     [Fact]
+    public async Task Generate_draft_returns_not_found_when_the_store_does_not_know_the_source_object_key()
+    {
+        // Arrange
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var imageStore = new InMemoryPublicMediaImageStore(image);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        objectStore.FailNext(ObjectStoreOperation.OpenRead, new KeyNotFoundException("Source key unknown."));
+        var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
+        var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
+
+        // Act
+        var result = await service.GenerateDraft(
+            image.Id,
+            new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(SharedKernel.Results.ResultStatus.NotFound);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Media image source object was not found.");
+        generator.LastRequest.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Generate_draft_returns_not_found_when_source_directory_is_missing()
     {
         // Arrange

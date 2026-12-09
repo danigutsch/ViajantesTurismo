@@ -114,4 +114,83 @@ public sealed class PhotoCreditContractTests
         dto.License.ShouldBe(CatalogPhotoCreditLicense.CcBy);
         dto.LicenseTermsUrl.ShouldBe(new Uri("https://creativecommons.org/licenses/by/4.0/"));
     }
+
+    [Theory]
+    [InlineData(ContentCreditEntityKind.Unknown, CatalogPhotoCreditCreatorKind.Unknown)]
+    [InlineData(ContentCreditEntityKind.Person, CatalogPhotoCreditCreatorKind.Person)]
+    [InlineData(ContentCreditEntityKind.Organization, CatalogPhotoCreditCreatorKind.Organization)]
+    public void Every_creator_kind_has_a_contract_kind_that_maps_back(ContentCreditEntityKind kind, CatalogPhotoCreditCreatorKind expected)
+    {
+        // Arrange
+        var fields = PhotoCreditTestData.Fields() with
+        {
+            CreatorKind = kind
+        };
+
+        // Act
+        var dto = PhotoCreditContract.ToDto(fields);
+        var restored = PhotoCreditContract.ToFields(dto);
+
+        // Assert
+        dto.CreatorKind.ShouldBe(expected);
+        restored.Value.CreatorKind.ShouldBe(kind);
+    }
+
+    [Fact]
+    public void A_missing_credit_has_no_public_contract()
+    {
+        // Arrange
+        PhotoCredit? credit = null;
+
+        // Act
+        var dto = PhotoCreditContract.ToPublicDto(credit);
+
+        // Assert
+        dto.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(PhotoCreditStatus.Recorded, CatalogPhotoCreditStatus.Recorded)]
+    [InlineData(PhotoCreditStatus.Approved, CatalogPhotoCreditStatus.Approved)]
+    [InlineData(PhotoCreditStatus.Published, CatalogPhotoCreditStatus.Published)]
+    [InlineData(PhotoCreditStatus.Withdrawn, CatalogPhotoCreditStatus.Withdrawn)]
+    public void A_review_contract_reports_the_review_status_of_the_credit(PhotoCreditStatus status, CatalogPhotoCreditStatus expected)
+    {
+        // Arrange
+        var credit = PhotoCreditTestData.InStatus(status);
+        var review = new PhotoCreditReview(credit, []);
+
+        // Act
+        var dto = PhotoCreditContract.ToReviewDto(review);
+
+        // Assert
+        dto.ImageId.ShouldBe(credit.ImageId);
+        dto.Status.ShouldBe(expected);
+        dto.Credit.CreatorName.ShouldBe("Ana Silva");
+        dto.Credit.License.ShouldBe(CatalogPhotoCreditLicense.CcBy);
+        dto.Audit.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_review_contract_lists_every_audited_change_with_its_actor_and_time_in_the_given_order()
+    {
+        // Arrange
+        var credit = PhotoCreditTestData.InStatus(PhotoCreditStatus.Withdrawn);
+        var recordedAt = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        PhotoCreditOperation[] operations =
+            [PhotoCreditOperation.Record, PhotoCreditOperation.Approve, PhotoCreditOperation.Publish, PhotoCreditOperation.Withdraw];
+        var audit = operations.Select((operation, index) => PhotoCreditTestData.Audit(credit, operation, recordedAt.AddMinutes(index))).ToArray();
+
+        // Act
+        var dto = PhotoCreditContract.ToReviewDto(new PhotoCreditReview(credit, audit));
+
+        // Assert
+        dto.Audit.ShouldBe(
+        [
+            new CatalogPhotoCreditAuditEntryDto(CatalogPhotoCreditOperation.Record, "sole-admin", recordedAt),
+            new CatalogPhotoCreditAuditEntryDto(CatalogPhotoCreditOperation.Approve, "sole-admin", recordedAt.AddMinutes(1)),
+            new CatalogPhotoCreditAuditEntryDto(CatalogPhotoCreditOperation.Publish, "sole-admin", recordedAt.AddMinutes(2)),
+            new CatalogPhotoCreditAuditEntryDto(CatalogPhotoCreditOperation.Withdraw, "sole-admin", recordedAt.AddMinutes(3))
+        ]);
+    }
 }

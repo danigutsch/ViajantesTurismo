@@ -102,7 +102,7 @@ public sealed class CivilDateBoundaryTests
         var now = new DateTimeOffset(2030, 2, 3, 0, 0, 0, TimeSpan.Zero);
         var date = new DateOnly(2030, 2, 3).AddDays(daysAfterToday);
         // Act
-        var scenario = new PaymentAccounts.PaymentScenario();
+        var scenario = new UnitTests.PaymentAccounts.PaymentScenario();
         var result = scenario.Tour.RecordBookingReceipt(scenario.Booking.Id, 0,
             Admin.Domain.Payments.ReceiptSettlement.Create(Currency.Eur, 100m, 0m).Value,
             date, null, PaymentMethod.Cash, "calendar-test", [], "owner", now, DateOnly.FromDateTime(now.UtcDateTime));
