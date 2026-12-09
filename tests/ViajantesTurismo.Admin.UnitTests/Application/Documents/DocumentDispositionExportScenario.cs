@@ -44,18 +44,18 @@ internal sealed class DocumentDispositionExportScenario
     public FakeDocumentAuditStore Audits { get; } = new();
 
     /// <summary>Exports the source history from <paramref name="since" /> as a synthetic actor.</summary>
-    public ValueTask<Result<DocumentDispositionHistoryExportDto>> Export(DateTimeOffset? since, CancellationToken ct) =>
-        export.Handle(new ExportDocumentDispositionHistoryCommand(since, DocumentAuditTestData.CreateContext()), ct);
+    public async ValueTask<Result<DocumentDispositionHistoryExportDto>> Export(DateTimeOffset? since, CancellationToken ct) =>
+        await export.Handle(new ExportDocumentDispositionHistoryCommand(since, DocumentAuditTestData.CreateContext()), ct);
 
     /// <summary>Sends the given export command.</summary>
-    public ValueTask<Result<DocumentDispositionHistoryExportDto>> Send(ExportDocumentDispositionHistoryCommand command, CancellationToken ct) =>
-        export.Handle(command, ct);
+    public async ValueTask<Result<DocumentDispositionHistoryExportDto>> Send(ExportDocumentDispositionHistoryCommand command, CancellationToken ct) =>
+        await export.Handle(command, ct);
 
     /// <summary>Replays a file into the restored history as a synthetic actor.</summary>
-    public ValueTask<Result<GetDocumentDispositionReplayDto>> Replay(DateTimeOffset backupPoint, DocumentDispositionHistoryExportDto file, CancellationToken ct) =>
-        replay.Handle(new ReplayDocumentDispositionHistoryExportCommand(backupPoint, file, DocumentAuditTestData.CreateContext()), ct);
+    public async ValueTask<Result<GetDocumentDispositionReplayDto>> Replay(DateTimeOffset backupPoint, DocumentDispositionHistoryExportDto file, CancellationToken ct) =>
+        await replay.Handle(new ReplayDocumentDispositionHistoryExportCommand(backupPoint, file, DocumentAuditTestData.CreateContext()), ct);
 
     /// <summary>Sends the given replay command.</summary>
-    public ValueTask<Result<GetDocumentDispositionReplayDto>> Send(ReplayDocumentDispositionHistoryExportCommand command, CancellationToken ct) =>
-        replay.Handle(command, ct);
+    public async ValueTask<Result<GetDocumentDispositionReplayDto>> Send(ReplayDocumentDispositionHistoryExportCommand command, CancellationToken ct) =>
+        await replay.Handle(command, ct);
 }

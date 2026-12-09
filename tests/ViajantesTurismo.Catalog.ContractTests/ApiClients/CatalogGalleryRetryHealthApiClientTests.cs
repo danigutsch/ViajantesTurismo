@@ -154,10 +154,10 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var testCt = TestContext.Current.CancellationToken;
         var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var client = ContractHttpClientTestHelper.CreateClient((_, ct) =>
+        using var client = ContractHttpClientTestHelper.CreateClient(async (_, ct) =>
         {
             requestStarted.SetResult();
-            return response.Task.WaitAsync(ct);
+            return await response.Task.WaitAsync(ct);
         });
         var sut = new CatalogGalleryOperationsApiClient(client);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(testCt);

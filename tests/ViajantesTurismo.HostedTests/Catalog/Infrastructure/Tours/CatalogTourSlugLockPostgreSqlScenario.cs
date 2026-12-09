@@ -79,12 +79,12 @@ internal sealed class CatalogTourSlugLockPostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Handles the admin tour created integration event with the Catalog handler.</summary>
-    public ValueTask Handle(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
-        handler.Handle(integrationEvent, ct);
+    public async ValueTask Handle(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
+        await handler.Handle(integrationEvent, ct);
 
     /// <summary>Loads all events of the stream from the Catalog event store.</summary>
-    public ValueTask<IReadOnlyCollection<EventEnvelope>> Load(StreamId streamId, CancellationToken ct) =>
-        eventStore.Load(streamId, afterRevision: null, ct);
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Load(StreamId streamId, CancellationToken ct) =>
+        await eventStore.Load(streamId, afterRevision: null, ct);
 
     /// <summary>Runs a parameterized text query so Npgsql tracing can be observed and returns the sentinel text.</summary>
     public async Task<string> ExecuteParameterizedTracingProbe(string sentinel, CancellationToken ct)

@@ -8,8 +8,8 @@ namespace ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 internal sealed class DocumentHoldReleaseStore(AdminWriteDbContext dbContext) : IDocumentHoldReleaseStore
 {
     /// <inheritdoc />
-    public Task<DocumentHoldReleaseRequest?> FindPending(Guid holdId, CancellationToken ct) =>
-        dbContext.DocumentHoldReleaseRequests.SingleOrDefaultAsync(request => request.HoldId == holdId && request.ApprovedAt == null, ct);
+    public async Task<DocumentHoldReleaseRequest?> FindPending(Guid holdId, CancellationToken ct) =>
+        await dbContext.DocumentHoldReleaseRequests.SingleOrDefaultAsync(request => request.HoldId == holdId && request.ApprovedAt == null, ct);
 
     /// <inheritdoc />
     public void Add(DocumentHoldReleaseRequest request) => dbContext.DocumentHoldReleaseRequests.Add(request);

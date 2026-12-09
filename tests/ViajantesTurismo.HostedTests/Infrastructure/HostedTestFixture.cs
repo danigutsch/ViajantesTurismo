@@ -127,7 +127,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
     }
 
     /// <summary>Stops the stack and drops its databases; a later demand starts it again with new databases.</summary>
-    internal ValueTask StopApplication(string stack) => stacks.Release(stack);
+    internal async ValueTask StopApplication(string stack) => await stacks.Release(stack);
 
     /// <summary>Stops the application stacks, drops their databases, stops the containers, then removes the workspace.</summary>
     public async ValueTask DisposeAsync()
@@ -148,7 +148,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
         _ => throw new ArgumentOutOfRangeException(nameof(stack), stack, "The hosted tests run only the Admin, System and isolated System stacks."),
     };
 
-    private Task<AspireTestApplication> CreateInfrastructure(CancellationToken ct)
+    private async Task<AspireTestApplication> CreateInfrastructure(CancellationToken ct)
     {
         var builder = AspireTestApplication.CreateBuilder(
             new Dictionary<string, string?>
@@ -174,7 +174,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
         PodmanContainerBudget.Apply(builder);
         // No resource name is awaited: explicit-start resources stay NotStarted until a test demands them. Keep project resources
         // out of this model: a WaitFor edge to a resource that never starts would block the application start.
-        return AspireTestApplication.Start(builder, [], StartBudget, ct);
+        return await AspireTestApplication.Start(builder, [], StartBudget, ct);
     }
 
     private async Task<StartedContainer> StartContainer(string resourceName, CancellationToken ct)
@@ -335,6 +335,6 @@ public sealed class HostedTestFixture : IAsyncLifetime
         TestWorkspace Folder,
         IReadOnlyList<PostgreSqlTestDatabaseLease> Databases) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() => new(TestCleanup.DisposeAll(null, [Application, Folder, .. Databases]));
+        public async ValueTask DisposeAsync() => await TestCleanup.DisposeAll(null, [Application, Folder, .. Databases]);
     }
 }

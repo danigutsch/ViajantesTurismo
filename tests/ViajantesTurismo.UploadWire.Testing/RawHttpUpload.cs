@@ -9,10 +9,10 @@ public sealed class RawHttpUpload : IDisposable
     private readonly LoopbackHttpBodyRequest connection = new();
 
     /// <summary>Connects, sends the headers and the first <paramref name="bytesToSend"/> body bytes.</summary>
-    public Task Send(Uri baseUri, string path, string authorization, MultipartPayload payload, int bytesToSend, CancellationToken ct)
+    public async Task Send(Uri baseUri, string path, string authorization, MultipartPayload payload, int bytesToSend, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        return Send(baseUri, HttpMethod.Post, path, authorization, payload.ContentType, payload.Body, bytesToSend, ifMatch: null, ct);
+        await Send(baseUri, HttpMethod.Post, path, authorization, payload.ContentType, payload.Body, bytesToSend, ifMatch: null, ct);
     }
 
     /// <summary>Connects, sends the specified request headers and writes a prefix of the raw body.</summary>
@@ -44,7 +44,7 @@ public sealed class RawHttpUpload : IDisposable
     }
 
     /// <summary>Reads the response status line the server sent on this connection.</summary>
-    public Task<string> ReadStatusLine(CancellationToken ct) => connection.ReadStatusLine(ct);
+    public async Task<string> ReadStatusLine(CancellationToken ct) => await connection.ReadStatusLine(ct);
 
     /// <summary>Aborts the connection with a reset instead of a graceful close.</summary>
     public void Abort() => connection.Abort();

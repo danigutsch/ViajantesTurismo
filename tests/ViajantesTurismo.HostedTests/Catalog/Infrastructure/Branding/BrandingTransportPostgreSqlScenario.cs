@@ -15,7 +15,7 @@ internal static class BrandingTransportPostgreSqlScenario
     }
 
     /// <summary>Inserts one transport row with a fresh identity and the supplied serialized payload.</summary>
-    public static Task<int> InsertMessage(
+    public static async Task<int> InsertMessage(
         CatalogDbContext dbContext,
         string consumer,
         string eventType,
@@ -23,7 +23,7 @@ internal static class BrandingTransportPostgreSqlScenario
         CancellationToken ct)
     {
         var id = Guid.CreateVersion7();
-        return dbContext.Database.ExecuteSqlAsync(
+        return await dbContext.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO messaging.transport_messages
                 ("Id", "ConsumerName", "ReceivedAt", "ConsumeAttempts", "EnvelopeSpec", "EnvelopeSpecVersion",

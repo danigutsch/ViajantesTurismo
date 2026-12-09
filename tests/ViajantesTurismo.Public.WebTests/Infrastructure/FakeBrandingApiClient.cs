@@ -45,7 +45,7 @@ internal sealed class FakeBrandingApiClient : IBrandingApiClient
     }
 
     /// <summary>Returns the current branding, or throws according to the failure switches.</summary>
-    public Task<BrandingSettingsDto> GetPublicSettings(CancellationToken ct)
+    public async Task<BrandingSettingsDto> GetPublicSettings(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -60,13 +60,13 @@ internal sealed class FakeBrandingApiClient : IBrandingApiClient
         }
 
         ThrowIfBrandingContentShouldFail();
-        return ResponseGate is { } gate ? WaitForResponse(gate, ct) : Task.FromResult(branding);
+        return ResponseGate is { } gate ? await WaitForResponse(gate, ct) : branding;
     }
 
     /// <summary>Same as <see cref="GetPublicSettings"/>.</summary>
-    public Task<BrandingSettingsDto> GetSettings(CancellationToken ct)
+    public async Task<BrandingSettingsDto> GetSettings(CancellationToken ct)
     {
-        return GetPublicSettings(ct);
+        return await GetPublicSettings(ct);
     }
 
     /// <summary>Stores <paramref name="request"/> as the current branding and returns it.</summary>

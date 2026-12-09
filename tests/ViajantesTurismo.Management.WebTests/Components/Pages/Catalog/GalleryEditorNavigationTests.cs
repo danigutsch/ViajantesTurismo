@@ -172,15 +172,15 @@ public sealed class GalleryEditorNavigationTests : BunitContext
             {
                 PhotoIds = [++visits == 1 ? stalePhoto : currentPhoto]
             }));
-        catalog.PhotoHandler = request =>
+        catalog.PhotoHandler = async request =>
         {
             if (request.IncludedPhotoIds?.Contains(stalePhoto) == true)
             {
                 started.TrySetResult();
-                return response.Task;
+                return await response.Task;
             }
 
-            return FakeGalleryEditorApiClient.CreatePhotoPage(request);
+            return await FakeGalleryEditorApiClient.CreatePhotoPage(request);
         };
         var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, otherTour));
 
@@ -505,15 +505,15 @@ public sealed class GalleryEditorNavigationTests : BunitContext
             PhotoIds = [Guid.CreateVersion7()]
         };
         catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, editor));
-        catalog.PhotoHandler = request =>
+        catalog.PhotoHandler = async request =>
         {
             if (request.IncludedPhotoIds?.Contains(deferredPhoto) == true)
             {
                 started.TrySetResult();
-                return response.Task;
+                return await response.Task;
             }
 
-            return FakeGalleryEditorApiClient.CreatePhotoPage(request);
+            return await FakeGalleryEditorApiClient.CreatePhotoPage(request);
         };
         var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, tour));
         var picker = cut.FindComponents<ImagePicker<Guid, CatalogGalleryPhotoOptionDto>>()

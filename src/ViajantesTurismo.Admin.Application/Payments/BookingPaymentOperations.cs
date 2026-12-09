@@ -9,8 +9,8 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class BookingPaymentOperations(ITourCommandStore tours, IPaymentHistoryStore histories, PaymentCommandIdempotency idempotency)
 {
     /// <summary>Applies a booking financial operation inside the command's transaction.</summary>
-    public ValueTask<Result<Guid>> Execute(Guid bookingId, string scope, IdempotencyKey key, string fingerprint, Func<Tour, Task<Result<Guid>>> mutate, CancellationToken ct) =>
-        idempotency.Execute(scope, key, fingerprint, async () =>
+    public async ValueTask<Result<Guid>> Execute(Guid bookingId, string scope, IdempotencyKey key, string fingerprint, Func<Tour, Task<Result<Guid>>> mutate, CancellationToken ct) =>
+        await idempotency.Execute(scope, key, fingerprint, async () =>
         {
             var tour = await tours.GetByBookingIdForPaymentUpdate(bookingId, ct);
             if (tour is null)

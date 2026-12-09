@@ -12,21 +12,21 @@ public static class TestFixtureHelpers
     /// <summary>
     /// Creates a test tour and returns the created tour DTO.
     /// </summary>
-    public static Task<GetTourDto> CreateTestTour(
+    public static async Task<GetTourDto> CreateTestTour(
         this HttpClient client,
         string? identifier = null,
         string? name = null) =>
-        CreateTestTour(client, identifier, name, CancellationToken.None);
+        await CreateTestTour(client, identifier, name, CancellationToken.None);
 
     /// <summary>
     /// Creates a test tour and returns the created tour DTO.
     /// </summary>
-    public static Task<GetTourDto> CreateTestTour(
+    public static async Task<GetTourDto> CreateTestTour(
         this HttpClient client,
         string? identifier,
         string? name,
         CancellationToken ct) =>
-        CreateTestTour(client, identifier, name, null, ct);
+        await CreateTestTour(client, identifier, name, null, ct);
 
     /// <summary>
     /// Creates a test tour with caller-selected included services and returns the created tour DTO.
@@ -80,11 +80,11 @@ public static class TestFixtureHelpers
     /// <summary>
     /// Creates a test customer and returns the created customer DTO.
     /// </summary>
-    public static Task<GetCustomerDto> CreateTestCustomer(
+    public static async Task<GetCustomerDto> CreateTestCustomer(
         this HttpClient client,
         string firstName,
         string lastName) =>
-        CreateTestCustomer(client, firstName, lastName, CancellationToken.None);
+        await CreateTestCustomer(client, firstName, lastName, CancellationToken.None);
 
     /// <summary>
     /// Creates a test customer and returns the created customer DTO.
@@ -123,12 +123,12 @@ public static class TestFixtureHelpers
     /// <summary>
     /// Creates a test booking and returns the created booking DTO.
     /// </summary>
-    public static Task<GetBookingDto> CreateTestBooking(
+    public static async Task<GetBookingDto> CreateTestBooking(
         this HttpClient client,
         Guid tourId,
         Guid customerId,
         Guid? companionId = null) =>
-        CreateTestBooking(client, tourId, customerId, companionId, CancellationToken.None);
+        await CreateTestBooking(client, tourId, customerId, companionId, CancellationToken.None);
 
     /// <summary>
     /// Creates a test booking and returns the created booking DTO.

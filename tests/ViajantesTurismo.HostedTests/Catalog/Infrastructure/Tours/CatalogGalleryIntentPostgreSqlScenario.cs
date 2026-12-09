@@ -73,8 +73,8 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     internal IGalleryOperationsAccessAudit AccessAudit => scope.ServiceProvider.GetRequiredService<IGalleryOperationsAccessAudit>();
 
     /// <summary>Reads the stored Gallery operations audit rows ordered by their access text.</summary>
-    internal Task<List<GalleryAccessAuditRow>> ReadAccessAudits(CancellationToken ct) =>
-        Database.Database.SqlQuery<GalleryAccessAuditRow>($"""
+    internal async Task<List<GalleryAccessAuditRow>> ReadAccessAudits(CancellationToken ct) =>
+        await Database.Database.SqlQuery<GalleryAccessAuditRow>($"""
             SELECT "Access", "ActorId", "CatalogTourId", "Sequence", "WorkflowCorrelationId", "Found"
             FROM operations.gallery_access_audit ORDER BY "Access"
             """).ToListAsync(ct);
@@ -90,34 +90,34 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>>();
 
     /// <summary>Delivers an Admin tour creation through the Catalog inbox decorator.</summary>
-    public ValueTask Deliver(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
-        scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>().Handle(integrationEvent, ct);
+    public async ValueTask Deliver(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
+        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>().Handle(integrationEvent, ct);
 
     /// <summary>Acquires a Catalog inbox lease without delivering the wake.</summary>
-    public ValueTask<IdempotencyStartResult> StartInboxLease(IdempotencyOperation operation, CancellationToken ct)
+    public async ValueTask<IdempotencyStartResult> StartInboxLease(IdempotencyOperation operation, CancellationToken ct)
     {
         var services = scope.ServiceProvider;
         var inbox = services.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext));
         var clock = services.GetRequiredService<TimeProvider>();
         var timeout = services.GetRequiredService<IOptions<IntegrationEventOptions>>().Value.IdempotencyLockDuration;
-        return inbox.TryStart(operation, clock.GetUtcNow(), timeout, ct);
+        return await inbox.TryStart(operation, clock.GetUtcNow(), timeout, ct);
     }
 
     /// <summary>Captures the inbox state, row version and hash of all stored values for one operation.</summary>
-    public Task<string> GetInboxRowVersion(IdempotencyOperation operation, CancellationToken ct) =>
-        Database.Database.SqlQuery<string>($"""
+    public async Task<string> GetInboxRowVersion(IdempotencyOperation operation, CancellationToken ct) =>
+        await Database.Database.SqlQuery<string>($"""
             SELECT concat(inbox."State", '/', inbox.xmin::text, '/', encode(sha256(convert_to(to_jsonb(inbox)::text, 'UTF8')), 'hex')) AS "Value"
             FROM messaging.idempotency_keys AS inbox
             WHERE inbox."Scope" = {operation.Scope.Value} AND inbox."Key" = {operation.Key.Value}
             """).SingleAsync(ct);
 
     /// <summary>Reads durable duplicate observations for the exact Catalog delivery.</summary>
-    public Task<IntegrationEventInboxDuplicatePage> ReadInboxDuplicates(Guid eventId, CancellationToken ct) =>
-        IntegrationEventInboxDuplicates.ReadPage(Database, IntegrationEventConsumerNames.Catalog, eventId, limit: 1, cursor: null, ct);
+    public async Task<IntegrationEventInboxDuplicatePage> ReadInboxDuplicates(Guid eventId, CancellationToken ct) =>
+        await IntegrationEventInboxDuplicates.ReadPage(Database, IntegrationEventConsumerNames.Catalog, eventId, limit: 1, cursor: null, ct);
 
     /// <summary>Seeds a draft Catalog tour, optionally with an explicitly authored empty album.</summary>
-    public Task<CatalogTour> SeedDraft(bool authoredGallery, CancellationToken ct) =>
-        SeedDraft("andes", "Andes", authoredGallery, ct);
+    public async Task<CatalogTour> SeedDraft(bool authoredGallery, CancellationToken ct) =>
+        await SeedDraft("andes", "Andes", authoredGallery, ct);
 
     /// <summary>Seeds a distinct draft for a second tour in the same database.</summary>
     public async Task<CatalogTour> SeedDraft(string identifier, string title, bool authoredGallery, CancellationToken ct)
@@ -136,8 +136,8 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     }
 
     /// <summary>Reads the actual keyed Catalog inbox in this test scope.</summary>
-    public ValueTask<IdempotencyEntry?> ReadInbox(IdempotencyOperation operation, CancellationToken ct) =>
-        scope.ServiceProvider.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext)).Get(operation, ct);
+    public async ValueTask<IdempotencyEntry?> ReadInbox(IdempotencyOperation operation, CancellationToken ct) =>
+        await scope.ServiceProvider.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext)).Get(operation, ct);
 
     /// <summary>Queues one real photo placement and returns its durable journal identity.</summary>
     public async Task<(Guid IntentId, long Sequence)> QueuePhoto(Guid tourId, CancellationToken ct)
@@ -186,8 +186,8 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     }
 
     /// <summary>Delivers the real Admin retirement event to Catalog.</summary>
-    public ValueTask Retire(CatalogTour tour, CancellationToken ct) =>
-        scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(
+    public async ValueTask Retire(CatalogTour tour, CancellationToken ct) =>
+        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(
             new AdminTourRetiredIntegrationEvent(Guid.CreateVersion7(), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(),
                 tour.AdminTourId, Guid.CreateVersion7()), ct);
 
@@ -255,8 +255,8 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     }
 
     /// <summary>Counts durable outbox rows in the scenario database.</summary>
-    public Task<long> CountOutbox(CancellationToken ct) =>
-        Database.Database.SqlQueryRaw<long>("""SELECT COUNT(*) AS "Value" FROM messaging.outbox_messages""").SingleAsync(ct);
+    public async Task<long> CountOutbox(CancellationToken ct) =>
+        await Database.Database.SqlQueryRaw<long>("""SELECT COUNT(*) AS "Value" FROM messaging.outbox_messages""").SingleAsync(ct);
 
     /// <summary>Writes an unset-metadata control through the original Catalog outbox overload.</summary>
     public async Task<Guid> EnqueueUncorrelatedWake(Guid tourId, long sequence, CancellationToken ct)
@@ -281,12 +281,12 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     }
 
     /// <summary>Reads the stored workflow column by exact wake identity and type, including on an older schema.</summary>
-    public Task<Guid?> ReadWakeWorkflowId(Guid wakeId, CancellationToken ct)
+    public async Task<Guid?> ReadWakeWorkflowId(Guid wakeId, CancellationToken ct)
     {
         var eventId = wakeId.ToString("D");
         var eventType = CatalogGalleryPlacementQueuedIntegrationEvent.EventType;
         var eventVersion = CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion;
-        return Database.Database.SqlQuery<Guid?>($"""
+        return await Database.Database.SqlQuery<Guid?>($"""
             SELECT (to_jsonb(wake) ->> 'WorkflowCorrelationId')::uuid AS "Value"
             FROM messaging.outbox_messages AS wake
             WHERE wake."EventId" = {eventId} AND wake."EventType" = {eventType} AND wake."EventVersion" = {eventVersion}

@@ -36,5 +36,5 @@ public sealed class DuplicateIntegrationEventSteps : IAsyncDisposable
         draft.IsPublished.ShouldBeFalse();
     }
 
-    public ValueTask DisposeAsync() => scenario.DisposeAsync();
+    public async ValueTask DisposeAsync() => await scenario.DisposeAsync();
 }

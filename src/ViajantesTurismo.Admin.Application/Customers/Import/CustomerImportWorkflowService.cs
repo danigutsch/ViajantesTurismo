@@ -26,8 +26,8 @@ public sealed class CustomerImportWorkflowService(
     /// <param name="csvText">CSV content.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Import summary with optional conflicts.</returns>
-    public Task<ImportResultDto> Import(string csvText, CancellationToken ct) =>
-        Import(CsvDocument.Parse(csvText), ct);
+    public async Task<ImportResultDto> Import(string csvText, CancellationToken ct) =>
+        await Import(CsvDocument.Parse(csvText), ct);
 
     /// <summary>
     /// Imports customers from UTF-8 CSV bytes, parsing the content once.
@@ -35,8 +35,8 @@ public sealed class CustomerImportWorkflowService(
     /// <param name="utf8Csv">UTF-8 encoded CSV content without a byte order mark.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Import summary with optional conflicts.</returns>
-    public Task<ImportResultDto> Import(ReadOnlyMemory<byte> utf8Csv, CancellationToken ct) =>
-        Import(CsvDocument.ParseUtf8(utf8Csv.Span), ct);
+    public async Task<ImportResultDto> Import(ReadOnlyMemory<byte> utf8Csv, CancellationToken ct) =>
+        await Import(CsvDocument.ParseUtf8(utf8Csv.Span), ct);
 
     private async Task<ImportResultDto> Import(Result<CsvDocument> parsed, CancellationToken ct)
     {
@@ -57,11 +57,11 @@ public sealed class CustomerImportWorkflowService(
     /// <param name="conflictResolutions">Conflict resolutions keyed by email.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Import summary.</returns>
-    public Task<ImportResultDto> Commit(
+    public async Task<ImportResultDto> Commit(
         string csvText,
         IReadOnlyDictionary<string, string> conflictResolutions,
         CancellationToken ct) =>
-        Commit(CsvDocument.Parse(csvText), conflictResolutions, ct);
+        await Commit(CsvDocument.Parse(csvText), conflictResolutions, ct);
 
     /// <summary>
     /// Commits customer import from UTF-8 CSV bytes by applying user-provided conflict resolutions, parsing the content once.
@@ -70,11 +70,11 @@ public sealed class CustomerImportWorkflowService(
     /// <param name="conflictResolutions">Conflict resolutions keyed by email.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Import summary.</returns>
-    public Task<ImportResultDto> Commit(
+    public async Task<ImportResultDto> Commit(
         ReadOnlyMemory<byte> utf8Csv,
         IReadOnlyDictionary<string, string> conflictResolutions,
         CancellationToken ct) =>
-        Commit(CsvDocument.ParseUtf8(utf8Csv.Span), conflictResolutions, ct);
+        await Commit(CsvDocument.ParseUtf8(utf8Csv.Span), conflictResolutions, ct);
 
     private async Task<ImportResultDto> Commit(
         Result<CsvDocument> parsed,
@@ -131,10 +131,10 @@ public sealed class CustomerImportWorkflowService(
             summary.ErrorRows);
     }
 
-    private Task<IReadOnlyList<ImportConflictDto>> FindConflicts(Result<CsvDocument> parsed, CancellationToken ct) =>
+    private async Task<IReadOnlyList<ImportConflictDto>> FindConflicts(Result<CsvDocument> parsed, CancellationToken ct) =>
         parsed.IsFailure
-            ? Task.FromResult<IReadOnlyList<ImportConflictDto>>([])
-            : conflictDetector.FindDatabaseEmailConflicts(parsed.Value, ct);
+            ? []
+            : await conflictDetector.FindDatabaseEmailConflicts(parsed.Value, ct);
 
     private async Task<ImportResultDto> CreatePersistenceConflictResult(
         Result<CsvDocument> parsed,

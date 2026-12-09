@@ -29,10 +29,10 @@ internal sealed class CancellingCustomerStore(
     }
 
     /// <summary>Delegates to the inner store.</summary>
-    public Task<Customer?> GetById(Guid id, CancellationToken ct) => inner.GetById(id, ct);
+    public async Task<Customer?> GetById(Guid id, CancellationToken ct) => await inner.GetById(id, ct);
 
     /// <summary>Delegates to the inner store.</summary>
-    public Task<Customer?> GetByEmail(string email, CancellationToken ct) => inner.GetByEmail(email, ct);
+    public async Task<Customer?> GetByEmail(string email, CancellationToken ct) => await inner.GetByEmail(email, ct);
 
     /// <summary>Delegates to the inner store.</summary>
     public void Delete(Customer customer) => inner.Delete(customer);
@@ -51,6 +51,6 @@ internal sealed class CancellingCustomerStore(
     }
 
     /// <summary>Delegates to the inner store.</summary>
-    public Task<bool> EmailExistsExcluding(string email, Guid excludeCustomerId, CancellationToken ct) =>
-        inner.EmailExistsExcluding(email, excludeCustomerId, ct);
+    public async Task<bool> EmailExistsExcluding(string email, Guid excludeCustomerId, CancellationToken ct) =>
+        await inner.EmailExistsExcluding(email, excludeCustomerId, ct);
 }

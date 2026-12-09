@@ -59,8 +59,8 @@ internal sealed class DocumentMutationConcurrencyScenario : IAsyncDisposable
     }
 
     /// <summary>Reads the document audit records for the scenario's document.</summary>
-    public Task<IReadOnlyList<DocumentAuditEntry>> GetDocumentAuditMetadata(CancellationToken ct) =>
-        DocumentAuditMetadataReader.ReadByDocumentId(dataSource, documentId, ct);
+    public async Task<IReadOnlyList<DocumentAuditEntry>> GetDocumentAuditMetadata(CancellationToken ct) =>
+        await DocumentAuditMetadataReader.ReadByDocumentId(dataSource, documentId, ct);
 
     /// <summary>Drops the trigger and function and disposes the data source.</summary>
     public async ValueTask DisposeAsync()

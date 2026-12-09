@@ -10,14 +10,14 @@ internal static class MigrationArtifactFiles
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>Verifies one manifest entry against its file.</summary>
-    internal static Task Verify(string directory, MigrationArtifact artifact, CancellationToken ct) =>
-        VerifiedArtifact.Verify(directory, artifact.Path, artifact.Sha256, ct);
+    internal static async Task Verify(string directory, MigrationArtifact artifact, CancellationToken ct) =>
+        await VerifiedArtifact.Verify(directory, artifact.Path, artifact.Sha256, ct);
 
     /// <summary>Verifies the path and bytes of a PostgreSQL script.</summary>
-    internal static Task VerifySql(string directory, MigrationArtifact artifact, CancellationToken ct)
+    internal static async Task VerifySql(string directory, MigrationArtifact artifact, CancellationToken ct)
     {
         RequireSqlExtension(artifact);
-        return Verify(directory, artifact, ct);
+        await Verify(directory, artifact, ct);
     }
 
     /// <summary>Checks the exact script and any declared online operation before using it.</summary>
@@ -53,8 +53,8 @@ internal static class MigrationArtifactFiles
     }
 
     /// <summary>Returns bounded file bytes after verifying that same content against its digest.</summary>
-    internal static Task<ReadOnlyMemory<byte>> ReadVerifiedBytes(string directory, MigrationArtifact artifact, int limit, CancellationToken ct) =>
-        VerifiedArtifact.Read(directory, artifact.Path, artifact.Sha256, limit, ct);
+    internal static async Task<ReadOnlyMemory<byte>> ReadVerifiedBytes(string directory, MigrationArtifact artifact, int limit, CancellationToken ct) =>
+        await VerifiedArtifact.Read(directory, artifact.Path, artifact.Sha256, limit, ct);
 
     private static void RequireSqlExtension(MigrationArtifact artifact)
     {

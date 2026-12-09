@@ -13,15 +13,15 @@ internal sealed class DocumentDispositionHistoryStore(AdminWriteDbContext dbCont
     public void Add(DocumentDispositionWatermark watermark) => dbContext.DocumentDispositionWatermarks.Add(watermark);
 
     /// <inheritdoc />
-    public Task<DocumentDispositionWatermark?> FindLatestWatermark(CancellationToken ct) =>
-        dbContext.DocumentDispositionWatermarks.AsNoTracking()
+    public async Task<DocumentDispositionWatermark?> FindLatestWatermark(CancellationToken ct) =>
+        await dbContext.DocumentDispositionWatermarks.AsNoTracking()
             .OrderByDescending(watermark => watermark.CompleteThrough)
             .ThenByDescending(watermark => watermark.Id)
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc />
-    public Task<int> CountEntries(DateTimeOffset since, DateTimeOffset through, CancellationToken ct) =>
-        dbContext.DocumentDispositionEntries.AsNoTracking().CountAsync(entry => entry.OccurredAt >= since && entry.OccurredAt <= through, ct);
+    public async Task<int> CountEntries(DateTimeOffset since, DateTimeOffset through, CancellationToken ct) =>
+        await dbContext.DocumentDispositionEntries.AsNoTracking().CountAsync(entry => entry.OccurredAt >= since && entry.OccurredAt <= through, ct);
 
     /// <inheritdoc />
     public async Task<DocumentDispositionHistorySnapshot> ReadSnapshot(DateTimeOffset since, CancellationToken ct)

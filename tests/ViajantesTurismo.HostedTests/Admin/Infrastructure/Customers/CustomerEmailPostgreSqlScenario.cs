@@ -174,7 +174,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the fixture-issued database.</summary>
-    public ValueTask DisposeAsync() => database.DisposeAsync();
+    public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
     private static ServiceProvider CreateImportProvider(AdminWriteDbContext dbContext, ICustomerStore store, IUnitOfWork unitOfWork)
     {

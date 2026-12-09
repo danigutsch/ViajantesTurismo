@@ -14,7 +14,7 @@ public sealed class PublicCatalogApiClient(HttpClient httpClient) : IPublicCatal
     private static readonly PublicCatalogApiClientJsonContext Json = PublicCatalogApiClientJsonContext.Default;
 
     /// <inheritdoc />
-    public Task<HttpOutcome<PublishedTourPageDto>> GetPublishedTourPage(string? page, int pageSize, CancellationToken ct)
+    public async Task<HttpOutcome<PublishedTourPageDto>> GetPublishedTourPage(string? page, int pageSize, CancellationToken ct)
     {
         var path = FormattableString.Invariant($"{RoutePrefix}/tours/browse/page?pageSize={pageSize}");
         if (page is not null)
@@ -22,20 +22,20 @@ public sealed class PublicCatalogApiClient(HttpClient httpClient) : IPublicCatal
             path += $"&page={Uri.EscapeDataString(page)}";
         }
 
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
-            HttpStatusCode.OK, Json.PublishedTourPageDto, Json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
+            HttpStatusCode.OK, Json.PublishedTourPageDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<PublishedTourSitemapEntryDto[]>> GetPublishedTourSitemapEntries(int limit, CancellationToken ct)
+    public async Task<HttpOutcome<PublishedTourSitemapEntryDto[]>> GetPublishedTourSitemapEntries(int limit, CancellationToken ct)
     {
         var path = FormattableString.Invariant($"{RoutePrefix}/tours/browse/sitemap?limit={limit}");
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
-            HttpStatusCode.OK, Json.PublishedTourSitemapEntryDtoArray, Json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
+            HttpStatusCode.OK, Json.PublishedTourSitemapEntryDtoArray, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<PublishedTourDetailsPageDto>> GetPublishedTourDetailsPage(string slug, string? page, CancellationToken ct)
+    public async Task<HttpOutcome<PublishedTourDetailsPageDto>> GetPublishedTourDetailsPage(string slug, string? page, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(slug);
         var path = $"{RoutePrefix}/tours/{Uri.EscapeDataString(slug)}";
@@ -44,8 +44,8 @@ public sealed class PublicCatalogApiClient(HttpClient httpClient) : IPublicCatal
             path += $"?page={Uri.EscapeDataString(page)}";
         }
 
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
-            HttpStatusCode.OK, Json.PublishedTourDetailsPageDto, Json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)),
+            HttpStatusCode.OK, Json.PublishedTourDetailsPageDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -84,18 +84,18 @@ public sealed class PublicCatalogApiClient(HttpClient httpClient) : IPublicCatal
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogGalleryIndexDto>> ListPublishedAlbums(string culture, string? page, CancellationToken ct) =>
-        HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, GalleryUri("/gallery", culture, page)),
-            HttpStatusCode.OK, Json.CatalogGalleryIndexDto, Json.ContractValidationProblemDto, ct);
+    public async Task<HttpOutcome<CatalogGalleryIndexDto>> ListPublishedAlbums(string culture, string? page, CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, GalleryUri("/gallery", culture, page)),
+            HttpStatusCode.OK, Json.CatalogGalleryIndexDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogGalleryAlbumDto>> GetPublishedAlbum(string slug, string culture, string? page, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogGalleryAlbumDto>> GetPublishedAlbum(string slug, string culture, string? page, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
 
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get,
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get,
             GalleryUri($"/gallery/{Uri.EscapeDataString(slug)}", culture, page)),
-            HttpStatusCode.OK, Json.CatalogGalleryAlbumDto, Json.ContractValidationProblemDto, ct);
+            HttpStatusCode.OK, Json.CatalogGalleryAlbumDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     private static Uri GalleryUri(string path, string culture, string? page)

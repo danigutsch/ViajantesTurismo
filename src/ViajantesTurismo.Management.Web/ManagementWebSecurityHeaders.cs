@@ -36,14 +36,14 @@ internal static class ManagementWebSecurityHeaders
                 static context => context.Request.Path.StartsWithSegments("/operations", StringComparison.OrdinalIgnoreCase)
                     || IsDocumentArtifactDownload(context)
                     || context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type == typeof(Components.Pages.Documents.Details),
-                static branch => branch.Use(static (context, next) =>
+                static branch => branch.Use(static async (context, next) =>
                 {
                     context.Response.OnStarting(static state =>
                     {
                         HttpCacheHeaders.SetNoStore((HttpContext)state);
                         return Task.CompletedTask;
                     }, context);
-                    return next(context);
+                    await next(context);
                 }))
             .UseWhen(IsDocumentArtifactDownload, branch => branch.UseSecurityHeaders(DocumentArtifactDelivery.ContentSecurityPolicy))
             .UseWhen(context => !IsDocumentArtifactDownload(context), branch => branch.UseSecurityHeaders(ContentSecurityPolicy));

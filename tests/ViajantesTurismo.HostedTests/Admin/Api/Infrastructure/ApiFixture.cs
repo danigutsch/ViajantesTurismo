@@ -57,51 +57,51 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
     }
 
     /// <summary>Gets the started stack of this fixture, starting the shared Admin stack on the first demand.</summary>
-    protected virtual Task<AspireTestApplication> GetApplication(CancellationToken ct) =>
-        shared.GetApplication(HostedProfile.Admin, Stack, ct);
+    protected virtual async Task<AspireTestApplication> GetApplication(CancellationToken ct) =>
+        await shared.GetApplication(HostedProfile.Admin, Stack, ct);
 
-    public Task<PostgreSqlTestDatabase> CreateIsolatedPostgreSqlDatabase(CancellationToken ct)
+    public async Task<PostgreSqlTestDatabase> CreateIsolatedPostgreSqlDatabase(CancellationToken ct)
     {
-        return shared.Databases.Create(ct);
+        return await shared.Databases.Create(ct);
     }
 
     /// <summary>Seeds fixture-owned Catalog delivery rows into this Admin API's database.</summary>
-    internal Task<MessagingHealthTransportRows> SeedMessagingHealthTransportRows(CancellationToken ct) =>
-        MessagingHealthTransportRows.Seed(GetDatabaseConnectionString(), ct);
+    internal async Task<MessagingHealthTransportRows> SeedMessagingHealthTransportRows(CancellationToken ct) =>
+        await MessagingHealthTransportRows.Seed(GetDatabaseConnectionString(), ct);
 
     /// <summary>Seeds fixture-owned pending publication rows into this Admin API's database.</summary>
-    internal Task<OutboxDeliveryRows> SeedOutboxDeliveryRows(CancellationToken ct) =>
-        OutboxDeliveryRows.Seed(GetDatabaseConnectionString(), ct);
+    internal async Task<OutboxDeliveryRows> SeedOutboxDeliveryRows(CancellationToken ct) =>
+        await OutboxDeliveryRows.Seed(GetDatabaseConnectionString(), ct);
 
     /// <summary>Installs the document mutation concurrency scenario for <paramref name="documentId"/>.</summary>
-    internal Task<DocumentMutationConcurrencyScenario> CreateDocumentMutationConcurrencyScenario(
+    internal async Task<DocumentMutationConcurrencyScenario> CreateDocumentMutationConcurrencyScenario(
         Guid documentId,
         CancellationToken ct) =>
-        DocumentMutationConcurrencyScenario.Create(GetDatabaseConnectionString(), documentId, ct);
+        await DocumentMutationConcurrencyScenario.Create(GetDatabaseConnectionString(), documentId, ct);
 
     /// <summary>Creates the capacity concurrency scenario for two bookings on the same tour.</summary>
-    internal Task<BookingCapacityConcurrencyScenario> CreateBookingCapacityConcurrencyScenario(
+    internal async Task<BookingCapacityConcurrencyScenario> CreateBookingCapacityConcurrencyScenario(
         Guid firstBookingId,
         Guid secondBookingId,
         CancellationToken ct) =>
-        BookingCapacityConcurrencyScenario.Create(
+        await BookingCapacityConcurrencyScenario.Create(
             GetDatabaseConnectionString(),
             firstBookingId,
             secondBookingId,
             ct);
 
     /// <summary>Installs a database trigger that fails document audit inserts for <paramref name="bookingId"/>.</summary>
-    internal Task<DocumentAuditInsertFailureScenario> CreateDocumentAuditInsertFailureScenario(
+    internal async Task<DocumentAuditInsertFailureScenario> CreateDocumentAuditInsertFailureScenario(
         Guid bookingId,
         CancellationToken ct) =>
-        DocumentAuditInsertFailureScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
+        await DocumentAuditInsertFailureScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
 
     /// <summary>Installs a trigger that fails completion of the idempotency key with a non-retryable error.</summary>
-    internal Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyCompletionFailureScenario(
+    internal async Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyCompletionFailureScenario(
         string scope,
         Guid idempotencyKey,
         CancellationToken ct) =>
-        DocumentIdempotencyCompletionFailureScenario.Create(
+        await DocumentIdempotencyCompletionFailureScenario.Create(
             GetDatabaseConnectionString(),
             scope,
             idempotencyKey,
@@ -109,11 +109,11 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
             ct);
 
     /// <summary>Installs a trigger that fails completion of the idempotency key once with a retryable error.</summary>
-    internal Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyTransientCompletionFailureScenario(
+    internal async Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyTransientCompletionFailureScenario(
         string scope,
         Guid idempotencyKey,
         CancellationToken ct) =>
-        DocumentIdempotencyCompletionFailureScenario.Create(
+        await DocumentIdempotencyCompletionFailureScenario.Create(
             GetDatabaseConnectionString(),
             scope,
             idempotencyKey,
@@ -121,14 +121,14 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
             ct);
 
     /// <summary>Creates the scenario that holds a booking cancellation while document persistence waits.</summary>
-    internal Task<BookingCancellationAtDocumentPersistenceScenario> CreateBookingCancellationAtDocumentPersistenceScenario(
+    internal async Task<BookingCancellationAtDocumentPersistenceScenario> CreateBookingCancellationAtDocumentPersistenceScenario(
         Guid bookingId,
         CancellationToken ct) =>
-        BookingCancellationAtDocumentPersistenceScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
+        await BookingCancellationAtDocumentPersistenceScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
 
     /// <summary>Marks the lineage of <paramref name="revisionId"/> as the restore replay does when it cannot reproduce its finalization.</summary>
-    internal Task<int> MarkDocumentForRegeneration(Guid revisionId, CancellationToken ct) =>
-        DocumentRegenerationMark.Apply(GetDatabaseConnectionString(), revisionId, ct);
+    internal async Task<int> MarkDocumentForRegeneration(Guid revisionId, CancellationToken ct) =>
+        await DocumentRegenerationMark.Apply(GetDatabaseConnectionString(), revisionId, ct);
 
     /// <summary>Reads the document audit records for <paramref name="documentId"/>.</summary>
     internal async Task<IReadOnlyList<DocumentAuditEntry>> GetDocumentAuditMetadata(Guid documentId, CancellationToken ct)

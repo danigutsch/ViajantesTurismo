@@ -95,14 +95,14 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
     private IOrderedEnumerable<GetCustomerDto> OrderCustomers(Func<GetCustomerDto, string> key, bool descending) =>
         descending ? _customers.OrderByDescending(key, StringComparer.Ordinal) : _customers.OrderBy(key, StringComparer.Ordinal);
 
-    public Task<HttpOutcome<GetCustomerOptionsDto>> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct)
+    public async Task<HttpOutcome<GetCustomerOptionsDto>> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
 
         if (_searchCustomerOptionsHandler is not null)
         {
-            return _searchCustomerOptionsHandler(request, ct);
+            return await _searchCustomerOptionsHandler(request, ct);
         }
 
         var query = SearchKey.Of(request.Query);
@@ -118,7 +118,7 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
             .Select(customer => new GetCustomerOptionDto(
                 customer.Id, customer.FirstName, customer.LastName, customer.Email, customer.BikeType))
             .ToArray();
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto(choices, matches.Length)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetCustomerOptionsDto(choices, matches.Length));
     }
 
     public void SetSearchCustomerOptionsHandler(Func<CustomerOptionSearchDto, CancellationToken, Task<HttpOutcome<GetCustomerOptionsDto>>> handler) =>
@@ -315,14 +315,14 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
     public void SetImportCustomersOutcome(HttpOutcome<ImportResultDto> outcome) => _importCustomersOutcome = outcome;
 
     /// <inheritdoc />
-    public Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
+    public async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
     {
-        return ImportCustomers(fileContent, fileName, null, ct);
+        return await ImportCustomers(fileContent, fileName, null, ct);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
+    public async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
     {
-        return CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct);
+        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct);
     }
 }

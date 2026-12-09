@@ -20,10 +20,10 @@ public sealed class RegenerateDocumentDraftCommandHandler(
     private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
 
     /// <summary>Generates and persists the replacement revision.</summary>
-    public ValueTask<Result<Guid>> Handle(RegenerateDocumentDraftCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(RegenerateDocumentDraftCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return new(documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct));
+        return await documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct);
     }
 
     private async Task<Result<Guid>> Prepare(

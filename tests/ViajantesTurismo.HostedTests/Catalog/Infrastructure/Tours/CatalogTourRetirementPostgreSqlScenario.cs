@@ -52,8 +52,8 @@ internal sealed class CatalogTourRetirementPostgreSqlScenario(ServiceProvider se
     }
 
     /// <summary>Loads the committed Catalog stream for the matching Admin tour.</summary>
-    internal ValueTask<IReadOnlyCollection<EventEnvelope>> ReadStream(Guid adminTourId, CancellationToken ct) =>
-        services.GetRequiredService<IEventStore>().Load(
+    internal async ValueTask<IReadOnlyCollection<EventEnvelope>> ReadStream(Guid adminTourId, CancellationToken ct) =>
+        await services.GetRequiredService<IEventStore>().Load(
             CatalogTourStreamIds.FromAdminTourId(adminTourId), afterRevision: null, ct);
 
     /// <summary>Reads the number of Catalog withdrawal rows and the stable completion event identifier.</summary>

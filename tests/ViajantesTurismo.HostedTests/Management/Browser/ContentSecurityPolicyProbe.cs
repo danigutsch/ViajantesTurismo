@@ -74,27 +74,27 @@ internal static class ContentSecurityPolicyProbe
     /// <summary>Loads an image and returns <see cref="Loaded" />, or the policy directive that refused it.</summary>
     /// <param name="page">The page that loads the image.</param>
     /// <param name="address">The image address.</param>
-    public static Task<string> LoadImageFrom(IPage page, string address)
+    public static async Task<string> LoadImageFrom(IPage page, string address)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.EvaluateAsync<string>(LoadImage, address);
+        return await page.EvaluateAsync<string>(LoadImage, address);
     }
 
     /// <summary>Returns the address of the background image that the page's stylesheets give an element, or an empty string when it has none.</summary>
     /// <param name="page">The page that shows the element.</param>
     /// <param name="selector">The selector of the element.</param>
-    public static Task<string> BackgroundImageOf(IPage page, string selector)
+    public static async Task<string> BackgroundImageOf(IPage page, string selector)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.Locator(selector).First.EvaluateAsync<string>(BackgroundImage);
+        return await page.Locator(selector).First.EvaluateAsync<string>(BackgroundImage);
     }
 
     /// <summary>Opens a WebSocket and returns the policy directive that refused it, or <c>admitted</c> when the policy let it through.</summary>
     /// <param name="page">The page that opens the socket.</param>
     /// <param name="address">The socket address.</param>
-    public static Task<string> OpenSocketTo(IPage page, string address)
+    public static async Task<string> OpenSocketTo(IPage page, string address)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.EvaluateAsync<string>(OpenSocket, address);
+        return await page.EvaluateAsync<string>(OpenSocket, address);
     }
 }

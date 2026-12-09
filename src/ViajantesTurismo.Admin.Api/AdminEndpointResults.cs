@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Api;
 internal static class AdminEndpointResults
 {
     /// <summary>On success reloads the booking; on failure maps not-found and conflict statuses.</summary>
-    public static Task<TResult> MatchNotFoundConflictBookingResponse<TResult>(
+    public static async Task<TResult> MatchNotFoundConflictBookingResponse<TResult>(
         Result result,
         Guid bookingId,
         IQueryService queryService,
@@ -18,12 +18,12 @@ internal static class AdminEndpointResults
         CancellationToken ct)
     {
         return result.IsFailure
-            ? Task.FromResult(MatchNotFoundConflictFailure(result, whenNotFound, whenConflict))
-            : GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
+            ? MatchNotFoundConflictFailure(result, whenNotFound, whenConflict)
+            : await GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
     }
 
     /// <summary>On success reloads the booking; on failure maps not-found, conflict and invalid statuses.</summary>
-    public static Task<TResult> MatchNotFoundConflictValidationBookingResponse<TResult>(
+    public static async Task<TResult> MatchNotFoundConflictValidationBookingResponse<TResult>(
         Result result,
         Guid bookingId,
         IQueryService queryService,
@@ -34,12 +34,12 @@ internal static class AdminEndpointResults
         CancellationToken ct)
     {
         return result.IsFailure
-            ? Task.FromResult(MatchNotFoundConflictValidationFailure(result, whenNotFound, whenConflict, whenInvalid))
-            : GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
+            ? MatchNotFoundConflictValidationFailure(result, whenNotFound, whenConflict, whenInvalid)
+            : await GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
     }
 
     /// <summary>On success reloads the booking; on failure maps not-found and invalid statuses.</summary>
-    public static Task<TResult> MatchNotFoundValidationBookingResponse<TResult>(
+    public static async Task<TResult> MatchNotFoundValidationBookingResponse<TResult>(
         Result result,
         Guid bookingId,
         IQueryService queryService,
@@ -49,8 +49,8 @@ internal static class AdminEndpointResults
         CancellationToken ct)
     {
         return result.IsFailure
-            ? Task.FromResult(MatchNotFoundValidationFailure(result, whenNotFound, whenInvalid))
-            : GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
+            ? MatchNotFoundValidationFailure(result, whenNotFound, whenInvalid)
+            : await GetBookingResponse(bookingId, queryService, whenFound, _ => whenNotFound(), ct);
     }
 
     /// <summary>Loads a booking by identifier and maps it to the found or not-found response.</summary>

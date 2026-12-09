@@ -10,9 +10,9 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusReader reader, CatalogDbContext database) : ICatalogGalleryOperationsQuery
 {
     /// <inheritdoc />
-    public ValueTask<GetCatalogGalleryRetryHealthDto> ReadRetryHealth(DateTimeOffset observedAt, CancellationToken ct)
+    public async ValueTask<GetCatalogGalleryRetryHealthDto> ReadRetryHealth(DateTimeOffset observedAt, CancellationToken ct)
     {
-        return reader.ReadRetryHealth(observedAt, ct);
+        return await reader.ReadRetryHealth(observedAt, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -26,11 +26,11 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct)
     {
         var placement = database.Set<CatalogGalleryPlacementIntentEntity>().AsNoTracking()
             .Where(row => row.Id == workflowCorrelationId);
-        return ReadPendingWakes(placement, workflowCorrelationId, ct);
+        return await ReadPendingWakes(placement, workflowCorrelationId, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

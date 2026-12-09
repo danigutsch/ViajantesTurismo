@@ -12,14 +12,14 @@ internal sealed class TestEventStore : IEventStore
     private long position;
 
     /// <summary>Appends events to the stream after checking the expected revision; throws ExpectedStreamRevisionConflictException on mismatch.</summary>
-    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
         StreamId streamId,
         ExpectedStreamRevision expectedRevision,
         IReadOnlyCollection<object> events,
-        CancellationToken ct) => AppendEvents(streamId, expectedRevision, events, causationEventId: null, ct);
+        CancellationToken ct) => await AppendEvents(streamId, expectedRevision, events, causationEventId: null, ct);
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
         StreamId streamId,
         ExpectedStreamRevision expectedRevision,
         IReadOnlyCollection<object> events,
@@ -31,7 +31,7 @@ internal sealed class TestEventStore : IEventStore
             throw new ArgumentException("The causation event identifier must be nonempty.", nameof(causationEventId));
         }
 
-        return AppendEvents(streamId, expectedRevision, events, causationEventId, ct);
+        return await AppendEvents(streamId, expectedRevision, events, causationEventId, ct);
     }
 
     private ValueTask<IReadOnlyCollection<EventEnvelope>> AppendEvents(

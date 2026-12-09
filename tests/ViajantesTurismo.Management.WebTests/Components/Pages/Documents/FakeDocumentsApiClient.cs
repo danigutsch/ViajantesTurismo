@@ -226,17 +226,17 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct)
     {
         DocumentLookupCount++;
         if (GetDocumentHandler is { } handler)
         {
-            return handler(id);
+            return await handler(id);
         }
 
         return GetDocumentException is null
-            ? Task.FromResult(DocumentOutcome(_documents.GetValueOrDefault(id)))
-            : Task.FromResult(TransportFailure());
+            ? DocumentOutcome(_documents.GetValueOrDefault(id))
+            : TransportFailure();
     }
 
     /// <inheritdoc />
@@ -263,17 +263,17 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDto>> AcknowledgeChanges(Guid documentId, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentDto>> AcknowledgeChanges(Guid documentId, CancellationToken ct)
     {
         AcknowledgedDocumentIds.Add(documentId);
         if (AcknowledgeHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
-        return Task.FromResult(AcknowledgeFailure is { } failure
+        return AcknowledgeFailure is { } failure
             ? Failed<GetDocumentDto>(failure)
-            : DocumentOutcome(AcknowledgedDocument ?? GetRequiredDocument(documentId)));
+            : DocumentOutcome(AcknowledgedDocument ?? GetRequiredDocument(documentId));
     }
 
     /// <inheritdoc />
@@ -294,15 +294,15 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDto>> Regenerate(Guid documentId, string idempotencyKey, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentDto>> Regenerate(Guid documentId, string idempotencyKey, CancellationToken ct)
     {
         RegenerationKeys.Add(idempotencyKey);
         if (RegenerateHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
-        return Task.FromResult(RegenerationOutcome ?? DocumentOutcome(RegeneratedDocument ?? GetRequiredDocument(documentId)));
+        return RegenerationOutcome ?? DocumentOutcome(RegeneratedDocument ?? GetRequiredDocument(documentId));
     }
 
     /// <inheritdoc />
@@ -310,28 +310,28 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         Task.FromResult(DocumentOutcome(GetRequiredDocument(documentId)));
 
     /// <inheritdoc />
-    public Task<DocumentArtifactResponse?> DownloadFinalizedArtifact(Guid documentId, CancellationToken ct) =>
+    public async Task<DocumentArtifactResponse?> DownloadFinalizedArtifact(Guid documentId, CancellationToken ct) =>
         DownloadArtifactHandler is null
-            ? Task.FromResult(Artifact)
-            : DownloadArtifactHandler(documentId, ct);
+            ? Artifact
+            : await DownloadArtifactHandler(documentId, ct);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentHoldDto>> PlaceHold(Guid documentId, CreateDocumentHoldDto dto, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentHoldDto>> PlaceHold(Guid documentId, CreateDocumentHoldDto dto, CancellationToken ct)
     {
         PlacedHolds.Add((documentId, dto));
         if (PlaceHoldHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
         if (PlaceHoldFailure is { } failure)
         {
-            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+            return Failed<GetDocumentHoldDto>(failure);
         }
 
         var hold = DocumentHoldTestData.Create(basis: dto.Basis, purposeCode: dto.PurposeCode, authorityReference: dto.AuthorityReference);
         Holds.Add(hold);
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, hold));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, hold);
     }
 
     /// <inheritdoc />
@@ -341,17 +341,17 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             : HttpOutcomeMapper.Succeeded<IReadOnlyList<GetDocumentHoldDto>>(HttpStatusCode.OK, [.. Holds]));
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentHoldDto>> ReleaseHold(Guid documentId, Guid holdId, ReleaseDocumentHoldDto dto, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentHoldDto>> ReleaseHold(Guid documentId, Guid holdId, ReleaseDocumentHoldDto dto, CancellationToken ct)
     {
         ReleasedHolds.Add((documentId, holdId, dto));
         if (ReleaseHoldHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
         if (ReleaseHoldFailure is { } failure)
         {
-            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+            return Failed<GetDocumentHoldDto>(failure);
         }
 
         if (ReleaseRequiresApproval)
@@ -368,7 +368,7 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
                 },
             };
             Holds[pendingIndex] = pending;
-            return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, pending));
+            return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, pending);
         }
 
         var index = Holds.FindIndex(hold => hold.Id == holdId);
@@ -380,21 +380,21 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             ReleaseReasonCode = dto.ReasonCode
         };
         Holds[index] = released;
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentHoldDto>> ApproveHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
     {
         ApprovedReleases.Add(holdId);
         if (ApproveReleaseHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
         if (ApproveReleaseFailure is { } failure)
         {
-            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+            return Failed<GetDocumentHoldDto>(failure);
         }
 
         var index = Holds.FindIndex(hold => hold.Id == holdId);
@@ -407,21 +407,21 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             PendingRelease = null,
         };
         Holds[index] = released;
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, released);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentHoldDto>> WithdrawHoldRelease(Guid documentId, Guid holdId, CancellationToken ct)
     {
         WithdrawnReleases.Add(holdId);
         if (WithdrawReleaseHandler is { } handler)
         {
-            return handler(documentId);
+            return await handler(documentId);
         }
 
         if (WithdrawReleaseFailure is { } failure)
         {
-            return Task.FromResult(Failed<GetDocumentHoldDto>(failure));
+            return Failed<GetDocumentHoldDto>(failure);
         }
 
         var index = Holds.FindIndex(hold => hold.Id == holdId);
@@ -430,28 +430,28 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             PendingRelease = null,
         };
         Holds[index] = kept;
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, kept));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, kept);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentHoldOverviewPageDto>> ListHoldOverview(DocumentHoldOverviewQuery query, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentHoldOverviewPageDto>> ListHoldOverview(DocumentHoldOverviewQuery query, CancellationToken ct)
     {
         OverviewQueries.Add(query);
         if (AsyncOverviewHandler is { } handler)
         {
-            return handler(query);
+            return await handler(query);
         }
 
         if ((query.DocumentId is null ? OverviewFailure : ListHoldsFailure) is { } failure)
         {
-            return Task.FromResult(Failed<GetDocumentHoldOverviewPageDto>(failure));
+            return Failed<GetDocumentHoldOverviewPageDto>(failure);
         }
 
         var page = OverviewHandler?.Invoke(query)
             ?? (query.DocumentId is { } documentId
                 ? ScopedHoldPage(query, documentId)
                 : new GetDocumentHoldOverviewPageDto { Items = [], Page = query.Page, PageSize = query.PageSize, HasMore = false });
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, page));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, page);
     }
 
     /// <summary>Releases a delayed documents response after the intervening steps finish.</summary>

@@ -83,7 +83,7 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
     }
 
     /// <summary>Runs one reconciliation batch and returns its result.</summary>
-    public ValueTask<int> ExecuteBatch(CancellationToken ct) => service.RunBatch(ct);
+    public async ValueTask<int> ExecuteBatch(CancellationToken ct) => await service.RunBatch(ct);
 
     /// <summary>Disposes the hosted service and its service provider.</summary>
     public async ValueTask DisposeAsync()

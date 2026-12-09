@@ -90,21 +90,21 @@ internal static class SubjectRequestEndpoints
         };
     }
 
-    private static Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> VerifyIdentity(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> VerifyIdentity(
         [FromRoute] Guid id, [FromBody] VerifySubjectIdentityDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Send(context, actorId => sender.Send(new VerifySubjectIdentityCommand(id, input, actorId), ct));
+        await Send(context, actorId => sender.Send(new VerifySubjectIdentityCommand(id, input, actorId), ct));
 
-    private static Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Reject(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Reject(
         [FromRoute] Guid id, [FromBody] RejectSubjectRequestDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Send(context, actorId => sender.Send(new RejectSubjectRequestCommand(id, input, actorId), ct));
+        await Send(context, actorId => sender.Send(new RejectSubjectRequestCommand(id, input, actorId), ct));
 
-    private static Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> RequestErasure(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> RequestErasure(
         [FromRoute] Guid id, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Send(context, actorId => sender.Send(new RequestSubjectErasureCommand(id, actorId), ct));
+        await Send(context, actorId => sender.Send(new RequestSubjectErasureCommand(id, actorId), ct));
 
-    private static Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> ApproveErasure(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> ApproveErasure(
         [FromRoute] Guid id, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Send(context, actorId => sender.Send(new ApproveSubjectErasureCommand(id, actorId), ct));
+        await Send(context, actorId => sender.Send(new ApproveSubjectErasureCommand(id, actorId), ct));
 
     private static async Task<Results<Ok<GetSubjectAccessExportDto>, UnauthorizedHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Export(
         [FromRoute] Guid id, [FromServices] ISender sender, HttpContext context, CancellationToken ct)

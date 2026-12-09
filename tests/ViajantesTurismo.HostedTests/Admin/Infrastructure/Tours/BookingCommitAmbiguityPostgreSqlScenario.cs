@@ -54,10 +54,10 @@ internal static class BookingCommitAmbiguityPostgreSqlScenario
 
         var attempts = 0;
         interceptor.Arm();
-        var result = await behavior.Handle(command, () =>
+        var result = await behavior.Handle(command, async () =>
         {
             attempts++;
-            return handler.Handle(command, ct);
+            return await handler.Handle(command, ct);
         }, ct);
 
         var finalBookingIds = await interceptor.ReadIds(ct);

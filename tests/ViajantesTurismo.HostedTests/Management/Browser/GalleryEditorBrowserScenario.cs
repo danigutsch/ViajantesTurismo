@@ -7,11 +7,11 @@ namespace ViajantesTurismo.HostedTests.Management.Browser;
 internal static class GalleryEditorBrowserScenario
 {
     /// <summary>Starts the host for a synthetic Catalog image library.</summary>
-    public static Task<ManagementWebBrowserHost> Start(GalleryEditorCatalogStub catalog, CancellationToken ct)
+    public static async Task<ManagementWebBrowserHost> Start(GalleryEditorCatalogStub catalog, CancellationToken ct)
     {
         IServiceCollection registrations = new ServiceCollection();
         Register(registrations, catalog);
-        return ManagementWebBrowserHost.Start(registrations, ct);
+        return await ManagementWebBrowserHost.Start(registrations, ct);
     }
 
     /// <summary>Uses the real clients against the scripted Catalog responses.</summary>

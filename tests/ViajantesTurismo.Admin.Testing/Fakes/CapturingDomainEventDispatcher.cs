@@ -8,15 +8,15 @@ public class CapturingDomainEventDispatcher : IDomainEventDispatcher
 
     public IReadOnlyList<IDomainEvent> DispatchedEvents => _dispatchedEvents;
 
-    public virtual ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
+    public virtual async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
         where TDomainEvent : IDomainEvent
     {
-        return Record(domainEvent, ct);
+        await Record(domainEvent, ct);
     }
 
-    public virtual ValueTask Dispatch(IDomainEvent domainEvent, CancellationToken ct)
+    public virtual async ValueTask Dispatch(IDomainEvent domainEvent, CancellationToken ct)
     {
-        return Record(domainEvent, ct);
+        await Record(domainEvent, ct);
     }
 
     private ValueTask Record(IDomainEvent domainEvent, CancellationToken ct)

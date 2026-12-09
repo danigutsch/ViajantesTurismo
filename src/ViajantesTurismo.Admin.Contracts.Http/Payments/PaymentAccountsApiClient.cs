@@ -13,55 +13,55 @@ public sealed class PaymentAccountsApiClient(HttpClient httpClient) : IPaymentAc
     private static JsonTypeInfo<ContractValidationProblemDto> Validation => PaymentHttpProblemJsonContext.Default.ContractValidationProblemDto;
 
     /// <inheritdoc />
-    public Task<HttpOutcome<IReadOnlyList<GetPaymentAccountDto>>> List(CancellationToken ct) => HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri(Prefix, UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentAccountDto, Validation, ct);
+    public async Task<HttpOutcome<IReadOnlyList<GetPaymentAccountDto>>> List(CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
+        new HttpRequestMessage(HttpMethod.Get, new Uri(Prefix, UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentAccountDto, Validation, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountPageDto>> ListPage(int page, int pageSize, bool verifiedOnly, CancellationToken ct)
+    public async Task<HttpOutcome<GetPaymentAccountPageDto>> ListPage(int page, int pageSize, bool verifiedOnly, CancellationToken ct)
     {
         var filter = verifiedOnly ? "&verifiedOnly=true" : string.Empty;
         var route = FormattableString.Invariant($"{Prefix}/page?page={page}&pageSize={pageSize}{filter}");
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
-            HttpStatusCode.OK, Json.GetPaymentAccountPageDto, Validation, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
+            HttpStatusCode.OK, Json.GetPaymentAccountPageDto, Validation, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> GetById(Guid id, CancellationToken ct) => HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentAccountDto, Validation, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> GetById(Guid id, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
+        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentAccountDto, Validation, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDetailsDto>> GetSensitiveDetails(Guid id, CancellationToken ct) => HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}/recipient", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentAccountDetailsDto, Validation, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDetailsDto>> GetSensitiveDetails(Guid id, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
+        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}/recipient", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentAccountDetailsDto, Validation, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> Create(CreatePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Post, $"{Prefix}", input, Json.CreatePaymentAccountDto, idempotencyKey, HttpStatusCode.Created, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> Create(CreatePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Post, $"{Prefix}", input, Json.CreatePaymentAccountDto, idempotencyKey, HttpStatusCode.Created, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> Update(Guid id, UpdatePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Put, $"{Prefix}/{id}", input, Json.UpdatePaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> Update(Guid id, UpdatePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Put, $"{Prefix}/{id}", input, Json.UpdatePaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> Verify(Guid id, VerifyPaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Post, $"{Prefix}/{id}/verify", input, Json.VerifyPaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> Verify(Guid id, VerifyPaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Post, $"{Prefix}/{id}/verify", input, Json.VerifyPaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> Review(Guid id, ReviewPaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Post, $"{Prefix}/{id}/review", input, Json.ReviewPaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> Review(Guid id, ReviewPaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Post, $"{Prefix}/{id}/review", input, Json.ReviewPaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> Retire(Guid id, RetirePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Post, $"{Prefix}/{id}/retire", input, Json.RetirePaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> Retire(Guid id, RetirePaymentAccountDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Post, $"{Prefix}/{id}/retire", input, Json.RetirePaymentAccountDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentAccountDto>> WithdrawVerification(Guid id, WithdrawPaymentAccountVerificationDto input, string idempotencyKey, CancellationToken ct) =>
-        Send(HttpMethod.Post, $"{Prefix}/{id}/withdraw-verification", input, Json.WithdrawPaymentAccountVerificationDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentAccountDto>> WithdrawVerification(Guid id, WithdrawPaymentAccountVerificationDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send(HttpMethod.Post, $"{Prefix}/{id}/withdraw-verification", input, Json.WithdrawPaymentAccountVerificationDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
-    private Task<HttpOutcome<GetPaymentAccountDto>> Send<T>(HttpMethod method, string route, T input, JsonTypeInfo<T> type, string key, HttpStatusCode expected, CancellationToken ct)
+    private async Task<HttpOutcome<GetPaymentAccountDto>> Send<T>(HttpMethod method, string route, T input, JsonTypeInfo<T> type, string key, HttpStatusCode expected, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         var request = new HttpRequestMessage(method, new Uri(route, UriKind.Relative)) { Content = JsonContent.Create(input, type) };
         request.Headers.Add(ContractConstants.IdempotencyKeyHeaderName, key);
-        return HttpOutcomeMapper.Send(httpClient, request, expected, Json.GetPaymentAccountDto, Validation, ct);
+        return await HttpOutcomeMapper.Send(httpClient, request, expected, Json.GetPaymentAccountDto, Validation, ct).ConfigureAwait(false);
     }
 }

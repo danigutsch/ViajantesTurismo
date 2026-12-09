@@ -17,8 +17,8 @@ internal sealed class EfBrandingProjectionStore(AdminWriteDbContext dbContext) :
     }
 
     /// <summary>Returns whether an event id is already in the inbox.</summary>
-    public Task<bool> WasProcessed(Guid eventId, CancellationToken ct) =>
-        dbContext.Set<BrandingInboxRecord>().AnyAsync(message => message.EventId == eventId, ct);
+    public async Task<bool> WasProcessed(Guid eventId, CancellationToken ct) =>
+        await dbContext.Set<BrandingInboxRecord>().AnyAsync(message => message.EventId == eventId, ct);
 
     /// <summary>Stages replacement of the projection state, adding the row when none is tracked.</summary>
     public void Replace(BrandingProjectionState state)
@@ -46,8 +46,8 @@ internal sealed class EfBrandingProjectionStore(AdminWriteDbContext dbContext) :
     }
 
     /// <summary>Returns whether the epoch was left behind by a recorded epoch transition.</summary>
-    public Task<bool> IsRetiredEpoch(Guid sourceEpoch, CancellationToken ct) =>
-        dbContext.Set<BrandingRecoveryAuditRecord>().AnyAsync(
+    public async Task<bool> IsRetiredEpoch(Guid sourceEpoch, CancellationToken ct) =>
+        await dbContext.Set<BrandingRecoveryAuditRecord>().AnyAsync(
             audit => audit.Kind == BrandingRecoveryAuditKind.EpochTransition && audit.OldEpoch == sourceEpoch,
             ct);
 
@@ -81,9 +81,9 @@ internal sealed class EfBrandingProjectionStore(AdminWriteDbContext dbContext) :
     /// fails this save on the projection revision token or the inbox key; the transport then redelivers and the
     /// inbox check makes the retry a no-op.
     /// </remarks>
-    public Task Save(CancellationToken ct) => dbContext.SaveChangesAsync(ct);
+    public async Task Save(CancellationToken ct) => await dbContext.SaveChangesAsync(ct);
 
-    private Task<BrandingProjectionRecord?> Load(CancellationToken ct) =>
-        dbContext.Set<BrandingProjectionRecord>()
+    private async Task<BrandingProjectionRecord?> Load(CancellationToken ct) =>
+        await dbContext.Set<BrandingProjectionRecord>()
             .SingleOrDefaultAsync(record => record.Id == BrandingProjectionRecord.ProjectionId, ct);
 }

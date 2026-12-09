@@ -66,11 +66,11 @@ internal sealed class AdminWriteDbContext(
     /// <summary>Data-subject request audit evidence.</summary>
     public DbSet<SubjectRequestAuditRecord> SubjectRequestAuditRecords => Set<SubjectRequestAuditRecord>();
 
-    Task<T> IReadCommittedTransaction.Execute<T>(Func<Task<T>> unit, CancellationToken ct)
+    async Task<T> IReadCommittedTransaction.Execute<T>(Func<Task<T>> unit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return Database.CreateExecutionStrategy().ExecuteAsync((Context: this, Unit: unit), ExecuteInReadCommitted, ct);
+        return await Database.CreateExecutionStrategy().ExecuteAsync((Context: this, Unit: unit), ExecuteInReadCommitted, ct);
     }
 
     private static async Task<T> ExecuteInReadCommitted<T>(

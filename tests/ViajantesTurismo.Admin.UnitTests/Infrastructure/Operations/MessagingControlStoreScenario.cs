@@ -88,7 +88,7 @@ internal sealed class MessagingControlStoreScenario : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {

@@ -16,42 +16,42 @@ public sealed class CatalogGalleryOperationsApiClient(HttpClient httpClient) : I
         new JsonSerializerOptions(JsonSerializerDefaults.Web) { RespectRequiredConstructorParameters = true });
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> Read(Guid catalogTourId, long sequence, CancellationToken ct) =>
-        ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}",
-            placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct);
+    public async Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> Read(Guid catalogTourId, long sequence, CancellationToken ct) =>
+        await ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}",
+            placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadDiagnostics(Guid catalogTourId, long sequence, CancellationToken ct) =>
-        ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}/diagnostics",
-            placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct);
+    public async Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadDiagnostics(Guid catalogTourId, long sequence, CancellationToken ct) =>
+        await ReadPlacement($"{GalleryRoute}/{catalogTourId:D}/placements/{sequence.ToString(CultureInfo.InvariantCulture)}/diagnostics",
+            placement => placement.CatalogTourId == catalogTourId && placement.Sequence == sequence, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadByOriginalWake(Guid eventId, CancellationToken ct) =>
-        ReadPlacement($"{GalleryRoute}/original-wakes/{eventId:D}/placement", placement => placement.IntentId == eventId, ct);
+    public async Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadByOriginalWake(Guid eventId, CancellationToken ct) =>
+        await ReadPlacement($"{GalleryRoute}/original-wakes/{eventId:D}/placement", placement => placement.IntentId == eventId, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct) =>
-        Send($"{GalleryRoute}/workflows/{workflowCorrelationId:D}/pending-wakes", PlacementJson.IReadOnlyListCatalogGalleryPendingWakeDeliveryDto,
+    public async Task<HttpOutcome<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>>> ReadPendingWakesByWorkflow(Guid workflowCorrelationId, CancellationToken ct) =>
+        await Send($"{GalleryRoute}/workflows/{workflowCorrelationId:D}/pending-wakes", PlacementJson.IReadOnlyListCatalogGalleryPendingWakeDeliveryDto,
             static wakes => wakes.Count <= CatalogGalleryPendingWakeDeliveryDto.MaximumPerPlacement
                 && wakes.All(static wake => wake is not null && wake.EventId != Guid.Empty)
                 && wakes.Select(static wake => wake.EventId).Distinct().Count() == wakes.Count,
-            "Catalog Gallery response contained invalid pending wake metadata.", ct);
+            "Catalog Gallery response contained invalid pending wake metadata.", ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetCatalogGalleryRetryHealthDto>> GetRetryHealth(CancellationToken ct) =>
-        Send($"{GalleryRoute}/retry-health", PlacementJson.GetCatalogGalleryRetryHealthDto,
+    public async Task<HttpOutcome<GetCatalogGalleryRetryHealthDto>> GetRetryHealth(CancellationToken ct) =>
+        await Send($"{GalleryRoute}/retry-health", PlacementJson.GetCatalogGalleryRetryHealthDto,
             static health => health.DuePlacementCount >= 0 && (health.DuePlacementCount > 0) == health.OldestDueAt.HasValue,
-            "Catalog Gallery response contained invalid retry health metadata.", ct);
+            "Catalog Gallery response contained invalid retry health metadata.", ct).ConfigureAwait(false);
 
-    private Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadPlacement(
+    private async Task<HttpOutcome<GetCatalogGalleryPlacementStatusDto>> ReadPlacement(
         string path, Func<GetCatalogGalleryPlacementStatusDto, bool> matchesRequest, CancellationToken ct) =>
-        Send(path, PlacementJson.GetCatalogGalleryPlacementStatusDto,
+        await Send(path, PlacementJson.GetCatalogGalleryPlacementStatusDto,
             placement => placement.CatalogTourId != Guid.Empty
                 && placement.Sequence > 0
                 && placement.IntentId != Guid.Empty
                 && Enum.IsDefined(placement.Status)
                 && matchesRequest(placement),
-            "Catalog Gallery response contained invalid placement metadata.", ct);
+            "Catalog Gallery response contained invalid placement metadata.", ct).ConfigureAwait(false);
 
     private async Task<HttpOutcome<TValue>> Send<TValue>(
         string path, JsonTypeInfo<TValue> json, Func<TValue, bool> validateValue, string invalidValueMessage, CancellationToken ct)

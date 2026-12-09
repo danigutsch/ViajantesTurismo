@@ -53,6 +53,6 @@ internal static class PostgreSqlBrandingLogos
     }
 
     /// <summary>Deletes one batch of old logos that are referenced by neither current settings nor revision history.</summary>
-    internal static Task<int> Reclaim(BrandingDbContext context, DateTimeOffset cutoff, int batchSize, CancellationToken ct) =>
-        context.Database.ExecuteSqlRawAsync(DeleteOrphans, [cutoff, batchSize], ct);
+    internal static async Task<int> Reclaim(BrandingDbContext context, DateTimeOffset cutoff, int batchSize, CancellationToken ct) =>
+        await context.Database.ExecuteSqlRawAsync(DeleteOrphans, [cutoff, batchSize], ct).ConfigureAwait(false);
 }

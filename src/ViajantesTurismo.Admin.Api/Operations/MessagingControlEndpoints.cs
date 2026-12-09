@@ -47,21 +47,21 @@ internal static class MessagingControlEndpoints
                 "Exports messaging diagnostics.");
     }
 
-    private static Task<Results<Ok<MessagingBodyDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ReadOutboxBody(
+    private static async Task<Results<Ok<MessagingBodyDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ReadOutboxBody(
         string eventId, [FromBody] CreateMessagingControlDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Apply(MessagingControlAction.ReadOutboxBody, eventId, input, sender, context, static value => ToOk(value.Body), ct);
+        await Apply(MessagingControlAction.ReadOutboxBody, eventId, input, sender, context, static value => ToOk(value.Body), ct);
 
-    private static Task<Results<Ok<MessagingBodyDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ReadCatalogDeliveryBody(
+    private static async Task<Results<Ok<MessagingBodyDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ReadCatalogDeliveryBody(
         string eventId, [FromBody] CreateMessagingControlDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Apply(MessagingControlAction.ReadCatalogDeliveryBody, eventId, input, sender, context, static value => ToOk(value.Body), ct);
+        await Apply(MessagingControlAction.ReadCatalogDeliveryBody, eventId, input, sender, context, static value => ToOk(value.Body), ct);
 
-    private static Task<Results<NoContent, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> RequeueCatalogDelivery(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> RequeueCatalogDelivery(
         string eventId, [FromBody] CreateMessagingControlDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Apply(MessagingControlAction.RequeueCatalogDelivery, eventId, input, sender, context, static _ => TypedResults.NoContent(), ct);
+        await Apply(MessagingControlAction.RequeueCatalogDelivery, eventId, input, sender, context, static _ => TypedResults.NoContent(), ct);
 
-    private static Task<Results<Ok<MessagingDiagnosticsExportDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ExportDiagnostics(
+    private static async Task<Results<Ok<MessagingDiagnosticsExportDto>, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> ExportDiagnostics(
         string eventId, [FromBody] CreateMessagingControlDto input, [FromServices] ISender sender, HttpContext context, CancellationToken ct) =>
-        Apply(MessagingControlAction.ExportDiagnostics, eventId, input, sender, context, static value => ToOk(value.Export), ct);
+        await Apply(MessagingControlAction.ExportDiagnostics, eventId, input, sender, context, static value => ToOk(value.Export), ct);
 
     private static async Task<Results<TSuccess, UnauthorizedHttpResult, NotFound, ValidationProblem, Conflict<ProblemDetails>>> Apply<TSuccess>(
         MessagingControlAction action, string eventId, CreateMessagingControlDto input, ISender sender, HttpContext context,

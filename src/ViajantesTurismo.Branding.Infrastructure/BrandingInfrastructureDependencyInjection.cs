@@ -81,11 +81,11 @@ public static class BrandingInfrastructureDependencyInjection
     /// <param name="services">A scoped service provider with Branding infrastructure registered.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>A task that completes when revisions have started.</returns>
-    public static Task BootstrapBrandingRevisions(this IServiceProvider services, CancellationToken ct)
+    public static async Task BootstrapBrandingRevisions(this IServiceProvider services, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct);
+        await services.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct).ConfigureAwait(false);
     }
 
     /// <summary>Bootstraps the initial Branding revision in the deployment data transaction.</summary>

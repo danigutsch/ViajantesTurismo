@@ -57,14 +57,14 @@ internal sealed class TourCommandStore(AdminWriteDbContext dbContext, ITourStore
         return id == Guid.Empty ? Option.None<Tour>() : Option.FromNullable(await tours.GetById(id, ct));
     }
 
-    private Task<Guid> GetLockedTourId(FormattableString query, CancellationToken ct)
+    private async Task<Guid> GetLockedTourId(FormattableString query, CancellationToken ct)
     {
         if (dbContext.Database.CurrentTransaction is null)
         {
             throw new InvalidOperationException("Loading a Tour for a command requires an active transaction.");
         }
 
-        return dbContext.Database.SqlQuery<Guid>(query).SingleOrDefaultAsync(ct);
+        return await dbContext.Database.SqlQuery<Guid>(query).SingleOrDefaultAsync(ct);
     }
 
     private static FormattableString BookingTourLockQuery(Guid bookingId) =>

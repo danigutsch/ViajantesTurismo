@@ -35,23 +35,23 @@ internal sealed class FakePhotoCreditsApiClient : ICatalogPhotoCreditsApiClient
             : HttpOutcomeMapper.Status<CatalogPhotoCreditReviewDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogPhotoCreditReviewDto>> RecordCredit(Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogPhotoCreditReviewDto>> RecordCredit(Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct)
     {
         LastRecordedCredit = credit;
-        return Change(imageId, CatalogPhotoCreditOperation.Record, CatalogPhotoCreditStatus.Recorded, credit);
+        return await Change(imageId, CatalogPhotoCreditOperation.Record, CatalogPhotoCreditStatus.Recorded, credit);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogPhotoCreditReviewDto>> ApproveCredit(Guid imageId, CancellationToken ct) =>
-        Change(imageId, CatalogPhotoCreditOperation.Approve, CatalogPhotoCreditStatus.Approved, null);
+    public async Task<HttpOutcome<CatalogPhotoCreditReviewDto>> ApproveCredit(Guid imageId, CancellationToken ct) =>
+        await Change(imageId, CatalogPhotoCreditOperation.Approve, CatalogPhotoCreditStatus.Approved, null);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogPhotoCreditReviewDto>> PublishCredit(Guid imageId, CancellationToken ct) =>
-        Change(imageId, CatalogPhotoCreditOperation.Publish, CatalogPhotoCreditStatus.Published, null);
+    public async Task<HttpOutcome<CatalogPhotoCreditReviewDto>> PublishCredit(Guid imageId, CancellationToken ct) =>
+        await Change(imageId, CatalogPhotoCreditOperation.Publish, CatalogPhotoCreditStatus.Published, null);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogPhotoCreditReviewDto>> WithdrawCredit(Guid imageId, CancellationToken ct) =>
-        Change(imageId, CatalogPhotoCreditOperation.Withdraw, CatalogPhotoCreditStatus.Withdrawn, null);
+    public async Task<HttpOutcome<CatalogPhotoCreditReviewDto>> WithdrawCredit(Guid imageId, CancellationToken ct) =>
+        await Change(imageId, CatalogPhotoCreditOperation.Withdraw, CatalogPhotoCreditStatus.Withdrawn, null);
 
     private Task<HttpOutcome<CatalogPhotoCreditReviewDto>> Change(
         Guid imageId, CatalogPhotoCreditOperation operation, CatalogPhotoCreditStatus status, CatalogPhotoCreditDto? credit)

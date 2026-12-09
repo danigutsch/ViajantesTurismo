@@ -42,7 +42,7 @@ internal sealed class ImportCustomersBufferScenario : IDisposable
     public Task UploadStarted => _uploadStarted.Task;
 
     /// <summary>Dispatches the confirmation event from the preview screen.</summary>
-    public Task ConfirmImport() => ImportCustomersTestDomHelper.FindButtonByText(_page, "Confirm Import").ClickAsync();
+    public async Task ConfirmImport() => await ImportCustomersTestDomHelper.FindButtonByText(_page, "Confirm Import").ClickAsync();
 
     /// <summary>Counts the distinct managed byte arrays rooted by the component's live workflow state.</summary>
     public int RetainedCsvBytes()

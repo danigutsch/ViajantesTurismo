@@ -29,7 +29,8 @@ or by January 20, 2027, whichever comes first. This record does not grant genera
 
 On December 8, 2026, the app owner approved the license-metadata exception for the exact
 `Magick.NET-Q8-AnyCPU` `15.1.2` archive. The exception applies to clean SharedKernel candidate
-`0.1.0-alpha.1074.1` at revision `48d7170804c8a839a78c6bef1d005e66cd05367d`. It classifies the archive's
+`0.1.0-alpha.1074.1` at revision `48d7170804c8a839a78c6bef1d005e66cd05367d` and carries forward unchanged to
+candidate `0.1.0-alpha.1182.1` at revision `2da578d7d27e5ea8d55104f80518283b0ad5adfe`. It classifies the archive's
 Apache-2.0 nuspec metadata for dependency review. Native redistribution obligations remain in the
 distribution audit. The existing approval for `StreamJsonRpc` `2.25.29` carries forward on its
 unchanged archive.
@@ -45,8 +46,8 @@ The restored archives equal the NuGet flat-container downloads byte for byte. Bo
 passed `dotnet nuget verify` with the ImageMagick Studio LLC author signature and the NuGet.org
 repository signature. All 11 lock contexts resolve `15.1.2` with one content hash, and
 `dotnet repo dependency verify-license-exceptions` accepts both approved packages.
-`PandaBear.SharedKernel.ImageProcessing` `0.1.0-alpha.1074.1` declares `15.1.1` as its minimum, so
-the central version selects `15.1.2`; the candidate's own validation ran on `15.1.1`.
+`PandaBear.SharedKernel.ImageProcessing` `0.1.0-alpha.1074.1` declared `15.1.1` as its minimum, so
+the central version selected `15.1.2`; candidate `0.1.0-alpha.1182.1` is built and validated on `15.1.2`.
 
 The publisher release moves ImageMagick to 7.1.2-37 and names eight ImageMagick advisories fixed
 since `15.1.1`: GHSA-vv46-hfqg-834x, GHSA-2f4j-mw5x-pwj5, GHSA-4245-c586-mpqr, GHSA-8gq7-vwh9-5pj8,

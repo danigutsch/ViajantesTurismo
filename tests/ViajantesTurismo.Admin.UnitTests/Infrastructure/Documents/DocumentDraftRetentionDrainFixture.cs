@@ -88,7 +88,7 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
     /// <summary>
     /// Runs one purge batch on the drain and returns the purged count.
     /// </summary>
-    public ValueTask<int> RunBatch(CancellationToken ct) => drain.RunBatch(DocumentMaintenanceJob.Drafts, ct);
+    public async ValueTask<int> RunBatch(CancellationToken ct) => await drain.RunBatch(DocumentMaintenanceJob.Drafts, ct);
 
     /// <summary>Runs one complete drain cycle.</summary>
     public async ValueTask RunDrain(CancellationToken ct)

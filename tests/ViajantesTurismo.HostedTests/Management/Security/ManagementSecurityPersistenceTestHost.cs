@@ -89,19 +89,19 @@ internal sealed class ManagementSecurityPersistenceTestHost : IAsyncDisposable
     }
 
     /// <summary>Stores the authentication ticket in the ticket store and returns its key.</summary>
-    public Task<string> StoreTicket(AuthenticationTicket ticket)
+    public async Task<string> StoreTicket(AuthenticationTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
-        return ticketStore.StoreAsync(ticket);
+        return await ticketStore.StoreAsync(ticket);
     }
 
     /// <summary>Retrieves the authentication ticket for the key, or null when none exists.</summary>
-    public Task<AuthenticationTicket?> RetrieveTicket(string ticketKey)
+    public async Task<AuthenticationTicket?> RetrieveTicket(string ticketKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketKey);
-        return ticketStore.RetrieveAsync(ticketKey);
+        return await ticketStore.RetrieveAsync(ticketKey);
     }
 
     /// <summary>Disposes the underlying service provider.</summary>
-    public ValueTask DisposeAsync() => serviceProvider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await serviceProvider.DisposeAsync();
 }

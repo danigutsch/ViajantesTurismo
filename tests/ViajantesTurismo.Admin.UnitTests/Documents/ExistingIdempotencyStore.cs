@@ -9,11 +9,11 @@ namespace ViajantesTurismo.Admin.UnitTests.Documents;
 internal sealed class ExistingIdempotencyStore(IdempotencyEntry entry) : IIdempotencyStore
 {
     /// <summary>Reports the entry as already started after checking the operation matches.</summary>
-    public ValueTask<IdempotencyStartResult> TryStart(
+    public async ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
-        CancellationToken ct) => TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct);
+        CancellationToken ct) => await TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct);
 
     /// <summary>Reports the entry as already started after checking the operation matches.</summary>
     public ValueTask<IdempotencyStartResult> TryStart(

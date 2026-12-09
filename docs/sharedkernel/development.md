@@ -6,14 +6,17 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1074.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1074.1)
-from clean library revision `48d7170804c8a839a78c6bef1d005e66cd05367d`. Its release carries `candidate-packages.tar`, one
+The app pins [`0.1.0-alpha.1182.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1182.1)
+from clean library revision `2da578d7d27e5ea8d55104f80518283b0ad5adfe`. Its release carries `candidate-packages.tar`, one
 archive of every package: `stage-candidate` downloads it first and falls back to single packages. Its action pin
-manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The pin records
-Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
+manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The candidate
+is built with SDK 11.0.101, Aspire 17.0.1, EF Core 11.0.1 and xunit 4.0.4, so the application's `global.json` moves
+to SDK 11.0.101 with it and the two xunit transitive pins are gone. It adds the analyzer rule `SKSTYLE021`, which this
+repository enforces as a warning: a method that returns another call's task is declared `async` and awaits it.
+The pin records Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
 `dotnet release merge-evidence`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47152340777) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47162658668)
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48252797349) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48259722650)
 
 ## Compatible dependency updates
 
@@ -61,6 +64,11 @@ The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.Ident
 log and HTTP client identifiers.
 
 ## Earlier candidates
+
+Candidate [`0.1.0-alpha.1074.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1074.1)
+recorded Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`.
+[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47152340777) ·
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47162658668)
 
 Candidate [`0.1.0-alpha.1049.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1049.1)
 raised the release download retries of `stage-candidate` to seven and added the code-metrics tool.

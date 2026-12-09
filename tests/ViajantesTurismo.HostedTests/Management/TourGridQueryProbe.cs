@@ -35,7 +35,7 @@ internal sealed class TourGridQueryProbe : DbCommandInterceptor, IMaterializatio
     internal int MaterializedTours => Volatile.Read(ref _materializedTours);
 
     /// <inheritdoc />
-    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+    public override async ValueTask<DbDataReader> ReaderExecutedAsync(
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
         CancellationToken cancellationToken = default)
     {
@@ -54,7 +54,7 @@ internal sealed class TourGridQueryProbe : DbCommandInterceptor, IMaterializatio
             }
         }
 
-        return base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
     }
 
     /// <inheritdoc />

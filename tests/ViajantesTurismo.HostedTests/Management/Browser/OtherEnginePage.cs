@@ -42,5 +42,5 @@ internal sealed class OtherEnginePage : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => browser.DisposeAsync();
+    public async ValueTask DisposeAsync() => await browser.DisposeAsync();
 }

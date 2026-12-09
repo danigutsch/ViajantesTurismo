@@ -88,8 +88,8 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
     }
 
     /// <summary>Posts a watermark at <paramref name="completeThrough" />.</summary>
-    public Task<HttpResponseMessage> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct) =>
-        client.PostAsJsonAsync(
+    public async Task<HttpResponseMessage> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct) =>
+        await client.PostAsJsonAsync(
             new Uri($"{Route}/watermarks", UriKind.Relative),
             new CreateDocumentDispositionWatermarkDto
             {
@@ -98,8 +98,8 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
             ct);
 
     /// <summary>Requests an export, from <paramref name="since" /> when given as the raw query value.</summary>
-    public Task<HttpResponseMessage> Export(string? since, CancellationToken ct) =>
-        client.PostAsync(new Uri(since is null ? $"{Route}/export" : $"{Route}/export?since={Uri.EscapeDataString(since)}", UriKind.Relative), null, ct);
+    public async Task<HttpResponseMessage> Export(string? since, CancellationToken ct) =>
+        await client.PostAsync(new Uri(since is null ? $"{Route}/export" : $"{Route}/export?since={Uri.EscapeDataString(since)}", UriKind.Relative), null, ct);
 
     /// <summary>Uploads a file for replay with the backup point as the raw query value, or without one.</summary>
     public async Task<HttpResponseMessage> Replay(string? backupPoint, byte[] file, string contentType, CancellationToken ct)
@@ -111,11 +111,11 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
     }
 
     /// <summary>Uploads a JSON file for replay into a restore taken at <paramref name="backupPoint" />.</summary>
-    public Task<HttpResponseMessage> Replay(DateTimeOffset backupPoint, byte[] file, CancellationToken ct) =>
-        Replay(Instant(backupPoint), file, ContractConstants.DispositionHistoryExportContentType, ct);
+    public async Task<HttpResponseMessage> Replay(DateTimeOffset backupPoint, byte[] file, CancellationToken ct) =>
+        await Replay(Instant(backupPoint), file, ContractConstants.DispositionHistoryExportContentType, ct);
 
     /// <summary>Sends a prepared request as the session.</summary>
-    public Task<HttpResponseMessage> Send(HttpRequestMessage request, CancellationToken ct) => client.SendAsync(request, ct);
+    public async Task<HttpResponseMessage> Send(HttpRequestMessage request, CancellationToken ct) => await client.SendAsync(request, ct);
 
     /// <summary>The identifier of a second synthetic signing key.</summary>
     public const string OtherKeyId = "test-2026-12";

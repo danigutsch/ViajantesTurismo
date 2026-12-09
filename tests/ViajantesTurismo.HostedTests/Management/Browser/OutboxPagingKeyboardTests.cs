@@ -21,10 +21,10 @@ public sealed class OutboxPagingKeyboardTests : ManagementWebBrowserTestBase
     }
 
     /// <inheritdoc />
-    public override ValueTask DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _scenario.Dispose();
-        return base.DisposeAsync();
+        await base.DisposeAsync();
     }
 
     [Fact]

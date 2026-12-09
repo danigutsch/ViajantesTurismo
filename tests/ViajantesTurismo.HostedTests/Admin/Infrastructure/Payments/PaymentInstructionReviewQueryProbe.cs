@@ -13,7 +13,7 @@ internal sealed class PaymentInstructionReviewQueryProbe : DbCommandInterceptor
     internal IReadOnlyList<string> AuditQueries => [.. _auditQueries];
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
         CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
         if (command.CommandText.Contains("FROM \"PaymentAudits\"", StringComparison.Ordinal))
@@ -21,6 +21,6 @@ internal sealed class PaymentInstructionReviewQueryProbe : DbCommandInterceptor
             _auditQueries.Enqueue(command.CommandText);
         }
 
-        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
     }
 }

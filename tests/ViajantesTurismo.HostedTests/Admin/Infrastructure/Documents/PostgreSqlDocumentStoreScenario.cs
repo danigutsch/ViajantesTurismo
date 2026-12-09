@@ -235,43 +235,43 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Runs the review command through the Admin transaction behavior and registered audit hook.</summary>
-    public ValueTask<Result> BeginReview(
+    public async ValueTask<Result> BeginReview(
         BeginDocumentReviewCommand command,
         CancellationToken ct) =>
-        BeginReview(command, NullLogger<AdminTransactionBehavior<BeginDocumentReviewCommand, Result>>.Instance, ct);
+        await BeginReview(command, NullLogger<AdminTransactionBehavior<BeginDocumentReviewCommand, Result>>.Instance, ct);
 
     /// <summary>Runs the review command and captures the transaction behavior's diagnostic logs.</summary>
-    public ValueTask<Result> BeginReview(
+    public async ValueTask<Result> BeginReview(
         BeginDocumentReviewCommand command,
         ILogger<AdminTransactionBehavior<BeginDocumentReviewCommand, Result>> logger,
         CancellationToken ct) =>
-        RunDocumentDecision<BeginDocumentReviewCommand, BeginDocumentReviewCommandHandler>(command, logger, ct);
+        await RunDocumentDecision<BeginDocumentReviewCommand, BeginDocumentReviewCommandHandler>(command, logger, ct);
 
     /// <summary>Runs the change decision through the Admin transaction behavior and registered audit hook.</summary>
-    public ValueTask<Result> DecideDocumentChanges(
+    public async ValueTask<Result> DecideDocumentChanges(
         DocumentAuditOperation operation,
         Guid documentId,
         DocumentAuditContext auditContext,
         CancellationToken ct) => operation switch
         {
-            DocumentAuditOperation.RequestChanges => RunDocumentDecision<RequestDocumentChangesCommand, RequestDocumentChangesCommandHandler>(
+            DocumentAuditOperation.RequestChanges => await RunDocumentDecision<RequestDocumentChangesCommand, RequestDocumentChangesCommandHandler>(
                 new RequestDocumentChangesCommand(documentId, auditContext),
                 null,
                 ct),
-            DocumentAuditOperation.AcknowledgeChanges => RunDocumentDecision<AcknowledgeDocumentChangesCommand, AcknowledgeDocumentChangesCommandHandler>(
+            DocumentAuditOperation.AcknowledgeChanges => await RunDocumentDecision<AcknowledgeDocumentChangesCommand, AcknowledgeDocumentChangesCommandHandler>(
                 new AcknowledgeDocumentChangesCommand(documentId, auditContext),
                 null,
                 ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
-    private ValueTask<Result> RunDocumentDecision<TCommand, THandler>(
+    private async ValueTask<Result> RunDocumentDecision<TCommand, THandler>(
         TCommand command,
         ILogger<AdminTransactionBehavior<TCommand, Result>>? logger,
         CancellationToken ct)
         where TCommand : DocumentRejectionAuditedCommand
         where THandler : class, ICommandHandler<TCommand, Result> =>
-        RunDocumentCommand<TCommand, THandler, Result>(command, logger, ct);
+        await RunDocumentCommand<TCommand, THandler, Result>(command, logger, ct);
 
     private async ValueTask<TResponse> RunDocumentCommand<TCommand, THandler, TResponse>(
         TCommand command,
@@ -293,26 +293,26 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Runs a staff mutation through the Admin transaction behavior and registered audit hook.</summary>
-    public ValueTask<Result> MutateDocument(
+    public async ValueTask<Result> MutateDocument(
         DocumentAuditOperation operation,
         Guid documentId,
         DocumentAuditContext auditContext,
         DocumentVoidReason voidReason,
         CancellationToken ct) => operation switch
         {
-            DocumentAuditOperation.UpdateField => UpdateField(new UpdateDocumentFieldCommand(documentId, "greeting", StaffOverride, auditContext), ct),
-            DocumentAuditOperation.Approve => RunDocumentDecision<ApproveDocumentCommand, ApproveDocumentCommandHandler>(
+            DocumentAuditOperation.UpdateField => await UpdateField(new UpdateDocumentFieldCommand(documentId, "greeting", StaffOverride, auditContext), ct),
+            DocumentAuditOperation.Approve => await RunDocumentDecision<ApproveDocumentCommand, ApproveDocumentCommandHandler>(
                 new ApproveDocumentCommand(documentId, auditContext), null, ct),
-            DocumentAuditOperation.Finalize => RunDocumentDecision<FinalizeDocumentCommand, FinalizeDocumentCommandHandler>(
+            DocumentAuditOperation.Finalize => await RunDocumentDecision<FinalizeDocumentCommand, FinalizeDocumentCommandHandler>(
                 new FinalizeDocumentCommand(documentId, auditContext), null, ct),
-            DocumentAuditOperation.Void => RunDocumentDecision<VoidDocumentCommand, VoidDocumentCommandHandler>(
+            DocumentAuditOperation.Void => await RunDocumentDecision<VoidDocumentCommand, VoidDocumentCommandHandler>(
                 new VoidDocumentCommand(documentId, voidReason, auditContext), null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
     /// <summary>Runs a field update through the transaction and rejection audit.</summary>
-    public ValueTask<Result> UpdateField(UpdateDocumentFieldCommand command, CancellationToken ct) =>
-        RunDocumentDecision<UpdateDocumentFieldCommand, UpdateDocumentFieldCommandHandler>(command, null, ct);
+    public async ValueTask<Result> UpdateField(UpdateDocumentFieldCommand command, CancellationToken ct) =>
+        await RunDocumentDecision<UpdateDocumentFieldCommand, UpdateDocumentFieldCommandHandler>(command, null, ct);
 
     /// <summary>Seeds a confirmed booking with its customer and tour.</summary>
     public async ValueTask<Guid> SeedConfirmedBooking(DateTime createdAt, CancellationToken ct)
@@ -376,7 +376,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Runs document generation through the Admin transaction and rollback hook.</summary>
-    public ValueTask<Result<Guid>> GenerateDocument(
+    public async ValueTask<Result<Guid>> GenerateDocument(
         DocumentAuditOperation operation,
         Guid resourceId,
         DocumentAuditContext auditContext,
@@ -384,10 +384,10 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         CancellationToken ct) => operation switch
         {
             DocumentAuditOperation.Generate =>
-                RunDocumentCommand<GenerateContractDraftCommand, GenerateContractDraftCommandHandler, Result<Guid>>(
+                await RunDocumentCommand<GenerateContractDraftCommand, GenerateContractDraftCommandHandler, Result<Guid>>(
                     new GenerateContractDraftCommand(resourceId, auditContext, key), null, ct),
             DocumentAuditOperation.Regenerate =>
-                RunDocumentCommand<RegenerateDocumentDraftCommand, RegenerateDocumentDraftCommandHandler, Result<Guid>>(
+                await RunDocumentCommand<RegenerateDocumentDraftCommand, RegenerateDocumentDraftCommandHandler, Result<Guid>>(
                     new RegenerateDocumentDraftCommand(resourceId, auditContext, key), null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
@@ -431,7 +431,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Migrates the database and stores one audit record.</summary>
-    public ValueTask SeedAudit(DocumentAuditRecord record) => SeedAudits(record);
+    public async ValueTask SeedAudit(DocumentAuditRecord record) => await SeedAudits(record);
 
     /// <summary>Purges drafts expired at the given time and returns how many were removed.</summary>
     public async ValueTask<int> PurgeExpiredDrafts(DateTime now, CancellationToken ct)
@@ -582,7 +582,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Runs the artifact report from its real local operator entry point.</summary>
-    public static Task<TestProcessResult> RunArtifactReport(string? reportConnection, CancellationToken ct, params string[] reportArguments)
+    public static async Task<TestProcessResult> RunArtifactReport(string? reportConnection, CancellationToken ct, params string[] reportArguments)
     {
         string[] arguments =
         [
@@ -598,7 +598,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .ToDictionary(key => key, _ => (string?)null, StringComparer.Ordinal);
         environment["DOTNET_ENVIRONMENT"] = "Production";
         environment["VT_DOCUMENT_ARTIFACT_REPORT_CONNECTION"] = reportConnection;
-        return TestProcess.Run("dotnet", AppContext.BaseDirectory, arguments, ct, environment);
+        return await TestProcess.Run("dotnet", AppContext.BaseDirectory, arguments, ct, environment);
     }
 
     /// <summary>Migrates this scenario's isolated database to the named migration, or to the latest when null.</summary>
@@ -609,16 +609,16 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Reads the audit metadata projection for a document id.</summary>
-    public ValueTask<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
-        WithDocumentReadServices((documents, _) => documents.GetAuditMetadataById(id, ct));
+    public async ValueTask<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
+        await WithDocumentReadServices((documents, _) => documents.GetAuditMetadataById(id, ct));
 
     /// <summary>Reads the document query projection for a document id.</summary>
-    public ValueTask<GetDocumentDto?> GetDocumentProjectionById(Guid id, CancellationToken ct) =>
-        WithDocumentReadServices((documents, _) => documents.GetById(id, ct));
+    public async ValueTask<GetDocumentDto?> GetDocumentProjectionById(Guid id, CancellationToken ct) =>
+        await WithDocumentReadServices((documents, _) => documents.GetById(id, ct));
 
     /// <summary>Reads the current source version from the seeded booking and tour.</summary>
-    public ValueTask<DocumentSourceVersionRead> GetDocumentSourceVersion(Guid bookingId, CancellationToken ct) =>
-        WithDocumentReadServices((_, sources) => sources.Read(bookingId, ct));
+    public async ValueTask<DocumentSourceVersionRead> GetDocumentSourceVersion(Guid bookingId, CancellationToken ct) =>
+        await WithDocumentReadServices((_, sources) => sources.Read(bookingId, ct));
 
     private async ValueTask<T> WithDocumentReadServices<T>(
         Func<DocumentQueryService, IDocumentSourceVersionReader, Task<T>> action)
@@ -882,11 +882,11 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Reads the stored idempotency state for the document generation scope of a booking and key, or <see langword="null" /> when absent.</summary>
-    public Task<string?> GetIdempotencyState(
+    public async Task<string?> GetIdempotencyState(
         Guid bookingId,
         IdempotencyKey key,
         CancellationToken ct) =>
-        GetIdempotencyState(IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}"), key, ct);
+        await GetIdempotencyState(IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}"), key, ct);
 
     /// <summary>Reads the stored idempotency state for the supplied operation scope and key.</summary>
     public async Task<string?> GetIdempotencyState(
@@ -1234,9 +1234,9 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     internal NpgsqlDataSource CreateMaintenanceDataSource() => NpgsqlDataSource.Create(connectionString);
 
     /// <summary>Waits for one execution state using a separate scheduler reader.</summary>
-    internal static Task<PostgreSqlScheduleRun> WaitForMaintenanceRun(
+    internal static async Task<PostgreSqlScheduleRun> WaitForMaintenanceRun(
         PostgreSqlJobScheduler scheduler, DocumentMaintenanceJob job, PostgreSqlScheduleRunStatus status, CancellationToken ct) =>
-        WaitForMaintenanceRun(scheduler, DocumentMaintenanceSchedule.GetJobName(job), status, ct);
+        await WaitForMaintenanceRun(scheduler, DocumentMaintenanceSchedule.GetJobName(job), status, ct);
 
     /// <summary>Waits for a named job to reach the requested execution state.</summary>
     internal static async Task<PostgreSqlScheduleRun> WaitForMaintenanceRun(
@@ -1307,8 +1307,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Dispatches a control through the production Admin mediator and transaction behavior.</summary>
-    public Task<Result> ControlMaintenance(ControlDocumentMaintenanceCommand command, CancellationToken ct) =>
-        ControlMaintenanceAt(connectionString, command, ct);
+    public async Task<Result> ControlMaintenance(ControlDocumentMaintenanceCommand command, CancellationToken ct) =>
+        await ControlMaintenanceAt(connectionString, command, ct);
 
     /// <summary>Dispatches the production control under the requested disposable runtime login.</summary>
     internal static async Task<Result> ControlMaintenanceAt(
@@ -1485,12 +1485,12 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Migrates the database to the latest and inserts one raw idempotency entry without a retention owner.</summary>
-    public Task SeedIdempotencyEntry(
+    public async Task SeedIdempotencyEntry(
         string scope,
         string key,
         DateTimeOffset startedAt,
         DateTimeOffset? completedAt,
-        CancellationToken ct) => SeedIdempotencyEntry(scope, key, startedAt, completedAt, retentionOwner: null, ct);
+        CancellationToken ct) => await SeedIdempotencyEntry(scope, key, startedAt, completedAt, retentionOwner: null, ct);
 
     /// <summary>Migrates the database to the latest and inserts one raw idempotency entry owned by a lineage, or by none.</summary>
     public async Task SeedIdempotencyEntry(
@@ -1562,10 +1562,10 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Waits until a session of the scenario database is blocked waiting for a lock.</summary>
-    public Task WaitForBlockedSession(CancellationToken ct) => WaitForSessionLockState(blocked: true, ct);
+    public async Task WaitForBlockedSession(CancellationToken ct) => await WaitForSessionLockState(blocked: true, ct);
 
     /// <summary>Waits until the worker has cancelled its blocked database command.</summary>
-    internal Task WaitForUnblockedSessions(CancellationToken ct) => WaitForSessionLockState(blocked: false, ct);
+    internal async Task WaitForUnblockedSessions(CancellationToken ct) => await WaitForSessionLockState(blocked: false, ct);
 
     private async Task WaitForSessionLockState(bool blocked, CancellationToken ct)
     {

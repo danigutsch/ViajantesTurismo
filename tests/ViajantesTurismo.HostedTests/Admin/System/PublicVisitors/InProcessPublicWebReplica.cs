@@ -73,5 +73,5 @@ internal sealed class InProcessPublicWebReplica : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => host.DisposeAsync();
+    public async ValueTask DisposeAsync() => await host.DisposeAsync();
 }

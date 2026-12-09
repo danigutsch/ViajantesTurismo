@@ -45,17 +45,17 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     }
 
     /// <summary>Applies the validated lifecycle operation after the transaction acquires its advisory locks.</summary>
-    internal ValueTask<Result<Guid>> ApplyChange(PaymentInstructionTarget target, string scope, UpdatePaymentInstructionsDto input,
+    internal async ValueTask<Result<Guid>> ApplyChange(PaymentInstructionTarget target, string scope, UpdatePaymentInstructionsDto input,
         string actorId, IdempotencyKey key, PaymentInstructionAuditOperation operation, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (!Confirmed(input, operation))
         {
-            return ValueTask.FromResult(FinancialErrors.Invalid("confirmation").ConvertError<Guid>());
+            return FinancialErrors.Invalid("confirmation").ConvertError<Guid>();
         }
         var documentId = target.DocumentId;
         var fingerprint = PaymentCommandFingerprint.Create(target.BookingId, documentId, actorId, input, PaymentFinancialContractJsonContext.Default.UpdatePaymentInstructionsDto);
-        return commands.Execute(scope, key, fingerprint, async () =>
+        return await commands.Execute(scope, key, fingerprint, async () =>
         {
             var tour = await commandTours.GetByBookingIdForPaymentUpdate(target.BookingId, ct);
             var loaded = await Load(target, ct);
@@ -173,13 +173,13 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     }
 
     /// <summary>Applies an independent review after the transaction acquires its advisory locks.</summary>
-    internal ValueTask<Result<Guid>> ApplyReview(PaymentInstructionTarget target, string scope, ReviewPaymentInstructionsDto input,
+    internal async ValueTask<Result<Guid>> ApplyReview(PaymentInstructionTarget target, string scope, ReviewPaymentInstructionsDto input,
         string actorId, IdempotencyKey key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         var documentId = target.DocumentId;
         var fingerprint = PaymentCommandFingerprint.Create(target.BookingId, documentId, actorId, input, PaymentFinancialContractJsonContext.Default.ReviewPaymentInstructionsDto);
-        return commands.Execute(scope, key, fingerprint, async () =>
+        return await commands.Execute(scope, key, fingerprint, async () =>
         {
             _ = await commandTours.GetByBookingIdForPaymentUpdate(target.BookingId, ct);
             var loaded = await Load(target, ct);
@@ -274,8 +274,8 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         await ProjectRevisions(await instructions.GetDocumentIds(bookingId, ct), latestReviewOnly: false, ct);
 
     /// <summary>Lists one page of retained booking instruction revisions without exposing recipient details.</summary>
-    public Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, CancellationToken ct) =>
-        ListPageForBooking(bookingId, page, pageSize, latestReviewOnly: false, ct);
+    public async Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, CancellationToken ct) =>
+        await ListPageForBooking(bookingId, page, pageSize, latestReviewOnly: false, ct);
 
     /// <summary>Lists one page of retained booking instructions with optional latest-review summaries.</summary>
     public async Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, bool latestReviewOnly, CancellationToken ct)
@@ -318,7 +318,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     }
 
     /// <summary>Projects generated financial fields and masked recipient metadata for Admin confirmation.</summary>
-    public Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct) => GetById(documentId, latestReviewOnly: false, ct);
+    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct) => await GetById(documentId, latestReviewOnly: false, ct);
 
     /// <summary>Projects generated financial fields and masked recipient metadata with optional latest-review summary.</summary>
     public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, bool latestReviewOnly, CancellationToken ct)
@@ -402,8 +402,8 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             : loaded;
     }
 
-    private Task<bool> Eligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct) =>
-        Eligible(current.Snapshot, tour, ct);
+    private async Task<bool> Eligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct) =>
+        await Eligible(current.Snapshot, tour, ct);
 
     private async Task<bool> Eligible(PaymentInstructionSnapshot snapshot, Tour? tour, CancellationToken ct)
     {

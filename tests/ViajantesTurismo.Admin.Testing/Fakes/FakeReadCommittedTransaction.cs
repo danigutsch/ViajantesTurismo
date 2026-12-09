@@ -6,9 +6,9 @@ namespace ViajantesTurismo.Admin.Testing.Fakes;
 public sealed class FakeReadCommittedTransaction : IReadCommittedTransaction
 {
     /// <inheritdoc />
-    public Task<T> Execute<T>(Func<Task<T>> unit, CancellationToken ct)
+    public async Task<T> Execute<T>(Func<Task<T>> unit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return unit();
+        return await unit();
     }
 }

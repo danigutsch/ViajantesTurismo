@@ -21,7 +21,7 @@ public sealed class GenerateContractDraftCommandHandler(
     private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
 
     /// <summary>Generates and persists a new draft revision.</summary>
-    public ValueTask<Result<Guid>> Handle(GenerateContractDraftCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(GenerateContractDraftCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -32,17 +32,17 @@ public sealed class GenerateContractDraftCommandHandler(
         if (localeResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: command.BookingId));
-            return new(localeResult.ConvertError<string, Guid>());
+            return localeResult.ConvertError<string, Guid>();
         }
 
-        return new(documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct));
+        return await documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct);
     }
 
-    private Task<Result<Guid>> Prepare(
+    private async Task<Result<Guid>> Prepare(
         GenerateContractDraftCommand command,
         DocumentCommandCommit commit,
         CancellationToken ct) =>
-        new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
+        await new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
             .Prepare(
                 command,
                 new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion, command.LineageId),

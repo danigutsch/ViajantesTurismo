@@ -40,5 +40,5 @@ public abstract class ManagementWebBrowserTestBase : TracedPageTest
 
     /// <summary>Opens a page and waits until its Blazor circuit is interactive.</summary>
     /// <param name="relativePath">The page route.</param>
-    private protected Task NavigateTo(string relativePath) => GotoInteractive(new Uri(BaseUri, relativePath));
+    private protected async Task NavigateTo(string relativePath) => await GotoInteractive(new Uri(BaseUri, relativePath));
 }

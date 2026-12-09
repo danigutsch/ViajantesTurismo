@@ -12,13 +12,13 @@ public sealed class CancellationGuardBehavior<TRequest, TResponse> : IPipelineBe
     where TRequest : ICommand<TResponse>
 {
     /// <inheritdoc />
-    public ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
+    public async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(next);
 
         ct.ThrowIfCancellationRequested();
 
-        return next();
+        return await next();
     }
 }

@@ -26,10 +26,10 @@ internal static class DocumentEndpointTelemetry
                 return next;
             }
 
-            return context =>
+            return async context =>
             {
                 var http = context.HttpContext;
-                return telemetry.Record(operation, GetCorrelationId(http), () => next(context), Classify, http.RequestAborted);
+                return await telemetry.Record(operation, GetCorrelationId(http), () => next(context), Classify, http.RequestAborted);
             };
         });
     }

@@ -9,7 +9,7 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 public sealed class DocumentMaintenanceControlApiClient(HttpClient httpClient) : IDocumentMaintenanceControlApiClient
 {
     /// <inheritdoc />
-    public Task<HttpOutcome> Apply(DocumentMaintenanceJob job, DocumentMaintenanceControlKind control, CreateDocumentMaintenanceControlDto request, CancellationToken ct)
+    public async Task<HttpOutcome> Apply(DocumentMaintenanceJob job, DocumentMaintenanceControlKind control, CreateDocumentMaintenanceControlDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var jobPath = job switch
@@ -33,6 +33,6 @@ public sealed class DocumentMaintenanceControlApiClient(HttpClient httpClient) :
         {
             Content = JsonContent.Create(request, json.CreateDocumentMaintenanceControlDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 }

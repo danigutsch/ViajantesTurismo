@@ -140,9 +140,9 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     }
 
     /// <summary>Returns whether the restored database still holds the revision.</summary>
-    public Task<bool> HasRevision(Guid revisionId, CancellationToken ct) =>
-        scope.DbContext.DocumentDrafts.AsNoTracking().AnyAsync(document => document.Id == revisionId, ct);
+    public async Task<bool> HasRevision(Guid revisionId, CancellationToken ct) =>
+        await scope.DbContext.DocumentDrafts.AsNoTracking().AnyAsync(document => document.Id == revisionId, ct);
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => scope.DisposeAsync();
+    public async ValueTask DisposeAsync() => await scope.DisposeAsync();
 }

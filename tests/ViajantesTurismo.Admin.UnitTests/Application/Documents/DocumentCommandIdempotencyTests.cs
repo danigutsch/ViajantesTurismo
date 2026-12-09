@@ -126,10 +126,10 @@ public sealed class DocumentCommandIdempotencyTests
         var ownershipCountAtMutation = -1;
 
         // Act
-        var result = await coordinator.Execute(command, commit =>
+        var result = await coordinator.Execute(command, async commit =>
         {
             ownershipCountBeforePreparation = store.TryStartCallCount;
-            return commit(() =>
+            return await commit(() =>
             {
                 ownershipCountAtMutation = store.TryStartCallCount;
                 return Task.FromResult(Result.Ok(documentId));

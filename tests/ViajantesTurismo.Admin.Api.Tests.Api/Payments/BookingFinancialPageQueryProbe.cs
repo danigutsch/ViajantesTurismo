@@ -30,12 +30,12 @@ internal sealed class BookingFinancialPageQueryProbe : IPaymentFinancialQuerySer
         Task.FromResult<GetBookingFinancialHistoryDto?>(null);
 
     /// <inheritdoc />
-    public Task<GetBookingFinancialPageDto?> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        Capture(bookingId, request, null);
+    public async Task<GetBookingFinancialPageDto?> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
+        await Capture(bookingId, request, null);
 
     /// <inheritdoc />
-    public Task<GetBookingFinancialPageDto?> GetSensitivePage(Guid bookingId, string actorId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        Capture(bookingId, request, actorId);
+    public async Task<GetBookingFinancialPageDto?> GetSensitivePage(Guid bookingId, string actorId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
+        await Capture(bookingId, request, actorId);
 
     private Task<GetBookingFinancialPageDto?> Capture(Guid bookingId, BookingFinancialPageRequestDto request, string? actorId)
     {

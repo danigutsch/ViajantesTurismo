@@ -10,16 +10,16 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class CorrectBookingPaymentRefundCommandHandler(BookingPaymentOperations executor, TimeProvider clock) : ICommandHandler<CorrectBookingPaymentRefundCommand, Result<Guid>>
 {
     /// <summary>Validates and applies the explicit financial operation.</summary>
-    public ValueTask<Result<Guid>> Handle(CorrectBookingPaymentRefundCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(CorrectBookingPaymentRefundCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         var input = command.Input;
         if (!Enum.IsDefined(input.Reason))
         {
-            return ValueTask.FromResult(FinancialErrors.Invalid("reason").ConvertError<Guid>());
+            return FinancialErrors.Invalid("reason").ConvertError<Guid>();
         }
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, command.RefundId, command.ActorId, input, PaymentFinancialContractJsonContext.Default.ApproveFinancialRecordDto);
-        return executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
+        return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
             var approval = FinancialApproval.Create(command.ActorId, now, FinancialMappings.Map(input.Reason), input.Confirmed);

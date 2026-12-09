@@ -18,19 +18,19 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.CommitAmbiguity;
 internal static class CreateCommandCommitAmbiguityPostgreSqlScenario
 {
     /// <summary>Creates a tour and reads the durable identifiers before and after the replay.</summary>
-    internal static Task<(Result<Guid> Result, int Attempts, Guid[] CommittedIds, Guid[] FinalIds)> CreateTour(
+    internal static async Task<(Result<Guid> Result, int Attempts, Guid[] CommittedIds, Guid[] FinalIds)> CreateTour(
         string connectionString, CreateTourCommand command, CancellationToken ct)
     {
-        return Execute(connectionString, command, services => new CreateTourCommandHandler(
+        return await Execute(connectionString, command, services => new CreateTourCommandHandler(
             services.GetRequiredService<ITourStore>(), services.GetRequiredService<IUnitOfWork>()),
             reader => reader.Tours.Select(tour => tour.Id), ct);
     }
 
     /// <summary>Creates a customer and reads the durable identifiers before and after the replay.</summary>
-    internal static Task<(Result<Guid> Result, int Attempts, Guid[] CommittedIds, Guid[] FinalIds)> CreateCustomer(
+    internal static async Task<(Result<Guid> Result, int Attempts, Guid[] CommittedIds, Guid[] FinalIds)> CreateCustomer(
         string connectionString, CreateCustomerCommand command, CancellationToken ct)
     {
-        return Execute(connectionString, command, services => new CreateCustomerCommandHandler(
+        return await Execute(connectionString, command, services => new CreateCustomerCommandHandler(
             services.GetRequiredService<ICustomerStore>(), services.GetRequiredService<IUnitOfWork>(),
             services.GetRequiredService<TimeProvider>()),
             reader => reader.Customers.Select(customer => customer.Id), ct);
@@ -64,10 +64,10 @@ internal static class CreateCommandCommitAmbiguityPostgreSqlScenario
             services.GetRequiredService<ILogger<AdminTransactionBehavior<TCommand, Result<Guid>>>>());
         var attempts = 0;
         interceptor.Arm();
-        var result = await behavior.Handle(command, () =>
+        var result = await behavior.Handle(command, async () =>
         {
             attempts++;
-            return handler.Handle(command, ct);
+            return await handler.Handle(command, ct);
         }, ct);
 
         var finalIds = await interceptor.ReadIds(ct);

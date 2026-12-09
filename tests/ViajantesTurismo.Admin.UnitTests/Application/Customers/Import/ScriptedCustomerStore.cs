@@ -19,11 +19,11 @@ internal sealed class ScriptedCustomerStore(
     public void Add(Customer customer) => inner.Add(customer);
 
     /// <summary>Gets the customer by id from the wrapped store.</summary>
-    public Task<Customer?> GetById(Guid id, CancellationToken ct) => inner.GetById(id, ct);
+    public async Task<Customer?> GetById(Guid id, CancellationToken ct) => await inner.GetById(id, ct);
 
     /// <summary>Gets the customer by email from the wrapped store, or null when customers are hidden.</summary>
-    public Task<Customer?> GetByEmail(string email, CancellationToken ct) =>
-        hideCustomers ? Task.FromResult<Customer?>(null) : inner.GetByEmail(email, ct);
+    public async Task<Customer?> GetByEmail(string email, CancellationToken ct) =>
+        hideCustomers ? null : await inner.GetByEmail(email, ct);
 
     /// <summary>Deletes the customer from the wrapped store.</summary>
     public void Delete(Customer customer) => inner.Delete(customer);
@@ -36,6 +36,6 @@ internal sealed class ScriptedCustomerStore(
     }
 
     /// <summary>Checks email existence excluding one customer in the wrapped store.</summary>
-    public Task<bool> EmailExistsExcluding(string email, Guid excludeCustomerId, CancellationToken ct) =>
-        inner.EmailExistsExcluding(email, excludeCustomerId, ct);
+    public async Task<bool> EmailExistsExcluding(string email, Guid excludeCustomerId, CancellationToken ct) =>
+        await inner.EmailExistsExcluding(email, excludeCustomerId, ct);
 }

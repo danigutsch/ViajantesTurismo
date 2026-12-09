@@ -502,32 +502,32 @@ public sealed partial class DocumentDispositionEntry : IEntity<Guid>
     /// <param name="target">The restored database's replay operations.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>What the replay changed.</returns>
-    public Task<DocumentReplayOutcome> ApplyTo(IDocumentRestoreReplayTarget target, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> ApplyTo(IDocumentRestoreReplayTarget target, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(target);
 
         return Kind switch
         {
-            DocumentDispositionKind.HoldPlaced => target.RestoreHold(ToPlacement(), ct),
-            DocumentDispositionKind.HoldReleased => ReplayRelease(target, ct),
-            DocumentDispositionKind.HoldReleaseProposed => target.RestoreHoldReleaseRequest(ToProposal(), ct),
-            DocumentDispositionKind.HoldReleaseWithdrawn => target.WithdrawHoldReleaseRequest(ReleaseRequestId!.Value, ct),
-            DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => target.RemoveDraftRevision(TargetId, ct),
-            DocumentDispositionKind.AuditRecordPurged => target.RemoveAuditRecord(TargetId, ct),
-            DocumentDispositionKind.IdempotencyEntryPurged => target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct),
-            DocumentDispositionKind.CustomerAnonymized => target.AnonymizeCustomer(TargetId, OccurredAt, ct),
-            DocumentDispositionKind.BookingStaffTextErased => target.EraseBookingStaffText(TargetId, ct),
-            DocumentDispositionKind.RevisionFinalized => target.RestoreFinalization(
-                new DocumentFinalizationRecord(TargetId, DocumentLineageId!.Value, ContentSha256!, OccurredAt), ct),
-            DocumentDispositionKind.RevisionVoided => target.RestoreVoid(
-                new DocumentVoidRecord(TargetId, DocumentLineageId!.Value, Parse<DocumentVoidReason>(ReasonCode, UnknownVoidReason), OccurredAt), ct),
+            DocumentDispositionKind.HoldPlaced => await target.RestoreHold(ToPlacement(), ct).ConfigureAwait(false),
+            DocumentDispositionKind.HoldReleased => await ReplayRelease(target, ct).ConfigureAwait(false),
+            DocumentDispositionKind.HoldReleaseProposed => await target.RestoreHoldReleaseRequest(ToProposal(), ct).ConfigureAwait(false),
+            DocumentDispositionKind.HoldReleaseWithdrawn => await target.WithdrawHoldReleaseRequest(ReleaseRequestId!.Value, ct).ConfigureAwait(false),
+            DocumentDispositionKind.DraftRevisionPurged or DocumentDispositionKind.DraftRevisionErased => await target.RemoveDraftRevision(TargetId, ct).ConfigureAwait(false),
+            DocumentDispositionKind.AuditRecordPurged => await target.RemoveAuditRecord(TargetId, ct).ConfigureAwait(false),
+            DocumentDispositionKind.IdempotencyEntryPurged => await target.RemoveIdempotencyEntry(IdempotencyScope!, IdempotencyKey!, ct).ConfigureAwait(false),
+            DocumentDispositionKind.CustomerAnonymized => await target.AnonymizeCustomer(TargetId, OccurredAt, ct).ConfigureAwait(false),
+            DocumentDispositionKind.BookingStaffTextErased => await target.EraseBookingStaffText(TargetId, ct).ConfigureAwait(false),
+            DocumentDispositionKind.RevisionFinalized => await target.RestoreFinalization(
+                new DocumentFinalizationRecord(TargetId, DocumentLineageId!.Value, ContentSha256!, OccurredAt), ct).ConfigureAwait(false),
+            DocumentDispositionKind.RevisionVoided => await target.RestoreVoid(
+                new DocumentVoidRecord(TargetId, DocumentLineageId!.Value, Parse<DocumentVoidReason>(ReasonCode, UnknownVoidReason), OccurredAt), ct).ConfigureAwait(false),
             DocumentDispositionKind.SubjectRequestOpened
                 or DocumentDispositionKind.SubjectIdentityVerified
                 or DocumentDispositionKind.SubjectAccessExportDelivered
                 or DocumentDispositionKind.SubjectErasureRequested
                 or DocumentDispositionKind.SubjectErasureCompleted
                 or DocumentDispositionKind.SubjectErasureRefused
-                or DocumentDispositionKind.SubjectRequestRejected => target.RestoreSubjectRequestChange(ToSubjectRequestChange(), ct),
+                or DocumentDispositionKind.SubjectRequestRejected => await target.RestoreSubjectRequestChange(ToSubjectRequestChange(), ct).ConfigureAwait(false),
             _ => throw new InvalidOperationException("The disposition history entry has an unknown kind."),
         };
     }

@@ -9,12 +9,12 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class DraftBookingPaymentQuoteCommandHandler(BookingPaymentOperations executor, TimeProvider clock) : ICommandHandler<DraftBookingPaymentQuoteCommand, Result<Guid>>
 {
     /// <summary>Validates and applies the explicit financial operation.</summary>
-    public ValueTask<Result<Guid>> Handle(DraftBookingPaymentQuoteCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(DraftBookingPaymentQuoteCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         var input = command.Input;
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, null, command.ActorId, input, PaymentFinancialContractJsonContext.Default.CreatePaymentQuoteDto);
-        return executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
+        return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
             var quote = AgreedFxQuote.Create(input.BrlPerEuro, input.Source, input.Reference, input.AgreedAt, input.ExpiresAt, now);

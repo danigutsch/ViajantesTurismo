@@ -190,7 +190,7 @@ internal sealed class MigrationProcessTestHost : IHost
         }
     }
 
-    private Task RunInitialization(Func<CancellationToken, Task> initializationOperation, CancellationToken ct)
+    private async Task RunInitialization(Func<CancellationToken, Task> initializationOperation, CancellationToken ct)
     {
         InitializationCalled = true;
         InitializationToken = ct;
@@ -201,7 +201,7 @@ internal sealed class MigrationProcessTestHost : IHost
             lifetime.StopApplication();
         }
 
-        return initializationOperation(ct);
+        await initializationOperation(ct);
     }
 
     private sealed class TestHostApplicationLifetime : IHostApplicationLifetime, IDisposable

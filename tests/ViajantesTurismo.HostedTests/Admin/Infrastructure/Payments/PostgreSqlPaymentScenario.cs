@@ -83,7 +83,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         }
     }
     /// <summary>Blocks staff member inserts until the returned lock is committed or disposed.</summary>
-    public Task<StaffMemberInsertLock> HoldStaffMemberInserts(CancellationToken ct) => StaffMemberInsertLock.Take(ConnectionString, ct);
+    public async Task<StaffMemberInsertLock> HoldStaffMemberInserts(CancellationToken ct) => await StaffMemberInsertLock.Take(ConnectionString, ct);
 
     /// <summary>Waits until at least <paramref name="count" /> sessions of the scenario database wait on a lock.</summary>
     public async Task WaitForLockWaiters(int count, CancellationToken ct)

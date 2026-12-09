@@ -19,17 +19,17 @@ internal sealed class DocumentMaintenanceDrain(
     internal Func<CancellationToken, ValueTask<int>> Bind(DocumentMaintenanceJob job) => ct => RunBatch(job, ct);
 
     /// <summary>Runs one retention batch and returns the number of removed entries.</summary>
-    internal ValueTask<int> RunBatch(DocumentMaintenanceJob job, CancellationToken ct)
+    internal async ValueTask<int> RunBatch(DocumentMaintenanceJob job, CancellationToken ct)
     {
         var correlationId = Guid.CreateVersion7();
         return job switch
         {
             DocumentMaintenanceJob.Drafts =>
-                telemetry.Record(DocumentOperation.PurgeDrafts, correlationId, () => PurgeDrafts(ct), null, ct),
+                await telemetry.Record(DocumentOperation.PurgeDrafts, correlationId, () => PurgeDrafts(ct), null, ct),
             DocumentMaintenanceJob.Audit =>
-                telemetry.Record(DocumentOperation.PurgeAudits, correlationId, () => PurgeAudit(correlationId, ct), null, ct),
+                await telemetry.Record(DocumentOperation.PurgeAudits, correlationId, () => PurgeAudit(correlationId, ct), null, ct),
             DocumentMaintenanceJob.Idempotency =>
-                telemetry.Record(DocumentOperation.PurgeIdempotency, correlationId, () => PurgeIdempotency(ct), null, ct),
+                await telemetry.Record(DocumentOperation.PurgeIdempotency, correlationId, () => PurgeIdempotency(ct), null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(job), job, null),
         };
     }

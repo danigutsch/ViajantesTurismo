@@ -10,11 +10,11 @@ internal sealed class HostedTestEvidenceExecutor(IXunitTestAssembly testAssembly
     : XunitTestFrameworkExecutor(testAssembly)
 {
     /// <inheritdoc/>
-    public override ValueTask RunTestCases(
+    public override async ValueTask RunTestCases(
         IReadOnlyCollection<IXunitTestCase> testCases,
         IMessageSink executionMessageSink,
         ITestFrameworkExecutionOptions executionOptions,
         CancellationToken cancellationToken) =>
-        base.RunTestCases(testCases, new HostedTestAttemptDiagnostics(executionMessageSink, directory),
+        await base.RunTestCases(testCases, new HostedTestAttemptDiagnostics(executionMessageSink, directory),
             executionOptions, cancellationToken);
 }

@@ -149,7 +149,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
     }
 
     /// <summary>Runs the bootstrap script with the fake tools first on PATH, optionally installing, and returns its process result.</summary>
-    public Task<TestProcessResult> Run(bool install, CancellationToken ct, string globalJson = "global.json")
+    public async Task<TestProcessResult> Run(bool install, CancellationToken ct, string globalJson = "global.json")
     {
         var subject = Path.Combine(_repositoryRoot, "scripts", _powershell ? "ensure-dotnet-sdk.ps1" : "ensure-dotnet-sdk.sh");
         var environment = new Dictionary<string, string?>
@@ -183,7 +183,7 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
             arguments.Add("--install");
         }
 
-        return TestProcess.Run(_powershell ? "pwsh" : "bash", _workspace.RootPath, arguments, ct, environment);
+        return await TestProcess.Run(_powershell ? "pwsh" : "bash", _workspace.RootPath, arguments, ct, environment);
     }
 
     /// <summary>Deletes the workspace.</summary>

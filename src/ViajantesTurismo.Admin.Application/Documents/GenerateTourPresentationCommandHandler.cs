@@ -18,7 +18,7 @@ public sealed class GenerateTourPresentationCommandHandler(
     private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
 
     /// <summary>Generates and persists the first tour presentation revision.</summary>
-    public ValueTask<Result<Guid>> Handle(GenerateTourPresentationCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(GenerateTourPresentationCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -28,10 +28,10 @@ public sealed class GenerateTourPresentationCommandHandler(
         if (localeResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, TourId: command.TourId));
-            return new(localeResult.ConvertError<string, Guid>());
+            return localeResult.ConvertError<string, Guid>();
         }
 
-        return new(documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct));
+        return await documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct);
     }
 
     private async Task<Result<Guid>> Prepare(GenerateTourPresentationCommand command, DocumentCommandCommit commit, CancellationToken ct)

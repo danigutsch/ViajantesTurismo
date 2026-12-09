@@ -57,13 +57,13 @@ public sealed class DocumentCommandIdempotency(
     /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The command result, replay, or audited conflict.</returns>
-    public Task<Result<Guid>> Execute(
+    public async Task<Result<Guid>> Execute(
         GenerateContractDraftCommand command,
         DocumentCommandPreparation prepare,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return ExecutePrepared(
+        return await ExecutePrepared(
             command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
             null, command.BookingId, prepare, ct);
     }
@@ -73,13 +73,13 @@ public sealed class DocumentCommandIdempotency(
     /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The command result, replay, or audited conflict.</returns>
-    public Task<Result<Guid>> Execute(
+    public async Task<Result<Guid>> Execute(
         GeneratePartnerBriefingCommand command,
         DocumentCommandPreparation prepare,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return ExecutePrepared(
+        return await ExecutePrepared(
             command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
             null, command.BookingId, prepare, ct);
     }
@@ -89,13 +89,13 @@ public sealed class DocumentCommandIdempotency(
     /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The command result, replay, or audited conflict.</returns>
-    public Task<Result<Guid>> Execute(
+    public async Task<Result<Guid>> Execute(
         GenerateTourPresentationCommand command,
         DocumentCommandPreparation prepare,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return ExecutePrepared(
+        return await ExecutePrepared(
             command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
             null, null, prepare, ct, command.TourId);
     }
@@ -105,13 +105,13 @@ public sealed class DocumentCommandIdempotency(
     /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The command result, replay, or audited conflict.</returns>
-    public Task<Result<Guid>> Execute(
+    public async Task<Result<Guid>> Execute(
         RegenerateDocumentDraftCommand command,
         DocumentCommandPreparation prepare,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return ExecutePrepared(
+        return await ExecutePrepared(
             command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
             command.DocumentId, null, prepare, ct);
     }
@@ -159,10 +159,10 @@ public sealed class DocumentCommandIdempotency(
         return await prepare(async (operation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
         {
             var operationWasInvoked = false;
-            var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, command, ownsStartedClaim, () =>
+            var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, command, ownsStartedClaim, async () =>
             {
                 operationWasInvoked = true;
-                return operation();
+                return await operation();
             }, ct);
             return result.IsFailure && !operationWasInvoked
                 ? DeferConflict(

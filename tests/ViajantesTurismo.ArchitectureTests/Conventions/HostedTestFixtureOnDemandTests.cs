@@ -9,7 +9,7 @@ namespace ViajantesTurismo.ArchitectureTests.Conventions;
 [Trait(SharedKernel.Testing.TestTraitNames.AreaName, TestTraits.AppHostArea)]
 public sealed class HostedTestFixtureOnDemandTests
 {
-    private const string Creation = "private Task<AspireTestApplication> CreateInfrastructure(";
+    private const string Creation = "private async Task<AspireTestApplication> CreateInfrastructure(";
     private const string ContainerStart = "private async Task<StartedContainer> StartContainer(";
 
     [Fact]

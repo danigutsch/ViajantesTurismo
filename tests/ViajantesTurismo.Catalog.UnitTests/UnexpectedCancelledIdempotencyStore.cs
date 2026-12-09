@@ -16,16 +16,16 @@ public sealed class UnexpectedCancelledIdempotencyStore : IIdempotencyStore
         string? resultFingerprint,
         CancellationToken ct) => ValueTask.CompletedTask;
 
-    public ValueTask Complete(
+    public async ValueTask Complete(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
-        CancellationToken ct) => Complete(operation, completedAt, resultFingerprint: null, ct);
+        CancellationToken ct) => await Complete(operation, completedAt, resultFingerprint: null, ct);
 
-    public ValueTask StageCompletion(
+    public async ValueTask StageCompletion(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         string? resultFingerprint,
-        CancellationToken ct) => Complete(operation, completedAt, resultFingerprint, ct);
+        CancellationToken ct) => await Complete(operation, completedAt, resultFingerprint, ct);
 
     public ValueTask<IdempotencyEntry?> Get(
         IdempotencyOperation operation,

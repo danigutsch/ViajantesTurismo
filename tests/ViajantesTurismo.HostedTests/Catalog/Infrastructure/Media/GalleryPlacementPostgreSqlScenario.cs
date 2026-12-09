@@ -56,7 +56,7 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Polls until a session is waiting on a PostgreSQL advisory transaction lock.</summary>
-    public Task WaitForBlockedMutation(CancellationToken ct) => WaitForBlockedMutation(connectionString, ct);
+    public async Task WaitForBlockedMutation(CancellationToken ct) => await WaitForBlockedMutation(connectionString, ct);
 
     /// <summary>Releases a gated upload once another transaction is waiting on its advisory lock.</summary>
     internal static async Task ReleaseWhenMutationWaits(string connectionString, TaskCompletionSource release, CancellationToken ct)

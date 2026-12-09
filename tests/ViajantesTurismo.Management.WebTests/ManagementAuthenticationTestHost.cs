@@ -67,8 +67,8 @@ internal sealed class ManagementAuthenticationTestHost : IAsyncDisposable
     }
 
     /// <summary>Disposes the underlying service provider.</summary>
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        return _provider.DisposeAsync();
+        await _provider.DisposeAsync();
     }
 }

@@ -15,6 +15,6 @@ public sealed class RequestActivityBehavior<TRequest, TResponse> : IPipelineBeha
     private readonly ActivityBehavior<TRequest, TResponse> inner = new();
 
     /// <inheritdoc />
-    public ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
-        => inner.Handle(request, next, ct);
+    public async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
+        => await inner.Handle(request, next, ct);
 }

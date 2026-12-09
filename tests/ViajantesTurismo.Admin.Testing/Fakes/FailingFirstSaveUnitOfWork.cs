@@ -6,11 +6,12 @@ public sealed class FailingFirstSaveUnitOfWork(Exception exception, IUnitOfWork 
 {
     private bool failed;
 
-    public Task SaveEntities(CancellationToken ct)
+    public async Task SaveEntities(CancellationToken ct)
     {
         if (failed)
         {
-            return inner.SaveEntities(ct);
+            await inner.SaveEntities(ct);
+            return;
         }
 
         failed = true;

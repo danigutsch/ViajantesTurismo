@@ -21,7 +21,7 @@ internal sealed class CatalogProjectionHostedService(
     private const string CatalogProjectionServiceName = "catalog-projections";
 
     /// <summary>Runs one projection batch and returns the number of items processed.</summary>
-    internal ValueTask<int> RunBatch(CancellationToken ct) => ExecuteBatch(ct);
+    internal async ValueTask<int> RunBatch(CancellationToken ct) => await ExecuteBatch(ct).ConfigureAwait(false);
 
     protected override async ValueTask<int> ExecuteBatch(CancellationToken ct)
     {

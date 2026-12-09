@@ -6,12 +6,12 @@ namespace ViajantesTurismo.HostedTests.Management.Browser;
 internal static class BrowserDirectoryDrop
 {
     /// <summary>Drops one directory that produces the supplied pages, followed by an empty page.</summary>
-    public static Task Dispatch(
+    public static async Task Dispatch(
         ILocator target,
         IReadOnlyList<IReadOnlyList<string>> pages,
         int fileSize = 4,
         bool deferFirstPage = false) =>
-        target.EvaluateAsync(
+        await target.EvaluateAsync(
             """
             (zone, { pages, fileSize, deferFirstPage }) => {
                 let readCount = 0;

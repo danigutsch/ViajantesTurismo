@@ -193,14 +193,14 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         await ResetBrandingTables(connection, ct);
     }
 
-    public Task<bool> BrandingSettingsTableExists(CancellationToken ct)
+    public async Task<bool> BrandingSettingsTableExists(CancellationToken ct)
     {
-        return BrandingSettingsTableExistsCore(ct);
+        return await BrandingSettingsTableExistsCore(ct);
     }
 
-    public Task<bool> PublicBrandingSettingsTableExists(CancellationToken ct)
+    public async Task<bool> PublicBrandingSettingsTableExists(CancellationToken ct)
     {
-        return PublicBrandingSettingsTableExistsCore(ct);
+        return await PublicBrandingSettingsTableExistsCore(ct);
     }
 
     public async Task<bool> BrandingOutboxTableExists(CancellationToken ct)

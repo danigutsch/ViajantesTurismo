@@ -71,9 +71,9 @@ internal sealed class PostgreSqlManagementSecurityPersistenceScenario : IAsyncDi
     }
 
     /// <summary>Returns the connection string of the security database resource.</summary>
-    internal static Task<string> GetConnectionString(
+    internal static async Task<string> GetConnectionString(
         SecurityPersistenceApplication app,
-        CancellationToken ct) => app.GetConnectionString(DatabaseResourceName, ct);
+        CancellationToken ct) => await app.GetConnectionString(DatabaseResourceName, ct);
 
     /// <summary>Creates a persistence test host connected to the scenario database.</summary>
     public ManagementSecurityPersistenceTestHost CreateHost(string? applicationName = null) =>
@@ -124,5 +124,5 @@ internal sealed class PostgreSqlManagementSecurityPersistenceScenario : IAsyncDi
     }
 
     /// <summary>Disposes the application and database.</summary>
-    public ValueTask DisposeAsync() => app.DisposeAsync();
+    public async ValueTask DisposeAsync() => await app.DisposeAsync();
 }

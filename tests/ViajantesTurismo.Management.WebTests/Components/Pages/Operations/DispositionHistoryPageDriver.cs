@@ -29,6 +29,6 @@ internal static class DispositionHistoryPageDriver
     }
 
     /// <summary>Clicks the one button with the given text.</summary>
-    public static Task Click(this IRenderedComponent<DispositionHistory> page, string text) =>
-        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == text).ClickAsync();
+    public static async Task Click(this IRenderedComponent<DispositionHistory> page, string text) =>
+        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == text).ClickAsync();
 }
