@@ -164,21 +164,21 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     }
 
     /// <summary>Releases a hold as a synthetic actor and returns the outcome without asserting success.</summary>
-    public Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, CancellationToken ct) =>
-        TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0003")), ct);
+    public async Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, CancellationToken ct) =>
+        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0003")), ct);
 
     /// <summary>Requests a release as the given actor and returns the outcome without asserting success.</summary>
-    public Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
-        TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext(actorId)), ct);
+    public async Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext(actorId)), ct);
 
     /// <summary>Withdraws the pending release request of a hold as the given actor through the Admin transaction and rollback hook.</summary>
-    public Task<Result<Hold>> TryWithdrawRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
-        RunResultCommand<WithdrawDocumentHoldReleaseCommand, Hold, WithdrawDocumentHoldReleaseCommandHandler>(
+    public async Task<Result<Hold>> TryWithdrawRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        await RunResultCommand<WithdrawDocumentHoldReleaseCommand, Hold, WithdrawDocumentHoldReleaseCommandHandler>(
             new WithdrawDocumentHoldReleaseCommand(documentId, holdId, AuditContext(actorId)), ct);
 
     /// <summary>Approves the pending release request of a hold as the given actor through the Admin transaction and rollback hook.</summary>
-    public Task<Result<Hold>> TryApproveRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
-        RunResultCommand<ApproveDocumentHoldReleaseCommand, Hold, ApproveDocumentHoldReleaseCommandHandler>(
+    public async Task<Result<Hold>> TryApproveRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
+        await RunResultCommand<ApproveDocumentHoldReleaseCommand, Hold, ApproveDocumentHoldReleaseCommandHandler>(
             new ApproveDocumentHoldReleaseCommand(documentId, holdId, AuditContext(actorId)), ct);
 
     /// <summary>Reads every stored release request, pending or decided, ordered by identifier.</summary>
@@ -243,13 +243,13 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         return await RunRelease(scope.ServiceProvider, command, ct);
     }
 
-    private ValueTask<Result<Hold>> RunRelease(IServiceProvider services, ReleaseDocumentHoldCommand command, CancellationToken ct)
+    private async ValueTask<Result<Hold>> RunRelease(IServiceProvider services, ReleaseDocumentHoldCommand command, CancellationToken ct)
     {
         var context = services.GetRequiredService<AdminWriteDbContext>();
         var handler = services.GetRequiredService<ReleaseDocumentHoldCommandHandler>();
         var behavior = new AdminTransactionBehavior<ReleaseDocumentHoldCommand, Result<Hold>>(
             context, services.GetRequiredService<IServiceScopeFactory>(), releaseLogger);
-        return behavior.Handle(command, () => handler.Handle(command, ct), ct);
+        return await behavior.Handle(command, () => handler.Handle(command, ct), ct);
     }
 
     /// <summary>Reads one hold of the lineage of the document through the single-hold handler.</summary>
@@ -298,8 +298,8 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     }
 
     /// <summary>Runs the idempotency purge in the disposition transaction with one hold check.</summary>
-    public Task<DocumentPurgeCounts> PurgeIdempotency(DateTimeOffset cutoff, CancellationToken ct) =>
-        PurgeIdempotency(cutoff, heldLineages: null, ct);
+    public async Task<DocumentPurgeCounts> PurgeIdempotency(DateTimeOffset cutoff, CancellationToken ct) =>
+        await PurgeIdempotency(cutoff, heldLineages: null, ct);
 
     /// <summary>Runs the same transaction with a supplied hold check when a test controls the hold timing.</summary>
     public async Task<DocumentPurgeCounts> PurgeIdempotency(DateTimeOffset cutoff, HeldDocumentLineages? heldLineages, CancellationToken ct)
@@ -363,14 +363,14 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     }
 
     /// <summary>Records a completeness watermark through the Admin transaction as a synthetic exporter.</summary>
-    public Task<Result<DocumentDispositionWatermark>> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct) =>
-        RunResultCommand<RecordDocumentDispositionWatermarkCommand, DocumentDispositionWatermark, RecordDocumentDispositionWatermarkCommandHandler>(
+    public async Task<Result<DocumentDispositionWatermark>> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct) =>
+        await RunResultCommand<RecordDocumentDispositionWatermarkCommand, DocumentDispositionWatermark, RecordDocumentDispositionWatermarkCommandHandler>(
             new RecordDocumentDispositionWatermarkCommand(completeThrough, "system:history-export"), ct);
 
     /// <summary>Replays an authoritative history snapshot into this database through the Admin transaction.</summary>
-    public Task<Result<DocumentRestoreReplayReport>> Replay(
+    public async Task<Result<DocumentRestoreReplayReport>> Replay(
         DateTimeOffset backupPoint, DocumentDispositionHistorySnapshot authoritative, CancellationToken ct) =>
-        RunResultCommand<ReplayDocumentDispositionHistoryCommand, DocumentRestoreReplayReport, ReplayDocumentDispositionHistoryCommandHandler>(
+        await RunResultCommand<ReplayDocumentDispositionHistoryCommand, DocumentRestoreReplayReport, ReplayDocumentDispositionHistoryCommandHandler>(
             new ReplayDocumentDispositionHistoryCommand(backupPoint, authoritative), ct);
 
     /// <summary>

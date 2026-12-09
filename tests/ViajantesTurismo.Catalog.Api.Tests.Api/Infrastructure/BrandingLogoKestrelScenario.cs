@@ -77,8 +77,8 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
     }
 
     /// <summary>Sends the raw logo headers with a declared body length and writes the requested prefix.</summary>
-    public Task SendPartialUpload(RawHttpUpload upload, ReadOnlyMemory<byte> body, int bytesToSend, CancellationToken ct) =>
-        upload.Send(
+    public async Task SendPartialUpload(RawHttpUpload upload, ReadOnlyMemory<byte> body, int bytesToSend, CancellationToken ct) =>
+        await upload.Send(
             baseUri,
             HttpMethod.Put,
             BrandingLogoRequests.ManagementLogoPath,

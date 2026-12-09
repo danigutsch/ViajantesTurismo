@@ -8,9 +8,9 @@ public sealed class ObservedCatalogTourMutationLock(ICatalogTourMutationLock inn
 
     public Task AcquisitionStarted => acquisitionStarted.Task;
 
-    public ValueTask<IAsyncDisposable> Acquire(IReadOnlyCollection<Guid> catalogTourIds, CancellationToken ct)
+    public async ValueTask<IAsyncDisposable> Acquire(IReadOnlyCollection<Guid> catalogTourIds, CancellationToken ct)
     {
         acquisitionStarted.TrySetResult();
-        return inner.Acquire(catalogTourIds, ct);
+        return await inner.Acquire(catalogTourIds, ct);
     }
 }

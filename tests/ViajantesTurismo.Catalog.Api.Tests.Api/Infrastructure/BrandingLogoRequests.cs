@@ -10,7 +10,7 @@ internal static class BrandingLogoRequests
     private const string PublicLogoPathPrefix = $"/api/v1/{BrandingRoutes.PublicSettingsPath}/logo/";
 
     /// <summary>Sends a PUT of raw image bytes with the declared content type and optional If-Match values.</summary>
-    public static Task<HttpResponseMessage> PutLogo(HttpClient client, byte[] content, string contentType, params string[] ifMatch)
+    public static async Task<HttpResponseMessage> PutLogo(HttpClient client, byte[] content, string contentType, params string[] ifMatch)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -24,11 +24,11 @@ internal static class BrandingLogoRequests
             message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
         }
 
-        return client.SendAsync(message, TestContext.Current.CancellationToken);
+        return await client.SendAsync(message, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Sends a DELETE of the logo, adding an If-Match header when values are given.</summary>
-    public static Task<HttpResponseMessage> DeleteLogo(HttpClient client, params string[] ifMatch)
+    public static async Task<HttpResponseMessage> DeleteLogo(HttpClient client, params string[] ifMatch)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -38,11 +38,11 @@ internal static class BrandingLogoRequests
             message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
         }
 
-        return client.SendAsync(message, TestContext.Current.CancellationToken);
+        return await client.SendAsync(message, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Sends a GET of the public logo with the given address and optional If-None-Match value.</summary>
-    public static Task<HttpResponseMessage> GetLogo(HttpClient client, string address, string? ifNoneMatch = null)
+    public static async Task<HttpResponseMessage> GetLogo(HttpClient client, string address, string? ifNoneMatch = null)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -52,6 +52,6 @@ internal static class BrandingLogoRequests
             message.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch).ShouldBeTrue();
         }
 
-        return client.SendAsync(message, TestContext.Current.CancellationToken);
+        return await client.SendAsync(message, TestContext.Current.CancellationToken);
     }
 }

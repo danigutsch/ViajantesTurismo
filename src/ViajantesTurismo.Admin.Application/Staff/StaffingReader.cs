@@ -17,7 +17,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
     /// <param name="actorId">The authenticated subject making the decision.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The active staff at decision time.</returns>
-    public Task<ActiveStaff> ForDecision(string actorId, CancellationToken ct) => Read(actorId, InitialDisplayName, ct);
+    public async Task<ActiveStaff> ForDecision(string actorId, CancellationToken ct) => await Read(actorId, InitialDisplayName, ct);
 
     /// <summary>Returns the active staff, creating the initial member with the given display name on first use.</summary>
     /// <param name="actorId">The authenticated subject.</param>

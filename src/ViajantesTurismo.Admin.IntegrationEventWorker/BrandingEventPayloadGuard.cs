@@ -8,7 +8,7 @@ internal sealed class BrandingEventPayloadGuard(
     [FromKeyedServices(AdminWorkerIntegrationEvents.GeneratedPublisherKey)] IEventEnvelopePublisher publisher) : IEventEnvelopePublisher
 {
     /// <inheritdoc />
-    public ValueTask Publish(EventEnvelope envelope, CancellationToken ct)
+    public async ValueTask Publish(EventEnvelope envelope, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         ct.ThrowIfCancellationRequested();
@@ -19,6 +19,6 @@ internal sealed class BrandingEventPayloadGuard(
             BrandingEventLimits.EnsurePayloadFits(payload);
         }
 
-        return publisher.Publish(envelope, ct);
+        await publisher.Publish(envelope, ct).ConfigureAwait(false);
     }
 }

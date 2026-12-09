@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Infrastructure.Staff;
 internal sealed class StaffDirectoryStore(AdminWriteDbContext dbContext) : IStaffDirectoryStore
 {
     /// <inheritdoc />
-    public Task<bool> HasMembers(CancellationToken ct) => dbContext.StaffMembers.AnyAsync(ct);
+    public async Task<bool> HasMembers(CancellationToken ct) => await dbContext.StaffMembers.AnyAsync(ct);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct) =>
@@ -17,12 +17,12 @@ internal sealed class StaffDirectoryStore(AdminWriteDbContext dbContext) : IStaf
             .ToListAsync(ct);
 
     /// <inheritdoc />
-    public Task<StaffMember?> GetById(Guid id, CancellationToken ct) =>
-        dbContext.StaffMembers.SingleOrDefaultAsync(member => member.Id == id, ct);
+    public async Task<StaffMember?> GetById(Guid id, CancellationToken ct) =>
+        await dbContext.StaffMembers.SingleOrDefaultAsync(member => member.Id == id, ct);
 
     /// <inheritdoc />
-    public Task<StaffMember?> FindBySubject(string subjectId, CancellationToken ct) =>
-        dbContext.StaffMembers.SingleOrDefaultAsync(member => member.SubjectId == subjectId, ct);
+    public async Task<StaffMember?> FindBySubject(string subjectId, CancellationToken ct) =>
+        await dbContext.StaffMembers.SingleOrDefaultAsync(member => member.SubjectId == subjectId, ct);
 
     /// <inheritdoc />
     public void Add(StaffMember member) => dbContext.StaffMembers.Add(member);

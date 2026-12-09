@@ -12,44 +12,44 @@ internal sealed class CountingDocumentReplayTarget : IDocumentRestoreReplayTarge
     public int Calls => calls;
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
-        Guid requestId, string approvedBy, DateTimeOffset approvedAt, int activeStaffCount, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
+        Guid requestId, string approvedBy, DateTimeOffset approvedAt, int activeStaffCount, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct) => await Count();
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct) => Count();
+    public async Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct) => await Count();
 
     private Task<DocumentReplayOutcome> Count()
     {

@@ -190,13 +190,13 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
             ct).ConfigureAwait(false);
     }
 
-    private Task<HttpOutcome<GetDocumentDto>> PostCommand(
+    private async Task<HttpOutcome<GetDocumentDto>> PostCommand(
         string requestUri,
         HttpStatusCode successStatusCode,
         CancellationToken ct) =>
-        PostCommand(new HttpRequestMessage(HttpMethod.Post, new Uri(requestUri, UriKind.Relative)), successStatusCode, ct);
+        await PostCommand(new HttpRequestMessage(HttpMethod.Post, new Uri(requestUri, UriKind.Relative)), successStatusCode, ct).ConfigureAwait(false);
 
-    private Task<HttpOutcome<GetDocumentDto>> PostCommand(
+    private async Task<HttpOutcome<GetDocumentDto>> PostCommand(
         string requestUri,
         HttpStatusCode successStatusCode,
         string idempotencyKey,
@@ -204,7 +204,7 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(requestUri, UriKind.Relative));
         request.Headers.Add(ContractConstants.IdempotencyKeyHeaderName, idempotencyKey);
-        return PostCommand(request, successStatusCode, ct);
+        return await PostCommand(request, successStatusCode, ct).ConfigureAwait(false);
     }
 
     private async Task<HttpOutcome<GetDocumentDto>> PostCommand(

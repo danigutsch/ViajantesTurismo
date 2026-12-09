@@ -32,8 +32,8 @@ internal sealed class SharedRateLimitStoreHost : IDisposable
         [.. host.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations.Select(registration => registration.Name)];
 
     /// <summary>Asks the registered store for one permit of the given key.</summary>
-    public ValueTask<SharedFixedWindowCount> Increment(string key, CancellationToken ct) =>
-        host.Services.GetRequiredService<ISharedFixedWindowStore>().Increment(key, 1, TimeSpan.FromMinutes(1), ct);
+    public async ValueTask<SharedFixedWindowCount> Increment(string key, CancellationToken ct) =>
+        await host.Services.GetRequiredService<ISharedFixedWindowStore>().Increment(key, 1, TimeSpan.FromMinutes(1), ct);
 
     /// <inheritdoc />
     public void Dispose() => host.Dispose();

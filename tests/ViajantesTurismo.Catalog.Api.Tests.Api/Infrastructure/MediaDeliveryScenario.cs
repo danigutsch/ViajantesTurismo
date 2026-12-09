@@ -89,5 +89,5 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the host.</summary>
-    public ValueTask DisposeAsync() => Factory.DisposeAsync();
+    public async ValueTask DisposeAsync() => await Factory.DisposeAsync();
 }

@@ -32,10 +32,10 @@ public interface IPublicContentStore
     /// <param name="key">The canonical content key.</param>
     /// <param name="ct">A token to cancel the operation.</param>
     /// <returns>The content entry, or <see langword="null" /> when missing.</returns>
-    Task<EditablePublicContent?> GetContent(PublicContentKey key, CancellationToken ct)
+    async Task<EditablePublicContent?> GetContent(PublicContentKey key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(key);
-        return GetContent(key.Value, ct);
+        return await GetContent(key.Value, ct);
     }
 
     /// <summary>

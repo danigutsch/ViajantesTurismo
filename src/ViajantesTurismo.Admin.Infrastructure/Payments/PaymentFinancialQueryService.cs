@@ -26,12 +26,12 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         (await Read(bookingId, true, actorId, null, ct))?.History;
 
     /// <inheritdoc />
-    public Task<GetBookingFinancialPageDto?> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        Read(bookingId, false, null, request, ct);
+    public async Task<GetBookingFinancialPageDto?> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
+        await Read(bookingId, false, null, request, ct);
 
     /// <inheritdoc />
-    public Task<GetBookingFinancialPageDto?> GetSensitivePage(Guid bookingId, string actorId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        Read(bookingId, true, actorId, request, ct);
+    public async Task<GetBookingFinancialPageDto?> GetSensitivePage(Guid bookingId, string actorId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
+        await Read(bookingId, true, actorId, request, ct);
 
     private async Task<GetBookingFinancialPageDto?> Read(Guid bookingId, bool sensitive, string? actorId, BookingFinancialPageRequestDto? request, CancellationToken ct)
     {

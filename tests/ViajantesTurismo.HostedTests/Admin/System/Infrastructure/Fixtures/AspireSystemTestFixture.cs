@@ -45,16 +45,16 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
     /// Gets the isolated System stack, whose Management dashboard counts only the Catalog evidence of its collection; the caller
     /// belongs to <see cref="IsolatedSystemStackGroup"/>, which stops the stack when it finishes.
     /// </summary>
-    internal Task<AspireTestApplication> GetIsolatedApplication(CancellationToken ct) =>
-        shared.GetApplication(HostedProfile.System, HostedTestFixture.IsolatedSystemStack, ct);
+    internal async Task<AspireTestApplication> GetIsolatedApplication(CancellationToken ct) =>
+        await shared.GetApplication(HostedProfile.System, HostedTestFixture.IsolatedSystemStack, ct);
 
     /// <inheritdoc />
-    public Task<HttpClient> CreateApiClient(CancellationToken ct) =>
-        CreateAuthenticatedResourceClient(ResourceNames.Api, ApiAudienceNames.Admin, ct);
+    public async Task<HttpClient> CreateApiClient(CancellationToken ct) =>
+        await CreateAuthenticatedResourceClient(ResourceNames.Api, ApiAudienceNames.Admin, ct);
 
     /// <summary>Creates an authenticated HTTP client for the Catalog API resource.</summary>
-    internal Task<HttpClient> CreateCatalogApiClient(CancellationToken ct) =>
-        CreateAuthenticatedResourceClient(ResourceNames.CatalogApi, ApiAudienceNames.Catalog, ct);
+    internal async Task<HttpClient> CreateCatalogApiClient(CancellationToken ct) =>
+        await CreateAuthenticatedResourceClient(ResourceNames.CatalogApi, ApiAudienceNames.Catalog, ct);
 
     /// <summary>Creates an HTTP client for the named Aspire resource; throws when the fixture is not initialized.</summary>
     internal HttpClient CreateResourceClient(string resourceName)

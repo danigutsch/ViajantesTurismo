@@ -62,6 +62,12 @@ intent whether they are synchronous or asynchronous.
 
 The repository's SharedKernel style analyzer backs this rule with `SKSTYLE001`.
 
+Declare a method that returns another call's task `async` and await it. A method that returns the
+task directly is missing from exception stack traces, throws synchronously instead of through the
+task, and leaves its `using` and `try` scopes before the task completes. `SKSTYLE021` enforces this
+and offers a code fix. Completed or stored tasks (`Task.CompletedTask`, `Task.FromResult`, a field)
+may be returned directly.
+
 **Error Classes:** Suffix with `Errors`
 
 ```csharp

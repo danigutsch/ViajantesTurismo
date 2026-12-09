@@ -56,14 +56,14 @@ public sealed class DocumentAuditWriter(
             ct);
 
     /// <summary>Persists rejection evidence with the lineage captured by the command.</summary>
-    public Task<Result> AddRejected(
+    public async Task<Result> AddRejected(
         DocumentAuditContext auditContext,
         DocumentAuditOperation operation,
         DocumentRejectionAudit rejection,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rejection);
-        return Persist(
+        return await Persist(
             auditContext,
             operation,
             new AuditResource(rejection.DocumentId, rejection.BookingId, rejection.TourId, rejection.DocumentRevision, rejection.DocumentLineageId),
@@ -100,11 +100,11 @@ public sealed class DocumentAuditWriter(
     /// Adds a record for an operation on the disposition history as a whole, such as its export or its replay into a
     /// restore. The record names no document.
     /// </summary>
-    public Task<Result> AddDispositionHistory(
+    public async Task<Result> AddDispositionHistory(
         DocumentAuditContext auditContext,
         DocumentAuditOperation operation,
         DocumentAuditReasonCode reasonCode,
-        CancellationToken ct) => Persist(
+        CancellationToken ct) => await Persist(
             auditContext,
             operation,
             new AuditResource(null, null, null, null, null),

@@ -7,9 +7,9 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class ApprovePaymentInstructionsCommandHandler(PaymentInstructionWorkflow workflow) : ICommandHandler<ApprovePaymentInstructionsCommand, Result<Guid>>
 {
     /// <summary>Applies the requested instruction lifecycle action.</summary>
-    public ValueTask<Result<Guid>> Handle(ApprovePaymentInstructionsCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(ApprovePaymentInstructionsCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return workflow.ApplyChange(command.Target, command.OperationScope, command.Input, command.ActorId, command.IdempotencyKey, PaymentInstructionAuditOperation.Approved, ct);
+        return await workflow.ApplyChange(command.Target, command.OperationScope, command.Input, command.ActorId, command.IdempotencyKey, PaymentInstructionAuditOperation.Approved, ct);
     }
 }

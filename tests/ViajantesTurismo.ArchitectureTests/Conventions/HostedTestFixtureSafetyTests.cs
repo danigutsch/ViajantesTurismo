@@ -69,7 +69,7 @@ public sealed class HostedTestFixtureSafetyTests
         var fixture = HostedTestFixtureSource.ReadNormalized();
 
         // Act
-        var infrastructure = HostedTestFixtureSource.Body(HostedTestFixtureSource.Read(), "private Task<AspireTestApplication> CreateInfrastructure(");
+        var infrastructure = HostedTestFixtureSource.Body(HostedTestFixtureSource.Read(), "private async Task<AspireTestApplication> CreateInfrastructure(");
         var nonDurableServers = HostedTestFixtureSource.Count(fixture, ".WithoutDurability()");
 
         // Assert

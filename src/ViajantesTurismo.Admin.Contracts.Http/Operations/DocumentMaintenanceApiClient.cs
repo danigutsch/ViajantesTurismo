@@ -14,13 +14,13 @@ public sealed class DocumentMaintenanceApiClient(HttpClient httpClient) :
     private const string MaintenanceRoute = "/api/v1/operations/document-maintenance";
 
     /// <inheritdoc />
-    public Task<HttpOutcome<DocumentMaintenanceHistoryDto>> Read(CancellationToken ct) =>
-        ReadRequiredCollections(MaintenanceRoute, DocumentsApiClientJsonContext.Default.DocumentMaintenanceHistoryDto,
+    public async Task<HttpOutcome<DocumentMaintenanceHistoryDto>> Read(CancellationToken ct) =>
+        await ReadRequiredCollections(MaintenanceRoute, DocumentsApiClientJsonContext.Default.DocumentMaintenanceHistoryDto,
             static history => IsComplete(history.DraftRuns) && IsComplete(history.AuditRuns)
-                && IsComplete(history.IdempotencyRuns) && IsComplete(history.Schedules), ct);
+                && IsComplete(history.IdempotencyRuns) && IsComplete(history.Schedules), ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentMaintenanceTimelineDto>> Read(
+    public async Task<HttpOutcome<GetDocumentMaintenanceTimelineDto>> Read(
         DocumentMaintenanceJob job, DocumentMaintenanceRunCursorDto? before, CancellationToken ct)
     {
         var route = $"{MaintenanceRoute}/{GetJobPath(job)}";
@@ -29,12 +29,12 @@ public sealed class DocumentMaintenanceApiClient(HttpClient httpClient) :
             route = AddPosition(route, "beforeOccurredAt", before.OccurredAtUtc, before.RunId);
         }
 
-        return ReadRequiredCollections(route, DocumentsApiClientJsonContext.Default.GetDocumentMaintenanceTimelineDto,
-            static timeline => IsComplete(timeline.Runs), ct);
+        return await ReadRequiredCollections(route, DocumentsApiClientJsonContext.Default.GetDocumentMaintenanceTimelineDto,
+            static timeline => IsComplete(timeline.Runs), ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentMaintenanceExecutionsDto>> ReadExecutions(
+    public async Task<HttpOutcome<GetDocumentMaintenanceExecutionsDto>> ReadExecutions(
         DocumentMaintenanceJob job, DocumentMaintenanceExecutionCursorDto? before, CancellationToken ct)
     {
         var route = $"{MaintenanceRoute}/{GetJobPath(job)}/executions";
@@ -43,14 +43,14 @@ public sealed class DocumentMaintenanceApiClient(HttpClient httpClient) :
             route = AddPosition(route, "beforeStartedAt", before.StartedAtUtc, before.RunId);
         }
 
-        return ReadRequiredCollections(route, DocumentsApiClientJsonContext.Default.GetDocumentMaintenanceExecutionsDto,
-            static page => IsComplete(page.Executions), ct);
+        return await ReadRequiredCollections(route, DocumentsApiClientJsonContext.Default.GetDocumentMaintenanceExecutionsDto,
+            static page => IsComplete(page.Executions), ct).ConfigureAwait(false);
     }
 
-    private Task<HttpOutcome<T>> ReadRequiredCollections<T>(string route, JsonTypeInfo<T> typeInfo, Func<T, bool> isComplete, CancellationToken ct)
+    private async Task<HttpOutcome<T>> ReadRequiredCollections<T>(string route, JsonTypeInfo<T> typeInfo, Func<T, bool> isComplete, CancellationToken ct)
         where T : class =>
-        HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
-            HttpStatusCode.OK, typeInfo, DocumentsApiClientJsonContext.Default.ContractValidationProblemDto, validateValue: isComplete, ct);
+        await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
+            HttpStatusCode.OK, typeInfo, DocumentsApiClientJsonContext.Default.ContractValidationProblemDto, validateValue: isComplete, ct).ConfigureAwait(false);
 
     private static bool IsComplete<T>(IReadOnlyList<T>? items) where T : class => items is not null && items.All(static item => item is not null);
 

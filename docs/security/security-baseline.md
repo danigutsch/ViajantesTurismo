@@ -22,7 +22,7 @@ scripts free of remote sources. Public Web keeps `connect-src` to `self`. Both b
 styles and scripts by default.
 
 The policy is the same in every environment, and the browser refresh of `dotnet watch` works under it. With the
-pinned .NET SDK 11.0.100 the refresh scripts load from `/_framework/` on the site and their WebSocket connects to
+pinned .NET SDK 11.0.101 the refresh scripts load from `/_framework/` on the site and their WebSocket connects to
 `/_framework/dotnet-browser-tools/connect` on the site; Management Web forwards it to the watcher at the loopback
 address in `ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS`, which the browser never sees. That SDK no longer sets
 `ASPNETCORE_AUTO_RELOAD_WS_ENDPOINT`, the separate port an SDK 10 watcher asks the browser to open, so Development

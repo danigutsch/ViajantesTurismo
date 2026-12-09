@@ -304,8 +304,8 @@ public sealed class CatalogTourPresentationService(
     }
 
     /// <summary>Drains committed placement intents in tour order up to the supplied wake-up sequence.</summary>
-    public ValueTask ApplyGalleryIntents(Guid catalogTourId, long throughSequence, CancellationToken ct) =>
-        ApplyGalleryIntents(catalogTourId, throughSequence, causationEventId: null, ct);
+    public async ValueTask ApplyGalleryIntents(Guid catalogTourId, long throughSequence, CancellationToken ct) =>
+        await ApplyGalleryIntents(catalogTourId, throughSequence, causationEventId: null, ct);
 
     /// <summary>Drains committed intents and records the wake responsible for the resulting appends when supplied.</summary>
     internal async ValueTask ApplyGalleryIntents(Guid catalogTourId, long throughSequence, Guid? causationEventId, CancellationToken ct)

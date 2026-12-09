@@ -8,12 +8,12 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class ReviewBookingFinancialRecordCommandHandler(BookingPaymentOperations executor, TimeProvider clock) : ICommandHandler<ReviewBookingFinancialRecordCommand, Result<Guid>>
 {
     /// <summary>Validates and applies the explicit financial operation.</summary>
-    public ValueTask<Result<Guid>> Handle(ReviewBookingFinancialRecordCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(ReviewBookingFinancialRecordCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         var input = command.Input;
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, command.TargetId, command.ActorId, input, PaymentFinancialContractJsonContext.Default.ReviewFinancialRecordDto);
-        return executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
+        return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
             return Task.FromResult(tour.ReviewBookingFinancialRecord(command.BookingId, input.ExpectedVersion, command.TargetId, input.ChangesRequested, command.ActorId, now));

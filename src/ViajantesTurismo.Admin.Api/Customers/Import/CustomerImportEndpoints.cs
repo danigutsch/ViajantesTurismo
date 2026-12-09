@@ -77,7 +77,7 @@ internal static class CustomerImportEndpoints
         return app;
     }
 
-    private static ValueTask<Results<Ok<ImportResultDto>, ProblemHttpResult>> ImportCustomers(
+    private static async ValueTask<Results<Ok<ImportResultDto>, ProblemHttpResult>> ImportCustomers(
         [Required]
         IFormFile? file,
         [FromServices] IMalwareScanner scanner,
@@ -85,16 +85,16 @@ internal static class CustomerImportEndpoints
         [FromServices] CustomerImportWorkflowService workflow,
         [FromServices] CustomerImportTelemetry telemetry,
         CancellationToken ct) =>
-        ProcessImport(file, null, CustomerImportTelemetry.Operation.Import, scanner, logger, workflow, telemetry, ct);
+        await ProcessImport(file, null, CustomerImportTelemetry.Operation.Import, scanner, logger, workflow, telemetry, ct);
 
-    private static ValueTask<Results<Ok<ImportResultDto>, ProblemHttpResult>> CommitImportWithResolutions(
+    private static async ValueTask<Results<Ok<ImportResultDto>, ProblemHttpResult>> CommitImportWithResolutions(
         [AsParameters] CommitCustomerImportFormDto form,
         [FromServices] IMalwareScanner scanner,
         [FromServices] ILogger<CustomerImportEndpointsCategory> logger,
         [FromServices] CustomerImportWorkflowService workflow,
         [FromServices] CustomerImportTelemetry telemetry,
         CancellationToken ct) =>
-        ProcessImport(form.File, form.ConflictResolutions, CustomerImportTelemetry.Operation.Commit, scanner, logger, workflow, telemetry, ct);
+        await ProcessImport(form.File, form.ConflictResolutions, CustomerImportTelemetry.Operation.Commit, scanner, logger, workflow, telemetry, ct);
 
     private static async ValueTask<Results<Ok<ImportResultDto>, ProblemHttpResult>> ProcessImport(
         IFormFile? file,

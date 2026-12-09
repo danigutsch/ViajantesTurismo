@@ -93,11 +93,11 @@ internal sealed class CapturingNewIdempotencyStore(
     }
 
     /// <summary>Captures the arguments, then reports the competing entry as already started or starts a new entry.</summary>
-    public ValueTask<IdempotencyStartResult> TryStart(
+    public async ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
-        CancellationToken ct) => TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct);
+        CancellationToken ct) => await TryStart(operation, startedAt, lockDuration, retentionOwner: null, ct);
 
     /// <summary>Captures the arguments including the retention owner, then reports the competing entry or starts a new entry.</summary>
     public ValueTask<IdempotencyStartResult> TryStart(

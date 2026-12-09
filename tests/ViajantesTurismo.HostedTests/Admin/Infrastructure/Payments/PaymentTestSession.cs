@@ -134,8 +134,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     public int TrackedInstructionRevisions => Context.ChangeTracker.Entries<DocumentDraft>().Count(entry => entry.Entity.RequiresPaymentInstructionWorkflow);
 
     /// <summary>Reads persisted metadata-only audit evidence for an instruction.</summary>
-    public Task<IReadOnlyList<PaymentInstructionAuditMetadata>> ReadInstructionAudits(Guid documentId, CancellationToken ct) =>
-        _provider.GetRequiredService<IPaymentInstructionStore>().GetAudits(documentId, ct);
+    public async Task<IReadOnlyList<PaymentInstructionAuditMetadata>> ReadInstructionAudits(Guid documentId, CancellationToken ct) =>
+        await _provider.GetRequiredService<IPaymentInstructionStore>().GetAudits(documentId, ct);
 
     /// <summary>Persists accumulated instruction audits through the same store as a command.</summary>
     public async Task SeedInstructionAudits(Guid bookingId, IEnumerable<PaymentInstructionAuditMetadata> audits, CancellationToken ct)
@@ -150,8 +150,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     }
 
     /// <summary>Dispatches a payment command through the production mediator pipeline.</summary>
-    public ValueTask<Result<Guid>> Send(ICommand<Result<Guid>> command, CancellationToken ct) =>
-        _provider.GetRequiredService<ISender>().Send(command, ct);
+    public async ValueTask<Result<Guid>> Send(ICommand<Result<Guid>> command, CancellationToken ct) =>
+        await _provider.GetRequiredService<ISender>().Send(command, ct);
 
     /// <summary>Holds the booking row lock until the returned transaction is rolled back or disposed.</summary>
     public async Task<IDbContextTransaction> HoldBooking(Guid bookingId, CancellationToken ct)
@@ -193,8 +193,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         return (entry, sealedSha256);
     }
     /// <summary>Reads the void that the disposition history records for a document revision; a revision has at most one.</summary>
-    public Task<DocumentDispositionEntry> ReadRecordedVoid(Guid documentId, CancellationToken ct) =>
-        Context.DocumentDispositionEntries.AsNoTracking()
+    public async Task<DocumentDispositionEntry> ReadRecordedVoid(Guid documentId, CancellationToken ct) =>
+        await Context.DocumentDispositionEntries.AsNoTracking()
             .SingleAsync(candidate => candidate.Kind == DocumentDispositionKind.RevisionVoided && candidate.TargetId == documentId, ct);
     /// <summary>Counts persisted payment account rows.</summary>
     public async Task<int> AccountCount(CancellationToken ct) => await Context.Set<PaymentAccountRow>().CountAsync(ct);
@@ -210,11 +210,11 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     /// <summary>Reads the protected (encrypted) state bytes stored for the payment account with <paramref name="id" />.</summary>
     public async Task<byte[]> AccountCiphertext(Guid id, CancellationToken ct) => await Context.Set<PaymentAccountRow>().Where(row => row.Id == id).Select(row => row.ProtectedState).SingleAsync(ct);
     /// <summary>Loads the tour that contains the booking with <paramref name="bookingId" />, or null when none exists.</summary>
-    public Task<Tour?> ReloadTour(Guid bookingId, CancellationToken ct) => _provider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct);
+    public async Task<Tour?> ReloadTour(Guid bookingId, CancellationToken ct) => await _provider.GetRequiredService<ITourStore>().GetByBookingId(bookingId, ct);
     /// <summary>Resolves the payment account query service.</summary>
     public IPaymentAccountQueryService Accounts => _provider.GetRequiredService<IPaymentAccountQueryService>();
     /// <summary>Resolves the payment financial query service.</summary>
     public IPaymentFinancialQueryService Financials => _provider.GetRequiredService<IPaymentFinancialQueryService>();
     /// <summary>Disposes the underlying service provider.</summary>
-    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _provider.DisposeAsync();
 }

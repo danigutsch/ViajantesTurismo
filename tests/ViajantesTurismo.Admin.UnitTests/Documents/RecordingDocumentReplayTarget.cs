@@ -46,68 +46,68 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     }
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
     {
         RestoredPlacement = placement;
-        return Record($"restore-hold {placement.HoldId:N}");
+        return await Record($"restore-hold {placement.HoldId:N}");
     }
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct) =>
-        Record($"release-hold {holdId:N} {releasedBy} {reasonCode}");
+    public async Task<DocumentReplayOutcome> ReleaseHold(Guid holdId, string releasedBy, string reasonCode, DateTimeOffset releasedAt, CancellationToken ct) =>
+        await Record($"release-hold {holdId:N} {releasedBy} {reasonCode}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> RestoreHoldReleaseRequest(DocumentHoldReleaseProposal proposal, CancellationToken ct)
     {
         RestoredProposal = proposal;
-        return Record($"restore-release-request {proposal.RequestId:N}");
+        return await Record($"restore-release-request {proposal.RequestId:N}");
     }
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct) =>
-        Record($"withdraw-release-request {requestId:N}");
+    public async Task<DocumentReplayOutcome> WithdrawHoldReleaseRequest(Guid requestId, CancellationToken ct) =>
+        await Record($"withdraw-release-request {requestId:N}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
+    public async Task<DocumentReplayOutcome> ApproveHoldReleaseRequest(
         Guid requestId, string approvedBy, DateTimeOffset approvedAt, int activeStaffCount, CancellationToken ct) =>
-        Record($"approve-release-request {requestId:N} {approvedBy} {activeStaffCount}");
+        await Record($"approve-release-request {requestId:N} {approvedBy} {activeStaffCount}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct) => Record($"remove-draft {revisionId:N}");
+    public async Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct) => await Record($"remove-draft {revisionId:N}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct) => Record($"remove-audit {recordId:N}");
+    public async Task<DocumentReplayOutcome> RemoveAuditRecord(Guid recordId, CancellationToken ct) => await Record($"remove-audit {recordId:N}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) =>
-        Record($"remove-idempotency {scope} {key}");
+    public async Task<DocumentReplayOutcome> RemoveIdempotencyEntry(string scope, string key, CancellationToken ct) =>
+        await Record($"remove-idempotency {scope} {key}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct) =>
-        Record($"anonymize-customer {customerId:N} {anonymizedAt:O}");
+    public async Task<DocumentReplayOutcome> AnonymizeCustomer(Guid customerId, DateTimeOffset anonymizedAt, CancellationToken ct) =>
+        await Record($"anonymize-customer {customerId:N} {anonymizedAt:O}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => Record($"erase-booking-text {bookingId:N}");
+    public async Task<DocumentReplayOutcome> EraseBookingStaffText(Guid bookingId, CancellationToken ct) => await Record($"erase-booking-text {bookingId:N}");
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> RestoreFinalization(DocumentFinalizationRecord finalization, CancellationToken ct)
     {
         RestoredFinalization = finalization;
-        return Record($"restore-finalization {finalization.RevisionId:N} {finalization.ContentSha256}");
+        return await Record($"restore-finalization {finalization.RevisionId:N} {finalization.ContentSha256}");
     }
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> RestoreVoid(DocumentVoidRecord voided, CancellationToken ct)
     {
         RestoredVoid = voided;
-        return Record($"restore-void {voided.RevisionId:N} {voided.Reason}");
+        return await Record($"restore-void {voided.RevisionId:N} {voided.Reason}");
     }
 
     /// <inheritdoc />
-    public Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct)
+    public async Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct)
     {
         RestoredSubjectRequestChange = change;
-        return Record($"restore-subject-request {change.CaseId:N} {change.Action}");
+        return await Record($"restore-subject-request {change.CaseId:N} {change.Action}");
     }
 
     private Task<DocumentReplayOutcome> Record(string call)

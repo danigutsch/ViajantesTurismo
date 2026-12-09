@@ -83,8 +83,8 @@ internal sealed class BrandingRecoveryApiScenario : IAsyncDisposable
         null);
 
     /// <summary>Applies one delivered Branding revision the way the Admin integration event worker does.</summary>
-    public Task Deliver(BrandingSettingsChangedIntegrationEvent revision, CancellationToken ct) =>
-        new BrandingProjectionApplier(Projection, TimeProvider.System).Apply(revision, ct);
+    public async Task Deliver(BrandingSettingsChangedIntegrationEvent revision, CancellationToken ct) =>
+        await new BrandingProjectionApplier(Projection, TimeProvider.System).Apply(revision, ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

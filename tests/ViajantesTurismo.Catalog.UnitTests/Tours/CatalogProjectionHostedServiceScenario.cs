@@ -57,7 +57,7 @@ internal sealed class CatalogProjectionHostedServiceScenario : IAsyncDisposable
     }
 
     /// <summary>Runs one projection batch and returns its result count.</summary>
-    public ValueTask<int> ExecuteBatch(CancellationToken ct) => service.RunBatch(ct);
+    public async ValueTask<int> ExecuteBatch(CancellationToken ct) => await service.RunBatch(ct);
 
     /// <summary>Asserts a draft was projected into the read model store.</summary>
     public void ShouldHaveProjectedDraft() => readModelStore.Draft.ShouldNotBeNull();

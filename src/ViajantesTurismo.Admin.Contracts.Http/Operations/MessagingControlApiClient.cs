@@ -11,44 +11,44 @@ public sealed class MessagingControlApiClient(HttpClient httpClient) : IMessagin
     private const string MessagingRoute = "/api/v1/operations/messaging";
 
     /// <inheritdoc />
-    public Task<HttpOutcome<MessagingBodyDto>> ReadOutboxBody(string eventId, CreateMessagingControlDto request, CancellationToken ct) =>
-        ReadBody($"outbox/{Escape(eventId)}/body", eventId, request, ct);
+    public async Task<HttpOutcome<MessagingBodyDto>> ReadOutboxBody(string eventId, CreateMessagingControlDto request, CancellationToken ct) =>
+        await ReadBody($"outbox/{Escape(eventId)}/body", eventId, request, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<MessagingBodyDto>> ReadCatalogDeliveryBody(string eventId, CreateMessagingControlDto request, CancellationToken ct) =>
-        ReadBody($"catalog-delivery/{Escape(eventId)}/body", eventId, request, ct);
+    public async Task<HttpOutcome<MessagingBodyDto>> ReadCatalogDeliveryBody(string eventId, CreateMessagingControlDto request, CancellationToken ct) =>
+        await ReadBody($"catalog-delivery/{Escape(eventId)}/body", eventId, request, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome> RequeueCatalogDelivery(string eventId, CreateMessagingControlDto request, CancellationToken ct)
+    public async Task<HttpOutcome> RequeueCatalogDelivery(string eventId, CreateMessagingControlDto request, CancellationToken ct)
     {
         var json = MessagingControlApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(httpClient, CreateRequest($"catalog-delivery/{Escape(eventId)}/requeue", request),
-            HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, CreateRequest($"catalog-delivery/{Escape(eventId)}/requeue", request),
+            HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<MessagingDiagnosticsExportDto>> ExportDiagnostics(string eventId, CreateMessagingControlDto request, CancellationToken ct)
+    public async Task<HttpOutcome<MessagingDiagnosticsExportDto>> ExportDiagnostics(string eventId, CreateMessagingControlDto request, CancellationToken ct)
     {
         var json = MessagingControlApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(httpClient, CreateRequest($"events/{Escape(eventId)}/export", request),
+        return await HttpOutcomeMapper.Send(httpClient, CreateRequest($"events/{Escape(eventId)}/export", request),
             HttpStatusCode.OK, json.MessagingDiagnosticsExportDto, json.ContractValidationProblemDto,
             validateValue: export => string.Equals(export.EventId, eventId, StringComparison.Ordinal)
                 && export.CatalogDeliveries is not null
                 && export.CatalogDeliveries.All(row => row is not null && string.Equals(row.EventId, eventId, StringComparison.Ordinal))
                 && (export.Outbox is null || string.Equals(export.Outbox.EventId, eventId, StringComparison.Ordinal)),
-            ct);
+            ct).ConfigureAwait(false);
     }
 
-    private Task<HttpOutcome<MessagingBodyDto>> ReadBody(string path, string eventId, CreateMessagingControlDto request, CancellationToken ct)
+    private async Task<HttpOutcome<MessagingBodyDto>> ReadBody(string path, string eventId, CreateMessagingControlDto request, CancellationToken ct)
     {
         var json = MessagingControlApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(httpClient, CreateRequest(path, request),
+        return await HttpOutcomeMapper.Send(httpClient, CreateRequest(path, request),
             HttpStatusCode.OK, json.MessagingBodyDto, json.ContractValidationProblemDto,
             validateValue: body => string.Equals(body.EventId, eventId, StringComparison.Ordinal)
                 && !string.IsNullOrEmpty(body.EventType)
                 && !string.IsNullOrEmpty(body.PayloadEncoding)
                 && body.Payload is not null,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     private static HttpRequestMessage CreateRequest(string path, CreateMessagingControlDto request)

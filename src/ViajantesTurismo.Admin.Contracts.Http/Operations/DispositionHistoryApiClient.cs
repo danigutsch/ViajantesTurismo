@@ -18,7 +18,7 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
     private const string FallbackFileName = "document-disposition-history.json";
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDispositionWatermarkDto>> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentDispositionWatermarkDto>> RecordWatermark(DateTimeOffset completeThrough, CancellationToken ct)
     {
         var json = DispositionHistoryApiClientJsonContext.Default;
         var message = new HttpRequestMessage(HttpMethod.Post, new Uri($"{Route}/watermarks", UriKind.Relative))
@@ -27,14 +27,14 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
                 new CreateDocumentDispositionWatermarkDto { CompleteThrough = completeThrough.ToUniversalTime() },
                 json.CreateDocumentDispositionWatermarkDto),
         };
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             message,
             HttpStatusCode.OK,
             json.GetDocumentDispositionWatermarkDto,
             json.ContractValidationProblemDto,
             validateValue: static watermark => watermark.Id != Guid.Empty,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -92,7 +92,7 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetDocumentDispositionReplayDto>> Replay(DateTimeOffset backupPoint, Stream file, CancellationToken ct)
+    public async Task<HttpOutcome<GetDocumentDispositionReplayDto>> Replay(DateTimeOffset backupPoint, Stream file, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
 
@@ -103,14 +103,14 @@ public sealed partial class DispositionHistoryApiClient(HttpClient httpClient) :
         {
             Content = content,
         };
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             message,
             HttpStatusCode.OK,
             json.GetDocumentDispositionReplayDto,
             json.ContractValidationProblemDto,
             validateValue: IsReadable,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     private static string Instant(DateTimeOffset value) =>

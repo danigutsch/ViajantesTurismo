@@ -59,10 +59,10 @@ internal static class PublicContentPagePostgreSqlScenario
     }
 
     /// <summary>Starts the normal Management route with its typed client pointed at the Catalog API under test.</summary>
-    internal static Task<ManagementWebBrowserHost> StartManagement(HttpClient catalogHttp, CancellationToken ct)
+    internal static async Task<ManagementWebBrowserHost> StartManagement(HttpClient catalogHttp, CancellationToken ct)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IPublicContentApiClient>(new PublicContentApiClient(catalogHttp));
-        return ManagementWebBrowserHost.Start(services, ct);
+        return await ManagementWebBrowserHost.Start(services, ct);
     }
 }

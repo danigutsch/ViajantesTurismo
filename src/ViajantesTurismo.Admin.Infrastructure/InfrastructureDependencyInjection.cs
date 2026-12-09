@@ -59,11 +59,11 @@ public static class InfrastructureDependencyInjection
     /// <param name="serviceProvider">The service provider containing the Admin write context.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns><see langword="true"/> after migrating; <see langword="false"/> when the context is not relational.</returns>
-    public static Task<bool> MigrateAdminDatabase(this IServiceProvider serviceProvider, CancellationToken ct)
+    public static async Task<bool> MigrateAdminDatabase(this IServiceProvider serviceProvider, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
 
-        return serviceProvider.ApplyMigrations<AdminWriteDbContext>(ct);
+        return await serviceProvider.ApplyMigrations<AdminWriteDbContext>(ct);
     }
 
     /// <summary>

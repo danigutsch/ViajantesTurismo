@@ -60,24 +60,24 @@ public sealed class PhotoCreditReviewService(IPhotoCreditStore credits, IPublicM
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public Task<Result<PhotoCreditReview>> Approve(Guid imageId, string actorId, CancellationToken ct) =>
-        Transition(imageId, credit => credit.Approve(), PhotoCreditOperation.Approve, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Approve(Guid imageId, string actorId, CancellationToken ct) =>
+        await Transition(imageId, credit => credit.Approve(), PhotoCreditOperation.Approve, actorId, ct);
 
     /// <summary>Publishes an image's approved credit.</summary>
     /// <param name="imageId">The credited image.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public Task<Result<PhotoCreditReview>> Publish(Guid imageId, string actorId, CancellationToken ct) =>
-        Transition(imageId, credit => credit.Publish(), PhotoCreditOperation.Publish, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Publish(Guid imageId, string actorId, CancellationToken ct) =>
+        await Transition(imageId, credit => credit.Publish(), PhotoCreditOperation.Publish, actorId, ct);
 
     /// <summary>Withdraws an image's credit from public output and keeps its audit history.</summary>
     /// <param name="imageId">The credited image.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public Task<Result<PhotoCreditReview>> Withdraw(Guid imageId, string actorId, CancellationToken ct) =>
-        Transition(imageId, credit => credit.Withdraw(), PhotoCreditOperation.Withdraw, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Withdraw(Guid imageId, string actorId, CancellationToken ct) =>
+        await Transition(imageId, credit => credit.Withdraw(), PhotoCreditOperation.Withdraw, actorId, ct);
 
     private async Task<Result<PhotoCreditReview>> Transition(
         Guid imageId, Func<PhotoCredit, Result> change, PhotoCreditOperation operation, string actorId, CancellationToken ct)

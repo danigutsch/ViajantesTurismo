@@ -91,8 +91,8 @@ internal sealed class AdminIntegrationEventWorkerScenario : IDisposable
     }
 
     /// <summary>Delivers one event as a transport envelope through the worker's generated publisher.</summary>
-    public Task Deliver(BrandingSettingsChangedIntegrationEvent integrationEvent, CancellationToken ct) =>
-        Deliver(integrationEvent, JsonSerializer.Serialize(
+    public async Task Deliver(BrandingSettingsChangedIntegrationEvent integrationEvent, CancellationToken ct) =>
+        await Deliver(integrationEvent, JsonSerializer.Serialize(
             integrationEvent,
             BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent), ct);
 

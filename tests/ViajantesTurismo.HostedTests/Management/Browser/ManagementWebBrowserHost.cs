@@ -37,18 +37,18 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
     }
 
     /// <summary>Starts the payment pages with typed clients bound to the supplied Admin API.</summary>
-    public static Task<ManagementWebBrowserHost> StartWithPayments(HttpClient admin, CancellationToken ct)
+    public static async Task<ManagementWebBrowserHost> StartWithPayments(HttpClient admin, CancellationToken ct)
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<IBookingPaymentsApiClient>(new BookingPaymentsApiClient(admin));
         registrations.AddSingleton<IPaymentInstructionsApiClient>(PaymentInstructionsApiClient.WithLatestReviewOnly(admin));
         registrations.AddSingleton<IPaymentAccountsApiClient>(new PaymentAccountsApiClient(admin));
         registrations.AddSingleton<IStaffDirectoryApiClient>(new StaffDirectoryApiClient(admin));
-        return Start(registrations, ct);
+        return await Start(registrations, ct);
     }
 
     /// <summary>Starts the host with typed clients for the pages under test.</summary>
-    public static Task<ManagementWebBrowserHost> StartWithClients(
+    public static async Task<ManagementWebBrowserHost> StartWithClients(
         CancellationToken ct,
         IBookingsApiClient? bookings = null,
         ICustomersApiClient? customers = null,
@@ -88,7 +88,7 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
             registrations.AddSingleton(clock);
         }
 
-        return Start(registrations, ct);
+        return await Start(registrations, ct);
     }
 
     /// <summary>Starts the host with the given service registrations layered over the page infrastructure.</summary>

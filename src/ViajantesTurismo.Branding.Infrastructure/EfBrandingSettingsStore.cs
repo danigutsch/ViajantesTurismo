@@ -84,15 +84,15 @@ internal sealed class EfBrandingSettingsStore(
     }
 
     /// <inheritdoc />
-    public Task<BrandingSettingsSnapshot?> ReplaceLogoIfMatch(
+    public async Task<BrandingSettingsSnapshot?> ReplaceLogoIfMatch(
         BrandingLogo? logo,
         Func<BrandingSettingsSnapshot?, bool> precondition,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(precondition);
 
-        return dbContext.Database.CreateExecutionStrategy().ExecuteAsync(
-            _ => ReplaceLogoRevision(logo, precondition, ct), ct);
+        return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(
+            _ => ReplaceLogoRevision(logo, precondition, ct), ct).ConfigureAwait(false);
     }
 
     private async Task<BrandingSettingsSnapshot?> ReplaceLogoRevision(
@@ -257,8 +257,8 @@ internal sealed class EfBrandingSettingsStore(
             ? new BrandingSettingsSnapshot(settings, record.SourceEpoch, record.SourceRevision)
             : null;
 
-    private Task<BrandingSettingsRecord?> Load(CancellationToken ct) =>
-        dbContext.BrandingSettings.SingleOrDefaultAsync(settings => settings.Id == BrandingSettingsRecord.SettingsId, ct);
+    private async Task<BrandingSettingsRecord?> Load(CancellationToken ct) =>
+        await dbContext.BrandingSettings.SingleOrDefaultAsync(settings => settings.Id == BrandingSettingsRecord.SettingsId, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Two writers committing the same revision collide on the revision rule: same outcome as a stale revision.

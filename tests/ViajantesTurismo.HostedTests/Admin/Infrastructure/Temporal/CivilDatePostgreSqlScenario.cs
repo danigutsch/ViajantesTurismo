@@ -63,7 +63,7 @@ internal sealed class CivilDatePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the test database.</summary>
-    public ValueTask DisposeAsync() => database.DisposeAsync();
+    public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
     private AdminWriteDbContext CreateContext()
     {

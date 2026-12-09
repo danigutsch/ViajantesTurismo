@@ -11,5 +11,5 @@ public sealed class IsolatedSystemStackFixture(HostedTestFixture shared) : IAsyn
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>Stops the stack once the last test of the collection has finished.</summary>
-    public ValueTask DisposeAsync() => shared.StopApplication(HostedTestFixture.IsolatedSystemStack);
+    public async ValueTask DisposeAsync() => await shared.StopApplication(HostedTestFixture.IsolatedSystemStack);
 }

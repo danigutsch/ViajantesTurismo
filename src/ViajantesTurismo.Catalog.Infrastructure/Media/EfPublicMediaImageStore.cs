@@ -318,7 +318,7 @@ internal sealed class EfPublicMediaImageStore(
     {
         public PublicMediaImage? ExistingImage => existingImage;
 
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+        public async ValueTask DisposeAsync() => await transaction.DisposeAsync().ConfigureAwait(false);
 
         public async ValueTask Save(PublicMediaImage image, bool? canPublishGalleryPlacement, CancellationToken ct)
         {
@@ -351,6 +351,6 @@ internal sealed class EfPublicMediaImageStore(
         }
     }
 
-    private Task<int> SaveUploadChanges(CancellationToken ct) =>
-        dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct);
+    private async Task<int> SaveUploadChanges(CancellationToken ct) =>
+        await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
 }

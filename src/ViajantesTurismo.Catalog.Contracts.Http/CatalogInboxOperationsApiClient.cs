@@ -15,11 +15,11 @@ public sealed class CatalogInboxOperationsApiClient(HttpClient httpClient) : ICa
         new JsonSerializerOptions(JsonSerializerDefaults.Web) { RespectRequiredConstructorParameters = true });
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetCatalogInboxHealthDto>> ReadHealth(CancellationToken ct)
+    public async Task<HttpOutcome<GetCatalogInboxHealthDto>> ReadHealth(CancellationToken ct)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, new Uri(InboxRoute, UriKind.Relative));
-        return HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, InboxJson.GetCatalogInboxHealthDto,
-            CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, InboxJson.GetCatalogInboxHealthDto,
+            CatalogToursApiClientJsonContext.Default.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

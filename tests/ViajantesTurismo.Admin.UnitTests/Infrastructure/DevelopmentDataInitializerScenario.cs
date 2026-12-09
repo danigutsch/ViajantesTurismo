@@ -50,7 +50,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     }
 
     /// <summary>Runs the development data initializer.</summary>
-    public Task Initialize(CancellationToken ct) => initializer.Initialize(ct);
+    public async Task Initialize(CancellationToken ct) => await initializer.Initialize(ct);
 
     /// <summary>Adds a tour that is not part of the development seed.</summary>
     public async Task AddExistingTour(CancellationToken ct)

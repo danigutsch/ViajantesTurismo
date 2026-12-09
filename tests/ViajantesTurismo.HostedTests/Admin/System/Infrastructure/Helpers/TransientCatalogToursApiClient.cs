@@ -46,15 +46,15 @@ internal sealed class TransientCatalogToursApiClient(
     }
 
     /// <summary>Succeeds with no content without changing any state.</summary>
-    public Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
+    public async Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
     {
-        return CompletePublication(request, isPublished: true, ct);
+        return await CompletePublication(request, isPublished: true, ct);
     }
 
     /// <summary>Succeeds with no content without changing any state.</summary>
-    public Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
+    public async Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
     {
-        return CompletePublication(request, isPublished: false, ct);
+        return await CompletePublication(request, isPublished: false, ct);
     }
 
     private static Task<HttpOutcome> CompletePublication(
@@ -137,8 +137,8 @@ internal sealed class TransientCatalogToursApiClient(
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
     {
-        return UploadTourImage(id, request, null, ct);
+        return await UploadTourImage(id, request, null, ct);
     }
 }

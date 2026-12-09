@@ -17,7 +17,7 @@ internal sealed class CustomerGridQueryProbe : DbCommandInterceptor
     internal int SummaryReads => Volatile.Read(ref _summaryReads);
 
     /// <inheritdoc />
-    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+    public override async ValueTask<DbDataReader> ReaderExecutedAsync(
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
     {
         if (command.CommandText.Contains("\"Customers\"", StringComparison.Ordinal) &&
@@ -31,6 +31,6 @@ internal sealed class CustomerGridQueryProbe : DbCommandInterceptor
             }
         }
 
-        return base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
     }
 }

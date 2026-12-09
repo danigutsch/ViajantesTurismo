@@ -91,10 +91,10 @@ public sealed partial class Instructions : IDisposable
         finally { _loading = false; }
     }
 
-    private Task NavigateInstructionPage(int page)
+    private async Task NavigateInstructionPage(int page)
     {
         _error = null;
-        return LoadInstructionPage(BookingId, page);
+        await LoadInstructionPage(BookingId, page);
     }
 
     private async Task LoadInstructionPage(Guid bookingId, int page)

@@ -45,15 +45,15 @@ internal sealed class FakeGalleryEditorApiClient : ICatalogGalleryEditorApiClien
     public Func<CatalogGalleryPhotoOptionsRequest, Task<HttpOutcome<CatalogGalleryPhotoOptionsDto>>> PhotoHandler { get; set; } = CreatePhotoPage;
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogGalleryEditorStateDto>> GetState(Guid tourId, long? placementSequence, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogGalleryEditorStateDto>> GetState(Guid tourId, long? placementSequence, CancellationToken ct)
     {
         StateReads.Add((tourId, placementSequence));
-        return StateHandler(tourId);
+        return await StateHandler(tourId);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogGalleryPhotoOptionsDto>> SearchPhotos(Guid tourId, CatalogGalleryPhotoOptionsRequest request, CancellationToken ct) =>
-        PhotoHandler(request);
+    public async Task<HttpOutcome<CatalogGalleryPhotoOptionsDto>> SearchPhotos(Guid tourId, CatalogGalleryPhotoOptionsRequest request, CancellationToken ct) =>
+        await PhotoHandler(request);
 
     /// <summary>Builds a successful page with one labeled option for each requested photo.</summary>
     public static Task<HttpOutcome<CatalogGalleryPhotoOptionsDto>> CreatePhotoPage(CatalogGalleryPhotoOptionsRequest request)
@@ -63,13 +63,13 @@ internal sealed class FakeGalleryEditorApiClient : ICatalogGalleryEditorApiClien
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> Initialize(Guid tourId, CancellationToken ct) => InitializeHandler(tourId);
+    public async Task<HttpOutcome> Initialize(Guid tourId, CancellationToken ct) => await InitializeHandler(tourId);
 
     /// <inheritdoc />
-    public Task<HttpOutcome> QueuePlacement(Guid tourId, QueueCatalogGalleryPlacementRequest request, CancellationToken ct)
+    public async Task<HttpOutcome> QueuePlacement(Guid tourId, QueueCatalogGalleryPlacementRequest request, CancellationToken ct)
     {
         PlacementRequests.Add(request);
-        return PlacementHandler(tourId);
+        return await PlacementHandler(tourId);
     }
 
     /// <summary>Releases a delayed editor response after the intervening steps finish.</summary>

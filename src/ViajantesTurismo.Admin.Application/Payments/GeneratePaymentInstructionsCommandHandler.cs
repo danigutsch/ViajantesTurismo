@@ -13,19 +13,19 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
     IDocumentStore documents, IPaymentInstructionStore instructions, DocumentBrandingSource branding, TimeProvider clock) : ICommandHandler<GeneratePaymentInstructionsCommand, Result<Guid>>
 {
     /// <summary>Creates an immutable draft; no generated financial field is staff-editable.</summary>
-    public ValueTask<Result<Guid>> Handle(GeneratePaymentInstructionsCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(GeneratePaymentInstructionsCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         if (command.Input.InstallmentIds is null)
         {
-            return ValueTask.FromResult(FinancialErrors.Invalid("installments").ConvertError<Guid>());
+            return FinancialErrors.Invalid("installments").ConvertError<Guid>();
         }
         var input = command.Input with
         {
             InstallmentIds = [.. command.Input.InstallmentIds.Order()]
         };
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, command.ReplacesDocumentId, command.ActorId, input, PaymentFinancialContractJsonContext.Default.GeneratePaymentInstructionsDto);
-        return executor.Execute(command.OperationScope, command.IdempotencyKey, fingerprint, async () =>
+        return await executor.Execute(command.OperationScope, command.IdempotencyKey, fingerprint, async () =>
         {
             var tour = await tours.GetByBookingIdForPaymentUpdate(command.BookingId, ct);
             var booking = tour?.Bookings.SingleOrDefault(item => item.Id == command.BookingId);

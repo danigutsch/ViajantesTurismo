@@ -9,7 +9,7 @@ public static class DocumentSourceVersionReaderExtensions
     /// <param name="reader">The source version reader.</param>
     /// <param name="document">The document revision.</param>
     /// <param name="ct">The cancellation token.</param>
-    public static Task<DocumentSourceVersionRead> ReadFor(
+    public static async Task<DocumentSourceVersionRead> ReadFor(
         this IDocumentSourceVersionReader reader, DocumentDraft document, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -17,8 +17,8 @@ public static class DocumentSourceVersionReaderExtensions
 
         return document switch
         {
-            { TourId: { } tourId } => reader.ReadTour(tourId, ct),
-            { BookingId: { } bookingId } => reader.Read(bookingId, ct),
+            { TourId: { } tourId } => await reader.ReadTour(tourId, ct),
+            { BookingId: { } bookingId } => await reader.Read(bookingId, ct),
             _ => throw new InvalidOperationException("A document revision belongs to a booking or a tour."),
         };
     }

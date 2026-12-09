@@ -11,14 +11,13 @@ public sealed class ApplyMessagingControlCommandHandler(IMessagingControlStore s
     : ICommandHandler<ApplyMessagingControlCommand, Result<MessagingControlResult>>
 {
     /// <summary>Applies a confirmed, explained control to one exactly identified message.</summary>
-    public ValueTask<Result<MessagingControlResult>> Handle(ApplyMessagingControlCommand command, CancellationToken ct)
+    public async ValueTask<Result<MessagingControlResult>> Handle(ApplyMessagingControlCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         if (!Enum.IsDefined(command.Action))
         {
-            return ValueTask.FromResult(
-                Result.NotFound(detail: "The messaging control was not found.").ConvertError<MessagingControlResult>());
+            return Result.NotFound(detail: "The messaging control was not found.").ConvertError<MessagingControlResult>();
         }
 
         var reason = command.Input.Reason?.Trim();
@@ -28,13 +27,13 @@ public sealed class ApplyMessagingControlCommandHandler(IMessagingControlStore s
             || !IsEventId(command.EventId)
             || string.IsNullOrWhiteSpace(command.ActorId) || command.ActorId.Length > DocumentAuditLimits.MaxActorIdLength)
         {
-            return ValueTask.FromResult(Result.Invalid(
+            return Result.Invalid(
                 detail: "The messaging control requires a request ID, confirmation, reason and exact event ID.",
                 field: "messagingControl",
-                message: "The messaging control is not valid.").ConvertError<MessagingControlResult>());
+                message: "The messaging control is not valid.").ConvertError<MessagingControlResult>();
         }
 
-        return store.Apply(command, reason, ct);
+        return await store.Apply(command, reason, ct);
     }
 
     private static bool IsEventId(string? eventId) =>

@@ -192,11 +192,11 @@ internal sealed class DatabaseInitializationWorker
         await serviceProvider.ApplyMigrations<ManagementSecurityDbContext>(ct);
     }
 
-    private static Task RunDevelopmentDataInitialization(
+    private static async Task RunDevelopmentDataInitialization(
         IServiceProvider serviceProvider,
         CancellationToken ct)
     {
         var initializer = serviceProvider.GetRequiredService<DevelopmentDataInitializer>();
-        return initializer.Initialize(ct);
+        await initializer.Initialize(ct);
     }
 }

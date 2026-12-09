@@ -13,7 +13,7 @@ internal sealed class DurableDocumentMaintenanceTestHost(IHost host) : IAsyncDis
     private readonly object meterScope = host.Services.GetRequiredService<IMeterFactory>();
 
     /// <summary>Starts the application's registered maintenance worker.</summary>
-    internal Task Start(CancellationToken ct) => host.StartAsync(ct);
+    internal async Task Start(CancellationToken ct) => await host.StartAsync(ct);
 
     /// <summary>Collects the current batch-age gauge of this host for the requested stable service label.</summary>
     /// <remarks>

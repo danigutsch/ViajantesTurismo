@@ -61,9 +61,9 @@ public interface ICustomersApiClient
     /// <param name="progress">Receives cumulative file bytes written to the HTTP transport.</param>
     /// <param name="ct">Cancellation token for the request.</param>
     /// <returns>The materialized import outcome.</returns>
-    Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, IProgress<long>? progress, CancellationToken ct)
+    async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, IProgress<long>? progress, CancellationToken ct)
     {
-        return ImportCustomers(fileContent, fileName, ct);
+        return await ImportCustomers(fileContent, fileName, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -75,9 +75,9 @@ public interface ICustomersApiClient
     /// <param name="progress">Receives cumulative file bytes written to the HTTP transport.</param>
     /// <param name="ct">Cancellation token for the request.</param>
     /// <returns>The materialized import outcome.</returns>
-    Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, IProgress<long>? progress, CancellationToken ct)
+    async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, IProgress<long>? progress, CancellationToken ct)
     {
-        return CommitImportWithResolutions(fileContent, fileName, conflictResolutions, ct);
+        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

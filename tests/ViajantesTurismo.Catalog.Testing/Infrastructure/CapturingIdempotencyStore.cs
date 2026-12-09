@@ -91,19 +91,19 @@ public sealed class CapturingIdempotencyStore(
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask Complete(
+    public async ValueTask Complete(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         CancellationToken ct)
     {
-        return Complete(operation, completedAt, resultFingerprint: null, ct);
+        await Complete(operation, completedAt, resultFingerprint: null, ct);
     }
 
-    public ValueTask StageCompletion(
+    public async ValueTask StageCompletion(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         string? resultFingerprint,
-        CancellationToken ct) => Complete(operation, completedAt, resultFingerprint, ct);
+        CancellationToken ct) => await Complete(operation, completedAt, resultFingerprint, ct);
 
     public ValueTask<IdempotencyEntry?> Get(
         IdempotencyOperation operation,

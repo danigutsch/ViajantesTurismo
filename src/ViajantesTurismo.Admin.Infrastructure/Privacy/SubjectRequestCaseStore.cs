@@ -11,6 +11,6 @@ internal sealed class SubjectRequestCaseStore(AdminWriteDbContext dbContext) : I
     public void Add(SubjectRequestCase subjectCase) => dbContext.SubjectRequestCases.Add(subjectCase);
 
     /// <inheritdoc />
-    public Task<SubjectRequestCase?> GetById(Guid id, CancellationToken ct) =>
-        dbContext.SubjectRequestCases.SingleOrDefaultAsync(subjectCase => subjectCase.Id == id, ct);
+    public async Task<SubjectRequestCase?> GetById(Guid id, CancellationToken ct) =>
+        await dbContext.SubjectRequestCases.SingleOrDefaultAsync(subjectCase => subjectCase.Id == id, ct);
 }

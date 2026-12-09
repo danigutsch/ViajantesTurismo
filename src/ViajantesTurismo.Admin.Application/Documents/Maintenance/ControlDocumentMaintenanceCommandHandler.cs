@@ -10,13 +10,13 @@ public sealed class ControlDocumentMaintenanceCommandHandler(
     IDocumentMaintenanceControlStore store) : ICommandHandler<ControlDocumentMaintenanceCommand, Result>
 {
     /// <summary>Applies a confirmed, bounded control for an existing maintenance job.</summary>
-    public ValueTask<Result> Handle(ControlDocumentMaintenanceCommand command, CancellationToken ct)
+    public async ValueTask<Result> Handle(ControlDocumentMaintenanceCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         if (!Enum.IsDefined(command.Job) || !Enum.IsDefined(command.Action))
         {
-            return ValueTask.FromResult(Result.NotFound(detail: "The maintenance control was not found."));
+            return Result.NotFound(detail: "The maintenance control was not found.");
         }
 
         var reason = command.Input.Reason?.Trim();
@@ -26,13 +26,13 @@ public sealed class ControlDocumentMaintenanceCommandHandler(
             || string.IsNullOrWhiteSpace(command.ActorId) || command.ActorId.Length > DocumentAuditLimits.MaxActorIdLength
             || !HasValidTarget(command))
         {
-            return ValueTask.FromResult(Result.Invalid(
+            return Result.Invalid(
                 detail: "The maintenance control requires a valid request ID, confirmation, reason and target.",
                 field: "maintenanceControl",
-                message: "The maintenance control is not valid."));
+                message: "The maintenance control is not valid.");
         }
 
-        return store.Apply(command, reason, ct);
+        return await store.Apply(command, reason, ct);
     }
 
     private static bool HasValidTarget(ControlDocumentMaintenanceCommand command) =>

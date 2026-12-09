@@ -10,8 +10,8 @@ internal static class DevcontainerSmokeWorkflow
     public const string SelectStep = "      - name: Select devcontainer validation mode\n";
 
     /// <summary>Reads the workflow file from the repository.</summary>
-    public static Task<string> Read(CancellationToken ct) =>
-        File.ReadAllTextAsync(
+    public static async Task<string> Read(CancellationToken ct) =>
+        await File.ReadAllTextAsync(
             Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), ".github", "workflows", "devcontainer-smoke.yml"),
             ct);
 

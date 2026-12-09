@@ -57,13 +57,13 @@ public sealed class FakeToursApiClient : IToursApiClient
     /// <param name="outcome">The response to return.</param>
     public void SetGetTourPageOutcome(HttpOutcome<GetTourPageDto> outcome) => _getTourPageOutcome = outcome;
 
-    public Task<HttpOutcome<GetTourOptionsDto>> SearchTourOptions(TourOptionSearchDto request, CancellationToken ct)
+    public async Task<HttpOutcome<GetTourOptionsDto>> SearchTourOptions(TourOptionSearchDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
         if (_searchTourOptionsHandler is not null)
         {
-            return _searchTourOptionsHandler(request, ct);
+            return await _searchTourOptionsHandler(request, ct);
         }
 
         var key = SearchKey.Of(request.Query);
@@ -73,19 +73,19 @@ public sealed class FakeToursApiClient : IToursApiClient
             .Take(Math.Clamp(request.Limit, 1, ContractConstants.MaxTourOptions))
             .Select(tour => new GetTourOptionDto(tour.Id, tour.Name, tour.Identifier, tour.StartDate))
             .ToArray();
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetTourOptionsDto(choices, matches.Length)));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetTourOptionsDto(choices, matches.Length));
     }
 
     public void SetSearchTourOptionsHandler(Func<TourOptionSearchDto, CancellationToken, Task<HttpOutcome<GetTourOptionsDto>>> handler) =>
         _searchTourOptionsHandler = handler ?? throw new ArgumentNullException(nameof(handler));
 
-    public Task<HttpOutcome<GetTourDto>> GetTourById(Guid id, CancellationToken ct)
+    public async Task<HttpOutcome<GetTourDto>> GetTourById(Guid id, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
         if (_getTourByIdHandler is not null)
         {
-            return _getTourByIdHandler(id, ct);
+            return await _getTourByIdHandler(id, ct);
         }
 
         if (_getTourByIdException is not null)
@@ -95,13 +95,13 @@ public sealed class FakeToursApiClient : IToursApiClient
 
         if (_getTourByIdOutcome is not null)
         {
-            return Task.FromResult(_getTourByIdOutcome);
+            return _getTourByIdOutcome;
         }
 
         var tour = _tours.FirstOrDefault(t => t.Id == id);
-        return Task.FromResult(tour is null
+        return tour is null
             ? HttpOutcomeMapper.Status<GetTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, tour));
+            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, tour);
     }
 
     public Task<HttpOutcome> CreateTour(CreateTourDto dto, CancellationToken ct)

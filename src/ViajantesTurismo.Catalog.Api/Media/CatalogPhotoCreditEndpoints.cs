@@ -65,17 +65,17 @@ internal static class CatalogPhotoCreditEndpoints
         return ToResponse(await credits.Record(id, fields.Value, actorId, ct).ConfigureAwait(false));
     }
 
-    private static Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> ApprovePhotoCredit(
+    private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> ApprovePhotoCredit(
         Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
-        Transition(context, actorId => credits.Approve(id, actorId, ct));
+        await Transition(context, actorId => credits.Approve(id, actorId, ct));
 
-    private static Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> PublishPhotoCredit(
+    private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> PublishPhotoCredit(
         Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
-        Transition(context, actorId => credits.Publish(id, actorId, ct));
+        await Transition(context, actorId => credits.Publish(id, actorId, ct));
 
-    private static Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> WithdrawPhotoCredit(
+    private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> WithdrawPhotoCredit(
         Guid id, PhotoCreditReviewService credits, HttpContext context, CancellationToken ct) =>
-        Transition(context, actorId => credits.Withdraw(id, actorId, ct));
+        await Transition(context, actorId => credits.Withdraw(id, actorId, ct));
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, Conflict, UnauthorizedHttpResult>> Transition(
         HttpContext context, Func<string, Task<Result<PhotoCreditReview>>> change)

@@ -11,20 +11,20 @@ public sealed class SubjectRequestApiClient(HttpClient httpClient) : ISubjectReq
     private const string Route = "/api/v1/privacy/subject-requests";
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetSubjectRequestsDto>> List(CancellationToken ct)
+    public async Task<HttpOutcome<GetSubjectRequestsDto>> List(CancellationToken ct)
     {
         var json = SubjectRequestApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Get, new Uri(Route, UriKind.Relative)),
             HttpStatusCode.OK,
             json.GetSubjectRequestsDto,
             json.ContractValidationProblemDto,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> Open(CreateSubjectRequestDto request, CancellationToken ct)
+    public async Task<HttpOutcome> Open(CreateSubjectRequestDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var json = SubjectRequestApiClientJsonContext.Default;
@@ -32,11 +32,11 @@ public sealed class SubjectRequestApiClient(HttpClient httpClient) : ISubjectReq
         {
             Content = JsonContent.Create(request, json.CreateSubjectRequestDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.Created, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.Created, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> VerifyIdentity(Guid caseId, VerifySubjectIdentityDto request, CancellationToken ct)
+    public async Task<HttpOutcome> VerifyIdentity(Guid caseId, VerifySubjectIdentityDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var json = SubjectRequestApiClientJsonContext.Default;
@@ -44,11 +44,11 @@ public sealed class SubjectRequestApiClient(HttpClient httpClient) : ISubjectReq
         {
             Content = JsonContent.Create(request, json.VerifySubjectIdentityDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> Reject(Guid caseId, RejectSubjectRequestDto request, CancellationToken ct)
+    public async Task<HttpOutcome> Reject(Guid caseId, RejectSubjectRequestDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var json = SubjectRequestApiClientJsonContext.Default;
@@ -56,35 +56,35 @@ public sealed class SubjectRequestApiClient(HttpClient httpClient) : ISubjectReq
         {
             Content = JsonContent.Create(request, json.RejectSubjectRequestDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetSubjectAccessExportDto>> DeliverExport(Guid caseId, CancellationToken ct)
+    public async Task<HttpOutcome<GetSubjectAccessExportDto>> DeliverExport(Guid caseId, CancellationToken ct)
     {
         var json = SubjectRequestApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Post, CaseUri(caseId, "/access-export")),
             HttpStatusCode.OK,
             json.GetSubjectAccessExportDto,
             json.ContractValidationProblemDto,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> RequestErasure(Guid caseId, CancellationToken ct) => Post(caseId, "/erasure", ct);
+    public async Task<HttpOutcome> RequestErasure(Guid caseId, CancellationToken ct) => await Post(caseId, "/erasure", ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome> ApproveErasure(Guid caseId, CancellationToken ct) => Post(caseId, "/erasure/approval", ct);
+    public async Task<HttpOutcome> ApproveErasure(Guid caseId, CancellationToken ct) => await Post(caseId, "/erasure/approval", ct).ConfigureAwait(false);
 
-    private Task<HttpOutcome> Post(Guid caseId, string action, CancellationToken ct) =>
-        HttpOutcomeMapper.Send(
+    private async Task<HttpOutcome> Post(Guid caseId, string action, CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Post, CaseUri(caseId, action)),
             HttpStatusCode.NoContent,
             SubjectRequestApiClientJsonContext.Default.ContractValidationProblemDto,
-            ct);
+            ct).ConfigureAwait(false);
 
     private static Uri CaseUri(Guid caseId, string action) => new($"{Route}/{caseId:D}{action}", UriKind.Relative);
 }

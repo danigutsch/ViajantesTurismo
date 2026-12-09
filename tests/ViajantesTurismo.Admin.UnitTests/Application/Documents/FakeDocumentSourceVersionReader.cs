@@ -16,7 +16,7 @@ internal sealed class FakeDocumentSourceVersionReader(string version = "SOURCE-V
     }
 
     /// <inheritdoc />
-    public Task<DocumentSourceVersionRead> ReadTour(Guid tourId, CancellationToken ct) => Read(tourId, ct);
+    public async Task<DocumentSourceVersionRead> ReadTour(Guid tourId, CancellationToken ct) => await Read(tourId, ct);
 
     /// <inheritdoc />
     public Task<DocumentSourceVersionRead> Read(Guid bookingId, CancellationToken ct) => Task.FromResult(

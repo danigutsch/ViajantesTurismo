@@ -9,9 +9,9 @@ public sealed class DownloadPaymentInstructionsCommandHandler(PaymentInstruction
     : ICommandHandler<DownloadPaymentInstructionsCommand, Result<FinalizedDocumentArtifact>>
 {
     /// <inheritdoc />
-    public ValueTask<Result<FinalizedDocumentArtifact>> Handle(DownloadPaymentInstructionsCommand command, CancellationToken ct)
+    public async ValueTask<Result<FinalizedDocumentArtifact>> Handle(DownloadPaymentInstructionsCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return workflow.ReadArtifact(command.Target, command.ActorId, ct);
+        return await workflow.ReadArtifact(command.Target, command.ActorId, ct);
     }
 }

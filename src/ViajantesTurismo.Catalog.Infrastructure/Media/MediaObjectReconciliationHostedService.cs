@@ -17,7 +17,7 @@ internal sealed class MediaObjectReconciliationHostedService(
     private static readonly TimeSpan OrphanGracePeriod = TimeSpan.FromDays(1);
 
     /// <summary>Runs one reconciliation batch and returns the number of orphan objects deleted.</summary>
-    internal ValueTask<int> RunBatch(CancellationToken ct) => ExecuteBatch(ct);
+    internal async ValueTask<int> RunBatch(CancellationToken ct) => await ExecuteBatch(ct).ConfigureAwait(false);
 
     protected override async ValueTask<int> ExecuteBatch(CancellationToken ct)
     {

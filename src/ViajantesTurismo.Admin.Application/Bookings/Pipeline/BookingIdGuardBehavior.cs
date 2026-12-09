@@ -23,7 +23,7 @@ public sealed class BookingIdGuardBehavior<TRequest, TResponse> : IPipelineBehav
     where TResponse : struct, IResultLike<TResponse>
 {
     /// <inheritdoc />
-    public ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
+    public async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(next);
@@ -42,12 +42,12 @@ public sealed class BookingIdGuardBehavior<TRequest, TResponse> : IPipelineBehav
 
         if (bookingId != Guid.Empty)
         {
-            return next();
+            return await next();
         }
 
         var notFound = BookingErrors.BookingNotFound().ErrorDetails;
         ArgumentNullException.ThrowIfNull(notFound);
 
-        return ValueTask.FromResult(TResponse.FromError(notFound));
+        return TResponse.FromError(notFound);
     }
 }

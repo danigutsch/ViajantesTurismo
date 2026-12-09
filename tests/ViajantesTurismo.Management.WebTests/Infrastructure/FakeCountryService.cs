@@ -36,10 +36,10 @@ internal sealed class FakeCountryService : ICountryService
     }
 
     /// <inheritdoc />
-    public Task<CountryInfo[]> GetCountries(CancellationToken ct)
+    public async Task<CountryInfo[]> GetCountries(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
-        return countries.WaitAsync(ct);
+        return await countries.WaitAsync(ct);
     }
 }

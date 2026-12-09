@@ -139,139 +139,139 @@
       },
       "PandaBear.SharedKernel.Aspire.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "lYR6+vAHNg5ngGWwoaoueUB8JQpMGWnBmp0izgtkDZhIW9FTSgrsOFp+UB48WAgs0UYwRsmjXAihCXCCbhNFEA=="
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "+a/qJigs7a/jUfyXtSHP5FjO+CPAgDjVWpJ7uexDfbD3+d0eNLdnFDzJf/EIPPpI+ubjOzsOlDDf7FmBlCrEcg=="
       },
       "PandaBear.SharedKernel.Aspire.Hosting": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "sFpniD+2Hw1aj+OxWriIoL8hus3sPQdUF58M+eTmszuEye0g3SLiBYHh4CIofOon8XVGtNgdfw5wAo/9aw7UfA==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "DoS2Kq1sJH6p5ANPsLfstDrhrvQNzHmwsoGaeiUY9F1i/Ez/ldXD8Qx5zI9hFwXHvoXztX6/6trF+kFqnSTCIw==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.5",
+          "Aspire.Hosting": "17.0.1",
           "Google.Protobuf": "3.36.2",
-          "Grpc.Tools": "2.85.0",
+          "Grpc.Tools": "2.86.0",
           "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Http": "11.0.0",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "OpenTelemetry": "1.21.0",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.21.0",
           "OpenTelemetry.Extensions.Hosting": "1.21.0",
-          "PandaBear.SharedKernel.AspNetCore": "0.1.0-alpha.1074.1",
-          "System.IO.Hashing": "11.0.0"
+          "PandaBear.SharedKernel.AspNetCore": "0.1.0-alpha.1182.1",
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.ClamAv": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "143FrsE8YqK7ujhN3I41yc71oWHXOQyPHUaChHPyep0VR6LkWyW9JpdmDWwk2dqUApPSLi+q2ZSgXzQhX/hLXw==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "NFjVE9Ruqt3Q7dRKL8xYtOydnTcXRkiUHEVyYPeaXGm+FKuo6ezGUwHsmAs2slpMZnkxYIVZqq4emocB7XbSHw==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.5",
+          "Aspire.Hosting": "17.0.1",
           "Google.Protobuf": "3.36.2",
-          "Grpc.Tools": "2.85.0",
+          "Grpc.Tools": "2.86.0",
           "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Http": "11.0.0",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "OpenTelemetry": "1.21.0",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.21.0",
           "OpenTelemetry.Extensions.Hosting": "1.21.0",
-          "System.IO.Hashing": "11.0.0"
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.Grafana": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "1+QlDEWWaSQKanqdQMOvkd2X3SAQHxThg261rbYbDPCOekWAm6dh9LpAT8OI2mDuA5IUD74XmLwDw5z4Z9VgTQ==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "fU6lKgiie32Wtnb/FdSaip0aGHRdPoLdxeKrNtYvOwg56/X956dcycJ8x6qWb6FXcC5+QQlx7Gt7gT0KiJlqEA==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.5",
-          "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": "13.6.1",
+          "Aspire.Hosting": "17.0.1",
+          "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": "17.0.0",
           "Google.Protobuf": "3.36.2",
-          "Grpc.Tools": "2.85.0",
+          "Grpc.Tools": "2.86.0",
           "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Http": "11.0.0",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "OpenTelemetry": "1.21.0",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.21.0",
           "OpenTelemetry.Extensions.Hosting": "1.21.0",
-          "System.IO.Hashing": "11.0.0"
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.K6": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "xmVXrVdbxIT4j9FaFq5kUbFQMH+QMnRKlO0ZO9gO5/6pDFytKfiZLlr2L7u7rtkCyXBoQRhbsDlLdllKBaHF5g==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "4xKq9hXToZELxbFIuiNzISu+ZlATJPAxXQ/plocxSRfTab/0kZHgjnSSBMTE9y97oq2x1NdH1ZxhOVSTPHVaoA==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.5",
-          "CommunityToolkit.Aspire.Hosting.k6": "13.6.1",
+          "Aspire.Hosting": "17.0.1",
+          "CommunityToolkit.Aspire.Hosting.k6": "17.0.0",
           "Google.Protobuf": "3.36.2",
-          "Grpc.Tools": "2.85.0",
+          "Grpc.Tools": "2.86.0",
           "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Http": "11.0.0",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "OpenTelemetry": "1.21.0",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.21.0",
           "OpenTelemetry.Extensions.Hosting": "1.21.0",
-          "System.IO.Hashing": "11.0.0"
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "7Ii9ezBwa6NA2zWInq4xUgHzpS4oKXDiioy4tlvwdX3UVuSjZE/LmURdC9ziEkF2h+FYjDLcc+B5/nN/eQ6j/Q==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "SV82cmBQtlRD+8v/CuwWp4trc98cISK82vcDODoDyEwf2eaH8X2CZwDUYg6hUdu5ATj3WJR48IqggbuUwpvrOw==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.5",
+          "Aspire.Hosting": "17.0.1",
           "Google.Protobuf": "3.36.2",
-          "Grpc.Tools": "2.85.0",
+          "Grpc.Tools": "2.86.0",
           "MessagePack": "2.5.307",
-          "Microsoft.Extensions.DependencyInjection": "11.0.0",
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Http": "11.0.0",
-          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "11.0.1",
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Http": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "OpenTelemetry": "1.21.0",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.21.0",
           "OpenTelemetry.Extensions.Hosting": "1.21.0",
-          "System.IO.Hashing": "11.0.0"
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "F0Xa/qNAy4hCYQ8I1fysqHCjdNdK+PlH1AGzRlk8V5aKU1e4HxIf9NYhRCzUOmVhdTLTFyTIxp9bDw8r7XX4Fw=="
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "vkZt6zg60GyvCMPXGTEzFF4e9+0/epYTIjYcGGpqIPywztjdf7r3fyXBlGDOwu2eWsVo8b7aTR1aJDqnJNDnBQ=="
       },
       "PandaBear.SharedKernel.Style.CodeFixes": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "pzcx4v2QAxt1KQfGmaZyd0SUXDjOs2ga9PGdyt64efdRDewBmhrMHeXd6LWsj4xwA685JEZhYYvGqBxQovUXdg=="
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "4oAg463Gh/oxn5mrjOBr5/XaOBnP+0lmQKYUdqK3jQrsF3sMdmjUQqR00rw+o/a0ZhO/ZTLarYVMKEHIxO43sQ=="
       },
       "Aspire.Hosting": {
         "type": "Transitive",
@@ -333,18 +333,18 @@
       },
       "CommunityToolkit.Aspire.Hosting.k6": {
         "type": "Transitive",
-        "resolved": "13.6.1",
-        "contentHash": "D0F17n/rLtRv7eBA6s9Oq4CCWQRaC0a7nZ1xLy6HWuaCTfP/MOgGk6f79opZk6cF1MTp0wEvEbcVlZ1kf3vm5Q==",
+        "resolved": "17.0.0",
+        "contentHash": "ZOJz8BNGmBkRBINc4Nwkugc7yyf5Djfk34Ad69IBI/a+drddvVvAxK3UIhfqp3I04ESSU024OUkxMeIUBG1QIA==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.4"
+          "Aspire.Hosting": "17.0.0"
         }
       },
       "CommunityToolkit.Aspire.Hosting.OpenTelemetryCollector": {
         "type": "Transitive",
-        "resolved": "13.6.1",
-        "contentHash": "DqeWURSZBVjnpQDPHB08XAYCeZr52WUp8GHP/H8N6EUX3/zfoX+0FXxfrd70U7XP7MgIwsgG7sYACkhnbvkuLA==",
+        "resolved": "17.0.0",
+        "contentHash": "Ftz6G/VInkJ/Vd9YNxdZndEK2bReLll3oy6E3hJcjzAcPIgcjJdOXr8jK9Nrsi3GH3U8+I1LkmeVojJ5PppcZw==",
         "dependencies": {
-          "Aspire.Hosting": "13.6.4"
+          "Aspire.Hosting": "17.0.0"
         }
       },
       "Fractions": {
@@ -416,8 +416,8 @@
       },
       "Grpc.Tools": {
         "type": "Transitive",
-        "resolved": "2.85.0",
-        "contentHash": "JpACpJuD56v9MBlgJEakwBLbbDifYwE3fpktbsKMPOI3yvs/VFFQVGnmWatu6mgZSNo7gzFe+TDmda9SOKg+NQ=="
+        "resolved": "2.86.0",
+        "contentHash": "JkqBry18MoDq1aycMNT6VVDl4QXZHvmqqVM2OCxrBIuEiglrPmnJekcL6NWTlpfllzXjxzzFBNvpyqH2PrWzyQ=="
       },
       "Hex1b": {
         "type": "Transitive",
@@ -514,16 +514,16 @@
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "jiU/dYtXl/bN1fgF9z83hrS924XqMX5WVIelHflKy3C3hckgcQnMGfwTPM3CRSV7kOKzALZ8PrA3H6zsRlANaA==",
+        "resolved": "11.0.1",
+        "contentHash": "GFnMVxxjK+2kV0WWHe+mHEALHNGo7GHLhbBiB7fa/QZovB3Pf189Mgb7ps2BGUxL8Fz9jLRbJgIaiwsbZG7HyQ==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.0"
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "O6Yxj7A2ciRF2NdG80gCAFhWSiVJ0bps+QyFhjWmV/zJktD8NFuEawmm7byrQ/y4oWifs5M6zk4/klEKC1xf5Q=="
+        "resolved": "11.0.1",
+        "contentHash": "8/FN4Cz8PzxNO8CrRuaVS+W8lsJGjJxx8nI2cRXuyXH4TURy415I9p3QKhm7KLnkS7HH1OV8NvVl/8IBAWE+5A=="
       },
       "Microsoft.Extensions.FileProviders.Physical": {
         "type": "Transitive",
@@ -540,11 +540,11 @@
       },
       "Microsoft.Extensions.Http": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "Pa5xJYtE5weFzv8sRwei1yvqCc05PareJABDtUSigzyj0xmrnG7ZU5VBy0hf5tgh7HN3/psGiOQouw5PLaQD8w==",
+        "resolved": "11.0.1",
+        "contentHash": "SMPPdEXL6vrJIsnK7ZJ2y86MFAWidiUKvEFv12s9YrcYoHtPg+nx9Ud12WUSfsOMPGY778D9hxjsGoX0KKbrig==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics": "11.0.0",
-          "Microsoft.Extensions.Logging": "11.0.0"
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Logging": "11.0.1"
         }
       },
       "Microsoft.Extensions.Logging.Configuration": {
@@ -745,11 +745,6 @@
           "Microsoft.Win32.SystemEvents": "6.0.0"
         }
       },
-      "System.IO.Hashing": {
-        "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
-      },
       "YamlDotNet": {
         "type": "Transitive",
         "resolved": "18.1.0",
@@ -838,18 +833,24 @@
       },
       "PandaBear.SharedKernel.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "OC7mXtou59AnU2yGUToEuNKKKf08AUWsQ3Z1EA2hMsHQZsyHWDdBhK4bpm9Dqx9JlPLcw+T5fQsaxH8hM/ax5g==",
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "WRJa7+rIXCW62Ao7EcgocVloi72iTeUoyD4aexnpH9km2a7c2+6sECEzjcxB2l796OzPCu/rzphS7X2T6Cf6Jg==",
         "dependencies": {
-          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1074.1"
+          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1182.1"
         }
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1074.1, )",
-        "resolved": "0.1.0-alpha.1074.1",
-        "contentHash": "zvB/p0nJSRv2jL/jEaJKxFR8crmR3/XtKArZXMqnBQ6AOMCTCAgd4N/QMWove/3tFIGUQPD3WFd3wRamjh0k1g=="
+        "requested": "[0.1.0-alpha.1182.1, )",
+        "resolved": "0.1.0-alpha.1182.1",
+        "contentHash": "59WuumhVS0b6ns8ET3Af4KOT8p1XlgHffDcBoMAzBI5nmQo/ZnYi6Yg6iE2ZDR5H2W4/dH76Tq+G8+ypLgFCxA=="
+      },
+      "System.IO.Hashing": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ES2UAKbqf2VlwjGDGDj3kosrDEJ9BtEQ45MBmNKZ72wXgGsyyuv+FDORkunOYfWgf14PVbSFzLwaOeBgyXZwTg=="
       }
     }
   }

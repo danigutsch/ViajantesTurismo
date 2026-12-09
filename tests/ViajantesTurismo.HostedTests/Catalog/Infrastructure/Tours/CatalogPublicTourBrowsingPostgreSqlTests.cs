@@ -47,7 +47,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         };
         context.CatalogTourReadModels.AddRange(firstTour, lastTour);
         await context.SaveChangesAsync(requestCancellation);
-        var shrink = new CatalogPublicTourPageShrink(ct =>
+        var shrink = new CatalogPublicTourPageShrink(async ct =>
         {
             context.CatalogTourRetirements.Add(new CatalogTourRetirementEntity
             {
@@ -55,7 +55,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
                 RetirementId = Guid.CreateVersion7(),
                 WithdrawnAt = DateTimeOffset.UnixEpoch
             });
-            return context.SaveChangesAsync(ct);
+            return await context.SaveChangesAsync(ct);
         });
         await using var host = CatalogApiTestHost.CreateAnonymous();
         await using var connected = CatalogPublicTourBrowsingTestHost.Connect(host, database.ConnectionString, shrink);

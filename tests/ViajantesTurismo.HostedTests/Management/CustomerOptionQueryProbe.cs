@@ -16,7 +16,7 @@ internal sealed class CustomerOptionQueryProbe : DbCommandInterceptor
     internal int LimitedReads => Volatile.Read(ref _limitedReads);
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
         CancellationToken cancellationToken = default)
     {
@@ -29,6 +29,6 @@ internal sealed class CustomerOptionQueryProbe : DbCommandInterceptor
             }
         }
 
-        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
     }
 }

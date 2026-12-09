@@ -105,8 +105,8 @@ internal sealed class DocumentMaintenanceHistoryQuery(
             _ => throw new ArgumentOutOfRangeException(nameof(run), run.Status, null),
         });
 
-    private Task<DocumentMaintenanceRunDto[]> ReadRecent(DocumentMaintenanceJob job, CancellationToken ct) =>
-        NewestFirst(ReadBatches(job))
+    private async Task<DocumentMaintenanceRunDto[]> ReadRecent(DocumentMaintenanceJob job, CancellationToken ct) =>
+        await NewestFirst(ReadBatches(job))
             .Take(MaximumRunsPerJob)
             .Select(run => new DocumentMaintenanceRunDto(run.OccurredAtUtc, run.PurgedCount, run.HeldCount, run.Outcome))
             .ToArrayAsync(ct);

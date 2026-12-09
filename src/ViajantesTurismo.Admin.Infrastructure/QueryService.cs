@@ -89,12 +89,12 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     }
 
     /// <inheritdoc />
-    public Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) =>
-        ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct);
+    public async Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) =>
+        await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct);
 
     /// <inheritdoc />
-    public Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) =>
-        ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id && tour.RetirementId == null), ct);
+    public async Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) =>
+        await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id && tour.RetirementId == null), ct);
 
     private static async Task<GetTourDto?> ReadTourDetail(IQueryable<Tour> tours, CancellationToken ct)
     {
@@ -314,15 +314,15 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     }
 
     /// <inheritdoc />
-    public Task<GetBookingHistoryPageDto> GetTourBookingPage(Guid tourId, string? page, BookingPageSort sort, bool descending,
+    public async Task<GetBookingHistoryPageDto> GetTourBookingPage(Guid tourId, string? page, BookingPageSort sort, bool descending,
         CancellationToken ct) =>
-        ReadBookingHistoryPage(dbContext.Tours.Where(tour => tour.Id == tourId).SelectMany(tour => tour.Bookings),
+        await ReadBookingHistoryPage(dbContext.Tours.Where(tour => tour.Id == tourId).SelectMany(tour => tour.Bookings),
             page, sort, descending, ct);
 
     /// <inheritdoc />
-    public Task<GetBookingHistoryPageDto> GetCustomerBookingPage(Guid customerId, string? page, BookingPageSort sort, bool descending,
+    public async Task<GetBookingHistoryPageDto> GetCustomerBookingPage(Guid customerId, string? page, BookingPageSort sort, bool descending,
         CancellationToken ct) =>
-        ReadBookingHistoryPage(BookingsForCustomer(customerId), page,
+        await ReadBookingHistoryPage(BookingsForCustomer(customerId), page,
             sort == BookingPageSort.Default ? BookingPageSort.BookingDate : sort,
             sort == BookingPageSort.Default || descending, ct);
 

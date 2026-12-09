@@ -10,8 +10,8 @@ namespace ViajantesTurismo.HostedTests.Management.Security;
 internal sealed class SecurityPersistenceApplication(AspireTestApplication application, PostgreSqlTestDatabaseLease database) : IAsyncDisposable
 {
     /// <summary>Returns the connection string of the named resource.</summary>
-    public Task<string> GetConnectionString(string name, CancellationToken ct) => application.GetConnectionString(name, ct);
+    public async Task<string> GetConnectionString(string name, CancellationToken ct) => await application.GetConnectionString(name, ct);
 
     /// <summary>Disposes the application and database lease.</summary>
-    public ValueTask DisposeAsync() => new(TestCleanup.DisposeAll(null, application, database));
+    public async ValueTask DisposeAsync() => await TestCleanup.DisposeAll(null, application, database);
 }

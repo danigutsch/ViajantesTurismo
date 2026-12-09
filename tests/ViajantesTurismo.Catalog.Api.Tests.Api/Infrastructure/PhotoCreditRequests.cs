@@ -21,12 +21,12 @@ internal static class PhotoCreditRequests
         new($"/api/v1/catalog/media/images/{imageId:D}/credit{(transition is null ? string.Empty : "/" + transition)}", UriKind.Relative);
 
     /// <summary>Records or revises an image's credit.</summary>
-    public static Task<HttpResponseMessage> Record(HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct) =>
-        client.PutAsJsonAsync(Address(imageId), credit, ct);
+    public static async Task<HttpResponseMessage> Record(HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct) =>
+        await client.PutAsJsonAsync(Address(imageId), credit, ct);
 
     /// <summary>Requests an approve, publish or withdraw transition.</summary>
-    public static Task<HttpResponseMessage> Transition(HttpClient client, Guid imageId, string transition, CancellationToken ct) =>
-        client.PostAsync(Address(imageId, transition), content: null, ct);
+    public static async Task<HttpResponseMessage> Transition(HttpClient client, Guid imageId, string transition, CancellationToken ct) =>
+        await client.PostAsync(Address(imageId, transition), content: null, ct);
 
     /// <summary>Records, approves and publishes a credit, failing when a step does not succeed.</summary>
     public static async Task Publish(HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct)

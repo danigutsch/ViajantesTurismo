@@ -38,7 +38,7 @@ internal sealed class StaffMemberInsertLock : IAsyncDisposable
 
     /// <summary>Releases the lock so paused decisions continue.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
-    public Task Commit(CancellationToken ct) => _transaction.CommitAsync(ct);
+    public async Task Commit(CancellationToken ct) => await _transaction.CommitAsync(ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

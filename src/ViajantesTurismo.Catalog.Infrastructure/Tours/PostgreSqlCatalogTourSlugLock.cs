@@ -8,10 +8,10 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 internal sealed class PostgreSqlCatalogTourSlugLock(NpgsqlDataSource dataSource) : ICatalogTourSlugLock
 {
     /// <summary>Acquires the advisory lock for the slug and returns a lease that releases it on disposal.</summary>
-    public ValueTask<IAsyncDisposable> Acquire(string slug, CancellationToken ct)
+    public async ValueTask<IAsyncDisposable> Acquire(string slug, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
-        return PostgreSqlSessionAdvisoryLock.Acquire(dataSource, CreateLockKey(slug), ct);
+        return await PostgreSqlSessionAdvisoryLock.Acquire(dataSource, CreateLockKey(slug), ct).ConfigureAwait(false);
     }
 
     private static long CreateLockKey(string slug)

@@ -39,15 +39,15 @@ internal static class GalleryOperationsEndpoints
             .RequireAuthorization(CatalogAuthorization.OperationsRead);
     }
 
-    private static Task<Results<Ok<GetCatalogGalleryPlacementStatusDto>, BadRequest, NotFound, UnauthorizedHttpResult>> GetGalleryPlacementStatus(
+    private static async Task<Results<Ok<GetCatalogGalleryPlacementStatusDto>, BadRequest, NotFound, UnauthorizedHttpResult>> GetGalleryPlacementStatus(
         Guid catalogTourId, long sequence, ICatalogGalleryOperationsQuery query, IGalleryOperationsAccessAudit audit, HttpContext context,
         CancellationToken ct) =>
-        ReadPlacement(GalleryOperationsAccess.PlacementViewed, catalogTourId, sequence, query, audit, context, ct);
+        await ReadPlacement(GalleryOperationsAccess.PlacementViewed, catalogTourId, sequence, query, audit, context, ct);
 
-    private static Task<Results<Ok<GetCatalogGalleryPlacementStatusDto>, BadRequest, NotFound, UnauthorizedHttpResult>> GetGalleryPlacementDiagnostics(
+    private static async Task<Results<Ok<GetCatalogGalleryPlacementStatusDto>, BadRequest, NotFound, UnauthorizedHttpResult>> GetGalleryPlacementDiagnostics(
         Guid catalogTourId, long sequence, ICatalogGalleryOperationsQuery query, IGalleryOperationsAccessAudit audit, HttpContext context,
         CancellationToken ct) =>
-        ReadPlacement(GalleryOperationsAccess.DiagnosticsExported, catalogTourId, sequence, query, audit, context, ct);
+        await ReadPlacement(GalleryOperationsAccess.DiagnosticsExported, catalogTourId, sequence, query, audit, context, ct);
 
     private static async Task<Results<Ok<GetCatalogGalleryPlacementStatusDto>, BadRequest, NotFound, UnauthorizedHttpResult>> ReadPlacement(
         GalleryOperationsAccess access, Guid catalogTourId, long sequence, ICatalogGalleryOperationsQuery query,

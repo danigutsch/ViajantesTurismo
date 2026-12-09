@@ -53,8 +53,8 @@ internal sealed class DocumentQueryService(AdminReadDbContext dbContext, IDocume
     }
 
     /// <summary>Returns the booking and revision of the document for auditing, or null when not found.</summary>
-    public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
-        dbContext.DocumentDrafts
+    public async Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
+        await dbContext.DocumentDrafts
             .AsNoTracking()
             .Where(document => document.Id == id)
             .Select(document => new DocumentAuditMetadata(document.BookingId, document.Revision) { TourId = document.TourId })

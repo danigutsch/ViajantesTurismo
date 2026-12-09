@@ -1,6 +1,6 @@
 {
   "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "disable",
     "errorMessage": "Run setup-dev.sh --install-sdk or setup-dev.ps1 -InstallSdk to install this SDK side-by-side."
   },

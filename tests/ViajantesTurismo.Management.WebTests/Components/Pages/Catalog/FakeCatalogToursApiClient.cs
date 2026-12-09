@@ -260,8 +260,8 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     }
 
     /// <summary>Returns the tour with the given id, not found if absent, or a transport failure when configured.</summary>
-    public Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
-        GetTour(id, includeImages: true, ct);
+    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
+        await GetTour(id, includeImages: true, ct);
 
     /// <inheritdoc />
     public Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
@@ -284,8 +284,8 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     }
 
     /// <summary>Records the request, applies the configured failure or updates the stored tour's presentation fields and version.</summary>
-    public Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct) =>
-        UpdatePresentation(id, request, includeImages: true, ct);
+    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct) =>
+        await UpdatePresentation(id, request, includeImages: true, ct);
 
     /// <inheritdoc />
     public Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
@@ -345,15 +345,15 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         };
 
     /// <summary>Marks the tour published, recording the request.</summary>
-    public Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
+    public async Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
     {
-        return ChangePublication(id, request, isPublished: true, ct);
+        return await ChangePublication(id, request, isPublished: true, ct);
     }
 
     /// <summary>Marks the tour unpublished, recording the request.</summary>
-    public Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
+    public async Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
     {
-        return ChangePublication(id, request, isPublished: false, ct);
+        return await ChangePublication(id, request, isPublished: false, ct);
     }
 
     /// <summary>Returns the configured accessibility draft task or image, or not found when none is set.</summary>
@@ -537,8 +537,8 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     };
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
     {
-        return UploadTourImage(id, request, null, ct);
+        return await UploadTourImage(id, request, null, ct);
     }
 }

@@ -63,17 +63,17 @@ public static class HttpMaintenanceExtensions
             branch => branch.Run(browser ? WritePage : WriteProblem));
     }
 
-    private static Task WriteProblem(HttpContext context)
+    private static async Task WriteProblem(HttpContext context)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: MaintenanceTitle).ExecuteAsync(context);
+        await Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: MaintenanceTitle).ExecuteAsync(context).ConfigureAwait(false);
     }
 
-    private static Task WritePage(HttpContext context)
+    private static async Task WritePage(HttpContext context)
     {
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         context.Response.Headers.CacheControl = "no-store";
         context.Response.ContentType = "text/html; charset=utf-8";
-        return context.Response.WriteAsync(MaintenancePage, context.RequestAborted);
+        await context.Response.WriteAsync(MaintenancePage, context.RequestAborted).ConfigureAwait(false);
     }
 }

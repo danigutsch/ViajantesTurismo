@@ -98,8 +98,8 @@ public sealed partial class Instructions
         }
     }
 
-    private Task<HttpOutcome<GetBookingFinancialPageDto>> ReadChoicePage(Guid bookingId, BookingFinancialSection section, int page) =>
-        PaymentsApi.GetPage(bookingId, new BookingFinancialPageRequestDto { Section = section, Page = page }, CancellationToken.None);
+    private async Task<HttpOutcome<GetBookingFinancialPageDto>> ReadChoicePage(Guid bookingId, BookingFinancialSection section, int page) =>
+        await PaymentsApi.GetPage(bookingId, new BookingFinancialPageRequestDto { Section = section, Page = page }, CancellationToken.None);
 
     private void SelectQuote() => _selectedQuote = QuoteChoices.FirstOrDefault(item => item.Id == _quoteId) ??
         (_selectedQuote?.Id == _quoteId ? _selectedQuote : null);

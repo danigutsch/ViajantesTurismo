@@ -20,7 +20,7 @@ public sealed class PostgreSqlTestServerFixture(HostedTestFixture shared) : IAsy
     }
 
     /// <summary>Issues a new test database from the pool.</summary>
-    internal Task<PostgreSqlTestDatabaseLease> CreateDatabase(CancellationToken ct) => Pool.Create(ct);
+    internal async Task<PostgreSqlTestDatabaseLease> CreateDatabase(CancellationToken ct) => await Pool.Create(ct);
 
     /// <summary>Checks whether a database named <paramref name="databaseName" /> exists on the server.</summary>
     internal async Task<bool> DatabaseExists(string databaseName, CancellationToken ct)

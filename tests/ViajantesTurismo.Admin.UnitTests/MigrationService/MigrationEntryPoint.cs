@@ -29,7 +29,7 @@ internal sealed class MigrationEntryPoint(IHost host) : IDisposable
         ]));
 
     /// <summary>Runs the options validation the host runs when it starts, without starting its services.</summary>
-    public Task ValidateStartup(CancellationToken ct) => host.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(ct);
+    public async Task ValidateStartup(CancellationToken ct) => await host.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(ct);
 
     /// <inheritdoc />
     public void Dispose() => host.Dispose();

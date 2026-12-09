@@ -21,26 +21,26 @@ internal sealed class LocalMediaObjectStore(IOptions<LocalMediaObjectStorageOpti
     });
 
     /// <inheritdoc />
-    public ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct) => store.Put(request, ct);
+    public async ValueTask<ObjectWriteResult> Put(ObjectWriteRequest request, CancellationToken ct) => await store.Put(request, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct) => store.OpenRead(objectKey, ct);
+    public async ValueTask<ObjectReadResult> OpenRead(string objectKey, CancellationToken ct) => await store.OpenRead(objectKey, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<bool> Exists(string objectKey, CancellationToken ct) => store.Exists(objectKey, ct);
+    public async ValueTask<bool> Exists(string objectKey, CancellationToken ct) => await store.Exists(objectKey, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<string>> ListKeys(string prefix, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return store.ListKeys(NormalizePrefix(prefix), ct);
+        return await store.ListKeys(NormalizePrefix(prefix), ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct)
+    public async ValueTask<IReadOnlyList<ObjectInventoryItem>> ListObjects(string prefix, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return store.ListObjects(NormalizePrefix(prefix), ct);
+        return await store.ListObjects(NormalizePrefix(prefix), ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -55,7 +55,7 @@ internal sealed class LocalMediaObjectStore(IOptions<LocalMediaObjectStorageOpti
     }
 
     /// <inheritdoc />
-    public ValueTask Delete(string objectKey, CancellationToken ct) => store.Delete(objectKey, ct);
+    public async ValueTask Delete(string objectKey, CancellationToken ct) => await store.Delete(objectKey, ct).ConfigureAwait(false);
 
     private static Uri PublicAddress(Uri baseAddress, ObjectStorageKey key)
     {

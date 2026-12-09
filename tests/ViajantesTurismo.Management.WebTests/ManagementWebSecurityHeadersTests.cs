@@ -57,12 +57,12 @@ public sealed class ManagementWebSecurityHeadersTests
                 .Configure(app =>
                 {
                     app.UseManagementWebSecurityHeaders();
-                    app.Run(static context =>
+                    app.Run(static async context =>
                     {
                         context.Response.Headers["Content-Security-Policy"] = "default-src 'none'";
                         context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
                         context.Response.Headers["X-Content-Type-Options"] = "unsafe";
-                        return Results.Ok().ExecuteAsync(context);
+                        await Results.Ok().ExecuteAsync(context);
                     });
                 }))
             .StartAsync(Xunit.TestContext.Current.CancellationToken);

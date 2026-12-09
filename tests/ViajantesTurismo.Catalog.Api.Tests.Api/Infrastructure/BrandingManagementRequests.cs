@@ -6,7 +6,7 @@ internal static class BrandingManagementRequests
     private const string ManagementSettingsPath = $"/api/v1/{BrandingRoutes.ManagementSettingsPath}";
 
     /// <summary>Sends a PUT of the settings, adding an If-Match header when values are given.</summary>
-    public static Task<HttpResponseMessage> PutSettings(HttpClient client, BrandingSettingsDto request, params string[] ifMatch)
+    public static async Task<HttpResponseMessage> PutSettings(HttpClient client, BrandingSettingsDto request, params string[] ifMatch)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -19,14 +19,14 @@ internal static class BrandingManagementRequests
             message.Headers.TryAddWithoutValidation("If-Match", ifMatch).ShouldBeTrue();
         }
 
-        return client.SendAsync(message, TestContext.Current.CancellationToken);
+        return await client.SendAsync(message, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Sends a GET for the management settings.</summary>
-    public static Task<HttpResponseMessage> GetSettings(HttpClient client)
+    public static async Task<HttpResponseMessage> GetSettings(HttpClient client)
     {
         ArgumentNullException.ThrowIfNull(client);
 
-        return client.GetAsync(new Uri(ManagementSettingsPath, UriKind.Relative), TestContext.Current.CancellationToken);
+        return await client.GetAsync(new Uri(ManagementSettingsPath, UriKind.Relative), TestContext.Current.CancellationToken);
     }
 }

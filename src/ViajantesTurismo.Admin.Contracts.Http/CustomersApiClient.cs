@@ -45,11 +45,11 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<Guid?[]>> FindCustomerImportConflictIds(string[] emails, CancellationToken ct)
+    public async Task<HttpOutcome<Guid?[]>> FindCustomerImportConflictIds(string[] emails, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(emails);
 
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Post, new Uri($"{RoutePrefix}/import/conflicts/lookup", UriKind.Relative))
             {
@@ -58,7 +58,7 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
             HttpStatusCode.OK,
             Json.NullableGuidArray,
             Json.ContractValidationProblemDto,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -198,14 +198,14 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
     private static partial void LogCustomerCreateOutcome(ILogger logger, HttpStatusCode? statusCode, HttpOutcomeKind outcomeKind);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
+    public async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
     {
-        return ImportCustomers(fileContent, fileName, null, ct);
+        return await ImportCustomers(fileContent, fileName, null, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
+    public async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
     {
-        return CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct);
+        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct).ConfigureAwait(false);
     }
 }

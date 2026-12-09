@@ -56,8 +56,8 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     /// <summary>
     /// Persists a customer, <paramref name="tour"/> and a single-customer booking, and returns the booking.
     /// </summary>
-    public Task<Booking> AddTourWithSingleBooking(Tour tour, CancellationToken ct) =>
-        AddTourWithSingleBooking(tour, persistCustomer: true, ct);
+    public async Task<Booking> AddTourWithSingleBooking(Tour tour, CancellationToken ct) =>
+        await AddTourWithSingleBooking(tour, persistCustomer: true, ct);
 
     /// <summary>Persists a tour and booking, optionally leaving its referenced customer absent.</summary>
     public async Task<Booking> AddTourWithSingleBooking(Tour tour, bool persistCustomer, CancellationToken ct)

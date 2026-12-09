@@ -23,6 +23,6 @@ internal static class DocumentHoldReadTestData
         new(state, basis, releasedSince, page, pageSize);
 
     /// <summary>Runs the overview for one state.</summary>
-    public static Task<Result<GetDocumentHoldOverviewPageDto>> List(DocumentHoldHarness harness, DocumentHoldState state) =>
-        harness.Overview.Handle(Query(state), TestContext.Current.CancellationToken);
+    public static async Task<Result<GetDocumentHoldOverviewPageDto>> List(DocumentHoldHarness harness, DocumentHoldState state) =>
+        await harness.Overview.Handle(Query(state), TestContext.Current.CancellationToken);
 }

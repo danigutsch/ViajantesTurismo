@@ -19,7 +19,7 @@ public sealed class GeneratePartnerBriefingCommandHandler(
     private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
 
     /// <summary>Generates and persists the first partner briefing revision.</summary>
-    public ValueTask<Result<Guid>> Handle(GeneratePartnerBriefingCommand command, CancellationToken ct)
+    public async ValueTask<Result<Guid>> Handle(GeneratePartnerBriefingCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -29,10 +29,10 @@ public sealed class GeneratePartnerBriefingCommandHandler(
         if (localeResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: command.BookingId));
-            return new(localeResult.ConvertError<string, Guid>());
+            return localeResult.ConvertError<string, Guid>();
         }
 
-        return new(documentCommandIdempotency.Execute(
+        return await documentCommandIdempotency.Execute(
             command,
             commit => new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
                 .Prepare(
@@ -41,6 +41,6 @@ public sealed class GeneratePartnerBriefingCommandHandler(
                     PartnerBriefingDraftFactory.Create,
                     commit,
                     ct),
-            ct));
+            ct);
     }
 }

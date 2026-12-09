@@ -52,11 +52,11 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
     }
 
     /// <inheritdoc />
-    public Task<EditablePublicContent?> GetContent(PublicContentKey key, CancellationToken ct)
+    public async Task<EditablePublicContent?> GetContent(PublicContentKey key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        return dbContext.PublicContent.SingleOrDefaultAsync(content => content.ContentKey == key, ct);
+        return await dbContext.PublicContent.SingleOrDefaultAsync(content => content.ContentKey == key, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

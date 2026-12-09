@@ -9,10 +9,10 @@ internal sealed class CatalogGalleryPlacementQueuedHandler(
     CatalogTourPresentationService authoring) : IIntegrationEventHandler<CatalogGalleryPlacementQueuedIntegrationEvent>
 {
     /// <inheritdoc />
-    public ValueTask Handle(CatalogGalleryPlacementQueuedIntegrationEvent notification, CancellationToken ct)
+    public async ValueTask Handle(CatalogGalleryPlacementQueuedIntegrationEvent notification, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        return authoring.ApplyGalleryIntents(notification.CatalogTourId, notification.Sequence, notification.EventId, ct);
+        await authoring.ApplyGalleryIntents(notification.CatalogTourId, notification.Sequence, notification.EventId, ct);
     }
 }

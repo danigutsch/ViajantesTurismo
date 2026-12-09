@@ -56,5 +56,5 @@ internal sealed class CatalogIntegrationEventScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the underlying service provider.</summary>
-    public ValueTask DisposeAsync() => provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await provider.DisposeAsync();
 }

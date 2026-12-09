@@ -55,12 +55,12 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Loads a tour by ID under a row lock.</summary>
-    public Task<Option<Tour>> GetById(Guid tourId, CancellationToken ct) =>
-        ReadLockedTour(store => store.GetById(tourId, ct), ct);
+    public async Task<Option<Tour>> GetById(Guid tourId, CancellationToken ct) =>
+        await ReadLockedTour(store => store.GetById(tourId, ct), ct);
 
     /// <summary>Loads the locked tour containing the booking with <paramref name="bookingId" />.</summary>
-    public Task<Option<Tour>> GetByBookingId(Guid bookingId, CancellationToken ct) =>
-        ReadLockedTour(store => store.GetByBookingId(bookingId, ct), ct);
+    public async Task<Option<Tour>> GetByBookingId(Guid bookingId, CancellationToken ct) =>
+        await ReadLockedTour(store => store.GetByBookingId(bookingId, ct), ct);
 
     /// <summary>Attempts a locking lookup with no active transaction.</summary>
     public async Task<Option<Tour>> GetByIdWithoutTransaction(Guid tourId, CancellationToken ct)
@@ -93,7 +93,7 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the test database.</summary>
-    public ValueTask DisposeAsync() => database.DisposeAsync();
+    public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
     private async Task<Option<Tour>> ReadLockedTour(Func<ITourCommandStore, Task<Option<Tour>>> load, CancellationToken ct)
     {

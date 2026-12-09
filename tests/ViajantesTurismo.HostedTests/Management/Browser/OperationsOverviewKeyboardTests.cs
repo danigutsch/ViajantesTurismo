@@ -98,11 +98,11 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
     }
 
     /// <inheritdoc />
-    public override ValueTask DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _refresh.Dispose();
         _timeline.Dispose();
-        return base.DisposeAsync();
+        await base.DisposeAsync();
     }
 
     [Fact]

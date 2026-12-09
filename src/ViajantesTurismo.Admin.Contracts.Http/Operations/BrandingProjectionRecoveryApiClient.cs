@@ -11,21 +11,21 @@ public sealed class BrandingProjectionRecoveryApiClient(HttpClient httpClient) :
     private const string RecoveryRoute = "/api/v1/operations/branding-recovery";
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetBrandingProjectionRecoveryDto>> Read(CancellationToken ct)
+    public async Task<HttpOutcome<GetBrandingProjectionRecoveryDto>> Read(CancellationToken ct)
     {
         var json = BrandingProjectionRecoveryApiClientJsonContext.Default;
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Get, new Uri(RecoveryRoute, UriKind.Relative)),
             HttpStatusCode.OK,
             json.GetBrandingProjectionRecoveryDto,
             json.ContractValidationProblemDto,
             validateValue: IsConsistent,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> Begin(CreateBrandingProjectionRecoveryDto request, CancellationToken ct)
+    public async Task<HttpOutcome> Begin(CreateBrandingProjectionRecoveryDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -34,11 +34,11 @@ public sealed class BrandingProjectionRecoveryApiClient(HttpClient httpClient) :
         {
             Content = JsonContent.Create(request, json.CreateBrandingProjectionRecoveryDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome> AuthorizeReseed(CreateBrandingReseedAuthorizationDto request, CancellationToken ct)
+    public async Task<HttpOutcome> AuthorizeReseed(CreateBrandingReseedAuthorizationDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -47,7 +47,7 @@ public sealed class BrandingProjectionRecoveryApiClient(HttpClient httpClient) :
         {
             Content = JsonContent.Create(request, json.CreateBrandingReseedAuthorizationDto),
         };
-        return HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct);
+        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.NoContent, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     private static bool IsConsistent(GetBrandingProjectionRecoveryDto status) =>

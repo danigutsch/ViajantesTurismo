@@ -20,11 +20,11 @@ internal sealed class BookingCancellationAtDocumentPersistenceScenario : IAsyncD
     }
 
     /// <summary>Creates the scenario from a connection string for an existing booking.</summary>
-    public static Task<BookingCancellationAtDocumentPersistenceScenario> Create(
+    public static async Task<BookingCancellationAtDocumentPersistenceScenario> Create(
         string connectionString,
         Guid bookingId,
         CancellationToken ct) =>
-        Create(NpgsqlDataSource.Create(connectionString), bookingId, ct);
+        await Create(NpgsqlDataSource.Create(connectionString), bookingId, ct);
 
     /// <summary>Creates the scenario from a data source for an existing booking; disposes the data source on failure.</summary>
     internal static async Task<BookingCancellationAtDocumentPersistenceScenario> Create(

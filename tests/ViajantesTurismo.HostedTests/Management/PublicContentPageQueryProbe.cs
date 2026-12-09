@@ -42,7 +42,7 @@ internal sealed class PublicContentPageQueryProbe : DbCommandInterceptor, IMater
     }
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
         if (command.CommandText.Contains("\"PublicContent\"", StringComparison.Ordinal))
@@ -54,6 +54,6 @@ internal sealed class PublicContentPageQueryProbe : DbCommandInterceptor, IMater
             }
         }
 
-        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
     }
 }

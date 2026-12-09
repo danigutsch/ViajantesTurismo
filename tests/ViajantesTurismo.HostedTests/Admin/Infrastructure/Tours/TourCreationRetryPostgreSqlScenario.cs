@@ -45,10 +45,10 @@ internal static class TourCreationRetryPostgreSqlScenario
 
         var attempts = 0;
         interceptor.Arm();
-        var response = await behavior.Handle(command, () =>
+        var response = await behavior.Handle(command, async () =>
         {
             attempts++;
-            return handler.Handle(command, ct);
+            return await handler.Handle(command, ct);
         }, ct);
 
         await using var inspectionScope = provider.CreateAsyncScope();

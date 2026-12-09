@@ -282,17 +282,17 @@ public sealed class FakeBookingsApiClient : IBookingsApiClient
         return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, location: null);
     }
 
-    public Task<HttpOutcome> CancelBooking(Guid id, CancellationToken ct) =>
-        ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Cancelled), HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome> CancelBooking(Guid id, CancellationToken ct) =>
+        await ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Cancelled), HttpStatusCode.OK, ct);
 
-    public Task<HttpOutcome> ConfirmBooking(Guid id, CancellationToken ct) =>
-        ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Confirmed), HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome> ConfirmBooking(Guid id, CancellationToken ct) =>
+        await ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Confirmed), HttpStatusCode.OK, ct);
 
-    public Task<HttpOutcome> CompleteBooking(Guid id, CancellationToken ct) =>
-        ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Completed), HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome> CompleteBooking(Guid id, CancellationToken ct) =>
+        await ExecuteBookingAction(() => UpdateBookingStatus(id, BookingStatusDto.Completed), HttpStatusCode.OK, ct);
 
-    public Task<HttpOutcome> DeleteBooking(Guid id, CancellationToken ct) =>
-        ExecuteBookingAction(() =>
+    public async Task<HttpOutcome> DeleteBooking(Guid id, CancellationToken ct) =>
+        await ExecuteBookingAction(() =>
         {
             var booking = _bookings.FirstOrDefault(candidate => candidate.Id == id);
             if (booking is not null)

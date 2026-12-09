@@ -26,7 +26,7 @@ internal sealed class TourOptionQueryProbe : DbCommandInterceptor
     internal int BookingReads => Volatile.Read(ref bookingReads);
 
     /// <inheritdoc />
-    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+    public override async ValueTask<DbDataReader> ReaderExecutedAsync(
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result,
         CancellationToken cancellationToken = default)
     {
@@ -48,6 +48,6 @@ internal sealed class TourOptionQueryProbe : DbCommandInterceptor
             }
         }
 
-        return base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
     }
 }

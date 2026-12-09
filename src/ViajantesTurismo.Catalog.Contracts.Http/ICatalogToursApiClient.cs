@@ -25,8 +25,8 @@ public interface ICatalogToursApiClient
     /// <param name="includeImages">Whether to request image metadata from a projection-aware server.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The tour read outcome.</returns>
-    Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct) =>
-        GetTour(id, ct);
+    async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct) =>
+        await GetTour(id, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Updates catalog tour presentation data.
@@ -39,9 +39,9 @@ public interface ICatalogToursApiClient
     /// <param name="includeImages">Whether to request image metadata from a projection-aware server.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The presentation update outcome.</returns>
-    Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
+    async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
         Guid id, UpsertCatalogTourPresentationRequest request, bool includeImages, CancellationToken ct) =>
-        UpdatePresentation(id, request, ct);
+        await UpdatePresentation(id, request, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Publishes a Catalog tour explicitly.
@@ -67,9 +67,9 @@ public interface ICatalogToursApiClient
     /// <summary>
     /// Uploads a new image for a catalog tour.
     /// </summary>
-    Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, IProgress<long>? progress, CancellationToken ct)
+    async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, IProgress<long>? progress, CancellationToken ct)
     {
-        return UploadTourImage(id, request, ct);
+        return await UploadTourImage(id, request, ct).ConfigureAwait(false);
     }
 
     /// <summary>

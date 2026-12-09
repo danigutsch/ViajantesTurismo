@@ -77,12 +77,12 @@ internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
     }
 
     /// <summary>Returns whether the messaging idempotency keys table exists.</summary>
-    public Task<bool> IdempotencyTableExists(CancellationToken ct) =>
-        RelationExists("messaging.idempotency_keys", ct);
+    public async Task<bool> IdempotencyTableExists(CancellationToken ct) =>
+        await RelationExists("messaging.idempotency_keys", ct);
 
     /// <summary>Returns whether the messaging outbox messages table exists.</summary>
-    public Task<bool> OutboxTableExists(CancellationToken ct) =>
-        RelationExists("messaging.outbox_messages", ct);
+    public async Task<bool> OutboxTableExists(CancellationToken ct) =>
+        await RelationExists("messaging.outbox_messages", ct);
 
     /// <summary>Returns whether the <c>citext</c> extension is installed in the database.</summary>
     public async Task<bool> CustomerEmailExtensionExists(CancellationToken ct)
@@ -122,7 +122,7 @@ internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
     }
 
     /// <summary>Disposes the fixture-issued database.</summary>
-    public ValueTask DisposeAsync() => database.DisposeAsync();
+    public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
     private async Task<bool> RelationExists(string relationName, CancellationToken ct)
     {

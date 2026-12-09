@@ -21,7 +21,7 @@ internal sealed class GalleryReviewQueryProbe : DbCommandInterceptor, IMateriali
     internal int MaterializedImages => Volatile.Read(ref materializedImages);
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
         CancellationToken cancellationToken = default)
     {
@@ -34,7 +34,7 @@ internal sealed class GalleryReviewQueryProbe : DbCommandInterceptor, IMateriali
             }
         }
 
-        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
     }
 
     /// <inheritdoc />

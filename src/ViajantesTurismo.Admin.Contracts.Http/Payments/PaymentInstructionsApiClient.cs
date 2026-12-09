@@ -20,59 +20,59 @@ public sealed class PaymentInstructionsApiClient(HttpClient httpClient) : IPayme
     public static PaymentInstructionsApiClient WithLatestReviewOnly(HttpClient httpClient) => new(httpClient, latestReviewOnly: true);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<IReadOnlyList<GetPaymentInstructionDto>>> ListForBooking(Guid bookingId, CancellationToken ct) => HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/bookings/{bookingId}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentInstructionDto, Validation, ct);
+    public async Task<HttpOutcome<IReadOnlyList<GetPaymentInstructionDto>>> ListForBooking(Guid bookingId, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
+        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/bookings/{bookingId}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionPageDto>> ListPageForBooking(Guid bookingId, int page, int pageSize, CancellationToken ct)
+    public async Task<HttpOutcome<GetPaymentInstructionPageDto>> ListPageForBooking(Guid bookingId, int page, int pageSize, CancellationToken ct)
     {
         var route = FormattableString.Invariant($"{Prefix}/bookings/{bookingId}/payment-instructions/page?page={page}&pageSize={pageSize}");
         if (_latestReviewOnly)
         {
             route += "&latestReviewOnly=true";
         }
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
-            HttpStatusCode.OK, Json.GetPaymentInstructionPageDto, Validation, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
+            HttpStatusCode.OK, Json.GetPaymentInstructionPageDto, Validation, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionReviewPageDto>> GetReviewPage(Guid id, int page, int pageSize, CancellationToken ct)
+    public async Task<HttpOutcome<GetPaymentInstructionReviewPageDto>> GetReviewPage(Guid id, int page, int pageSize, CancellationToken ct)
     {
         var route = FormattableString.Invariant($"{Prefix}/{id}/payment-instructions/reviews?page={page}&pageSize={pageSize}");
-        return HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
-            HttpStatusCode.OK, Json.GetPaymentInstructionReviewPageDto, Validation, ct);
+        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
+            HttpStatusCode.OK, Json.GetPaymentInstructionReviewPageDto, Validation, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> GetById(Guid id, CancellationToken ct) => HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentInstructionDto, Validation, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> GetById(Guid id, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
+        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Generate(Guid bookingId, GeneratePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/bookings/{bookingId}/payment-instructions", input, Json.GeneratePaymentInstructionsDto, idempotencyKey, HttpStatusCode.Created, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Generate(Guid bookingId, GeneratePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/bookings/{bookingId}/payment-instructions", input, Json.GeneratePaymentInstructionsDto, idempotencyKey, HttpStatusCode.Created, ct).ConfigureAwait(false);
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Regenerate(Guid bookingId, Guid id, GeneratePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/bookings/{bookingId}/payment-instructions/{id}/regenerate", input, Json.GeneratePaymentInstructionsDto, idempotencyKey, HttpStatusCode.Created, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Regenerate(Guid bookingId, Guid id, GeneratePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/bookings/{bookingId}/payment-instructions/{id}/regenerate", input, Json.GeneratePaymentInstructionsDto, idempotencyKey, HttpStatusCode.Created, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Approve(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/{id}/payment-instructions/approve", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Approve(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/{id}/payment-instructions/approve", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Finalize(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/{id}/payment-instructions/finalize", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Finalize(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/{id}/payment-instructions/finalize", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> WithdrawApproval(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/{id}/payment-instructions/withdraw-approval", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> WithdrawApproval(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/{id}/payment-instructions/withdraw-approval", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Void(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/{id}/payment-instructions/void", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Void(Guid id, UpdatePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/{id}/payment-instructions/void", input, Json.UpdatePaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public Task<HttpOutcome<GetPaymentInstructionDto>> Review(Guid id, ReviewPaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
-        Send($"{Prefix}/{id}/payment-instructions/review", input, Json.ReviewPaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct);
+    public async Task<HttpOutcome<GetPaymentInstructionDto>> Review(Guid id, ReviewPaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
+        await Send($"{Prefix}/{id}/payment-instructions/review", input, Json.ReviewPaymentInstructionsDto, idempotencyKey, HttpStatusCode.OK, ct).ConfigureAwait(false);
 
-    private Task<HttpOutcome<GetPaymentInstructionDto>> Send<T>(string route, T input, JsonTypeInfo<T> type, string key, HttpStatusCode expected, CancellationToken ct)
+    private async Task<HttpOutcome<GetPaymentInstructionDto>> Send<T>(string route, T input, JsonTypeInfo<T> type, string key, HttpStatusCode expected, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         if (_latestReviewOnly)
@@ -81,6 +81,6 @@ public sealed class PaymentInstructionsApiClient(HttpClient httpClient) : IPayme
         }
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = JsonContent.Create(input, type) };
         request.Headers.Add(ContractConstants.IdempotencyKeyHeaderName, key);
-        return HttpOutcomeMapper.Send(httpClient, request, expected, Json.GetPaymentInstructionDto, Validation, ct);
+        return await HttpOutcomeMapper.Send(httpClient, request, expected, Json.GetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);
     }
 }

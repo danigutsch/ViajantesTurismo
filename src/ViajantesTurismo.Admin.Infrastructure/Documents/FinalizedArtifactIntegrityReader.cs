@@ -27,7 +27,7 @@ public static class FinalizedArtifactIntegrityReader
     /// <param name="pageSize">The maximum number of rows in the page, between 1 and 100.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The integrity outcomes in PostgreSQL UUID order.</returns>
-    public static Task<IReadOnlyList<PostgreSqlArtifactIntegrityResult>> ReadPage(
+    public static async Task<IReadOnlyList<PostgreSqlArtifactIntegrityResult>> ReadPage(
         NpgsqlDataSource dataSource, Guid? afterId, int pageSize, CancellationToken ct) =>
-        PostgreSqlArtifactIntegrity.ReadPage(dataSource, Mapping, afterId, pageSize, ct);
+        await PostgreSqlArtifactIntegrity.ReadPage(dataSource, Mapping, afterId, pageSize, ct);
 }

@@ -201,16 +201,16 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
     /// <param name="bookingId">The booking.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The command result.</returns>
-    public Task<Result> RemoveCompanion(Guid bookingId, CancellationToken ct) =>
-        Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.Regular, null, null), ct);
+    public async Task<Result> RemoveCompanion(Guid bookingId, CancellationToken ct) =>
+        await Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.Regular, null, null), ct);
 
     /// <summary>Changes the principal traveler's bike and keeps the companion, through the booking details command.</summary>
     /// <param name="bookingId">The booking.</param>
     /// <param name="companionId">The companion that stays on the booking.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The command result.</returns>
-    public Task<Result> ChangePrincipalBike(Guid bookingId, Guid companionId, CancellationToken ct) =>
-        Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.EBike, companionId, BikeTypeDto.Regular), ct);
+    public async Task<Result> ChangePrincipalBike(Guid bookingId, Guid companionId, CancellationToken ct) =>
+        await Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.EBike, companionId, BikeTypeDto.Regular), ct);
 
     /// <summary>Adds the next revision to a stored lineage, generated for the given travelers.</summary>
     /// <param name="documentId">Any revision of the lineage; the new revision replaces it.</param>
@@ -338,5 +338,5 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _provider.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _provider.DisposeAsync();
 }

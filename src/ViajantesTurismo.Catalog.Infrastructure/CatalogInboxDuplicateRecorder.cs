@@ -20,6 +20,6 @@ internal sealed class CatalogInboxDuplicateRecorder(IntegrationEventInboxDuplica
     }
 
     /// <inheritdoc />
-    public Task Record(IdempotencyScope scope, Guid eventId, DateTimeOffset observedAt, CancellationToken ct) =>
-        recorder.Record(scope, eventId, observedAt, ct);
+    public async Task Record(IdempotencyScope scope, Guid eventId, DateTimeOffset observedAt, CancellationToken ct) =>
+        await recorder.Record(scope, eventId, observedAt, ct).ConfigureAwait(false);
 }

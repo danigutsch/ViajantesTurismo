@@ -64,12 +64,12 @@ public sealed partial class Finances
         }
     }
 
-    private Task Browse(BookingFinancialSection section, int page, Guid? parentId = null) => ReadWindow(section, page, parentId, sensitive: false);
+    private async Task Browse(BookingFinancialSection section, int page, Guid? parentId = null) => await ReadWindow(section, page, parentId, sensitive: false);
 
-    private Task LoadEvidence(BookingFinancialSection section)
+    private async Task LoadEvidence(BookingFinancialSection section)
     {
         var page = Window(section)?.Page ?? 1;
-        return ReadWindow(section, page, null, sensitive: true);
+        await ReadWindow(section, page, null, sensitive: true);
     }
 
     private async Task ReadWindow(BookingFinancialSection section, int page, Guid? parentId, bool sensitive)

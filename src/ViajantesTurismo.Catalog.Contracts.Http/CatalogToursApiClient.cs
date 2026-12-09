@@ -15,23 +15,23 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     private static readonly object LocalUploadReadExceptionKey = new();
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogTourPageDto>> GetTourPage(
+    public async Task<HttpOutcome<CatalogTourPageDto>> GetTourPage(
         int page, CatalogTourListSort sort, bool descending, CancellationToken ct)
     {
         var target = FormattableString.Invariant($"{RoutePrefix}/tours/page?page={page}&sort={sort}&descending={descending}");
-        return HttpOutcomeMapper.Send(
+        return await HttpOutcomeMapper.Send(
             httpClient,
             new HttpRequestMessage(HttpMethod.Get, new Uri(target, UriKind.Relative)),
             HttpStatusCode.OK,
             Json.CatalogTourPageDto,
             Json.ContractValidationProblemDto,
-            ct);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
+    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
         Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct) =>
-        UpdatePresentation(id, request, includeImages: true, ct);
+        await UpdatePresentation(id, request, includeImages: true, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
@@ -73,8 +73,8 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
-        GetTour(id, includeImages: true, ct);
+    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
+        await GetTour(id, includeImages: true, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
@@ -389,8 +389,8 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     }
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
     {
-        return UploadTourImage(id, request, null, ct);
+        return await UploadTourImage(id, request, null, ct).ConfigureAwait(false);
     }
 }

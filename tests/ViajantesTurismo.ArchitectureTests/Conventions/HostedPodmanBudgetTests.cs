@@ -7,7 +7,7 @@ namespace ViajantesTurismo.ArchitectureTests.Conventions;
 public sealed class HostedPodmanBudgetTests
 {
     [Theory]
-    [InlineData("Infrastructure/HostedTestFixture.cs", "private Task<AspireTestApplication> CreateInfrastructure(",
+    [InlineData("Infrastructure/HostedTestFixture.cs", "private async Task<AspireTestApplication> CreateInfrastructure(",
         "AddOpenTelemetryCollectorGateway(", 0)]
     [InlineData("Catalog/Media/Infrastructure/SeaweedFsWebIdentityScenario.cs", "public static async Task<SeaweedFsWebIdentityScenario> Start(",
         "WaitFor(identity);", 2)]

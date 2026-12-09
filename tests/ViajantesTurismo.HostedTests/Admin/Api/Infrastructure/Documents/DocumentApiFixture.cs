@@ -11,6 +11,6 @@ public sealed class DocumentApiFixture(HostedTestFixture shared) : ApiFixture(sh
 {
     protected override string Stack => HostedTestFixture.IsolatedSystemStack;
 
-    protected override Task<AspireTestApplication> GetApplication(CancellationToken ct) =>
-        Shared.GetApplication(HostedProfile.System, Stack, ct);
+    protected override async Task<AspireTestApplication> GetApplication(CancellationToken ct) =>
+        await Shared.GetApplication(HostedProfile.System, Stack, ct);
 }
