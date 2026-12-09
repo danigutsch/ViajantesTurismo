@@ -92,6 +92,59 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
         await initializer.Initialize(ct);
     }
 
+    /// <summary>Runs the development data initializer once with the given interceptor observing its saves.</summary>
+    public async Task Initialize(IInterceptor interceptor, CancellationToken ct)
+    {
+        await using var provider = CreateProvider(interceptor);
+        await using var scope = provider.CreateAsyncScope();
+        var initializer = scope.ServiceProvider.GetRequiredService<DevelopmentDataInitializer>();
+        await initializer.Initialize(ct);
+    }
+
+    /// <summary>Deletes every booking, leaving the tours and customers of the checkpoint before bookings exist.</summary>
+    public async Task DeleteBookings(CancellationToken ct)
+    {
+        await using var provider = CreateProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        _ = await dbContext.Set<Booking>().ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>Changes the stored row of the first baseline customer in one of its tables.</summary>
+    public async Task ChangeFirstBaselineCustomer(string table, string assignment, CancellationToken ct)
+    {
+        var sql = $"""
+            UPDATE "{table}" SET {assignment}
+            WHERE "CustomerId" = (SELECT "CustomerId" FROM "CustomerIdentificationInfo" ORDER BY "NationalId" LIMIT 1)
+            """;
+        await Execute(sql, ct);
+    }
+
+    /// <summary>Returns every stored booking to the pending state the initializer first writes.</summary>
+    public async Task ReturnBookingsToPending(CancellationToken ct) =>
+        await Execute("""UPDATE "Booking" SET "Status" = 'Pending'""", ct);
+
+    /// <summary>Rewrites the notes of the booking that carries the given baseline notes.</summary>
+    public async Task RewriteBookingNotes(string baselineNotes, CancellationToken ct)
+    {
+        await using var provider = CreateProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var changed = await dbContext.Database.ExecuteSqlAsync(
+            $"""UPDATE "Booking" SET "Notes" = 'Rewritten by staff' WHERE "Notes" = {baselineNotes}""", ct);
+        changed.ShouldBe(1);
+    }
+
+    /// <summary>Counts the stored bookings in each status.</summary>
+    public async ValueTask<IReadOnlyDictionary<BookingStatus, int>> CountBookingsByStatus(CancellationToken ct)
+    {
+        await using var provider = CreateProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var statuses = await dbContext.Set<Booking>().AsNoTracking().Select(booking => booking.Status).ToListAsync(ct);
+        return statuses.GroupBy(status => status).ToDictionary(group => group.Key, group => group.Count());
+    }
+
     /// <summary>Runs two initializers at once, holding both at the save barrier before letting them proceed.</summary>
     public async Task InitializeConcurrently(CancellationToken ct)
     {
@@ -128,6 +181,15 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
 
     /// <summary>Disposes the fixture-issued database.</summary>
     public async ValueTask DisposeAsync() => await database.DisposeAsync();
+
+    private async Task Execute(string sql, CancellationToken ct)
+    {
+        await using var provider = CreateProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var changed = await dbContext.Database.ExecuteSqlRawAsync(sql, ct);
+        changed.ShouldBeGreaterThan(0);
+    }
 
     private async Task MigrateToLatest(CancellationToken ct)
     {

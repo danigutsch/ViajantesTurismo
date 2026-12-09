@@ -109,6 +109,23 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         return await new CustomerStore(dbContext).GetByEmail(email, ct);
     }
 
+    /// <summary>Asks the customer store whether a customer other than the excluded one has the email.</summary>
+    public async Task<bool> EmailExistsExcluding(string email, Guid excludedCustomerId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        return await new CustomerStore(dbContext).EmailExistsExcluding(email, excludedCustomerId, ct);
+    }
+
+    /// <summary>Removes a stored customer through the customer store and saves the removal.</summary>
+    public async Task DeleteCustomer(Guid customerId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        var store = new CustomerStore(dbContext);
+        var customer = await store.GetById(customerId, ct);
+        store.Delete(customer.ShouldNotBeNull());
+        await dbContext.SaveEntities(ct);
+    }
+
     /// <summary>Resolves customer import conflict keys through the real customer store.</summary>
     public async Task<Guid?[]> FindImportConflictIds(IReadOnlyList<string> emails, CancellationToken ct)
     {

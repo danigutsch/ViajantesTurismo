@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -15,6 +16,8 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
@@ -93,7 +96,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         await Context.SaveEntities(ct);
     }
     /// <summary>Saves the payment account and commits.</summary>
-    public async Task SeedAccount(ViajantesTurismo.Admin.Domain.PaymentAccounts.PaymentAccount account, CancellationToken ct)
+    public async Task SeedAccount(PaymentAccount account, CancellationToken ct)
     {
         await _provider.GetRequiredService<IPaymentAccountStore>().Save(account, ct);
         await Context.SaveEntities(ct);
@@ -147,6 +150,89 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         }
 
         await Context.SaveEntities(ct);
+    }
+
+    /// <summary>Reads the protected snapshot of a payment instruction revision through the instruction store.</summary>
+    public async Task<PaymentInstructionSnapshot?> ReadInstructionSnapshot(Guid documentId, CancellationToken ct) =>
+        await _provider.GetRequiredService<IPaymentInstructionStore>().GetSnapshot(documentId, ct);
+
+    /// <summary>Reads the lineage version and retirement of a payment instruction revision through the instruction store.</summary>
+    public async Task<(long Version, bool IsRetired)?> ReadInstructionDocumentState(Guid documentId, CancellationToken ct) =>
+        await _provider.GetRequiredService<IPaymentInstructionStore>().GetDocumentState(documentId, ct);
+
+    /// <summary>Reads the decrypted finalized artifact of a payment instruction revision through the instruction store.</summary>
+    public async Task<byte[]?> ReadInstructionArtifact(Guid documentId, CancellationToken ct) =>
+        await _provider.GetRequiredService<IPaymentInstructionStore>().GetArtifact(documentId, ct);
+
+    /// <summary>
+    /// Replaces the protected snapshot of an instruction with a rewritten state under the same key, and optionally its row columns.
+    /// </summary>
+    internal async Task RewriteInstructionSnapshot(
+        Guid documentId,
+        Func<PaymentInstructionSnapshotState, PaymentInstructionSnapshotState?> rewrite,
+        Action<PaymentInstructionRow>? rewriteRow,
+        CancellationToken ct)
+    {
+        var protector = _provider.GetRequiredService<PaymentProtection>().InstructionSnapshots;
+        var key = documentId.ToString("N");
+        var row = await Context.Set<PaymentInstructionRow>().SingleAsync(item => item.DocumentId == documentId, ct);
+        var state = JsonSerializer.Deserialize(
+            protector.Unprotect(key, row.ProtectedSnapshot), PaymentPersistenceJsonContext.Default.PaymentInstructionSnapshotState);
+        var rewritten = rewrite(state.ShouldNotBeNull());
+        row.ProtectedSnapshot = protector.Protect(
+            key, JsonSerializer.SerializeToUtf8Bytes(rewritten, PaymentPersistenceJsonContext.Default.PaymentInstructionSnapshotState));
+        rewriteRow?.Invoke(row);
+        await SaveBypassingStorageGuards(ct);
+    }
+
+    /// <summary>
+    /// Saves like a storage-level corruption would: the append-only and version triggers do not fire for this one transaction,
+    /// so the reads under test are the only remaining check.
+    /// </summary>
+    private async Task SaveBypassingStorageGuards(CancellationToken ct)
+    {
+        await using var transaction = await Context.Database.BeginTransactionAsync(ct);
+        _ = await Context.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", ct);
+        _ = await Context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>Replaces the protected state of a payment account under the same key, and optionally its row columns.</summary>
+    internal async Task RewriteAccount(
+        Guid accountId,
+        Func<PaymentAccountState, PaymentAccountState?> rewrite,
+        Action<PaymentAccountRow>? rewriteRow,
+        CancellationToken ct)
+    {
+        var protector = _provider.GetRequiredService<PaymentProtection>().Accounts;
+        var key = accountId.ToString("N");
+        var row = await Context.Set<PaymentAccountRow>().SingleAsync(item => item.Id == accountId, ct);
+        var state = JsonSerializer.Deserialize(
+            protector.Unprotect(key, row.ProtectedState), PaymentPersistenceJsonContext.Default.PaymentAccountState);
+        var rewritten = rewrite(state.ShouldNotBeNull());
+        row.ProtectedState = protector.Protect(
+            key, JsonSerializer.SerializeToUtf8Bytes(rewritten, PaymentPersistenceJsonContext.Default.PaymentAccountState));
+        rewriteRow?.Invoke(row);
+        await SaveBypassingStorageGuards(ct);
+    }
+
+    /// <summary>Replaces the protected financial history of a booking under the same key, and optionally its row columns.</summary>
+    internal async Task RewriteFinancialHistory(
+        Guid bookingId,
+        Func<BookingFinancialState, BookingFinancialState?> rewrite,
+        Action<PaymentHistoryRow>? rewriteRow,
+        CancellationToken ct)
+    {
+        var protector = _provider.GetRequiredService<PaymentProtection>().Ledgers;
+        var key = bookingId.ToString("N");
+        var row = await Context.Set<PaymentHistoryRow>().SingleAsync(item => item.BookingId == bookingId, ct);
+        var state = JsonSerializer.Deserialize(
+            protector.Unprotect(key, row.ProtectedState), PaymentPersistenceJsonContext.Default.BookingFinancialState);
+        var rewritten = rewrite(state.ShouldNotBeNull());
+        row.ProtectedState = protector.Protect(
+            key, JsonSerializer.SerializeToUtf8Bytes(rewritten, PaymentPersistenceJsonContext.Default.BookingFinancialState));
+        rewriteRow?.Invoke(row);
+        await SaveBypassingStorageGuards(ct);
     }
 
     /// <summary>Dispatches a payment command through the production mediator pipeline.</summary>

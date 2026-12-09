@@ -62,6 +62,25 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
     public async Task<Option<Tour>> GetByBookingId(Guid bookingId, CancellationToken ct) =>
         await ReadLockedTour(store => store.GetByBookingId(bookingId, ct), ct);
 
+    /// <summary>Loads the tour of a booking under the tour and booking row locks taken for a payment update.</summary>
+    public async Task<Tour?> GetByBookingIdForPaymentUpdate(Guid bookingId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
+        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
+        return await store.GetByBookingIdForPaymentUpdate(bookingId, ct);
+    }
+
+    /// <summary>Asks the command store whether a tour other than the excluded one uses the identifier.</summary>
+    public async Task<bool> IdentifierExistsExcluding(string identifier, Guid excludedTourId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
+        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
+        return await store.IdentifierExistsExcluding(identifier, excludedTourId, ct);
+    }
+
     /// <summary>Attempts a locking lookup with no active transaction.</summary>
     public async Task<Option<Tour>> GetByIdWithoutTransaction(Guid tourId, CancellationToken ct)
     {

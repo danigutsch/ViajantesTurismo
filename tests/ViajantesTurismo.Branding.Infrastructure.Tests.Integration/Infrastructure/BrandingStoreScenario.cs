@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using SharedKernel.Messaging;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -19,16 +20,23 @@ internal sealed class BrandingStoreScenario : IDisposable
         this.provider = provider;
     }
 
-    /// <summary>Creates a scenario backed by a fresh in-memory database.</summary>
-    public static BrandingStoreScenario Create()
+    /// <summary>Creates a scenario backed by a fresh in-memory database, optionally observing every save.</summary>
+    public static BrandingStoreScenario Create(IInterceptor? interceptor = null)
     {
         var databaseName = Guid.CreateVersion7().ToString("N");
         var root = new InMemoryDatabaseRoot();
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
-        services.AddDbContext<BrandingDbContext>(options => options
-            .UseInMemoryDatabase(databaseName, root)
-            .EnableServiceProviderCaching(false));
+        services.AddDbContext<BrandingDbContext>(options =>
+        {
+            _ = options
+                .UseInMemoryDatabase(databaseName, root)
+                .EnableServiceProviderCaching(false);
+            if (interceptor is not null)
+            {
+                _ = options.AddInterceptors(interceptor);
+            }
+        });
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
         services.ConfigureIntegrationEventStorage<BrandingDbContext>(
             BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage);
@@ -44,6 +52,22 @@ internal sealed class BrandingStoreScenario : IDisposable
         var scope = provider.CreateScope();
         scopes.Add(scope);
         return scope.ServiceProvider.GetRequiredService<EfBrandingSettingsStore>();
+    }
+
+    /// <summary>Starts Branding revisions through the host bootstrap entry point, in its own unit of work.</summary>
+    public async Task BootstrapRevisions(CancellationToken ct)
+    {
+        using var scope = provider.CreateScope();
+        await scope.ServiceProvider.BootstrapBrandingRevisions(ct);
+    }
+
+    /// <summary>Deletes every stored logo row, leaving the settings that reference them.</summary>
+    public async Task RemoveStoredLogos(CancellationToken ct)
+    {
+        using var scope = provider.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BrandingDbContext>();
+        dbContext.BrandingLogos.RemoveRange(dbContext.BrandingLogos);
+        _ = await dbContext.SaveChangesAsync(ct);
     }
 
     /// <summary>Seeds a row with overridden stored values to exercise the verified read path.</summary>
