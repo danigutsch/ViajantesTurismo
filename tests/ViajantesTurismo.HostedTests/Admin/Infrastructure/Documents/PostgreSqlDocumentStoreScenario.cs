@@ -1318,6 +1318,47 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         throw new InvalidOperationException("The durable maintenance lease was not renewed.");
     }
 
+    /// <summary>
+    /// Applies a control straight to the store, either inside a transaction that is rolled back afterwards or outside the
+    /// command transaction the production pipeline opens.
+    /// </summary>
+    public async Task<Result> ApplyMaintenanceControlToStore(
+        ControlDocumentMaintenanceCommand command, bool withinTransaction, CancellationToken ct)
+    {
+        using var host = CreateDocumentCommandHost(services => services.AddMediator(), addRuntimeBackgroundServices: false);
+        await using var scope = host.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().Database;
+        var store = scope.ServiceProvider.GetRequiredService<IDocumentMaintenanceControlStore>();
+        const string reason = "Synthetic operator reason.";
+        if (!withinTransaction)
+        {
+            return await store.Apply(command, reason, ct);
+        }
+
+        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await database.BeginTransactionAsync(ct);
+            return await store.Apply(command, reason, ct);
+        });
+    }
+
+    /// <summary>Stages removal history on a write context that is never saved and counts the staged entries.</summary>
+    public int StageRemovalHistory(
+        IEnumerable<(Guid RecordId, Guid? LineageId)> removed, Func<Guid, Guid?, DateTimeOffset, Result<DocumentDispositionEntry>> create)
+    {
+        using var dbContext = CreateDbContext();
+        DocumentDispositionHistoryLog.RecordRemovals(dbContext, removed, create, TimeProvider.System.GetUtcNow().UtcDateTime);
+        return dbContext.ChangeTracker.Entries<DocumentDispositionEntry>().Count();
+    }
+
+    /// <summary>Stages idempotency purge history on a write context that is never saved and counts the staged entries.</summary>
+    public int StageIdempotencyPurgeHistory(IEnumerable<(string Scope, string Key, Guid? LineageId)> purged)
+    {
+        using var dbContext = CreateDbContext();
+        DocumentDispositionHistoryLog.RecordIdempotencyPurges(dbContext, purged, TimeProvider.System.GetUtcNow());
+        return dbContext.ChangeTracker.Entries<DocumentDispositionEntry>().Count();
+    }
+
     /// <summary>Dispatches a control through the production Admin mediator and transaction behavior.</summary>
     public async Task<Result> ControlMaintenance(ControlDocumentMaintenanceCommand command, CancellationToken ct) =>
         await ControlMaintenanceAt(connectionString, command, ct);

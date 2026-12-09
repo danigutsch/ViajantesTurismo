@@ -21,6 +21,7 @@ using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
+using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -62,6 +63,29 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
 
     /// <summary>Gets the service that authorizes and queues placements.</summary>
     public CatalogTourPresentationService Writer => scope.ServiceProvider.GetRequiredService<CatalogTourPresentationService>();
+
+    /// <summary>Gets the store that reserves an upload fingerprint.</summary>
+    public IMediaImageUploadStore Uploads => scope.ServiceProvider.GetRequiredService<IMediaImageUploadStore>();
+
+    /// <summary>Reads the projected tour, which must exist.</summary>
+    public async Task<CatalogTourDraftReadModel> ReadTour(Guid catalogTourId, CancellationToken ct)
+    {
+        var tour = await Tours.GetTour(catalogTourId, ct);
+        return tour.ShouldNotBeNull();
+    }
+
+    /// <summary>Searches the photo choices of a tour, which must exist.</summary>
+    public async Task<CatalogGalleryPhotoOptionsDto> SearchPhotoOptions(Guid catalogTourId, string? query, CancellationToken ct)
+    {
+        var options = await PhotoOptions.Search(catalogTourId, new CatalogGalleryPhotoOptionsRequest(query), ct);
+        return options.ShouldNotBeNull();
+    }
+
+    /// <summary>Gets the read-only Operations view of the Catalog inbox.</summary>
+    public ICatalogInboxOperationsQuery InboxOperations => scope.ServiceProvider.GetRequiredService<ICatalogInboxOperationsQuery>();
+
+    /// <summary>Gets the durable tour withdrawal store.</summary>
+    public ICatalogTourRetirementStore Retirements => scope.ServiceProvider.GetRequiredService<ICatalogTourRetirementStore>();
 
     /// <summary>Gets the internal Gallery placement reader registered by Catalog.</summary>
     internal CatalogGalleryProcessStatusReader ProcessStatus => scope.ServiceProvider.GetRequiredService<CatalogGalleryProcessStatusReader>();

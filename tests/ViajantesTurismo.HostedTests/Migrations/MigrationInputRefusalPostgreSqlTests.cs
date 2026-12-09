@@ -68,6 +68,7 @@ public sealed class MigrationInputRefusalPostgreSqlTests(PostgreSqlTestServerFix
     [Theory]
     [InlineData("", "{}", "A protected deployment target is required for contract execution.")]
     [InlineData("synthetic-test", "not json", "Invalid retirement receipt JSON.")]
+    [InlineData("synthetic-test", "null", "A governed migration JSON artifact must be an object.")]
     public async Task A_contract_run_is_refused_without_a_protected_target_or_a_readable_receipt(
         string deploymentTarget, string receiptContent, string expectedError)
     {

@@ -630,11 +630,16 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         return (file, Digest(retirement));
     }
 
-    /// <summary>Runs the real migration service command with the fixture's credentials.</summary>
+    /// <summary>
+    /// Runs the real migration service command with the fixture's credentials. <paramref name="environment"/> replaces
+    /// individual process variables after the fixture's own, and <paramref name="ownerConnectionOptions"/> is appended to
+    /// the owner connection secret.
+    /// </summary>
     public async Task<(int ExitCode, string Output, string Error)> Run(
         string manifest, CancellationToken ct, bool sameRole = false, bool dataUsesOwner = false,
         string action = "execute", (string Path, string Sha256)? retirement = null, bool asBranding = false,
-        string report = "", string deploymentTarget = "synthetic-test")
+        string report = "", string deploymentTarget = "synthetic-test",
+        IReadOnlyDictionary<string, string> environment = null, string ownerConnectionOptions = "")
     {
         var settings = CreateProcessSettings(directory.FullName);
         settings.ArgumentList.Add(action);
@@ -658,10 +663,14 @@ internal sealed class MigrationExecutionPostgreSqlScenario(PostgreSqlTestDatabas
         settings.Environment["VT_MIGRATION_DEPLOYMENT_TARGET"] = deploymentTarget;
         var owner = asBranding ? BrandingOwner : Owner;
         var verifier = asBranding ? BrandingVerifier : Verifier;
-        settings.Environment["VT_MIGRATION_OWNER_CONNECTION"] = ConnectionString(owner);
+        settings.Environment["VT_MIGRATION_OWNER_CONNECTION"] = ConnectionString(owner) + ownerConnectionOptions;
         settings.Environment["VT_MIGRATION_VERIFIER_CONNECTION"] = ConnectionString(sameRole ? owner : verifier);
         var data = asBranding ? BrandingDataMigrator : DataMigrator;
         settings.Environment["VT_MIGRATION_DATA_CONNECTION"] = ConnectionString(dataUsesOwner ? owner : data);
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>(StringComparer.Ordinal))
+        {
+            settings.Environment[name] = value;
+        }
 
         return await RunProcess(settings, ct);
     }
