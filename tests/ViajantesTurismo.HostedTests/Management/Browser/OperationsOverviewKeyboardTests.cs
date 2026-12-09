@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using SharedKernel.Testing;
@@ -69,6 +70,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
     private string _messagingSnapshot = Messaging;
     private readonly DocumentMaintenanceTimelineBrowserScenario _timeline = new();
     private readonly OperationsOverviewRefreshGate _refresh;
+    private readonly CircuitActivityProbe _circuit = new();
 
     public OperationsOverviewKeyboardTests()
     {
@@ -80,6 +82,7 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
                 _ => Volatile.Read(ref _messagingSnapshot)
             }, HttpStatusCode.OK));
 
+        Registrations.AddSingleton<CircuitHandler>(_circuit);
         Registrations.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero)));
         Registrations.AddHttpClient<IDocumentMaintenanceApiClient, DocumentMaintenanceApiClient>(
                 client => client.BaseAddress = new Uri("https://admin.example.test"))
@@ -226,7 +229,11 @@ public sealed class OperationsOverviewKeyboardTests : ManagementWebBrowserTestBa
         await Expect(refresh).ToBeFocusedAsync();
 
         // Act
+        // The second press must reach the server while the first refresh is still held: released any earlier, the
+        // refresh can finish first and the press then starts a refresh of its own.
+        var handledBefore = _circuit.Handled;
         await Page.Keyboard.PressAsync("Enter");
+        await _circuit.WaitForActivityAfter(handledBefore, TestContext.Current.CancellationToken);
         _refresh.AllowRefresh();
 
         // Assert
