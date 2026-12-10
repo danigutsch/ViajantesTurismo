@@ -32,7 +32,9 @@ On December 8, 2026, the app owner approved the license-metadata exception for t
 `0.1.0-alpha.1074.1` at revision `48d7170804c8a839a78c6bef1d005e66cd05367d` and carries forward unchanged to
 candidates `0.1.0-alpha.1182.1` at revision `2da578d7d27e5ea8d55104f80518283b0ad5adfe`, `0.1.0-alpha.1286.1` at
 revision `3e591e6ea4ebc1ec1d0cbba6303d06577ce1bfed` and `0.1.0-alpha.1314.1` at revision
-`4086a9e42a51e79cbe875d6c68616b1ba4cfe32e`. It classifies the archive's
+`4086a9e42a51e79cbe875d6c68616b1ba4cfe32e`. On December 10, 2026, the app owner confirmed these carry-forwards
+and approved carrying the exception forward to later candidates while the archive and its hashes below stay unchanged.
+A candidate that changes the Magick.NET version or archive needs a new approval. The exception classifies the archive's
 Apache-2.0 nuspec metadata for dependency review. Native redistribution obligations remain in the
 distribution audit. The existing approval for `StreamJsonRpc` `2.25.29` carries forward on its
 unchanged archive.
