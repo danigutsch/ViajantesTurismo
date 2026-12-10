@@ -197,6 +197,8 @@ group log records by application resource and severity. Use the owner and EventI
 | `CatalogCacheLog/1` | Public cache invalidated (information) | cache area | Did the Catalog write invalidate its cache? | `logs`, Recent logs | keep |
 | `CatalogCacheLog/2` | Tour projection pending (warning) | error type | Did a committed Catalog write fall behind its projection? | `logs`, Recent warnings and errors | keep |
 | `CatalogCacheLog/3` | Public cache invalidation failed (warning) | cache area, error type | Which Catalog cache area may be stale? | `logs`, Recent warnings and errors | keep |
+| `PublicCatalogLog/1` | Public site Catalog request failed (warning) | Catalog operation, error type, request error | Why did a public page or media request fall back to unavailable? | `logs`, Recent warnings and errors | keep |
+| `PublicCatalogLog/2` | Public site Catalog request canceled upstream (warning) | Catalog operation, error type | Did a Catalog timeout leave a public page or media request on its fallback? | `logs`, Recent warnings and errors | keep |
 | `DatabaseInitializationWorkerLogger/1` | Initialization started (information) | none | Did the migration worker start? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/2` | Initialization completed (information) | none | Did the migration worker finish? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/3` | Initialization failed (error) | error type | What kind of failure prevented initialization? | Aspire startup logs | keep |

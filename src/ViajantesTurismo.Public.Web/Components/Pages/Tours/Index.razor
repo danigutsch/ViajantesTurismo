@@ -2,6 +2,7 @@
 @page "/pt/group-bike-tours"
 @using SharedKernel.BuildingBlocks
 @inject IPublicCatalogApiClient CatalogApi
+@inject ILogger<Index> Logger
 @inject NavigationManager Navigation
 
 <PublicPageHead Title="@DocumentTitle" Description="@MetadataDescription" Path="@CanonicalPath" />
@@ -63,7 +64,8 @@
     /// <inheritdoc />
     /// <remarks>
     /// The public fallback is preserved when an API implementation reports an upstream timeout as cancellation, or
-    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />.
+    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />; <see cref="PublicCatalogPageRequest" />
+    /// logs both as warnings.
     /// </remarks>
     protected override async Task OnParametersSetAsync()
     {
@@ -71,26 +73,21 @@
         _tourPage = null;
         _loadFailed = false;
         var requestAborted = HttpContext?.RequestAborted ?? CancellationToken.None;
-        try
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.GetPublishedTourPage),
+            ct => CatalogApi.GetPublishedTourPage(Page, PublishedTourPageDto.IndexPageSize, ct),
+            requestAborted);
+        if (outcome.Kind == HttpOutcomeKind.NotFound)
         {
-            var outcome = await CatalogApi.GetPublishedTourPage(Page, PublishedTourPageDto.IndexPageSize, requestAborted);
-            if (outcome.Kind == HttpOutcomeKind.NotFound)
-            {
-                Navigation.NotFound();
-                return;
-            }
+            Navigation.NotFound();
+            return;
+        }
 
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
-            {
-                _tourPage = page;
-                return;
-            }
-        }
-        catch (OperationCanceledException) when (!requestAborted.IsCancellationRequested)
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
         {
-        }
-        catch (HttpRequestException)
-        {
+            _tourPage = page;
+            return;
         }
 
         PublicWebHttpCache.SetServiceUnavailableNoStore(HttpContext);

@@ -2,6 +2,7 @@
 @page "/pt"
 @namespace ViajantesTurismo.Public.Web.Components.Pages
 @inject IPublicCatalogApiClient CatalogApi
+@inject ILogger<Home> Logger
 
 <PublicPageHead Title="@PageTitle" Description="@MetadataDescription" Path="/" />
 
@@ -56,7 +57,8 @@
     /// <inheritdoc />
     /// <remarks>
     /// The public fallback is preserved when an API implementation reports an upstream timeout as cancellation, or
-    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />.
+    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />; <see cref="PublicCatalogPageRequest" />
+    /// logs both as warnings.
     /// </remarks>
     protected override async Task OnInitializedAsync()
     {
@@ -69,43 +71,28 @@
 
     private async Task LoadHero()
     {
-        try
-        {
-            var outcome = await CatalogApi.GetPublicContent(
-                "home.hero",
-                Culture.ContentLanguage.Value,
-                CancellationToken.None);
-            _hero = outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } hero }
-                ? hero
-                : null;
-        }
-        catch (OperationCanceledException)
-        {
-            _hero = null;
-        }
-        catch (HttpRequestException)
-        {
-            _hero = null;
-        }
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.GetPublicContent),
+            ct => CatalogApi.GetPublicContent("home.hero", Culture.ContentLanguage.Value, ct),
+            CancellationToken.None);
+        _hero = outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } hero }
+            ? hero
+            : null;
     }
 
     private async Task LoadTours()
     {
         var requestAborted = HttpContext?.RequestAborted ?? CancellationToken.None;
-        try
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.GetPublishedTourPage),
+            ct => CatalogApi.GetPublishedTourPage(null, PublishedTourPageDto.HomePreviewSize, ct),
+            requestAborted);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
         {
-            var outcome = await CatalogApi.GetPublishedTourPage(null, PublishedTourPageDto.HomePreviewSize, requestAborted);
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
-            {
-                _tours = page.Tours;
-                return;
-            }
-        }
-        catch (OperationCanceledException) when (!requestAborted.IsCancellationRequested)
-        {
-        }
-        catch (HttpRequestException)
-        {
+            _tours = page.Tours;
+            return;
         }
 
         PublicWebHttpCache.SetServiceUnavailableNoStore(HttpContext);

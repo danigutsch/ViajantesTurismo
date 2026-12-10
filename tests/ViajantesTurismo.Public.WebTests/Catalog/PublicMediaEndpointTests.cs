@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using SharedKernel.Testing.Logging;
+
 namespace ViajantesTurismo.Public.WebTests.Catalog;
 
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]
@@ -144,5 +147,47 @@ public sealed class PublicMediaEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         var cacheControl = response.Headers.CacheControl.ShouldNotBeNull();
         cacheControl.NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Public_media_logs_a_warning_with_the_failure_type_when_the_catalog_HTTP_request_fails()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient { FailMediaRequests = true };
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, loggerProvider: logs);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(
+            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestFailed").ShouldHaveSingleItem();
+        entry.Level.ShouldBe(LogLevel.Warning);
+        entry.Message.ShouldBe("Public Catalog request GetPublicMedia failed with HttpRequestException (request error Unknown).");
+    }
+
+    [Fact]
+    public async Task Public_media_logs_a_warning_when_the_catalog_request_is_canceled_upstream()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient { ThrowOperationCanceledExceptionOnMediaRequests = true };
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi, loggerProvider: logs);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(
+            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestCanceled").ShouldHaveSingleItem();
+        entry.Level.ShouldBe(LogLevel.Warning);
+        entry.Message.ShouldBe("Public Catalog request GetPublicMedia was canceled before the public site request ended (OperationCanceledException).");
     }
 }

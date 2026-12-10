@@ -6,6 +6,7 @@
 @using SharedKernel.AspNetCore.Seo
 @using SharedKernel.BuildingBlocks
 @inject IPublicCatalogApiClient CatalogApi
+@inject ILogger<GalleryAlbum> Logger
 @inject LinkGenerator LinkGenerator
 @inject NavigationManager Navigation
 @inject IOptions<CanonicalOriginOptions> SiteOptions
@@ -63,26 +64,21 @@ else if (_loadFailed)
         _album = null;
         _loadFailed = false;
         var requestAborted = HttpContext?.RequestAborted ?? CancellationToken.None;
-        try
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.GetPublishedAlbum),
+            ct => CatalogApi.GetPublishedAlbum(AlbumSlug, Culture.ContentLanguage.Value, Page, ct),
+            requestAborted);
+        if (outcome.Kind == HttpOutcomeKind.NotFound)
         {
-            var outcome = await CatalogApi.GetPublishedAlbum(AlbumSlug, Culture.ContentLanguage.Value, Page, requestAborted);
-            if (outcome.Kind == HttpOutcomeKind.NotFound)
-            {
-                Navigation.NotFound();
-                return;
-            }
+            Navigation.NotFound();
+            return;
+        }
 
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } album })
-            {
-                _album = album;
-                return;
-            }
-        }
-        catch (OperationCanceledException) when (!requestAborted.IsCancellationRequested)
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } album })
         {
-        }
-        catch (HttpRequestException)
-        {
+            _album = album;
+            return;
         }
 
         PublicWebHttpCache.SetServiceUnavailableNoStore(HttpContext);

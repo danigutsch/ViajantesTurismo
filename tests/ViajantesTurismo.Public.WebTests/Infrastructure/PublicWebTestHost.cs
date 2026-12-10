@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
 using System.Diagnostics;
@@ -10,13 +11,14 @@ namespace ViajantesTurismo.Public.WebTests.Infrastructure;
 /// <summary>Hosts the Public Web application with controlled dependencies for tests.</summary>
 internal static class PublicWebTestHost
 {
-    /// <summary>Creates a test host with the catalog and branding clients replaced by fakes unless supplied, optionally setting environment, canonical sitemap origin and extra configuration. Outside Development it allows the <c>localhost</c> host and states that clients connect directly, unless the configuration supplies <c>AllowedHosts</c> or <c>Security:ForwardedHeaders:DirectClientConnections</c>.</summary>
+    /// <summary>Creates a test host with the catalog and branding clients replaced by fakes unless supplied, optionally setting environment, canonical sitemap origin and extra configuration. Outside Development it allows the <c>localhost</c> host and states that clients connect directly, unless the configuration supplies <c>AllowedHosts</c> or <c>Security:ForwardedHeaders:DirectClientConnections</c>. A supplied logger provider receives the application's logs.</summary>
     public static WebApplicationFactory<IPublicWebAssemblyMarker> CreateFactory(
             IPublicCatalogApiClient? catalogApiClient = null,
             IBrandingApiClient? brandingApiClient = null,
             string? environment = null,
             string? canonicalOrigin = null,
-            IReadOnlyDictionary<string, string?>? configuration = null)
+            IReadOnlyDictionary<string, string?>? configuration = null,
+            ILoggerProvider? loggerProvider = null)
     {
         var settings = configuration?.ToDictionary(static pair => pair.Key, static pair => pair.Value);
         if (canonicalOrigin is not null)
@@ -42,6 +44,10 @@ internal static class PublicWebTestHost
                 services.RemoveAll<IBrandingApiClient>();
                 services.AddSingleton(catalogApiClient ?? new FakePublicCatalogApiClient());
                 services.AddSingleton(brandingApiClient ?? new FakeBrandingApiClient());
+                if (loggerProvider is not null)
+                {
+                    services.AddSingleton(loggerProvider);
+                }
             },
             configuration: settings);
     }
