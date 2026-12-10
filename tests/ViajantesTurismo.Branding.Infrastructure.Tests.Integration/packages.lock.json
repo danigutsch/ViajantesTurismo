@@ -22,97 +22,97 @@
       },
       "PandaBear.SharedKernel.Branding": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "lpCGpXFk4/wdJlCVc6LmgfLA6hpBHpm7RVNU5a0iSBZbi6XP00qiUmXt+eAbUPavPLekSP3sRHA7J6Ox8noqWg==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "KbEHYWUSGc+xK3ykFsYmASBDWbyleQMA+kWXolI+HMV53Fm688m6gUSdtiguyByoniazjV7xhv1i0OzaUG/FIQ==",
         "dependencies": {
-          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Messaging": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "S6huZEQmbKrsoOPmhLDGlags+HxasEpTvNf0cZdlq2CN/YyXbji2/9u//MEC1bgn/jMc75nbDcUj2yqAgn5AFA=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "yUXjd8jgnJvN5iaxVZ0KRAJx7OiLJ/V0x1YZ2OcwpcOZCzrYx+L2mRHpbABJsD9/GQ++rXDMYiJBbBYn2bb+og=="
       },
       "PandaBear.SharedKernel.Messaging.IntegrationEvents": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "jgIyn8W4jjjjeOefXpGzWXGhGyM0ZpJNYp1QEF1634YwCOU9dA+AHMJ35oVFsTNam0RQYALNzjRjmOep/dPl/g==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "U4u1REJKdRX1+W2Fc5vfxiXXNSuUqLWhy7hfjgSrmMo1pf5fEtrdPXU61WtVVlnByA/U+QCcppht69q9upxowQ==",
         "dependencies": {
-          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "t6xIeQ/TGcLWD4I9dGBmP5kWXO7OWpvgfiP4PwtrYNcQj5wEsnRrniuIncbw2OH7SvNEPV5QNorcRE7KJVmWiw==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "Gx2QYZGCIgI1XdsLOeE+AJ6oNchJUCK429FdYz/paOMVRqgZ52GiVrkWx1eVP87DuI3uHmm9ki/cvHtD0pN2Aw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "11.0.1",
-          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Idempotency.EntityFrameworkCore": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.PostgreSql": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Scheduling": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Idempotency.EntityFrameworkCore": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.PostgreSql": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Scheduling": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "XJ9zuzyqSMD2ItrMRtkqs0oQQd62XuWlO8rHE3EddKuZTFM1ZyJfgdkOhRuZcbvEYiwFiMLWXTClL8OnYVZlBg=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "TgpcskboR3gaYlakcsiINHGJGtTF0RnYks3+9P5gWPquAwNVU/GcNvMzEc+WXcpq7geihd5oPJNCSJEoJhkkPQ=="
       },
       "PandaBear.SharedKernel.Style.CodeFixes": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "a8EE9LIMt5k7RTz3Zqym3fQ3OZYQ4s7gZVP35E4xZRxcuNkPvHyqyLTh4z+eynsSKxD1Ix/QK9b4aOsEKRBLMw=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "tVTStH0QMeGEU4w9toKdnDQht9SMZX6UFMgO31tYm11x2Qj8PaAos+J7jLMHp4/JmQJACMgnFfSEzUeyVSv0/g=="
       },
       "PandaBear.SharedKernel.Testing": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "1V9BhYJKW2pCHwVpqOlWFt4l+7e89c6f2PPflUY9dRhU/7Rf+FGnMn+szIT8fxLGT39e3EmgTh1JY8jD7Buw8g==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "hgxECNWq0IWSIErA/HyEm2qq4Z43cuXxnDDOb+sKB5R1Oyv83S3YUr1khDRL9sjMg3WF2QCisx1Y+/zIeGDwYg==",
         "dependencies": {
-          "PandaBear.SharedKernel.Processes": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.Processes": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Testing.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "o0u0tvWRr3+C+iYY/s5WhTju2mUZJ+ik1SvL0jVUN34wcVHcG+RRFB4cMyIq+XG7xBcU/G1zbUN9zjQFbZuhqQ=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "tR6DGexJ7bGL5zjRut3UsghFMeUZGHHMKt+tbasaSuDePKI1NB+ilYNa87sEWFAjMoKcqzsOFXKx5R3Si2wrsQ=="
       },
       "PandaBear.SharedKernel.Testing.Assertions": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "XTB7fR6Li69oXZNULQMoIJ3lT2RZuFnH0njrg+T3l8c5N69RLLPcU7YDsQv9d/xR3LUzfxNW9xf3NBF2PIYBAg==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "DadOCidL5GxaYw0AowK/W9ICI8sH3GEOVKwT0Lf7oCrn0BsC3yRF3/vSjkr93KsmiZHZutCSd9kxY2vXRRuyjQ==",
         "dependencies": {
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1286.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1",
           "xunit.v3.assert": "4.0.0"
         }
       },
       "PandaBear.SharedKernel.Testing.MalwareScanning": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "SpxbPpDGMknK/qYBRWGmrLKUrs1pWLxU+v+a0ZCS5hHLpZrZoUQQez343zapPp7E/LEJRRJtYFTuqQI7Pll19g==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "KebMDkz2cyKxhBJMDhYt44PHCDUOcu+tD1nB+IfgSfFt0aX3BnldEsrWEJoerEAucXQCw0XeIup46fgPmeT/lw==",
         "dependencies": {
-          "PandaBear.SharedKernel.MalwareScanning": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.MalwareScanning": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Testing.Xunit": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "Djq1GjPn5SQDYrsst1pDfJxgIKJRKLHp4IOepEXHkULXkx+Y/nPHsm+KezPG/cDtFBzH26Vxjc9zfZUrLxFQdQ==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "GcQX2023WlmY0anqYFa6TUDbksVOewyFV6VCLIwVTAyDQX6jFIscTTc8+raFwMy/1NgdflzxncTECt5enSYBbA==",
         "dependencies": {
-          "PandaBear.SharedKernel.Testing": "0.1.0-alpha.1286.1",
+          "PandaBear.SharedKernel.Testing": "0.1.0-alpha.1314.1",
           "xunit.v3.extensibility.core": "4.0.0"
         }
       },
@@ -244,13 +244,13 @@
       },
       "PandaBear.SharedKernel.PostgreSql": {
         "type": "Transitive",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "uPoQpfuAj/PoaAuCOhHAh7BRikQBOFSA1AG75CeyWkDRftprZRE/5SUO2HCmdzvf7daOwT92S60+dVeCOP7NAw=="
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "4cyf+PXea8IjMSlWCelKYDfNKPP0yW/MDbOqF3mk0J7Crbhe1I69lMrKD7IcZs8+roGD5MbIm9wd9/E40Scy4g=="
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Transitive",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "9mnSRxAztRmMwYJ6GIH2sn9viEq0tGYafif+lsiKVACE64QPRqTfTOQ5FlhOY5SlFLyKlSqKfBbrVlNDir8sZQ=="
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "H2buwcej0hIUYXA7Ymx8f6x5xLYhbK3sIS6/ZnWhmku8f8cx6Wj144Oavo4On9D4Vv7KL6IoXstvJnUffwDjZg=="
       },
       "System.Security.AccessControl": {
         "type": "Transitive",
@@ -313,7 +313,7 @@
       "viajantesturismo.branding.contracts.integrationevents": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1286.1, )"
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1314.1, )"
         }
       },
       "viajantesturismo.branding.infrastructure": {
@@ -321,17 +321,17 @@
         "dependencies": {
           "Aspire.Npgsql": "[17.0.1, )",
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.EntityFrameworkCore": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.EntityFrameworkCore.Npgsql": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.ImageProcessing": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.MalwareScanning": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.Npgsql": "[0.1.0-alpha.1286.1, )",
-          "PandaBear.SharedKernel.UploadSanitizing": "[0.1.0-alpha.1286.1, )",
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.EntityFrameworkCore": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.EntityFrameworkCore.Npgsql": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.ImageProcessing": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.MalwareScanning": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.Npgsql": "[0.1.0-alpha.1314.1, )",
+          "PandaBear.SharedKernel.UploadSanitizing": "[0.1.0-alpha.1314.1, )",
           "ViajantesTurismo.Branding.Contracts.IntegrationEvents": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
@@ -421,116 +421,116 @@
       },
       "PandaBear.SharedKernel.BuildingBlocks": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "m7zP7tFHEpHzgcI/YQVf4cYW5A8eDftlrC6ddd0MoHz9UTF+D2sfbo6zLDIA1lksj78YVGWVxVqb1N5Inhn/Zw==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "no889t/nsHdW7PICDlS/libh11wd3oDxkiFd4uoJXg0qroHNlNd651CMarRxRA9bd7zTjodRF6PSAVjumtlJzw==",
         "dependencies": {
-          "PandaBear.SharedKernel.Domain": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.Domain": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Domain": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "z1mMJXUuhjL4v+iAs4da71VktyhGv5uuwtTIuwPdNQOHYJtYSGY3DZBihuDYzYWrdlm1PkWnHaXzH7jQEjoVCA=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "byVkmT5QFrmFREVyViX2zBDOnTrebRDKTx19SiVE6TGqZpb9QUSG2cfUscYIrB5YrfNekwo/WoJL1+sTPEnKpQ=="
       },
       "PandaBear.SharedKernel.EntityFrameworkCore": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "aUjNz9RxpuEObJIzUKsEgQAMIuVF8ggApJ29l0Qv3EUkNsJLJiN//LEWwXQ0Ku4KqTUpr4b0scXWOhqiBnw8Kw==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "EVmBX9ZbWDDhCnaX+wnO3cslN2tBXG8NPtzEJ2OL+AyLj0W4PkoyZFv4+Chkq4Tc5MpwN8aoHsJrBRHbQv2dyw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "11.0.1",
-          "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.EntityFrameworkCore.Npgsql": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "LQu2SMqJqwSaWS8fHVqSs2qyLY9erjyoVxgVfexCQkxRss11QKul7fAlDvAgF7S1M5aJlNHb+5LK5McSkytZuA==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "U0G7YVfGBLkKJvYJ9eKEVu0KBLSma92XFiK5UpatRt2VNDZ5JT7bYMz4RVsWWX/WWBnX3FWQ8ThsOM3BjO/0Pg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "11.0.1",
           "Npgsql": "11.0.0",
-          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.Idempotency.Abstractions": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "PgMNQBMq1vEptc/9qbjTyhkidERxcvGEHeGKX2WDJqNX5aNPa/Mw5DQklkMguUwkJZL2IKWmadfxj209JmzTFw=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "NYXnnLu4bVUoLf3/9P9JMe/mTMqb6hqMOs95QxYyFY1zr+Vh5NzEUF/50UpEgy0lqhxNlot3JmnYQXOD7lKcqA=="
       },
       "PandaBear.SharedKernel.Idempotency.EntityFrameworkCore": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "MvedfQ8TTdCb6E0eQMI24L2HGsDWa9pgND9AImrv/QXKZYdQobJLPtwvBELEXjh8j+fZO2tjBRi6hB89utApnA==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "XwvArD/+ZAo4d8HcBSOCNNOPtv3S6jz1HjPeHDTp583zrenulT3/QB402WSWI4/xSRzF3MBCof56dKasiq/sdw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "11.0.1",
-          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.Idempotency.Abstractions": "0.1.0-alpha.1286.1",
-          "PandaBear.SharedKernel.PostgreSql": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "0.1.0-alpha.1314.1",
+          "PandaBear.SharedKernel.PostgreSql": "0.1.0-alpha.1314.1"
         }
       },
       "PandaBear.SharedKernel.ImageProcessing": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "3MLQyB3bJrnQfeQvAPxHE0YsbPcJeUa7ZNOZ+qmdrrUm6bR/UqjJ2AJkidC84uNowdfPW323NntqwG9CvSGVUg==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "Y70LPxBSqsvGZT7a7EdnOZ6fyKJVvpoXgXvCv+iTiIkBZ6cPP0KZgfWPaZ6Wc7HTULL6ZKZ4FIaS/llRDlvKVA==",
         "dependencies": {
           "Magick.NET-Q8-AnyCPU": "15.1.2"
         }
       },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "79J0eUJE3N3nyFniM0FuhQIPPlL0g/1TPFQTOE+Rni9h/T1Ha2JIkrT5Js3CIfUE2F0m4KGazs0fYwu4FsfIFA=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "iBmZckcF4RO0ZdbjLZ1DfQlohSQMUgdB3uCI4ephnFr4mEprd8MdcpmOlesikcwwHVTT8AlVgVeKNxVfAN/M5g=="
       },
       "PandaBear.SharedKernel.IO": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "kyH8blWVo8CvMVsa7wTvyV5J6YBa8gifFvDHqOOtdwUZmv/GPNDaoLAGRJOOLkyP6y0D+R0ESWnhGhl2g/J82w=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "NNiQZ3iE2x6SzHPifwmYxUnpOQJo898VOHdh53qk7pSg72IYEVmDtKROiIY1Ij8ggoo0MsbQwtROdzDBWMZQIw=="
       },
       "PandaBear.SharedKernel.MalwareScanning": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "yULlf6xUUJrDUtmOUvGa7bA9jYNzzgucHvxWg1qwYAkMxlw7t4Q8MSG8E+oVGx1aWiBFu+tf0DepZ1moEW9NaA=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "TJD7a9g0Ap43MgA7YuLRbHMMgBLgdorj+pF8RkAN8h17xi67bS5TcZpk4mqZE7pBEIOnhtOB/Vrg8vlIjDE4nA=="
       },
       "PandaBear.SharedKernel.Npgsql": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "M21JPUwBWsuQZGg45z369/w7H+759+v9nCWSrWtNI3aYUUDFZTUs2uuQg863c6AAsNvYKRWGVjvSw+VF22OGvw==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "PcZHMnwuntAvgQDq+0r7oOwsPvISu32bB5trtEr/umzYzg+BXannvOuuZ/UeyBfXRNapRnV42r9pRhP4cgz/XA==",
         "dependencies": {
           "Npgsql": "11.0.0"
         }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "Mk5/RXGv2M6tTlzx3KwpeAYl4YjY8Jy75+gm15m8/6/n0lPUMKAlPC+BwqHRbHwmqOEM7jSvdRIalW+/Ff5qwA=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "SOmR1KteNtldsmZodQWTla3bRwt2zylvEvaC2aWQ19qAwymmtWA38bQ0Qj9UArUzVuLyKZ5JY+Q8D+bgD9Afsw=="
       },
       "PandaBear.SharedKernel.Scheduling": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "FyOiXUHrRE0RrJs7D+e99YUPNaacelQSxrjpMtB7nfoDQv6Vji9s+iqvhkWpX77yl1owvoNTN5PbhCrWVmdDzQ=="
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "Ibhr4W+s6knxwhd9ia6fVIJ1gDxlq1G2Dn401PNZCDpMOP/gKMsUHE1HW8ici1N7UhhKF6zXKsQJR1DpAOYCjw=="
       },
       "PandaBear.SharedKernel.UploadSanitizing": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1286.1, )",
-        "resolved": "0.1.0-alpha.1286.1",
-        "contentHash": "xxLyoeCAWTUjER55WxWc2cXkDLAUaVyCGJa2wZHU66AxzKLnBMQmeKpq3sodMBkX6HIm4gOB4cqqUrCP5l4xOA==",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "c423LLwvB4qb0ULvVsIMGJ8t+sTIT7mivHcfIJqiemQvbf4QeOuz9yyrzbEQ1O2LvMOS5/KZ/CjBX97NSsBj2g==",
         "dependencies": {
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1286.1"
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1"
         }
       },
       "xunit.v3.assert": {
