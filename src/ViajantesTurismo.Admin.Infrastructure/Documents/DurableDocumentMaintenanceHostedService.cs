@@ -140,6 +140,7 @@ internal sealed partial class DurableDocumentMaintenanceHostedService(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            // The drain finished or the host is stopping, so renewing the lease is no longer needed.
         }
         catch (Exception exception) when (CanReportFailure(exception))
         {

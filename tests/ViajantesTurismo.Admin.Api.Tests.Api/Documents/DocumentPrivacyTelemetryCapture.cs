@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
@@ -13,7 +12,6 @@ internal sealed class DocumentPrivacyTelemetryCapture : IDisposable
     private readonly ActivityListener listener;
 
     /// <summary>Starts an activity listener that records stopped activities.</summary>
-    [SuppressMessage("Testing", "SKTEST010", Justification = "Framework-owned sources expose names, not accessible singleton instances.")]
     public DocumentPrivacyTelemetryCapture(ActivitySource? documentSource = null)
     {
         listener = new ActivityListener

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using OpenTelemetry;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
@@ -61,7 +60,6 @@ public sealed class CatalogTourSlugLockPostgreSqlTests(HostedTestFixture shared)
 
     [Fact]
     [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
-    [SuppressMessage("Testing", "SKTEST010", Justification = "Npgsql owns the source instance; its supported instrumentation selector is its name.")]
     public async Task Catalog_npgsql_tracing_remains_enabled_without_first_response_or_parameter_values()
     {
         // Arrange

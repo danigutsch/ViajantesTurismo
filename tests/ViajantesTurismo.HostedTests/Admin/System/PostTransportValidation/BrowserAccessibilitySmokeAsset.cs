@@ -6,6 +6,9 @@ namespace ViajantesTurismo.HostedTests.Admin.System.PostTransportValidation;
 /// <summary>Provides the pinned browser engine input and adds route context to smoke failures.</summary>
 internal static class BrowserAccessibilitySmokeAsset
 {
+    /// <summary>The skip reason of a smoke test when the browser engine bundle is not configured.</summary>
+    public const string EngineSetup = "Set VT_WCAG_ENGINE_PATH as documented in docs/testing/WEB_QUALITY.md.";
+
     private const string EnginePathVariable = "VT_WCAG_ENGINE_PATH";
     private const string EngineSha256 = "1fdeffc9579a41d2e919222e52a4f5057e54b60f8ea002a6a8004737ffd7a249";
 

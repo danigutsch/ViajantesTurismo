@@ -6,7 +6,7 @@ namespace ViajantesTurismo.ArchitectureTests.Repository;
 [Collection("Repo config tool environment")]
 public sealed class DotnetSdkBootstrapTests
 {
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Installed_exact_sdk_requires_no_network(bool powershell)
@@ -24,7 +24,7 @@ public sealed class DotnetSdkBootstrapTests
         scope.FileExists("web.log").ShouldBeFalse();
     }
 
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Missing_sdk_requires_explicit_install_opt_in(bool powershell)
@@ -41,7 +41,7 @@ public sealed class DotnetSdkBootstrapTests
         scope.FileExists("web.log").ShouldBeFalse();
     }
 
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Verified_exact_sdk_install_preserves_existing_sdk(bool powershell)
@@ -62,7 +62,7 @@ public sealed class DotnetSdkBootstrapTests
         requests.ShouldContain("/Sdk/10.0.303/", StringComparison.Ordinal);
     }
 
-    [Fact(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixFact]
     public async Task Verified_install_supports_copy_with_a_boolean_update_option()
     {
         // Arrange
@@ -80,7 +80,7 @@ public sealed class DotnetSdkBootstrapTests
         host.ShouldBe("existing host");
     }
 
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Checksum_mismatch_never_installs_unverified_sdk(bool powershell)
@@ -98,7 +98,7 @@ public sealed class DotnetSdkBootstrapTests
         scope.FileExists("install/sdk/10.0.303/dotnet.dll").ShouldBeFalse();
     }
 
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Invalid_verified_archive_never_installs_sdk(bool powershell)
@@ -117,7 +117,7 @@ public sealed class DotnetSdkBootstrapTests
         scope.FileExists("install/sdk/10.0.303/dotnet.dll").ShouldBeFalse();
     }
 
-    [Theory(Skip = "SDK bootstrap fixtures run on Unix CI hosts.", SkipType = typeof(HostPlatform), SkipWhen = nameof(HostPlatform.IsWindows))]
+    [UnixTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Explicit_global_JSON_selects_its_exact_sdk_without_network(bool powershell)

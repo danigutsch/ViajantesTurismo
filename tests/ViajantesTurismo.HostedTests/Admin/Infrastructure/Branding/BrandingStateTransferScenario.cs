@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Branding;
+using SharedKernel.IntegrationTesting;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
@@ -72,25 +73,18 @@ internal sealed class BrandingStateTransferScenario : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<IBrandingSettingsStore>().SaveSettings(settings, ct);
     }
 
-    /// <summary>Polls the Admin projection until its source revision reaches the given revision or the timeout elapses, returning the last state read.</summary>
-    public async Task<BrandingProjectionState?> WaitForProjectionRevision(long revision, TimeSpan timeout, CancellationToken ct)
+    /// <summary>Polls the Admin projection until its source revision reaches the given revision; throws <see cref="TimeoutException" /> when the timeout elapses first.</summary>
+    public async Task<BrandingProjectionState> WaitForProjectionRevision(long revision, TimeSpan timeout, CancellationToken ct)
     {
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutSource.CancelAfter(timeout);
-        BrandingProjectionState? current = null;
-        while (!timeoutSource.IsCancellationRequested)
-        {
-            await using var scope = adminWorkerHost.Services.CreateAsyncScope();
-            current = await scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>().GetCurrent(ct);
-            if (current?.SourceRevision >= revision)
+        return await Eventually.Until(
+            async ct =>
             {
-                return current;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
-        }
-
-        return current;
+                await using var scope = adminWorkerHost.Services.CreateAsyncScope();
+                var current = await scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>().GetCurrent(ct);
+                return current?.SourceRevision >= revision ? current : null;
+            },
+            timeout,
+            ct);
     }
 
     /// <summary>Captures the document branding snapshot from the Admin worker's current projection.</summary>

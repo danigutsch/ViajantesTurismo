@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
@@ -160,10 +159,6 @@ internal sealed class MigrationProcessTestHost : IHost
     /// <summary>
     /// Disposes the host once, then throws the configured dispose failure if any.
     /// </summary>
-    [SuppressMessage(
-        "Major Code Smell",
-        "S3877:Exceptions should not be thrown from unexpected methods",
-        Justification = "This test double must simulate a host disposal failure at the process boundary.")]
     public void Dispose()
     {
         if (DisposeCalled)

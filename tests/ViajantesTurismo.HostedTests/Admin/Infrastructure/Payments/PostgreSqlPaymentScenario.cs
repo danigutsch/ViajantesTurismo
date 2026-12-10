@@ -1,5 +1,4 @@
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -31,7 +30,6 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     private PostgreSqlPaymentScenario(PostgreSqlTestDatabase database) => _database = database;
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The scenario owns and disposes its fixture-issued test database.")]
     public static async Task<PostgreSqlPaymentScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct) => new(await fixture.CreateDatabase(ct));
     /// <summary>Gets the connection string of the scenario database.</summary>
     public string ConnectionString => _database.ConnectionString;

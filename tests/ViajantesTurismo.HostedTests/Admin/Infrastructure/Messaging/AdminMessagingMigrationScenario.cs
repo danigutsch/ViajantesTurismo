@@ -1,5 +1,4 @@
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -31,10 +30,6 @@ internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over a new fixture-issued database.</summary>
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "The returned scenario owns and disposes the fixture-issued database.")]
     public static async ValueTask<AdminMessagingMigrationScenario> Create(
         PostgreSqlTestServerFixture fixture,
         CancellationToken ct)
