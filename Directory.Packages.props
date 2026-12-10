@@ -104,6 +104,13 @@
       requires the selected .NET servicing version.
     -->
     <PackageVersion Include="System.IO.Hashing" Version="11.0.1" />
+    <!--
+      Security pin. Microsoft.IdentityModel.Tokens 8.19.2, which the ASP.NET Core JwtBearer and
+      OpenIdConnect 11.0.1 packages require, resolves Microsoft.Bcl.Cryptography 10.0.2, which
+      GHSA-jhxf-6qff-p2jg covers (10.0.0 to 10.0.15, high severity). Remove the pin when a parent
+      requires a patched version.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <!-- OpenTelemetry hosting and instrumentation -->
