@@ -16,7 +16,9 @@ warn, and neither reports here. Outbox and transport rows no longer derive from 
 `Envelope`, so the test helpers that read saved rows read that property. The new
 `IntegrationEventOutboxRelayOptions.DeferConsumeWhen` lets the Admin Branding consumer defer a fenced event without
 using an attempt, so it now shares the Catalog consumers' attempt limit. Schema, wire format and public API are
-unchanged.
+unchanged. The pin records Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
+`dotnet release merge-evidence`.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48893720762)
 
 ## Compatible dependency updates
 
