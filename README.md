@@ -353,6 +353,7 @@ dotnet repo verify-line-endings --root .
 dotnet repo verify-json --root .
 dotnet repo verify-links --root .
 dotnet repo verify-gherkin --root .
+dotnet repo verify-msbuild-overrides --root .
 dotnet repo verify --root .
 dotnet docs verify --config docs/architecture/generated-diagrams.json
 dotnet docs check --config docs/architecture/documentation-conformance.json

@@ -623,6 +623,7 @@ jobs:
           dotnet repo verify-links --root .
           dotnet repo verify-gherkin --root .
           dotnet repo verify-dependabot --root .
+          dotnet repo verify-msbuild-overrides --root .
           dotnet repo verify --root .
 
       - name: Check test taxonomy
