@@ -10,96 +10,66 @@ For the current implementation map and runtime diagrams, see
 
 - One decision per file
 - File name: `YYYYMMDD-title.md` (e.g., `20260705-bounded-context-databases-and-outbox-ownership.md`)
-- File title must include the ADR identifier (e.g., `# ADR-001: Title`)
+- File title must include the ADR identifier (e.g., `# ADR-034: Bounded Context Databases and Outbox Ownership`)
 - Sections: Context · Decision · Consequences · Alternatives (if applicable) · Status · Links
 - Each file must include a link back to this index in the **Links** section
 - When a decision is replaced, add a **Superseded by** link in the older ADR and a **Supersedes** link in the new one
+- Numbers are never reused. Numbers missing from the index belong to deleted ADRs; Git history keeps them.
+
+## What needs an ADR
+
+Write an ADR only for a choice this repository made between viable alternatives, where the rejected option was
+reasonable and the choice has a lasting cost. State the decision, the alternatives and the consequences, and link
+to the guide or feature page that holds the detailed rules.
+
+Do not write an ADR for standard practice, a style rule, or a feature specification. Put standard practice in the
+owning guideline, such as the [coding guidelines](CODING_GUIDELINES.md), [test guidelines](TEST_GUIDELINES.md) or
+[domain validation](DOMAIN_VALIDATION.md); business rules in [domain documentation](domain/AGGREGATES.md); and
+feature mechanics in the page for that feature.
 
 ## Index
 
-### Code Quality & Testing
+### Testing
 
-Decisions about code quality standards and testing practices.
+- **[ADR-018](adr/20260228-test-parallelization-with-assembly-fixtures.md)** — Test Parallelization with xUnit v3
+  Assembly Fixtures
 
-- **[ADR-018](adr/20260228-test-parallelization-with-assembly-fixtures.md)** — Test Parallelization with xUnit v3 Assembly Fixtures
+### Architecture & Boundaries
 
-### Architecture & Layers
-
-- **[ADR-041](adr/20261020-catalog-media-metadata-and-object-ownership.md)** — Catalog Media Metadata and Object Ownership
-
-Decisions about application architecture and layer responsibilities.
-
-- **[ADR-020](adr/20260523-web-frontends-by-audience-not-by-bounded-context.md)** — Web Frontends by Audience, Not by Bounded Context
+- **[ADR-020](adr/20260523-web-frontends-by-audience-not-by-bounded-context.md)** — Web Frontends by Audience, Not by
+  Bounded Context
     - Guidance: [`Management.Web` module boundary governance](../src/ViajantesTurismo.Management.Web/README.md#module-boundary-governance)
-- **[ADR-021](adr/20260621-catalog-bounded-context-for-public-tour-presentation.md)** — Catalog
-  Bounded Context for Public Tour Presentation
-- **[ADR-025](adr/20260621-event-source-catalog-tour-presentation.md)** — Event Source Catalog Tour
-  Presentation
-- **[ADR-034](adr/20260705-bounded-context-databases-and-outbox-ownership.md)** — Bounded Context
-  Databases and Outbox Ownership
-- **[ADR-035](adr/20260707-postgresql-access-policy.md)** — PostgreSQL Access Policy
-- **[ADR-037](adr/20260715-deterministic-no-network-build-time-openapi-generation.md)** —
-  Deterministic, No-Network Build-Time OpenAPI Generation
-- **[ADR-039](adr/20260719-generated-messaging-dispatch-ownership.md)** — Generated Messaging Dispatch
+- **[ADR-021](adr/20260621-catalog-bounded-context-for-public-tour-presentation.md)** — Catalog Bounded Context for
+  Public Tour Presentation
+- **[ADR-025](adr/20260621-event-source-catalog-tour-presentation.md)** — Event Source Catalog Tour Presentation
+- **[ADR-031](adr/20260702-contract-owned-api-clients.md)** — Contract-Owned API Clients
+- **[ADR-034](adr/20260705-bounded-context-databases-and-outbox-ownership.md)** — Bounded Context Databases and Outbox
   Ownership
-- **[ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md)** — Branding Module
-  Co-hosting and State Distribution
-- **[ADR-042](adr/20261024-ddd-standards-enforcement.md)** — Enforce DDD Domain Standards with
-  SharedKernel Analyzers and Architecture Tests
-- **[ADR-047](adr/20261119-retire-tours-with-booking-history.md)** — Tour Retirement with Retained
-  Booking History
+- **[ADR-037](adr/20260715-deterministic-no-network-build-time-openapi-generation.md)** — Deterministic, No-Network
+  Build-Time OpenAPI Generation
+- **[ADR-039](adr/20260719-generated-messaging-dispatch-ownership.md)** — Generated Messaging Dispatch Ownership
+- **[ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md)** — Branding Module Co-hosting and
+  State Distribution
+- **[ADR-042](adr/20261024-ddd-standards-enforcement.md)** — Enforce DDD Domain Standards with SharedKernel Analyzers
+  and Architecture Tests
+
+### Data & Persistence
+
+- **[ADR-035](adr/20260707-postgresql-access-policy.md)** — PostgreSQL Access Policy
+- **[ADR-041](adr/20261020-catalog-media-metadata-and-object-ownership.md)** — Catalog Media Metadata and Object
+  Ownership
+- **[ADR-046](adr/20261118-governed-postgresql-migrations.md)** — Governed PostgreSQL Migrations (Proposed)
+
+### Security
+
+- **[ADR-049](adr/20260711-provider-neutral-oidc-bff-authorization.md)** — Provider-Neutral OIDC BFF Authorization
+
+### Features
+
+- **[ADR-036](adr/20260710-generated-travel-document-format-and-workflow.md)** — Generated Travel Document Format and
+  Workflow
+- **[ADR-047](adr/20261119-retire-tours-with-booking-history.md)** — Tour Retirement with Retained Booking History
 
 ### Versioning & Release
 
-Decisions about package versions, release channels, and compatibility signals.
-
-- **[ADR-032](adr/20260704-versioning-and-release-governance.md)** — Versioning and Release
-  Governance
-- **[ADR-046](adr/20261118-governed-postgresql-migrations.md)** — Governed PostgreSQL Migrations
-
-### Document Generation
-
-Decisions about generated travel documents, editable drafts, final artifacts, and review workflows.
-
-- **[ADR-036](adr/20260710-generated-travel-document-format-and-workflow.md)** — Generated Travel
-  Document Format and Workflow
-
-## Principles
-
-These architectural decisions establish a robust foundation:
-
-### Core Patterns
-
-1. **Factory methods** ensure entities are always in valid state
-2. **Result pattern** makes errors explicit and type-safe
-3. **Contract constants** provide single source of truth
-4. **Error classes** centralize error creation
-5. **Value objects** group related parameters and encapsulate validation
-
-### Quality Standards
-
-1. **No comments** keeps code clean and self-documenting (use XML docs for public APIs)
-2. **Type-safe testing** handles multiple Result types correctly
-3. **Application layer** separates mapping and query concerns from domain
-4. **IQueryable queries** enable efficient server-side operations for frontend grids
-5. **No direct Task.Delay in production code** keeps flow control explicit, testable, and event-driven
-
-### Business Rules
-
-1. **Calculated properties** ensure derived values are always consistent
-2. **Correct pricing model** reflects actual business rules (base price = double occupancy)
-3. **Discount value objects** provide flexible pricing with audit trails
-4. **Immutable payments** ensure financial integrity and complete history
-5. **Post-creation updates** improve customer experience without compromising data integrity
-6. **Field editability policy** restricts high-risk changes to preserve audit trails and financial consistency
-
-### Architecture Priorities
-
-- Compile-time safety over runtime checks
-- Explicit over implicit error handling
-- Domain logic centralization
-- Clean Architecture layering
-- Data consistency and correctness
-- Testability and maintainability
-- Frontend performance optimization through deferred query execution
-- Audience-oriented frontend boundaries with typed backend clients and explicit module ownership
+- **[ADR-032](adr/20260704-versioning-and-release-governance.md)** — Versioning and Release Governance
