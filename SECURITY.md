@@ -11,9 +11,9 @@ branch only.
 | Local or alpha/beta prerelease packages | Not backported; upgrade to the current `main` or newest prerelease |
 | Stable releases and release branches | None exist yet |
 
-Prerelease channels and the stable promotion rules are defined in
-[ADR-032](docs/adr/20260704-versioning-and-release-governance.md). Support windows for
-`PandaBear.SharedKernel.*` packages are owned by the SharedKernel repository's own security policy.
+The application stays alpha under the direct-evolution policy of
+[ADR-032](docs/adr/20260704-versioning-and-release-governance.md). Release channels and support windows for
+`PandaBear.SharedKernel.*` packages are owned by the SharedKernel repository's own release and security policies.
 
 When the application publishes its first stable release or creates a release branch, this policy
 must be updated to list which versions continue to receive security fixes and for how long.

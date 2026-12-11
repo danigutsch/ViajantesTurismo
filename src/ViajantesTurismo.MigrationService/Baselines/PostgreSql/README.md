@@ -50,7 +50,7 @@ Branding uses its qualified EF history and a separate owner and governed journal
 database. Admin and Management Security use separate databases. The rehearsal grants DDL to
 test-owned migration principals in disposable databases. Actual release grants, provider bootstrap
 data, and protected promotion are covered by the
-[production adoption decision](../../../../docs/adr/20261118-governed-postgresql-migrations.md#adoption-and-rehearsal).
+[adoption and rehearsal rules](../../README.md#adoption-and-rehearsal).
 
 Run the PostgreSQL checks using the [hosted test prerequisites](../../../../tests/ViajantesTurismo.HostedTests/README.md).
 

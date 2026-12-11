@@ -314,6 +314,10 @@ See the [rich domain model guide](domain/RICH_DOMAIN_MODEL.md) for encapsulation
 Use the Result pattern for expected failures. Throw exceptions only for programmer errors,
 system failures, or invariant violations. See [DOMAIN_VALIDATION.md](DOMAIN_VALIDATION.md) for details.
 
+Exceptions are the .NET default for failures. This repository returns `Result` for expected validation and business
+failures so that the failure path shows in the signature and in tests, and so that a validation failure does not pay
+for an exception.
+
 ```csharp
 // ✅ Return Result for validation
 public static Result<Tour> Create(string identifier, string name)
@@ -395,6 +399,12 @@ An approved exception suppresses one statement with `#pragma warning disable SKA
 `// Justification:` comment, and an entry in the allowlist of `AnalyzerSuppressionPolicyTests`. `NoWarn`,
 `.editorconfig` severities, `WarningsNotAsErrors`, `SuppressMessage` attributes, rule sets, extra analyzer
 configuration files, and disabled analyzer execution are not accepted for this rule.
+
+### Query services
+
+Query services return materialized DTOs: a single DTO, a bounded list, or a page DTO such as `GetTourPageDto`. Never
+return `IQueryable<T>` across a layer or service boundary, because it leaks EF Core query behavior and lets callers
+build unbounded queries. Lists that grow with business data are paged and sorted on the server.
 
 ## Tool wrappers
 
@@ -488,6 +498,15 @@ public record TourDto : IValidatableObject
 [TourDurationRange]
 public required int Duration { get; init; }
 ```
+
+### PostgreSQL data access
+
+- Application projects define persistence ports for their use cases; Infrastructure implements them. Do not add a
+  generic repository over EF Core or Npgsql.
+- When EF Core and raw Npgsql adapters run in one process against the same database, share one `NpgsqlDataSource`
+  per connection string so they share one connection pool. Keep `DbContext` instances short-lived.
+- The [PostgreSQL access policy](adr/20260707-postgresql-access-policy.md) decides which workloads use EF Core and
+  which use raw Npgsql.
 
 ### EF Core Migrations
 

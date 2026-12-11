@@ -11,11 +11,11 @@ themselves live in `docs/domain/RICH_DOMAIN_MODEL.md`; this skill is the workflo
 
 ## Read first
 
-1. `docs/domain/RICH_DOMAIN_MODEL.md`: purity, encapsulation, behavior placement, smells, and the review checklist.
-2. `docs/adr/20260703-rich-domain-behavior-and-state-exposure.md` (ADR-031), including its "Defer" list.
-3. `docs/DDD_ANALYZER_RULE_CATALOG.md`: what the analyzers and architecture tests already enforce.
-4. `docs/domain/domain-model-audit.md`: known findings and their status.
-5. The nearest `AGENTS.md` for every file you touch.
+1. `docs/domain/RICH_DOMAIN_MODEL.md`: purity, encapsulation, behavior placement (including what to defer), smells,
+   and the review checklist.
+2. `docs/DDD_ANALYZER_RULE_CATALOG.md`: what the analyzers and architecture tests already enforce.
+3. `docs/domain/domain-model-audit.md`: known findings and their status.
+4. The nearest `AGENTS.md` for every file you touch.
 
 ## Workflow
 

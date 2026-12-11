@@ -27,8 +27,8 @@ For database access surfaces, EF Core ownership, data handling classes, and pers
 ## Project boundary map
 
 Keep business rules in domain projects. Keep provider-specific persistence and external adapters in
-bounded-context infrastructure unless ADR-027's split threshold justifies a reusable
-`SharedKernel.<Capability>.<Provider>` adapter package.
+bounded-context infrastructure unless the code is a reusable
+`SharedKernel.<Capability>.<Provider>` adapter (see the [SharedKernel module rules](boundaries-and-dependencies.md#current-sharedkernel-module-map)).
 
 For the generated project reference map, bounded-context ownership, SharedKernel modules, and allowed
 or forbidden dependency directions, see [Architecture boundaries and dependency flow](boundaries-and-dependencies.md).
@@ -71,7 +71,7 @@ Admin and Catalog use separate databases, which may share one PostgreSQL server.
 `messaging` schema, outbox, and transport rows. Catalog owns its `messaging` schema and idempotency rows.
 The worker reads Admin transport rows and performs Catalog handling through one scoped, sequential
 claimed batch. See [Events and messaging](../domain/EVENTS_AND_MESSAGING.md) and Catalog ADRs in
-[Architecture decisions](../ARCHITECTURE_DECISIONS.md#architecture--layers).
+[Architecture decisions](../ARCHITECTURE_DECISIONS.md#architecture--boundaries).
 
 ## Domain references
 
@@ -136,13 +136,13 @@ feature ownership and proposes incremental moves within existing Clean Architect
 - Core public website content variants and localization are implemented through Catalog-owned content
   contracts and Public.Web rendering, separate from core Admin CRUD.
 - Configurable Branding is an independent ViajantesTurismo module; `SharedKernel.Branding` retains
-  only pure validation/normalization. The standalone API is current, while
-  [ADR-040](../adr/20260724-branding-module-co-hosting-and-state-distribution.md) accepts a gated move
-  into Catalog.Api without transferring contracts, routes, permissions, schema, or outbox
-  ownership to Catalog. The separation remains logical; the co-hosted modules share one process and
+  only pure validation/normalization. As
+  [ADR-040](../adr/20260724-branding-module-co-hosting-and-state-distribution.md) decides, Branding is
+  co-hosted in Catalog.Api without transferring contracts, routes, permissions, schema, or outbox
+  ownership to Catalog; the standalone Branding API was removed. The separation remains logical; the co-hosted modules share one process and
   credential blast radius.
 - Catalog media upload, management metadata, accessibility drafts, processing, reconciliation, and
   public ready-image filtering are implemented; event-sourced gallery editing, evaluation dashboards,
   and optional storage adapters remain planned.
-- Adapter package splits should follow ADR-027's capability-first naming, dependency-direction, and
-  split-threshold rules.
+- Adapter package splits follow the capability-first naming and dependency-direction
+  [SharedKernel module rules](boundaries-and-dependencies.md#current-sharedkernel-module-map).

@@ -65,11 +65,9 @@ Cobertura report per test project. A failed row prints `dotnet --info` and every
 their artifacts and diagnostics. The matrix does not set `max-parallel`, and `run` uses native MTP
 module scheduling with no module-parallelism cap.
 
-The two Fast Validation rows form one logical no-host/no-container lane. The provider/database and full-host Admin API rows
-remain separate because DCP runner-capacity isolation was measured to be more reliable than sharing
-one lane. Browser/system and tooling-heavy rows retain their dedicated runtime boundaries. The
-matrix is an execution mechanism; [ADR-030](../adr/20260629-ci-test-lane-selection.md) remains the
-source of the lane-selection policy.
+The two Fast Validation rows form one logical no-host/no-container lane. The `hosted-tests` row runs
+`ViajantesTurismo.HostedTests`, the one assembly that starts containers, AppHosts and browsers. The
+matrix is an execution mechanism; [Slice membership](#slice-membership) owns the lane-selection policy.
 
 ### Build and Test
 
@@ -154,9 +152,9 @@ several minutes downloading extra font packages from the Ubuntu mirror.
 
 [timed hosted job]: https://github.com/danigutsch/ViajantesTurismo/actions/runs/44230316584/job/134553881791
 
-Lane placement follows [ADR-030: CI Test Lane Selection](../adr/20260629-ci-test-lane-selection.md).
-Measure locally with `dotnet ci run --slice <name>` and its phase timings before
-changing CI slice membership.
+Place a test project by the runtime it starts, not by its test count. Measure locally with
+`dotnet ci run --slice <name>` and its phase timings before changing CI slice membership, and add a
+lane only when that evidence shows a wall-clock win.
 
 Fast-slice membership is intentionally stricter than "small test count." A project that starts an
 AppHost, container, database, browser, queue, or other external dependency is dependency-heavy and

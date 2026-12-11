@@ -1,5 +1,7 @@
 # ADR-031: Contract-Owned API Clients
 
+**Status**: Accepted — 2026-07-02
+
 ## Context
 
 Management Web and Public Web previously owned typed HTTP client implementations for Admin and
@@ -85,3 +87,8 @@ handling can evolve when that improves consistency and correctness.
 Application routes, DTOs, authentication, caching, retry policy, and user-facing messages belong to their
 owning contract or Web projects. Their current implementations are subject to the same review and
 improvement as shared HTTP behavior.
+
+## Links
+
+- [Architecture Decisions Index](../ARCHITECTURE_DECISIONS.md)
+- [API client boundaries](../API_CLIENT_BOUNDARIES.md)

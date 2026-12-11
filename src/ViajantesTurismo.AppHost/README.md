@@ -104,7 +104,10 @@ Standard for local-only resources:
 The default run uses the Full product profile. The hosted test fixture explicitly selects System
 for both web applications or Admin for integration tests that need only the Admin and Catalog API
 surfaces. The default publish exports the Full product graph with developer tools disabled.
-[ADR-048](../../docs/adr/20261120-apphost-resource-modes.md) records the composition policy.
+The AppHost owns the product profiles and resource composition, because they name this application's surfaces and
+test profiles. Developer companions start only for the Full profile in run mode; Aspire's execution context, not a
+custom flag, separates run from publish. Readiness and exposure come from the Aspire endpoint, health,
+service-reference and migration-completion annotations.
 Run mode starts every project in Development, so the migration service applies EF migrations
 itself. The published model leaves
 [`SchemaChanges:Owner`](../ViajantesTurismo.MigrationService/README.md#schema-change-ownership) to the

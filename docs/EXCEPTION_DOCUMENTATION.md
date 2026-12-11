@@ -1,8 +1,8 @@
 # Exception documentation
 
 Owner: application maintainers. Status: active guidance. Reviewed October 20, 2026.
-This manually maintained reference complements the [coding guidelines](CODING_GUIDELINES.md)
-and [Result decision](adr/20251108-result-pattern-over-exceptions.md).
+This manually maintained reference complements the [coding guidelines](CODING_GUIDELINES.md),
+including their [error handling](CODING_GUIDELINES.md#error-handling) rules.
 
 ## Contents
 

@@ -164,9 +164,9 @@ Admin inbox/projection/watermark before transport acknowledgement; lease-expiry 
 a crash occurs between those commits. This is event-carried state transfer, not event sourcing; Admin
 receives no source database or HTTP credential.
 
-See
-[ADR-027](../adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md) for naming and
-boundary rules.
+See the
+[SharedKernel module rules](../architecture/boundaries-and-dependencies.md#current-sharedkernel-module-map) for naming
+and boundary rules.
 
 Generated code owns closed mechanical dispatch only; business behavior, persistence transactions,
 leases, retries, idempotency, and authorization remain in their runtime owners. Dynamic registries are
@@ -470,9 +470,6 @@ Transport adapters should remain replaceable:
 
 ## Related Documentation
 
-- [ADR-022: Split SharedKernel Domain and Building Blocks](../adr/20260621-split-sharedkernel-domain-and-building-blocks.md)
-- [ADR-023: Separate Domain and Integration Event Dispatch](../adr/20260621-separate-domain-and-integration-event-dispatch.md)
-- [ADR-024: CloudEvents as Integration Event Adapter](../adr/20260621-cloudevents-as-integration-event-adapter.md)
 - [ADR-025: Event Source Catalog Tour Presentation](../adr/20260621-event-source-catalog-tour-presentation.md)
 - [ADR-040: Branding Module Co-hosting and State Distribution](../adr/20260724-branding-module-co-hosting-and-state-distribution.md)
 - [Catalog Bounded Context](../bounded-contexts/Catalog.md)

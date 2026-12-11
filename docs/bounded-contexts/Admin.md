@@ -113,6 +113,48 @@ The Tour Details form uses its route tour. The Customer Details form reads the s
 to show its current availability and price. The booking command still enforces booking eligibility
 and capacity.
 
+## Tour retirement
+
+`DELETE /api/v1/tours/{id:guid}` retires a tour instead of removing its row, as
+[ADR-047](../adr/20261119-retire-tours-with-booking-history.md) decides. It requires the `tour.delete` policy, which
+defaults to the Admin role, and uses the mutation rate limit.
+
+| Status | Meaning |
+| --- | --- |
+| `202 Accepted` | Admin committed the retirement and Catalog is still withdrawing the tour. `Location` points to `/api/v1/tours/{id:guid}/retirement`. |
+| `204 No Content` | The retirement and the Catalog withdrawal are both complete. |
+| `404 Not Found` | No tour matches the identifier. |
+| `409 Conflict` | A pending or confirmed booking must be resolved first. |
+| `401`, `403`, `429` | The usual authentication, authorization and rate-limit outcomes. |
+
+`GET /api/v1/tours/{id:guid}/retirement` uses the same policy, returns the pending or completed state with
+`no-store`, and returns `404` when the tour has no retirement.
+
+Admin rules:
+
+- Take the Tour row lock before any booking-level lock, and check retirement eligibility, new bookings, confirmation
+  and active tour edits after taking it, so a booking cannot slip in while the tour retires.
+- Retirement commits the marker, its UTC time, the audit record with the opaque actor and the `admin.tour.retired`
+  outbox entry in one transaction. A replay after commit finds the marker and returns success without a second audit
+  or outbox record. A rollback leaves the tour active and emits nothing.
+- Active tour reads exclude retired tours. Historical booking, payment and document reads, including the document
+  source reader, still resolve them. Identifier and name uniqueness still include retired tours.
+- Bookings, payment history, document lineages, artifacts, audit rows and holds are kept, and refunds and hold actions
+  stay available. Retirement is not a retention disposition; a physical purge needs its own approved policy.
+
+Catalog completion:
+
+- Catalog records a durable fence keyed by the source tour identifier. Creation, publication and retirement check it
+  at their commit, so a delayed create or replay cannot make a retired tour public again.
+- Catalog withdraws the public view, keeps the event history, and sends `catalog.tour.retirement-applied` in the same
+  transaction as the fence. Admin then records completion. Failures leave the retirement pending, with observable
+  retries and the existing worker recovery path.
+- Catalog tour list and slug reads, and the Public Web pages that show tours, are served with `no-store`, so no cached
+  response outlives the fence. Before granting the retirement permission on a deployment that served cacheable tour
+  responses, drain the old replicas and purge those cached responses.
+- Once a retirement has committed, roll forward only: keep the Catalog fence table and both event contracts, because
+  dropping the fence could expose retained published rows again.
+
 ## Country and Currency Reference Data
 
 Inventory of where country and currency data is used, and where each concern belongs.

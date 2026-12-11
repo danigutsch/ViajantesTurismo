@@ -2,8 +2,7 @@
 
 Owner: repository maintainers. Reviewed October 24, 2026.
 Scope: tactical modeling rules for the `src/*.Domain` projects: purity, encapsulation, and where business decisions live.
-Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). Decisions are recorded in
-[ADR-031](../adr/20260703-rich-domain-behavior-and-state-exposure.md) and
+Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). The enforcement decision is
 [ADR-042](../adr/20261024-ddd-standards-enforcement.md); enforcement rules are cataloged in the
 [DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md); current findings are in the
 [domain model audit](domain-model-audit.md).
@@ -47,8 +46,11 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). Decisi
 - Domain code does not read the system clock. Capture the business date or instant at the boundary, or pass the injected
   `TimeProvider` where [Domain validation](../DOMAIN_VALIDATION.md#calendar-dates-and-current-time) allows it. UUIDv7
   identifiers stay with each identity owner.
-- EF Core materialization follows [ADR-026](../adr/20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md):
-  private parameterless constructors only where EF needs them, and mappings, backing fields, and converters in Infrastructure.
+- EF Core materializes scalar value objects and entities through constructor binding. Keep a private parameterless
+  constructor only for aggregate roots or owned graphs whose navigations, owned types, or collections EF sets after
+  construction. Mappings, backing fields, and converters live in Infrastructure; shared EF helpers belong in an
+  Infrastructure-side SharedKernel provider package, never in `SharedKernel.Domain`. Do not add source generation only
+  to silence `CS8618`.
 
 ## Encapsulation
 
@@ -57,7 +59,7 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). Decisi
 - **Collections**: keep a private `List<T>` and expose `IReadOnlyCollection<T>`, or `IReadOnlyList<T>` when order or index
   access is part of the contract, through `.AsReadOnly()`. Add, remove, and reorder through aggregate methods.
 - **Construction**: private constructors and a static factory that returns `Result<T>`
-  ([ADR-001](../adr/20251108-domain-validation-factory-methods.md)).
+  ([factory method pattern](../DOMAIN_VALIDATION.md#factory-method-pattern)).
 - **Aggregate boundary**: child entities change only through their aggregate root. Child factories and mutators are
   `internal`; test projects that exercise them directly get `InternalsVisibleTo`. For example, `Booking` changes through
   `Tour.AddBooking`, `Tour.ConfirmBooking`, and the other `Tour` booking methods.
@@ -81,8 +83,10 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). Decisi
   outcome belongs behind a domain predicate.
 - A rule that depends only on aggregate state belongs in the aggregate, even when one caller needs it today. Rules that need
   persistence or other aggregates stay in application services
-  ([ADR-014](../adr/20251112-application-level-invariants.md)).
-- Do not add strategy objects, specifications, or state hierarchies for a single simple switch (ADR-031 "Defer").
+  ([application vs domain validation](../DOMAIN_VALIDATION.md#application-vs-domain-validation)).
+- Do not add strategy objects, specifications, factories, or state hierarchies without at least two current callers or
+  a real lifecycle rule. Do not replace an enum whose values have no behavior differences, and do not rewrite
+  persistence unless the change fixes encapsulation or an EF boundary leak.
 
 ## Smells and fixes
 
@@ -95,7 +99,7 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). Decisi
 | UI recomputes domain facts | A page computing available spots from counts | Carry the domain fact on the read DTO |
 | Domain rule enforced only in the UI or application layer | A Razor page blocks an operation the aggregate allows | Prove the gap with a failing test, then guard the aggregate |
 | Application-layer shadow value object | Request validation that duplicates aggregate rules | Move the rules into the domain type and map once |
-| Exceptions for expected business outcomes | Throwing when publication is not ready | Return a `Result` ([ADR-002](../adr/20251108-result-pattern-over-exceptions.md)) |
+| Exceptions for expected business outcomes | Throwing when publication is not ready | Return a `Result` ([error handling](../CODING_GUIDELINES.md#error-handling)) |
 | Magic numbers that duplicate domain limits | Hard-coded capacity bounds | Use the domain limit constants |
 
 ## Refactoring workflow

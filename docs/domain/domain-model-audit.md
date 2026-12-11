@@ -3,8 +3,8 @@
 Owner: repository maintainers. Reviewed October 24, 2026 at commit `f2337a26`.
 Scope: `src/ViajantesTurismo.Admin.Domain`, `src/ViajantesTurismo.Catalog.Domain`, and the application, API, and
 Management Web code that calls them. This is a dated evidence record for the rules in the
-[rich domain model guide](RICH_DOMAIN_MODEL.md); it also records the Admin and Catalog audits that
-[ADR-031](../adr/20260703-rich-domain-behavior-and-state-exposure.md) asked for. Re-run the audit with the
+[rich domain model guide](RICH_DOMAIN_MODEL.md); it also records the Admin and Catalog audits that the guide's
+former decision record asked for. Re-run the audit with the
 `rich-domain-model` agent skill and update this page rather than adding a new one.
 
 ## Contents
@@ -53,7 +53,7 @@ identifier on replay. A separate request still goes through the tour identifier 
 | A4 | `src/ViajantesTurismo.Admin.Application/Mappings/DocumentMapper.cs:36` and `src/ViajantesTurismo.Admin.Application/Documents/GetFinalizedDocumentArtifactHandler.cs:28` | Both decide "finalized artifact available" from the document status and artifact fields | DDD005 | Fixed: `DocumentDraft.HasAvailableFinalizedArtifact` |
 | A5 | `src/ViajantesTurismo.Admin.Application/Documents/GenerateContractDraftCommandHandler.cs:47` | Decides contract eligibility from a read DTO's booking status | DDD005 | Fixed: `Tour.CanReceiveCustomerDocuments`; generation and regeneration ask the aggregate |
 | A6 | `src/ViajantesTurismo.Admin.Application/Customers/UpdateCustomer/UpdateCustomerCommandHandler.cs:86-93` | Drives `Customer` through eight setter-style `Update*` calls that return no `Result` | Behavior over state | Fixed: `Customer.Revise` validates every value before applying any change |
-| A7 | `src/ViajantesTurismo.Admin.Domain/Customers/Customer.cs:23,58` | `Customer` has public constructors instead of a `Result` factory | ADR-001 | Fixed: `Customer.Create` returns `Result<Customer>`; `DddConventionsTests` rejects public entity constructors |
+| A7 | `src/ViajantesTurismo.Admin.Domain/Customers/Customer.cs:23,58` | `Customer` has public constructors instead of a `Result` factory | Factory method pattern | Fixed: `Customer.Create` returns `Result<Customer>`; `DddConventionsTests` rejects public entity constructors |
 | A8 | `src/ViajantesTurismo.Admin.Application/Tours/UpdateTour/UpdateTourCommandHandler.cs:36-70` | Six sequential mutator calls stop at the first failure and can leave the in-memory aggregate partly changed | Aggregate consistency | Fixed: `Tour.Revise` validates every value before applying any change |
 | A9 | `src/ViajantesTurismo.Admin.Domain/Tours/TourCapacity.cs:43,48` | Hard-codes capacity bounds 1 and 20 instead of using the domain limit constants | Magic numbers | Fixed: uses `AdminDomainLimits.MinTourCustomers` and `MaxTourCustomers` |
 | A10 | `src/ViajantesTurismo.Management.Web/Components/Pages/Tours/Index.razor:51,66` | Recomputes `IsFullyBooked` and available spots because the read DTO does not carry the domain facts | DDD005 | Fixed. The detail and overview DTOs carry `AvailableSpots`, `IsFullyBooked`, and `IsAtMinimumCapacity` from `TourCapacity`. The PostgreSQL overview test compares these facts with the aggregate. |
@@ -66,7 +66,7 @@ identifier on replay. A separate request still goes through the tour identifier 
 | A17 | `src/ViajantesTurismo.Admin.Domain/Documents/DocumentDraft.cs` and the Admin schema | Draft creation and regeneration accepted a missing Branding source revision | Domain and persistence agree | Fixed. Both factories require a positive revision, and PostgreSQL requires the stored column. Domain and PostgreSQL regressions guard the invariant. |
 | A18 | `src/ViajantesTurismo.Admin.Infrastructure/Documents/DocumentQueryService.cs` and the Management Web review page | Review details omitted whether the current source or template changed before staff submitted a decision | Review projection uses domain freshness rules | Fixed. The query reads the source version for in-review and approved contracts and maps the domain's bounded warnings. Approval and finalization still check freshness on submission. |
 | C1 | `src/ViajantesTurismo.Catalog.Application/Tours/CatalogTourPresentationUpdate.cs` | Holds title, slug, and length rules that `CatalogTour.ChangePresentation` does not enforce | Rules in the domain | Fixed: the `CatalogTourPresentation` value object enforces them in `ChangePresentation` |
-| C2 | `src/ViajantesTurismo.Catalog.Domain/Tours/CatalogTour.cs:115,166,179,218` | Throws exceptions for expected business outcomes | ADR-002 | Fixed: `ChangePresentation` and `Publish` return `Result` values from `CatalogTourErrors` |
+| C2 | `src/ViajantesTurismo.Catalog.Domain/Tours/CatalogTour.cs:115,166,179,218` | Throws exceptions for expected business outcomes | Result pattern | Fixed: `ChangePresentation` and `Publish` return `Result` values from `CatalogTourErrors` |
 | C3 | `src/ViajantesTurismo.Catalog.Application/Media/MediaImageOriginalStoredIntegrationHandler.cs:45-66` | Chooses the next media processing status in the handler | Behavior over state | Fixed: `PublicMediaImage.CompleteProcessing` and `FailProcessing` |
 | C4 | `src/ViajantesTurismo.Catalog.Domain/Tours/CatalogTour.cs` | Album ordering and cover have no durable tour event | Behavior over state | The aggregate validates authoring with SharedKernel albums and replays the immutable gallery change. The guarded authoring command and read projection are in place. The media write transition is pending. |
 

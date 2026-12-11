@@ -291,8 +291,6 @@ Prefer one of the following instead:
 - abstractions that make time-dependent behavior deterministic and testable
 - framework-native mechanisms that express deferred UI behavior without arbitrary waits
 
-This policy is defined in [ADR-019: No Direct Task.Delay in Production Code](adr/20260321-no-task-delay-in-production-code.md).
-
 Scope notes:
 
 - applies to production code under `src/`
@@ -495,8 +493,7 @@ Concrete improvement options:
 4. Consider a documented local prerequisite check for dependency-heavy slices if failures are mostly
    missing container runtime, certificates, or Playwright browsers rather than test regressions.
 
-See [ADR-030: CI Test Lane Selection](adr/20260629-ci-test-lane-selection.md) for the lane decision
-rules and decision diagram.
+See [Slice membership](ci/main-workflow.md#slice-membership) for the lane-selection rules.
 
 ## Commit Message Conventions
 

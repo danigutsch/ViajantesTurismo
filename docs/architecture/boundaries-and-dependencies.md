@@ -236,7 +236,10 @@ Module rules:
 - Put reusable domain primitives in `SharedKernel.Domain` or `SharedKernel.BuildingBlocks`.
 - Put reusable contracts for dispatching in mediator or integration-event modules.
 - Put provider-specific persistence in provider modules such as
-  `SharedKernel.EventSourcing.Npgsql`.
+  `SharedKernel.EventSourcing.Npgsql`. Name reusable provider adapters by capability first:
+  `SharedKernel.<Capability>.<Provider>`, or `SharedKernel.<Capability>.EntityFrameworkCore.<Provider>` when EF Core
+  is the boundary. A bounded context's DbContext, migrations, schema, read models, and composition stay in its own
+  Infrastructure project.
 - A new SharedKernel implementation does not need two in-repo callers when it provides a current,
   stable, host-agnostic reusable-library capability.
 - Do not put bounded-context business rules, resource names, endpoint routes, or operational policy in
@@ -286,13 +289,9 @@ Implemented architecture guardrails:
 - Domain/application/contract projects fail when they reference adapter packages.
 - Provider-neutral SharedKernel projects fail when they reference adapter packages.
 
-Related decisions:
-
-- [split SharedKernel domain and building blocks](../adr/20260621-split-sharedkernel-domain-and-building-blocks.md)
-- provider-specific SharedKernel infrastructure modules in
-  [Architecture decisions](../ARCHITECTURE_DECISIONS.md#architecture--layers)
-- domain materialization and persistence boundaries in
-  [Architecture decisions](../ARCHITECTURE_DECISIONS.md#architecture--layers)
+SharedKernel package design decisions, such as the split between `SharedKernel.Domain` and
+`SharedKernel.BuildingBlocks`, are recorded in the SharedKernel repository. EF Core materialization rules for domain
+types are in the [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md#purity).
 
 ## Planned improvements
 
