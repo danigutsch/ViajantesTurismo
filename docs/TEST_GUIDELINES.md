@@ -59,9 +59,8 @@ When tags or traits are used, keep them orthogonal:
 - `Capability`: repository-specific behaviors such as document generation or payment processing
 
 Declare `Scope` with `[TestScope(...)]` (assembly level for a homogeneous project, per class for a mixed one).
-`SKTEST018` enforces it. The taxonomy, tie-breaks, and project mapping are in `tests/README.md`; the decision is
-[ADR-044](adr/20261028-test-seam-taxonomy-and-typed-scope-attribute.md). The legacy `Category` trait migrates to
-`Focus` and `Priority` when a test is touched.
+`SKTEST018` enforces it. The taxonomy, tie-breaks, and project mapping are in `tests/README.md`. The legacy `Category`
+trait migrates to `Focus` and `Priority` when a test is touched.
 
 Use constants instead of hardcoded trait strings when a constant exists:
 
@@ -149,8 +148,7 @@ Current external guidance behind this policy:
   processes. Use `WebApplicationFactory<T>` for isolated in-process API/component tests instead of
   promoting them to Aspire-hosted tests.
 
-See [ADR-030: CI Test Lane Selection](adr/20260629-ci-test-lane-selection.md) for the decision
-diagram used when adding or moving test projects between CI lanes.
+See [Slice membership](ci/main-workflow.md#slice-membership) before adding or moving test projects between CI lanes.
 
 Example — run system tests in headed mode:
 
@@ -380,6 +378,11 @@ errorType.ShouldBe("InvalidOperationException");
 span.GetTagItem("error.type").ShouldBe("InvalidOperationException");
 ```
 
+Do not call `Should*` on a parenthesized expression such as `(status is "OPEN" or "CLOSED").ShouldBeTrue()`; it hides
+the assertion target behind a boolean. Use a semantic assertion such as `status.ShouldBeOneOf("OPEN", "CLOSED")`, or
+assign the target to a named local first. `SKTEST013` reports the parenthesized form and offers no code fix, because
+choosing the assertion needs the test's intent. Add a new semantic assertion only for a shape with repeated callers.
+
 ## Blazor Component Testing (bUnit)
 
 For web projects that use Razor components, bUnit is an appropriate lower-cost UI test tool for components without complex JS interop.
@@ -606,11 +609,9 @@ apply the rules above before increasing timeouts.
 - If no suitable helper exists and the logic is repeated or hurts readability,
   prefer creating a helper and then using it instead of inlining the plumbing.
 - Extract shared helpers only for genuinely duplicated mechanics.
-- Keep one-off readability helpers local to the test class until a second real consumer exists.
-- Prefer dedicated helper classes for reusable test helper methods instead of keeping them inside
-  test classes.
-- Keep private methods inside a test class only when they are truly local to that class and would
-  not be appropriate or useful anywhere else.
+- Do not declare helper methods, nested helper types, or local functions in xUnit test classes, whatever their
+  accessibility. Keep one-off setup and assertions inline in the test body, and move reusable setup, assertions,
+  fakes, and builders to a helper type in its own file near the tests. `SKTEST004` enforces this.
 - Keep the behaviour under test and assertions visible in the test body;
   move only non-test-critical setup, navigation, and mechanical steps into helpers.
 - Avoid narration-style comments when a simple Arrange / Act / Assert structure or a small helper method
@@ -687,6 +688,11 @@ public sealed class ToursApiTests : IDisposable
     dbTour.ShouldNotBeNull();
 }
 ```
+
+In-process API tests that need `WebApplicationFactory<TEntryPoint>` use a dedicated `internal sealed` `*EntryPoint`
+type in the API project, exposed to the test assembly with `InternalsVisibleTo`, such as `AdminApiHostEntryPoint` and
+`CatalogApiEntryPoint`. Keep the public static `*Marker` types as assembly markers, and do not add a partial `Program`
+shim, a coverage exclusion, or a suppression only to support the factory.
 
 Integration tests should:
 

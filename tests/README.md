@@ -172,8 +172,7 @@ have to be kept in step with it by hand.
 
 ## Tagging Model
 
-Keep tags orthogonal and stable across host-model migration. Decision record:
-[ADR-044](../docs/adr/20261028-test-seam-taxonomy-and-typed-scope-attribute.md).
+Keep tags orthogonal and stable across host-model migration.
 
 `Scope` is mandatory: every test declares exactly one. Express it with the typed attribute from
 `PandaBear.SharedKernel.Testing.Xunit`, at assembly level for a homogeneous project and per class for a mixed one:

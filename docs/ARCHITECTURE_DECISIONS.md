@@ -22,10 +22,6 @@ For the current implementation map and runtime diagrams, see
 Decisions about code quality standards and testing practices.
 
 - **[ADR-018](adr/20260228-test-parallelization-with-assembly-fixtures.md)** — Test Parallelization with xUnit v3 Assembly Fixtures
-- **[ADR-028](adr/20260625-api-entrypoint-test-markers.md)** — API Entry Point Test Markers
-- **[ADR-029](adr/20260626-test-helper-placement-and-readability.md)** — Test Helper Placement and Readability
-- **[ADR-030](adr/20260629-ci-test-lane-selection.md)** — CI Test Lane Selection
-- **[ADR-038](adr/20260717-semantic-assertion-targets.md)** — Semantic Assertion Targets
 
 ### Architecture & Layers
 
@@ -50,8 +46,6 @@ Decisions about application architecture and layer responsibilities.
   Co-hosting and State Distribution
 - **[ADR-042](adr/20261024-ddd-standards-enforcement.md)** — Enforce DDD Domain Standards with
   SharedKernel Analyzers and Architecture Tests
-- **[ADR-044](adr/20261028-test-seam-taxonomy-and-typed-scope-attribute.md)** — Test Seam Taxonomy and Typed
-  Scope Attribute
 - **[ADR-047](adr/20261119-retire-tours-with-booking-history.md)** — Tour Retirement with Retained
   Booking History
 
