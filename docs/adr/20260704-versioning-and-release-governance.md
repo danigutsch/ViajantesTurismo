@@ -36,7 +36,7 @@ useful across similar .NET projects. Create or keep a SharedKernel package when 
 capability boundary, dependency discipline, independent tests, and a plausible cross-project reuse path.
 
 Do not use SharedKernel as a dumping ground for one bounded context's schema, migrations, read models,
-UI behavior, or composition glue. Provider-specific modules must still follow ADR-027.
+UI behavior, or composition glue.
 
 ### Conventional Commit release impact
 
@@ -117,4 +117,3 @@ at beta; beta and stable commitments remain unchanged.
 ## Links
 
 - [ADR Index](../ARCHITECTURE_DECISIONS.md)
-- [ADR-027: Provider-Specific SharedKernel Infrastructure Modules](20260624-provider-specific-sharedkernel-infrastructure-modules.md)

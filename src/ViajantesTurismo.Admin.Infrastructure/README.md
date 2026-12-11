@@ -58,4 +58,5 @@ DbContext configuration and connection strings.
 - **Entity Framework Core**: ORM and migrations
 
 External dependency adapters should stay in this project when they are Admin-specific. Reusable
-adapters must follow ADR-027 naming and dependency rules before moving into `SharedKernel.*`.
+adapters must follow the [SharedKernel module rules](../../docs/architecture/boundaries-and-dependencies.md#current-sharedkernel-module-map)
+before moving into `SharedKernel.*`.

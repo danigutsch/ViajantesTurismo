@@ -37,16 +37,8 @@ Decisions about application architecture and layer responsibilities.
     - Guidance: [`Management.Web` module boundary governance](../src/ViajantesTurismo.Management.Web/README.md#module-boundary-governance)
 - **[ADR-021](adr/20260621-catalog-bounded-context-for-public-tour-presentation.md)** — Catalog
   Bounded Context for Public Tour Presentation
-- **[ADR-022](adr/20260621-split-sharedkernel-domain-and-building-blocks.md)** — Split
-  SharedKernel Domain and Building Blocks
-- **[ADR-024](adr/20260621-cloudevents-as-integration-event-adapter.md)** — CloudEvents as
-  Integration Event Adapter
 - **[ADR-025](adr/20260621-event-source-catalog-tour-presentation.md)** — Event Source Catalog Tour
   Presentation
-- **[ADR-027](adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md)** —
-  Provider-Specific SharedKernel Infrastructure Modules
-- **[ADR-033](adr/20260705-messaging-event-abstractions.md)** — Messaging Event Abstractions
-  and CloudEvents Boundary
 - **[ADR-034](adr/20260705-bounded-context-databases-and-outbox-ownership.md)** — Bounded Context
   Databases and Outbox Ownership
 - **[ADR-035](adr/20260707-postgresql-access-policy.md)** — PostgreSQL Access Policy

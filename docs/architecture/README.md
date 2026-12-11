@@ -27,8 +27,8 @@ For database access surfaces, EF Core ownership, data handling classes, and pers
 ## Project boundary map
 
 Keep business rules in domain projects. Keep provider-specific persistence and external adapters in
-bounded-context infrastructure unless ADR-027's split threshold justifies a reusable
-`SharedKernel.<Capability>.<Provider>` adapter package.
+bounded-context infrastructure unless the code is a reusable
+`SharedKernel.<Capability>.<Provider>` adapter (see the [SharedKernel module rules](boundaries-and-dependencies.md#current-sharedkernel-module-map)).
 
 For the generated project reference map, bounded-context ownership, SharedKernel modules, and allowed
 or forbidden dependency directions, see [Architecture boundaries and dependency flow](boundaries-and-dependencies.md).
@@ -144,5 +144,5 @@ feature ownership and proposes incremental moves within existing Clean Architect
 - Catalog media upload, management metadata, accessibility drafts, processing, reconciliation, and
   public ready-image filtering are implemented; event-sourced gallery editing, evaluation dashboards,
   and optional storage adapters remain planned.
-- Adapter package splits should follow ADR-027's capability-first naming, dependency-direction, and
-  split-threshold rules.
+- Adapter package splits follow the capability-first naming and dependency-direction
+  [SharedKernel module rules](boundaries-and-dependencies.md#current-sharedkernel-module-map).
