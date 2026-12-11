@@ -153,6 +153,38 @@ The Admin context manages tour operations, customer information, and booking lif
 
 - DateRange, TourPricing, TourCapacity, Discount
 
+#### Pricing, discounts, and editability
+
+Room pricing follows the tour operator model:
+
+- The tour base price is the double-occupancy (shared room) price. A `DoubleOccupancy` booking adds no room cost.
+- A `SingleOccupancy` booking adds the tour's single room supplement (`TourPricing.SingleRoomSupplementPrice`). A
+  single-occupancy booking cannot have a companion.
+- A companion shares the room and adds only their own bike price; the base price is not multiplied per traveler.
+- The supplement column keeps its earlier name, `DoubleRoomSupplementPrice`, in the Admin database.
+
+Booking prices:
+
+- A booking stores its base price, room cost, and bike prices when it is created, so a later tour price change does not
+  reprice existing bookings. Changing a booking's room type or bikes takes the tour's current price for those items.
+- `Subtotal = BasePrice + RoomAdditionalCost + principal bike price + companion bike price`, and
+  `TotalPrice = Subtotal - discount amount`. `TotalPrice` is calculated and not stored (`BookingConfiguration` ignores
+  it), so it always agrees with its components.
+- `Discount` is a value object with a type (`None`, `Percentage`, `Absolute`), an amount, and a reason. A percentage
+  cannot exceed 100%, an absolute discount cannot exceed the subtotal, and the final price must stay above zero.
+- Applying a discount requires a reason of 10 to 500 characters as an audit trail. The request contract
+  (`DiscountValidation`) requires the reason; the domain checks its length when one is given.
+
+What staff can change after creation:
+
+| Record | Editable | Locked or guarded |
+| --- | --- | --- |
+| Booking | Room type, bikes, companion, notes, and discount (type, amount, reason). Price components recalculate. | Tour, principal customer, booking date, and identifier. Cancelled and completed bookings reject changes. A companion change is refused while a disposition hold restrains a document of the booking. |
+| Customer | Personal data, contact details, physical measurements for bike sizing, and accommodation preferences including the preferred companion. | None beyond validation. |
+| Tour | Name, base price, single room supplement, bike prices, included services, capacity, and schedule. The edit page warns when a schedule change affects existing bookings. | Identifier and currency cannot change once the tour has bookings. Capacity cannot drop below confirmed bookings. |
+
+Changing a booking in place keeps its identifier and payment history, instead of cancelling and recreating it.
+
 #### Related
 
 - Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/Tour*.feature`

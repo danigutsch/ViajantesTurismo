@@ -64,16 +64,6 @@ Decisions about generated travel documents, editable drafts, final artifacts, an
 - **[ADR-036](adr/20260710-generated-travel-document-format-and-workflow.md)** — Generated Travel
   Document Format and Workflow
 
-### Business Logic & Pricing
-
-Decisions about business rules, pricing calculations, and payment handling.
-
-- **[ADR-008](adr/20251108-totalprice-calculated-property.md)** — TotalPrice as Calculated Property
-- **[ADR-009](adr/20251108-room-pricing-model.md)** — Room Pricing Model - Base Price = Double Occupancy
-- **[ADR-010](adr/20251108-discount-value-object.md)** — Discount as Value Object with Audit Trail
-- **[ADR-012](adr/20251108-booking-details-update-after-creation.md)** — Booking Details Update After Creation
-- **[ADR-017](adr/20260202-editable-fields-policy.md)** — Editable Fields Policy for Bookings, Customers, and Tours
-
 ## Principles
 
 These architectural decisions establish a robust foundation:

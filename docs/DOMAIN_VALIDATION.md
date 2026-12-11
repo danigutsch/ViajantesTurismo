@@ -191,7 +191,7 @@ public sealed record Money(decimal Amount, Currency Currency)
 }
 ```
 
-**Reference:** See [ADR-010: Discount as Value Object](adr/20251108-discount-value-object.md)
+**Reference:** See the booking pricing rules in [domain/AGGREGATES.md](domain/AGGREGATES.md#pricing-discounts-and-editability).
 
 ## Application-level Uniqueness Patterns
 
