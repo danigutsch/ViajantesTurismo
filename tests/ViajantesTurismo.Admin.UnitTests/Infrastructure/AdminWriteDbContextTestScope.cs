@@ -39,9 +39,18 @@ internal sealed class AdminWriteDbContextTestScope : IAsyncDisposable
             entry.State.ShouldBe(EntityState.Unchanged);
             var message = (IIntegrationEventOutboxMessage)entry.Entity;
             entry.State = EntityState.Detached;
-            return context.Find(entry.Metadata.ClrType, message.Id).ShouldBeAssignableTo<EventEnvelope>();
+            var row = context.Find(entry.Metadata.ClrType, message.Id).ShouldNotBeNull();
+            return ReadEnvelope(row);
         })];
     }
+
+    // The SharedKernel outbox row type is internal; it exposes the saved envelope through its Envelope property.
+    private static EventEnvelope ReadEnvelope(object row) =>
+        row.GetType().GetProperty("Envelope")
+            .ShouldNotBeNull("The outbox row exposes no Envelope property.")
+            .GetValue(row)
+            .ShouldBeAssignableTo<EventEnvelope>()
+            .ShouldNotBeNull();
 
     /// <summary>Disposes the current scope, starts a new one and returns its write context.</summary>
     public async ValueTask<AdminWriteDbContext> LeaseNextDbContext()
