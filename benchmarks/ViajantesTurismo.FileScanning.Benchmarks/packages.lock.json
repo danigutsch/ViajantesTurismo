@@ -22,23 +22,23 @@
       },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1314.1, )",
-        "resolved": "0.1.0-alpha.1314.1",
-        "contentHash": "TgpcskboR3gaYlakcsiINHGJGtTF0RnYks3+9P5gWPquAwNVU/GcNvMzEc+WXcpq7geihd5oPJNCSJEoJhkkPQ=="
+        "requested": "[0.1.0-alpha.1349.1, )",
+        "resolved": "0.1.0-alpha.1349.1",
+        "contentHash": "TeyU9S9HBo/eWaepA8JYiBzm9WHxgnRrA9vbg3aXBhoNBIvDKOhvitXb6LiPGdXNh8jMsOhooujnXqqy42VYhg=="
       },
       "PandaBear.SharedKernel.Style.CodeFixes": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1314.1, )",
-        "resolved": "0.1.0-alpha.1314.1",
-        "contentHash": "tVTStH0QMeGEU4w9toKdnDQht9SMZX6UFMgO31tYm11x2Qj8PaAos+J7jLMHp4/JmQJACMgnFfSEzUeyVSv0/g=="
+        "requested": "[0.1.0-alpha.1349.1, )",
+        "resolved": "0.1.0-alpha.1349.1",
+        "contentHash": "EqlLfDWB5mpHG2dh3EZKOfuCbPn+W1WrtdhH7dxIr40IsRN/PHRGmT8KdBytZSphis/bMzo5xZj0uNNS6tlyIg=="
       },
       "PandaBear.SharedKernel.Tabular": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.1314.1, )",
-        "resolved": "0.1.0-alpha.1314.1",
-        "contentHash": "Je6LMSsV5nq1fUJ/HZFQaVC6ZqucE02X/pFZV09NpLjzMtBEHEYTHht2sH9s4HEuc2T86PvBl1htmyvzuoPwnw==",
+        "requested": "[0.1.0-alpha.1349.1, )",
+        "resolved": "0.1.0-alpha.1349.1",
+        "contentHash": "4n51geAqmLR2f3khHb5kMInUL0EnOlOP12dk1y3isE1A5EAo0Ff+MztkqPMQtju/iFl0iCauilqPH/IfICxbGA==",
         "dependencies": {
-          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1314.1"
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1349.1"
         }
       },
       "BenchmarkDotNet.Annotations": {
@@ -156,9 +156,9 @@
       },
       "PandaBear.SharedKernel.Results": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-alpha.1314.1, )",
-        "resolved": "0.1.0-alpha.1314.1",
-        "contentHash": "SOmR1KteNtldsmZodQWTla3bRwt2zylvEvaC2aWQ19qAwymmtWA38bQ0Qj9UArUzVuLyKZ5JY+Q8D+bgD9Afsw=="
+        "requested": "[0.1.0-alpha.1349.1, )",
+        "resolved": "0.1.0-alpha.1349.1",
+        "contentHash": "Te/o49W1UE0HUilGefXa7N1HtTo02/NeIICZmoMDOg9PHoZxWeGHB88p8jOGMe/kjVK1NffoBmLyu0VadLxg0Q=="
       }
     }
   }

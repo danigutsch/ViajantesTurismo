@@ -591,7 +591,7 @@ jobs:
         uses: ./.github/actions/build-sharedkernel-tool
         with:
           tool: SharedKernel.RepoConfig.Tool
-          revision: 4086a9e42a51e79cbe875d6c68616b1ba4cfe32e
+          revision: f0f3a36f2d7419e6a163be8610904394186d1dc6
           sparse-extra: .github
 
       - name: Verify action pins
@@ -623,6 +623,7 @@ jobs:
           dotnet repo verify-links --root .
           dotnet repo verify-gherkin --root .
           dotnet repo verify-dependabot --root .
+          dotnet repo verify-msbuild-overrides --root .
           dotnet repo verify --root .
 
       - name: Check test taxonomy
