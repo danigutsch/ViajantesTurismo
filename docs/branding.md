@@ -110,7 +110,10 @@ universal outbox table.
 Catalog database, then applies through an Admin inbox to the local projection. Admin inbox,
 projection, and epoch/revision watermark commit atomically. A crash after that Admin commit but before
 transport acknowledgement redelivers after lease expiry; inbox identity and watermark comparison make
-recovery idempotent. Retry is finite, exhausted rows become poison, and replay is audited.
+recovery idempotent. The Admin Branding consumer has no attempt limit: the recovery fence keeps unauthorized
+events pending by failing their delivery, and a limit would poison them merely for waiting. Catalog consumers stop
+after 10 attempts and move the row to poison, and operators release poisoned rows with
+`IntegrationEventTransportPoison`.
 
 Projection reseed sets Admin state to `Recovering`, gates document generation, and pauses ordinary
 relay polling and claims. A persisted recovery authorization permits only its exact reseed outbox and
@@ -118,8 +121,10 @@ relay polling and claims. A persisted recovery authorization permits only its ex
 fenced. The Admin transaction atomically applies that full snapshot with inbox, projection, watermark,
 old/new audit, and return to `Ready`; failure leaves the authorized row retryable in `Recovering`.
 A source restore that rewinds revision rotates the source epoch through a privileged audited operation;
-ordinary delivery cannot change epochs. Source rewind stops Management writes and the relay, supersedes
-restored old-epoch pending outbox rows, and quarantines old-epoch transport before reseed. Lost
+ordinary delivery cannot change epochs. Source rewind stops Management writes and the relay before reseed. The
+SharedKernel outbox has no supersession state, so restored old-epoch outbox rows are not marked at the source;
+Admin quarantines old-epoch events on arrival instead (inbox `Rejected`, reason `superseded-epoch`), using the
+epochs retired by audited transitions. Lost
 projection/inbox/watermark recovery republishes the current full snapshot with a new event identity.
 Writes, relay, claims, and document generation resume only after atomic return to `Ready`.
 

@@ -1,71 +1,58 @@
-# Provider-neutral OIDC BFF authorization
+# ADR-049: Provider-Neutral OIDC BFF Authorization
 
-- Status: Accepted
-- Date: 2026-07-11
-- Branding host refinement: [ADR-040](20260724-branding-module-co-hosting-and-state-distribution.md)
+**Status**: Accepted — 2026-07-11; Branding host refinement in
+[ADR-040](20260724-branding-module-co-hosting-and-state-distribution.md)
 
 ## Context
 
-Management browser sessions must not expose bearer or refresh tokens. Admin, Catalog, and
-Branding APIs currently need a common, fail-closed authentication baseline while retaining the
-explicit anonymous public catalog and branding reads. The selected production identity provider
-must remain replaceable.
+Management browser sessions must not expose bearer or refresh tokens. The Admin, Catalog and
+Branding APIs need a common, fail-closed authentication baseline while keeping the public Catalog
+and Branding reads anonymous. The production identity provider must remain replaceable.
 
 ## Decision
 
-- Use standards-based OIDC/OAuth 2.0. Management Web is a confidential authorization-code + PKCE
-  client using a secure, `HttpOnly`, `SameSite=Lax`, `__Host-` cookie.
-- APIs accept delegated bearer access tokens only. Each named scheme validates the configured issuer,
-  discovery metadata, signature/JWKS, `RS256` algorithm, expiry, bounded clock skew, and exactly one
-  intended audience: `admin-api`, `catalog-api`, or `branding-api`. Catalog.Api co-hosting uses
-  `CatalogBearer` for `catalog-api` routes and `BrandingBearer` for protected `branding-api` routes;
-  no route accepts both audiences. Management never forwards its source token to an API.
-- Map the validated `roles` claim centrally into application-owned `permission` claims. Policies
-  use permissions; they never authorize a raw provider role directly. `Admin` receives all
-  boundary permissions. `Operator` receives the non-sensitive operational permissions assigned to
-  its boundary.
-- Apply an authenticated fallback policy. Only reviewed health probes, `robots.txt`, public Catalog
-  reads, and public Branding reads are explicitly anonymous.
-- Management Web stores protected cookie tickets without OIDC tokens in
-  `security.management_cookie_tickets`. A random per-login session claim keys encrypted delegated
-  tokens in the same server-side distributed store through a distinct Data Protection purpose. Each
-  exchanged-token entry is bound to the source access token for that login session.
-  Data Protection keys are shared through `security.data_protection_keys`; production startup requires
-  `Authentication:DataProtection:CertificatePath` and
-  `Authentication:DataProtection:CertificatePassword` to protect that key ring at rest.
-- Management requests `offline_access` and uses Duende Blazor Server token management with the
-  protected per-session store. The token manager handles refresh coordination; cached source and
-  exchanged tokens expire no later than the login session. Sign-out must persist the session-revocation
-  fence or fail closed. After the fence is persisted, token-entry and audience-cache eviction is
-  best-effort, while browser sign-out continues if that cleanup encounters a recoverable failure.
-  Backend exchange and sends share the session revocation fence, so sign-out waits for in-flight
-  requests and rejects later exchange attempts.
-- Management sign-in requests the approved Admin, Catalog, and Branding API scopes. For each protected
-  backend call, Management exchanges its protected server-side source access token through Keycloak
-  RFC 8693 token exchange for the exact `admin-api`, `catalog-api`, or `branding-api` audience. The
-  request supplies the source access token as `subject_token`, requests an access token, and uses the
-  exact audience as both `audience` and scope. Each typed client sends only the exchanged audience
-  token; neither source nor exchanged tokens reach the browser. Exchanged tokens are protected and
-  cached server-side by login session and audience, bound to a source-token fingerprint, and expire no
-  later than the login session.
-- Management calls Branding routes hosted by Catalog.Api with the exact `branding-api` exchanged
-  audience; co-hosting adds no broad audience acceptance.
-- OIDC authority, issuer, client ID, and client-secret configuration remain deployment-provided.
-  The current Management BFF implementation requires
-  `Authentication:TokenExchange:Enabled=true`,
-  `Authentication:TokenExchange:Provider=Keycloak`, and a Keycloak-compatible RFC 8693 token
-  endpoint. OIDC bearer validation, permission mapping, and API boundaries remain provider-neutral;
-  supporting a different exchange provider requires an explicit implementation and decision.
-- Keycloak is a digest-pinned local and CI conformance identity provider. The AppHost uses Aspire
-  `ExecutionContext.IsRunMode` to declare Keycloak and inject its HTTP development authority; publish
-  mode excludes the local identity-provider model entirely.
+- Use standards-based OIDC and OAuth 2.0. Management Web is a backend for frontend: it keeps the
+  delegated tokens in a protected server-side store and gives the browser only a session cookie.
+- APIs accept delegated bearer access tokens with exactly one intended audience each: `admin-api`,
+  `catalog-api` or `branding-api`. Co-hosting an API in another host adds no broad audience.
+- Management never forwards its sign-in token. For each backend call it exchanges that token
+  through RFC 8693 token exchange for the exact API audience and sends only the exchanged token.
+- The validated `roles` claim is mapped centrally into application-owned `permission` claims, and
+  policies check permissions, never a raw provider role. `Admin` receives every permission of a
+  boundary; `Operator` receives that boundary's non-sensitive operational permissions.
+- An authenticated fallback policy applies everywhere. Only reviewed health probes, `robots.txt`,
+  and the public Catalog and Branding reads are anonymous.
+- OIDC bearer validation, permission mapping and API boundaries stay provider-neutral. Token
+  exchange is implemented for Keycloak only (`Authentication:TokenExchange:Provider=Keycloak`);
+  another exchange provider needs its own implementation and decision.
+
+The cookie flags, token store, sign-out fence, bearer validation rules and failure responses are
+maintained in the [security baseline](../security/security-baseline.md#browser-session-and-api-tokens).
 
 ## Consequences
 
-- Deployments must provision the PostgreSQL security schema, its least-privilege application role,
-  Data Protection key encryption, expiry cleanup, Keycloak-compatible OIDC secrets, and the required
-  token-exchange settings outside source control.
-- Authentication failures return `401`; valid identities without the required permission return
-  `403`. Authorization failures do not disclose tokens, permissions, or customer data.
-- OpenAPI documents describe the bearer scheme and attach `401`/`403` requirements only to
-  protected operations.
+- No token reaches the browser, and a stolen API token is valid for one audience only.
+- Deployments must provision the PostgreSQL security schema and its least-privilege role, Data
+  Protection key encryption, expiry cleanup, Keycloak-compatible OIDC secrets and the token
+  exchange settings outside source control.
+- Each backend call can need a token exchange round trip; exchanged tokens are cached per login
+  session and audience to bound that cost.
+- Replacing Keycloak in production requires a new token exchange implementation even though the
+  rest of the authentication stack is provider-neutral.
+
+## Alternatives Considered
+
+1. **Tokens in the browser (public SPA client).** Rejected: bearer and refresh tokens would be
+   exposed to script running in the page.
+2. **Forward the sign-in token to every API, or accept several audiences per API.** Rejected: one
+   token would be valid at every API, so a leak at one boundary would open all of them.
+3. **Authorize on provider roles directly.** Rejected: policies would couple to one provider's
+   role names instead of the application's permissions.
+
+## Links
+
+- [Architecture Decisions Index](../ARCHITECTURE_DECISIONS.md)
+- [Security baseline](../security/security-baseline.md#browser-session-and-api-tokens)
+- [Configuration](../CONFIGURATION.md)
+- [API client boundaries](../API_CLIENT_BOUNDARIES.md)
+- [RFC 8693: OAuth 2.0 Token Exchange](https://www.rfc-editor.org/rfc/rfc8693)

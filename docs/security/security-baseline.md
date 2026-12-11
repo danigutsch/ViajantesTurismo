@@ -57,6 +57,34 @@ Management Web admits only an authenticated user who holds a staff role: `Admin`
 endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
 the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
+## Browser session and API tokens
+
+[ADR-049](../adr/20260711-provider-neutral-oidc-bff-authorization.md) decides the backend-for-frontend model. Its
+mechanics:
+
+- Management Web is a confidential authorization-code + PKCE client. Its session cookie is `__Host-` prefixed,
+  `Secure`, `HttpOnly` and `SameSite=Lax`.
+- Cookie tickets live in `security.management_cookie_tickets` without OIDC tokens. A random per-login session claim
+  keys the encrypted delegated tokens in the same server-side store under a separate Data Protection purpose. The
+  Data Protection key ring lives in `security.data_protection_keys`, and production startup requires
+  `Authentication:DataProtection:CertificatePath` and `Authentication:DataProtection:CertificatePassword` to protect
+  it at rest.
+- Management requests `offline_access` and the Admin, Catalog and Branding API scopes, and Duende token management
+  coordinates refresh. Cached source and exchanged tokens expire no later than the login session, and each exchanged
+  token is bound to the fingerprint of the source token it came from.
+- Sign-out persists a session-revocation fence or fails closed. Token and audience-cache eviction after the fence is
+  best effort. Backend exchanges and sends share the fence, so sign-out waits for in-flight requests and later
+  exchanges are refused.
+- Each API bearer scheme validates the configured issuer, discovery metadata, signature and JWKS, the `RS256`
+  algorithm, expiry with a bounded clock skew, and exactly one audience: `admin-api`, `catalog-api` or
+  `branding-api`. Catalog.Api uses `CatalogBearer` for `catalog-api` routes and `BrandingBearer` for protected
+  `branding-api` routes; no route accepts both.
+- A missing or invalid identity returns `401`; a valid identity without the required permission returns `403`.
+  Neither response discloses tokens, permissions or customer data. OpenAPI documents attach the bearer requirement
+  and the `401`/`403` responses only to protected operations.
+- Keycloak is the digest-pinned local and CI identity provider. The AppHost declares it only in run mode; publish
+  mode has no local identity provider model.
+
 ## CORS
 
 API CORS policies deny cross-origin browser access by default. Environment-specific allowed origins are read

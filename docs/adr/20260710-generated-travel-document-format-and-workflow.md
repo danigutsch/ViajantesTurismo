@@ -21,82 +21,19 @@ framework, workflow engine, or storage abstraction before one document path prov
 Use a structured, versioned document draft as the editable intermediate format. Generate PDFs only
 from approved drafts. Treat finalized PDFs as immutable derived artifacts.
 
-### Document source boundaries
+- Drafts store source references and version or hash signals; booking, customer, tour, pricing, and payment
+  data stay owned by their sources. Staff edits change only document-specific fields, and a source correction
+  happens in its owner first, followed by regeneration.
+- The draft is structured data with stable field identifiers, template identifier and version, field
+  editability, and privacy classification. It is not arbitrary HTML, Markdown, DOCX, or PDF.
+- Document revisions move through explicit states: `DraftGenerated`, `InReview`, `ChangesRequested`, `Approved`,
+  `Finalized`, `Superseded`, and `Voided`. Finalization requires an approved draft, and a correction creates a new
+  revision instead of editing a finalized artifact.
+- The renderer is chosen by the first implementation slice. It must produce accessible, selectable-text output
+  that is deterministic for the same finalized draft, template version, and renderer version.
 
-- Booking, customer, tour, pricing, and payment data remain owned by their existing sources.
-- Document generation reads source data through the owning application or contract boundary.
-- Document drafts store source references and version/hash signals instead of becoming a source of
-  truth for booking, customer, tour, pricing, or payment records.
-- Staff document edits apply only to document-specific fields. They do not update source records.
-- Source data corrections happen in the owning source first, then document regeneration creates a new
-  draft or revision.
-
-### Editable intermediate format
-
-The intermediate draft stores:
-
-- document type and audience
-- template identifier and template version
-- source references and source version/hash signals
-- ordered sections with stable field identifiers
-- generated values and approved staff overrides
-- field editability and privacy classification
-- review state, reviewer metadata, timestamps, and revision number
-
-The intermediate draft is not arbitrary HTML, Markdown, DOCX, or binary PDF. A future rich-text field
-may be added only when a specific document type needs it and sanitizer plus accessibility tests exist.
-
-### Workflow
-
-Document revisions use explicit states:
-
-1. `DraftGenerated`
-2. `InReview`
-3. `ChangesRequested`
-4. `Approved`
-5. `Finalized`
-6. `Superseded`
-7. `Voided`
-
-Finalization is explicit and requires an approved draft. A finalized PDF cannot be edited in place.
-Corrections or source/template changes create a new draft revision. Older finalized revisions remain
-available for audit unless retention, legal hold, or voiding policy says otherwise.
-
-### PDF generation and accessibility
-
-The PDF renderer is selected later by the first implementation slice. The chosen renderer must support
-accessible, selectable-text PDFs and deterministic output for the same finalized draft, template
-version, and renderer version.
-
-Generated PDFs must support semantic headings, reading order, document language, title metadata based
-only on document type and an opaque reference, meaningful link text, adequate contrast, and
-non-color-only status communication. PDF metadata, object names, and file paths must not contain
-personal data.
-
-### Storage, audit, and retention
-
-Document records and artifact metadata belong outside booking/customer/tour aggregates. Artifacts use
-non-PII object names and mediated or signed short-TTL access paths.
-
-Audit events record operation metadata: opaque or pseudonymous actor identifier, document identifier,
-revision, operation, outcome, timestamp, reason code when needed, and correlation identifier. Audit
-events do not include document body, rendered excerpts, customer notes, payment details, binary
-content, names, email addresses, phone numbers, external booking references, or other personal data.
-
-Draft retention should be short. Finalized artifact retention follows the business legal/accounting
-policy and must support legal hold before deletion.
-
-### Privacy and security
-
-- No personal data in logs, telemetry tags, metric dimensions, URL paths, object names, exception
-  messages, or audit payload bodies.
-- No request/response body logging for generation, preview, finalization, or download.
-- Authorization is required for draft generation, editing, preview, approval, finalization,
-  regeneration, download, voiding, and audit reads. Authorization evaluates actor role, document
-  audience, operation, and booking/document scope.
-- Manual staff edits are treated as personal data unless classified otherwise.
-- Generated documents are not sent to third-party services without a separate privacy and processor
-  review.
+The draft fields, accessibility requirements, storage, audit, retention, and privacy rules are maintained in the
+[generated travel document specification](../generated-travel-documents.md).
 
 ## Consequences
 
