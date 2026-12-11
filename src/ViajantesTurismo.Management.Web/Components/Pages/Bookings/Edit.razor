@@ -469,7 +469,7 @@ else if (_booking is not null)
 
             try
             {
-                if (await RedirectDelay.Elapsed(3000, token) && _redirectState.CanNavigate(token))
+                if (await RedirectDelay.Elapsed(TimeSpan.FromSeconds(3), TimeProvider, token) && _redirectState.CanNavigate(token))
                 {
                     Navigation.NavigateTo("/bookings");
                 }

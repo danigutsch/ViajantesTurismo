@@ -1,9 +1,16 @@
 using SharedKernel.Testing;
+using ViajantesTurismo.Management.WebTests.Infrastructure;
+
 namespace ViajantesTurismo.Management.WebTests.Components.Shared;
 
 [TestScope(TestScope.Component)]
 public sealed class CustomerSelectorTests : BunitContext
 {
+    public CustomerSelectorTests()
+    {
+        Services.AddSingleton<TimeProvider>(new ManualTimeProvider());
+    }
+
     [Fact]
     public void Renders_search_input_with_placeholder()
     {

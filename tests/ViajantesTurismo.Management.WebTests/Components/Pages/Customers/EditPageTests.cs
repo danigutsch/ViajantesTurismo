@@ -14,6 +14,7 @@ public class EditPageTests : BunitContext
 
     public EditPageTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
         Services.AddSingleton<ICountryService>(new FakeCountryService());
         Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());

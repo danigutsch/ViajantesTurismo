@@ -1,4 +1,5 @@
 using SharedKernel.Testing;
+using ViajantesTurismo.Management.WebTests.Infrastructure;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Shared;
 
@@ -7,8 +8,16 @@ namespace ViajantesTurismo.Management.WebTests.Components.Shared;
 [TestScope(TestScope.Component)]
 public sealed class CustomerSelectorDismissalTests : BunitContext
 {
+    private static readonly TimeSpan ItemClickGrace = TimeSpan.FromMilliseconds(200);
+    private readonly ManualTimeProvider _clock = new();
+
+    public CustomerSelectorDismissalTests()
+    {
+        Services.AddSingleton<TimeProvider>(_clock);
+    }
+
     [Fact]
-    public async Task Leaving_the_search_field_closes_the_choices()
+    public async Task Leaving_the_search_field_closes_the_choices_once_the_click_grace_elapses()
     {
         // Arrange
         var customers = new List<GetCustomerDto> { BuildCustomerDto() };
@@ -18,14 +27,61 @@ public sealed class CustomerSelectorDismissalTests : BunitContext
             .Add(selector => selector.Value, value)
             .Add(selector => selector.ValueExpression, () => value));
         await cut.Find("input.form-control").FocusAsync();
-        var openMenus = cut.FindAll(".dropdown-menu").Count;
+        var leaving = cut.Find("input.form-control").BlurAsync();
+        var openMenusDuringGrace = cut.FindAll(".dropdown-menu").Count;
 
         // Act
-        await cut.Find("input.form-control").BlurAsync();
+        _clock.Advance(ItemClickGrace);
+        await leaving.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
-        openMenus.ShouldBe(1);
+        openMenusDuringGrace.ShouldBe(1);
         cut.FindAll(".dropdown-menu").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Returning_to_the_search_field_within_the_click_grace_keeps_the_choices_open()
+    {
+        // Arrange
+        var customers = new List<GetCustomerDto> { BuildCustomerDto() };
+        Guid? value = null;
+        var cut = Render<CustomerSelector>(parameters => parameters
+            .Add(selector => selector.Customers, customers)
+            .Add(selector => selector.Value, value)
+            .Add(selector => selector.ValueExpression, () => value));
+        await cut.Find("input.form-control").FocusAsync();
+        var leaving = cut.Find("input.form-control").BlurAsync();
+
+        // Act
+        await cut.Find("input.form-control").FocusAsync();
+        _clock.Advance(ItemClickGrace);
+        await leaving.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.FindAll(".dropdown-menu").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Removing_the_selector_during_the_click_grace_cancels_the_pending_close()
+    {
+        // Arrange
+        var customers = new List<GetCustomerDto> { BuildCustomerDto() };
+        Guid? value = null;
+        var cut = Render<CustomerSelector>(parameters => parameters
+            .Add(selector => selector.Customers, customers)
+            .Add(selector => selector.Value, value)
+            .Add(selector => selector.ValueExpression, () => value));
+        await cut.Find("input.form-control").FocusAsync();
+        var leaving = cut.Find("input.form-control").BlurAsync();
+        var scheduledDuringGrace = _clock.ScheduledTimerCount;
+
+        // Act
+        await DisposeComponentsAsync();
+        await leaving.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        scheduledDuringGrace.ShouldBe(1);
+        _clock.ScheduledTimerCount.ShouldBe(0);
     }
 
     [Fact]

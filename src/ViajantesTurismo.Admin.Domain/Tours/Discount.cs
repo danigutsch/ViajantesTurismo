@@ -6,7 +6,9 @@ namespace ViajantesTurismo.Admin.Domain.Tours;
 
 /// <summary>
 /// Represents a discount applied to a booking.
-/// Value object that encapsulates discount type, amount, and optional reason.
+/// Value object that encapsulates discount type, amount, and reason.
+/// A discount that lowers the price needs a reason as its audit trail; a stored discount may lack one when the
+/// reason was erased or the booking predates the rule, because persistence rehydrates it without <see cref="Create"/>.
 /// </summary>
 public sealed class Discount : ValueObject
 {
@@ -36,7 +38,8 @@ public sealed class Discount : ValueObject
     }
 
     /// <summary>
-    /// Gets the optional reason or notes for the discount (e.g. "Early bird discount", "VIP customer").
+    /// Gets the reason for the discount (e.g. "Early bird discount", "VIP customer"), or <see langword="null"/> when
+    /// the discount lowers nothing or its reason was erased.
     /// </summary>
     public string? Reason
     {
@@ -65,7 +68,7 @@ public sealed class Discount : ValueObject
     /// </summary>
     /// <param name="type">The discount type (None, Percentage, or Absolute).</param>
     /// <param name="amount">The discount amount.</param>
-    /// <param name="reason">Optional reason for the discount.</param>
+    /// <param name="reason">The reason for the discount; required when the discount lowers the price.</param>
     /// <returns>A Result containing the Discount if validation succeeds, or errors if validation fails.</returns>
     public static Result<Discount> Create(
         DiscountType type,
@@ -97,7 +100,14 @@ public sealed class Discount : ValueObject
             errors.Add(DiscountErrors.PercentageExceedsMaximum());
         }
 
-        if (!string.IsNullOrWhiteSpace(sanitizedReason))
+        if (string.IsNullOrWhiteSpace(sanitizedReason))
+        {
+            if (sanitizedAmount > 0)
+            {
+                errors.Add(DiscountErrors.ReasonRequired());
+            }
+        }
+        else
         {
             if (sanitizedReason.Length < AdminDomainLimits.MinDiscountReasonLength)
             {

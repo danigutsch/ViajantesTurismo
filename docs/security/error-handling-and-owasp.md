@@ -109,15 +109,13 @@ Current state:
 
 ## Reuse
 
-The reusable parts are tracked for extraction into SharedKernel:
+The reusable parts now come from SharedKernel:
 
-```text
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/188
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/189
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/190
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/191
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/192
-https://github.com/danigutsch/PandaBear.SharedKernel/issues/193
-```
+- `SharedKernel.AspNetCore`: the unhandled-exception handler with its bounded error counter.
+- `SharedKernel.AspNetCore.Authentication` and `SharedKernel.AspNetCore.RateLimiting`: logging and counting of
+  authentication, authorization and rate-limit security events.
+- `SharedKernel.HttpClients` and `SharedKernel.Blazor`: `HttpOutcome` messages and the validation-to-`EditContext` helper.
+- `SharedKernel.Blazor`: privacy-safe reporting of handled UI failures, the logging error boundary, and the accessible
+  upload status component.
 
 Library changes belong in SharedKernel and need application compatibility validation before adoption, as described in `docs/sharedkernel/development.md`.

@@ -6,6 +6,7 @@
 @inject ICustomersApiClient CustomersApi
 @inject NavigationManager Navigation
 @inject ICountryService CountryService
+@inject TimeProvider TimeProvider
 
 <PageTitle>Edit Customer</PageTitle>
 
@@ -464,7 +465,7 @@ else
             StateHasChanged();
             try
             {
-                if (await RedirectDelay.Elapsed(3000, token) && _pendingRedirect)
+                if (await RedirectDelay.Elapsed(TimeSpan.FromSeconds(3), TimeProvider, token) && _pendingRedirect)
                 {
                     Navigation.NavigateTo($"/customers/{Id}");
                 }

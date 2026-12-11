@@ -16,6 +16,7 @@ public sealed class DetailsPageBookingFormTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var tours = new FakeToursApiClient();
         var bookings = new FakeBookingsApiClient();
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<IToursApiClient>(tours);
         Services.AddSingleton<IBookingsApiClient>(bookings);
         Services.AddSingleton<ICustomersApiClient>(new FakeCustomersApiClient());

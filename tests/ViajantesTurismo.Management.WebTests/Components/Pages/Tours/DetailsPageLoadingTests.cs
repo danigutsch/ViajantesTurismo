@@ -16,6 +16,7 @@ public sealed class DetailsPageLoadingTests : BunitContext
 
     public DetailsPageLoadingTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton<IToursApiClient>(_fakeToursApi);
         Services.AddSingleton<IBookingsApiClient>(new FakeBookingsApiClient());

@@ -11,6 +11,7 @@ public class EditPageTests : BunitContext
 
     public EditPageTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         _fakeToursApi = new FakeToursApiClient();
         Services.AddSingleton<IToursApiClient>(_fakeToursApi);
     }

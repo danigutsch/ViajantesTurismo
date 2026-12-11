@@ -1,3 +1,6 @@
+@implements IDisposable
+@inject TimeProvider TimeProvider
+
 @if (_toasts.Any())
 {
     <div class="toast-container position-fixed top-0 end-0 p-3">
@@ -7,7 +10,7 @@
                 <div class="toast-header @GetHeaderClass(toast.Type)">
                     <i class="bi @GetIcon(toast.Type) me-2"></i>
                     <strong class="me-auto">@GetTitle(toast.Type)</strong>
-                    <button type="button" class="btn-close" @onclick="() => RemoveToast(toast.Id)" aria-label="Close"></button>
+                    <button type="button" class="btn-close" @onclick="() => CloseToast(toast.Id)" aria-label="Close"></button>
                 </div>
                 <div class="toast-body">
                     @toast.Message
@@ -50,22 +53,57 @@
             Type = type
         };
 
+        var id = toast.Id;
+        toast.DismissTimer = TimeProvider.CreateTimer(
+            _ => DismissExpiredToast(id),
+            null,
+            TimeSpan.FromMilliseconds(durationMs),
+            Timeout.InfiniteTimeSpan);
         _toasts.Add(toast);
         StateHasChanged();
-
-        Task.Delay(durationMs).ContinueWith(_ => RemoveToast(toast.Id));
     }
 
-    private void RemoveToast(int id)
+    private void CloseToast(int id)
+    {
+        _ = RemoveToast(id);
+    }
+
+    private void DismissExpiredToast(int id)
+    {
+        // Timer callbacks run off the renderer; marshal the removal back onto it.
+        _ = InvokeAsync(() =>
+        {
+            if (RemoveToast(id))
+            {
+                StateHasChanged();
+            }
+        });
+    }
+
+    private bool RemoveToast(int id)
     {
         var toast = _toasts.FirstOrDefault(t => t.Id == id);
         if (toast == null)
         {
-            return;
+            return false;
         }
 
+        toast.DismissTimer?.Dispose();
         _toasts.Remove(toast);
-        InvokeAsync(StateHasChanged);
+        return true;
+    }
+
+    /// <summary>
+    /// Stops every pending dismiss timer so none fires after the component leaves the page.
+    /// </summary>
+    public void Dispose()
+    {
+        foreach (var toast in _toasts)
+        {
+            toast.DismissTimer?.Dispose();
+        }
+
+        _toasts.Clear();
     }
 
     private static string GetHeaderClass(ToastType type) => type switch
@@ -100,6 +138,7 @@
         public int Id { get; init; }
         public required string Message { get; init; }
         public ToastType Type { get; init; }
+        public ITimer? DismissTimer { get; set; }
     }
 
     private enum ToastType

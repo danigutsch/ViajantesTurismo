@@ -1,9 +1,20 @@
 using SharedKernel.Testing;
+using ViajantesTurismo.Management.WebTests.Infrastructure;
+
 namespace ViajantesTurismo.Management.WebTests.Components.Shared;
 
+[Trait(TestTraitNames.CategoryName, TestTraits.ComponentCategory)]
+[Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
 [TestScope(TestScope.Component)]
 public sealed class ToastNotificationTests : BunitContext
 {
+    private readonly ManualTimeProvider _clock = new();
+
+    public ToastNotificationTests()
+    {
+        Services.AddSingleton<TimeProvider>(_clock);
+    }
+
     [Fact]
     public void Toast_notification_should_not_render_when_no_toasts_are_shown()
     {
@@ -215,13 +226,84 @@ public sealed class ToastNotificationTests : BunitContext
     }
 
     [Fact]
-    public void Toast_notification_should_auto_dismiss_after_default_duration()
+    public void A_success_toast_stays_until_the_clock_reaches_five_seconds()
     {
         // Arrange
         var cut = Render<ToastNotification>();
         cut.InvokeAsync(() => cut.Instance.ShowSuccess("Message"));
 
+        // Act
+        _clock.Advance(TimeSpan.FromMilliseconds(4999));
+
         // Assert
-        cut.WaitForAssertion(() => cut.FindAll(".toast").ShouldBeEmpty(), TimeSpan.FromSeconds(6));
+        cut.FindAll(".toast").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_success_toast_is_dismissed_when_the_clock_reaches_five_seconds()
+    {
+        // Arrange
+        var cut = Render<ToastNotification>();
+        cut.InvokeAsync(() => cut.Instance.ShowSuccess("Message"));
+
+        // Act
+        _clock.Advance(TimeSpan.FromSeconds(5));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".toast").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void An_error_toast_outlives_a_success_toast_shown_at_the_same_time()
+    {
+        // Arrange
+        var cut = Render<ToastNotification>();
+        cut.InvokeAsync(() =>
+        {
+            cut.Instance.ShowSuccess("Saved");
+            cut.Instance.ShowError("Failed");
+        });
+
+        // Act
+        _clock.Advance(TimeSpan.FromSeconds(5));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".toast-body").ShouldHaveSingleItem().TextContent.Trim().ShouldBe("Failed"));
+    }
+
+    [Fact]
+    public void Closing_a_toast_cancels_its_dismiss_timer()
+    {
+        // Arrange
+        var cut = Render<ToastNotification>();
+        cut.InvokeAsync(() => cut.Instance.ShowSuccess("Message"));
+        var scheduledWhileShown = _clock.ScheduledTimerCount;
+
+        // Act
+        cut.Find(".toast-header .btn-close").Click();
+
+        // Assert
+        scheduledWhileShown.ShouldBe(1);
+        _clock.ScheduledTimerCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Disposing_the_notifications_cancels_pending_dismiss_timers()
+    {
+        // Arrange
+        var cut = Render<ToastNotification>();
+        await cut.InvokeAsync(() =>
+        {
+            cut.Instance.ShowSuccess("First");
+            cut.Instance.ShowError("Second");
+        });
+        var scheduledWhileShown = _clock.ScheduledTimerCount;
+
+        // Act
+        await DisposeComponentsAsync();
+
+        // Assert
+        scheduledWhileShown.ShouldBe(2);
+        _clock.ScheduledTimerCount.ShouldBe(0);
     }
 }
