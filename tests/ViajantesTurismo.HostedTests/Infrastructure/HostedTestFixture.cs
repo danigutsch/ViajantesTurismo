@@ -225,7 +225,6 @@ public sealed class HostedTestFixture : IAsyncLifetime
     // Every AppHost run builds the project resources it starts through Aspire's coordinated .NET build, in the shared bin and obj
     // folders of each project. Aspire orders the builds of one AppHost but not of two, so each stack holds SharedKernel's shared
     // build gate only while it builds; the rest of the starts run concurrently.
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The running stack owns its folder; a failed start disposes it.")]
     private async Task<RunningStack> StartStack(string stack, CancellationToken ct)
     {
         var launch = await PrepareLaunch(stack, ct);

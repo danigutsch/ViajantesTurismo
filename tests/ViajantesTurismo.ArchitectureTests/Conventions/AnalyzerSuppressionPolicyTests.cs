@@ -7,10 +7,6 @@ public sealed partial class AnalyzerSuppressionPolicyTests
 {
     private static readonly HashSet<string> ApprovedSuppressMessageFiles =
     [
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Finances.razor.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Instructions.razor.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/PaymentAllocationFormRow.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/PaymentTargetChoice.cs",
         "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportEndpoints.cs",
         "src/ViajantesTurismo.Admin.Api/Operations/DispositionHistoryFile.cs",
         "src/ViajantesTurismo.MigrationService/MigrationProcess.cs",

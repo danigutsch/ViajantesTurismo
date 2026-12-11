@@ -8,7 +8,6 @@ using SharedKernel.Blazor;
 namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
 /// <summary>Generates and explicitly approves immutable protected payment instruction revisions.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1515", Justification = "Blazor instantiates public page components.")]
 public sealed partial class Instructions : IDisposable
 {
     private const string GenerateOperation = "generating instruction revision";
