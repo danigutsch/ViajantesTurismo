@@ -10,6 +10,10 @@ the Admin-owned `Admin.IntegrationEventWorker`.
 
 **Amended**: logo bytes travel in the settings-changed event so Admin documents embed them without a live fetch.
 
+**Amended**: 2026-12-12 - the deviation that let the Admin Branding consumer retry without limit is resolved. A fenced
+event is deferred without using an attempt, and other failures are poisoned at the attempt limit the Catalog
+consumers use.
+
 ## Context
 
 Branding is a small business capability with its own settings, permissions, persistence, public reads,
@@ -70,8 +74,9 @@ backup or retention policy, or measured resource contention. Extraction keeps th
 transfer semantics. This decision adds no SignalR, SSE, WebSockets, distributed cache, event-sourcing model or
 projection framework.
 
-The transport, recovery, concurrency, cache and authorization mechanics, and the two recorded deviations from
-this decision, are maintained in [Branding](../branding.md#state-and-delivery). Production roles are listed in
+The transport, recovery, concurrency, cache and authorization mechanics, and the one deviation from this decision
+that remains open (old-epoch outbox rows are not superseded at the source), are maintained in
+[Branding](../branding.md#state-and-delivery). Production roles are listed in
 [Branding co-hosting readiness](../operations/production-readiness.md#branding-co-hosting-readiness), and cache
 lifetimes in the [caching strategy](../caching-strategy.md).
 

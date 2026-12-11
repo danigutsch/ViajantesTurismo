@@ -29,11 +29,6 @@ public static class InfrastructureDependencyInjection
     private const string CatalogTransportDataSourceName = "catalog-integration-transport";
 
     /// <summary>
-    /// ponytail: a fixed attempt budget; make it configurable when operations sets a per-environment retry SLO.
-    /// </summary>
-    private const int CatalogConsumeAttemptLimit = 10;
-
-    /// <summary>
     /// Adds Catalog infrastructure services to the application builder.
     /// </summary>
     /// <param name="builder">The application builder to configure.</param>
@@ -222,7 +217,7 @@ public static class InfrastructureDependencyInjection
     {
         builder.Services.AddPostgreSqlIntegrationEventTransportConsumer<CatalogIntegrationTransportDbContext>(
             IntegrationEventConsumerNames.Catalog,
-            options => options.MaxConsumeAttempts = CatalogConsumeAttemptLimit);
+            options => options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts);
 
         return builder;
     }

@@ -104,9 +104,9 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
             EventId = ReplayEventId
         };
 
-        await worker.Enqueue(original, attemptCancellation);
+        await worker.Enqueue(original, 0, attemptCancellation);
         await worker.WaitForDelivery(original.EventId, static delivery => delivery.Processed, attemptCancellation);
-        await worker.Enqueue(replay, attemptCancellation);
+        await worker.Enqueue(replay, 0, attemptCancellation);
         var blocked = await worker.WaitForDelivery(replay.EventId, static delivery => delivery.RetryAt.HasValue, attemptCancellation);
         var trace = await worker.ObserveRetryTrace(attemptCancellation);
         var beforeRetry = await projection.Read(attemptCancellation);
@@ -125,6 +125,53 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
         return new BrandingWorkerReproductionRun(attemptId, trace, startedUtc,
             checked((int)Stopwatch.GetElapsedTime(started).TotalMilliseconds), beforeRetry, recovery,
             blocked, authorization.IsSuccess, retried, duplicate, afterReplay, afterRecovery);
+    }
+
+    /// <summary>
+    /// Fences a Branding revision that has already used all but one consume attempt and returns its delivery state once
+    /// the worker has deferred it.
+    /// </summary>
+    public static async Task<BrandingWorkerDelivery> DeferFencedDeliveryAtLastAttempt(
+        PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(45));
+        var attemptCancellation = deadline.Token;
+        await using var admin = await fixture.CreateDatabase(attemptCancellation);
+        await using var catalog = await fixture.CreateDatabase(attemptCancellation);
+        await using var projection = await BrandingProjectionPostgreSqlScenario.Create(admin, attemptCancellation);
+        await using var worker = await Start(admin, catalog, attemptCancellation);
+        var original = BrandingProjectionTestEvents.Create(3, OriginalBrandName);
+        var fenced = BrandingProjectionTestEvents.Create(
+            1, ReplayBrandName, Guid.Parse("0199f0aa-0000-7000-8000-000000000103"));
+
+        await worker.Enqueue(original, 0, attemptCancellation);
+        await worker.WaitForDelivery(original.EventId, static delivery => delivery.Processed, attemptCancellation);
+        await worker.Enqueue(fenced, IntegrationEventConsumerLimits.MaxConsumeAttempts - 1, attemptCancellation);
+
+        return await worker.WaitForDelivery(fenced.EventId, static delivery => delivery.RetryAt.HasValue, attemptCancellation);
+    }
+
+    /// <summary>
+    /// Delivers a Branding revision whose payload cannot be read and that has already used all but one consume attempt,
+    /// and returns its delivery state once the worker has failed it.
+    /// </summary>
+    public static async Task<BrandingWorkerDelivery> FailUnreadableDeliveryAtLastAttempt(
+        PostgreSqlTestServerFixture fixture, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(45));
+        var attemptCancellation = deadline.Token;
+        await using var admin = await fixture.CreateDatabase(attemptCancellation);
+        await using var catalog = await fixture.CreateDatabase(attemptCancellation);
+        await using var projection = await BrandingProjectionPostgreSqlScenario.Create(admin, attemptCancellation);
+        await using var worker = await Start(admin, catalog, attemptCancellation);
+        var unreadable = BrandingProjectionTestEvents.Create(1, OriginalBrandName);
+
+        await worker.Insert(unreadable, "{", IntegrationEventConsumerLimits.MaxConsumeAttempts - 1, attemptCancellation);
+
+        return await worker.WaitForDelivery(
+            unreadable.EventId, static delivery => delivery.Poisoned || delivery.RetryAt.HasValue, attemptCancellation);
     }
 
     /// <summary>Migrates the owned transport database and starts the normal Admin consumer and telemetry registration.</summary>
@@ -164,20 +211,29 @@ internal sealed class BrandingWorkerReproductionScenario : IAsyncDisposable
     }
 
     /// <summary>Seeds the worker's actual transport with one reviewed synthetic event.</summary>
-    private async Task Enqueue(BrandingSettingsChangedIntegrationEvent integrationEvent, CancellationToken ct)
+    private async Task Enqueue(
+        BrandingSettingsChangedIntegrationEvent integrationEvent, int consumeAttempts, CancellationToken ct)
     {
         var payload = JsonSerializer.Serialize(
             integrationEvent, BrandingIntegrationEventJsonContext.Default.BrandingSettingsChangedIntegrationEvent);
+        await Insert(integrationEvent, payload, consumeAttempts, ct);
+    }
+
+    /// <summary>Seeds the worker's actual transport with the event's identity, the given payload and used attempts.</summary>
+    private async Task Insert(
+        BrandingSettingsChangedIntegrationEvent integrationEvent, string payload, int consumeAttempts, CancellationToken ct)
+    {
         await using var command = transport.CreateCommand("""
             INSERT INTO messaging.transport_messages
                 ("Id", "ConsumerName", "ReceivedAt", "ConsumeAttempts", "EnvelopeSpec", "EnvelopeSpecVersion",
                  "EventId", "Source", "EventType", "EventVersion", "Time", "DataContentType", "Payload", "PayloadEncoding")
             VALUES
-                (@id, 'admin', @now, 0, 'cloudevents', '1.0',
+                (@id, 'admin', @now, @consumeAttempts, 'cloudevents', '1.0',
                  @eventId, 'urn:viajantes:branding', @eventType, @eventVersion, @time, 'application/json', @payload, 'json')
             """);
         command.Parameters.AddWithValue("id", integrationEvent.EventId);
         command.Parameters.AddWithValue("now", clock.GetUtcNow());
+        command.Parameters.AddWithValue("consumeAttempts", consumeAttempts);
         command.Parameters.AddWithValue("eventId", integrationEvent.EventId.ToString("N"));
         command.Parameters.AddWithValue("eventType", BrandingSettingsChangedIntegrationEvent.EventType);
         command.Parameters.AddWithValue("eventVersion", BrandingSettingsChangedIntegrationEvent.EventVersion);

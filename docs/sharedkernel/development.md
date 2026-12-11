@@ -13,7 +13,9 @@ manifest and the third-party package versions of `0.1.0-alpha.1349.1`. It adds t
 `IntegrationTesting` and `AspNetCore.Authentication.Bff` depend on it. The analyzer rules `SKSTYLE028` (a `Task.Delay` or
 `Thread.Sleep` without a `TimeProvider` outside test compilations) and `SKSTYLE029` (an exemption without a real reason)
 warn, and neither reports here. Outbox and transport rows no longer derive from `EventEnvelope`; they expose it through
-`Envelope`, so the test helpers that read saved rows read that property. Schema, wire format and public API are
+`Envelope`, so the test helpers that read saved rows read that property. The new
+`IntegrationEventOutboxRelayOptions.DeferConsumeWhen` lets the Admin Branding consumer defer a fenced event without
+using an attempt, so it now shares the Catalog consumers' attempt limit. Schema, wire format and public API are
 unchanged.
 
 ## Compatible dependency updates

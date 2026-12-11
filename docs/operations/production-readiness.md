@@ -408,6 +408,10 @@ The selected platform must provide least-privilege capabilities equivalent to:
 | Admin recovery action | The `Admin` role begins recovery and authorizes the reseed on the Management **Branding recovery** page; the audit records the subject identifier, action and reason | A separate recovery role, a second-person approval, untracked payload editing |
 | Source recovery tooling | Audited poison replay and source-epoch rotation, run with the `Admin` authority | Ordinary application runtime access, untracked payload editing |
 
+After the reseed is authorized, the worker can take up to five minutes to deliver it: a fenced reseed that arrived
+earlier waits out its deferral, which doubles from one second up to five minutes. Deferrals do not use consume
+attempts, so the row is not poisoned while it waits; log event 2103 `MessageHandlingDeferred` records each one.
+
 These capability labels are requirements, not deployed role names. Co-hosting does not justify one
 broad database owner credential. Runtime credentials do not apply migrations. Production OIDC clients,
 audiences, and role mappings must be provisioned in a provider separate from local/CI Keycloak.

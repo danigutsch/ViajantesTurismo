@@ -4,7 +4,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Branding;
 
 /// <summary>Observations from one independently reset worker reproduction.</summary>
 /// <param name="AttemptId">The fixture's opaque attempt ID.</param>
-/// <param name="TraceId">The trace observed on the real retry log.</param>
+/// <param name="TraceId">The trace observed on the real deferral log.</param>
 /// <param name="StartedUtc">When the run started.</param>
 /// <param name="DurationMs">The elapsed run time.</param>
 /// <param name="InitialProjection">The stored projection immediately after the fence.</param>

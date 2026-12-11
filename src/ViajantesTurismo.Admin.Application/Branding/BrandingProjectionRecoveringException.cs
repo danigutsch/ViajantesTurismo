@@ -1,8 +1,9 @@
 namespace ViajantesTurismo.Admin.Application.Branding;
 
 /// <summary>
-/// Thrown when a Branding event cannot be applied because the projection is fenced for recovery. The transport keeps
-/// the event pending, so it is delivered after recovery instead of being acknowledged or lost.
+/// Thrown when a Branding event cannot be applied because the projection is fenced for recovery. The transport defers
+/// the event without using a consume attempt, so it stays pending and is delivered after recovery instead of being
+/// acknowledged, poisoned or lost. Each deferral waits twice as long as the one before, up to five minutes.
 /// </summary>
 public sealed class BrandingProjectionRecoveringException : Exception
 {
