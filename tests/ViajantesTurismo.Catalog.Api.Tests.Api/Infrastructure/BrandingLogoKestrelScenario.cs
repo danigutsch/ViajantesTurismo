@@ -45,6 +45,9 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
         get;
     }
 
+    private string Authorization => client.DefaultRequestHeaders.Authorization?.ToString()
+        ?? throw new InvalidOperationException("The Branding client has no authentication token.");
+
     /// <summary>Starts the Branding endpoint with the supplied scanner and optional body data-rate settings.</summary>
     public static BrandingLogoKestrelScenario Start(
         IMalwareScanner scanner,
@@ -82,11 +85,21 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
             baseUri,
             HttpMethod.Put,
             BrandingLogoRequests.ManagementLogoPath,
-            client.DefaultRequestHeaders.Authorization?.ToString()
-                ?? throw new InvalidOperationException("The Branding client has no authentication token."),
+            Authorization,
             PngType,
             body,
             bytesToSend,
+            IfMatch,
+            ct);
+
+    /// <summary>Sends the raw logo headers for a chunked body; the test then sends the chunks.</summary>
+    public async Task StartChunkedUpload(RawChunkedHttpUpload upload, CancellationToken ct) =>
+        await upload.Start(
+            baseUri,
+            HttpMethod.Put,
+            BrandingLogoRequests.ManagementLogoPath,
+            Authorization,
+            PngType,
             IfMatch,
             ct);
 
@@ -107,7 +120,7 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
     }
 
     /// <summary>Starts an authenticated client request and transfers ownership of its content.</summary>
-    public PendingBrandingLogoUpload StartUpload(HttpContent content, CancellationToken ct, bool chunked = false)
+    public PendingBrandingLogoUpload StartUpload(HttpContent content, CancellationToken ct)
     {
         var request = new HttpRequestMessage(HttpMethod.Put, new Uri(BrandingLogoRequests.ManagementLogoPath, UriKind.Relative))
         {
@@ -115,7 +128,6 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
         };
         request.Content.Headers.ContentType = new MediaTypeHeaderValue(PngType);
         request.Headers.IfMatch.Add(EntityTagHeaderValue.Any);
-        request.Headers.TransferEncodingChunked = chunked ? true : null;
         return new PendingBrandingLogoUpload(client, request, ct);
     }
 

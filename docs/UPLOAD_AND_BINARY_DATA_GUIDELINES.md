@@ -225,9 +225,10 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
 - Prove transport behavior over real Kestrel with `tests/ViajantesTurismo.UploadWire.Testing`, not TestServer. TestServer is not
   evidence of buffering, disconnect, or data-rate behavior.
 - Helpers: `LoopbackKestrel` (random loopback port), `GatedChunkContent` and `SlowUpload` (chunks held until the test releases
-  them), `RawHttpUpload` (declare a length, send a prefix, abort the connection), `MultipartPayload`, `ScanRecorder` and
-  `RecordedScan` (the exact bytes the scanner saw), `RequestLifetimeProbe` with `RequestProbeStartupFilter` (token firing and read
-  sizes), and `WireTimeout` (the failure bound for waits).
+  them), `RawHttpUpload` (declare a length, send a prefix, abort the connection), `RawChunkedHttpUpload` (send a chunked body
+  step by step and read the answer to a rejected body, which `HttpClient` reports as a broken pipe), `MultipartPayload`,
+  `ScanRecorder` and `RecordedScan` (the exact bytes the scanner saw), `RequestLifetimeProbe` with `RequestProbeStartupFilter`
+  (token firing and read sizes), and `WireTimeout` (the failure bound for waits).
 - Gate concurrency with `TaskCompletionSource` or `SemaphoreSlim`. Never use `Task.Delay` to wait for a server event.
 - Wire tests cover Admin customer import, Catalog media upload, and [Branding logo `PUT`][branding-kestrel-tests].
 - Use the hostile-input list above for every parser, and the cases in the `io-streams` skill for every intake.
