@@ -1,4 +1,5 @@
 using Npgsql;
+using SharedKernel.IntegrationTesting;
 
 namespace ViajantesTurismo.HostedTests.Admin.Api.Infrastructure.Documents;
 
@@ -6,6 +7,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Api.Infrastructure.Documents;
 internal sealed class BookingCancellationAtDocumentPersistenceScenario : IAsyncDisposable
 {
     private static readonly TimeSpan LockWaitTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan BlockedRequestPollInterval = TimeSpan.FromMilliseconds(25);
 
     private readonly NpgsqlDataSource dataSource;
     private readonly Guid bookingId;
@@ -98,50 +100,42 @@ internal sealed class BookingCancellationAtDocumentPersistenceScenario : IAsyncD
     public async Task WaitForBlockedDocumentPersistence(int expectedBlockedRequestCount, CancellationToken ct)
     {
         var processId = cancellationProcessId ?? throw new InvalidOperationException("The booking cancellation transaction is not active.");
-        using var timeoutCts = new CancellationTokenSource(LockWaitTimeout);
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
-
         try
         {
-            while (!linkedCts.IsCancellationRequested)
-            {
-                await using var connection = await dataSource.OpenConnectionAsync(linkedCts.Token);
-                await using var command = new NpgsqlCommand(
-                    """
-                    WITH RECURSIVE blocked_requests(pid) AS (
-                        SELECT blocked.pid
-                        FROM pg_stat_activity AS blocked
-                        WHERE @processId = ANY(pg_blocking_pids(blocked.pid))
-
-                        UNION
-
-                        SELECT blocked.pid
-                        FROM pg_stat_activity AS blocked
-                        INNER JOIN blocked_requests AS blocker
-                            ON blocker.pid = ANY(pg_blocking_pids(blocked.pid))
-                    )
-                    SELECT COUNT(*) >= @expectedBlockedRequestCount
-                    FROM blocked_requests;
-                    """,
-                    connection);
-                command.Parameters.AddWithValue("processId", processId);
-                command.Parameters.AddWithValue("expectedBlockedRequestCount", expectedBlockedRequestCount);
-                var requestsAreBlocked = await command.ExecuteScalarAsync(linkedCts.Token);
-                if (requestsAreBlocked is true)
+            await Eventually.Until(
+                async ct =>
                 {
-                    return;
-                }
+                    await using var connection = await dataSource.OpenConnectionAsync(ct);
+                    await using var command = new NpgsqlCommand(
+                        """
+                        WITH RECURSIVE blocked_requests(pid) AS (
+                            SELECT blocked.pid
+                            FROM pg_stat_activity AS blocked
+                            WHERE @processId = ANY(pg_blocking_pids(blocked.pid))
 
-                await Task.Delay(TimeSpan.FromMilliseconds(25), linkedCts.Token);
-            }
+                            UNION
+
+                            SELECT blocked.pid
+                            FROM pg_stat_activity AS blocked
+                            INNER JOIN blocked_requests AS blocker
+                                ON blocker.pid = ANY(pg_blocking_pids(blocked.pid))
+                        )
+                        SELECT COUNT(*) >= @expectedBlockedRequestCount
+                        FROM blocked_requests;
+                        """,
+                        connection);
+                    command.Parameters.AddWithValue("processId", processId);
+                    command.Parameters.AddWithValue("expectedBlockedRequestCount", expectedBlockedRequestCount);
+                    return await command.ExecuteScalarAsync(ct) is true ? "blocked" : null;
+                },
+                LockWaitTimeout,
+                BlockedRequestPollInterval,
+                ct);
         }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !ct.IsCancellationRequested)
+        catch (TimeoutException exception)
         {
-            throw new TimeoutException("Document persistence did not wait for the booking cancellation transaction.");
+            throw new TimeoutException("Document persistence did not wait for the booking cancellation transaction.", exception);
         }
-
-        ct.ThrowIfCancellationRequested();
-        throw new TimeoutException("Document persistence did not wait for the booking cancellation transaction.");
     }
 
     /// <summary>Commits the held cancellation.</summary>

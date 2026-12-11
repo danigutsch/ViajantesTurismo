@@ -85,6 +85,7 @@ dotnet_style_prefer_compound_assignment = true:warning
 dotnet_style_prefer_simplified_interpolation = true:warning
 dotnet_diagnostic.CA2007.severity = warning
 dotnet_code_quality.CA2000.dispose_ownership_transfer_at_method_call = true
+dotnet_code_quality.CA2000.dispose_ownership_transfer_at_constructor = true
 dotnet_style_predefined_type_for_locals_parameters_members = true:silent
 
 [*.cs]
@@ -294,24 +295,9 @@ dotnet_diagnostic.CA1716.severity = none
 [src/ViajantesTurismo.Management.Web/Components/Shared/*.cs]
 dotnet_diagnostic.CA1716.severity = none
 
-# Blazor component parameters are public and require public model types. Owner: Management.Web.
-# Remove when these components no longer expose the models through public [Parameter] surfaces.
-[src/ViajantesTurismo.Management.Web/Components/Pages/Bookings/BookingFormModel.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-[src/ViajantesTurismo.Management.Web/Models/PaymentFormModel.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-[src/ViajantesTurismo.Management.Web/Services/CountryInfo.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-[src/ViajantesTurismo.Management.Web/Components/Pages/Customers/Import/CustomerImportField.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-[src/ViajantesTurismo.Management.Web/Components/Pages/Customers/Import/CustomerImportFieldMapping.cs]
-dotnet_diagnostic.CA1515.severity = none
-
-[src/ViajantesTurismo.Management.Web/Components/Pages/Customers/Import/ImportCustomersDuplicateResolutionItem.cs]
+# CA1515 asks for internal types, but the Blazor router discovers routable components only when they
+# are public, and public [Parameter] surfaces need public model types. Owner: Web maintainers.
+[src/ViajantesTurismo.{Management,Public}.Web/**.cs]
 dotnet_diagnostic.CA1515.severity = none
 
 # Test projects are not public API, and test names/namespaces intentionally use readable terms.

@@ -1,5 +1,4 @@
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
-using System.Diagnostics.CodeAnalysis;
 using ViajantesTurismo.Admin.Domain.Shared;
 using Microsoft.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -19,8 +18,6 @@ internal sealed class CivilDatePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
-        Justification = "The returned scenario owns and disposes the fixture-issued database.")]
     public static async Task<CivilDatePostgreSqlScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
     {
         var database = await fixture.CreateDatabase(ct);

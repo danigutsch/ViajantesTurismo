@@ -6,6 +6,7 @@
 @using Microsoft.Extensions.Options
 @using SharedKernel.AspNetCore.Seo
 @inject IPublicCatalogApiClient CatalogApi
+@inject ILogger<Details> Logger
 @inject LinkGenerator LinkGenerator
 @inject NavigationManager Navigation
 @inject IOptions<CanonicalOriginOptions> SitemapOptions
@@ -145,7 +146,8 @@ else
     /// <inheritdoc />
     /// <remarks>
     /// The public fallback is preserved when an API implementation reports an upstream timeout as cancellation, or
-    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />.
+    /// has not materialized transport outcomes and throws <see cref="HttpRequestException" />; <see cref="PublicCatalogPageRequest" />
+    /// logs both as warnings.
     /// </remarks>
     protected override async Task OnParametersSetAsync()
     {
@@ -154,27 +156,22 @@ else
         _tour = null;
 
         var requestAborted = HttpContext?.RequestAborted ?? CancellationToken.None;
-        try
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.GetPublishedTourDetailsPage),
+            ct => CatalogApi.GetPublishedTourDetailsPage(Slug, Page, ct),
+            requestAborted);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } detail })
         {
-            var outcome = await CatalogApi.GetPublishedTourDetailsPage(Slug, Page, requestAborted);
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } detail })
-            {
-                _tour = detail.Tour;
-                _photoWindow = PageWindow.Create(detail.Page, detail.PageSize, detail.Total);
-                return;
-            }
+            _tour = detail.Tour;
+            _photoWindow = PageWindow.Create(detail.Page, detail.PageSize, detail.Total);
+            return;
+        }
 
-            if (outcome.Kind == HttpOutcomeKind.NotFound)
-            {
-                Navigation.NotFound();
-                return;
-            }
-        }
-        catch (OperationCanceledException) when (!requestAborted.IsCancellationRequested)
+        if (outcome.Kind == HttpOutcomeKind.NotFound)
         {
-        }
-        catch (HttpRequestException)
-        {
+            Navigation.NotFound();
+            return;
         }
 
         PublicWebHttpCache.SetServiceUnavailableNoStore(HttpContext);

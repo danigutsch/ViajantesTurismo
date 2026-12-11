@@ -7,28 +7,12 @@ public sealed partial class AnalyzerSuppressionPolicyTests
 {
     private static readonly HashSet<string> ApprovedSuppressMessageFiles =
     [
-        "tests/ViajantesTurismo.Admin.Api.Tests.Api/Documents/DocumentPrivacyTelemetryCapture.cs",
-        "tests/ViajantesTurismo.HostedTests/Catalog/Infrastructure/Tours/CatalogTourSlugLockPostgreSqlTests.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Finances.razor.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/Instructions.razor.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/PaymentAllocationFormRow.cs",
-        "src/ViajantesTurismo.Management.Web/Components/Pages/Payments/PaymentTargetChoice.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Payments/PostgreSqlPaymentScenario.cs",
-        "src/ViajantesTurismo.Admin.Domain/Customers/Customer.cs",
         "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportEndpoints.cs",
         "src/ViajantesTurismo.Admin.Api/Operations/DispositionHistoryFile.cs",
         "src/ViajantesTurismo.MigrationService/MigrationProcess.cs",
         "src/ViajantesTurismo.Catalog.Contracts.Application/CatalogTourImageDto.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Customers/CustomerEmailPostgreSqlScenario.cs",
         "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/PostgreSqlDocumentStoreScenario.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Initialization/DevelopmentDataInitializationPostgreSqlScenario.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Messaging/AdminMessagingMigrationScenario.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Tours/TourStorePostgreSqlScenario.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Temporal/CivilDatePostgreSqlScenario.cs",
-        "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/PostgreSqlTestServerFixture.cs",
         "tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Observability/PostgreSqlIndexHealthCollectorScenario.cs",
-        "tests/ViajantesTurismo.Admin.UnitTests/MigrationService/MigrationProcessTestHost.cs",
-        "tests/ViajantesTurismo.HostedTests/Management/Security/PostgreSqlTestServerFixture.cs",
         "tests/ViajantesTurismo.HostedTests/Infrastructure/HostedTestFixture.cs",
     ];
 

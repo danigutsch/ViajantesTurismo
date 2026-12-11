@@ -9,7 +9,6 @@ using SharedKernel.BuildingBlocks;
 namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
 /// <summary>Manages explicit EUR terms and actual settlement without automatic approvals.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1515", Justification = "Blazor instantiates public page components.")]
 public sealed partial class Finances : IDisposable
 {
     /// <summary>Gets or sets the booking whose financial history is managed.</summary>

@@ -34,6 +34,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Testing" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.Assertions" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.Http" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Logging" />
     </ItemGroup>
 
 </Project>

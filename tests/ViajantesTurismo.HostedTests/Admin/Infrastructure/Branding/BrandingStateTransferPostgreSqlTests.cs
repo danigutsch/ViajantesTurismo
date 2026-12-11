@@ -35,7 +35,7 @@ public sealed class BrandingStateTransferPostgreSqlTests(PostgreSqlTestServerFix
         var snapshot = await scenario.CaptureDocumentBranding(ct);
 
         // Assert
-        projection.ShouldNotBeNull().BrandName.ShouldBe("Viajantes ponta a ponta");
+        projection.BrandName.ShouldBe("Viajantes ponta a ponta");
         snapshot.IsSuccess.ShouldBeTrue();
         snapshot.Value.SourceRevision.ShouldBe(1);
         snapshot.Value.PrimaryColor.ShouldBe("#112233");

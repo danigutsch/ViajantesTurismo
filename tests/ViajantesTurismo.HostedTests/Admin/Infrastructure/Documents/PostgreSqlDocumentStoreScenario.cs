@@ -58,10 +58,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over a new fixture-issued database.</summary>
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "The returned scenario owns and disposes the fixture-issued database.")]
     public static async ValueTask<PostgreSqlDocumentStoreScenario> Create(
         PostgreSqlTestServerFixture fixture,
         CancellationToken ct)
@@ -74,10 +70,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// Creates a scenario over a new fixture-issued database that holds a file-level copy of this database as of now, the
     /// state a restore of a consistent backup taken now would recover.
     /// </summary>
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "The returned scenario owns and disposes the fixture-issued copy.")]
     public async ValueTask<PostgreSqlDocumentStoreScenario> CaptureBackup(PostgreSqlTestServerFixture fixture, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(fixture);

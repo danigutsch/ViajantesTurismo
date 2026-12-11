@@ -1,6 +1,5 @@
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,10 +32,6 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
     }
 
     /// <summary>Creates a scenario over a database issued by <paramref name="fixture" />.</summary>
-    [SuppressMessage(
-        "Reliability",
-        "CA2000:Dispose objects before losing scope",
-        Justification = "The returned scenario owns and disposes the fixture-issued database.")]
     public static async ValueTask<TourStorePostgreSqlScenario> Create(
         PostgreSqlTestServerFixture fixture,
         CancellationToken ct)

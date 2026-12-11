@@ -108,6 +108,12 @@
           "PandaBear.SharedKernel.Testing.Assertions": "0.1.0-alpha.1314.1"
         }
       },
+      "PandaBear.SharedKernel.Testing.Logging": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1314.1, )",
+        "resolved": "0.1.0-alpha.1314.1",
+        "contentHash": "9UN5obMxAweD/LJoQLQj8LEFWHAwtwfqk9D8S/l2AZJtGj2ExrErplpyS9wvS/OAjzclG613ixlGE0zZqVfHyg=="
+      },
       "PandaBear.SharedKernel.Testing.Xunit": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1314.1, )",

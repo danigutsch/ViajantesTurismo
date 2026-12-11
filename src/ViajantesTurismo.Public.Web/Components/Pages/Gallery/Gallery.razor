@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Routing
 @using SharedKernel.BuildingBlocks
 @inject IPublicCatalogApiClient CatalogApi
+@inject ILogger<Gallery> Logger
 @inject LinkGenerator LinkGenerator
 @inject NavigationManager Navigation
 
@@ -57,26 +58,21 @@
         _gallery = null;
         _loadFailed = false;
         var requestAborted = HttpContext?.RequestAborted ?? CancellationToken.None;
-        try
+        var outcome = await PublicCatalogPageRequest.Send(
+            Logger,
+            nameof(IPublicCatalogApiClient.ListPublishedAlbums),
+            ct => CatalogApi.ListPublishedAlbums(Culture.ContentLanguage.Value, Page, ct),
+            requestAborted);
+        if (outcome.Kind == HttpOutcomeKind.NotFound)
         {
-            var outcome = await CatalogApi.ListPublishedAlbums(Culture.ContentLanguage.Value, Page, requestAborted);
-            if (outcome.Kind == HttpOutcomeKind.NotFound)
-            {
-                Navigation.NotFound();
-                return;
-            }
+            Navigation.NotFound();
+            return;
+        }
 
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } gallery })
-            {
-                _gallery = gallery;
-                return;
-            }
-        }
-        catch (OperationCanceledException) when (!requestAborted.IsCancellationRequested)
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } gallery })
         {
-        }
-        catch (HttpRequestException)
-        {
+            _gallery = gallery;
+            return;
         }
 
         PublicWebHttpCache.SetServiceUnavailableNoStore(HttpContext);

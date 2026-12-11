@@ -14,9 +14,7 @@ namespace ViajantesTurismo.HostedTests.Admin.System.PostTransportValidation;
 public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixture)
     : AspireSystemTestBase<AspireSystemTestFixture>(fixture)
 {
-    private const string EngineSetup = "Set VT_WCAG_ENGINE_PATH as documented in docs/testing/WEB_QUALITY.md.";
-
-    [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
+    [BrowserAccessibilitySmokeFact]
     public async Task Public_tour_list_with_a_published_tour_meets_the_automated_WCAG_smoke_check()
     {
         // Arrange
@@ -39,7 +37,7 @@ public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixtu
         await BrowserAccessibilitySmokeAsset.Verify(Page, route);
     }
 
-    [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
+    [BrowserAccessibilitySmokeFact]
     public async Task Authenticated_management_customer_form_meets_the_automated_WCAG_smoke_check()
     {
         // Arrange
@@ -54,7 +52,7 @@ public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixtu
         await BrowserAccessibilitySmokeAsset.Verify(Page, route);
     }
 
-    [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
+    [BrowserAccessibilitySmokeFact]
     public async Task Authenticated_management_disposition_history_page_meets_the_automated_WCAG_smoke_check()
     {
         // Arrange
@@ -70,7 +68,7 @@ public sealed class BrowserAccessibilitySmokeTests(AspireSystemTestFixture fixtu
         await BrowserAccessibilitySmokeAsset.Verify(Page, route);
     }
 
-    [Fact(SkipType = typeof(BrowserAccessibilitySmokeAsset), SkipUnless = nameof(BrowserAccessibilitySmokeAsset.IsConfigured), Skip = EngineSetup)]
+    [BrowserAccessibilitySmokeFact]
     public async Task Synthetic_image_without_alt_reports_the_WCAG_route_and_rule()
     {
         // Arrange

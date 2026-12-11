@@ -69,7 +69,6 @@ public sealed class DocumentPrivacySafeguardTests
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
         using var loggerProvider = new RecordingLoggerProvider();
-        using var telemetryCapture = new DocumentPrivacyTelemetryCapture();
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IDocumentAuditStore>();
@@ -83,6 +82,7 @@ public sealed class DocumentPrivacySafeguardTests
         AdminApiTestHost.ConfigureAuthenticatedClient(guestClient, "Guest");
         using var invalidTokenClient = factory.CreateClient();
         invalidTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenMarker);
+        using var telemetryCapture = AdminApiTestHost.RecordDocumentTraces(factory);
         using var parentActivity = telemetryCapture.StartParent();
 
         // Act

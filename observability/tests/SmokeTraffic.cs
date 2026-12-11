@@ -156,6 +156,7 @@ static async Task<string?> ReadConformancePassword(string containerName)
         }
         catch (System.ComponentModel.Win32Exception)
         {
+            // This container runtime is not installed; try the next one.
         }
     }
 

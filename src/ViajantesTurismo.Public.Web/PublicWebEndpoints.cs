@@ -6,6 +6,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Public.Web.Branding;
+using ViajantesTurismo.Public.Web.Catalog;
 using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Public.Web;
@@ -118,6 +119,7 @@ internal static class PublicWebEndpoints
         int width,
         string format,
         IPublicCatalogApiClient catalogApi,
+        ILoggerFactory loggerFactory,
         HttpContext httpContext,
         CancellationToken ct)
     {
@@ -126,13 +128,17 @@ internal static class PublicWebEndpoints
         {
             media = await catalogApi.GetPublicMedia(id, width, format, ct).ConfigureAwait(false);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException exception)
         {
+            loggerFactory.CreateLogger(typeof(PublicWebEndpoints)).CatalogRequestFailed(
+                nameof(IPublicCatalogApiClient.GetPublicMedia), exception.GetType().Name, exception.HttpRequestError);
             PublicWebHttpCache.SetServiceUnavailableNoStore(httpContext);
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
+            loggerFactory.CreateLogger(typeof(PublicWebEndpoints)).CatalogRequestCanceled(
+                nameof(IPublicCatalogApiClient.GetPublicMedia), exception.GetType().Name);
             PublicWebHttpCache.SetServiceUnavailableNoStore(httpContext);
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }

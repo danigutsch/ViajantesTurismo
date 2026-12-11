@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 
-/// <summary>Captures activities from HTTP instrumentation and a test host's document source for privacy assertions.</summary>
+/// <summary>
+/// Captures activities from a test host's request and document sources and from HTTP client instrumentation for
+/// privacy assertions.
+/// </summary>
 internal sealed class DocumentPrivacyTelemetryCapture : IDisposable
 {
     private readonly ConcurrentQueue<Activity> stoppedActivities = new();
@@ -13,15 +15,16 @@ internal sealed class DocumentPrivacyTelemetryCapture : IDisposable
     private readonly ActivityListener listener;
 
     /// <summary>Starts an activity listener that records stopped activities.</summary>
-    [SuppressMessage("Testing", "SKTEST010", Justification = "Framework-owned sources expose names, not accessible singleton instances.")]
-    public DocumentPrivacyTelemetryCapture(ActivitySource? documentSource = null)
+    /// <param name="hostingSource">The test host's ASP.NET Core request source, resolved from its services.</param>
+    /// <param name="documentSource">The test host's document operation source, when the test records it.</param>
+    public DocumentPrivacyTelemetryCapture(ActivitySource hostingSource, ActivitySource? documentSource = null)
     {
         listener = new ActivityListener
         {
             ShouldListenTo = source =>
                 ReferenceEquals(source, parentSource)
+                || ReferenceEquals(source, hostingSource)
                 || ReferenceEquals(source, documentSource)
-                || source.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
                 || source.Name.StartsWith("System.Net.Http", StringComparison.Ordinal),
             Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             SampleUsingParentId = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,

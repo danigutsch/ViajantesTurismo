@@ -322,6 +322,7 @@
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            // A newer tour selection or disposal canceled this load; the request that replaced it owns the tour state.
         }
         catch (Exception exception)
         {

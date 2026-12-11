@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -46,9 +47,11 @@ internal static class AdminApiTestHost
     internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
         factory.Services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>();
 
-    /// <summary>Captures traces from this test host's document operation source.</summary>
+    /// <summary>Captures traces from this test host's request and document operation sources.</summary>
     internal static DocumentPrivacyTelemetryCapture RecordDocumentTraces(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
-        new(factory.Services.GetRequiredService<DocumentOperationTelemetry>().Source);
+        new(
+            factory.Services.GetRequiredService<ActivitySource>(),
+            factory.Services.GetRequiredService<DocumentOperationTelemetry>().Source);
 
     /// <summary>Creates a test host for the optional environment, applying the optional service and configuration overrides.</summary>
     public static WebApplicationFactory<AdminApiHostEntryPoint> Create(

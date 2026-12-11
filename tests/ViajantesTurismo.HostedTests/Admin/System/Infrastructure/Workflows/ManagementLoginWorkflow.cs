@@ -30,6 +30,7 @@ internal sealed class ManagementLoginWorkflow(IPage page)
             }
             catch (Exception exception) when (IsRetryableSignInFailure(exception) && attempt < MaxLoginNavigationAttempts)
             {
+                // The filter admits only transient sign-in failures; the next attempt reloads the login page, and the last one throws.
             }
         }
 
