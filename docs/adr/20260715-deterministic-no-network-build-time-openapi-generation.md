@@ -19,7 +19,9 @@ authentication, connection-string, proxy, or arbitrary environment values.
 
 `SharedKernel.OpenApi.OpenApiGenerationMode` enables generation behavior only when both conditions hold:
 
-1. the host environment is `OpenApiGeneration`; and
+1. the host environment is `OpenApiGeneration`, which the generator receives from the `OpenApiGenerationEnvironment`
+   MSBuild property set by the buildTransitive props of the `PandaBear.SharedKernel.OpenApi` package, not from the
+   OpenAPI tool; and
 2. the entry assembly is `GetDocument.Insider`.
 
 Shared registration methods use that trusted mode implicitly. Non-security registrations retain nullable

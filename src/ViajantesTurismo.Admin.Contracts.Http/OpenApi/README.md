@@ -17,6 +17,8 @@ Ownership rules:
 - The refresh build generates intermediate documents under `OpenApi/.generated/`.
 - After a locked restore, `dotnet ci openapi` starts the trusted document generator with a minimal environment. It preserves
   authorization metadata without registering JWT/OIDC; normal application runs stay fail-closed.
+- The generator's `OpenApiGeneration` host environment comes from the `OpenApiGenerationEnvironment` MSBuild property,
+  which the `PandaBear.SharedKernel.OpenApi` package sets; `dotnet ci openapi` does not set an environment name.
 - CI drift checks can generate only intermediate documents with:
 
   ```bash
