@@ -2,7 +2,8 @@
 
 **Status**: Accepted - 2026-07-19
 
-**Supersedes**: [ADR-023: Separate Domain and Integration Event Dispatch](20260621-separate-domain-and-integration-event-dispatch.md)
+**Supersedes**: ADR-023, Separate Domain and Integration Event Dispatch (deleted; its separation of
+domain and integration events is kept in [Events and Messaging](../domain/EVENTS_AND_MESSAGING.md))
 
 ## Context
 
@@ -90,4 +91,3 @@ skip the decorator and weaken duplicate-delivery protection.
 - [Back to ADR Index](../ARCHITECTURE_DECISIONS.md)
 - [Events and Messaging](../domain/EVENTS_AND_MESSAGING.md)
 - [SharedKernel consumption](../SHAREDKERNEL_CONSUMPTION.md)
-- [Separate Domain and Integration Event Dispatch](20260621-separate-domain-and-integration-event-dispatch.md)

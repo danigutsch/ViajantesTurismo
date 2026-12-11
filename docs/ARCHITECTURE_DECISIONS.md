@@ -23,7 +23,6 @@ Decisions about how we validate domain entities and handle errors.
 
 - **[ADR-001](adr/20251108-domain-validation-factory-methods.md)** — Domain Validation with Factory Methods
 - **[ADR-002](adr/20251108-result-pattern-over-exceptions.md)** — Result Pattern Over Exceptions
-- **[ADR-003](adr/20251108-validation-constants-contracts-project.md)** — Validation Constants in Contracts Project
 - **[ADR-004](adr/20251108-dedicated-error-classes.md)** — Dedicated Error Classes per Entity
 - **[ADR-014](adr/20251112-application-level-invariants.md)** — Application-level invariants for uniqueness constraints
 
@@ -32,7 +31,6 @@ Decisions about how we validate domain entities and handle errors.
 Decisions about code quality standards and testing practices.
 
 - **[ADR-005](adr/20251108-no-comments-domain-code.md)** — No Comments in Domain Code
-- **[ADR-006](adr/20251108-type-safety-test-step-definitions.md)** — Type Safety in Test Step Definitions
 - **[ADR-018](adr/20260228-test-parallelization-with-assembly-fixtures.md)** — Test Parallelization with xUnit v3 Assembly Fixtures
 - **[ADR-019](adr/20260321-no-task-delay-in-production-code.md)** — No Direct Task.Delay in Production Code
 - **[ADR-028](adr/20260625-api-entrypoint-test-markers.md)** — API Entry Point Test Markers
@@ -48,7 +46,6 @@ Decisions about application architecture and layer responsibilities.
 
 - **[ADR-007](adr/20251108-application-layer-mappers-queries.md)** — Application Layer for Mappers and
   Query Interfaces
-- **[ADR-013](adr/20251105-value-objects-tour-creation.md)** — Value Objects for Tour Creation Parameters
 - **[ADR-015](adr/20251115-iqueryable-query-service-frontend-optimization.md)** — IQueryable in Query
   Service for Frontend Optimization
 - **[ADR-020](adr/20260523-web-frontends-by-audience-not-by-bounded-context.md)** — Web Frontends by Audience, Not by Bounded Context
@@ -57,8 +54,6 @@ Decisions about application architecture and layer responsibilities.
   Bounded Context for Public Tour Presentation
 - **[ADR-022](adr/20260621-split-sharedkernel-domain-and-building-blocks.md)** — Split
   SharedKernel Domain and Building Blocks
-- **[ADR-023](adr/20260621-separate-domain-and-integration-event-dispatch.md)** — Separate Domain
-  and Integration Event Dispatch
 - **[ADR-024](adr/20260621-cloudevents-as-integration-event-adapter.md)** — CloudEvents as
   Integration Event Adapter
 - **[ADR-025](adr/20260621-event-source-catalog-tour-presentation.md)** — Event Source Catalog Tour
@@ -114,9 +109,7 @@ Decisions about business rules, pricing calculations, and payment handling.
 - **[ADR-008](adr/20251108-totalprice-calculated-property.md)** — TotalPrice as Calculated Property
 - **[ADR-009](adr/20251108-room-pricing-model.md)** — Room Pricing Model - Base Price = Double Occupancy
 - **[ADR-010](adr/20251108-discount-value-object.md)** — Discount as Value Object with Audit Trail
-- **[ADR-011](adr/20251108-payment-tracking-immutable-records.md)** — Payment Tracking with Immutable Payment Records
 - **[ADR-012](adr/20251108-booking-details-update-after-creation.md)** — Booking Details Update After Creation
-- **[ADR-016](adr/20251113-paymentstatus-calculated-property.md)** — PaymentStatus as Calculated Property
 - **[ADR-017](adr/20260202-editable-fields-policy.md)** — Editable Fields Policy for Bookings, Customers, and Tours
 
 ## Principles

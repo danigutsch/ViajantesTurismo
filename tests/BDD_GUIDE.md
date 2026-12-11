@@ -43,7 +43,7 @@ dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests
 dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Booking"
 
 # By ADR
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:011"
+dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:047"
 ```
 
 See [Test Guidelines](../docs/TEST_GUIDELINES.md) for general testing patterns.
@@ -210,7 +210,7 @@ Track domain coverage by aggregate:
 dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Tour" --list-tests
 
 # Verify ADR coverage
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:011" --list-tests
+dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:047" --list-tests
 ```
 
 See [Reqnroll: Reporting][reporting] for advanced reporting options.
