@@ -499,6 +499,15 @@ public record TourDto : IValidatableObject
 public required int Duration { get; init; }
 ```
 
+### PostgreSQL data access
+
+- Application projects define persistence ports for their use cases; Infrastructure implements them. Do not add a
+  generic repository over EF Core or Npgsql.
+- When EF Core and raw Npgsql adapters run in one process against the same database, share one `NpgsqlDataSource`
+  per connection string so they share one connection pool. Keep `DbContext` instances short-lived.
+- The [PostgreSQL access policy](adr/20260707-postgresql-access-policy.md) decides which workloads use EF Core and
+  which use raw Npgsql.
+
 ### EF Core Migrations
 
 Create EF Core migrations from the model whenever possible. Use the owning project as both the
