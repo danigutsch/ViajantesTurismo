@@ -50,9 +50,9 @@ internal static class AdminBrowserPrivateStatePolicy
             }
         }
 
-        foreach (var (entry, review) in approved)
+        foreach (var (entry, approvedOn) in approved)
         {
-            yield return $"Remove the unused browser state exception for {entry.File}:{entry.Test} ({entry.Operation}, {review}).";
+            yield return $"Remove the unused browser state exception for {entry.File}:{entry.Test} ({entry.Operation}, approved {approvedOn}).";
         }
     }
 
@@ -68,7 +68,7 @@ internal static class AdminBrowserPrivateStatePolicy
             entry =>
             {
                 _ = Required(entry, "reason");
-                return Required(entry, "review");
+                return Required(entry, "approved");
             });
     }
 
