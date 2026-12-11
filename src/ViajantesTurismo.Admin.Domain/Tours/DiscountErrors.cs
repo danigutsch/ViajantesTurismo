@@ -59,6 +59,15 @@ public static class DiscountErrors
             message: "Final price after discount must be greater than zero.");
 
     /// <summary>
+    /// Indicates that a discount which lowers the price has no reason.
+    /// </summary>
+    /// <returns>A Result representing the error.</returns>
+    public static Result ReasonRequired() => Result.Invalid(
+        detail: "A discount reason is required when a discount is applied.",
+        field: "reason",
+        message: "Reason is required when a discount is applied.");
+
+    /// <summary>
     /// Indicates that the discount reason is too short.
     /// </summary>
     /// <param name="minLength">The minimum required length.</param>

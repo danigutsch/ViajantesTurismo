@@ -54,8 +54,8 @@ internal static class BookingPagePostgreSqlScenario
             {
                 var discount = (index % 3) switch
                 {
-                    0 => BookingDiscountDefinition.Percentage(12.34m),
-                    1 => new BookingDiscountDefinition(DiscountType.Absolute, 13.42m),
+                    0 => BookingDiscountDefinition.Percentage(12.34m, "Paging percentage discount"),
+                    1 => new BookingDiscountDefinition(DiscountType.Absolute, 13.42m, "Paging absolute discount"),
                     _ => BookingDiscountDefinition.None,
                 };
                 var request = index == 0

@@ -172,8 +172,11 @@ Booking prices:
   it), so it always agrees with its components.
 - `Discount` is a value object with a type (`None`, `Percentage`, `Absolute`), an amount, and a reason. A percentage
   cannot exceed 100%, an absolute discount cannot exceed the subtotal, and the final price must stay above zero.
-- Applying a discount requires a reason of 10 to 500 characters as an audit trail. The request contract
-  (`DiscountValidation`) requires the reason; the domain checks its length when one is given.
+- A discount that lowers the price requires a reason of 10 to 500 characters as an audit trail. `Discount.Create`
+  rejects a missing reason on the `reason` field, and the request contract (`DiscountValidation`) rejects it first.
+  A zero-amount discount needs no reason. Stored discounts may have no reason: an erasure clears it, and bookings
+  saved before the domain enforced the rule can lack one. Persistence rehydrates those without `Discount.Create`, so
+  they load unchanged and keep their amount; the next discount change must supply a reason.
 
 What staff can change after creation:
 

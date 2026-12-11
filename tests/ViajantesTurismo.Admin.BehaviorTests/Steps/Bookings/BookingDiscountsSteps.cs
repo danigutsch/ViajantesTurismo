@@ -8,6 +8,8 @@ namespace ViajantesTurismo.Admin.BehaviorTests.Steps.Bookings;
 [Binding]
 public class BookingDiscountsSteps(TourContext tourContext, BookingContext bookingContext)
 {
+    private const string PromotionReason = "Seasonal promotion";
+
     [Given(@"a tour exists with base price (\d+), single room supplement (\d+), regular bike price (\d+), and e-bike price (\d+)")]
     public void GivenATourExistsWithPricing(decimal basePrice, decimal singleRoomSupplement, decimal regularBikePrice, decimal eBikePrice)
     {
@@ -46,7 +48,8 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             BikeType.Regular,
             RoomType.DoubleOccupancy,
             DiscountType.Percentage,
-            discountAmount: discountPercentage), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discountAmount: discountPercentage,
+            discountReason: PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
     }
@@ -59,7 +62,8 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             BikeType.Regular,
             RoomType.SingleOccupancy,
             DiscountType.Absolute,
-            discountAmount: discountAmount), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discountAmount: discountAmount,
+            discountReason: PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
     }
@@ -88,7 +92,8 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             DiscountType.Percentage,
             ContextHelpers.CustomerGuid(companionCustomerId),
             BikeType.EBike,
-            discountPercentage), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discountPercentage,
+            PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
     }
@@ -102,7 +107,8 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             BikeType.Regular,
             RoomType.DoubleOccupancy,
             DiscountType.Percentage,
-            discountAmount: -discountPercentage), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discountAmount: -discountPercentage,
+            discountReason: PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
     }
@@ -115,7 +121,8 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             BikeType.Regular,
             RoomType.DoubleOccupancy,
             DiscountType.Absolute,
-            discountAmount: discountAmount), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discountAmount: discountAmount,
+            discountReason: PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
     }
@@ -138,13 +145,27 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
             DiscountType.Percentage,
             companionId,
             companionBikeType,
-            discount), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            discount,
+            PromotionReason), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         bookingContext.BookingCreationResult = result;
         result.IsSuccess.ShouldBeTrue();
         result.Value.RoomAdditionalCost.ShouldBe(roomCost);
         result.Value.PrincipalCustomer.BikePrice.ShouldBe(bike1);
         (result.Value.CompanionCustomer?.BikePrice ?? 0m).ShouldBe(bike2);
+    }
+
+    [When(@"I create a booking with principal customer (\d+), regular bike, single room, (\d+)% discount, and no reason")]
+    public void WhenICreateABookingWithDiscountButNoReason(int principalCustomerId, decimal discountPercentage)
+    {
+        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+            ContextHelpers.CustomerGuid(principalCustomerId),
+            BikeType.Regular,
+            RoomType.DoubleOccupancy,
+            DiscountType.Percentage,
+            discountAmount: discountPercentage), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        bookingContext.BookingCreationResult = result;
     }
 
     [Then(@"the booking total price should be approximately (\d+\.\d+)")]
@@ -231,6 +252,17 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     {
         var longReason = new string('a', ContractConstants.MaxDiscountReasonLength + 1);
         WhenICreateABookingWithDiscountAndReason(1, 15m, longReason);
+    }
+
+    [Then("I should be informed that the discount reason is required")]
+    public void ThenIShouldBeInformedThatTheDiscountReasonIsRequired()
+    {
+        bookingContext.BookingCreationResult.ShouldNotBeNull();
+        bookingContext.BookingCreationResult.Value.IsFailure.ShouldBeTrue();
+        var errorDetails = bookingContext.BookingCreationResult.Value.ErrorDetails.ShouldNotBeNull();
+        errorDetails.ValidationErrors.ShouldNotBeNull()["reason"]
+            .ShouldHaveSingleItem()
+            .ShouldBe("Reason is required when a discount is applied.");
     }
 
     [Then("I should be informed that the discount reason is too short")]

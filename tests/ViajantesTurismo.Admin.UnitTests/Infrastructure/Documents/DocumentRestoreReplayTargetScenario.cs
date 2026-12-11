@@ -76,16 +76,28 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
         return customer;
     }
 
-    /// <summary>Stores a tour with one completed booking, with or without staff notes, and returns the booking.</summary>
+    /// <summary>
+    /// Stores a tour with one completed, discounted booking and returns it. The notes become the staff notes and the
+    /// discount reason; without notes the booking keeps its discount but carries no staff text, as after an erasure.
+    /// </summary>
     public Booking AddCompletedBooking(string? notes)
     {
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
-            TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.Percentage(10m, notes)),
+            TourBookingRequest.CreateSingle(
+                Guid.CreateVersion7(),
+                BikeType.Regular,
+                RoomType.DoubleOccupancy,
+                BookingDiscountDefinition.Percentage(10m, notes ?? "Erased discount reason")),
             Now.UtcDateTime).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
         tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
         tour.UpdateBookingNotes(booking.Id, notes).IsSuccess.ShouldBeTrue();
+        if (notes is null)
+        {
+            tour.EraseBookingStaffText(booking.Id).IsSuccess.ShouldBeTrue();
+        }
+
         tours.Add(tour);
         return booking;
     }

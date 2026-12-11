@@ -15,7 +15,7 @@ Business Rules:
 - Percentage discounts must be between 0 and 100%
 - Absolute discounts cannot exceed the booking subtotal
 - Final price after discount must be greater than zero
-- Discount reasons can be recorded for tracking and reporting
+- A discount that lowers the price needs a reason of 10 to 500 characters as its audit trail
 - Negative discounts are not allowed
 
     Background:
@@ -108,15 +108,22 @@ Business Rules:
             Then I should not be able to create the booking
             And I should be informed that the final price must be greater than zero
 
-    Rule: Discount reasons can be recorded
-    Discounts can include a reason for tracking promotional campaigns,
-    early bird specials, or negotiated rates.
+    Rule: A discount that lowers the price records its reason
+    Every discount that lowers the price records why, such as a promotional
+    campaign, an early bird special, or a negotiated rate.
 
         @happy_path
         Scenario: Record discount reason
             When I create a booking with principal customer 1, regular bike, single room, 15% discount, and reason "Early bird special"
             Then the booking should be created successfully
             And the booking should have discount reason "Early bird special"
+
+        @error_case
+        @critical
+        Scenario: A discount without a reason is rejected
+            When I create a booking with principal customer 1, regular bike, single room, 15% discount, and no reason
+            Then I should not be able to create the booking
+            And I should be informed that the discount reason is required
 
         @error_case
         Scenario: Discount reason is too short
