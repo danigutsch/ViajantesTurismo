@@ -392,7 +392,6 @@ Recorded deviations:
 - [Runtime wiring and deployment mapping](../architecture/runtime-wiring-and-deployment.md)
 - [Production readiness and operations](../operations/production-readiness.md)
 - Related: [ADR-024: CloudEvents as Integration Event Adapter](20260621-cloudevents-as-integration-event-adapter.md)
-- Related: [ADR-026: Domain Materialization and SharedKernel Persistence Boundaries](20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md)
 - Related: [ADR-034: Bounded Context Databases and Outbox Ownership](20260705-bounded-context-databases-and-outbox-ownership.md)
 - Related: [ADR-037: Deterministic, No-Network Build-Time OpenAPI Generation](20260715-deterministic-no-network-build-time-openapi-generation.md)
 - Related: [Provider-neutral OIDC BFF authorization](20260711-provider-neutral-oidc-bff-authorization.md)

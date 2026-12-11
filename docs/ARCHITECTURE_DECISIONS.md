@@ -9,7 +9,7 @@ For the current implementation map and runtime diagrams, see
 ## Conventions
 
 - One decision per file
-- File name: `YYYYMMDD-title.md` (e.g., `20251108-domain-validation-factory-methods.md`)
+- File name: `YYYYMMDD-title.md` (e.g., `20260705-bounded-context-databases-and-outbox-ownership.md`)
 - File title must include the ADR identifier (e.g., `# ADR-001: Title`)
 - Sections: Context · Decision · Consequences · Alternatives (if applicable) · Status · Links
 - Each file must include a link back to this index in the **Links** section
@@ -17,22 +17,11 @@ For the current implementation map and runtime diagrams, see
 
 ## Index
 
-### Domain & Validation
-
-Decisions about how we validate domain entities and handle errors.
-
-- **[ADR-001](adr/20251108-domain-validation-factory-methods.md)** — Domain Validation with Factory Methods
-- **[ADR-002](adr/20251108-result-pattern-over-exceptions.md)** — Result Pattern Over Exceptions
-- **[ADR-004](adr/20251108-dedicated-error-classes.md)** — Dedicated Error Classes per Entity
-- **[ADR-014](adr/20251112-application-level-invariants.md)** — Application-level invariants for uniqueness constraints
-
 ### Code Quality & Testing
 
 Decisions about code quality standards and testing practices.
 
-- **[ADR-005](adr/20251108-no-comments-domain-code.md)** — No Comments in Domain Code
 - **[ADR-018](adr/20260228-test-parallelization-with-assembly-fixtures.md)** — Test Parallelization with xUnit v3 Assembly Fixtures
-- **[ADR-019](adr/20260321-no-task-delay-in-production-code.md)** — No Direct Task.Delay in Production Code
 - **[ADR-028](adr/20260625-api-entrypoint-test-markers.md)** — API Entry Point Test Markers
 - **[ADR-029](adr/20260626-test-helper-placement-and-readability.md)** — Test Helper Placement and Readability
 - **[ADR-030](adr/20260629-ci-test-lane-selection.md)** — CI Test Lane Selection
@@ -44,10 +33,6 @@ Decisions about code quality standards and testing practices.
 
 Decisions about application architecture and layer responsibilities.
 
-- **[ADR-007](adr/20251108-application-layer-mappers-queries.md)** — Application Layer for Mappers and
-  Query Interfaces
-- **[ADR-015](adr/20251115-iqueryable-query-service-frontend-optimization.md)** — IQueryable in Query
-  Service for Frontend Optimization
 - **[ADR-020](adr/20260523-web-frontends-by-audience-not-by-bounded-context.md)** — Web Frontends by Audience, Not by Bounded Context
     - Guidance: [`Management.Web` module boundary governance](../src/ViajantesTurismo.Management.Web/README.md#module-boundary-governance)
 - **[ADR-021](adr/20260621-catalog-bounded-context-for-public-tour-presentation.md)** — Catalog
@@ -58,12 +43,8 @@ Decisions about application architecture and layer responsibilities.
   Integration Event Adapter
 - **[ADR-025](adr/20260621-event-source-catalog-tour-presentation.md)** — Event Source Catalog Tour
   Presentation
-- **[ADR-026](adr/20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md)** —
-  Domain Materialization and SharedKernel Persistence Boundaries
 - **[ADR-027](adr/20260624-provider-specific-sharedkernel-infrastructure-modules.md)** —
   Provider-Specific SharedKernel Infrastructure Modules
-- **[ADR-031](adr/20260703-rich-domain-behavior-and-state-exposure.md)** — Rich Domain Behavior
-  and State Exposure
 - **[ADR-033](adr/20260705-messaging-event-abstractions.md)** — Messaging Event Abstractions
   and CloudEvents Boundary
 - **[ADR-034](adr/20260705-bounded-context-databases-and-outbox-ownership.md)** — Bounded Context
@@ -77,12 +58,8 @@ Decisions about application architecture and layer responsibilities.
   Co-hosting and State Distribution
 - **[ADR-042](adr/20261024-ddd-standards-enforcement.md)** — Enforce DDD Domain Standards with
   SharedKernel Analyzers and Architecture Tests
-- **[ADR-043](adr/20261028-domain-error-messages-may-echo-domain-terms.md)** — Domain Error Messages May Echo
-  Domain Terms and Numbers, Not Free Text
 - **[ADR-044](adr/20261028-test-seam-taxonomy-and-typed-scope-attribute.md)** — Test Seam Taxonomy and Typed
   Scope Attribute
-- **[ADR-045](adr/20261031-seekablecontent-bounded-buffering-for-uploads.md)** — SeekableContent as the
-  Bounded Buffering Pattern for Uploads
 - **[ADR-047](adr/20261119-retire-tours-with-booking-history.md)** — Tour Retirement with Retained
   Booking History
 
@@ -93,7 +70,6 @@ Decisions about package versions, release channels, and compatibility signals.
 - **[ADR-032](adr/20260704-versioning-and-release-governance.md)** — Versioning and Release
   Governance
 - **[ADR-046](adr/20261118-governed-postgresql-migrations.md)** — Governed PostgreSQL Migrations
-- **[ADR-048](adr/20261120-apphost-resource-modes.md)** — AppHost Resource Modes
 
 ### Document Generation
 

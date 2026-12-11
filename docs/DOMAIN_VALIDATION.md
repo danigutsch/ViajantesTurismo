@@ -20,8 +20,7 @@ For each Aggregate, document:
 - **Events**: Domain events emitted on state changes
 - **Policies**: Cross-aggregate/domain rules implemented as domain services or process managers
 
-**Reference:** See [ADR-001: Domain Validation with Factory Methods](adr/20251108-domain-validation-factory-methods.md)
-and aggregate documentation.
+**Reference:** See the [aggregate documentation](domain/AGGREGATES.md).
 
 ## Domain Behavior & State Exposure
 
@@ -33,9 +32,8 @@ Use enums for stable finite labels with little behavior. Use value objects for e
 enum-plus-rules. Use explicit transition methods or state objects only when states have different
 allowed commands, transition rules, side effects, or errors.
 
-**Reference:** See
-[ADR-031: Rich Domain Behavior and State Exposure](adr/20260703-rich-domain-behavior-and-state-exposure.md) and the
-[rich domain model guide](domain/RICH_DOMAIN_MODEL.md), which owns the detailed encapsulation and behavior-placement rules.
+**Reference:** See the [rich domain model guide](domain/RICH_DOMAIN_MODEL.md), which owns the detailed encapsulation and
+behavior-placement rules.
 
 ## Application vs Domain Validation
 
@@ -51,8 +49,9 @@ Not all business rules belong inside aggregates. Use the right layer for the rig
     - Enforced in application command handlers/services using repositories
     - Return Result/Result\<T> and are mapped to HTTP ProblemDetails in the API
 
-See ADR [2025-11-12 Application-level uniqueness invariants](adr/20251112-application-level-invariants.md)
-for the rationale and patterns.
+Back every application-level uniqueness check with a database unique index or constraint. The check and the
+insert are not atomic, so the index is the final guard against a concurrent duplicate. See
+[Application-level Uniqueness Patterns](#application-level-uniqueness-patterns).
 
 **Reference:** See [domain/AGGREGATES.md](domain/AGGREGATES.md) for detailed aggregate invariants and business rules.
 
@@ -61,7 +60,7 @@ for the rationale and patterns.
 All domain operations that can fail return `Result` or `Result<T>`.
 
 **Reference:** See [PandaBear.SharedKernel.Results consumption](sharedkernel/development.md)
-and [ADR-002: Result Pattern Over Exceptions](adr/20251108-result-pattern-over-exceptions.md).
+and [Error Handling](CODING_GUIDELINES.md#error-handling).
 
 ## Factory Method Pattern
 
@@ -92,7 +91,9 @@ public sealed partial class Tour : IEntity<int>
 - Public factory method returns `Result<T>`
 - Private constructor prevents unvalidated instances
 - Validate before construction
-- Parameterless constructor for EF Core
+- A private parameterless constructor only where EF Core cannot bind a constructor, such as aggregate roots with owned
+  navigations or collections; scalar value objects use EF Core constructor binding
+  (see [Purity](domain/RICH_DOMAIN_MODEL.md#purity))
 
 ## Validation Rules
 
@@ -144,22 +145,21 @@ public Result UpdateSchedule(DateTime newStartDate, DateTime newEndDate)
 
 ## Error Classes
 
-Each entity has an error class:
+Each aggregate has one static error class (`TourErrors`, `BookingErrors`, `CustomerErrors`) so that its messages,
+fields and statuses live in one place. Each error is a single factory that returns `Result`:
 
 ```csharp
 public static class TourErrors
 {
-    public static Result<Tour> EmptyIdentifier() =>
-        Result<Tour>.Failure(ResultStatus.Invalid,
-            new ResultError("Tour identifier cannot be empty", null));
-
-    public static Result EmptyIdentifierForUpdate() =>
-        Result.Failure(ResultStatus.Invalid,
-            new ResultError("Tour identifier cannot be empty", null));
+    public static Result EmptyIdentifier() => Result.Invalid(
+        detail: "Tour identifier cannot be empty or whitespace.",
+        field: "identifier",
+        message: "Identifier is required.");
 }
 ```
 
-Provide both `Result<T>` (factory) and `Result` (updates) versions.
+Do not add a second `Result<T>` copy of an error. A factory that returns `Result<T>` collects errors in
+`ValidationErrors` and calls `ToResult<T>()`, or converts a single error with `ConvertError<T>()`.
 
 ## Value Objects
 

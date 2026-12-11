@@ -118,4 +118,3 @@ at beta; beta and stable commitments remain unchanged.
 
 - [ADR Index](../ARCHITECTURE_DECISIONS.md)
 - [ADR-027: Provider-Specific SharedKernel Infrastructure Modules](20260624-provider-specific-sharedkernel-infrastructure-modules.md)
-- [ADR-031: Rich Domain Behavior and State Exposure](20260703-rich-domain-behavior-and-state-exposure.md)

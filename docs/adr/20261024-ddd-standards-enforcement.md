@@ -4,7 +4,7 @@
 
 ## Context
 
-[ADR-031](20260703-rich-domain-behavior-and-state-exposure.md) decided that domain state changes through behavior,
+The [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md) requires that domain state changes through behavior,
 setters stay private, collections are exposed read-only, and handlers do not decide outcomes from raw state. Those rules
 were enforced only by review and two value-object architecture tests. The DDD standards roadmap work (RM-148 through
 RM-152) asked for a documented rule catalog, encapsulation enforcement, a decision on exposed enums, a decision on
@@ -66,10 +66,8 @@ The [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md) is the canonical m
 ## Links
 
 - [Back to ADR Index](../ARCHITECTURE_DECISIONS.md)
-- Related: [ADR-031: Rich Domain Behavior and State Exposure](20260703-rich-domain-behavior-and-state-exposure.md)
-- Related: [ADR-001: Domain Validation with Factory Methods](20251108-domain-validation-factory-methods.md)
-- Related: [ADR-026: Domain Materialization and SharedKernel Persistence Boundaries][adr-026]
+- Related: [Rich domain model](../domain/RICH_DOMAIN_MODEL.md)
+- Related: [Domain validation](../DOMAIN_VALIDATION.md)
 - Source: [SharedKernel.Domain.Analyzers README][domain-analyzers]
 
-[adr-026]: 20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md
 [domain-analyzers]: https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.Analyzers/README.md

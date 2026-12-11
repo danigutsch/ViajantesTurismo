@@ -178,5 +178,4 @@ Accepted.
 - [ADR Index](../ARCHITECTURE_DECISIONS.md)
 - [ADR-024: CloudEvents as Integration Event Adapter](20260621-cloudevents-as-integration-event-adapter.md)
 - [ADR-025: Event Source Catalog Tour Presentation](20260621-event-source-catalog-tour-presentation.md)
-- [ADR-026: Domain Materialization and SharedKernel Persistence Boundaries](20260621-domain-materialization-and-sharedkernel-persistence-boundaries.md)
 - [Events and Messaging](../domain/EVENTS_AND_MESSAGING.md)

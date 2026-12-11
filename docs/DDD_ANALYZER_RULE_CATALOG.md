@@ -1,8 +1,8 @@
 # DDD Analyzer Rule Catalog
 
 Owner: repository maintainers. Reviewed October 24, 2026.
-Scope: enforcement rules for the domain-model standards in the [rich domain model guide](domain/RICH_DOMAIN_MODEL.md)
-and [ADR-031](adr/20260703-rich-domain-behavior-and-state-exposure.md). The enforcement split is decided in
+Scope: enforcement rules for the domain-model standards in the [rich domain model guide](domain/RICH_DOMAIN_MODEL.md).
+The enforcement split is decided in
 [ADR-042](adr/20261024-ddd-standards-enforcement.md). Rules ship only when they are precise enough to avoid DTO,
 read-model, persistence, serializer, and EF materialization false positives.
 
@@ -182,7 +182,7 @@ Microsoft.Extensions.Logging or Http, or Roslyn assemblies. Package-level adapte
   ([constructors](https://learn.microsoft.com/ef/core/modeling/constructors),
   [backing fields](https://learn.microsoft.com/ef/core/modeling/backing-field)), so private setters do not block
   persistence.
-- Smart-enum libraries move behavior onto enumeration classes, but ADR-031 prefers value objects, predicates, or explicit
+- Smart-enum libraries move behavior onto enumeration classes, but the rich domain model guide prefers value objects, predicates, or explicit
   transitions without a new dependency.
 - Fowler's anemic domain model and the Microsoft rich-versus-anemic guidance define the target; see the
   [guide vocabulary](domain/RICH_DOMAIN_MODEL.md#vocabulary).

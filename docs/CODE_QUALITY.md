@@ -291,8 +291,6 @@ Prefer one of the following instead:
 - abstractions that make time-dependent behavior deterministic and testable
 - framework-native mechanisms that express deferred UI behavior without arbitrary waits
 
-This policy is defined in [ADR-019: No Direct Task.Delay in Production Code](adr/20260321-no-task-delay-in-production-code.md).
-
 Scope notes:
 
 - applies to production code under `src/`

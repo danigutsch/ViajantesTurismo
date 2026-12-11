@@ -53,8 +53,9 @@ Domain errors, such as those in `src/ViajantesTurismo.Admin.Domain/Tours/Booking
 member names, integers and limits that the domain computed or validated. They must not interpolate caller-supplied free
 text, file names, request identifiers or exception messages. The contract enums travel as numbers, so an unknown string
 fails in deserialization with a message that does not contain it, and an out-of-range number echoes only as an integer.
-A listing of the valid values helps the client correct the request, as RFC 9457 intends for `detail`. The decision and
-the evidence are in [ADR-043](../adr/20261028-domain-error-messages-may-echo-domain-terms.md).
+A listing of the valid values helps the client correct the request, as RFC 9457 intends for `detail`. A new domain
+error that interpolates a string the caller controls breaks this rule. If enum values are later accepted as strings,
+an unknown string must still fail in deserialization or be validated before it reaches an error.
 
 ## Mapping to OWASP recommendations
 
@@ -69,7 +70,7 @@ Status as of 2026-10-27, from a read-only audit. Runtime behavior was not exerci
 | Do not send exception text or stack traces to clients | Implemented | No exception text is sent to clients; development exception pages are gated by environment in `src/ViajantesTurismo.Management.Web/Program.cs` and `src/ViajantesTurismo.Public.Web/Program.cs` |
 | Global exception handler on every service | Partial | The Admin and Catalog API hosts (the Catalog API also hosts Branding) register `AddUnhandledExceptionHandler` and `UseExceptionHandler` in their `Program.cs`; Management.Web and Public.Web keep `/Error` pages |
 | Consistent 4xx/5xx mapping and monitoring | Partial | Local Grafana tracks the HTTP 5xx ratio and the `sharedkernel_aspnetcore_unhandled_exceptions_total` counter from the API hosts. Production routing is pending. |
-| Validation text authored by us, no echo of input | Implemented | Domain errors echo only domain enum names, integers and limits, never caller-supplied text; see the rule under Tier 2 and [ADR-043](../adr/20261028-domain-error-messages-may-echo-domain-terms.md). The documentation 404 uses a fixed detail |
+| Validation text authored by us, no echo of input | Implemented | Domain errors echo only domain enum names, integers and limits, never caller-supplied text; see [What domain errors may echo](#what-domain-errors-may-echo). The documentation 404 uses a fixed detail |
 | Log security events (authentication, authorization, rate limit, validation failures) | Partial | The Admin and Catalog API hosts call `AddAuthenticationEventTelemetry` and `AddRateLimitEventTelemetry` (JWT bearer failure, challenge, forbidden, rate-limit rejection; `EventId` 4002 and 4003); validation failures are not logged as security events |
 | Handle UI-level errors without losing the session | Implemented | `src/ViajantesTurismo.Management.Web/Components/Layout/MainLayout.razor` wraps page content in the SharedKernel `RecoveryErrorBoundary`, which shows fixed recovery copy, resets on navigation and logs through `IUiFailureReporter`; `blazor-error-ui` remains as the last resort. Handled failures are logged and counted in `sharedkernel_blazor_handled_failures_total` (meter `SharedKernel.Blazor`, attributes `error.type` and `sharedkernel.blazor.operation`) |
 | Incident response process | Partial | Notes only in `docs/operations/production-readiness.md`; `SECURITY.md` covers vulnerability reporting only |
