@@ -41,20 +41,20 @@ public sealed class BrandingLogoUploadOverKestrelTests
         var ct = TestContext.Current.CancellationToken;
         var scanner = TestMalwareScanner.Clean();
         await using var scenario = BrandingLogoKestrelScenario.Start(scanner);
+        using var upload = new RawChunkedHttpUpload();
         var body = new byte[BrandingLogoLimits.MaxUploadBytes + 1];
-        var chunks = new GatedChunkContent(body, BrandingLogoLimits.MaxUploadBytes / 2, "image/png");
-        await using var upload = scenario.StartUpload(chunks, ct, chunked: true);
+        const int chunkSize = BrandingLogoLimits.MaxUploadBytes / 2;
+        await scenario.StartChunkedUpload(upload, ct);
 
         // Act
-        chunks.ReleaseChunk();
-        await scenario.Probe.WaitForBytes(chunks.BytesAfter(1)).WaitAsync(WireTimeout.Default, ct);
-        chunks.ReleaseChunk();
-        chunks.ReleaseChunk();
-        using var response = await upload.Response;
+        await upload.SendChunk(body.AsMemory(0, chunkSize), ct);
+        await scenario.Probe.WaitForBytes(chunkSize).WaitAsync(WireTimeout.Default, ct);
+        await upload.SendRemainingChunks(body.AsMemory(chunkSize), chunkSize, ct);
+        var response = await upload.ReadStatusLine(ct).WaitAsync(WireTimeout.Default, ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
-        scenario.Probe.BytesRead.ShouldBeGreaterThanOrEqualTo(chunks.BytesAfter(1));
+        response.ShouldBe("HTTP/1.1 413 Payload Too Large");
+        scenario.Probe.BytesRead.ShouldBeGreaterThanOrEqualTo(chunkSize);
         scenario.Probe.BytesRead.ShouldBeLessThanOrEqualTo(BrandingLogoLimits.MaxUploadBytes);
         scanner.CallCount.ShouldBe(0);
         scenario.Store.Logos.ShouldBeEmpty();
