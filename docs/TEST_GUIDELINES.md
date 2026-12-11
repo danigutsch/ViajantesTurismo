@@ -820,7 +820,7 @@ Since netavark 1.10 the condition is detected and logged, and deliberately not
 repaired. The upstream reasoning is that a tool cannot know whether other
 containers are still using the old namespace, so killing the daemon could break
 name resolution for something still running. A separate process-exit race was
-reported in Podman issue 22103 and fixed by netavark 1.11; it does not provide a
+fixed in netavark 1.11; it does not provide a
 safe general repair for a daemon serving the wrong namespace.
 
 **What is NOT the trigger.** Concurrent container creation on its own does not

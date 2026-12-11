@@ -9,7 +9,7 @@ using ViajantesTurismo.UploadWire.Testing;
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Media;
 
 /// <summary>
-/// Issue 706: the Catalog tour image upload exercised over real HTTP on a loopback Kestrel server (not TestServer),
+/// The Catalog tour image upload exercised over real HTTP on a loopback Kestrel server (not TestServer),
 /// proving disconnect, slow-client and oversize behavior of the upload intake.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]

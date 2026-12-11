@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 90
     env:
       VERIFY_TOOLCHAINS: dotnet --version && git --version && docker version --format "{{.Server.Version}}"
-      # Playwright 1.60 still uses Ubuntu 24.04 dependency manifests (microsoft/playwright#40117), so the
+      # Playwright 1.60 still uses Ubuntu 24.04 dependency manifests, so the
       # devcontainer installs Chromium's Ubuntu 26.04 libraries itself and Playwright skips --with-deps.
       INSTALL_PLAYWRIGHT_DEPENDENCIES: |
         set -euo pipefail

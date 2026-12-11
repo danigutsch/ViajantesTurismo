@@ -11,7 +11,7 @@ using ViajantesTurismo.UploadWire.Testing;
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
 
 /// <summary>
-/// Issue 706: the customer import endpoints exercised over real HTTP on a loopback Kestrel server (not TestServer),
+/// The customer import endpoints exercised over real HTTP on a loopback Kestrel server (not TestServer),
 /// proving disconnect, slow-client and oversize behavior of the upload intake.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, TestTraitValues.EndpointCategory)]

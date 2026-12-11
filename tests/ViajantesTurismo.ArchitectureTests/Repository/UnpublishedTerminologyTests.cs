@@ -6,7 +6,8 @@ public sealed class UnpublishedTerminologyTests
 {
     private const string TermListPath = ".config/unpublished-terminology.txt";
 
-    // TODO(#1090): Remove this test and its term list in the first application publication PR.
+    // Remove this test and its term list in the first application publication PR; the terms only matter while the
+    // repository is unpublished.
     [Fact]
     public async Task Repository_files_avoid_unpublished_compatibility_terminology()
     {
