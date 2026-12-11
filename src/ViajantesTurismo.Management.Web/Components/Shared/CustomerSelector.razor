@@ -1,5 +1,6 @@
 @using ViajantesTurismo.Admin.Contracts.Application
 @inherits InputBase<Guid?>
+@inject TimeProvider TimeProvider
 
 <div class="position-relative">
     <input type="text"
@@ -57,9 +58,10 @@
 
     private string SearchTerm { get; set; } = string.Empty;
     private bool _isOpen;
+    private CancellationTokenSource? _pendingClose;
 
     /// <summary>Delay before closing the dropdown on blur, to allow click events on dropdown items to fire.</summary>
-    private const int ItemClickGraceMilliseconds = 200;
+    private static readonly TimeSpan ItemClickGrace = TimeSpan.FromMilliseconds(200);
 
     private GetCustomerDto? SelectedCustomer =>
         Value.HasValue ? Customers.FirstOrDefault(c => c.Id == Value.Value) : null;
@@ -107,6 +109,7 @@
 
     private void SelectCustomer(Guid? customerId)
     {
+        CancelPendingClose();
         CurrentValue = customerId;
         SearchTerm = string.Empty;
         _isOpen = false;
@@ -114,13 +117,50 @@
 
     private void OnFocus()
     {
+        CancelPendingClose();
         _isOpen = true;
     }
 
     private async Task OnBlur()
     {
-        await Task.Delay(ItemClickGraceMilliseconds);
-        _isOpen = false;
+        CancelPendingClose();
+        var pendingClose = new CancellationTokenSource();
+        _pendingClose = pendingClose;
+        try
+        {
+            await Task.Delay(ItemClickGrace, TimeProvider, pendingClose.Token);
+            _isOpen = false;
+        }
+        catch (TaskCanceledException)
+        {
+            // Focus returned, a customer was chosen, or the selector left the page before the grace elapsed.
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingClose, pendingClose))
+            {
+                _pendingClose = null;
+            }
+
+            pendingClose.Dispose();
+        }
+    }
+
+    private void CancelPendingClose()
+    {
+        _pendingClose?.Cancel();
+        _pendingClose = null;
+    }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            CancelPendingClose();
+        }
+
+        base.Dispose(disposing);
     }
 
 }

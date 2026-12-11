@@ -1,5 +1,6 @@
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
+using ViajantesTurismo.Management.WebTests.Infrastructure;
 using Edit = ViajantesTurismo.Management.Web.Components.Pages.Tours.Edit;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Tours;
@@ -10,10 +11,12 @@ namespace ViajantesTurismo.Management.WebTests.Components.Pages.Tours;
 public sealed class EditPageFlowTests : BunitContext
 {
     private readonly FakeToursApiClient _fakeToursApi = new();
+    private readonly ManualTimeProvider _clock = new();
 
     public EditPageFlowTests()
     {
         Services.AddSingleton<IToursApiClient>(_fakeToursApi);
+        Services.AddSingleton<TimeProvider>(_clock);
     }
 
     [Fact]
@@ -50,7 +53,8 @@ public sealed class EditPageFlowTests : BunitContext
         var saving = cut.Find("form").SubmitAsync();
         cut.WaitForAssertion(() => cut.Find(".alert-success"));
         var locationWhileWaiting = this.GetNavigationManager().Uri;
-        await saving.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        await saving.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         locationWhileWaiting.EndsWith($"/tours/{tour.Id}", StringComparison.Ordinal).ShouldBeFalse();

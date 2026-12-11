@@ -16,6 +16,7 @@ public sealed class DetailsPageTests : BunitContext
 
     public DetailsPageTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
         Services.AddSingleton<IBookingsApiClient>(_fakeBookingsApi);
         Services.AddSingleton<IToursApiClient>(_fakeToursApi);

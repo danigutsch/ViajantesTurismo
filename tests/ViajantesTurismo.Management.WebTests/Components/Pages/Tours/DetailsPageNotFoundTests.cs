@@ -11,6 +11,7 @@ public sealed class DetailsPageNotFoundTests : BunitContext
 {
     public DetailsPageNotFoundTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<IToursApiClient>(new FakeToursApiClient());
         Services.AddSingleton<IBookingsApiClient>(new FakeBookingsApiClient());
         Services.AddSingleton<ICustomersApiClient>(new FakeCustomersApiClient());

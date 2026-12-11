@@ -15,6 +15,7 @@ public sealed class EditPageFlowTests : BunitContext
 
     public EditPageFlowTests()
     {
+        Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<ICustomersApiClient>(_fakeCustomersApi);
         Services.AddSingleton(HeldApi.Create<ICountryService>(new FakeCountryService(), _countriesGate.Task));
         Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
