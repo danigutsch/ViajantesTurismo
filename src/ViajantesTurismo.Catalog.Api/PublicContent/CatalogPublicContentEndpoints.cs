@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.OutputCaching;
 using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
@@ -106,8 +105,7 @@ internal static class CatalogPublicContentEndpoints
         string key,
         UpsertPublicContentRequest request,
         PublicContentUpsertService service,
-        IOutputCacheStore outputCacheStore,
-        ILogger<CatalogApiMarker> logger,
+        PublicContentCache cache,
         LinkGenerator routes,
         HttpContext context,
         CancellationToken ct)
@@ -125,21 +123,8 @@ internal static class CatalogPublicContentEndpoints
             return content.Status == ResultStatus.Conflict ? CatalogConflictProblems.ToConflict(error) : ToValidationProblem(error);
         }
 
-        await InvalidatePublicContentCache(outputCacheStore, logger);
+        await cache.Invalidate();
         return TypedResults.Ok(MapPublicContent(content.Value, routes, context));
-    }
-
-    private static async Task InvalidatePublicContentCache(IOutputCacheStore outputCacheStore, ILogger logger)
-    {
-        try
-        {
-            await outputCacheStore.EvictByTagAsync(PublicContentHttpCache.Tag, CancellationToken.None);
-            logger.PublicCacheAreaInvalidated(PublicContentHttpCache.Area);
-        }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(CancellationToken.None))
-        {
-            logger.PublicCacheAreaInvalidationFailed(PublicContentHttpCache.Area, exception.GetType().Name);
-        }
     }
 
     private static PublicContentDto MapPublicContent(EditablePublicContent content, LinkGenerator routes, HttpContext context)

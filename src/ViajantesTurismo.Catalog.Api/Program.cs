@@ -27,6 +27,7 @@ builder.Services.AddRateLimitEventTelemetry();
 builder.Services.AddCatalogOpenApiDocuments();
 builder.Services.AddMultipartUploadTimeout();
 builder.Services.AddOutputCache();
+builder.Services.AddSingleton<PublicContentCache>();
 builder.Services.AddCatalogSecurityBaseline(builder.Configuration);
 builder.Services.AddCatalogAndBrandingApiSecurity(builder.Configuration, builder.Environment);
 builder.AddCatalogInfrastructure();
