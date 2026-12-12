@@ -213,12 +213,16 @@ public sealed partial class Booking : IEntity<Guid>
     /// <summary>Gets whether deleting the booking would erase financial history.</summary>
     public bool HasFinancialHistory => FinancialHistory is not null;
 
-    /// <summary>Attaches loaded financial history to this booking; throws when the history belongs to another booking.</summary>
+    /// <summary>Attaches this booking's financial history; throws when it belongs to another booking or is older than the attached one.</summary>
     internal void RestoreFinancialHistory(BookingFinancialHistory history)
     {
         if (history.BookingId != Id)
         {
             throw new InvalidOperationException("Financial history belongs to another booking.");
+        }
+        if (FinancialHistory is { } attached && attached.Version > history.Version)
+        {
+            throw new InvalidOperationException("The booking already has a newer financial history.");
         }
         FinancialHistory = history;
     }

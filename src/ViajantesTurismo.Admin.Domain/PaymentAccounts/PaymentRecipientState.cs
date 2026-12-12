@@ -16,10 +16,11 @@ namespace ViajantesTurismo.Admin.Domain.PaymentAccounts;
 /// <param name="AccountType">The Brazilian bank account type.</param>
 /// <param name="TaxId">The account holder's CPF or CNPJ.</param>
 /// <param name="SettlementCurrency">The currency in which the recipient is paid.</param>
-internal sealed record PaymentRecipientState(
+public sealed record PaymentRecipientState(
     PaymentAccountKind Kind, string RecipientName, string? Iban, string? Bic,
     PixKeyType PixType, string? PixKey, string? Ispb,
     string? Branch, string? AccountNumber, BrazilianAccountType AccountType, string? TaxId, Currency SettlementCurrency)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentRecipientState [redacted]";
 }

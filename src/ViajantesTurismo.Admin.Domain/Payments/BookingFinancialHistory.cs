@@ -189,12 +189,12 @@ public sealed partial class BookingFinancialHistory
         return Result.Ok(targetId);
     }
 
-    /// <summary>Exports the current snapshot for persistence.</summary>
-    internal BookingFinancialState ExportState() => _state;
+    /// <summary>Exports the immutable snapshot that persistence stores. It holds financial amounts: protect it and do not log it.</summary>
+    public BookingFinancialState ExportState() => _state;
     /// <summary>Gets the domain events raised since they were last cleared.</summary>
-    internal IReadOnlyCollection<IDomainEvent> GetDomainEvents() => _events.AsReadOnly();
+    public IReadOnlyCollection<IDomainEvent> GetDomainEvents() => _events.AsReadOnly();
     /// <summary>Clears the raised domain events.</summary>
-    internal void ClearDomainEvents() => _events.Clear();
+    public void ClearDomainEvents() => _events.Clear();
     private bool Withdrawn(Guid id) => _state.Withdrawals.Any(item => item.TargetId == id);
     private static FinancialApprovalState Stamp(FinancialApproval approval) => new(approval.ActorId, approval.ApprovedAt, approval.Reason, approval.ActiveStaffCount);
 

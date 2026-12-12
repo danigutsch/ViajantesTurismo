@@ -194,11 +194,11 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     /// <inheritdoc />
     public override string ToString() => "PaymentAccount [redacted]";
 
-    /// <summary>Exports the account as a persistence snapshot.</summary>
-    internal PaymentAccountState ExportState() => new(1, Id, Version, Label, Status, [.. _revisions.Select(revision => revision.State)], [.. _reviews]);
+    /// <summary>Exports the immutable snapshot that persistence stores. It holds recipient details: protect it and do not log it.</summary>
+    public PaymentAccountState ExportState() => new(1, Id, Version, Label, Status, [.. _revisions.Select(revision => revision.State)], [.. _reviews]);
 
     /// <summary>Validates untrusted persisted state and rebuilds the account, failing when the state is inconsistent.</summary>
-    internal static Result<PaymentAccount> Restore(PaymentAccountState? state)
+    public static Result<PaymentAccount> Restore(PaymentAccountState? state)
     {
         if (state is null || state.SchemaVersion != 1 || state.Id == Guid.Empty || state.Version < 1 || !ValidLabel(state.Label)
             || !Enum.IsDefined(state.Status) || !HasStoredEntries(state)
@@ -244,7 +244,7 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     }
 
     private static bool HasStoredEntries(PaymentAccountState state) =>
-        state.Revisions is { Length: > 0 } && state.Reviews is not null
+        !state.Revisions.IsDefaultOrEmpty && !state.Reviews.IsDefault
         && !state.Revisions.Any(revision => revision is null) && !state.Reviews.Any(review => review is null);
 
     private static string? AcceptedReviewer(PaymentAccountState state, PaymentAccountRevisionState revision) =>

@@ -130,7 +130,7 @@ public sealed class TourBookingPaymentGuardTests
             PaymentScenario.Now.UtcDateTime, scenario.Booking.Id).Value;
 
         // Act
-        reloaded.RestoreBookingFinancialHistory(history);
+        history.AttachTo(booking);
 
         // Assert
         booking.FinancialHistory.ShouldBeSameAs(history);
@@ -139,7 +139,7 @@ public sealed class TourBookingPaymentGuardTests
     }
 
     [Fact]
-    public void Financial_history_of_a_booking_held_by_another_tour_cannot_be_attached()
+    public void Financial_history_cannot_be_attached_to_another_booking()
     {
         // Arrange
         var scenario = new PaymentScenario();
@@ -148,12 +148,28 @@ public sealed class TourBookingPaymentGuardTests
         var other = new PaymentScenario();
 
         // Act
-        var attachToTour = () => other.Tour.RestoreBookingFinancialHistory(history);
-        var attachToBooking = () => other.Booking.RestoreFinancialHistory(history);
+        var attach = () => history.AttachTo(other.Booking);
 
         // Assert
-        attachToTour.ShouldThrow<InvalidOperationException>();
-        attachToBooking.ShouldThrow<InvalidOperationException>();
+        attach.ShouldThrow<InvalidOperationException>();
         other.Booking.HasFinancialHistory.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void An_older_financial_history_cannot_replace_the_attached_one()
+    {
+        // Arrange
+        var scenario = new PaymentScenario();
+        var installment = scenario.ApproveSchedule();
+        var older = BookingFinancialHistory.Restore(scenario.History.ExportState()).Value;
+        scenario.RecordReceipt(50m, 0m, installment);
+        var current = scenario.History;
+
+        // Act
+        var attach = () => older.AttachTo(scenario.Booking);
+
+        // Assert
+        attach.ShouldThrow<InvalidOperationException>();
+        scenario.Booking.FinancialHistory.ShouldBeSameAs(current);
     }
 }

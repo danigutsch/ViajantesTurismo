@@ -130,14 +130,6 @@ public sealed partial class Tour
         return Pricing.Currency == Currency.Eur && booking?.FinancialHistory is { } history && instruction.CanDeliver(history, booking.TotalPrice, booking.Status, account, now);
     }
 
-    /// <summary>Attaches loaded financial history to the matching booking of this tour; throws when no booking matches.</summary>
-    internal void RestoreBookingFinancialHistory(BookingFinancialHistory history)
-    {
-        var booking = _bookings.SingleOrDefault(item => item.Id == history.BookingId)
-            ?? throw new InvalidOperationException("Financial history belongs to another tour.");
-        booking.RestoreFinancialHistory(history);
-    }
-
     private Result<Guid> ApplyBookingFinancialChange(Guid bookingId, DateTimeOffset now, Func<Booking, BookingFinancialHistory, Result<Guid>> operation)
     {
         if (Pricing.Currency != Currency.Eur)

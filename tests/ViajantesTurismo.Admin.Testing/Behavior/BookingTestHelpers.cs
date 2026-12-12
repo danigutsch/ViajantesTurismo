@@ -69,7 +69,7 @@ public static class BookingTestHelpers
             var bookingResult = AddSingleCustomerBooking(tour, new SingleBookingOptions(CustomerId: customer.Id));
             if (bookingResult.IsSuccess)
             {
-                bookingResult.Value.Confirm();
+                tour.ConfirmBooking(bookingResult.Value.Id);
             }
         }
 
@@ -108,7 +108,7 @@ public static class BookingTestHelpers
                 CompanionCustomerId: companion.Id));
             if (bookingResult.IsSuccess)
             {
-                bookingResult.Value.Confirm();
+                tour.ConfirmBooking(bookingResult.Value.Id);
             }
         }
 
@@ -159,7 +159,7 @@ public static class BookingTestHelpers
             var bookingResult = AddSingleCustomerBooking(tour, new SingleBookingOptions(CustomerId: customer.Id));
             if (bookingResult.IsSuccess)
             {
-                bookingResult.Value.Cancel();
+                tour.CancelBooking(bookingResult.Value.Id);
             }
         }
 

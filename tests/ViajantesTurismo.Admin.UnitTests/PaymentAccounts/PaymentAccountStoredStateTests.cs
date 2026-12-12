@@ -67,7 +67,7 @@ public sealed class PaymentAccountStoredStateTests
             "label" => state with { Label = " invalid " },
             "status" => state with { Status = (PaymentAccountStatus)999 },
             "revisions" => state with { Revisions = [] },
-            "reviews" => state with { Reviews = null! },
+            "reviews" => state with { Reviews = default },
             "missing-version-events" => state with { Version = 1 },
             "revision-id" => state with { Revisions = [first with { Id = Guid.Empty }, second] },
             "duplicate-revision" => state with { Revisions = [first, second with { Id = first.Id }] },

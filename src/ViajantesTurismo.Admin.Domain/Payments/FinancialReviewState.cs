@@ -7,7 +7,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="ReviewerId">Identifier of the reviewing actor.</param>
 /// <param name="ReviewedAt">UTC review instant.</param>
 /// <param name="ChangesRequested">Whether the reviewer requested changes rather than accepting.</param>
-internal sealed record FinancialReviewState(Guid Id, Guid TargetId, int TargetRevision, string ReviewerId, DateTimeOffset ReviewedAt, bool ChangesRequested)
+public sealed record FinancialReviewState(Guid Id, Guid TargetId, int TargetRevision, string ReviewerId, DateTimeOffset ReviewedAt, bool ChangesRequested)
 {
+    /// <inheritdoc />
     public override string ToString() => "FinancialReviewState [redacted]";
 }

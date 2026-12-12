@@ -31,13 +31,13 @@ public sealed class TourCapacity : ValueObject
     }
 
     /// <summary>Gets the number of places remaining for the supplied occupancy.</summary>
-    internal int AvailableSpotsAt(int customerCount) => MaxCustomers - customerCount;
+    public int AvailableSpotsAt(int customerCount) => MaxCustomers - customerCount;
 
     /// <summary>Determines whether the supplied occupancy reaches the tour minimum.</summary>
-    internal bool HasReachedMinimum(int customerCount) => customerCount >= MinCustomers;
+    public bool HasReachedMinimum(int customerCount) => customerCount >= MinCustomers;
 
     /// <summary>Determines whether the supplied occupancy has filled the tour.</summary>
-    internal bool IsFullAt(int customerCount) => customerCount >= MaxCustomers;
+    public bool IsFullAt(int customerCount) => customerCount >= MaxCustomers;
 
     /// <summary>
     /// Creates a new tour capacity with validation.
