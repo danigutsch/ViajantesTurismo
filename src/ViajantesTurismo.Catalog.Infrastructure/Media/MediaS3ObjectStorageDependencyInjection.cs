@@ -8,15 +8,15 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Media;
 /// <summary>Registers S3-backed media object storage.</summary>
 internal static class MediaS3ObjectStorageDependencyInjection
 {
-    /// <summary>Adds the S3 object store bound to the given configuration section, limited to the catalog media object key length.</summary>
-    public static IServiceCollection AddMediaS3ObjectStorage(this IServiceCollection services, IConfiguration configuration, string sectionName = MediaObjectStorageConfiguration.SectionName)
+    /// <summary>Adds the S3 object store bound to the media storage section, limited to the catalog media object key length.</summary>
+    public static IServiceCollection AddMediaS3ObjectStorage(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
         return services.AddS3ObjectStore(options =>
         {
-            configuration.GetSection(sectionName).Bind(options);
+            configuration.GetSection(MediaObjectStorageConfiguration.SectionName).Bind(options);
             options.MaxObjectKeyLength = CatalogDomainLimits.MaxMediaObjectKeyLength;
         });
     }

@@ -1,6 +1,7 @@
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -95,14 +96,15 @@ public static class InfrastructureDependencyInjection
         builder.AddAdminWriteDbContext();
         builder.AddAdminReadDbContext();
 
+        builder.Services.AddSingleton(sp => PaymentOptions.Read(sp.GetRequiredService<IConfiguration>()));
         builder.Services.AddSingleton<PaymentProtection>();
         builder.Services.AddHostedService<PaymentProtectionStartupCheck>();
         builder.Services.AddScoped<IAfterRollback<DownloadPaymentInstructionsCommand, Result<FinalizedDocumentArtifact>>, PaymentInstructionDownloadRollbackAudit>();
         builder.Services.AddSingleton(sp =>
         {
-            var enabled = bool.TryParse(builder.Configuration["Payments:Enabled"], out var configured) && configured;
-            var zone = builder.Configuration["Payments:BusinessTimeZone"];
-            if (enabled && string.IsNullOrWhiteSpace(zone))
+            var payments = sp.GetRequiredService<PaymentOptions>();
+            var zone = payments.BusinessTimeZone;
+            if (payments.Enabled && string.IsNullOrWhiteSpace(zone))
             {
                 throw new InvalidOperationException("Payments require an explicit business time zone.");
             }

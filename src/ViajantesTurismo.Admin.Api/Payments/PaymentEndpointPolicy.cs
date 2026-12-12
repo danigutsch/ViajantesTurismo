@@ -1,6 +1,7 @@
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Infrastructure.Payments;
 
 namespace ViajantesTurismo.Admin.Api.Payments;
 
@@ -19,8 +20,8 @@ internal static class PaymentEndpointPolicy
         group.AddEndpointFilter(async (context, next) =>
         {
             context.HttpContext.Response.Headers.CacheControl = "no-store";
-            var enabled = bool.TryParse(context.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Payments:Enabled"], out var configured) && configured;
-            return enabled ? await next(context) : TypedResults.NotFound();
+            var payments = context.HttpContext.RequestServices.GetRequiredService<PaymentOptions>();
+            return payments.Enabled ? await next(context) : TypedResults.NotFound();
         });
         return group;
     }

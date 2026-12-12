@@ -7,13 +7,11 @@ namespace ViajantesTurismo.Catalog.UnitTests.Media;
 
 public sealed class S3MediaObjectStorageConfigurationTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Uses_cloud_configuration_instead_of_local_section_when_both_exist(bool includeSeaweedFsSection)
+    [Fact]
+    public async Task Uses_cloud_configuration_for_signed_uploads_and_public_addresses()
     {
         // Arrange
-        using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario(includeSeaweedFsSection);
+        using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario();
         var store = scenario.ShouldResolve<IObjectStore>();
         var request = new ObjectUploadRequest("pending/image.jpg", "image/jpeg", 123, TimeSpan.FromMinutes(5));
 
@@ -33,7 +31,7 @@ public sealed class S3MediaObjectStorageConfigurationTests
     public void Binds_cloud_region_credentials_and_preprovisioned_bucket_policy()
     {
         // Arrange
-        using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario(includeSeaweedFsSection: true);
+        using var scenario = CatalogInfrastructureTestServices.CreateS3Scenario();
 
         // Act
         var options = scenario.ShouldResolve<IOptions<S3ObjectStoreOptions>>().Value;

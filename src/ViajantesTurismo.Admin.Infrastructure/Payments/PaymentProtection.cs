@@ -28,7 +28,7 @@ internal sealed class PaymentProtection : IDisposable
     /// <summary>Builds the key ring from configuration and fails startup when keys or certificates are unusable.</summary>
     public PaymentProtection(IConfiguration configuration)
     {
-        Enabled = configuration.GetValue<bool>("Payments:Enabled");
+        Enabled = PaymentOptions.Read(configuration).Enabled;
         var keyDirectory = configuration["Payments:Protection:KeyDirectory"];
         if (!Enabled && string.IsNullOrWhiteSpace(keyDirectory))
         {

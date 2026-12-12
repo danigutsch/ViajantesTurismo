@@ -107,7 +107,7 @@ internal static class CatalogInfrastructureTestServices
         return new CatalogInfrastructureScenario(builder.Services.BuildServiceProvider());
     }
 
-    /// <summary>Creates a scenario configured with the SeaweedFS media storage section.</summary>
+    /// <summary>Creates a scenario whose media storage section points at a SeaweedFS endpoint.</summary>
     public static CatalogInfrastructureScenario CreateSeaweedFsScenario()
     {
         var builder = Host.CreateApplicationBuilder();
@@ -128,8 +128,8 @@ internal static class CatalogInfrastructureTestServices
         return new CatalogInfrastructureScenario(builder.Services.BuildServiceProvider());
     }
 
-    /// <summary>Creates a scenario configured with S3 media storage, optionally with a conflicting incomplete SeaweedFS section.</summary>
-    public static CatalogInfrastructureScenario CreateS3Scenario(bool includeSeaweedFsSection)
+    /// <summary>Creates a scenario configured with cloud S3 media storage.</summary>
+    public static CatalogInfrastructureScenario CreateS3Scenario()
     {
         var builder = Host.CreateApplicationBuilder();
         var configuration = new Dictionary<string, string?>
@@ -137,19 +137,14 @@ internal static class CatalogInfrastructureTestServices
             [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = "Host=localhost;Database=viajantes;Username=test;Password=test",
             [ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "clamav",
             [ClamAvMalwareScannerConfigurationKeys.PortConfigurationKey] = "3310",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:Endpoint"] = "https://s3.eu-central-1.amazonaws.com",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:AuthenticationRegion"] = "eu-central-1",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:ForcePathStyle"] = "false",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:Bucket"] = "cloud-media",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:AccessKey"] = "test-access",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:SecretKey"] = "test-secret",
-            [$"{MediaObjectStorageConfiguration.S3SectionName}:PublicBaseUri"] = "https://cdn.example.com/published/"
+            [$"{MediaObjectStorageConfiguration.SectionName}:Endpoint"] = "https://s3.eu-central-1.amazonaws.com",
+            [$"{MediaObjectStorageConfiguration.SectionName}:AuthenticationRegion"] = "eu-central-1",
+            [$"{MediaObjectStorageConfiguration.SectionName}:ForcePathStyle"] = "false",
+            [$"{MediaObjectStorageConfiguration.SectionName}:Bucket"] = "cloud-media",
+            [$"{MediaObjectStorageConfiguration.SectionName}:AccessKey"] = "test-access",
+            [$"{MediaObjectStorageConfiguration.SectionName}:SecretKey"] = "test-secret",
+            [$"{MediaObjectStorageConfiguration.SectionName}:PublicBaseUri"] = "https://cdn.example.com/published/"
         };
-        if (includeSeaweedFsSection)
-        {
-            // An incomplete local section must not override valid production configuration.
-            configuration[$"{MediaObjectStorageConfiguration.SectionName}:Endpoint"] = "http://seaweedfs:8333";
-        }
         builder.Configuration.AddInMemoryCollection(configuration);
         builder.AddCatalogInfrastructure();
 

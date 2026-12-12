@@ -1,17 +1,13 @@
 namespace ViajantesTurismo.Catalog.Infrastructure.Media;
 
 /// <summary>
-/// Names the configuration sections that select the durable media object store.
+/// Names the configuration section of the S3-compatible durable media object store, used for SeaweedFS and cloud
+/// object storage alike.
 /// </summary>
 internal static class MediaObjectStorageConfiguration
 {
     /// <summary>
-    /// Gets the SeaweedFS configuration section name.
+    /// Gets the S3 configuration section name.
     /// </summary>
-    public const string SectionName = "Catalog:MediaObjectStorage:SeaweedFs";
-
-    /// <summary>
-    /// Gets the production S3 configuration section name.
-    /// </summary>
-    public const string S3SectionName = "Catalog:MediaObjectStorage:S3";
+    public const string SectionName = "Catalog:MediaObjectStorage:S3";
 }
