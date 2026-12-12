@@ -110,7 +110,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await using var scope = _provider.CreateAsyncScope();
         var now = TimeProvider.System.GetUtcNow();
         var hold = Hold.Place(
-            DocumentHoldScopes.ForLineage(lineageId),
+            Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId),
             HoldBasis.LegalClaim, "purpose-1", "authority-1", "admin-1", now, now, now.AddDays(30));
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(global::System.Data.IsolationLevel.ReadCommitted, ct);

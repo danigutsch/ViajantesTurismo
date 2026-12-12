@@ -56,6 +56,7 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     public Hold AddHold(Guid lineageId)
     {
         var hold = Hold.Place(
+            Guid.CreateVersion7(),
             DocumentHoldScopes.ForLineage(lineageId),
             HoldBasis.LegalClaim,
             "purpose.claim-001",

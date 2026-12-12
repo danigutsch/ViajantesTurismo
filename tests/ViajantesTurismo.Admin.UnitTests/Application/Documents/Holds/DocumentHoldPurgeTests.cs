@@ -19,7 +19,7 @@ public sealed class DocumentHoldPurgeTests
         // Arrange
         var lineageId = Guid.CreateVersion7();
         var holds = new InMemoryDispositionHoldStore();
-        var hold = Hold.Place(DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose.claim", "authority:case", "actor-1", Now, Now, Now.AddDays(30));
+        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose.claim", "authority:case", "actor-1", Now, Now, Now.AddDays(30));
         holds.Holds.Add(hold);
         var guard = new FakeDispositionHoldGuard();
         guard.RestrainingHoldIds.Add(hold.Id);
@@ -103,7 +103,7 @@ public sealed class DocumentHoldPurgeTests
         var store = new FakeDocumentStore();
         store.Documents.Add(expired.Id, expired);
         var holds = new InMemoryDispositionHoldStore();
-        var hold = Hold.Place(DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now, Now, Now.AddDays(30));
+        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now, Now, Now.AddDays(30));
         holds.Holds.Add(hold);
         var guard = new FakeDispositionHoldGuard();
         guard.RestrainingHoldIds.Add(hold.Id);
@@ -126,7 +126,7 @@ public sealed class DocumentHoldPurgeTests
         var store = new FakeDocumentStore();
         store.Documents.Add(expired.Id, expired);
         var holds = new InMemoryDispositionHoldStore();
-        var hold = Hold.Place(DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now.AddDays(-1), Now.AddDays(-1), Now.AddDays(30));
+        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now.AddDays(-1), Now.AddDays(-1), Now.AddDays(30));
         hold.Release("actor-2", "reason.closed", Now);
         holds.Holds.Add(hold);
         var clock = new FakeTimeProvider(Now);

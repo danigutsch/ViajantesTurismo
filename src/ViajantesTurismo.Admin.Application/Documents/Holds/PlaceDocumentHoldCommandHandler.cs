@@ -83,6 +83,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
         try
         {
             return Result.Ok(Hold.Place(
+                Guid.CreateVersion7(),
                 DocumentHoldScopes.ForLineage(lineageId),
                 command.Basis,
                 command.PurposeCode,

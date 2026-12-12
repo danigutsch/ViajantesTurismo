@@ -52,7 +52,7 @@ internal static class BookingDocumentHoldTestData
             var lineageId = Guid.CreateVersion7();
             query.LineagesByBooking[id] = [lineageId];
             var hold = Hold.Place(
-                DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose-1", "authority-1", "admin-1", now, now, now.AddDays(30));
+                Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose-1", "authority-1", "admin-1", now, now, now.AddDays(30));
             store.Holds.Add(hold);
             holdId = hold.Id;
         }

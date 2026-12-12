@@ -344,7 +344,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         var transaction = await context.Database.BeginTransactionAsync(ct);
         var now = TimeProvider.System.GetUtcNow();
-        var hold = Hold.Place(DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", "actor-0001", now, now, now.AddDays(90));
+        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", "actor-0001", now, now, now.AddDays(90));
         await scope.ServiceProvider.GetRequiredService<IDispositionHoldStore>().Add(hold, ct);
         await context.SaveChangesAsync(ct);
         return async () =>

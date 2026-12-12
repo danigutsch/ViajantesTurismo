@@ -48,7 +48,7 @@ internal static class SubjectRequestHandlerTestData
         ArgumentNullException.ThrowIfNull(harness);
         var now = harness.Clock.GetUtcNow();
         var hold = Hold.Place(
-            DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose-1", "authority-1", SubjectRequestTestData.AdminId, now, now, now.AddDays(30));
+            Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId), HoldBasis.LegalClaim, "purpose-1", "authority-1", SubjectRequestTestData.AdminId, now, now, now.AddDays(30));
         harness.Holds.Holds.Add(hold);
         return hold;
     }

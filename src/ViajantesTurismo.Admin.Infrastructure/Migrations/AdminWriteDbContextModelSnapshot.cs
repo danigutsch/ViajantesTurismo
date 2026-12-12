@@ -82,7 +82,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(193)
                     .HasColumnType("character varying(193)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "disposition-hold.id");
 
                 b.HasIndex("Scope");
 

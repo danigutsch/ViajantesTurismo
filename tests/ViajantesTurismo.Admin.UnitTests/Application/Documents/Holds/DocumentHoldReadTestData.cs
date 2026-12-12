@@ -13,7 +13,7 @@ internal static class DocumentHoldReadTestData
     public static Hold AddHold(DocumentHoldHarness harness, Guid lineageId, DateTimeOffset reviewDueAt, HoldBasis basis = HoldBasis.LegalClaim, DateTimeOffset? placedAt = null)
     {
         var placed = placedAt ?? harness.Now.AddDays(-10);
-        var hold = Hold.Place(DocumentHoldScopes.ForLineage(lineageId), basis, "purpose.claim-001", "authority:case-0001", "actor-0001", placed, placed, reviewDueAt);
+        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(lineageId), basis, "purpose.claim-001", "authority:case-0001", "actor-0001", placed, placed, reviewDueAt);
         harness.Store.Holds.Add(hold);
         return hold;
     }

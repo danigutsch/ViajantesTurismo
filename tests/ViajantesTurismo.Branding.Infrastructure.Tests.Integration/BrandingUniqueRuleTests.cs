@@ -19,7 +19,7 @@ public sealed class BrandingUniqueRuleTests
             .ShouldHaveSingleItem();
 
         // Assert
-        index.FindAnnotation(UniqueRuleIndexBuilderExtensions.AnnotationName).ShouldNotBeNull().Value
+        index.FindAnnotation(UniqueRuleBuilderExtensions.AnnotationName).ShouldNotBeNull().Value
             .ShouldBe(BrandingSettingsRevisionRecord.UniqueRule);
         index.Properties.Select(property => property.Name)
             .ShouldBe([nameof(BrandingSettingsRevisionRecord.SourceEpoch), nameof(BrandingSettingsRevisionRecord.SourceRevision)]);
