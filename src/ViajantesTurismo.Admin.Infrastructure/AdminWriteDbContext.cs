@@ -77,6 +77,19 @@ internal sealed class AdminWriteDbContext(
         return result;
     }
 
+    /// <summary>Saves tracked changes and reports a lost race for the initial staff member, whichever store starts the save.</summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (StaffSchema.IsInitialMemberRace(exception))
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+    }
+
     /// <summary>Saves tracked changes, translating unique-constraint and revision conflicts into domain conflict exceptions.</summary>
     public async Task SaveEntities(CancellationToken ct)
     {

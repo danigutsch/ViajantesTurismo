@@ -48,7 +48,7 @@ internal static class StaffDirectoryEndpoints
     private static async Task<Ok<GetStaffDirectoryDto>> Read([FromServices] IStaffDirectoryQuery query, CancellationToken ct) =>
         TypedResults.Ok(await query.Read(ct));
 
-    private static async Task<Results<NoContent, UnauthorizedHttpResult>> EnsureInitialMember(
+    private static async Task<Results<NoContent, UnauthorizedHttpResult, Conflict<ProblemDetails>>> EnsureInitialMember(
         [FromServices] ISender sender, HttpContext context, CancellationToken ct)
     {
         var actorId = context.User.GetSubjectId();
@@ -59,7 +59,12 @@ internal static class StaffDirectoryEndpoints
 
         var displayName = context.User.FindFirst(NameClaim)?.Value ?? context.User.FindFirst(PreferredUsernameClaim)?.Value ?? string.Empty;
         var result = await sender.Send(new EnsureInitialStaffMemberCommand(actorId, displayName), ct);
-        return result.IsSuccess ? TypedResults.NoContent() : throw new InvalidOperationException("Unexpected initial staff member result.");
+        return result.Status switch
+        {
+            ResultStatus.Ok => TypedResults.NoContent(),
+            ResultStatus.Conflict => result.ToConflict(),
+            _ => throw new InvalidOperationException("Unexpected initial staff member result."),
+        };
     }
 
     private static async Task<Results<Created, UnauthorizedHttpResult, ValidationProblem, Conflict<ProblemDetails>>> Register(
