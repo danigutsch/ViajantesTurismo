@@ -154,7 +154,7 @@ public sealed class PaymentTermValidationTests
         var state = invalid switch
         {
             "id" => approved with { Id = Guid.Empty },
-            "missing-installments" => approved with { Installments = null! },
+            "missing-installments" => approved with { Installments = default },
             "installment-id" => approved with { Installments = [approved.Installments[0] with { Id = Guid.Empty }] },
             "installment-amount" => approved with { Installments = [approved.Installments[0] with { Amount = 0m }] },
             "approval-actor" => approved with { Approval = approved.Approval.ShouldNotBeNull() with { ActorId = "" } },

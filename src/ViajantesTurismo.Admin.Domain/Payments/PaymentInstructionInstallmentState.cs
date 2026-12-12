@@ -6,7 +6,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="EuroAmount">Outstanding EUR amount selected.</param>
 /// <param name="SettlementAmount">Settlement-currency amount assigned to this installment.</param>
 /// <param name="RoundingAdjustment">Difference from rounding this installment independently.</param>
-internal sealed record PaymentInstructionInstallmentState(Guid InstallmentId, DateOnly DueDate, decimal EuroAmount, decimal SettlementAmount, decimal RoundingAdjustment)
+public sealed record PaymentInstructionInstallmentState(Guid InstallmentId, DateOnly DueDate, decimal EuroAmount, decimal SettlementAmount, decimal RoundingAdjustment)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentInstructionInstallmentState [redacted]";
 }

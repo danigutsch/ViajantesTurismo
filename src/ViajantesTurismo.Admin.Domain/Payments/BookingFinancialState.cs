@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
 /// <summary>Persisted snapshot of a booking's append-only financial history.</summary>
@@ -16,7 +18,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="RefundCorrections">Approved corrections of refunds.</param>
 /// <param name="Reviews">Review decisions recorded against drafts.</param>
 /// <param name="Withdrawals">Withdrawals of previously granted approvals.</param>
-internal sealed record BookingFinancialState(int SchemaVersion, Guid BookingId, long Version, DateTimeOffset LastChangedAt, PaymentScheduleState[] Schedules, BookingQuoteState[] Quotes, PaymentReceiptState[] Receipts, ReceiptReconciliationState[] Reconciliations, PaymentAllocationState[] Allocations, PaymentAllocationReleaseState[] Releases, PaymentRefundState[] Refunds, PaymentReceiptReversalState[] Reversals, PaymentRefundCorrectionState[] RefundCorrections, FinancialReviewState[] Reviews, FinancialApprovalWithdrawalState[] Withdrawals)
+public sealed record BookingFinancialState(int SchemaVersion, Guid BookingId, long Version, DateTimeOffset LastChangedAt, ImmutableArray<PaymentScheduleState> Schedules, ImmutableArray<BookingQuoteState> Quotes, ImmutableArray<PaymentReceiptState> Receipts, ImmutableArray<ReceiptReconciliationState> Reconciliations, ImmutableArray<PaymentAllocationState> Allocations, ImmutableArray<PaymentAllocationReleaseState> Releases, ImmutableArray<PaymentRefundState> Refunds, ImmutableArray<PaymentReceiptReversalState> Reversals, ImmutableArray<PaymentRefundCorrectionState> RefundCorrections, ImmutableArray<FinancialReviewState> Reviews, ImmutableArray<FinancialApprovalWithdrawalState> Withdrawals)
 {
+    /// <inheritdoc />
     public override string ToString() => "BookingFinancialState [redacted]";
 }

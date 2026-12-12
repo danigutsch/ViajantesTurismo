@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace ViajantesTurismo.Admin.Domain.PaymentAccounts;
 
 /// <summary>Persistence snapshot of a payment account aggregate.</summary>
@@ -8,9 +10,10 @@ namespace ViajantesTurismo.Admin.Domain.PaymentAccounts;
 /// <param name="Status">The account lifecycle status.</param>
 /// <param name="Revisions">The recipient revisions, oldest first.</param>
 /// <param name="Reviews">The recorded review decisions.</param>
-internal sealed record PaymentAccountState(
+public sealed record PaymentAccountState(
     int SchemaVersion, Guid Id, long Version, string Label, PaymentAccountStatus Status,
-    PaymentAccountRevisionState[] Revisions, PaymentAccountReviewState[] Reviews)
+    ImmutableArray<PaymentAccountRevisionState> Revisions, ImmutableArray<PaymentAccountReviewState> Reviews)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentAccountState [redacted]";
 }

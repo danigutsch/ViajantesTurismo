@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
 /// <summary>Persisted refund of a receipt.</summary>
@@ -15,7 +17,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="CreatedBy">Actor who drafted the refund.</param>
 /// <param name="CreatedAt">UTC draft instant.</param>
 /// <param name="Approval">Approval of the refund; null while it is a draft.</param>
-internal sealed record PaymentRefundState(Guid Id, Guid ReceiptId, decimal OriginalCashBasis, decimal EuroCreditReversed, decimal EuroCashPayable, decimal ActualSettlement, decimal FxDifference, Guid? QuoteId, PaymentSelectionState[] ReversedAllocations, string Reference, DateTimeOffset PerformedAt, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
+public sealed record PaymentRefundState(Guid Id, Guid ReceiptId, decimal OriginalCashBasis, decimal EuroCreditReversed, decimal EuroCashPayable, decimal ActualSettlement, decimal FxDifference, Guid? QuoteId, ImmutableArray<PaymentSelectionState> ReversedAllocations, string Reference, DateTimeOffset PerformedAt, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentRefundState [redacted]";
 }

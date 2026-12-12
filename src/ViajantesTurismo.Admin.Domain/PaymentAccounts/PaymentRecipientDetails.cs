@@ -76,11 +76,11 @@ public sealed class PaymentRecipientDetails : ValueObject
         string recipientName, string? ispb, string? branch, string? accountNumber, BrazilianAccountType accountType, string? taxId) =>
         Restore(new PaymentRecipientState(PaymentAccountKind.BrazilianBank, recipientName, null, null, PixKeyType.None, null, ispb, branch, accountNumber, accountType, taxId, Currency.Brl));
 
-    /// <summary>Exports the recipient details as a persistence snapshot.</summary>
-    internal PaymentRecipientState ExportState() => _state;
+    /// <summary>Exports the immutable snapshot that persistence stores with an instruction. It holds recipient details: protect it and do not log it.</summary>
+    public PaymentRecipientState ExportState() => _state;
 
     /// <summary>Validates untrusted persisted state and rebuilds the recipient details, failing when invalid.</summary>
-    internal static Result<PaymentRecipientDetails> Restore(PaymentRecipientState? state)
+    public static Result<PaymentRecipientDetails> Restore(PaymentRecipientState? state)
     {
         if (state is null || !FinancialCurrencies.IsSupported(state.SettlementCurrency) || string.IsNullOrWhiteSpace(state.RecipientName)
             || state.RecipientName.Length > AdminDomainLimits.MaxNameLength

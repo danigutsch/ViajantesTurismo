@@ -11,7 +11,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="CreatedBy">Actor who drafted the quote.</param>
 /// <param name="CreatedAt">UTC instant the quote was drafted.</param>
 /// <param name="Approval">Approval of the quote; null while it is a draft.</param>
-internal sealed record BookingQuoteState(Guid Id, decimal BrlPerEuro, string Source, string Reference, DateTimeOffset AgreedAt, DateTimeOffset ExpiresAt, bool ForRefund, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
+public sealed record BookingQuoteState(Guid Id, decimal BrlPerEuro, string Source, string Reference, DateTimeOffset AgreedAt, DateTimeOffset ExpiresAt, bool ForRefund, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
 {
+    /// <inheritdoc />
     public override string ToString() => "BookingQuoteState [redacted]";
 }

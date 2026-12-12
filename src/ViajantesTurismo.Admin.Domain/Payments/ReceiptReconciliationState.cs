@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
 /// <summary>Persisted reconciliation of a receipt into EUR credit.</summary>
@@ -10,7 +12,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="CreatedBy">Actor who drafted the reconciliation.</param>
 /// <param name="CreatedAt">UTC draft instant.</param>
 /// <param name="Approval">Approval; null while it is a draft.</param>
-internal sealed record ReceiptReconciliationState(Guid Id, Guid ReceiptId, decimal EuroCredit, Guid? QuoteId, Guid? InstructionId, PaymentSelectionState[] Allocations, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
+public sealed record ReceiptReconciliationState(Guid Id, Guid ReceiptId, decimal EuroCredit, Guid? QuoteId, Guid? InstructionId, ImmutableArray<PaymentSelectionState> Allocations, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval)
 {
+    /// <inheritdoc />
     public override string ToString() => "ReceiptReconciliationState [redacted]";
 }

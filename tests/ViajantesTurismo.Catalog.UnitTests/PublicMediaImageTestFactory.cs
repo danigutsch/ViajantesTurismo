@@ -44,6 +44,28 @@ internal static class PublicMediaImageTestFactory
         return result.Value;
     }
 
+    /// <summary>Creates a ready image with two renditions, a caption and the given gallery placements.</summary>
+    public static PublicMediaImage CreateGalleryImage(IReadOnlyList<MediaImageTourLink> tourLinks) =>
+        PublicMediaImage.Create(
+            new PublicMediaImageMetadata
+            {
+                Id = Guid.CreateVersion7(),
+                SourceObjectKey = "media/source.jpg",
+                Checksum = "sha256:abc",
+                ContentType = "image/jpeg",
+                FileSizeBytes = 2048,
+                Dimensions = new MediaImageDimensions(1200, 800),
+                ProcessingStatus = MediaImageProcessingStatus.Ready,
+                AltText = "Cyclists in the mountains",
+                Caption = "Morning ride"
+            },
+            [
+                new MediaImageResponsiveVariant("media/one-1280.jpg", 1280, 853, "image/jpeg", 4096),
+                new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)
+            ],
+            ["mountain", "summer"],
+            tourLinks).Value;
+
     /// <summary>Creates a pending image with no variants and a link to a new tour.</summary>
     public static PublicMediaImage CreatePendingImage(Guid imageId, long fileSizeBytes)
     {

@@ -29,6 +29,8 @@ Use nested `AGENTS.md` files for scoped rules.
     - Infrastructure: `src/ViajantesTurismo.Admin.Infrastructure`
     - API: `src/ViajantesTurismo.Admin.Api`
 - Keep business rules in the Domain layer; do not move them into API or infrastructure code.
+- Grant `InternalsVisibleTo` only to test projects (`*Tests`, `*.Tests.*`), never to another library, host, or `*.Testing`
+    project; give other projects a deliberate public API. See `docs/CODING_GUIDELINES.md#internal-members`.
 - Add domain behavior when it names a real business rule for the current use case, even if only one
     caller needs it today; avoid speculative helper abstractions without a current use case.
 - SharedKernel implementations live in the separate SharedKernel repository. Consume

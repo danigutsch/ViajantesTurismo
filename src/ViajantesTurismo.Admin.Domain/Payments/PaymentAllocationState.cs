@@ -7,7 +7,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="EuroAmount">EUR amount allocated.</param>
 /// <param name="CreatedBy">Actor who created the allocation.</param>
 /// <param name="CreatedAt">UTC creation instant.</param>
-internal sealed record PaymentAllocationState(Guid Id, Guid ReceiptId, Guid InstallmentId, decimal EuroAmount, string CreatedBy, DateTimeOffset CreatedAt)
+public sealed record PaymentAllocationState(Guid Id, Guid ReceiptId, Guid InstallmentId, decimal EuroAmount, string CreatedBy, DateTimeOffset CreatedAt)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentAllocationState [redacted]";
 }

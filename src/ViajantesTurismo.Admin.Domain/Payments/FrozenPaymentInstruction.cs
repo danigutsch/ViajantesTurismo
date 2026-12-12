@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
@@ -102,13 +103,13 @@ public sealed class FrozenPaymentInstruction
         && paymentDate <= _state.Installments.Min(item => item.DueDate) && quoteId == _state.QuoteId && settledAt is { } instant && instant >= _state.CreatedAt
         && (_state.Quote is null || instant >= _state.Quote.AgreedAt && instant < _state.Quote.ExpiresAt);
     /// <summary>Checks that allocations match exactly the frozen installments and EUR amounts.</summary>
-    internal bool MatchesAllocations(PaymentSelectionState[] allocations) => allocations.Length == _state.Installments.Length
+    internal bool MatchesAllocations(ImmutableArray<PaymentSelectionState> allocations) => allocations.Length == _state.Installments.Length
         && allocations.All(item => _state.Installments.Any(installment => installment.InstallmentId == item.TargetId && installment.EuroAmount == item.EuroAmount));
 
-    /// <summary>Exports the frozen terms for persistence.</summary>
-    internal PaymentInstructionTermsState ExportState() => _state;
+    /// <summary>Exports the immutable snapshot that persistence stores. It holds financial amounts: protect it and do not log it.</summary>
+    public PaymentInstructionTermsState ExportState() => _state;
     /// <summary>Rebuilds an instruction from stored terms, failing when they are inconsistent.</summary>
-    internal static Result<FrozenPaymentInstruction> Restore(PaymentInstructionTermsState? state)
+    public static Result<FrozenPaymentInstruction> Restore(PaymentInstructionTermsState? state)
     {
         try
         {
@@ -121,7 +122,7 @@ public sealed class FrozenPaymentInstruction
         if (state is null || state.BookingId == Guid.Empty || state.ScheduleId == Guid.Empty || state.AccountId == Guid.Empty || state.AccountRevisionId == Guid.Empty
             || !FinancialCurrencies.IsSupported(state.Currency) || state.CreatedAt == default || state.CreatedAt.Offset != TimeSpan.Zero
             || string.IsNullOrWhiteSpace(state.Reference) || state.Reference.Length > 128 || state.Reference.Any(char.IsControl)
-            || state.Installments is not { Length: > 0 } || state.Installments.Any(item => item is null || item.InstallmentId == Guid.Empty || item.EuroAmount <= 0
+            || state.Installments.IsDefaultOrEmpty || state.Installments.Any(item => item is null || item.InstallmentId == Guid.Empty || item.EuroAmount <= 0
                 || decimal.Round(item.EuroAmount, 2) != item.EuroAmount || item.DueDate == default || item.SettlementAmount < 0 || decimal.Round(item.SettlementAmount, 2) != item.SettlementAmount)
             || state.Installments.Select(item => item.InstallmentId).Distinct().Count() != state.Installments.Length
             || state.EuroAmount != state.Installments.Sum(item => item.EuroAmount) || state.SettlementAmount <= 0 || state.SettlementAmount != state.Installments.Sum(item => item.SettlementAmount)

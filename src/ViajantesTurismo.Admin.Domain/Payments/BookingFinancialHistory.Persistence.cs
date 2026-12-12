@@ -1,19 +1,29 @@
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
 public sealed partial class BookingFinancialHistory
 {
     /// <summary>Rebuilds a history from a stored snapshot, failing when the snapshot is inconsistent.</summary>
-    internal static Result<BookingFinancialHistory> Restore(BookingFinancialState? state)
+    public static Result<BookingFinancialHistory> Restore(BookingFinancialState? state)
     {
         try
         {
             return RestoreValidated(state);
         }
         catch (OverflowException) { return FinancialErrors.Invalid("storedFinancialTotals").ConvertError<BookingFinancialHistory>(); }
+    }
+
+    /// <summary>Completes the loading of a booking with its restored history.</summary>
+    /// <exception cref="InvalidOperationException">The history belongs to another booking, or the booking already has a newer one.</exception>
+    public void AttachTo(Booking booking)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+        booking.RestoreFinancialHistory(this);
     }
 
     private static Result<BookingFinancialHistory> RestoreValidated(BookingFinancialState? state)
@@ -37,9 +47,9 @@ public sealed partial class BookingFinancialHistory
     private static bool HasValidShell([NotNullWhen(true)] BookingFinancialState? state) => state is not null && state.SchemaVersion == 1
         && state.BookingId != Guid.Empty && state.Version >= 0 && Utc(state.LastChangedAt) && HasAllCollections(state) && HasNoNullItems(state);
 
-    private static bool HasAllCollections(BookingFinancialState state) => state.Schedules is not null && state.Quotes is not null && state.Receipts is not null
-        && state.Reconciliations is not null && state.Allocations is not null && state.Releases is not null && state.Refunds is not null
-        && state.Reversals is not null && state.RefundCorrections is not null && state.Reviews is not null && state.Withdrawals is not null;
+    private static bool HasAllCollections(BookingFinancialState state) => !state.Schedules.IsDefault && !state.Quotes.IsDefault && !state.Receipts.IsDefault
+        && !state.Reconciliations.IsDefault && !state.Allocations.IsDefault && !state.Releases.IsDefault && !state.Refunds.IsDefault
+        && !state.Reversals.IsDefault && !state.RefundCorrections.IsDefault && !state.Reviews.IsDefault && !state.Withdrawals.IsDefault;
 
     private static bool HasNoNullItems(BookingFinancialState state) => !state.Schedules.Any(item => item is null) && !state.Quotes.Any(item => item is null)
         && !state.Receipts.Any(item => item is null) && !state.Reconciliations.Any(item => item is null) && !state.Allocations.Any(item => item is null)
@@ -203,7 +213,7 @@ public sealed partial class BookingFinancialHistory
         foreach (var reversal in state.Reversals)
         {
             var receipt = state.Receipts.SingleOrDefault(item => item.Id == reversal.ReceiptId);
-            if (receipt is null || reversal.AllocationIds is null || !ValidApproval(reversal.Approval, receipt.CreatedAt) || reversal.Approval.Reason != FinancialReason.ReceiptError
+            if (receipt is null || reversal.AllocationIds.IsDefault || !ValidApproval(reversal.Approval, receipt.CreatedAt) || reversal.Approval.Reason != FinancialReason.ReceiptError
                 || history.ActiveRefunds().Any(item => item.ReceiptId == receipt.Id)
                 || !reversal.AllocationIds.Order().SequenceEqual(state.Allocations.Where(item => item.ReceiptId == receipt.Id).Select(item => item.Id).Order()))
             {
@@ -268,7 +278,7 @@ public sealed partial class BookingFinancialHistory
         IndependentReview.IsConsistent(approval.ActiveStaffCount, creatorId, approval.ActorId,
             state.Reviews.LastOrDefault(item => item.TargetId == targetId && item.TargetRevision == revision && item.ReviewedAt <= approval.ApprovedAt) is { ChangesRequested: false } review
                 ? review.ReviewerId : null);
-    private static bool ValidStoredSelections(PaymentSelectionState[]? selections) => selections is not null
+    private static bool ValidStoredSelections(ImmutableArray<PaymentSelectionState> selections) => !selections.IsDefault
         && selections.All(item => item is not null && item.TargetId != Guid.Empty && item.EuroAmount > 0 && ExactEuro(item.EuroAmount))
         && selections.Select(item => item.TargetId).Distinct().Count() == selections.Length;
     private static Result<BookingFinancialHistory> InvalidState() => FinancialErrors.Invalid("storedFinancialHistory").ConvertError<BookingFinancialHistory>();

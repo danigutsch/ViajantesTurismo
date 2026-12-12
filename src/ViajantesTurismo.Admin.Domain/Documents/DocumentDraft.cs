@@ -212,31 +212,31 @@ public sealed class DocumentDraft : IEntity<Guid>
     }
 
     /// <summary>Gets the sealed artifact's byte length recorded at finalization.</summary>
-    internal int? FinalizedArtifactLength
+    public int? FinalizedArtifactLength
     {
         get; private set;
     }
 
     /// <summary>Gets the sealed artifact's SHA-256 digest recorded at finalization.</summary>
-    internal string? FinalizedArtifactSha256
+    public string? FinalizedArtifactSha256
     {
         get; private set;
     }
 
     /// <summary>Gets the delivered representation's media type recorded at finalization.</summary>
-    internal string? FinalizedArtifactContentType
+    public string? FinalizedArtifactContentType
     {
         get; private set;
     }
 
     /// <summary>Gets the recorded renderer build identities, or null when finalization supplied none.</summary>
-    internal string? FinalizedArtifactRendererVersion
+    public string? FinalizedArtifactRendererVersion
     {
         get; private set;
     }
 
     /// <summary>Gets the policy covering retention of this sealed revision.</summary>
-    internal string? FinalizedArtifactRetentionPolicy
+    public string? FinalizedArtifactRetentionPolicy
     {
         get; private set;
     }

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -15,7 +16,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="CreatedBy">Actor who recorded the receipt.</param>
 /// <param name="CreatedAt">UTC recording instant.</param>
 /// <param name="ProposedAllocations">EUR allocations proposed when the receipt was recorded.</param>
-internal sealed record PaymentReceiptState(Guid Id, Currency Currency, decimal Gross, decimal Fees, DateOnly PaymentDate, DateTimeOffset? SettledAt, PaymentMethod Method, string Reference, string CreatedBy, DateTimeOffset CreatedAt, PaymentSelectionState[] ProposedAllocations)
+public sealed record PaymentReceiptState(Guid Id, Currency Currency, decimal Gross, decimal Fees, DateOnly PaymentDate, DateTimeOffset? SettledAt, PaymentMethod Method, string Reference, string CreatedBy, DateTimeOffset CreatedAt, ImmutableArray<PaymentSelectionState> ProposedAllocations)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentReceiptState [redacted]";
 }

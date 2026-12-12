@@ -56,7 +56,7 @@ internal sealed class PaymentHistoryStore(AdminWriteDbContext context, PaymentPr
         var rows = await context.Set<PaymentHistoryRow>().AsNoTracking().Where(row => ids.Contains(row.BookingId)).ToArrayAsync(ct);
         foreach (var row in rows)
         {
-            bookings.Single(booking => booking.Id == row.BookingId).RestoreFinancialHistory(Decode(row));
+            Decode(row).AttachTo(bookings.Single(booking => booking.Id == row.BookingId));
         }
     }
 

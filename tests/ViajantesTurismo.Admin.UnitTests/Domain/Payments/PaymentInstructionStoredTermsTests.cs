@@ -63,7 +63,7 @@ public sealed class PaymentInstructionStoredTermsTests
             "blank-reference" => terms with { Reference = " " },
             "overlong-reference" => terms with { Reference = new string('r', 129) },
             "control-character-reference" => terms with { Reference = "reference\n" },
-            "installments-missing" => terms with { Installments = null! },
+            "installments-missing" => terms with { Installments = default },
             "no-installments" => terms with { Installments = [] },
             "missing-installment" => terms with { Installments = [null!, second] },
             "installment-without-id" => terms with { Installments = [first with { InstallmentId = Guid.Empty }, second] },

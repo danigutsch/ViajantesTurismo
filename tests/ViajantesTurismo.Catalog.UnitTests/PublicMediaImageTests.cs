@@ -615,4 +615,80 @@ public sealed class PublicMediaImageTests
         var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
         validationErrors.ContainsKey(nameof(PublicMediaImage.ResponsiveVariants)).ShouldBeTrue();
     }
+
+    [Fact]
+    public void A_copy_keeps_the_whole_image_and_orders_its_placements()
+    {
+        // Arrange
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+        var image = PublicMediaImageTestFactory.CreateGalleryImage([new MediaImageTourLink(second, 4, false), new MediaImageTourLink(first, 1, true)]);
+        image.SetReviewedAccessibilityText(ContentCulture.Create("pt-BR").Value, "Ciclistas nas montanhas", null, isDecorative: false).IsSuccess.ShouldBeTrue();
+
+        // Act
+        var copy = image.Copy();
+
+        // Assert
+        copy.ShouldNotBeSameAs(image);
+        copy.Id.ShouldBe(image.Id);
+        copy.SourceObjectKey.ShouldBe(image.SourceObjectKey);
+        copy.Checksum.ShouldBe(image.Checksum);
+        copy.ContentType.ShouldBe(image.ContentType);
+        copy.FileSizeBytes.ShouldBe(image.FileSizeBytes);
+        copy.Dimensions.ShouldBe(image.Dimensions);
+        copy.ProcessingStatus.ShouldBe(image.ProcessingStatus);
+        copy.AltText.ShouldBe(image.AltText);
+        copy.Caption.ShouldBe(image.Caption);
+        copy.Tags.ShouldBe(image.Tags);
+        copy.ResponsiveVariants.ShouldBe(image.ResponsiveVariants);
+        copy.AccessibilityTexts.ShouldBe(image.AccessibilityTexts);
+        copy.TourLinks.Select(link => link.CatalogTourId).ShouldBe([first, second]);
+    }
+
+    [Fact]
+    public void Changing_a_copy_leaves_the_original_image_unchanged()
+    {
+        // Arrange
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var copy = image.Copy();
+
+        // Act
+        var draft = copy.SetDraftAccessibilityText(PublicContentCultures.Supported.Default, "New draft", null);
+
+        // Assert
+        draft.IsSuccess.ShouldBeTrue();
+        copy.AltText.ShouldBe("New draft");
+        image.AltText.ShouldBe("Cyclists in the mountains");
+        image.RequiresHumanReview.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_copy_for_a_tour_keeps_only_that_tours_placement()
+    {
+        // Arrange
+        var tourId = Guid.CreateVersion7();
+        var placement = new MediaImageTourLink(tourId, 4, false);
+        var image = PublicMediaImageTestFactory.CreateGalleryImage([new MediaImageTourLink(Guid.CreateVersion7(), 1, true), placement]);
+
+        // Act
+        var copy = image.CopyForTour(tourId);
+
+        // Assert
+        copy.Id.ShouldBe(image.Id);
+        copy.TourLinks.ShouldHaveSingleItem().ShouldBe(placement);
+        image.TourLinks.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void An_image_cannot_be_copied_for_a_tour_it_is_not_placed_in()
+    {
+        // Arrange
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+
+        // Act
+        var copy = () => image.CopyForTour(Guid.CreateVersion7());
+
+        // Assert
+        copy.ShouldThrow<ArgumentException>();
+    }
 }

@@ -98,7 +98,7 @@ public sealed class PaymentScheduleRevision
     /// <summary>Rebuilds a revision from a stored snapshot, failing when it is inconsistent.</summary>
     internal static Result<PaymentScheduleRevision> Restore(PaymentScheduleState state)
     {
-        if (state.Id == Guid.Empty || state.Installments is null || state.Installments.Any(item => item is null || item.Id == Guid.Empty))
+        if (state.Id == Guid.Empty || state.Installments.IsDefault || state.Installments.Any(item => item is null || item.Id == Guid.Empty))
         {
             return FinancialErrors.Invalid("storedSchedule").ConvertError<PaymentScheduleRevision>();
         }

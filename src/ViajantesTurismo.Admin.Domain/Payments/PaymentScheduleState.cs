@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
 /// <summary>Persisted payment schedule revision.</summary>
@@ -10,7 +12,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="CreatedAt">UTC draft instant.</param>
 /// <param name="Approval">Approval of the schedule; null while it is a draft.</param>
 /// <param name="Superseded">Whether a later approved revision replaced this one.</param>
-internal sealed record PaymentScheduleState(Guid Id, int Number, decimal Obligation, decimal BookingPrice, PaymentInstallmentState[] Installments, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval, bool Superseded)
+public sealed record PaymentScheduleState(Guid Id, int Number, decimal Obligation, decimal BookingPrice, ImmutableArray<PaymentInstallmentState> Installments, string CreatedBy, DateTimeOffset CreatedAt, FinancialApprovalState? Approval, bool Superseded)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentScheduleState [redacted]";
 }

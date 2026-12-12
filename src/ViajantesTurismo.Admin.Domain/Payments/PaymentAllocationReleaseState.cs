@@ -5,7 +5,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="AllocationId">Identifier of the released allocation.</param>
 /// <param name="EuroAmount">EUR amount released.</param>
 /// <param name="Approval">Approval of the release.</param>
-internal sealed record PaymentAllocationReleaseState(Guid Id, Guid AllocationId, decimal EuroAmount, FinancialApprovalState Approval)
+public sealed record PaymentAllocationReleaseState(Guid Id, Guid AllocationId, decimal EuroAmount, FinancialApprovalState Approval)
 {
+    /// <inheritdoc />
     public override string ToString() => "PaymentAllocationReleaseState [redacted]";
 }
