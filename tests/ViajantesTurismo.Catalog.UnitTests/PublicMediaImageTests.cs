@@ -476,8 +476,6 @@ public sealed class PublicMediaImageTests
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "  Cyclists\u0002 in   mountains  ",
             Caption = "  Caption\u0003 text  ",
-            Attribution = "  Attribution\u0004 text  ",
-            Copyright = "  Copyright\u0005 text  ",
         };
         var variants = new[]
         {
@@ -496,8 +494,6 @@ public sealed class PublicMediaImageTests
         image.ContentType.ShouldBe("image/jpeg");
         image.AltText.ShouldBe("Cyclists in mountains");
         image.Caption.ShouldBe("Caption text");
-        image.Attribution.ShouldBe("Attribution text");
-        image.Copyright.ShouldBe("Copyright text");
         image.ResponsiveVariants[0].ContentType.ShouldBe("image/jpeg");
         image.Tags.ShouldContain("mountain");
     }

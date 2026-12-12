@@ -44,35 +44,6 @@ public sealed class BookingPaymentsApiClientTests
     [Theory]
     [InlineData(false, "/api/v1/bookings/11111111-1111-1111-1111-111111111111/finances")]
     [InlineData(true, "/api/v1/bookings/11111111-1111-1111-1111-111111111111/finances/details")]
-    public async Task Financial_history_is_read_from_the_summary_or_the_sensitive_details_route(bool sensitive, string expectedPath)
-    {
-        // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse(HistoryJson);
-        });
-        var sut = new BookingPaymentsApiClient(httpClient);
-
-        // Act
-        var outcome = sensitive
-            ? await sut.GetSensitiveDetails(BookingId, TestContext.Current.CancellationToken)
-            : await sut.GetByBookingId(BookingId, TestContext.Current.CancellationToken);
-
-        // Assert
-        request.ShouldBe($"GET {expectedPath}");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var history = outcome.Value.ShouldNotBeNull();
-        history.BookingId.ShouldBe(BookingId);
-        history.Version.ShouldBe(7);
-        history.OutstandingEuro.ShouldBe(800m);
-        history.Overdue.ShouldBeTrue();
-    }
-
-    [Theory]
-    [InlineData(false, "/api/v1/bookings/11111111-1111-1111-1111-111111111111/finances/projection")]
-    [InlineData(true, "/api/v1/bookings/11111111-1111-1111-1111-111111111111/finances/projection/details")]
     public async Task A_financial_page_without_a_window_is_read_without_a_query(bool sensitive, string expectedPath)
     {
         // Arrange
@@ -122,7 +93,7 @@ public sealed class BookingPaymentsApiClientTests
 
         // Assert
         requestPath.ShouldBe(
-            $"/api/v1/bookings/{BookingId}/finances/projection?section=Receipts&page=3&pageSize=1000&parentId={RecordId}");
+            $"/api/v1/bookings/{BookingId}/finances?section=Receipts&page=3&pageSize=1000&parentId={RecordId}");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -142,14 +113,14 @@ public sealed class BookingPaymentsApiClientTests
     }
 
     [Fact]
-    public async Task A_financial_history_without_its_required_values_is_malformed()
+    public async Task A_financial_page_without_its_required_values_is_malformed()
     {
         // Arrange
         using var httpClient = ContractHttp.CreateClient(_ => ContractHttp.JsonResponse("{}"));
         var sut = new BookingPaymentsApiClient(httpClient);
 
         // Act
-        var outcome = await sut.GetByBookingId(BookingId, TestContext.Current.CancellationToken);
+        var outcome = await sut.GetPage(BookingId, new BookingFinancialPageRequestDto(), TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.MalformedBody);

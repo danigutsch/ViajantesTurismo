@@ -53,6 +53,12 @@ internal sealed class CatalogGalleryLinkBoundsProbe : IMaterializationIntercepto
             [],
             [.. tours.Select(tour => new MediaImageTourLink(tour.CatalogTourId, 0, true))]).Value;
         seed.PublicMediaImages.Add(image);
+        foreach (var linked in tours)
+        {
+            linked.GalleryPhotoIds = [image.Id];
+            linked.GalleryCoverId = image.Id;
+        }
+
         await seed.SaveChangesAsync(ct);
 
         var probe = new CatalogGalleryLinkBoundsProbe();

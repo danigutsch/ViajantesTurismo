@@ -62,13 +62,9 @@ internal sealed class EfCatalogTourListReader(CatalogDbContext dbContext) : ICat
                 tour.Summary,
                 tour.UpdatedAt,
                 CoverId = ready.Where(photo => photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId)
-                        && (tour.GalleryPhotoIds == null || tour.GalleryPhotoIds.Contains(photo.Id)))
-                    .OrderByDescending(photo => tour.GalleryPhotoIds == null
-                        ? photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId && link.IsCover)
-                        : photo.Id == tour.GalleryCoverId)
-                    .ThenBy(photo => tour.GalleryPhotoIds == null
-                        ? photo.TourLinks.Where(link => link.CatalogTourId == tour.CatalogTourId).Min(link => link.DisplayOrder)
-                        : Array.IndexOf(tour.GalleryPhotoIds, photo.Id))
+                        && tour.GalleryPhotoIds.Contains(photo.Id))
+                    .OrderByDescending(photo => photo.Id == tour.GalleryCoverId)
+                    .ThenBy(photo => Array.IndexOf(tour.GalleryPhotoIds, photo.Id))
                     .ThenBy(photo => photo.Id)
                     .Select(photo => (Guid?)photo.Id)
                     .FirstOrDefault()
@@ -114,10 +110,9 @@ internal sealed class EfCatalogTourListReader(CatalogDbContext dbContext) : ICat
         CatalogTourDraftReadModel tour, string? page, CancellationToken ct)
     {
         var tourId = tour.CatalogTourId;
-        var authored = tour.GalleryPhotoIds?.ToArray();
+        var authored = tour.GalleryPhotoIds.ToArray();
         var photos = CatalogPublicMediaQueries.Ready(dbContext)
-            .Where(photo => photo.TourLinks.Any(link => link.CatalogTourId == tourId)
-                && (authored == null || authored.Contains(photo.Id)));
+            .Where(photo => photo.TourLinks.Any(link => link.CatalogTourId == tourId) && authored.Contains(photo.Id));
         var count = await photos.CountAsync(ct).ConfigureAwait(false);
         var window = PageWindow.Create(page, PublishedTourDetailsPageDto.PhotosPerPage, Math.Max(0, count - 1));
         if (window.IsOutOfRange)
@@ -130,12 +125,9 @@ internal sealed class EfCatalogTourListReader(CatalogDbContext dbContext) : ICat
             return (window, []);
         }
 
-        var ordered = authored is null
-            ? photos.OrderByDescending(photo => photo.TourLinks.Any(link => link.CatalogTourId == tourId && link.IsCover))
-                .ThenBy(photo => photo.TourLinks.Where(link => link.CatalogTourId == tourId).Min(link => link.DisplayOrder))
-            : photos.OrderByDescending(photo => photo.Id == tour.GalleryCoverId)
-                .ThenBy(photo => Array.IndexOf(authored, photo.Id));
-        var identifiers = ordered.ThenBy(photo => photo.Id).Select(photo => photo.Id);
+        var identifiers = photos.OrderByDescending(photo => photo.Id == tour.GalleryCoverId)
+            .ThenBy(photo => Array.IndexOf(authored, photo.Id))
+            .ThenBy(photo => photo.Id).Select(photo => photo.Id);
         var coverId = await identifiers.Select(id => (Guid?)id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
         if (coverId is not { } cover)
         {

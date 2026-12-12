@@ -21,17 +21,11 @@ public sealed class PaymentAccountEndpointTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/payment-accounts/", UriKind.Relative), TestContext.Current.CancellationToken);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         using var page = await client.GetAsync(new Uri("/api/v1/payment-accounts/page?page=2&pageSize=10&verifiedOnly=true", UriKind.Relative), TestContext.Current.CancellationToken);
         var pageBody = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(expected);
         page.StatusCode.ShouldBe(expected);
-        var assertionTarget = response.Headers.CacheControl?.NoStore;
-        assertionTarget.ShouldNotBeNull().ShouldBeTrue();
-        body.ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
         var pageNoStore = page.Headers.CacheControl?.NoStore;
         pageNoStore.ShouldNotBeNull().ShouldBeTrue();
         pageBody.ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);

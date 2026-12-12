@@ -19,9 +19,6 @@ internal sealed class InMemoryPaymentAccountStore : IPaymentAccountStore
     public Task<PaymentAccount?> GetById(Guid id, CancellationToken ct) => Task.FromResult(_accounts.SingleOrDefault(account => account.Id == id));
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<PaymentAccount>> List(CancellationToken ct) => Task.FromResult<IReadOnlyList<PaymentAccount>>([.. _accounts]);
-
-    /// <inheritdoc />
     public Task<(IReadOnlyList<PaymentAccount> Items, PageWindow Window)> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct)
     {
         var matching = _accounts.Where(account => !verifiedOnly || account.Status == PaymentAccountStatus.Verified).ToArray();

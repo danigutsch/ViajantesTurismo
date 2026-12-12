@@ -24,7 +24,10 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         var recorded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "recorded.jpg", "recorded-640.jpg", "sha256:recorded", "Recorded", 3, false);
         scenario.Database.PublicMediaImages.AddRange(cover, second, approved, recorded);
         await scenario.Database.SaveChangesAsync(ct);
-        var published = await scenario.Writer.Publish(tour.Id, 2, ct);
+        var placed = await scenario.Writer.ChangeGallery(
+            tour.Id, [cover.Id, second.Id, approved.Id, recorded.Id], cover.Id, 2, canPublish: false, ct);
+        placed.IsSuccess.ShouldBeTrue();
+        var published = await scenario.Writer.Publish(tour.Id, 3, ct);
         published.IsSuccess.ShouldBeTrue();
         await scenario.Runner.Project(ct);
         await scenario.ReviewPhotoCredit(cover.Id, "Cover Author", PhotoCreditStatus.Published, ct);

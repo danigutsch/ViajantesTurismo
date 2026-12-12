@@ -13,7 +13,6 @@ public sealed class CatalogGalleryEditorOpenApiTests
         // Arrange
         const string path = "/api/v1/catalog/tours/{id}/gallery-editor";
         const string optionsPath = path + "/options";
-        const string initializePath = path + "/initialize";
         var snapshots = CatalogOpenApiSnapshots.CreateSnapshotSet();
         var management = snapshots.GetCanonicalSnapshot("catalog");
         var managementPaths = management["paths"].ShouldNotBeNull().AsObject();
@@ -26,7 +25,6 @@ public sealed class CatalogGalleryEditorOpenApiTests
         var acceptedHeaders = writeResponses["202"].ShouldNotBeNull()["headers"].ShouldNotBeNull().AsObject();
         var schemas = management["components"].ShouldNotBeNull()["schemas"].ShouldNotBeNull().AsObject();
         var optionsResponses = managementPaths[optionsPath].ShouldNotBeNull()["post"].ShouldNotBeNull()["responses"].ShouldNotBeNull().AsObject();
-        var initializeResponses = managementPaths[initializePath].ShouldNotBeNull()["post"].ShouldNotBeNull()["responses"].ShouldNotBeNull().AsObject();
         var editorFields = schemas["CatalogGalleryEditorStateDto"].ShouldNotBeNull()["properties"].ShouldNotBeNull().AsObject();
         var required = schemas["QueueCatalogGalleryPlacementRequest"].ShouldNotBeNull()["required"].ShouldNotBeNull().AsArray()
             .Select(property => property.ShouldNotBeNull().GetValue<string>());
@@ -35,13 +33,9 @@ public sealed class CatalogGalleryEditorOpenApiTests
         operations.Select(operation => operation.Key).Order(StringComparer.Ordinal).ToArray().ShouldBe(["get", "put"]);
         publicPaths.ContainsKey(path).ShouldBeFalse();
         publicPaths.ContainsKey(optionsPath).ShouldBeFalse();
-        publicPaths.ContainsKey(initializePath).ShouldBeFalse();
         optionsResponses.ContainsKey("200").ShouldBeTrue();
         optionsResponses.ContainsKey("400").ShouldBeTrue();
         optionsResponses.ContainsKey("404").ShouldBeTrue();
-        initializeResponses.ContainsKey("204").ShouldBeTrue();
-        initializeResponses.ContainsKey("403").ShouldBeTrue();
-        initializeResponses["202"].ShouldNotBeNull()["headers"].ShouldNotBeNull().AsObject().ContainsKey("Location").ShouldBeTrue();
         editorFields.ContainsKey("canEditGallery").ShouldBeTrue();
         editorFields.ContainsKey("maximumPhotoCount").ShouldBeTrue();
         readResponses.ContainsKey("200").ShouldBeTrue();

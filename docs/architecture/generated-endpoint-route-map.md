@@ -33,11 +33,9 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/bookings/customer/{customerId:guid}/page` | GetCustomerBookingPage | management API | required | `ViajantesTurismo.Admin.Api/Bookings/BookingEndpoints.cs` |
 | `GET` | `/api/v1/bookings/page` | GetBookingPage | management API | required | `ViajantesTurismo.Admin.Api/Bookings/BookingEndpoints.cs` |
 | `GET` | `/api/v1/bookings/tour/{tourId:guid}/page` | GetTourBookingPage | management API | required | `ViajantesTurismo.Admin.Api/Bookings/BookingEndpoints.cs` |
-| `GET` | `/api/v1/bookings/{bookingId:guid}/finances` | GetBookingFinancialHistory | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
+| `GET` | `/api/v1/bookings/{bookingId:guid}/finances` | GetBookingFinancialPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
 | `POST` | `/api/v1/bookings/{bookingId:guid}/finances/allocation-releases` | ReleaseBookingPaymentAllocations | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
-| `GET` | `/api/v1/bookings/{bookingId:guid}/finances/details` | GetBookingFinancialDetails | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
-| `GET` | `/api/v1/bookings/{bookingId:guid}/finances/projection` | GetBookingFinancialPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
-| `GET` | `/api/v1/bookings/{bookingId:guid}/finances/projection/details` | GetBookingFinancialEvidencePage | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
+| `GET` | `/api/v1/bookings/{bookingId:guid}/finances/details` | GetBookingFinancialEvidencePage | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
 | `POST` | `/api/v1/bookings/{bookingId:guid}/finances/quotes` | DraftBookingPaymentQuote | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
 | `POST` | `/api/v1/bookings/{bookingId:guid}/finances/quotes/{quoteId:guid}/approve` | ApproveBookingPaymentQuote | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
 | `POST` | `/api/v1/bookings/{bookingId:guid}/finances/receipts` | RecordBookingReceipt | management API | required | `ViajantesTurismo.Admin.Api/Payments/BookingFinancialEndpoints.cs` |
@@ -72,7 +70,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/catalog/operations/gallery/{catalogTourId:guid}/placements/{sequence:long}/diagnostics` | GetGalleryPlacementDiagnostics | management API | required | `ViajantesTurismo.Catalog.Api/Gallery/GalleryOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/messaging/inbox` | GetCatalogInboxHealth | management API | required | `ViajantesTurismo.Catalog.Api/Operations/CatalogInboxOperationsEndpoints.cs` |
 | `GET` | `/api/v1/catalog/operations/messaging/inbox/duplicates` | GetCatalogInboxDuplicates | management API | required | `ViajantesTurismo.Catalog.Api/Operations/CatalogInboxOperationsEndpoints.cs` |
-| `GET` | `/api/v1/catalog/public-content` | ListPublicContentForManagement | management API | required | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
 | `GET` | `/api/v1/catalog/public-content-overview` | GetPublicContentOverviewPage | management API | required | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
 | `GET` | `/api/v1/catalog/public-content/{**key}` | GetPublicContentForManagement | management API | required | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
 | `PUT` | `/api/v1/catalog/public-content/{**key}` | UpsertPublicContent | management API | required | `ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs` |
@@ -80,7 +77,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/catalog/tours/{id:guid}` | GetTour | management API | required | `ViajantesTurismo.Catalog.Api/Tours/CatalogTourEndpoints.cs` |
 | `GET` | `/api/v1/catalog/tours/{id:guid}/gallery-editor` | GetGalleryEditor | management API | required | `ViajantesTurismo.Catalog.Api/Tours/CatalogTourEndpoints.cs` |
 | `PUT` | `/api/v1/catalog/tours/{id:guid}/gallery-editor` | QueueGalleryPlacement | management API | required | `ViajantesTurismo.Catalog.Api/Tours/CatalogTourEndpoints.cs` |
-| `POST` | `/api/v1/catalog/tours/{id:guid}/gallery-editor/initialize` | InitializeGallery | management API | required | `ViajantesTurismo.Catalog.Api/Tours/CatalogTourEndpoints.cs` |
 | `POST` | `/api/v1/catalog/tours/{id:guid}/gallery-editor/options` | SearchGalleryPhotoOptions | management API | required | `ViajantesTurismo.Catalog.Api/Tours/CatalogTourEndpoints.cs` |
 | `GET` | `/api/v1/catalog/tours/{id:guid}/images` | ListTourImages | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `POST` | `/api/v1/catalog/tours/{id:guid}/images` | UploadTourImage | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
@@ -100,7 +96,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `GET` | `/api/v1/docs/errors/{identifier}` | GetErrorDocumentationByIdentifier | management API | required | `ViajantesTurismo.Admin.Api/Errors/ErrorDocumentationEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/contract-drafts` | GenerateDocumentContractDraft | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/partner-briefings` | GenerateDocumentPartnerBriefing | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
-| `GET` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions` | ListBookingPaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions` | GeneratePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `GET` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions/page` | ListBookingPaymentInstructionPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions/{id:guid}/regenerate` | RegeneratePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |
@@ -146,7 +141,6 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/operations/messaging/events/{eventId}/export` | ExportMessagingDiagnostics | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
 | `GET` | `/api/v1/operations/messaging/outbox` | GetOutboxDelivery | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingHealthEndpoints.cs` |
 | `POST` | `/api/v1/operations/messaging/outbox/{eventId}/body` | ReadOutboxMessageBody | management API | required | `ViajantesTurismo.Admin.Api/Operations/MessagingControlEndpoints.cs` |
-| `GET` | `/api/v1/payment-accounts` | ListPaymentAccounts | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `POST` | `/api/v1/payment-accounts` | CreatePaymentAccount | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `GET` | `/api/v1/payment-accounts/page` | ListPaymentAccountPage | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |
 | `GET` | `/api/v1/payment-accounts/{id:guid}` | GetPaymentAccount | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentAccountEndpoints.cs` |

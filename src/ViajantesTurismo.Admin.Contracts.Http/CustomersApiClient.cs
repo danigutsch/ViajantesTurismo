@@ -196,16 +196,4 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
 
     [LoggerMessage(1, LogLevel.Warning, "Customer create returned {StatusCode} with outcome {OutcomeKind}.")]
     private static partial void LogCustomerCreateOutcome(ILogger logger, HttpStatusCode? statusCode, HttpOutcomeKind outcomeKind);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
-    {
-        return await ImportCustomers(fileContent, fileName, null, ct).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
-    {
-        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct).ConfigureAwait(false);
-    }
 }

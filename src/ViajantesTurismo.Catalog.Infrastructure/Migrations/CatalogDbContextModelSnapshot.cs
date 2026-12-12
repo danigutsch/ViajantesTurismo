@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212001544_InitialCatalog";
+    public override string LastMigrationId => "20261212092448_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -398,10 +398,6 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.Property<string>("Attribution")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
                 b.Property<string>("Caption")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
@@ -415,10 +411,6 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
-
-                b.Property<string>("Copyright")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
 
                 b.Property<long>("FileSizeBytes")
                     .HasColumnType("bigint");
@@ -492,14 +484,11 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
-                b.Property<DateTimeOffset?>("AcceptedAtUtc")
+                b.Property<DateTimeOffset>("AcceptedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("AppendsUploadedPhoto")
                     .HasColumnType("boolean");
-
-                b.Property<Guid?>("BootstrapWakeId")
-                    .HasColumnType("uuid");
 
                 b.Property<bool>("CanPublish")
                     .HasColumnType("boolean");
@@ -542,6 +531,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.PrimitiveCollection<Guid[]>("GalleryPhotoIds")
+                    .IsRequired()
                     .HasColumnType("uuid[]");
 
                 b.Property<long>("GalleryPosition")

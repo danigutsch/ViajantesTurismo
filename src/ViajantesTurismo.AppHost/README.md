@@ -72,11 +72,9 @@ does not decide whether the AppHost is running locally or publishing a deploymen
 
 Keycloak and its HTTP development authority are run-mode-only resources. `aspire publish` omits
 them entirely. Published Management Web must receive deployment-provided OIDC authority, issuer,
-client ID, and client-secret configuration plus
-`Authentication:TokenExchange:Enabled=true` and
-`Authentication:TokenExchange:Provider=Keycloak`. Its identity provider must expose a
-Keycloak-compatible RFC 8693 token endpoint. API bearer validation and authorization remain
-provider-neutral.
+client ID, and client-secret configuration. Management Web always exchanges tokens, so its identity
+provider must expose a Keycloak-compatible RFC 8693 token endpoint. API bearer validation and
+authorization remain provider-neutral.
 
 The deployment contract is the set of `Authentication__*` variables listed in
 [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md). Supply the HTTPS authority and issuer to the

@@ -79,7 +79,7 @@ public sealed class CatalogGalleryProjectionTests
     }
 
     [Fact]
-    public void A_photo_is_mapped_with_its_placement_on_the_tour_and_its_renditions_from_narrowest_to_widest()
+    public void A_photo_is_mapped_with_its_album_placement_and_its_renditions_from_narrowest_to_widest()
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
@@ -90,12 +90,12 @@ public sealed class CatalogGalleryProjectionTests
         ]);
 
         // Act
-        var photo = CatalogGalleryProjection.MapPhoto(image, tourId, PublicContentCultures.EnglishUnitedStates);
+        var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 2, isCover: true, credit: null);
 
         // Assert
         var mapped = photo.ShouldNotBeNull();
         mapped.Id.ShouldBe(image.Id);
-        mapped.SortOrder.ShouldBe(0);
+        mapped.SortOrder.ShouldBe(2);
         mapped.IsCover.ShouldBeTrue();
         mapped.AltText.ShouldBe("Cyclists in the mountains");
         mapped.IsDecorative.ShouldBeFalse();
@@ -117,7 +117,7 @@ public sealed class CatalogGalleryProjectionTests
         var image = PublicMediaImageTestFactory.CreateImage(tourId, 3, isCover: false);
 
         // Act
-        var photo = CatalogGalleryProjection.MapPhoto(image, tourId, PublicContentCultures.PortugueseBrazil);
+        var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.PortugueseBrazil, 3, isCover: false, credit: null);
 
         // Assert
         var mapped = photo.ShouldNotBeNull();
@@ -134,7 +134,7 @@ public sealed class CatalogGalleryProjectionTests
         var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 2048);
 
         // Act
-        var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true);
+        var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, credit: null);
 
         // Assert
         photo.ShouldBeNull();
@@ -153,9 +153,9 @@ public sealed class CatalogGalleryProjectionTests
         var unpublished = PhotoCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
 
         // Act
-        var credited = CatalogGalleryProjection.MapPhoto(image, tourId, PublicContentCultures.EnglishUnitedStates, own);
-        var withForeignCredit = CatalogGalleryProjection.MapPhoto(image, tourId, PublicContentCultures.EnglishUnitedStates, foreign);
-        var withUnpublishedCredit = CatalogGalleryProjection.MapPhoto(image, tourId, PublicContentCultures.EnglishUnitedStates, unpublished);
+        var credited = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, own);
+        var withForeignCredit = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, foreign);
+        var withUnpublishedCredit = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, unpublished);
 
         // Assert
         var credit = credited.ShouldNotBeNull().Credit.ShouldNotBeNull();

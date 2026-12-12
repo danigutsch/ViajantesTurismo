@@ -30,21 +30,15 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
 
     /// <inheritdoc />
     public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
-        Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct) =>
-        await UpdatePresentation(id, request, includeImages: true, ct).ConfigureAwait(false);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
         Guid id,
         UpsertCatalogTourPresentationRequest request,
-        bool includeImages,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var httpRequest = new HttpRequestMessage(
             HttpMethod.Put,
-            WithImageProjection($"{RoutePrefix}/tours/{id}/presentation", includeImages))
+            new Uri($"{RoutePrefix}/tours/{id}/presentation", UriKind.Relative))
         {
             Content = JsonContent.Create(request, Json.UpsertCatalogTourPresentationRequest)
         };
@@ -73,15 +67,11 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
-        await GetTour(id, includeImages: true, ct).ConfigureAwait(false);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct)
     {
         var outcome = await HttpOutcomeMapper.Send(
             httpClient,
-            new HttpRequestMessage(HttpMethod.Get, WithImageProjection($"{RoutePrefix}/tours/{id}", includeImages)),
+            new HttpRequestMessage(HttpMethod.Get, new Uri($"{RoutePrefix}/tours/{id}", UriKind.Relative)),
             HttpStatusCode.OK,
             Json.CatalogTourDto,
             Json.ContractValidationProblemDto,
@@ -133,8 +123,6 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         content.Add(file, "file", request.FileName);
         content.Add(new StringContent(request.AltText), "altText");
         AddOptionalFormValue(content, "caption", request.Caption);
-        AddOptionalFormValue(content, "attribution", request.Attribution);
-        AddOptionalFormValue(content, "copyright", request.Copyright);
 
         using var httpRequest = new HttpRequestMessage(
             HttpMethod.Post,
@@ -242,9 +230,6 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
             Json.ContractValidationProblemDto,
             ct).ConfigureAwait(false);
     }
-
-    private static Uri WithImageProjection(string path, bool includeImages) =>
-        new(includeImages ? path : $"{path}?includeImages=false", UriKind.Relative);
 
     private static HttpOutcome<CatalogTourDto> NormalizeTour(HttpOutcome<CatalogTourDto> outcome)
     {
@@ -386,11 +371,5 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
             exception.Data[LocalUploadReadExceptionKey] = sourceException;
             return exception;
         }
-    }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
-    {
-        return await UploadTourImage(id, request, null, ct).ConfigureAwait(false);
     }
 }

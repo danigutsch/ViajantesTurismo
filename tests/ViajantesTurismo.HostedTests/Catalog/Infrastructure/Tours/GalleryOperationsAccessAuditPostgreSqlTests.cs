@@ -15,7 +15,7 @@ public sealed class GalleryOperationsAccessAuditPostgreSqlTests(HostedTestFixtur
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var (workflowId, sequence) = await scenario.QueuePhoto(tour.Id, ct);
         var viewed = new GalleryOperationsAccessRecord(GalleryOperationsAccess.PlacementViewed, "operator-a", tour.Id, sequence, workflowId, true);
         var traced = new GalleryOperationsAccessRecord(GalleryOperationsAccess.WorkflowTraced, "operator-b", null, null, workflowId, false);

@@ -6,6 +6,6 @@ namespace ViajantesTurismo.Catalog.Application.Gallery;
 /// <param name="PhotoIds">The authored photo order, or the single photo to append.</param>
 /// <param name="CoverId">The optional chosen cover.</param>
 /// <param name="CanPublish">The publication authority held when the request was accepted.</param>
-/// <param name="AppendsUploadedPhoto">Whether the intent appends an upload to an authored baseline.</param>
+/// <param name="AppendsUploadedPhoto">Whether the intent appends an upload to the authored gallery.</param>
 public sealed record CatalogGalleryPlacementIntent(
     Guid Id, long Sequence, IReadOnlyList<Guid> PhotoIds, Guid? CoverId, bool CanPublish, bool AppendsUploadedPhoto);

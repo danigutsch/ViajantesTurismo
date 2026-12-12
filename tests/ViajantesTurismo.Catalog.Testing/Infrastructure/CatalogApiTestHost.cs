@@ -28,7 +28,7 @@ internal static class CatalogApiTestHost
     private const string AdministratorRole = "Admin";
     private const string UntrustedIssuer = "https://untrusted.test";
     private const string WrongAudience = "wrong-audience";
-    private const string MediaObjectStorageSectionName = "Catalog:MediaObjectStorage:SeaweedFs";
+    private const string MediaObjectStorageSectionName = "Catalog:MediaObjectStorage:S3";
 
     /// <summary>Creates an authenticated host for the given environment (Development by default) with empty fake stores.</summary>
     public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(string? environment = null)

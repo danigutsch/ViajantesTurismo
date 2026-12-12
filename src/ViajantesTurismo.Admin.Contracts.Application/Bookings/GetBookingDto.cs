@@ -15,7 +15,7 @@ public sealed record GetBookingDto
         get; init;
     }
 
-    /// <summary>Gets the protected financial concurrency version once the EUR workflow has been adopted.</summary>
+    /// <summary>Gets the protected financial concurrency version, or null while the booking has no financial history.</summary>
     public long? FinancialVersion
     {
         get; init;

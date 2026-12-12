@@ -34,8 +34,6 @@ internal static class AppHostResourceExtensions
     private const string AuthenticationAllowHttpDevelopmentAuthorityEnvironmentVariable = "Authentication__AllowHttpDevelopmentAuthority";
     private const string AuthenticationClientIdEnvironmentVariable = "Authentication__ClientId";
     private const string AuthenticationClientSecretEnvironmentVariable = "Authentication__ClientSecret";
-    private const string AuthenticationTokenExchangeEnabledEnvironmentVariable = "Authentication__TokenExchange__Enabled";
-    private const string AuthenticationTokenExchangeProviderEnvironmentVariable = "Authentication__TokenExchange__Provider";
 
     /// <summary>
     /// AppHost configuration key for the sign-in starts one remote address may make per minute at Management Web. When set, the
@@ -432,11 +430,11 @@ internal static class AppHostResourceExtensions
         var builder = destination.ApplicationBuilder;
 
         return destination
-            .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__Endpoint", seaweedFs.GetEndpoint(SeaweedFsResource.S3EndpointName))
-            .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__AccessKey", builder.CreateResourceBuilder(seaweedFs.Resource.AccessKeyParameter))
-            .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__SecretKey", builder.CreateResourceBuilder(seaweedFs.Resource.SecretKeyParameter))
-            .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__Bucket", builder.CreateResourceBuilder(seaweedFs.Resource.BucketParameter))
-            .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__AutoProvisionBucket", "true");
+            .WithEnvironment("Catalog__MediaObjectStorage__S3__Endpoint", seaweedFs.GetEndpoint(SeaweedFsResource.S3EndpointName))
+            .WithEnvironment("Catalog__MediaObjectStorage__S3__AccessKey", builder.CreateResourceBuilder(seaweedFs.Resource.AccessKeyParameter))
+            .WithEnvironment("Catalog__MediaObjectStorage__S3__SecretKey", builder.CreateResourceBuilder(seaweedFs.Resource.SecretKeyParameter))
+            .WithEnvironment("Catalog__MediaObjectStorage__S3__Bucket", builder.CreateResourceBuilder(seaweedFs.Resource.BucketParameter))
+            .WithEnvironment("Catalog__MediaObjectStorage__S3__AutoProvisionBucket", "true");
     }
 
     /// <summary>
@@ -471,8 +469,6 @@ internal static class AppHostResourceExtensions
             .WaitFor(securityDatabase)
             .WaitForCompletion(migrationService)
             .WithLocalIdentityProvider(identityProvider)
-            .WithEnvironment(AuthenticationTokenExchangeEnabledEnvironmentVariable, "true")
-            .WithEnvironment(AuthenticationTokenExchangeProviderEnvironmentVariable, TokenExchangeProviderNames.Keycloak)
             .WithReference(adminApi)
             .WaitForHttpDependency(adminApi)
             .WithReference(catalogApi)
@@ -566,11 +562,11 @@ internal static class AppHostResourceExtensions
         }
 
         return ExternalInfrastructure.SeaweedFs(resource.ApplicationBuilder.Configuration) is { } storage
-            ? resource.WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__Endpoint", storage.Endpoint)
-                .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__AccessKey", storage.AccessKey)
-                .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__SecretKey", storage.SecretKey)
-                .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__Bucket", storage.Bucket)
-                .WithEnvironment("Catalog__MediaObjectStorage__SeaweedFs__AutoProvisionBucket", "true")
+            ? resource.WithEnvironment("Catalog__MediaObjectStorage__S3__Endpoint", storage.Endpoint)
+                .WithEnvironment("Catalog__MediaObjectStorage__S3__AccessKey", storage.AccessKey)
+                .WithEnvironment("Catalog__MediaObjectStorage__S3__SecretKey", storage.SecretKey)
+                .WithEnvironment("Catalog__MediaObjectStorage__S3__Bucket", storage.Bucket)
+                .WithEnvironment("Catalog__MediaObjectStorage__S3__AutoProvisionBucket", "true")
             : resource;
     }
 

@@ -20,7 +20,6 @@ internal static class IndexPageTestsHelpers
             SeoDescription = $"SEO description for {title}",
             IsPublished = isPublished,
             Version = 1,
-            Images = [],
             UpdatedAt = new DateTimeOffset(2026, 6, 25, 10, 30, 0, TimeSpan.Zero)
         };
     }

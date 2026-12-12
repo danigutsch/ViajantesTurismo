@@ -349,6 +349,7 @@ public sealed class PaymentAccountRuleTests
     [InlineData("unverified-revision-with-a-check-method")]
     [InlineData("unverified-revision-with-a-staff-count")]
     [InlineData("verified-with-no-active-staff")]
+    [InlineData("verified-without-a-staff-count")]
     public void Stored_accounts_with_verification_evidence_on_an_unverified_revision_or_impossible_staffing_fail_to_restore(string corruption)
     {
         // Arrange
@@ -365,6 +366,7 @@ public sealed class PaymentAccountRuleTests
             "unverified-revision-with-a-check-method" => state with { Revisions = [verified, draft with { Method = PaymentAccountVerificationMethod.BankStatement }] },
             "unverified-revision-with-a-staff-count" => state with { Revisions = [verified, draft with { VerifiedActiveStaffCount = 1 }] },
             "verified-with-no-active-staff" => state with { Revisions = [verified with { VerifiedActiveStaffCount = 0 }, draft] },
+            "verified-without-a-staff-count" => state with { Revisions = [verified with { VerifiedActiveStaffCount = null }, draft] },
             _ => throw new ArgumentOutOfRangeException(nameof(corruption))
         };
 

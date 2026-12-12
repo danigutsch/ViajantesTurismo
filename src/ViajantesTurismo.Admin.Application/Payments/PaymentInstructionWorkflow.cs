@@ -269,21 +269,13 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         }
     }
 
-    /// <summary>Lists retained booking instruction revisions without exposing recipient details.</summary>
-    public async Task<IReadOnlyList<GetPaymentInstructionDto>> ListForBooking(Guid bookingId, CancellationToken ct) =>
-        await ProjectRevisions(await instructions.GetDocumentIds(bookingId, ct), latestReviewOnly: false, ct);
-
-    /// <summary>Lists one page of retained booking instruction revisions without exposing recipient details.</summary>
-    public async Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, CancellationToken ct) =>
-        await ListPageForBooking(bookingId, page, pageSize, latestReviewOnly: false, ct);
-
-    /// <summary>Lists one page of retained booking instructions with optional latest-review summaries.</summary>
-    public async Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, bool latestReviewOnly, CancellationToken ct)
+    /// <summary>Lists one page of retained booking instruction revisions with their latest review, without exposing recipient details.</summary>
+    public async Task<GetPaymentInstructionPageDto> ListPageForBooking(Guid bookingId, int? page, int pageSize, CancellationToken ct)
     {
         var (ids, window) = await instructions.GetDocumentIdPage(bookingId, page, pageSize, ct);
         return new GetPaymentInstructionPageDto
         {
-            Items = await ProjectRevisions(ids, latestReviewOnly, ct),
+            Items = await ProjectRevisions(ids, ct),
             Page = window.Page,
             PageSize = window.PageSize,
             Total = window.Total
@@ -303,12 +295,12 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         } : null;
     }
 
-    private async Task<IReadOnlyList<GetPaymentInstructionDto>> ProjectRevisions(IReadOnlyList<Guid> ids, bool latestReviewOnly, CancellationToken ct)
+    private async Task<IReadOnlyList<GetPaymentInstructionDto>> ProjectRevisions(IReadOnlyList<Guid> ids, CancellationToken ct)
     {
         var results = new List<GetPaymentInstructionDto>(ids.Count);
         foreach (var id in ids)
         {
-            var item = await GetById(id, latestReviewOnly, ct);
+            var item = await GetById(id, ct);
             if (item is not null)
             {
                 results.Add(item);
@@ -317,11 +309,9 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         return results;
     }
 
-    /// <summary>Projects generated financial fields and masked recipient metadata for Admin confirmation.</summary>
-    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct) => await GetById(documentId, latestReviewOnly: false, ct);
-
-    /// <summary>Projects generated financial fields and masked recipient metadata with optional latest-review summary.</summary>
-    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, bool latestReviewOnly, CancellationToken ct)
+    /// <summary>Projects generated financial fields, masked recipient metadata and the latest independent review for Admin confirmation.</summary>
+    /// <remarks>The full review history of a revision is read one page at a time through <see cref="GetReviewPage"/>.</remarks>
+    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct)
     {
         var state = await instructions.GetDocumentState(documentId, ct);
         var snapshot = await instructions.GetSnapshot(documentId, ct);
@@ -334,7 +324,9 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         {
             return null;
         }
-        var (approval, reviews) = await ProjectAudits(documentId, latestReviewOnly, ct);
+        var approval = await instructions.GetLatestAudit(documentId, [PaymentInstructionAuditOperation.Approved], ct);
+        var review = await instructions.GetLatestAudit(documentId,
+            [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
         return new GetPaymentInstructionDto
         {
             Document = dto,
@@ -358,23 +350,8 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 SelfApproved = approval?.SelfApproved ?? false,
                 ActiveStaffCount = approval?.ActiveStaffCount
             },
-            Reviews = reviews
+            Reviews = review is null ? [] : [ProjectReview(review)]
         };
-    }
-
-    private async Task<(PaymentInstructionAuditMetadata? Approval, IReadOnlyList<GetFinancialReviewDto> Reviews)> ProjectAudits(Guid documentId, bool latestReviewOnly, CancellationToken ct)
-    {
-        if (latestReviewOnly)
-        {
-            var approval = await instructions.GetLatestAudit(documentId, [PaymentInstructionAuditOperation.Approved], ct);
-            var review = await instructions.GetLatestAudit(documentId,
-                [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
-            return (approval, review is null ? [] : [ProjectReview(review)]);
-        }
-
-        var audits = await instructions.GetAudits(documentId, ct);
-        return (audits.LastOrDefault(item => item.Operation == PaymentInstructionAuditOperation.Approved),
-            [.. audits.Where(item => item.Operation is PaymentInstructionAuditOperation.ReviewAccepted or PaymentInstructionAuditOperation.ReviewChangesRequested).Select(ProjectReview)]);
     }
 
     private static GetFinancialReviewDto ProjectReview(PaymentInstructionAuditMetadata review) => new()

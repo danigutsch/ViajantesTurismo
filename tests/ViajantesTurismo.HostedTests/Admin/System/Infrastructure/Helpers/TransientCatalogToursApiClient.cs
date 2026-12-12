@@ -135,10 +135,4 @@ internal sealed class TransientCatalogToursApiClient(
             _ => HttpOutcomeKind.UnexpectedStatus
         };
     }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
-    {
-        return await UploadTourImage(id, request, null, ct);
-    }
 }

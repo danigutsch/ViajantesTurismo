@@ -135,7 +135,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
     }
 
     [Fact]
-    public async Task An_upload_journaled_before_the_gallery_has_a_baseline_waits_for_the_bootstrap()
+    public async Task An_upload_to_a_new_tour_starts_its_gallery()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -149,31 +149,11 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var stream = await scenario.Stream(tour, ct);
 
         // Assert
-        stream.Count.ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task An_upload_already_included_by_the_bootstrap_is_acknowledged_without_duplicating_the_photo()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var uploaded = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: true, ct);
-        scenario.Intents.EnqueueUpload(tour.CatalogTourId, uploaded, canPublish: true);
-        var bootstrapped = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: true, ct);
-
-        // Act
-        await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 1, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        bootstrapped.Status.ShouldBe(ResultStatus.Ok);
-        stream.Count.ShouldBe(3);
-        var acknowledged = stream[2].Data.ShouldBeOfType<CatalogTourGalleryChanged>();
-        acknowledged.IntentSequence.ShouldBe(1);
-        acknowledged.PhotoIds.ShouldBe([uploaded]);
-        acknowledged.CoverId.ShouldBe(uploaded);
+        stream.Count.ShouldBe(2);
+        var placed = stream[1].Data.ShouldBeOfType<CatalogTourGalleryChanged>();
+        placed.IntentSequence.ShouldBe(1);
+        placed.PhotoIds.ShouldBe([uploaded]);
+        placed.CoverId.ShouldBeNull();
     }
 
     [Fact]
@@ -222,7 +202,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         rejected.IntentId.ShouldBe(intent.ShouldNotBeNull().Id);
         rejected.IntentSequence.ShouldBe(1);
         var tourProjection = projected.ShouldNotBeNull();
-        tourProjection.GalleryPhotoIds.ShouldBeNull();
+        tourProjection.GalleryPhotoIds.ShouldBeEmpty();
         tourProjection.StreamVersion.ShouldBe(4);
     }
 

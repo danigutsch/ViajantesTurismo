@@ -28,10 +28,10 @@ internal static class PostgreSqlMetricScenario
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = connectionString;
         builder.Configuration[$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = connectionString;
         builder.Configuration[ClamAvMalwareScannerConfigurationKeys.HostConfigurationKey] = "scanner.example";
-        builder.Configuration["Catalog:MediaObjectStorage:SeaweedFs:Endpoint"] = "https://object-storage.example";
-        builder.Configuration["Catalog:MediaObjectStorage:SeaweedFs:Bucket"] = "media";
-        builder.Configuration["Catalog:MediaObjectStorage:SeaweedFs:AccessKey"] = "test-only";
-        builder.Configuration["Catalog:MediaObjectStorage:SeaweedFs:SecretKey"] = "test-only";
+        builder.Configuration["Catalog:MediaObjectStorage:S3:Endpoint"] = "https://object-storage.example";
+        builder.Configuration["Catalog:MediaObjectStorage:S3:Bucket"] = "media";
+        builder.Configuration["Catalog:MediaObjectStorage:S3:AccessKey"] = "test-only";
+        builder.Configuration["Catalog:MediaObjectStorage:S3:SecretKey"] = "test-only";
         builder.AddApplicationDefaults(ViajantesTurismoServiceDefaults.Configure).AddViajantesTurismoTelemetry();
         using var exporter = new PostgreSqlMetricExporter();
         builder.Services.AddOpenTelemetry().WithMetrics(metrics =>

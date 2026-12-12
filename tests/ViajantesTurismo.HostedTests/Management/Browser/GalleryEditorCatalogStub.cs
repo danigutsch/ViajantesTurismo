@@ -5,7 +5,7 @@ using ViajantesTurismo.Catalog.Contracts.Application;
 namespace ViajantesTurismo.HostedTests.Management.Browser;
 
 /// <summary>Supplies a large synthetic Catalog album using the Management client's wire format.</summary>
-internal sealed class GalleryEditorCatalogStub(bool longLabels = false, bool requiresInitialization = false) : HttpMessageHandler
+internal sealed class GalleryEditorCatalogStub(bool longLabels = false) : HttpMessageHandler
 {
     private readonly Guid tourId = Guid.CreateVersion7();
     private readonly Guid intentId = Guid.CreateVersion7();
@@ -14,7 +14,6 @@ internal sealed class GalleryEditorCatalogStub(bool longLabels = false, bool req
     private readonly ConcurrentQueue<CatalogGalleryPhotoOptionsRequest> choiceRequests = new();
     private readonly ConcurrentQueue<string> editorRequests = new();
     private readonly ConcurrentQueue<QueueCatalogGalleryPlacementRequest> writeRequests = new();
-    private int initializationCount;
 
     /// <summary>Gets the actual Management editor route.</summary>
     public string EditorPage => $"/catalog/tours/{tourId}/gallery-editor";
@@ -28,9 +27,6 @@ internal sealed class GalleryEditorCatalogStub(bool longLabels = false, bool req
     /// <summary>Gets the submitted authoring snapshots.</summary>
     public IReadOnlyList<QueueCatalogGalleryPlacementRequest> WriteRequests => [.. writeRequests];
 
-    /// <summary>Gets the number of explicit initialization requests.</summary>
-    public int InitializationCount => Volatile.Read(ref initializationCount);
-
     /// <summary>Looks up a seeded photo ID by its display number.</summary>
     public Guid PhotoKey(int number) => images[number - 1].Id;
 
@@ -41,25 +37,10 @@ internal sealed class GalleryEditorCatalogStub(bool longLabels = false, bool req
         {
             editorRequests.Enqueue(uri.Query);
             var pending = uri.Query == "?placementSequence=7";
-            var waitingForBaseline = requiresInitialization && InitializationCount == 0;
-            CatalogGalleryPlacementOutcomeDto? outcome = null;
-            if (pending || requiresInitialization)
-            {
-                var status = pending || waitingForBaseline ? CatalogGalleryPlacementStatusDto.Pending : CatalogGalleryPlacementStatusDto.Applied;
-                outcome = new CatalogGalleryPlacementOutcomeDto(intentId, 7, status);
-            }
-
+            var outcome = pending ? new CatalogGalleryPlacementOutcomeDto(intentId, 7, CatalogGalleryPlacementStatusDto.Pending) : null;
             var state = new CatalogGalleryEditorStateDto(
-                3, 3, outcome is null ? 0 : 7, outcome?.Status == CatalogGalleryPlacementStatusDto.Applied ? 7 : 0,
-                waitingForBaseline ? null : [.. images.Take(500).Select(image => image.Id)],
-                waitingForBaseline ? null : images[499].Id, false, true, 500, outcome);
+                3, 3, outcome is null ? 0 : 7, 0, [.. images.Take(500).Select(image => image.Id)], images[499].Id, false, true, 500, outcome);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(state) };
-        }
-
-        if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath == $"/api/v1{EditorPage}/initialize")
-        {
-            Interlocked.Increment(ref initializationCount);
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         if (request.Method == HttpMethod.Put

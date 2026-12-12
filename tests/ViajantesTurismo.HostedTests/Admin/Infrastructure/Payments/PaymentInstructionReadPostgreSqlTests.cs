@@ -70,24 +70,24 @@ public sealed class PaymentInstructionReadPostgreSqlTests(PostgreSqlTestServerFi
 
         // Act
         await using var reader = scenario.Open();
-        var retained = await reader.Instructions.ListForBooking(booking.Id, ct);
+        var retained = await reader.Instructions.ListPageForBooking(booking.Id, page: 1, pageSize: 10, ct);
         var newest = await reader.Instructions.ListPageForBooking(booking.Id, page: null, pageSize: 1, ct);
-        var newestSummary = await reader.Instructions.ListPageForBooking(booking.Id, page: 1, pageSize: 1, latestReviewOnly: true, ct);
         var oldest = await reader.Instructions.ListPageForBooking(booking.Id, page: 99, pageSize: 1, ct);
         var other = await reader.Instructions.ListPageForBooking(otherBooking.Id, page: 1, pageSize: 1, ct);
 
         // Assert
-        retained.Select(item => item.Document.Id).ShouldBe([lastId, firstId]);
-        retained[1].Reviews.ShouldHaveSingleItem().ReviewerId.ShouldBe("reviewer");
-        retained[0].Reviews.ShouldBeEmpty();
-        retained[1].MaskedRecipient.ShouldBe("…3000");
-        newest.Items.ShouldHaveSingleItem().Document.Id.ShouldBe(lastId);
-        newestSummary.Items.ShouldHaveSingleItem().Reviews.ShouldBeEmpty();
+        retained.Items.Select(item => item.Document.Id).ShouldBe([lastId, firstId]);
+        retained.Items[1].Reviews.ShouldHaveSingleItem().ReviewerId.ShouldBe("reviewer");
+        retained.Items[0].Reviews.ShouldBeEmpty();
+        retained.Items[1].MaskedRecipient.ShouldBe("…3000");
+        var newestRevision = newest.Items.ShouldHaveSingleItem();
+        newestRevision.Document.Id.ShouldBe(lastId);
+        newestRevision.Reviews.ShouldBeEmpty();
         newest.Page.ShouldBe(1);
         newest.Total.ShouldBe(2);
         var oldestRevision = oldest.Items.ShouldHaveSingleItem();
         oldestRevision.Document.Id.ShouldBe(firstId);
-        oldestRevision.DocumentVersion.ShouldBe(retained[0].DocumentVersion);
+        oldestRevision.DocumentVersion.ShouldBe(newestRevision.DocumentVersion);
         oldestRevision.Reviews.ShouldHaveSingleItem().ReviewerId.ShouldBe("reviewer");
         oldestRevision.MaskedRecipient.ShouldBe("…3000");
         oldest.Page.ShouldBe(2);

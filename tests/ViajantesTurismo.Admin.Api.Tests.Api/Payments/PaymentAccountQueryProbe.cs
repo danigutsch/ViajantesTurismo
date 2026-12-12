@@ -51,8 +51,6 @@ internal sealed class PaymentAccountQueryProbe : IPaymentAccountQueryService
         ReviewOutcome = PaymentAccountReviewOutcomeDto.None,
         RequiresAttention = false
     };
-    /// <summary>Returns the single account.</summary>
-    public Task<IReadOnlyList<GetPaymentAccountDto>> List(CancellationToken ct) => Task.FromResult<IReadOnlyList<GetPaymentAccountDto>>([Account]);
     /// <inheritdoc />
     public Task<GetPaymentAccountPageDto> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct)
     {

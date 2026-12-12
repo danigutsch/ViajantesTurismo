@@ -1,6 +1,7 @@
 using System.Net;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.WebUtilities;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing.Http;
@@ -103,15 +104,14 @@ internal sealed class PaymentPageHttpScenario : IDisposable
         }
 
         var queryString = request.Message.RequestUri?.Query ?? string.Empty;
-        if (UnavailableChoiceSection is { } unavailable && path.EndsWith("/finances/projection", StringComparison.Ordinal) &&
+        if (UnavailableChoiceSection is { } unavailable && path.EndsWith("/finances", StringComparison.Ordinal) &&
             QueryHelpers.ParseQuery(queryString).TryGetValue("section", out var requestedSection) &&
             string.Equals(requestedSection.ToString(), unavailable.ToString(), StringComparison.Ordinal))
         {
             return HttpResponseFactory.Json("{}", HttpStatusCode.ServiceUnavailable);
         }
 
-        var json = path.Contains("/finances/projection", StringComparison.Ordinal) ? PageFinances(queryString, path.EndsWith("/details", StringComparison.Ordinal))
-            : path.EndsWith("/finances", StringComparison.Ordinal) || path.EndsWith("/finances/", StringComparison.Ordinal) || path.EndsWith("/details", StringComparison.Ordinal) ? FinancialHistory
+        var json = path.Contains("/finances", StringComparison.Ordinal) ? PageFinances(queryString, path.EndsWith("/details", StringComparison.Ordinal))
             : path.EndsWith("/payment-instructions/page", StringComparison.Ordinal) ? PageInstructions(queryString)
             : path.EndsWith("/payment-instructions/reviews", StringComparison.Ordinal) ? PageInstructionReviews(path, queryString)
             : path.Contains("payment-instructions", StringComparison.Ordinal) ? Instructions
@@ -191,19 +191,25 @@ internal sealed class PaymentPageHttpScenario : IDisposable
         var query = QueryHelpers.ParseQuery(queryString);
         var page = int.Parse(query["page"].ToString(), CultureInfo.InvariantCulture);
         var pageSize = int.Parse(query["pageSize"].ToString(), CultureInfo.InvariantCulture);
-        var latestReviewOnly = bool.TryParse(query["latestReviewOnly"].ToString(), out var latest) && latest;
         var json = PaymentFinancialContractJsonContext.Default;
-        var revisions = JsonSerializer.Deserialize(Instructions, json.IReadOnlyListGetPaymentInstructionDto) ?? [];
-        var window = PageWindow.Create(page, pageSize, revisions.Count);
+        var revisions = ReadInstructions();
+        var window = PageWindow.Create(page, pageSize, revisions.Length);
         var result = new GetPaymentInstructionPageDto
         {
             Items = [.. revisions.OrderByDescending(item => item.Document.Revision).ThenBy(item => item.Document.Id).Skip(window.Skip).Take(window.Take)
-                .Select(item => latestReviewOnly ? item with { Reviews = [.. item.Reviews.TakeLast(1)] } : item)],
+                .Select(item => item with { Reviews = [.. item.Reviews.TakeLast(1)] })],
             Page = window.Page,
             PageSize = window.PageSize,
             Total = window.Total
         };
         return JsonSerializer.Serialize(result, json.GetPaymentInstructionPageDto);
+    }
+
+    private GetPaymentInstructionDto[] ReadInstructions()
+    {
+        var json = PaymentFinancialContractJsonContext.Default;
+        return [.. JsonNode.Parse(Instructions).ShouldNotBeNull().AsArray()
+            .Select(item => item.Deserialize(json.GetPaymentInstructionDto).ShouldNotBeNull())];
     }
 
     private string PageInstructionReviews(string path, string queryString)
@@ -213,7 +219,7 @@ internal sealed class PaymentPageHttpScenario : IDisposable
         var pageSize = int.Parse(query["pageSize"].ToString(), CultureInfo.InvariantCulture);
         var id = Guid.Parse(path.Split('/')[4]);
         var json = PaymentFinancialContractJsonContext.Default;
-        var revisions = JsonSerializer.Deserialize(Instructions, json.IReadOnlyListGetPaymentInstructionDto) ?? [];
+        var revisions = ReadInstructions();
         var reviews = revisions.Single(item => item.Document.Id == id).Reviews;
         var window = PageWindow.Create(page, pageSize, reviews.Count);
         var result = new GetPaymentInstructionReviewPageDto
@@ -248,6 +254,7 @@ internal sealed class PaymentPageHttpScenario : IDisposable
         return JsonSerializer.Serialize(result, json.GetPaymentAccountPageDto);
     }
 
-    private IReadOnlyList<GetPaymentAccountDto> ReadAccounts() =>
-        JsonSerializer.Deserialize(Accounts, PaymentAccountContractJsonContext.Default.IReadOnlyListGetPaymentAccountDto) ?? [];
+    private GetPaymentAccountDto[] ReadAccounts() =>
+        [.. JsonNode.Parse(Accounts).ShouldNotBeNull().AsArray()
+            .Select(item => item.Deserialize(PaymentAccountContractJsonContext.Default.GetPaymentAccountDto).ShouldNotBeNull())];
 }

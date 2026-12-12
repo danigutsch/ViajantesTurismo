@@ -42,15 +42,8 @@ public static class CatalogGalleryProjection
             .PublishedIn(culture, PublicContentCultures.Supported);
     }
 
-    /// <summary>Maps the reviewed accessibility, processed renditions and published credit for one tour's photo.</summary>
-    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, Guid tourId, ContentCulture culture, PhotoCredit? credit = null)
-    {
-        ArgumentNullException.ThrowIfNull(image);
-        return MapPhoto(image, culture, image.GetDisplayOrderForTour(tourId), image.IsCoverForTour(tourId), credit);
-    }
-
-    /// <summary>Maps a photo with its effective public display order, cover flag and published credit.</summary>
-    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover, PhotoCredit? credit = null)
+    /// <summary>Maps a photo's reviewed accessibility and renditions with its public display order, cover flag and published credit.</summary>
+    public static CatalogTourImageDto? MapPhoto(PublicMediaImage image, ContentCulture culture, int order, bool isCover, PhotoCredit? credit)
     {
         ArgumentNullException.ThrowIfNull(image);
 

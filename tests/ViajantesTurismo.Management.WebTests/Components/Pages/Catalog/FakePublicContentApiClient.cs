@@ -12,12 +12,6 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     /// <summary>Gets the requested overview pages in call order.</summary>
     public IReadOnlyList<string?> PageRequests => pageRequests;
 
-    /// <summary>Gets the number of full content collection reads.</summary>
-    public int ListCallCount
-    {
-        get; private set;
-    }
-
     /// <summary>Content entries returned by the fake and replaced by a successful save.</summary>
     public PublicContentDto[] Content { get; set; } = [];
 
@@ -55,21 +49,6 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     public UpsertPublicContentRequest? SavedRequest
     {
         get; private set;
-    }
-
-    /// <inheritdoc />
-    public Task<HttpOutcome<PublicContentDto[]>> GetContent(CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        ListCallCount++;
-
-        return Task.FromResult(ThrowOnGetContent
-            ? new HttpOutcome<PublicContentDto[]>
-            {
-                Kind = HttpOutcomeKind.TransportFailure,
-                Message = "HTTP transport failed."
-            }
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Content));
     }
 
     /// <inheritdoc />

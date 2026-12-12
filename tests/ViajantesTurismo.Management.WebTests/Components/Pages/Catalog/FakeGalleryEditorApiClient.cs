@@ -6,27 +6,20 @@ namespace ViajantesTurismo.Management.WebTests.Components.Pages.Catalog;
 /// <summary>Supplies test-owned gallery state and controllable editor responses.</summary>
 internal sealed class FakeGalleryEditorApiClient : ICatalogGalleryEditorApiClient
 {
-    /// <summary>Gets an editable gallery that still uses legacy placements.</summary>
-    public static CatalogGalleryEditorStateDto LegacyState
+    /// <summary>Gets an editable gallery without photos.</summary>
+    public static CatalogGalleryEditorStateDto EmptyState
     {
         get;
     } = new(
         StreamVersion: 3, ProjectedStreamVersion: 3, AcceptedPlacementSequence: 0, ResolvedPlacementSequence: 0,
-        PhotoIds: null, CoverId: null, IsRetired: false, CanEditGallery: true, MaximumPhotoCount: 500, Outcome: null);
+        PhotoIds: [], CoverId: null, IsRetired: false, CanEditGallery: true, MaximumPhotoCount: 500, Outcome: null);
 
     /// <summary>Gets or sets the response for each editor state request.</summary>
     public Func<Guid, Task<HttpOutcome<CatalogGalleryEditorStateDto>>> StateHandler
     {
         get; set;
     } =
-        static _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, LegacyState));
-
-    /// <summary>Gets or sets the response for initialization requests.</summary>
-    public Func<Guid, Task<HttpOutcome>> InitializeHandler
-    {
-        get; set;
-    } =
-        static _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.NoContent, location: null));
+        static _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, EmptyState));
 
     /// <summary>Gets or sets the response for queued placement requests.</summary>
     public Func<Guid, Task<HttpOutcome>> PlacementHandler
@@ -61,9 +54,6 @@ internal sealed class FakeGalleryEditorApiClient : ICatalogGalleryEditorApiClien
         var photos = (request.IncludedPhotoIds ?? []).Select(id => new CatalogGalleryPhotoOptionDto(id, "Gallery photo", null, null)).ToArray();
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new CatalogGalleryPhotoOptionsDto(photos, photos.Length)));
     }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome> Initialize(Guid tourId, CancellationToken ct) => await InitializeHandler(tourId);
 
     /// <inheritdoc />
     public async Task<HttpOutcome> QueuePlacement(Guid tourId, QueueCatalogGalleryPlacementRequest request, CancellationToken ct)

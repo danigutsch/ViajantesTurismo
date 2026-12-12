@@ -244,7 +244,7 @@ public sealed class StaffingAwareReviewTests
     }
 
     [Theory]
-    [InlineData(null, "owner", null, true)]
+    [InlineData(null, "owner", null, false)]
     [InlineData(0, "reviewer", null, false)]
     [InlineData(1, "owner", null, true)]
     [InlineData(2, "owner", null, false)]

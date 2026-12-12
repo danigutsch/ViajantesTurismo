@@ -29,8 +29,6 @@ internal sealed class PublicMediaImageConfiguration : IEntityTypeConfiguration<P
         entity.Property(image => image.IsDecorative).IsRequired();
         entity.Property(image => image.RequiresHumanReview).IsRequired();
         entity.Property(image => image.IsAiGenerated).IsRequired();
-        entity.Property(image => image.Attribution).HasMaxLength(CatalogDomainLimits.MaxAttributionLength);
-        entity.Property(image => image.Copyright).HasMaxLength(CatalogDomainLimits.MaxCopyrightLength);
 
         entity.OwnsOne(image => image.Dimensions, dimensions =>
         {

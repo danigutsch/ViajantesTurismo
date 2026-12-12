@@ -313,16 +313,4 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
     public void SetImportCustomersException(Exception exception) => _importCustomersException = exception;
 
     public void SetImportCustomersOutcome(HttpOutcome<ImportResultDto> outcome) => _importCustomersOutcome = outcome;
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
-    {
-        return await ImportCustomers(fileContent, fileName, null, ct);
-    }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
-    {
-        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct);
-    }
 }

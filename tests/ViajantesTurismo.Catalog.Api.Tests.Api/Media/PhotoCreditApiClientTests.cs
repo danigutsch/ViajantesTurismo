@@ -14,7 +14,7 @@ public sealed class PhotoCreditApiClientTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("client", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("client", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         var client = new CatalogPhotoCreditsApiClient(admin);
 
@@ -43,7 +43,7 @@ public sealed class PhotoCreditApiClientTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("client-invalid", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("client-invalid", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         var client = new CatalogPhotoCreditsApiClient(admin);
         var credit = PhotoCreditRequests.Credit() with

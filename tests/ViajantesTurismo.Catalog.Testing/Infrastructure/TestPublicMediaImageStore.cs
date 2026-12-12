@@ -16,11 +16,6 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
         get; set;
     }
 
-    public Exception? ListByTourException
-    {
-        get; set;
-    }
-
     public int GetImageCallCount => getImageCallCount;
 
     /// <summary>Gets the number of full per-tour image reads.</summary>
@@ -53,11 +48,6 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
     {
         ct.ThrowIfCancellationRequested();
         Interlocked.Increment(ref listByTourCallCount);
-        if (ListByTourException is not null)
-        {
-            throw ListByTourException;
-        }
-
         return ValueTask.FromResult(ListByTour(catalogTourId));
     }
 

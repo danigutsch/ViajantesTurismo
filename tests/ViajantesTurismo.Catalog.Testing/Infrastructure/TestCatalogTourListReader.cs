@@ -97,15 +97,11 @@ public sealed class TestCatalogTourListReader(
 
     private async Task<PublicMediaImage[]> GetEligiblePhotos(CatalogTourDraftReadModel tour, CancellationToken ct)
     {
-        var tourId = tour.CatalogTourId;
-        var eligible = (await media.ListByTour(tourId, ct).ConfigureAwait(false)).Where(image => image.HasPublicVariants);
-        return tour.GalleryPhotoIds?.ToArray() is { } authored
-            ? [.. eligible.Where(image => authored.Contains(image.Id))
-                .OrderByDescending(image => image.Id == tour.GalleryCoverId)
-                .ThenBy(image => Array.IndexOf(authored, image.Id))]
-            : [.. eligible.OrderByDescending(image => image.IsCoverForTour(tourId))
-                .ThenBy(image => image.GetDisplayOrderForTour(tourId))
-                .ThenBy(image => image.Id)];
+        var authored = tour.GalleryPhotoIds.ToArray();
+        var eligible = (await media.ListByTour(tour.CatalogTourId, ct).ConfigureAwait(false)).Where(image => image.HasPublicVariants);
+        return [.. eligible.Where(image => authored.Contains(image.Id))
+            .OrderByDescending(image => image.Id == tour.GalleryCoverId)
+            .ThenBy(image => Array.IndexOf(authored, image.Id))];
     }
 
     private static CatalogTourImageDto MapPhoto(PublicMediaImage image, int order, bool isCover) =>

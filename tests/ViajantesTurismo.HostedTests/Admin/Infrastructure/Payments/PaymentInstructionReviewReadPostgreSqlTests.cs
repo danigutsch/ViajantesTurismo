@@ -25,35 +25,24 @@ public sealed class PaymentInstructionReviewReadPostgreSqlTests(PostgreSqlTestSe
         var route = $"/api/v1/documents/bookings/{bookingId}/payment-instructions/page?page=1&pageSize=1";
 
         // Act
-        using var legacyResponse = await admin.GetAsync(new Uri(route, UriKind.Relative), ct);
-        var legacyQueryCount = probe.AuditQueries.Count;
-        using var summaryResponse = await admin.GetAsync(new Uri(route + "&latestReviewOnly=true", UriKind.Relative), ct);
-        var legacy = await legacyResponse.Content.ReadFromJsonAsync(PaymentFinancialContractJsonContext.Default.GetPaymentInstructionPageDto, ct);
-        var summary = await summaryResponse.Content.ReadFromJsonAsync(PaymentFinancialContractJsonContext.Default.GetPaymentInstructionPageDto, ct);
-        var summaryQueries = probe.AuditQueries.Skip(legacyQueryCount).ToArray();
-        var defaultClient = new PaymentInstructionsApiClient(admin);
-        var defaultResult = await defaultClient.ListPageForBooking(bookingId, 1, 1, ct);
+        using var response = await admin.GetAsync(new Uri(route, UriKind.Relative), ct);
+        var page = await response.Content.ReadFromJsonAsync(PaymentFinancialContractJsonContext.Default.GetPaymentInstructionPageDto, ct);
+        var auditQueries = probe.AuditQueries.ToArray();
 
         // Assert
-        legacyResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        summaryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var noStore = summaryResponse.Headers.CacheControl?.NoStore;
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var noStore = response.Headers.CacheControl?.NoStore;
         noStore.ShouldNotBeNull().ShouldBeTrue();
-        var original = legacy.ShouldNotBeNull().Items.ShouldHaveSingleItem();
-        original.Reviews.Count.ShouldBe(reviewCount);
-        var item = summary.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        var item = page.ShouldNotBeNull().Items.ShouldHaveSingleItem();
         var latest = item.Reviews.ShouldHaveSingleItem();
         latest.ReviewerId.ShouldBe(PaymentInstructionReviewScenario.LatestReviewer);
         latest.ChangesRequested.ShouldBeTrue();
-        item.DocumentVersion.ShouldBe(original.DocumentVersion);
-        item.Approval.ShouldBe(original.Approval);
-        summaryQueries.Length.ShouldBe(2);
-        summaryQueries.ShouldAllSatisfy(sql => sql.ShouldContain("LIMIT", StringComparison.Ordinal));
-        defaultResult.Value.ShouldNotBeNull().Items.ShouldHaveSingleItem().Reviews.Count.ShouldBe(reviewCount);
+        auditQueries.Length.ShouldBe(2);
+        auditQueries.ShouldAllSatisfy(sql => sql.ShouldContain("LIMIT", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Review_command_can_return_a_bounded_summary_without_changing_the_legacy_result()
+    public async Task Review_command_returns_the_new_review_as_the_latest_decision()
     {
         // Arrange
         const int reviewCount = 803;
@@ -67,28 +56,18 @@ public sealed class PaymentInstructionReviewReadPostgreSqlTests(PostgreSqlTestSe
         using var detailResponse = await admin.GetAsync(new Uri(route, UriKind.Relative), ct);
         var detail = await detailResponse.Content.ReadFromJsonAsync(PaymentFinancialContractJsonContext.Default.GetPaymentInstructionDto, ct);
         var current = detail.ShouldNotBeNull();
-        var input = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = current.DocumentVersion, ChangesRequested = true };
-        var defaultClient = new PaymentInstructionsApiClient(admin);
-        using var summary = new HttpRequestMessage(HttpMethod.Post, new Uri(route + "/review?latestReviewOnly=true", UriKind.Relative))
-        {
-            Content = JsonContent.Create(input with { ChangesRequested = false }, PaymentFinancialContractJsonContext.Default.ReviewPaymentInstructionsDto),
-        };
-        summary.Headers.Add(ContractConstants.IdempotencyKeyHeaderName, "card-review");
+        var input = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = current.DocumentVersion, ChangesRequested = false };
+        var client = new PaymentInstructionsApiClient(admin);
 
         // Act
-        var legacy = await defaultClient.Review(instructionId, input, "legacy-review", ct);
-        using var summaryResponse = await admin.SendAsync(summary, ct);
-        var summaryResult = await summaryResponse.Content.ReadFromJsonAsync(PaymentFinancialContractJsonContext.Default.GetPaymentInstructionDto, ct);
+        var reviewed = await client.Review(instructionId, input, "card-review", ct);
+        var history = await client.GetReviewPage(instructionId, 1, 1, ct);
 
         // Assert
-        summaryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        legacy.StatusCode.ShouldNotBeNull().ShouldBe(HttpStatusCode.OK);
-        legacy.Value.ShouldNotBeNull().Reviews.Count.ShouldBe(reviewCount + 1);
-        var latest = summaryResult.ShouldNotBeNull().Reviews.ShouldHaveSingleItem();
+        reviewed.StatusCode.ShouldNotBeNull().ShouldBe(HttpStatusCode.OK);
+        var latest = reviewed.Value.ShouldNotBeNull().Reviews.ShouldHaveSingleItem();
         latest.ChangesRequested.ShouldBeFalse();
-        await using var reader = scenario.Open();
-        var stored = await reader.Instructions.GetById(instructionId, ct);
-        stored.ShouldNotBeNull().Reviews.Count.ShouldBe(reviewCount + 2);
+        history.Value.ShouldNotBeNull().Total.ShouldBe(reviewCount + 1);
     }
 
     [Fact]

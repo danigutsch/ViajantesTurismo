@@ -97,12 +97,6 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     public async Task Save(CancellationToken ct) => await writeContext.SaveChangesAsync(ct);
 
     /// <summary>Models a historical stored booking price without invoking current domain write guards.</summary>
-    public async Task PersistHistoricalBookingBasePrice(Booking booking, decimal basePrice, CancellationToken ct)
-    {
-        writeContext.Entry(booking).Property(static item => item.BasePrice).CurrentValue = basePrice;
-        await writeContext.SaveChangesAsync(ct);
-    }
-
     private async Task<Booking> PersistBooking(Tour tour, Booking booking, CancellationToken ct)
     {
         writeContext.Tours.Add(tour);

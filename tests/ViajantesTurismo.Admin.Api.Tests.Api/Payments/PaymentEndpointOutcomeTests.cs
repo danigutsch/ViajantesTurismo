@@ -117,9 +117,7 @@ public sealed class PaymentEndpointOutcomeTests
     [InlineData("", false, HttpStatusCode.NotFound, 0)]
     [InlineData("/details", true, HttpStatusCode.OK, 1)]
     [InlineData("/details", false, HttpStatusCode.NotFound, 1)]
-    [InlineData("/projection", false, HttpStatusCode.NotFound, 0)]
-    [InlineData("/projection/details", false, HttpStatusCode.NotFound, 1)]
-    [InlineData("/projection/details?pageSize=0", true, HttpStatusCode.BadRequest, 0)]
+    [InlineData("/details?pageSize=0", true, HttpStatusCode.BadRequest, 0)]
     public async Task Financial_reads_answer_for_the_booking_and_record_who_read_evidence(
         string suffix, bool known, HttpStatusCode expectedStatus, int expectedEvidenceReads)
     {
@@ -148,8 +146,9 @@ public sealed class PaymentEndpointOutcomeTests
         if (expectedStatus == HttpStatusCode.OK)
         {
             using var json = JsonDocument.Parse(body);
-            json.RootElement.GetProperty("bookingId").GetGuid().ShouldBe(bookingId);
-            json.RootElement.GetProperty("version").GetInt64().ShouldBe(7);
+            var history = json.RootElement.GetProperty("history");
+            history.GetProperty("bookingId").GetGuid().ShouldBe(bookingId);
+            history.GetProperty("version").GetInt64().ShouldBe(7);
         }
     }
 

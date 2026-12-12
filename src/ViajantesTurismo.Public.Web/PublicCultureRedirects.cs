@@ -1,13 +1,11 @@
 using SharedKernel.AspNetCore;
 using SharedKernel.AspNetCore.Localization;
-using SharedKernel.HttpCaching.AspNetCore;
 
 namespace ViajantesTurismo.Public.Web;
 
 /// <summary>
 /// Finds where a culture address in another form moved, for <c>UsePermanentRedirects</c> (a 301): a regional or differently
-/// cased culture segment (<c>/pt-BR/gallery</c>, <c>/EN/gallery</c>) and the former query-string localization
-/// (<c>/gallery?culture=pt-BR</c> or <c>?language=pt</c>) both move to the short culture path (<c>/pt/gallery</c>).
+/// cased culture segment (<c>/pt-BR/gallery</c>, <c>/EN/gallery</c>) moves to the short culture path (<c>/pt/gallery</c>).
 /// </summary>
 internal static class PublicCultureRedirects
 {
@@ -23,7 +21,7 @@ internal static class PublicCultureRedirects
             return ValueTask.FromResult<PermanentRedirect?>(null);
         }
 
-        return ValueTask.FromResult(FromCultureSegment(request.Path) ?? FromCultureQuery(request));
+        return ValueTask.FromResult(FromCultureSegment(request.Path));
     }
 
     private static PermanentRedirect? FromCultureSegment(PathString path)
@@ -46,16 +44,6 @@ internal static class PublicCultureRedirects
         return new PermanentRedirect(
             CulturePath.Prepend(remainder, culture, PublicSiteCultures.Supported).ToUriComponent(),
             PreserveQuery: true);
-    }
-
-    private static PermanentRedirect? FromCultureQuery(HttpRequest request)
-    {
-        var requested = HttpCacheCultures.Normalize(request.Query[PublicContentCultureQuery.Culture].ToString())
-            ?? HttpCacheCultures.Normalize(request.Query[PublicContentCultureQuery.Language].ToString());
-        var culture = PublicSiteCultures.Supported.Resolve(requested);
-        return culture is null
-            ? null
-            : new PermanentRedirect(CulturePath.Prepend(request.Path, culture, PublicSiteCultures.Supported).ToUriComponent());
     }
 
     private static bool IsUnlocalized(PathString path)

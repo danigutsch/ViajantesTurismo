@@ -8,11 +8,11 @@ namespace ViajantesTurismo.Catalog.Contracts.Application;
 /// <param name="IntentId">The durable placement intent identifier.</param>
 /// <param name="Status">The committed placement state.</param>
 /// <param name="Revision">The terminal stream revision, when recorded.</param>
-/// <param name="AcceptedAt">The original acceptance time, when recorded.</param>
+/// <param name="AcceptedAt">The original acceptance time.</param>
 /// <param name="TerminalAt">The committed terminal transition time, when recorded.</param>
 public sealed record GetCatalogGalleryPlacementStatusDto(
     Guid CatalogTourId, long Sequence, Guid IntentId, CatalogGalleryPlacementStatusDto Status,
-    long? Revision, DateTimeOffset? AcceptedAt, DateTimeOffset? TerminalAt)
+    long? Revision, DateTimeOffset AcceptedAt, DateTimeOffset? TerminalAt)
 {
     /// <summary>The number of publication failures that makes a due wake a repeated retry.</summary>
     public const int MinimumRepeatedWakeFailures = 2;
@@ -59,7 +59,7 @@ public sealed record GetCatalogGalleryPlacementStatusDto(
         get; init;
     }
 
-    /// <summary>Gets pending delivery metadata for the original wake and any associated bootstrap wake.</summary>
+    /// <summary>Gets pending delivery metadata for the original wake of the placement.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>? RelatedPendingWakes
     {

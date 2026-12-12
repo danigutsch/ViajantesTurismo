@@ -229,7 +229,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         get; private set;
     }
 
-    /// <summary>Gets the recorded renderer build identities, or null when the stored revision predates recording.</summary>
+    /// <summary>Gets the recorded renderer build identities, or null when finalization supplied none.</summary>
     internal string? FinalizedArtifactRendererVersion
     {
         get; private set;

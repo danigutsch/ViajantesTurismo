@@ -40,7 +40,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void The_latest_placement_outcome_is_announced(CatalogGalleryPlacementStatusDto status, string expected)
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()],
             Outcome = new CatalogGalleryPlacementOutcomeDto(Guid.CreateVersion7(), 1, status)
@@ -77,7 +77,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void A_gallery_that_cannot_be_edited_now_explains_why(bool canEdit, long projectedVersion, string expected)
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             CanEditGallery = canEdit,
             ProjectedStreamVersion = projectedVersion
@@ -89,7 +89,6 @@ public sealed class GalleryEditorStateTests : BunitContext
 
         // Assert
         cut.Markup.ShouldContain(expected, StringComparison.Ordinal);
-        cut.Markup.ShouldNotContain("Initialize gallery", StringComparison.Ordinal);
         cut.FindAll("fieldset").ShouldBeEmpty();
     }
 
@@ -100,7 +99,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         var photo = Guid.CreateVersion7();
         var cover = Guid.CreateVersion7();
         var requested = new List<IReadOnlyList<Guid>>();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo],
             CoverId = cover
@@ -124,7 +123,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     public void Selected_photos_that_cannot_be_loaded_leave_the_editor_closed()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -148,7 +147,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var photo = Guid.CreateVersion7();
         var reads = 0;
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo]
         };
@@ -175,7 +174,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var existing = Guid.CreateVersion7();
         var found = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [existing]
         };
@@ -202,7 +201,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     public async Task A_failed_library_search_is_reported_on_the_page_and_keeps_the_editor()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -227,7 +226,7 @@ public sealed class GalleryEditorStateTests : BunitContext
         // Arrange
         var photo = Guid.CreateVersion7();
         var searches = new List<CatalogGalleryPhotoOptionsRequest>();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo]
         };
@@ -256,7 +255,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     {
         // Arrange
         var photo = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo],
             CoverId = photo
@@ -281,7 +280,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     public async Task An_unchanged_gallery_is_not_saved_by_a_forged_click()
     {
         // Arrange
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -297,38 +296,6 @@ public sealed class GalleryEditorStateTests : BunitContext
         catalog.PlacementRequests.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task A_second_initialization_is_ignored_while_the_first_is_pending()
-    {
-        // Arrange
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var requests = 0;
-        catalog.InitializeHandler = _ =>
-        {
-            requests++;
-            started.TrySetResult();
-            return response.Task;
-        };
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
-        var initialize = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-
-        // Act
-        var pending = initialize.ClickAsync();
-        await FakeGalleryEditorApiClient.ReleaseAfter(async () =>
-        {
-            await started.Task.WaitAsync(ct);
-            var repeated = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-            await repeated.TriggerEventAsync("onclick", new MouseEventArgs());
-        }, () => response.TrySetResult(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict)));
-        await pending;
-
-        // Assert
-        requests.ShouldBe(1);
-        cut.Find("[role='alert']").TextContent.ShouldBe("The gallery could not be initialized. Refresh to check its state.");
-    }
-
     [Theory]
     [InlineData(320, "image/webp", true)]
     [InlineData(320, "application/pdf", false)]
@@ -337,7 +304,7 @@ public sealed class GalleryEditorStateTests : BunitContext
     {
         // Arrange
         var photo = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [photo]
         };

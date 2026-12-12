@@ -86,42 +86,4 @@ public sealed class CatalogTourLifecycleEndpointTests
         publicTour.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task Initialization_seeds_the_gallery_from_the_photos_already_linked_to_the_tour()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
-        var image = await scenario.AddReadyImage(ct);
-        using var client = scenario.CreateClient();
-
-        // Act
-        using var response = await client.PostAsync(scenario.TourPath("/gallery-editor/initialize"), content: null, ct);
-        var editor = await client.GetFromJsonAsync<CatalogGalleryEditorStateDto>(scenario.TourPath("/gallery-editor"), ct);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        editor.ShouldNotBeNull().PhotoIds.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(image.Id);
-        editor.CoverId.ShouldBe(image.Id);
-    }
-
-    [Fact]
-    public async Task Initialization_is_a_validation_problem_when_the_tour_has_more_linked_photos_than_a_gallery_holds()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
-        await scenario.AddReadyImages(Domain.CatalogDomainLimits.MaxGalleryPhotos + 1, ct);
-        using var client = scenario.CreateClient();
-
-        // Act
-        using var response = await client.PostAsync(scenario.TourPath("/gallery-editor/initialize"), content: null, ct);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-        var editor = await client.GetFromJsonAsync<CatalogGalleryEditorStateDto>(scenario.TourPath("/gallery-editor"), ct);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").EnumerateObject().ShouldNotBeEmpty();
-        editor.ShouldNotBeNull().PhotoIds.ShouldBeNull();
-    }
 }

@@ -71,10 +71,6 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
             SELECT intent."Id", intent."CatalogTourId", intent."Sequence", wake.due_at
             FROM due_wakes AS wake
             JOIN "{{CatalogGalleryPlacementIntentEntity.TableName}}" AS intent ON intent."Id" = wake.id
-            UNION ALL
-            SELECT intent."Id", intent."CatalogTourId", intent."Sequence", wake.due_at
-            FROM due_wakes AS wake
-            JOIN "{{CatalogGalleryPlacementIntentEntity.TableName}}" AS intent ON intent."BootstrapWakeId" = wake.id
         )
         SELECT count(DISTINCT wake."Id"), min(wake.due_at)
         FROM owned_wakes AS wake
@@ -157,7 +153,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
 
         long? revision = await reader.IsDBNullAsync(2, ct).ConfigureAwait(false) ? null : reader.GetInt64(2);
         var recordedAt = await ReadTimestamp(reader, 3, ct).ConfigureAwait(false);
-        var acceptedAt = await ReadTimestamp(reader, 5, ct).ConfigureAwait(false);
+        var acceptedAt = await reader.GetFieldValueAsync<DateTimeOffset>(5, ct).ConfigureAwait(false);
         Guid? terminalEventId = await reader.IsDBNullAsync(6, ct).ConfigureAwait(false) ? null : reader.GetGuid(6);
         Guid? causationEventId = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? null : reader.GetGuid(7);
         var withdrawalTime = await ReadTimestamp(reader, 9, ct).ConfigureAwait(false);

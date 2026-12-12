@@ -41,7 +41,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         var initial = new CatalogProjectionRunner(events, checkpoints, [projection]);
         var initializedCount = await initial.Project(ct);
         initializedCount.ShouldBe(3);
-        var legacy = await store.GetTour(tour.Id, ct);
+        var seeded = await store.GetTour(tour.Id, ct);
         var images = new EfPublicMediaImageStore(context);
         var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
         var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
@@ -52,7 +52,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
             events, store, new PostgreSqlCatalogTourSlugLock(dataSource), mutationLock, projection, images,
             new EfCatalogGalleryPlacementIntentStore(context, new TestIntegrationEventOutbox(), TimeProvider.System));
         await context.Database.ExecuteSqlRawAsync(
-            """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK ("GalleryPhotoIds" IS NULL)""", ct);
+            """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);
 
         // Act
         var denied = await writer.ChangeGallery(tour.Id, [second.Id], second.Id, 3, canPublish: false, ct);
@@ -83,14 +83,14 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
             .GetAlbum(tour.Slug, PublicContentCultures.EnglishUnitedStates, null, ct);
 
         // Assert
-        legacy.ShouldNotBeNull().GalleryPhotoIds.ShouldBeNull();
+        seeded.ShouldNotBeNull().GalleryPhotoIds.ShouldBeEmpty();
         denied.IsFailure.ShouldBeTrue();
         outsideInventory.IsFailure.ShouldBeTrue();
         var galleryEvent = committed.ShouldHaveSingleItem();
         var placement = galleryEvent.Data.ShouldBeOfType<CatalogTourGalleryChanged>();
         placement.PhotoIds.ShouldBe([second.Id]);
         afterFailure.ShouldNotBeNull().StreamVersion.ShouldBe(3);
-        afterFailure.GalleryPhotoIds.ShouldBeNull();
+        afterFailure.GalleryPhotoIds.ShouldBeEmpty();
         recoveredCount.ShouldBe(1);
         repeatedCount.ShouldBe(0);
         sameEditAfterReplay.IsSuccess.ShouldBeTrue();
@@ -102,7 +102,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         row.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([second.Id]);
         row.GalleryCoverId.ShouldBe(second.Id);
         row.IsPubliclyVisible.ShouldBeTrue();
-        beforeReplay.ShouldNotBeNull().Photos.Select(photo => photo.Id).ShouldBe([first.Id, second.Id]);
+        beforeReplay.ShouldBeNull();
         var appliedPhoto = appliedAlbum.ShouldNotBeNull().Photos.ShouldHaveSingleItem();
         appliedPhoto.Id.ShouldBe(second.Id);
         appliedPhoto.IsCover.ShouldBeTrue();

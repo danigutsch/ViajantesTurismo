@@ -20,7 +20,6 @@ internal static class CatalogTourBrowserData
         SeoDescription = "SEO description",
         IsPublished = false,
         Version = 1,
-        Images = [],
         UpdatedAt = new DateTimeOffset(2026, 6, 25, 10, 30, 0, TimeSpan.Zero)
     };
 }

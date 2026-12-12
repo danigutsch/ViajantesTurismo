@@ -23,13 +23,6 @@ internal static class CatalogPublicContentEndpoints
             .CacheOutput(policy => policy.Expire(PublicContentHttpCache.Freshness).SetVaryByQuery(PublicContentCultureQuery.Culture).Tag(PublicContentHttpCache.Tag))
             .RequireRateLimiting(CatalogSecurityBaseline.PublicReadRateLimitPolicy)
             .AllowAnonymous();
-        managementCatalog.MapGet("/public-content", async (IPublicContentStore store, LinkGenerator routes, HttpContext context, CancellationToken ct) =>
-        {
-            var content = await store.ListContent(ct);
-            return content.Select(entry => MapPublicContent(entry, routes, context));
-        }).WithName("ListPublicContentForManagement")
-            .WithTags("ViajantesTurismo.Catalog.Api")
-            .RequireAuthorization(CatalogAuthorization.CatalogRead);
         managementCatalog.MapGet("/public-content-overview", GetPublicContentOverviewPage)
             .WithName(nameof(GetPublicContentOverviewPage))
             .WithTags("ViajantesTurismo.Catalog.Api")
@@ -52,7 +45,6 @@ internal static class CatalogPublicContentEndpoints
 
     private static async Task<IResult> GetPublicContent(
         string key,
-        string? language,
         string? culture,
         IPublicContentStore store,
         LinkGenerator routes,
@@ -65,7 +57,7 @@ internal static class CatalogPublicContentEndpoints
             return Results.BadRequest();
         }
 
-        var requestedLanguage = PublicContentCultures.Resolve(string.IsNullOrWhiteSpace(language) ? culture : language);
+        var requestedLanguage = PublicContentCultures.Resolve(culture);
         if (requestedLanguage is null)
         {
             HttpCacheHeaders.SetNoStore(httpContext);

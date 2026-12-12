@@ -65,8 +65,8 @@ public sealed class ExternalInfrastructureTests
         api["MalwareScanning__ClamAv__Host"].ShouldBe("localhost");
         api["MalwareScanning__ClamAv__Port"].ShouldBe("3310");
         AppHostModel.ConnectionResource(api[$"ConnectionStrings__{ResourceNames.AdminDatabase}"]).Name.ShouldBe(ResourceNames.AdminDatabase);
-        catalogWorker["Catalog__MediaObjectStorage__SeaweedFs__Endpoint"].ShouldBe("http://localhost:8333");
-        catalogWorker["Catalog__MediaObjectStorage__SeaweedFs__Bucket"].ShouldBe("synthetic-media");
+        catalogWorker["Catalog__MediaObjectStorage__S3__Endpoint"].ShouldBe("http://localhost:8333");
+        catalogWorker["Catalog__MediaObjectStorage__S3__Bucket"].ShouldBe("synthetic-media");
         AppHostModel.ConnectionResource(web[$"ConnectionStrings__{ResourceNames.Cache}"]).Name.ShouldBe(ResourceNames.Cache);
         AppHostModel.WaitedFor(AppHostTestBuilder.Project(builder, ResourceNames.Api)).ShouldNotContain(ResourceNames.IdentityProvider);
     }

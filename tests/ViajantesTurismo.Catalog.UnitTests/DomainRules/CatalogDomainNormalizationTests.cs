@@ -92,7 +92,7 @@ public sealed class CatalogDomainNormalizationTests
             [new MediaImageTourLink(PublicMediaImageRuleTestData.TourId, 0, true)]).Value;
 
         // Act
-        var photo = CatalogGalleryProjection.MapPhoto(image, PublicMediaImageRuleTestData.TourId, PublicContentCultures.EnglishUnitedStates);
+        var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, credit: null);
 
         // Assert
         photo.ShouldNotBeNull().AltText.ShouldBe(string.Empty);

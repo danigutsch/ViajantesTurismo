@@ -38,12 +38,17 @@ public sealed class CatalogTourPageEndpointTests
             tourId, Guid.CreateVersion7(), "TOUR-PAGED-DETAILS", "Paged Details",
             "paged-details", true, 1, DateTimeOffset.UnixEpoch), ct);
         var mediaStore = new TestPublicMediaImageStore();
+        var photoIds = new List<Guid>();
         for (var index = 0; index < imageCount; index++)
         {
-            await mediaStore.Upsert(PublicMediaImageTestFactory.CreateReadyImage(
+            var image = PublicMediaImageTestFactory.CreateReadyImage(
                 tourId, $"source-{index}.jpg", $"photo-{index}-640.jpg",
-                $"sha256:{index}", $"Photo {index}", index, index == 0), ct);
+                $"sha256:{index}", $"Photo {index}", index, index == 0);
+            await mediaStore.Upsert(image, ct);
+            photoIds.Add(image.Id);
         }
+
+        await tourStore.PlaceGallery(tourId, photoIds, photoIds[0], ct);
 
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();

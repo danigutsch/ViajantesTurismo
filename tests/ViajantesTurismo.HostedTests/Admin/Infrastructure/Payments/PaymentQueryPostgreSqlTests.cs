@@ -27,8 +27,8 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
 
         // Act
         await using var reader = scenario.Open();
-        var accounts = await reader.Accounts.List(ct);
-        var summary = accounts.ShouldHaveSingleItem();
+        var accounts = await reader.Accounts.ListPage(1, ContractConstants.DefaultPaymentAccountPageSize, verifiedOnly: false, ct);
+        var summary = accounts.Items.ShouldHaveSingleItem();
         var sensitiveAccount = await reader.Accounts.GetSensitiveDetails(account.Id, "admin", ct);
         var details = sensitiveAccount.ShouldNotBeNull();
 

@@ -178,7 +178,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         var triggerField = hasVerifiedTrigger ? $"\"triggeringWakeEventId\":\"{causationEventId:D}\"," : string.Empty;
         var source = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}","status":2,
-             "revision":null,"acceptedAt":null,"terminalAt":null,"causationEventId":"{{causationEventId:D}}",
+             "revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null,"causationEventId":"{{causationEventId:D}}",
              {{triggerField}}"payload":"synthetic-expired-payload","lastError":"synthetic-expired-error"}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
@@ -201,7 +201,8 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
             && trigger.ValueKind != JsonValueKind.Null ? trigger.GetGuid() : null;
         triggerId.ShouldBe(hasVerifiedTrigger ? causationEventId : null);
         placement.GetProperty("triggeringWake").ValueKind.ShouldBe(JsonValueKind.Null);
-        placement.GetProperty("timeline").EnumerateArray().ShouldBeEmpty();
+        var accepted = placement.GetProperty("timeline").EnumerateArray().ShouldHaveSingleItem();
+        accepted.GetProperty("kind").GetString().ShouldBe("PlacementAccepted");
     }
 
     [Theory]
@@ -231,7 +232,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
             """ : string.Empty;
         var source = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}","status":{{placementStatus}},
-             "revision":null,"acceptedAt":null,"terminalAt":null{{wakeFields}}{{retirement}}}
+             "revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null{{wakeFields}}{{retirement}}}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
         using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
@@ -248,17 +249,18 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         using var export = JsonDocument.Parse(content);
         var timeline = export.RootElement.GetProperty("timeline").EnumerateArray().ToArray();
         var includesWithdrawal = hasRetirement && placementStatus == 3;
-        string[] expectedTimeline = hasWake ? ["WakeQueued", "WakeLastAttemptRecorded"]
-            : includesWithdrawal ? ["CatalogWithdrawalRecorded"] : [];
+        string[] expectedTimeline = hasWake ? ["PlacementAccepted", "WakeQueued", "WakeLastAttemptRecorded"]
+            : includesWithdrawal ? ["PlacementAccepted", "CatalogWithdrawalRecorded"] : ["PlacementAccepted"];
         timeline.Select(entry => entry.GetProperty("kind").GetString()).ShouldBe(expectedTimeline);
+        timeline[0].GetProperty("eventId").ValueKind.ShouldBe(JsonValueKind.Null);
         if (hasWake)
         {
-            timeline[0].GetProperty("occurredAtUtc").GetDateTimeOffset().Offset.ShouldBe(TimeSpan.Zero);
-            timeline.Select(entry => entry.GetProperty("eventId").GetGuid()).ShouldBe([intentId, intentId]);
+            timeline[1].GetProperty("occurredAtUtc").GetDateTimeOffset().Offset.ShouldBe(TimeSpan.Zero);
+            timeline.Skip(1).Select(entry => entry.GetProperty("eventId").GetGuid()).ShouldBe([intentId, intentId]);
         }
         if (includesWithdrawal)
         {
-            var withdrawal = timeline.ShouldHaveSingleItem();
+            var withdrawal = timeline[^1];
             var occurredAt = withdrawal.GetProperty("occurredAtUtc").GetDateTimeOffset();
             occurredAt.ShouldBe(new DateTimeOffset(2026, 11, 24, 9, 2, 0, TimeSpan.Zero));
             occurredAt.Offset.ShouldBe(TimeSpan.Zero);
@@ -357,7 +359,7 @@ public sealed class GalleryPlacementDiagnosticsEndpointTests
         var responseTour = wrongTour ? Guid.CreateVersion7() : tourId;
         var source = FormattableString.Invariant($$"""
             {"catalogTourId":"{{responseTour:D}}","sequence":{{sequence}},"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":{{status}},"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":{{status}},"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """);
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(source, HttpStatusCode.OK));
         using var catalog = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };

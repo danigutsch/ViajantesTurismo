@@ -9,10 +9,8 @@ public sealed record CatalogTourGalleryChanged
     /// <param name="coverId">The editor's chosen cover, or null to use the first eligible photo.</param>
     /// <param name="intentId">The optional durable placement intent identity.</param>
     /// <param name="intentSequence">The matching per-tour sequence.</param>
-    /// <param name="legacyBootstrapThroughSequence">The journal high-water mark captured by the initial legacy snapshot.</param>
     public CatalogTourGalleryChanged(
-        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, Guid? intentId = null, long? intentSequence = null,
-        long? legacyBootstrapThroughSequence = null)
+        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, Guid? intentId = null, long? intentSequence = null)
     {
         ArgumentNullException.ThrowIfNull(photoIds);
 
@@ -37,18 +35,11 @@ public sealed record CatalogTourGalleryChanged
             throw new ArgumentException("A placement acknowledgement requires an identity and a positive sequence.", nameof(intentId));
         }
 
-        if (legacyBootstrapThroughSequence is < 0 || (legacyBootstrapThroughSequence.HasValue && intentId.HasValue))
-        {
-            throw new ArgumentException("A bootstrap captures a nonnegative watermark before replaying any placement intent.",
-                nameof(legacyBootstrapThroughSequence));
-        }
-
         CatalogTourId = catalogTourId;
         PhotoIds = Array.AsReadOnly(snapshot);
         CoverId = coverId;
         IntentId = intentId;
         IntentSequence = intentSequence;
-        LegacyBootstrapThroughSequence = legacyBootstrapThroughSequence;
     }
 
     /// <summary>Gets the related Catalog tour.</summary>
@@ -77,12 +68,6 @@ public sealed record CatalogTourGalleryChanged
 
     /// <summary>Gets the per-tour sequence of the committed placement intent, when present.</summary>
     public long? IntentSequence
-    {
-        get;
-    }
-
-    /// <summary>Gets the captured journal watermark on the legacy bootstrap event.</summary>
-    public long? LegacyBootstrapThroughSequence
     {
         get;
     }

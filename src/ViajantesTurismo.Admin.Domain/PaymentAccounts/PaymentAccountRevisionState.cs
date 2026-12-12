@@ -10,7 +10,7 @@ namespace ViajantesTurismo.Admin.Domain.PaymentAccounts;
 /// <param name="VerifiedAt">The UTC verification instant, or null when not verified.</param>
 /// <param name="Method">The method used to independently check the recipient.</param>
 /// <param name="CheckedAt">The attested check instant, or null when no check was recorded.</param>
-/// <param name="VerifiedActiveStaffCount">The active staff count the verification used, or null when not verified or recorded before staffing.</param>
+/// <param name="VerifiedActiveStaffCount">The active staff count the verification used, or null when not verified.</param>
 internal sealed record PaymentAccountRevisionState(
     Guid Id, int Number, PaymentRecipientState Recipient, string CreatedBy, DateTimeOffset CreatedAt,
     string? VerifiedBy, DateTimeOffset? VerifiedAt, PaymentAccountVerificationMethod Method, DateTimeOffset? CheckedAt, int? VerifiedActiveStaffCount = null)

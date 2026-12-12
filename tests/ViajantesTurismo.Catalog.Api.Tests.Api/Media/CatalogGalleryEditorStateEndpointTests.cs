@@ -35,7 +35,7 @@ public sealed class CatalogGalleryEditorStateEndpointTests
         body.GetProperty("resolvedPlacementSequence").GetInt64().ShouldBe(0);
         body.GetProperty("canEditGallery").GetBoolean().ShouldBeTrue();
         body.GetProperty("maximumPhotoCount").GetInt32().ShouldBe(500);
-        body.GetProperty("photoIds").ValueKind.ShouldBe(JsonValueKind.Null);
+        body.GetProperty("photoIds").GetArrayLength().ShouldBe(0);
         body.GetProperty("outcome").ValueKind.ShouldBe(JsonValueKind.Null);
         missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }

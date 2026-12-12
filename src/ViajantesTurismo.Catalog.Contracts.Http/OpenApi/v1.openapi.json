@@ -78,14 +78,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
-            }
           }
         ],
         "responses": {
@@ -305,75 +297,6 @@
         ]
       }
     },
-    "/api/v1/catalog/tours/{id}/gallery-editor/initialize": {
-      "post": {
-        "tags": [
-          "CatalogEndpoints"
-        ],
-        "operationId": "InitializeGallery",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Accepted",
-            "headers": {
-              "Location": {
-                "description": "Management gallery editor resource for the committed initialization.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/catalog/tours/{id}/presentation": {
       "put": {
         "tags": [
@@ -388,14 +311,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
             }
           }
         ],
@@ -1348,12 +1263,6 @@
                   },
                   "caption": {
                     "type": "string"
-                  },
-                  "attribution": {
-                    "type": "string"
-                  },
-                  "copyright": {
-                    "type": "string"
                   }
                 }
               }
@@ -1635,40 +1544,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/public-content": {
-      "get": {
-        "tags": [
-          "ViajantesTurismo.Catalog.Api"
-        ],
-        "operationId": "ListPublicContentForManagement",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PublicContentDto"
-                  }
                 }
               }
             }
@@ -2136,13 +2011,6 @@
             "name": "key",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -2717,10 +2585,7 @@
             "format": "int64"
           },
           "photoIds": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
@@ -3336,7 +3201,6 @@
           "slug",
           "isPublished",
           "version",
-          "images",
           "updatedAt"
         ],
         "type": "object",
@@ -3407,12 +3271,6 @@
               "string"
             ],
             "format": "int64"
-          },
-          "images": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogTourImageDto"
-            }
           },
           "updatedAt": {
             "type": "string",
@@ -3610,10 +3468,7 @@
             "format": "int64"
           },
           "acceptedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "format": "date-time"
           },
           "terminalAt": {

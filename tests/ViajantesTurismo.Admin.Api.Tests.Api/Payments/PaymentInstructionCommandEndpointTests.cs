@@ -85,7 +85,7 @@ public sealed class PaymentInstructionCommandEndpointTests
     }
 
     [Fact]
-    public async Task Booking_without_retained_instructions_returns_an_empty_list()
+    public async Task Booking_without_retained_instructions_returns_an_empty_page()
     {
         // Arrange
         await using var factory = AdminApiTestHost.Create(services => PaymentEndpointServices.Configure(services, new PaymentEndpointSender(), new PaymentAccountQueryProbe()),
@@ -94,12 +94,13 @@ public sealed class PaymentInstructionCommandEndpointTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.GetAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync(new Uri("/api/v1/documents/bookings/" + Guid.CreateVersion7() + "/payment-instructions/page", UriKind.Relative), TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        body.ShouldBe("[]");
+        body.ShouldContain("\"items\":[]", StringComparison.Ordinal);
+        body.ShouldContain("\"total\":0", StringComparison.Ordinal);
         var assertionTarget = response.Headers.CacheControl?.NoStore;
         assertionTarget.ShouldNotBeNull().ShouldBeTrue();
     }

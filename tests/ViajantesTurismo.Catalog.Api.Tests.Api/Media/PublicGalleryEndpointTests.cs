@@ -20,6 +20,7 @@ public sealed class PublicGalleryEndpointTests
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 1, true);
         await photos.Upsert(first, ct);
         await photos.Upsert(cover, ct);
+        await tours.PlaceGallery(tourId, [first.Id, cover.Id], cover.Id, ct);
         await using var factory = CatalogApiTestHost.Create(tours, photos, new TestEventStore());
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = null;

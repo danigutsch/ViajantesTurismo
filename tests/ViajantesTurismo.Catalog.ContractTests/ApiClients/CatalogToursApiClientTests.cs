@@ -12,20 +12,6 @@ namespace ViajantesTurismo.Catalog.ContractTests.ApiClients;
 public sealed class CatalogToursApiClientTests
 {
     [Fact]
-    public void Progress_overload_preserves_existing_client_implementations()
-    {
-        // Arrange
-        var parameterTypes = new[] { typeof(Guid), typeof(CatalogTourImageUploadRequest), typeof(IProgress<long>), typeof(CancellationToken) };
-
-        // Act
-        var overload = typeof(ICatalogToursApiClient).GetMethod(nameof(ICatalogToursApiClient.UploadTourImage), parameterTypes);
-
-        // Assert
-        overload.ShouldNotBeNull();
-        overload.IsAbstract.ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task GetTourPage_requests_the_selected_management_page_and_sort()
     {
         // Arrange
@@ -114,7 +100,7 @@ public sealed class CatalogToursApiClientTests
     }
 
     [Fact]
-    public async Task Presentation_requests_can_omit_images_on_both_endpoints()
+    public async Task Presentation_requests_target_the_tour_and_presentation_resources()
     {
         // Arrange
         var requests = new List<string>();
@@ -134,14 +120,14 @@ public sealed class CatalogToursApiClientTests
         };
 
         // Act
-        await sut.GetTour(tourId, includeImages: false, ct);
-        await sut.UpdatePresentation(tourId, update, includeImages: false, ct);
+        await sut.GetTour(tourId, ct);
+        await sut.UpdatePresentation(tourId, update, ct);
 
         // Assert
         requests.ShouldBe(
         [
-            "GET /api/v1/catalog/tours/11111111-1111-1111-1111-111111111111?includeImages=false",
-            "PUT /api/v1/catalog/tours/11111111-1111-1111-1111-111111111111/presentation?includeImages=false"
+            "GET /api/v1/catalog/tours/11111111-1111-1111-1111-111111111111",
+            "PUT /api/v1/catalog/tours/11111111-1111-1111-1111-111111111111/presentation"
         ]);
     }
 
@@ -528,7 +514,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         var outcome = await sut.UploadTourImage(
             tourId,
-            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass", "Photo team", "© Viajantes"),
+            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass"),
             null,
             TestContext.Current.CancellationToken);
 
@@ -544,10 +530,6 @@ public sealed class CatalogToursApiClientTests
         requestBody.ShouldContain("Cyclist on a mountain pass", StringComparison.Ordinal);
         requestBody.ShouldContain("name=caption", StringComparison.Ordinal);
         requestBody.ShouldContain("Mountain pass", StringComparison.Ordinal);
-        requestBody.ShouldContain("name=attribution", StringComparison.Ordinal);
-        requestBody.ShouldContain("Photo team", StringComparison.Ordinal);
-        requestBody.ShouldContain("name=copyright", StringComparison.Ordinal);
-        requestBody.ShouldContain("© Viajantes", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -584,6 +566,7 @@ public sealed class CatalogToursApiClientTests
         Func<Task> action = async () => await sut.UploadTourImage(
                 Guid.CreateVersion7(),
                 new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
+                null,
                 TestContext.Current.CancellationToken)
             .ConfigureAwait(false);
 
@@ -614,6 +597,7 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.UploadTourImage(
             Guid.CreateVersion7(),
             new CatalogTourImageUploadRequest(content, "image.jpg", "image/jpeg", "Tour image"),
+            null,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -923,7 +907,7 @@ public sealed class CatalogToursApiClientTests
         };
 
         // Act
-        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
@@ -953,7 +937,7 @@ public sealed class CatalogToursApiClientTests
         };
 
         // Act
-        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
@@ -978,6 +962,7 @@ public sealed class CatalogToursApiClientTests
         Func<Task> action = async () => await sut.UploadTourImage(
             Guid.CreateVersion7(),
             new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
+            null,
             TestContext.Current.CancellationToken);
 
         // Assert

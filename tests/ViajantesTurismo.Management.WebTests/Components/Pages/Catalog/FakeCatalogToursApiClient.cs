@@ -69,20 +69,6 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         get; private set;
     }
 
-    /// <summary>Gets whether the latest tour read requested images.</summary>
-    public bool? LastTourReadIncludedImages
-    {
-        get;
-        private set;
-    }
-
-    /// <summary>Gets whether the latest presentation save requested images.</summary>
-    public bool? LastPresentationResponseIncludedImages
-    {
-        get;
-        private set;
-    }
-
     /// <summary>Request received by the latest publish or unpublish call.</summary>
     public CatalogTourPublicationRequest? LastPublicationRequest
     {
@@ -98,7 +84,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     /// <summary>Images returned by tour image reads and replaced by accessibility reviews.</summary>
     public IReadOnlyList<CatalogMediaImageDto> Images { get; set; } = [];
 
-    /// <summary>Gets the number of calls to the legacy image list.</summary>
+    /// <summary>Gets the number of calls to the image list.</summary>
     public int GetTourImagesCallCount => Volatile.Read(ref getTourImagesRequests);
 
     /// <summary>Gets the number of bounded review reads.</summary>
@@ -272,15 +258,10 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     }
 
     /// <summary>Returns the tour with the given id, not found if absent, or a transport failure when configured.</summary>
-    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct) =>
-        await GetTour(id, includeImages: true, ct);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, bool includeImages, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogTourDto>> GetTour(Guid id, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         await TourReadGate.WaitAsync(ct);
-        LastTourReadIncludedImages = includeImages;
 
         if (ThrowOnGetTours)
         {
@@ -293,20 +274,14 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound);
         }
 
-        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(tour, includeImages));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, tour);
     }
 
     /// <summary>Records the request, applies the configured failure or updates the stored tour's presentation fields and version.</summary>
-    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct) =>
-        await UpdatePresentation(id, request, includeImages: true, ct);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(
-        Guid id, UpsertCatalogTourPresentationRequest request, bool includeImages, CancellationToken ct)
+    public async Task<HttpOutcome<CatalogTourDto>> UpdatePresentation(Guid id, UpsertCatalogTourPresentationRequest request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         await PresentationSaveGate.WaitAsync(ct);
-        LastPresentationResponseIncludedImages = includeImages;
 
         if (ValidationException is not null)
         {
@@ -348,15 +323,8 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         };
 
         Tours = [.. Tours.Select(current => current.Id == id ? updated : current)];
-        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ProjectImages(updated, includeImages));
+        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, updated);
     }
-
-    private static CatalogTourDto ProjectImages(CatalogTourDto tour, bool includeImages) => includeImages
-        ? tour
-        : tour with
-        {
-            Images = []
-        };
 
     /// <summary>Marks the tour published, recording the request.</summary>
     public async Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct)
@@ -421,7 +389,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Images.ToArray()));
     }
 
-    /// <summary>When set, the legacy image list returns this failure instead of <see cref="Images"/>.</summary>
+    /// <summary>When set, the image list returns this failure instead of <see cref="Images"/>.</summary>
     public HttpOutcomeKind? FailImagesWith
     {
         get; set;
@@ -562,10 +530,4 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         StatusCode = HttpStatusCode.BadRequest,
         ValidationErrors = exception.ValidationErrors
     };
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct)
-    {
-        return await UploadTourImage(id, request, null, ct);
-    }
 }

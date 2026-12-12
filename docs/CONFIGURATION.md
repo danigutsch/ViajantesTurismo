@@ -17,8 +17,6 @@ overridden per environment.
 | `Authentication:ClientSecret` | None; required secret | Non-empty string | No | `ViajantesTurismo.Management.Web` | Confidential OIDC client secret used for Management sign-in and token exchange. |
 | `Authentication:DataProtection:CertificatePath` | None; required outside Development | Path to the PKCS#12 certificate that encrypts the shared Data Protection key ring | No | `ViajantesTurismo.Management.Web` | Deployment-provided certificate path; startup fails outside Development when absent. |
 | `Authentication:DataProtection:CertificatePassword` | None; required secret outside Development | Non-empty string | No | `ViajantesTurismo.Management.Web` | Password for the Data Protection key-encryption certificate. |
-| `Authentication:TokenExchange:Enabled` | None; required `true` | Boolean; must be `true` | Yes | `ViajantesTurismo.Management.Web` | Enables the required BFF audience-token exchange; it is not an optional feature flag. |
-| `Authentication:TokenExchange:Provider` | None; required `Keycloak` | Case-insensitive `Keycloak` | Yes | `ViajantesTurismo.Management.Web` | Selects the current Keycloak RFC 8693 audience-token exchange implementation. |
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `00:05:00` | .NET `TimeSpan` round-trip `c` format; greater than zero | Yes | `ViajantesTurismo.Catalog.Application` integration event handlers | Controls how long an idempotency lock is held while processing one integration event. |
 | `Documents:DispositionHistory:Signing:KeyId` | None; required outside Development | 1 to 64 letters, digits, dots, hyphens or underscores | Yes | `ViajantesTurismo.Admin.Api` | Names the key that signs disposition history exports; each export records it. Startup fails outside Development when the key is absent or malformed. See the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface). |
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
@@ -47,8 +45,6 @@ Environment variable form:
 | `Authentication:ClientSecret` | `Authentication__ClientSecret` |
 | `Authentication:DataProtection:CertificatePath` | `Authentication__DataProtection__CertificatePath` |
 | `Authentication:DataProtection:CertificatePassword` | `Authentication__DataProtection__CertificatePassword` |
-| `Authentication:TokenExchange:Enabled` | `Authentication__TokenExchange__Enabled` |
-| `Authentication:TokenExchange:Provider` | `Authentication__TokenExchange__Provider` |
 | `CatalogIntegrationEvents:IdempotencyLockDuration` | `CatalogIntegrationEvents__IdempotencyLockDuration` |
 | `Documents:DispositionHistory:Signing:KeyId` | `Documents__DispositionHistory__Signing__KeyId` |
 | `Documents:DispositionHistory:Signing:Key` | `Documents__DispositionHistory__Signing__Key` |

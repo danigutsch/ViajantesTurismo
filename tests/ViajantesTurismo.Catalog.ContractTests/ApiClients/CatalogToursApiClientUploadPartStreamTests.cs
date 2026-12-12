@@ -27,7 +27,7 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
         };
 
         // Act
-        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
@@ -52,7 +52,7 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
         };
 
         // Act
-        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
@@ -79,7 +79,7 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
         var upload = new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image");
 
         // Act
-        Func<Task> action = async () => await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await action.ShouldThrow<IOException>();
@@ -99,20 +99,6 @@ public sealed class CatalogToursApiClientUploadPartStreamTests
 
         // Assert
         outcome.Value.ShouldBeNull();
-        outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
-    }
-
-    [Fact]
-    public async Task GetContent_treats_a_success_response_without_a_list_as_no_usable_content()
-    {
-        // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => CatalogToursApiClientTestsHelpers.JsonResponse("null"));
-        var sut = new PublicContentApiClient(httpClient);
-
-        // Act
-        var outcome = await sut.GetContent(TestContext.Current.CancellationToken);
-
-        // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.MalformedBody);
     }
 }

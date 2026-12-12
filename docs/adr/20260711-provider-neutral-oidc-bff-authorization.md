@@ -22,7 +22,7 @@ and Branding reads anonymous. The production identity provider must remain repla
 - An authenticated fallback policy applies everywhere. Only reviewed health probes, `robots.txt`,
   and the public Catalog and Branding reads are anonymous.
 - OIDC bearer validation, permission mapping and API boundaries stay provider-neutral. Token
-  exchange is implemented for Keycloak only (`Authentication:TokenExchange:Provider=Keycloak`);
+  exchange is implemented for Keycloak only and has no configuration switch;
   another exchange provider needs its own implementation and decision.
 
 The cookie flags, token store, sign-out fence, bearer validation rules and failure responses are

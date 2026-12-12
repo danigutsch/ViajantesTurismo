@@ -42,7 +42,7 @@ internal sealed class CatalogGalleryWriteScenario(
         var tour = await tours.GetTour(TourId, ct) ?? throw new InvalidOperationException("The seeded tour is missing.");
         var stream = await events.Load(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), afterRevision: null, ct);
         var gallery = stream.Single(envelope => envelope.Data is CatalogTourGalleryChanged);
-        await new CatalogTourReadModelProjection(tours, journal).Apply(gallery, ct);
+        await new CatalogTourReadModelProjection(tours).Apply(gallery, ct);
     }
 
     /// <summary>Creates a draft or published tour with two existing photos on the actual Catalog API host.</summary>

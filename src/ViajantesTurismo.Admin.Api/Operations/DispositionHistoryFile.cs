@@ -1,7 +1,7 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Net.Http.Headers;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.IO;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Results;
@@ -65,10 +65,6 @@ internal static class DispositionHistoryFile
     /// <param name="logger">The logger, which receives the failure type of a failed scan and nothing of the file.</param>
     /// <param name="ct">The request cancellation token.</param>
     /// <returns>The file as stated, a validation failure, or unavailability when the scanner cannot decide.</returns>
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Untrusted uploads must fail closed when a scanner implementation cannot make a decision.")]
     public static async Task<Result<DocumentDispositionHistoryExportDto>> Read(
         Stream body,
         string? contentType,
@@ -110,11 +106,7 @@ internal static class DispositionHistoryFile
         {
             scanResult = await scanner.Scan(content, content.Length, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
+        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
             logger.DispositionHistoryScannerFailed(exception.GetType().Name);
             return Result.Unavailable<DocumentDispositionHistoryExportDto>(ScannerUnavailableMessage);

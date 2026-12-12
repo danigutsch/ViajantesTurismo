@@ -19,8 +19,8 @@ public sealed class WorkflowTracePostgreSqlTests(HostedTestFixture shared)
         await using var adminDatabase = await shared.Databases.Create(ct);
         await using var gallery = await CatalogGalleryIntentPostgreSqlScenario.Create(catalogDatabase.ConnectionString, ct);
         await using var admin = await MessagingControlPostgreSqlScenario.Create(adminDatabase.ConnectionString, ct);
-        var tour = await gallery.SeedDraft(authoredGallery: false, ct);
-        var otherTour = await gallery.SeedDraft("dolomites", "Dolomites", authoredGallery: false, ct);
+        var tour = await gallery.SeedDraft(ct);
+        var otherTour = await gallery.SeedDraft("dolomites", "Dolomites", ct);
         var (workflowId, _) = await gallery.QueuePhoto(tour.Id, ct);
         var (otherWorkflowId, _) = await gallery.QueuePhoto(otherTour.Id, ct);
         var adminEventId = await admin.EnqueueOutbox("Traced tour", workflowId, ct);

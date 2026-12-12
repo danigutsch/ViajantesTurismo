@@ -44,7 +44,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
         var confirmationsWhileLoading = -1;
-        ProjectionGate.HoldNext("/finances/projection", string.Empty);
+        ProjectionGate.HoldNext("/finances", string.Empty);
 
         // Act
         await ProjectionGate.CompleteAfter(() => refresh.ClickAsync(new MouseEventArgs()), () =>
@@ -74,7 +74,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.FindAll("h3").Count.ShouldBe(3));
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
-        ProjectionGate.HoldNext("/finances/projection", string.Empty);
+        ProjectionGate.HoldNext("/finances", string.Empty);
 
         // Act
         await ProjectionGate.CompleteAfter(() => refresh.ClickAsync(new MouseEventArgs()), () =>
@@ -239,7 +239,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         page.WaitForAssertion(() => PaymentPageAuthentication.ReviewButtons(page, "Approve terms").ShouldNotBeEmpty());
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
         var evidence = PaymentPageAuthentication.ReviewButtons(page, "View quote evidence references (audited)").ShouldHaveSingleItem();
-        ProjectionGate.HoldNext("/finances/projection", string.Empty);
+        ProjectionGate.HoldNext("/finances", string.Empty);
 
         // Act
         await ProjectionGate.CompleteAfter(() => refresh.ClickAsync(new MouseEventArgs()), () =>
@@ -268,7 +268,7 @@ public sealed class FinancesPageGuardTests : BunitContext
         await page.Find("section[aria-labelledby='financial-confirm'] input[type=checkbox]").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true });
         var confirm = PaymentPageAuthentication.ReviewButtons(page, "Confirm schedule").ShouldHaveSingleItem();
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
-        ProjectionGate.HoldNext("/finances/projection", string.Empty);
+        ProjectionGate.HoldNext("/finances", string.Empty);
 
         // Act
         await ProjectionGate.CompleteAfter(() => refresh.ClickAsync(new MouseEventArgs()), () =>

@@ -44,7 +44,6 @@ project's `Infrastructure` folder.
 | Request | Answer |
 | --- | --- |
 | A page without a culture (`/`, `/gallery`) | 302 to the remembered or `Accept-Language` culture, else `/en/...` (`Vary: Accept-Language, Cookie`) |
-| A former culture query (`/gallery?culture=pt-BR`, `?language=en`) | 301 to `/pt/gallery` or `/en/gallery` |
 | A culture in another spelling (`/EN/gallery`) | 301 to `/en/gallery` |
 | `/Error`, `/health`, `/alive`, `/catalog/media/...` and files (`/robots.txt`, `/theme.css`) | Not localized |
 
@@ -54,7 +53,7 @@ project's `Infrastructure` folder.
   `Card`/`CardGrid`, `ButtonLink`, `PageHead` and `site.css`.
 - `PandaBear.SharedKernel.AspNetCore.Localization`: `UseCulturePathRedirect`, `PathCultureRequestCultureProvider`, `CulturePath`.
 - `PandaBear.SharedKernel.AspNetCore.Seo`: `MapRobotsTxt`, `SitemapXmlSerializer` with `SitemapAlternate`.
-- `PandaBear.SharedKernel.AspNetCore`: `UsePermanentRedirects` for the former culture query addresses.
+- `PandaBear.SharedKernel.AspNetCore`: `UsePermanentRedirects` for culture segments in another spelling.
 - `PandaBear.SharedKernel.HttpCaching.AspNetCore`: `UseDefaultPublicCaching` makes successful anonymous pages public for
   60 seconds; failures, the not-found page and `/Error` are `no-store`.
 

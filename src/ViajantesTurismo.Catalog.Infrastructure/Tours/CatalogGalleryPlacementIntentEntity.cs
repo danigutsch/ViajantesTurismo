@@ -27,8 +27,8 @@ internal sealed class CatalogGalleryPlacementIntentEntity
         init;
     }
 
-    /// <summary>Gets when the request was accepted, when known for an existing journal row.</summary>
-    public DateTimeOffset? AcceptedAtUtc
+    /// <summary>Gets when the request was accepted.</summary>
+    public required DateTimeOffset AcceptedAtUtc
     {
         get;
         init;
@@ -57,13 +57,6 @@ internal sealed class CatalogGalleryPlacementIntentEntity
 
     /// <summary>Gets whether this intent appends a single upload.</summary>
     public bool AppendsUploadedPhoto
-    {
-        get;
-        init;
-    }
-
-    /// <summary>Gets the durable bootstrap wake receipt recorded at this captured high-water mark.</summary>
-    public Guid? BootstrapWakeId
     {
         get;
         init;

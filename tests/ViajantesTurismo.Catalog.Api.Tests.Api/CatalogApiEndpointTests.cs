@@ -583,8 +583,6 @@ public sealed class CatalogApiEndpointTests
         content.Add(file, "file", "tour.png");
         content.Add(new StringContent("Sunset over the mountains"), "altText");
         content.Add(new StringContent("Evening arrival"), "caption");
-        content.Add(new StringContent("Viajantes Turismo"), "attribution");
-        content.Add(new StringContent("Copyright 2026"), "copyright");
 
         // Act
         using var response = await client.PostAsync(
@@ -602,9 +600,7 @@ public sealed class CatalogApiEndpointTests
         image.AltText.ShouldBe("Sunset over the mountains");
         image.Caption.ShouldBe("Evening arrival");
         var storedImage = await mediaStore.GetImage(image.Id, TestContext.Current.CancellationToken);
-        storedImage.ShouldNotBeNull();
-        storedImage.Attribution.ShouldBe("Viajantes Turismo");
-        storedImage.Copyright.ShouldBe("Copyright 2026");
+        storedImage.ShouldNotBeNull().Caption.ShouldBe("Evening arrival");
     }
 
     [Fact]
@@ -867,16 +863,16 @@ public sealed class CatalogApiEndpointTests
                 TimeProvider.System.GetUtcNow()),
             TestContext.Current.CancellationToken);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(
-            PublicMediaImageTestFactory.CreateReadyImage(
-                publishedTourId,
-                "source.jpg",
-                "published-640.jpg",
-                "sha256:abc",
-                "Published image",
-                1,
-                true),
-            TestContext.Current.CancellationToken);
+        var publishedImage = PublicMediaImageTestFactory.CreateReadyImage(
+            publishedTourId,
+            "source.jpg",
+            "published-640.jpg",
+            "sha256:abc",
+            "Published image",
+            1,
+            true);
+        await mediaStore.Upsert(publishedImage, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(publishedTourId, [publishedImage.Id], publishedImage.Id, TestContext.Current.CancellationToken);
         await mediaStore.Upsert(
             PublicMediaImageTestFactory.CreateReadyImage(
                 draftTourId,
@@ -962,7 +958,7 @@ public sealed class CatalogApiEndpointTests
     }
 
     [Fact]
-    public async Task Presentation_reads_and_saves_can_omit_a_large_legacy_gallery()
+    public async Task Presentation_reads_and_saves_do_not_load_the_tour_gallery()
     {
         // Arrange
         const int imageCount = 803;
@@ -977,8 +973,8 @@ public sealed class CatalogApiEndpointTests
         for (var index = 0; index < imageCount; index++)
         {
             await mediaStore.Upsert(PublicMediaImageTestFactory.CreateReadyImage(
-                tourId, $"source-{index}.jpg", $"legacy-{index}-640.jpg",
-                $"sha256:{index}", $"Legacy image {index}", index, index == 0), ct);
+                tourId, $"source-{index}.jpg", $"image-{index}-640.jpg",
+                $"sha256:{index}", $"Gallery image {index}", index, index == 0), ct);
         }
 
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
@@ -990,42 +986,24 @@ public sealed class CatalogApiEndpointTests
             Slug = "draft-tour",
             ExpectedVersion = 1
         };
-        var legacyUpdate = update with
-        {
-            Title = "Edited again",
-            ExpectedVersion = 2
-        };
 
         // Act
-        using var read = await client.GetAsync(new Uri($"{tourPath}?includeImages=false", UriKind.Relative), ct);
-        using var save = await client.PutAsJsonAsync(
-            new Uri($"{tourPath}/presentation?includeImages=false", UriKind.Relative),
-            update, ct);
-        using var legacy = await client.GetAsync(new Uri(tourPath, UriKind.Relative), ct);
-        using var legacySave = await client.PutAsJsonAsync(
-            new Uri($"{tourPath}/presentation", UriKind.Relative),
-            legacyUpdate, ct);
+        using var read = await client.GetAsync(new Uri(tourPath, UriKind.Relative), ct);
+        using var save = await client.PutAsJsonAsync(new Uri($"{tourPath}/presentation", UriKind.Relative), update, ct);
 
         // Assert
         read.StatusCode.ShouldBe(HttpStatusCode.OK);
         save.StatusCode.ShouldBe(HttpStatusCode.OK);
-        legacy.StatusCode.ShouldBe(HttpStatusCode.OK);
-        legacySave.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var initial = await read.Content.ReadFromJsonAsync<CatalogTourDto>(ct);
-        var updated = await save.Content.ReadFromJsonAsync<CatalogTourDto>(ct);
-        var full = await legacy.Content.ReadFromJsonAsync<CatalogTourDto>(ct);
-        var fullSave = await legacySave.Content.ReadFromJsonAsync<CatalogTourDto>(ct);
-        initial.ShouldNotBeNull();
-        updated.ShouldNotBeNull();
-        full.ShouldNotBeNull();
-        fullSave.ShouldNotBeNull();
-        var imageCounts = new[] { initial.Images.Count, updated.Images.Count, full.Images.Count, fullSave.Images.Count };
-        imageCounts.ShouldBe([0, 0, imageCount, imageCount]);
-        mediaStore.ListByTourCallCount.ShouldBe(2);
-        initial.Title.ShouldBe("Draft Tour");
-        initial.Version.ShouldBe(1);
-        updated.Title.ShouldBe("Edited tour");
-        updated.Version.ShouldBe(2);
+        var initial = await read.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var updated = await save.Content.ReadFromJsonAsync<JsonElement>(ct);
+        initial.TryGetProperty("images", out _).ShouldBeFalse();
+        updated.TryGetProperty("images", out _).ShouldBeFalse();
+        initial.ShouldHaveGetLink("images", $"{tourPath}/images");
+        mediaStore.ListByTourCallCount.ShouldBe(0);
+        initial.GetProperty("title").GetString().ShouldBe("Draft Tour");
+        initial.GetProperty("version").GetInt64().ShouldBe(1);
+        updated.GetProperty("title").GetString().ShouldBe("Edited tour");
+        updated.GetProperty("version").GetInt64().ShouldBe(2);
     }
 
     [Fact]
@@ -1119,53 +1097,6 @@ public sealed class CatalogApiEndpointTests
         presentationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         publishResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    }
-
-    [Fact]
-    public async Task Catalog_tour_presentation_does_not_commit_when_response_image_enrichment_fails()
-    {
-        // Arrange
-        var tourId = Guid.CreateVersion7();
-        var tourStore = new TestCatalogTourReadModelStore();
-        await tourStore.UpsertDraft(
-            new CatalogTourDraftReadModel(
-                tourId,
-                Guid.CreateVersion7(),
-                "TOUR-IMAGE-FAILURE",
-                "Image Failure Tour",
-                "image-failure-tour",
-                false,
-                1,
-                TimeProvider.System.GetUtcNow()),
-            TestContext.Current.CancellationToken);
-        var imageStore = new TestPublicMediaImageStore
-        {
-            ListByTourException = new InvalidOperationException("Simulated image-store failure.")
-        };
-        await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), imageStore);
-        using var client = factory.CreateClient();
-        var request = new UpsertCatalogTourPresentationRequest
-        {
-            Title = "Updated Tour",
-            Slug = "updated-tour",
-            Summary = "Updated summary.",
-            ExpectedVersion = 1
-        };
-
-        // Act
-        using var failedResponse = await client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/presentation", UriKind.Relative),
-            request,
-            TestContext.Current.CancellationToken);
-        imageStore.ListByTourException = null;
-        using var retryResponse = await client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}/presentation", UriKind.Relative),
-            request,
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        failedResponse.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-        retryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -1497,6 +1428,7 @@ public sealed class CatalogApiEndpointTests
             displayOrder: 0,
             isCover: true);
         await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var expectedContent = "published-media"u8.ToArray();
         objectStore.Seed("published-640.jpg", expectedContent, "image/jpeg", "sha256:published");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objectStore);
@@ -1541,6 +1473,8 @@ public sealed class CatalogApiEndpointTests
             [new MediaImageTourLink(first.CatalogTourId, 0, true), new MediaImageTourLink(second.CatalogTourId, 0, true)]).Value;
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(image, ct);
+        await tourStore.PlaceGallery(first.CatalogTourId, [image.Id], image.Id, ct);
+        await tourStore.PlaceGallery(second.CatalogTourId, [image.Id], image.Id, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed("shared-640.jpg", "test-image"u8.ToArray(), "image/jpeg", "sha256:shared");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objects);
@@ -2070,6 +2004,7 @@ public sealed class CatalogApiEndpointTests
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft", null).IsSuccess.ShouldBeTrue();
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var expectedContent = "reviewed-media"u8.ToArray();
         objectStore.Seed("review-640.jpg", expectedContent, "image/jpeg", "sha256:review");
@@ -2196,6 +2131,7 @@ public sealed class CatalogApiEndpointTests
         var image = imageResult.Value;
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var avifContent = "640-avif"u8.ToArray();
         var smallContent = "640-media"u8.ToArray();
@@ -2241,26 +2177,25 @@ public sealed class CatalogApiEndpointTests
                 TimeProvider.System.GetUtcNow()),
             TestContext.Current.CancellationToken);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(
-            PublicMediaImageTestFactory.CreateReadyImage(
-                tourId,
-                "gallery-source.jpg",
-                "gallery-640.jpg",
-                "sha256:abc",
-                "Gallery image",
-                0,
-                false),
-            TestContext.Current.CancellationToken);
-        await mediaStore.Upsert(
-            PublicMediaImageTestFactory.CreateReadyImage(
-                tourId,
-                "cover-source.jpg",
-                "cover-640.jpg",
-                "sha256:def",
-                "Cover image",
-                10,
-                true),
-            TestContext.Current.CancellationToken);
+        var galleryImage = PublicMediaImageTestFactory.CreateReadyImage(
+            tourId,
+            "gallery-source.jpg",
+            "gallery-640.jpg",
+            "sha256:abc",
+            "Gallery image",
+            0,
+            false);
+        var coverImage = PublicMediaImageTestFactory.CreateReadyImage(
+            tourId,
+            "cover-source.jpg",
+            "cover-640.jpg",
+            "sha256:def",
+            "Cover image",
+            10,
+            true);
+        await mediaStore.Upsert(galleryImage, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(coverImage, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(tourId, [galleryImage.Id, coverImage.Id], coverImage.Id, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
 
@@ -2312,9 +2247,6 @@ public sealed class CatalogApiEndpointTests
         using var publicTourResponse = await client.GetAsync(
             new Uri("/api/v1/public/catalog/tours/camino-norte", UriKind.Relative),
             TestContext.Current.CancellationToken);
-        using var managementTourResponse = await client.GetAsync(
-            new Uri($"/api/v1/catalog/tours/{tourId}", UriKind.Relative),
-            TestContext.Current.CancellationToken);
         using var managementImagesResponse = await client.GetAsync(
             new Uri($"/api/v1/catalog/tours/{tourId}/images", UriKind.Relative),
             TestContext.Current.CancellationToken);
@@ -2323,12 +2255,8 @@ public sealed class CatalogApiEndpointTests
         var publicTour = await publicTourResponse.Content.ReadFromJsonAsync<PublishedTourDetailsPageDto>(TestContext.Current.CancellationToken);
         _ = publicTour.ShouldNotBeNull();
         publicTour.Tour.Images.ShouldBeEmpty();
-        var managementTour = await managementTourResponse.Content.ReadFromJsonAsync<CatalogTourDto>(TestContext.Current.CancellationToken);
-        _ = managementTour.ShouldNotBeNull();
-        managementTour.Images.ShouldBeEmpty();
         var managementImages = await managementImagesResponse.Content.ReadFromJsonAsync<CatalogMediaImageDto[]>(TestContext.Current.CancellationToken);
         _ = managementImages.ShouldNotBeNull();
         managementImages.ShouldHaveSingleItem();
     }
-
 }

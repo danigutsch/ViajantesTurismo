@@ -11,32 +11,23 @@ internal static class ManagementAuthenticationTestConfiguration
         bool allowHttpDevelopmentAuthority = false,
         bool includeRequiredSettings = true,
         string authority = "https://identity.example.test/realms/viajantes",
-        string? issuer = null,
-        bool includeTokenExchangeSettings = true,
-        string tokenExchangeEnabled = "true",
-        string tokenExchangeProvider = "Keycloak")
+        string? issuer = null)
     {
         return new ConfigurationBuilder()
             .AddInMemoryCollection(CreateSettings(
                 allowHttpDevelopmentAuthority,
                 includeRequiredSettings,
                 authority,
-                issuer,
-                includeTokenExchangeSettings,
-                tokenExchangeEnabled,
-                tokenExchangeProvider))
+                issuer))
             .Build();
     }
 
-    /// <summary>Builds the authentication settings, optionally omitting required or token exchange entries.</summary>
+    /// <summary>Builds the authentication settings, optionally omitting the required entries.</summary>
     public static Dictionary<string, string?> CreateSettings(
         bool allowHttpDevelopmentAuthority = false,
         bool includeRequiredSettings = true,
         string authority = "https://identity.example.test/realms/viajantes",
-        string? issuer = null,
-        bool includeTokenExchangeSettings = true,
-        string tokenExchangeEnabled = "true",
-        string tokenExchangeProvider = "Keycloak")
+        string? issuer = null)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -50,12 +41,6 @@ internal static class ManagementAuthenticationTestConfiguration
             settings.Add("Authentication:ClientId", "web-app");
             settings.Add("Authentication:ClientSecret", "client-secret");
             settings.Add("ConnectionStrings:security-database", "Host=localhost;Database=security;Username=security;Password=secret");
-
-            if (includeTokenExchangeSettings)
-            {
-                settings.Add("Authentication:TokenExchange:Enabled", tokenExchangeEnabled);
-                settings.Add("Authentication:TokenExchange:Provider", tokenExchangeProvider);
-            }
         }
 
         return settings;

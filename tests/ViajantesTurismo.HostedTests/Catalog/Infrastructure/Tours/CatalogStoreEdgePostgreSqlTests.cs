@@ -83,8 +83,8 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var holder = await scenario.SeedDraft("andes", "Andes", authoredGallery: false, ct);
-        var mover = await scenario.SeedDraft("alps", "Alps", authoredGallery: false, ct);
+        var holder = await scenario.SeedDraft("andes", "Andes", ct);
+        var mover = await scenario.SeedDraft("alps", "Alps", ct);
         var held = await scenario.ReadTour(holder.Id, ct);
         var update = new CatalogTourPresentationUpdate("Alps", held.Slug, "", "", "", "", "");
 
@@ -103,7 +103,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var current = await scenario.ReadTour(tour.Id, ct);
         var position = current.Position + 100;
         var update = new CatalogTourPresentationUpdate("Andes", current.Slug, "Changed.", "", "", "", "");
@@ -134,7 +134,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var current = await scenario.ReadTour(tour.Id, ct);
 
         // Act
@@ -157,7 +157,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var current = await scenario.ReadTour(tour.Id, ct);
         var older = current with
         {
@@ -275,7 +275,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var photos = Enumerable.Range(0, 4).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             tour.Id, $"label-{index}.jpg", $"label-{index}-640.jpg", $"sha256:label-{index}", $"Photo {index}", index, index == 0)).ToArray();
         scenario.Database.PublicMediaImages.AddRange(photos);

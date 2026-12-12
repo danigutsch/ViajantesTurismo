@@ -24,7 +24,7 @@ public sealed class CatalogGalleryOriginalWakeLookupTests
         var wakeId = emptyWakeId ? Guid.Empty : Guid.CreateVersion7();
         var tourId = Guid.CreateVersion7();
         var placement = found
-            ? new GetCatalogGalleryPlacementStatusDto(tourId, 7, wakeId, CatalogGalleryPlacementStatusDto.Pending, null, null, null)
+            ? new GetCatalogGalleryPlacementStatusDto(tourId, 7, wakeId, CatalogGalleryPlacementStatusDto.Pending, null, DateTimeOffset.UnixEpoch, null)
             : null;
         var query = new StubCatalogGalleryOperationsQuery(placement);
         await using var baseline = CatalogApiTestHost.CreateAnonymous();

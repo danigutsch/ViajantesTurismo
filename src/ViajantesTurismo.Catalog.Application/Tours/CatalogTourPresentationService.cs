@@ -158,8 +158,8 @@ public sealed class CatalogTourPresentationService(
 
         if (aggregate.GetUncommittedEvents().Count == 0)
         {
-            if (current.StreamVersion != expectedVersion || current.GalleryPhotoIds is null
-                || !current.GalleryPhotoIds.SequenceEqual(photoIds) || current.GalleryCoverId != coverId)
+            if (current.StreamVersion != expectedVersion || !current.GalleryPhotoIds.SequenceEqual(photoIds)
+                || current.GalleryCoverId != coverId)
             {
                 throw new CatalogTourProjectionPendingException();
             }
@@ -262,47 +262,6 @@ public sealed class CatalogTourPresentationService(
             CatalogDomainLimits.MaxGalleryPhotos, outcome));
     }
 
-    /// <summary>Seeds the authored snapshot from current Catalog links, with resumption managed by the tour projection.</summary>
-    /// <param name="catalogTourId">The tour whose legacy album should be initialized.</param>
-    /// <param name="canPublish">Whether the caller can edit published Catalog galleries.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The initialized tour projection or the reason initialization is unavailable.</returns>
-    public async ValueTask<Result<CatalogTourDraftReadModel>> BootstrapLegacyGallery(Guid catalogTourId, bool canPublish, CancellationToken ct)
-    {
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
-        var (aggregate, streamId, current, _) = await LoadTour(catalogTourId, expectedVersion: null, ct).ConfigureAwait(false);
-        if (aggregate is null || current is null)
-        {
-            return TourNotFound();
-        }
-
-        if (aggregate.GalleryPhotoIds is not null)
-        {
-            return current.GalleryPhotoIds is null
-                ? throw new CatalogTourProjectionPendingException()
-                : Result.Ok(current);
-        }
-
-        if (!aggregate.CanEditGallery(canPublish, current.IsPubliclyVisible, current.StreamVersion))
-        {
-            return Result.Forbidden<CatalogTourDraftReadModel>("The current tour does not permit gallery changes by this caller.");
-        }
-
-        var images = await imageStore.ListByTour(catalogTourId, ct).ConfigureAwait(false);
-        var legacy = images.OrderBy(image => image.GetDisplayOrderForTour(catalogTourId)).ThenBy(image => image.Id).ToArray();
-        var photoIds = legacy.Select(image => image.Id).ToArray();
-        var coverId = legacy.FirstOrDefault(image => image.IsCoverForTour(catalogTourId))?.Id;
-        var throughSequence = await placementIntents.GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
-        var expectedVersion = aggregate.Version;
-        var bootstrapped = aggregate.BootstrapLegacyGallery(photoIds, coverId, new CatalogGalleryPhotoInventory(images), throughSequence);
-        if (bootstrapped.IsFailure)
-        {
-            return bootstrapped.ConvertError<CatalogTourDraftReadModel>();
-        }
-
-        return await PersistAndProject(catalogTourId, aggregate, streamId, expectedVersion, causationEventId: null, ct).ConfigureAwait(false);
-    }
-
     /// <summary>Drains committed placement intents in tour order up to the supplied wake-up sequence.</summary>
     public async ValueTask ApplyGalleryIntents(Guid catalogTourId, long throughSequence, CancellationToken ct) =>
         await ApplyGalleryIntents(catalogTourId, throughSequence, causationEventId: null, ct);
@@ -331,18 +290,11 @@ public sealed class CatalogTourPresentationService(
             var intent = await placementIntents.GetIntent(catalogTourId, next, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("An earlier gallery placement intent is still pending.");
             Guid? uploadedPhotoId = intent.AppendsUploadedPhoto ? intent.PhotoIds.Single() : null;
-            if (uploadedPhotoId.HasValue && aggregate.GalleryPhotoIds is null)
-            {
-                // Legacy uploads remain journaled for the bootstrap to wake once it supplies the authored baseline.
-                return;
-            }
-
-            var isAlreadyPlaced = uploadedPhotoId is { } photoId && aggregate.IncludesBootstrappedUpload(photoId, intent.Sequence);
             var expectedVersion = aggregate.Version;
-            var rejected = !isAlreadyPlaced && aggregate.RejectGalleryIntentAfterPublication(intent.CanPublish, intent.Id, intent.Sequence);
+            var rejected = aggregate.RejectGalleryIntentAfterPublication(intent.CanPublish, intent.Id, intent.Sequence);
             if (!rejected)
             {
-                if (!isAlreadyPlaced && !aggregate.CanEditGallery(intent.CanPublish, current.IsPubliclyVisible, current.StreamVersion))
+                if (!aggregate.CanEditGallery(intent.CanPublish, current.IsPubliclyVisible, current.StreamVersion))
                 {
                     throw new CatalogTourProjectionPendingException();
                 }

@@ -32,13 +32,6 @@ else
         {
             <p>This tour has been retired.</p>
         }
-        else if (editor.PhotoIds is null && editor.CanEditGallery && editor.StreamVersion == editor.ProjectedStreamVersion)
-        {
-            <p>Initialize this gallery to edit its existing photo order and cover.</p>
-            <button type="button" class="btn btn-primary" disabled="@(!RendererInfo.IsInteractive || _saving)" @onclick="Initialize">
-                Initialize gallery
-            </button>
-        }
         else if (WaitingForPlacement)
         {
             <p>Wait for the current gallery change to finish before editing.</p>
@@ -99,8 +92,8 @@ else
     private bool WaitingForPlacement => _placementAccepted || _editor is { } editor
         && (editor.AcceptedPlacementSequence != editor.ResolvedPlacementSequence || editor.StreamVersion != editor.ProjectedStreamVersion);
 
-    private bool HasChanges => _editor is { PhotoIds: { } saved }
-        && (_coverId != _editor.CoverId || !_photoIds.SequenceEqual(saved));
+    private bool HasChanges => _editor is { } editor
+        && (_coverId != editor.CoverId || !_photoIds.SequenceEqual(editor.PhotoIds));
 
     private string? PlacementMessage => _editor?.Outcome?.Status switch
     {
@@ -167,7 +160,7 @@ else
                 _placementAccepted = false;
             }
 
-            if (WaitingForPlacement || !editor.CanEditGallery || editor.PhotoIds is null)
+            if (WaitingForPlacement || !editor.CanEditGallery)
             {
                 return;
             }
@@ -310,43 +303,6 @@ else
             _error = _refreshRequired
                 ? "The gallery changed while you were editing. Refresh before trying again."
                 : new HttpOutcomeMessages("The gallery could not be saved. Check your selected photos and try again.").For(result.Kind);
-        }
-        finally
-        {
-            if (visit == _visitVersion)
-            {
-                _saving = false;
-            }
-        }
-    }
-
-    private async Task Initialize()
-    {
-        if (_loading || _saving || _editor is not { PhotoIds: null, CanEditGallery: true })
-        {
-            return;
-        }
-
-        _saving = true;
-        _error = null;
-        var tourId = Id;
-        var visit = _visitVersion;
-        try
-        {
-            var result = await GalleryApi.Initialize(tourId, _lifetime.Token);
-            if (visit != _visitVersion)
-            {
-                return;
-            }
-
-            if (result.Kind == HttpOutcomeKind.Succeeded)
-            {
-                await Refresh();
-            }
-            else
-            {
-                _error = new HttpOutcomeMessages("The gallery could not be initialized. Refresh to check its state.").For(result.Kind);
-            }
         }
         finally
         {

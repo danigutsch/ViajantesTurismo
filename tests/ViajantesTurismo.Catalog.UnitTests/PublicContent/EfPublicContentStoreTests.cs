@@ -123,7 +123,7 @@ public sealed class EfPublicContentStoreTests
     }
 
     [Fact]
-    public async Task Store_lists_content_ordered_by_key()
+    public async Task Store_pages_the_content_overview_in_key_order()
     {
         // Arrange
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
@@ -134,10 +134,10 @@ public sealed class EfPublicContentStoreTests
         // Act
         await store.SaveContent(second, TestContext.Current.CancellationToken);
         await store.SaveContent(first, TestContext.Current.CancellationToken);
-        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+        var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
-        saved.ShouldMatchCollection(content => content.Key.ShouldBe(first.Key), content => content.Key.ShouldBe(second.Key));
+        saved.Items.ShouldMatchCollection(content => content.Key.ShouldBe(first.Key), content => content.Key.ShouldBe(second.Key));
     }
 
 }

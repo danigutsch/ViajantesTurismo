@@ -17,8 +17,4 @@ internal sealed class UnsupportedCatalogGalleryPlacementIntentStore : ICatalogGa
     /// <inheritdoc />
     public ValueTask<long> GetHighWatermark(Guid catalogTourId, CancellationToken ct) =>
         ValueTask.FromResult(0L);
-
-    /// <inheritdoc />
-    public ValueTask ResumeBootstrap(Guid catalogTourId, long throughSequence, Guid bootstrapEventId, CancellationToken ct) =>
-        throw new NotSupportedException("The API test host does not bootstrap galleries.");
 }

@@ -8,16 +8,12 @@ namespace ViajantesTurismo.Catalog.Contracts.Http;
 /// <param name="ContentType">The client-supplied media type used only for validation.</param>
 /// <param name="AltText">The editor-provided accessible description.</param>
 /// <param name="Caption">The optional public caption.</param>
-/// <param name="Attribution">The optional attribution text.</param>
-/// <param name="Copyright">The optional copyright notice.</param>
 public sealed record CatalogTourImageUploadRequest(
     Stream Content,
     string FileName,
     string ContentType,
     string AltText,
-    string? Caption = null,
-    string? Attribution = null,
-    string? Copyright = null)
+    string? Caption = null)
 {
     /// <summary>
     /// Initializes an upload with an authoritative declared length for transport progress.
@@ -28,10 +24,8 @@ public sealed record CatalogTourImageUploadRequest(
         string FileName,
         string ContentType,
         string AltText,
-        string? Caption = null,
-        string? Attribution = null,
-        string? Copyright = null)
-        : this(Content, FileName, ContentType, AltText, Caption, Attribution, Copyright)
+        string? Caption = null)
+        : this(Content, FileName, ContentType, AltText, Caption)
     {
         this.ContentLength = ContentLength;
     }

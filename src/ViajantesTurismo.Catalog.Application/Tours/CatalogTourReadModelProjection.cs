@@ -1,5 +1,4 @@
 using SharedKernel.EventSourcing;
-using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Application.Tours;
@@ -7,9 +6,7 @@ namespace ViajantesTurismo.Catalog.Application.Tours;
 /// <summary>
 /// Projects Catalog tour events into management/public tour read model rows.
 /// </summary>
-public sealed class CatalogTourReadModelProjection(
-    ICatalogTourReadModelStore readModelStore,
-    ICatalogGalleryPlacementIntentStore? placementIntents = null) : IProjection
+public sealed class CatalogTourReadModelProjection(ICatalogTourReadModelStore readModelStore) : IProjection
 {
     /// <inheritdoc />
     public string Name => "catalog.tours.read-model";
@@ -47,12 +44,6 @@ public sealed class CatalogTourReadModelProjection(
                     is null)
                 {
                     throw new InvalidOperationException("The Catalog tour draft must be projected before its gallery.");
-                }
-
-                if (gallery.LegacyBootstrapThroughSequence is { } throughSequence && throughSequence > 0)
-                {
-                    var journal = placementIntents ?? throw new InvalidOperationException("The Catalog gallery journal is missing.");
-                    await journal.ResumeBootstrap(gallery.CatalogTourId, throughSequence, envelope.EventId, ct).ConfigureAwait(false);
                 }
 
                 return;

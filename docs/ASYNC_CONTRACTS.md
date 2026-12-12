@@ -34,9 +34,7 @@ Current integration-event handlers:
   record the source fence.
 - `BrandingSettingsChangedIntegrationHandler` consumes `branding.settings.changed` for the Admin Branding projection.
 - `CatalogGalleryPlacementQueuedHandler` consumes `catalog.gallery-placement.queued` to drain the
-  tour journal through the supplied sequence. A legacy bootstrap wake carries the committed
-  snapshot's event identity and captured journal watermark. Its independent identity allows the
-  inbox to accept it after earlier upload wake-ups completed.
+  tour journal through the supplied sequence.
 - `MediaImageOriginalStoredIntegrationHandler` consumes `catalog.media-image.original-stored` for Catalog
   public media processing.
 - `CatalogTourRetirementAppliedIntegrationHandler` consumes `catalog.tour.retirement-applied` and

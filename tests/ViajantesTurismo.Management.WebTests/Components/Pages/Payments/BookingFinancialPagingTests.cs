@@ -139,7 +139,7 @@ public sealed class BookingFinancialPagingTests : BunitContext
         // Assert
         page.Markup.ShouldContain("private-page-evidence", StringComparison.Ordinal);
         var request = Scenario.Transport.Requests[^1].Message.RequestUri.ShouldNotBeNull();
-        request.AbsolutePath.ShouldEndWith("/projection/details", StringComparison.Ordinal);
+        request.AbsolutePath.ShouldEndWith("/finances/details", StringComparison.Ordinal);
         request.Query.ShouldBe($"?section={section}&page=1&pageSize=1");
     }
 

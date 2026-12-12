@@ -58,7 +58,7 @@ public sealed class TourPagesTests
                 SortOrder = index
             })
             .ToArray();
-        catalogApi.AddTour(PublicTourTestData.CreateDetails("large-legacy-tour", "Large legacy tour") with
+        catalogApi.AddTour(PublicTourTestData.CreateDetails("large-photo-tour", "Large photo tour") with
         {
             Images = photos
         });
@@ -67,9 +67,9 @@ public sealed class TourPagesTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri("/en/group-bike-tours/large-legacy-tour", UriKind.Relative), ct);
+        using var response = await client.GetAsync(new Uri("/en/group-bike-tours/large-photo-tour", UriKind.Relative), ct);
         var content = await response.Content.ReadAsStringAsync(ct);
-        using var next = await client.GetAsync(new Uri("/en/group-bike-tours/large-legacy-tour?page=2", UriKind.Relative), ct);
+        using var next = await client.GetAsync(new Uri("/en/group-bike-tours/large-photo-tour?page=2", UriKind.Relative), ct);
         var nextContent = await next.Content.ReadAsStringAsync(ct);
 
         // Assert
@@ -79,12 +79,12 @@ public sealed class TourPagesTests
         content.ShouldContain("alt=\"Road photo 000\"", StringComparison.Ordinal);
         content.ShouldContain("alt=\"Road photo 006\"", StringComparison.Ordinal);
         content.ShouldNotContain("alt=\"Road photo 007\"", StringComparison.Ordinal);
-        content.ShouldContain("href=\"/en/group-bike-tours/large-legacy-tour?page=2\"", StringComparison.Ordinal);
+        content.ShouldContain("href=\"/en/group-bike-tours/large-photo-tour?page=2\"", StringComparison.Ordinal);
         next.StatusCode.ShouldBe(HttpStatusCode.OK);
         nextContent.ShouldContain("alt=\"Road photo 000\"", StringComparison.Ordinal);
         nextContent.ShouldContain("alt=\"Road photo 007\"", StringComparison.Ordinal);
         nextContent.ShouldNotContain("alt=\"Road photo 006\"", StringComparison.Ordinal);
-        nextContent.ShouldContain("rel=\"canonical\" href=\"https://public.example.test/en/group-bike-tours/large-legacy-tour?page=2\"", StringComparison.Ordinal);
+        nextContent.ShouldContain("rel=\"canonical\" href=\"https://public.example.test/en/group-bike-tours/large-photo-tour?page=2\"", StringComparison.Ordinal);
         PrerenderedComponentState.ShouldKeepServerStateBelow(content);
         PrerenderedComponentState.ShouldKeepServerStateBelow(nextContent);
     }

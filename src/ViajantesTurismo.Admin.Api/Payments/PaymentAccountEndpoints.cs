@@ -15,8 +15,6 @@ internal static class PaymentAccountEndpoints
     public static void MapPaymentAccountEndpoints(this WebApplication app)
     {
         var paymentAccountsGroup = app.MapPaymentAccountsGroup().WithPaymentWorkflowPolicy();
-        paymentAccountsGroup.MapGet("/", List).RequireAuthorization(AdminAuthorization.PaymentRead)
-            .WithAdminMetadata("ListPaymentAccounts", "Lists masked recipient accounts.", "Lists masked payment accounts.");
         paymentAccountsGroup.MapGet("/page", ListPage).RequireAuthorization(AdminAuthorization.PaymentRead)
             .WithAdminMetadata("ListPaymentAccountPage", "Lists masked recipient accounts in stable identifier order, up to 100 per page. Set verifiedOnly to browse verified recipients.", "Lists a page of masked payment accounts.");
         paymentAccountsGroup.MapGet("/{id:guid}", GetById).RequireAuthorization(AdminAuthorization.PaymentRead)
@@ -42,9 +40,6 @@ internal static class PaymentAccountEndpoints
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .WithAdminMetadata("WithdrawPaymentAccountVerification", "Executes the revision-preconditioned WithdrawPaymentAccountVerification operation.", "WithdrawPaymentAccountVerification operation.");
     }
-
-    private static async Task<Ok<IReadOnlyList<GetPaymentAccountDto>>> List([FromServices] IPaymentAccountQueryService queries, CancellationToken ct) =>
-        TypedResults.Ok(await queries.List(ct));
 
     private static async Task<Results<Ok<GetPaymentAccountPageDto>, ValidationProblem>> ListPage(
         [FromQuery] int? page,

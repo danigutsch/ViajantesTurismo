@@ -143,21 +143,6 @@ public sealed class PublicMediaImageCreationRuleTests
     }
 
     [Fact]
-    public void Gallery_order_puts_the_cover_first_and_then_follows_the_display_order()
-    {
-        // Arrange
-        var third = PublicMediaImageRuleTestData.CreateLinked(2, false);
-        var cover = PublicMediaImageRuleTestData.CreateLinked(5, true);
-        var second = PublicMediaImageRuleTestData.CreateLinked(1, false);
-
-        // Act
-        var ordered = PublicMediaImage.OrderForGallery([third, cover, second]).ToArray();
-
-        // Assert
-        ordered.ShouldBe([cover, second, third]);
-    }
-
-    [Fact]
     public void Gallery_hides_a_translation_until_it_is_reviewed()
     {
         // Arrange

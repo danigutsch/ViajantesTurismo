@@ -12,9 +12,6 @@ public interface ICatalogGalleryEditorApiClient
     /// <summary>Searches or hydrates a bounded page of the tour's linked photos.</summary>
     Task<HttpOutcome<CatalogGalleryPhotoOptionsDto>> SearchPhotos(Guid tourId, CatalogGalleryPhotoOptionsRequest request, CancellationToken ct);
 
-    /// <summary>Initializes the authored album from the tour's current legacy placements.</summary>
-    Task<HttpOutcome> Initialize(Guid tourId, CancellationToken ct);
-
     /// <summary>Queues a complete authored gallery order and cover based on the observed revision pair.</summary>
     Task<HttpOutcome> QueuePlacement(Guid tourId, QueueCatalogGalleryPlacementRequest request, CancellationToken ct);
 }

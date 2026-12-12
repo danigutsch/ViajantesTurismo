@@ -8,13 +8,10 @@ using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Api.Media;
 using ViajantesTurismo.Catalog.Application.Gallery;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain;
-using ViajantesTurismo.Catalog.Domain.Media;
 using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
-using static ViajantesTurismo.Catalog.Api.Media.CatalogMediaResponses;
 
 namespace ViajantesTurismo.Catalog.Api.Tours;
 
@@ -37,21 +34,6 @@ internal static class CatalogTourEndpoints
         managementCatalog.MapPost("/tours/{id:guid}/gallery-editor/options", SearchGalleryPhotoOptions)
             .WithName(nameof(SearchGalleryPhotoOptions))
             .RequireAuthorization(CatalogAuthorization.CatalogRead);
-        managementCatalog.MapPost("/tours/{id:guid}/gallery-editor/initialize", InitializeGallery)
-            .WithName(nameof(InitializeGallery))
-            .Produces(StatusCodes.Status202Accepted)
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status403Forbidden)
-            .Produces(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .AddOpenApiOperationTransformer((operation, _, _) =>
-            {
-                AddAcceptedLocationHeader(operation, "Management gallery editor resource for the committed initialization.");
-                return Task.CompletedTask;
-            })
-            .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
-            .RequireAuthorization(CatalogAuthorization.CatalogWrite);
         managementCatalog.MapPut("/tours/{id:guid}/gallery-editor", QueueGalleryPlacement)
             .WithName(nameof(QueueGalleryPlacement))
             .Produces(StatusCodes.Status202Accepted)
@@ -124,8 +106,7 @@ internal static class CatalogTourEndpoints
     }
 
     private static async Task<IResult> GetTour(
-        Guid id, ICatalogTourReadModelStore store, IPublicMediaImageStore imageStore, LinkGenerator routes, HttpContext context,
-        CancellationToken ct, bool includeImages = true)
+        Guid id, ICatalogTourReadModelStore store, LinkGenerator routes, HttpContext context, CancellationToken ct)
     {
         if (id == Guid.Empty)
         {
@@ -138,8 +119,7 @@ internal static class CatalogTourEndpoints
             return Results.NotFound();
         }
 
-        var images = includeImages ? await imageStore.ListByTour(id, ct) : null;
-        return Results.Ok(MapManagementTour(tour, images, routes, context));
+        return Results.Ok(MapManagementTour(tour, routes, context));
     }
 
     private static async Task<Results<Ok<CatalogGalleryEditorStateDto>, BadRequest, NotFound>> GetGalleryEditor(
@@ -169,53 +149,6 @@ internal static class CatalogTourEndpoints
 
         var result = await photos.Search(id, request, ct).ConfigureAwait(false);
         return result is null ? TypedResults.NotFound() : TypedResults.Ok(result);
-    }
-
-    private static async Task<Results<NoContent, Accepted, ValidationProblem, ForbidHttpResult, NotFound, ProblemHttpResult>> InitializeGallery(
-        Guid id,
-        CatalogTourPresentationService tours,
-        IAuthorizationService authorization,
-        ILogger<CatalogApiHostEntryPoint> logger,
-        LinkGenerator routes,
-        HttpContext context,
-        CancellationToken ct)
-    {
-        if (id == Guid.Empty)
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                [nameof(id)] = ["A tour identifier is required."]
-            });
-        }
-
-        var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-        Result<CatalogTourDraftReadModel> initialized;
-        try
-        {
-            initialized = await tours.BootstrapLegacyGallery(id, canPublish, ct).ConfigureAwait(false);
-        }
-        catch (ExpectedStreamRevisionConflictException)
-        {
-            return TypedResults.Problem("The tour changed while its gallery was being initialized. Refresh and try again.",
-                statusCode: StatusCodes.Status409Conflict);
-        }
-        catch (CatalogTourProjectionPendingException exception)
-        {
-            logger.TourProjectionPending(exception.GetType().Name);
-            var editorPath = routes.GetRequiredPathByName(context, nameof(GetGalleryEditor),
-                new RouteValueDictionary { ["id"] = id });
-            return TypedResults.Accepted(new Uri(editorPath, UriKind.Relative));
-        }
-
-        return initialized.Status switch
-        {
-            ResultStatus.Ok => TypedResults.NoContent(),
-            ResultStatus.Forbidden => TypedResults.Forbid(),
-            ResultStatus.NotFound => TypedResults.NotFound(),
-            ResultStatus.Invalid => ToValidationProblem(initialized.ErrorDetails
-                ?? throw new InvalidOperationException("Invalid gallery initialization results must include validation details.")),
-            _ => throw new InvalidOperationException($"Unexpected Catalog gallery initialization result status '{initialized.Status}'.")
-        };
     }
 
     private static async Task<Results<Accepted, BadRequest, ValidationProblem, ForbidHttpResult, NotFound, ProblemHttpResult>> QueueGalleryPlacement(
@@ -380,12 +313,10 @@ internal static class CatalogTourEndpoints
         Guid id,
         UpsertCatalogTourPresentationRequest request,
         CatalogTourPresentationService presentationService,
-        IPublicMediaImageStore imageStore,
         ILogger<CatalogApiHostEntryPoint> logger,
         LinkGenerator routes,
         HttpContext context,
-        CancellationToken ct,
-        bool includeImages = true)
+        CancellationToken ct)
     {
         if (id == Guid.Empty)
         {
@@ -410,7 +341,6 @@ internal static class CatalogTourEndpoints
             return ToValidationProblem(presentation.ErrorDetails);
         }
 
-        var images = includeImages ? await imageStore.ListByTour(id, ct) : null;
         Result<CatalogTourDraftReadModel> updated;
         try
         {
@@ -434,22 +364,19 @@ internal static class CatalogTourEndpoints
             return AcceptPendingProjection(id);
         }
 
-        switch (updated.Status)
-        {
-            case ResultStatus.NotFound:
-                return TypedResults.NotFound();
-            case ResultStatus.Conflict:
-                return TypedResults.Problem(updated.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict);
-            case ResultStatus.Invalid:
-                return ToValidationProblem(updated.ErrorDetails ?? throw new InvalidOperationException("Invalid presentation results must include validation details."));
-            case ResultStatus.Ok:
-                break;
-            default:
-                throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.");
-        }
-
-        return TypedResults.Ok(MapManagementTour(updated.Value, images, routes, context));
+        return ToPresentationResponse(updated, routes, context);
     }
+
+    private static Results<Ok<CatalogTourDto>, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult> ToPresentationResponse(
+        Result<CatalogTourDraftReadModel> updated, LinkGenerator routes, HttpContext context) => updated.Status switch
+        {
+            ResultStatus.Ok => TypedResults.Ok(MapManagementTour(updated.Value, routes, context)),
+            ResultStatus.NotFound => TypedResults.NotFound(),
+            ResultStatus.Conflict => TypedResults.Problem(updated.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict),
+            ResultStatus.Invalid => ToValidationProblem(updated.ErrorDetails
+                ?? throw new InvalidOperationException("Invalid presentation results must include validation details.")),
+            _ => throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.")
+        };
 
     private static async Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>> PublishTour(
         Guid id,
@@ -559,8 +486,7 @@ internal static class CatalogTourEndpoints
         };
     }
 
-    private static CatalogTourDto MapManagementTour(
-        CatalogTourDraftReadModel tour, IReadOnlyList<PublicMediaImage>? images, LinkGenerator routes, HttpContext context)
+    private static CatalogTourDto MapManagementTour(CatalogTourDraftReadModel tour, LinkGenerator routes, HttpContext context)
     {
         var id = new RouteValueDictionary { ["id"] = tour.CatalogTourId };
         return new CatalogTourDto
@@ -582,7 +508,6 @@ internal static class CatalogTourEndpoints
             SeoDescription = tour.SeoDescription,
             IsPublished = tour.IsPublished,
             Version = tour.StreamVersion,
-            Images = MapImages(images ?? []),
             UpdatedAt = tour.UpdatedAt
         };
     }

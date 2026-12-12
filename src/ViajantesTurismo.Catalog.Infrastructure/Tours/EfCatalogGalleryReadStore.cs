@@ -26,7 +26,7 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
                 tour.GalleryPhotoIds,
                 tour.GalleryCoverId,
                 PhotoCount = photos.Count(photo => photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId)
-                    && (tour.GalleryPhotoIds == null || tour.GalleryPhotoIds.Contains(photo.Id)))
+                    && tour.GalleryPhotoIds.Contains(photo.Id))
             })
             .Where(tour => tour.PhotoCount > 0 && tour.PhotoCount <= CatalogGalleryProjection.MaxPhotos);
 
@@ -46,16 +46,12 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
                 tour.Title,
                 tour.PhotoCount,
                 Cover = photos.Where(photo => photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId)
-                        && (tour.GalleryPhotoIds == null || tour.GalleryPhotoIds.Contains(photo.Id)))
+                        && tour.GalleryPhotoIds.Contains(photo.Id))
                     .Select(photo => new
                     {
                         photo.Id,
-                        IsSelected = tour.GalleryPhotoIds == null
-                            ? photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId && link.IsCover)
-                            : photo.Id == tour.GalleryCoverId,
-                        Order = tour.GalleryPhotoIds == null
-                            ? photo.TourLinks.Where(link => link.CatalogTourId == tour.CatalogTourId).Min(link => link.DisplayOrder)
-                            : Array.IndexOf(tour.GalleryPhotoIds, photo.Id)
+                        IsSelected = photo.Id == tour.GalleryCoverId,
+                        Order = Array.IndexOf(tour.GalleryPhotoIds, photo.Id)
                     })
                     .OrderByDescending(photo => photo.IsSelected)
                     .ThenBy(photo => photo.Order)
@@ -99,30 +95,16 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
             return null;
         }
 
-        var placements = EligiblePhotos(culture)
-            .SelectMany(photo => photo.TourLinks.Where(link => link.CatalogTourId == tour.CatalogTourId),
-                (photo, link) => new { photo.Id, link.DisplayOrder, link.IsCover });
-        Guid[] orderedPhotoIds;
-        Guid? coverId;
-        if (tour.GalleryPhotoIds is { } authored)
-        {
-            var eligible = await placements.Where(photo => authored.Contains(photo.Id)).Select(photo => photo.Id)
-                .ToArrayAsync(ct).ConfigureAwait(false);
-            var eligibleIds = eligible.ToHashSet();
-            orderedPhotoIds = [.. authored.Where(eligibleIds.Contains)];
-            coverId = tour.GalleryCoverId;
-        }
-        else
-        {
-            var legacy = await placements.OrderBy(photo => photo.DisplayOrder).ThenBy(photo => photo.Id)
-                .Take(CatalogGalleryProjection.MaxPhotos + 1)
-                .ToArrayAsync(ct).ConfigureAwait(false);
-            orderedPhotoIds = [.. legacy.Select(photo => photo.Id)];
-            coverId = legacy.FirstOrDefault(photo => photo.IsCover)?.Id;
-        }
+        var authored = tour.GalleryPhotoIds;
+        var eligible = await EligiblePhotos(culture)
+            .Where(photo => photo.TourLinks.Any(link => link.CatalogTourId == tour.CatalogTourId) && authored.Contains(photo.Id))
+            .Select(photo => photo.Id)
+            .ToArrayAsync(ct).ConfigureAwait(false);
+        var eligibleIds = eligible.ToHashSet();
+        Guid[] orderedPhotoIds = [.. authored.Where(eligibleIds.Contains)];
 
         var published = CatalogGalleryProjection.PublishedAlbum(tour.CatalogTourId, tour.Title, tour.Slug,
-            orderedPhotoIds, coverId, culture);
+            orderedPhotoIds, tour.GalleryCoverId, culture);
         if (published?.Page(page, CatalogGalleryProjection.PageSize) is not { Window.IsOutOfRange: false } albumPage)
         {
             return null;
@@ -139,7 +121,7 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
                 continue;
             }
 
-            var order = tour.GalleryPhotoIds is null ? image.GetDisplayOrderForTour(tour.CatalogTourId) : albumPage.Window.Skip + index;
+            var order = albumPage.Window.Skip + index;
             if (CatalogGalleryProjection.MapPhoto(image, culture, order, id == published.CoverId, credits.GetValueOrDefault(id)) is { } photo)
             {
                 output.Add(photo);
@@ -167,7 +149,7 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
                 image.RequiresHumanReview,
                 ObjectKey = image.ProcessingStatus == MediaImageProcessingStatus.Ready
                     && image.TourLinks.Any(link => visibleTours.Any(tour => tour.CatalogTourId == link.CatalogTourId
-                        && (tour.GalleryPhotoIds == null || tour.GalleryPhotoIds.Contains(image.Id))))
+                        && tour.GalleryPhotoIds.Contains(image.Id)))
                     ? image.ResponsiveVariants
                         .Where(variant => variant.Width == width
                             && EF.Functions.ILike(EF.Functions.Collate(variant.ContentType, "C"), contentTypePattern, "\\"))

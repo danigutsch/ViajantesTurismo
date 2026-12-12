@@ -26,7 +26,7 @@ public static class IndependentReview
     }
 
     /// <summary>Returns whether a stored completion is consistent with the active count it recorded.</summary>
-    /// <param name="activeStaffCount">The recorded count, or <see langword="null" /> for a completion recorded before staffing.</param>
+    /// <param name="activeStaffCount">The recorded count; a completion without one is inconsistent.</param>
     /// <param name="creatorId">The record creator.</param>
     /// <param name="approverId">The recorded approver.</param>
     /// <param name="acceptedReviewerId">The author of an accepted review made before the completion, if any.</param>
@@ -34,8 +34,7 @@ public static class IndependentReview
     internal static bool IsConsistent(int? activeStaffCount, string creatorId, string approverId, string? acceptedReviewerId) =>
         activeStaffCount switch
         {
-            null => true,
-            < 1 => false,
+            null or < 1 => false,
             1 => true,
             _ => !string.Equals(creatorId, approverId, StringComparison.Ordinal)
                 || acceptedReviewerId is not null && !string.Equals(creatorId, acceptedReviewerId, StringComparison.Ordinal),

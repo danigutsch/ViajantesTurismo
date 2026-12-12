@@ -63,7 +63,7 @@ public sealed record GetPaymentInstructionDto
     {
         get; init;
     }
-    /// <summary>Gets revision-bound independent reviews, limited to the last review when latestReviewOnly is requested.</summary>
+    /// <summary>Gets the latest revision-bound independent review, or no item when none is recorded; the reviews resource pages the full history.</summary>
     public required IReadOnlyList<GetFinancialReviewDto> Reviews
     {
         get; init;

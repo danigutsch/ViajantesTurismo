@@ -112,25 +112,15 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
     public void FailPresentationProjections() =>
         Replace<ICatalogTourReadModelStore>(new PresentationProjectionFailingTourStore(_tours));
 
-    /// <summary>Links a ready image with one stored 640 px JPEG rendition to the seeded tour.</summary>
+    /// <summary>Adds a ready image with one stored 640 px JPEG rendition to the seeded tour and its gallery.</summary>
     public async Task<PublicMediaImage> AddReadyImage(CancellationToken ct)
     {
         var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
             TourId, "ride-source.jpg", RenditionObjectKey, "sha256:ride", "Riders on a mountain pass", displayOrder: 0, isCover: true);
         await Images.Upsert(image, ct);
+        await _tours.PlaceGallery(TourId, [image.Id], image.Id, ct);
         Objects.Seed(RenditionObjectKey, "rendition"u8, "image/jpeg", "sha256:ride");
         return image;
-    }
-
-    /// <summary>Links the given number of ready images to the seeded tour, none of them the cover.</summary>
-    public async Task AddReadyImages(int count, CancellationToken ct)
-    {
-        for (var order = 0; order < count; order++)
-        {
-            var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
-                TourId, $"bulk-source-{order}.jpg", $"bulk-640-{order}.jpg", $"sha256:bulk-{order}", "Riders on a mountain pass", order, isCover: false);
-            await Images.Upsert(image, ct);
-        }
     }
 
     /// <summary>Creates a client authenticated with the given role.</summary>

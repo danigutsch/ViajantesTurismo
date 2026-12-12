@@ -15,20 +15,6 @@ namespace ViajantesTurismo.Admin.ContractTests.ApiClients;
 public sealed class CustomersApiClientTests
 {
     [Fact]
-    public void Progress_overload_has_a_default_read_only_memory_implementation()
-    {
-        // Arrange
-        var parameterTypes = new[] { typeof(ReadOnlyMemory<byte>), typeof(string), typeof(IProgress<long>), typeof(CancellationToken) };
-
-        // Act
-        var overload = typeof(ICustomersApiClient).GetMethod(nameof(ICustomersApiClient.ImportCustomers), parameterTypes);
-
-        // Assert
-        overload.ShouldNotBeNull();
-        overload.IsAbstract.ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task Reads_the_requested_customer_page_and_total()
     {
         // Arrange
@@ -363,7 +349,7 @@ public sealed class CustomersApiClientTests
         var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
 
         // Act
-        var outcome = await sut.ImportCustomers(new byte[] { 1, 2, 3 }, "customers.csv", TestContext.Current.CancellationToken);
+        var outcome = await sut.ImportCustomers(new byte[] { 1, 2, 3 }, "customers.csv", null, TestContext.Current.CancellationToken);
 
         // Assert
         requestPath.ShouldBe("/api/v1/customers/import");
@@ -595,35 +581,13 @@ public sealed class CustomersApiClientTests
             new byte[] { 1, 2, 3 },
             "customers.csv",
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["alice@example.test"] = "overwrite" },
+            null,
             TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe("POST /api/v1/customers/import/commit");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         outcome.Value.ShouldNotBeNull().SuccessCount.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task A_client_without_progress_support_imports_through_its_plain_overloads()
-    {
-        // Arrange
-        var fileContent = new byte[] { 1, 2, 3 };
-        var resolutions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["alice@example.test"] = "keep" };
-        var progress = new Progress<long>();
-        var client = new ProgressUnawareCustomersApiClient();
-        ICustomersApiClient sut = client;
-
-        // Act
-        var import = await sut.ImportCustomers(fileContent, "customers.csv", progress, TestContext.Current.CancellationToken);
-        var commit = await sut.CommitImportWithResolutions(fileContent, "customers.csv", resolutions, progress, TestContext.Current.CancellationToken);
-
-        // Assert
-        import.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        import.Value.ShouldNotBeNull().SuccessCount.ShouldBe(3);
-        commit.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        commit.Value.ShouldNotBeNull().SuccessCount.ShouldBe(1);
-        client.ImportedFileNames.ShouldBe(["customers.csv"]);
-        client.CommittedResolutions.ShouldHaveSingleItem().ShouldBeSameAs(resolutions);
     }
 
     [Fact]

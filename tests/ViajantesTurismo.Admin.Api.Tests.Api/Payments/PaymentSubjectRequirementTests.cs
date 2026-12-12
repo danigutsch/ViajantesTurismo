@@ -11,7 +11,6 @@ public sealed class PaymentSubjectRequirementTests
 {
     [Theory]
     [InlineData("GET", "/api/v1/bookings/{id}/finances/details")]
-    [InlineData("GET", "/api/v1/bookings/{id}/finances/projection/details")]
     [InlineData("POST", "/api/v1/bookings/{id}/finances/schedules")]
     [InlineData("POST", "/api/v1/bookings/{id}/finances/schedules/{id}/approve")]
     [InlineData("POST", "/api/v1/bookings/{id}/finances/quotes")]

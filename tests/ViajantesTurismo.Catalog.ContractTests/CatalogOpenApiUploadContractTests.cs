@@ -50,15 +50,13 @@ public sealed class CatalogOpenApiUploadContractTests
         properties.ContainsKey("file").ShouldBeTrue();
         properties.ContainsKey("altText").ShouldBeTrue();
         properties.ContainsKey("caption").ShouldBeTrue();
-        properties.ContainsKey("attribution").ShouldBeTrue();
-        properties.ContainsKey("copyright").ShouldBeTrue();
         responses.ContainsKey("201").ShouldBeTrue();
     }
 
     [Fact]
     [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.DriftGuardCategory)]
     [Trait(SharedKernel.Testing.TestTraitNames.SurfaceName, SharedKernel.Testing.TestTraitValues.OpenApiSurface)]
-    public void Public_content_uses_required_route_identity_and_optional_localization_query_parameters()
+    public void Public_content_uses_required_route_identity_and_an_optional_culture_query_parameter()
     {
         // Arrange
         var document = CatalogOpenApiSnapshots.CreateSnapshotSet().GetCanonicalSnapshot("public-catalog").AsObject();
@@ -81,9 +79,7 @@ public sealed class CatalogOpenApiUploadContractTests
         // Assert
         keyParameter["in"].ShouldNotBeNull().GetValue<string>().ShouldBe("path");
         keyParameter["required"].ShouldNotBeNull().GetValue<bool>().ShouldBeTrue();
-        localizationParameterNames.Length.ShouldBe(2);
-        localizationParameterNames.ShouldContain("language");
-        localizationParameterNames.ShouldContain("culture");
+        localizationParameterNames.ShouldBe(["culture"]);
         foreach (var parameter in localizationParameters)
         {
             var isRequired = parameter["required"]?.GetValue<bool>() ?? false;

@@ -33,13 +33,6 @@ public sealed class CatalogGalleryEditorApiClient(HttpClient httpClient) : ICata
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> Initialize(Guid tourId, CancellationToken ct)
-    {
-        return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Post, EditorUri(tourId, "/initialize")),
-            HttpStatusCode.NoContent, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
     public async Task<HttpOutcome> QueuePlacement(Guid tourId, QueueCatalogGalleryPlacementRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);

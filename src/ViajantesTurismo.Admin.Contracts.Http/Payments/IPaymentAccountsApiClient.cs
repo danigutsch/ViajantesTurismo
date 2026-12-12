@@ -6,8 +6,6 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 /// <summary>Provides masked account reads and explicit Admin recipient lifecycle operations.</summary>
 public interface IPaymentAccountsApiClient
 {
-    /// <summary>Lists masked recipient accounts.</summary>
-    Task<HttpOutcome<IReadOnlyList<GetPaymentAccountDto>>> List(CancellationToken ct);
     /// <summary>Reads one bounded page of masked accounts, optionally limited to verified recipients.</summary>
     Task<HttpOutcome<GetPaymentAccountPageDto>> ListPage(int page, int pageSize, bool verifiedOnly, CancellationToken ct);
     /// <summary>Gets a masked account.</summary>

@@ -7,7 +7,6 @@ namespace ViajantesTurismo.Catalog.UnitTests.Endpoints;
 public sealed class CatalogOpenApiDocumentTests
 {
     [Theory]
-    [InlineData("/api/v1/catalog/tours/{id}/gallery-editor/initialize", "post", "Management gallery editor resource for the committed initialization.")]
     [InlineData("/api/v1/catalog/tours/{id}/gallery-editor", "put", "Management gallery editor resource for the accepted placement outcome.")]
     [InlineData("/api/v1/catalog/tours/{id}/presentation", "put", "Management detail resource to poll until projection completes.")]
     [InlineData("/api/v1/catalog/tours/{id}/publish", "post", "Management detail resource to poll until projection completes.")]

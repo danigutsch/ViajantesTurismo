@@ -21,9 +21,9 @@ internal sealed record CatalogGalleryDashboardScenario(
         var managementUrl = app.GetEndpoint(ResourceNames.WebApp, "https");
         var connection = await app.GetConnectionString(ResourceNames.CatalogDatabase, ct);
         await using var catalog = await CatalogGalleryIntentPostgreSqlScenario.Create(connection, ct);
-        var first = await catalog.SeedDraft("gallery-dashboard-first", "First Gallery draft", authoredGallery: false, ct);
-        var second = await catalog.SeedDraft("gallery-dashboard-second", "Second Gallery draft", authoredGallery: false, ct);
-        var future = await catalog.SeedDraft("gallery-dashboard-future", "Future Gallery draft", authoredGallery: false, ct);
+        var first = await catalog.SeedDraft("gallery-dashboard-first", "First Gallery draft", ct);
+        var second = await catalog.SeedDraft("gallery-dashboard-second", "Second Gallery draft", ct);
+        var future = await catalog.SeedDraft("gallery-dashboard-future", "Future Gallery draft", ct);
         var now = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
         var oldestDueAt = now.AddMinutes(-5);
 

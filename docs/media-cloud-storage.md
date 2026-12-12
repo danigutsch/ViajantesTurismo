@@ -5,7 +5,8 @@ package `PandaBear.SharedKernel.ObjectStorage.S3`, which implements the host-agn
 `PandaBear.SharedKernel.ObjectStorage` contract (`IObjectStore`). It supports application-owned object
 keys, object metadata, inventory, reads, writes and deletion. Catalog keeps the key policy
 (`CatalogDomainLimits.MaxMediaObjectKeyLength`), reconciliation and publishing rules, and binds the
-`Catalog:MediaObjectStorage` sections to the package options. SeaweedFS serves local development.
+`Catalog:MediaObjectStorage:S3` section to the package options. SeaweedFS serves local development
+through the same section.
 
 Garage v2.4.1 is not supported: the adapter's upload fails with `Bad request: Invalid payload
 signature`. Its [AGPL-3.0 license](https://github.com/deuxfleurs-org/garage/blob/main-v2/LICENSE)
@@ -47,8 +48,8 @@ Configure `Catalog:MediaObjectStorage:S3` on every Catalog API and worker that a
 ```
 
 Supply `AccessKey` and `SecretKey` through the deployment secret store, never committed
-configuration. The S3 section takes precedence over the existing `SeaweedFs` section.
-Pre-provision the private bucket. Grant the application only bucket-prefix listing and object
+configuration. Without the section, only Development and OpenAPI generation start, with local
+file storage. Pre-provision the private bucket. Grant the application only bucket-prefix listing and object
 read/write/delete rights; it needs no bucket-creation permission. Keep public access blocked
 and expose published objects through a restricted CDN origin. `PublicBaseUri` is independent
 of the authenticated storage endpoint and preserves escaped object-key segments.
@@ -177,8 +178,8 @@ Current implementation:
 | Field | Canonical owner | Permitted duplication and reconciliation direction |
 | --- | --- | --- |
 | Media ID, source/variant association, tour links, gallery order, tags | Catalog database | Do not reconstruct these from a bucket listing or object metadata |
-| Alt text, caption, attribution, copyright, language, human/AI review state | Catalog database | Do not copy into object headers; update through governed Catalog commands |
-| Reviewed photo credit, its review state and audit records | Catalog database (`PhotoCredits`, `PhotoCreditAuditRecords`) | Only a published credit reaches public output; never derived from the legacy attribution or copyright text. See [photo credits](bounded-contexts/Catalog.md#photo-credits) |
+| Alt text, caption, language, human/AI review state | Catalog database | Do not copy into object headers; update through governed Catalog commands |
+| Reviewed photo credit, its review state and audit records | Catalog database (`PhotoCredits`, `PhotoCreditAuditRecords`) | Only a published credit reaches public output. See [photo credits](bounded-contexts/Catalog.md#photo-credits) |
 | Processing state and publication eligibility | Catalog domain/database, combined with owning tour publication state | Storage presence is necessary but insufficient; missing variants fail closed for public delivery |
 | Original and derived byte content | Object store | Database records describe validated content but cannot recreate a missing original |
 | Object key and role | Catalog database records/variant references | Storage uses the same opaque key to address bytes; a listed key alone creates no media record |

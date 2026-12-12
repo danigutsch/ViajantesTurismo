@@ -41,16 +41,6 @@ public static class ContractConstants
     public const int MaxContentTypeLength = 128;
 
     /// <summary>
-    /// The maximum length for media attribution text.
-    /// </summary>
-    public const int MaxAttributionLength = 256;
-
-    /// <summary>
-    /// The maximum length for media copyright notices.
-    /// </summary>
-    public const int MaxCopyrightLength = 256;
-
-    /// <summary>
     /// The maximum length for a reviewed photo credit name or original work title.
     /// </summary>
     public const int MaxPhotoCreditTextLength = 256;

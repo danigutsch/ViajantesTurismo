@@ -188,7 +188,7 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         var tourId = Guid.CreateVersion7();
         var body = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":{{placementStatus}},"revision":null,"acceptedAt":null,"terminalAt":null{{retirement}}}
+             "status":{{placementStatus}},"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null{{retirement}}}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
         using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };
@@ -231,7 +231,7 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
             : string.Empty;
         var body = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":3,"revision":10,"acceptedAt":null,"terminalAt":"2026-11-24T09:11:00Z",
+             "status":3,"revision":10,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":"2026-11-24T09:11:00Z",
              "terminalEventId":"{{Guid.CreateVersion7():D}}","causationEventId":"{{adminEventId:D}}"{{withdrawal}}}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
@@ -275,11 +275,11 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         var page = Render<GalleryPlacementOperations>();
         var latestBody = $$"""
             {"catalogTourId":"{{latestTourId:D}}","sequence":8,"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":1,"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":1,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
         var olderBody = $$"""
             {"catalogTourId":"{{olderTourId:D}}","sequence":7,"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":1,"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":1,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
 
         // Act
@@ -343,7 +343,7 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         var intentId = Guid.CreateVersion7();
         var body = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}","status":2,"revision":10,
-             "acceptedAt":null,"terminalAt":null,"originalWake":{{wake}}{{pendingWakesField}}
+             "acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null,"originalWake":{{wake}}{{pendingWakesField}}
             }
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
@@ -421,7 +421,6 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
     }
 
     [Theory]
-    [InlineData("null", "null", "Unavailable", null)]
     [InlineData("\"2026-11-24T09:10:00Z\"", "null", "0h 1m", "2026-11-24T09:10:00.0000000+00:00")]
     [InlineData("\"2026-11-23T07:00:00Z\"", "\"2026-11-23T08:10:00Z\"", "1d 1h 1m", "2026-11-23T08:10:00.0000000+00:00")]
     [InlineData("\"2026-11-24T09:10:00Z\"", "\"2026-11-24T09:12:00Z\"", "Unavailable", null)]
@@ -489,7 +488,7 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
         var statusField = status.HasValue ? $"\"status\":{status.Value}," : string.Empty;
         var body = $$"""
             {"catalogTourId":"{{responseTour:D}}","sequence":{{responseSequence}},"intentId":"{{intentId:D}}",
-             {{statusField}}"revision":null,"acceptedAt":null,"terminalAt":null,
+             {{statusField}}"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null,
              "relatedPendingWakes":[{"eventId":"{{Guid.CreateVersion7():D}}","recordedAt":"2026-11-24T09:10:00Z",
                  "failedAttempts":2,"lastAttemptAt":"2026-11-24T09:11:00Z","nextAttemptAt":"2026-11-24T09:11:30Z"}]}
             """;
@@ -511,14 +510,14 @@ public sealed class GalleryPlacementOperationsTests : BunitContext
     }
 
     [Fact]
-    public async Task Displays_a_verified_pending_placement_with_unknown_historical_timestamps()
+    public async Task Displays_a_verified_pending_placement_before_its_terminal_transition()
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
         var intentId = Guid.CreateVersion7();
         var body = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{intentId:D}}",
-             "status":0,"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
         using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };

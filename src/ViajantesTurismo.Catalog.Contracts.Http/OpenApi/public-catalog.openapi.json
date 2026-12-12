@@ -319,13 +319,6 @@
             }
           },
           {
-            "name": "language",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "culture",
             "in": "query",
             "schema": {

@@ -53,8 +53,6 @@ public sealed class PublicMediaImage
         IsDecorative = metadata.IsDecorative;
         RequiresHumanReview = metadata.RequiresHumanReview;
         IsAiGenerated = metadata.IsAiGenerated;
-        Attribution = metadata.Attribution;
-        Copyright = metadata.Copyright;
         _accessibilityTexts.AddRange(accessibilityTexts is { Count: > 0 }
             ? accessibilityTexts
             : CreateDefaultAccessibilityText(metadata));
@@ -186,22 +184,6 @@ public sealed class PublicMediaImage
     public IReadOnlyList<PublicMediaImageAccessibilityText> AccessibilityTexts => _accessibilityTexts.AsReadOnly();
 
     /// <summary>
-    /// Gets the optional attribution text.
-    /// </summary>
-    public string? Attribution
-    {
-        get; private set;
-    }
-
-    /// <summary>
-    /// Gets the optional copyright notice.
-    /// </summary>
-    public string? Copyright
-    {
-        get; private set;
-    }
-
-    /// <summary>
     /// Gets the image display order within its current tour gallery view.
     /// </summary>
     public int DisplayOrder => _tourLinks.Count == 0 ? 0 : _tourLinks.Min(link => link.DisplayOrder);
@@ -286,8 +268,6 @@ public sealed class PublicMediaImage
         ValidateRequiredText(errors, nameof(PublicMediaImageMetadata.Checksum), metadata.Checksum, CatalogDomainLimits.MaxChecksumLength, "Checksum is required.", nameof(PublicMediaImageMetadata.Checksum));
         ValidateRequiredText(errors, nameof(PublicMediaImageMetadata.ContentType), metadata.ContentType, CatalogDomainLimits.MaxContentTypeLength, "ContentType is required.", nameof(PublicMediaImageMetadata.ContentType));
         ValidateOptionalText(errors, nameof(PublicMediaImageMetadata.Caption), metadata.Caption, CatalogDomainLimits.MaxCaptionLength, nameof(PublicMediaImageMetadata.Caption));
-        ValidateOptionalText(errors, nameof(PublicMediaImageMetadata.Attribution), metadata.Attribution, CatalogDomainLimits.MaxAttributionLength, nameof(PublicMediaImageMetadata.Attribution));
-        ValidateOptionalText(errors, nameof(PublicMediaImageMetadata.Copyright), metadata.Copyright, CatalogDomainLimits.MaxCopyrightLength, nameof(PublicMediaImageMetadata.Copyright));
 
         if (metadata.FileSizeBytes <= 0)
         {
@@ -315,21 +295,6 @@ public sealed class PublicMediaImage
         return errors.Count > 0
             ? Result.Invalid<PublicMediaImage>("Public media image is invalid.", errors)
             : Result.Ok(new PublicMediaImage(SanitizeMetadata(metadata), SanitizeResponsiveVariants(responsiveVariants), StringSanitizer.SanitizeCollection(tags), tourLinks));
-    }
-
-    /// <summary>
-    /// Orders images by catalog gallery placement.
-    /// </summary>
-    /// <param name="images">The images to order.</param>
-    /// <returns>The ordered images.</returns>
-    public static IOrderedEnumerable<PublicMediaImage> OrderForGallery(IEnumerable<PublicMediaImage> images)
-    {
-        ArgumentNullException.ThrowIfNull(images);
-
-        return images
-            .OrderByDescending(image => image.IsCover)
-            .ThenBy(image => image.DisplayOrder)
-            .ThenBy(image => image.Id);
     }
 
     /// <summary>
@@ -460,8 +425,6 @@ public sealed class PublicMediaImage
                 IsDecorative = IsDecorative,
                 RequiresHumanReview = RequiresHumanReview,
                 IsAiGenerated = IsAiGenerated,
-                Attribution = Attribution,
-                Copyright = Copyright,
             },
             variants,
             Tags,
@@ -570,8 +533,6 @@ public sealed class PublicMediaImage
             IsDecorative = metadata.IsDecorative,
             RequiresHumanReview = metadata.RequiresHumanReview,
             IsAiGenerated = metadata.IsAiGenerated,
-            Attribution = StringSanitizer.Sanitize(metadata.Attribution),
-            Copyright = StringSanitizer.Sanitize(metadata.Copyright),
         };
     }
 

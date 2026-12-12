@@ -19,14 +19,12 @@ internal static class MediaImageUploadFingerprint
         using (var writer = new Utf8JsonWriter(framed))
         {
             writer.WriteStartArray();
-            writer.WriteStringValue("catalog-image-upload-v1");
+            writer.WriteStringValue("catalog-image-upload-v2");
             writer.WriteStringValue(contentType);
             writer.WriteNumberValue(original.Length);
             writer.WriteBase64StringValue(originalHash);
             writer.WriteStringValue(StringSanitizer.Sanitize(request.AltText));
             writer.WriteStringValue(StringSanitizer.Sanitize(request.Caption));
-            writer.WriteStringValue(StringSanitizer.Sanitize(request.Attribution));
-            writer.WriteStringValue(StringSanitizer.Sanitize(request.Copyright));
             writer.WriteBooleanValue(tags.All(tag => !string.IsNullOrWhiteSpace(StringSanitizer.Sanitize(tag))));
             writer.WriteStartArray();
             foreach (var tag in StringSanitizer.SanitizeCollection(tags))

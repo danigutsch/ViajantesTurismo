@@ -12,9 +12,6 @@ namespace ViajantesTurismo.Admin.Infrastructure.Payments;
 /// <param name="clock">The clock for audit timestamps.</param>
 internal sealed class PaymentAccountQueryService(IPaymentAccountStore store, IUnitOfWork unitOfWork, TimeProvider clock) : IPaymentAccountQueryService
 {
-    /// <summary>Lists all payment account summaries.</summary>
-    public async Task<IReadOnlyList<GetPaymentAccountDto>> List(CancellationToken ct) => [.. (await store.List(ct)).Select(PaymentAccountMappings.ToSummary)];
-
     /// <inheritdoc />
     public async Task<GetPaymentAccountPageDto> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct)
     {

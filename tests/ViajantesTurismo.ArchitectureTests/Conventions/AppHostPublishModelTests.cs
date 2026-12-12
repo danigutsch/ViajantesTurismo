@@ -227,8 +227,6 @@ public sealed class AppHostPublishModelTests
         builder.Resources.Select(resource => resource.Name).ShouldNotContain(ResourceNames.ManagementWebClientSecret);
         environment.ShouldNotContain("Authentication__ClientId");
         environment.ShouldNotContain("Authentication__ClientSecret");
-        environment.ShouldContain("Authentication__TokenExchange__Enabled");
-        environment.ShouldContain("Authentication__TokenExchange__Provider");
         environment.ShouldNotContain("Authentication__Authority");
         environment.ShouldNotContain("Authentication__Issuer");
         environment.ShouldNotContain("Authentication__AllowHttpDevelopmentAuthority");

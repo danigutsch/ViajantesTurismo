@@ -28,18 +28,4 @@ internal readonly record struct MediaImageUploadFormDto
     {
         get; init;
     }
-
-    /// <summary>Optional attribution of the image author.</summary>
-    [FromForm(Name = "attribution")]
-    public string? Attribution
-    {
-        get; init;
-    }
-
-    /// <summary>Optional copyright notice.</summary>
-    [FromForm(Name = "copyright")]
-    public string? Copyright
-    {
-        get; init;
-    }
 }

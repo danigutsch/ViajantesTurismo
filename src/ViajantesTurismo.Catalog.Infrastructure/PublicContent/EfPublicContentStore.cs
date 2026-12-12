@@ -13,15 +13,6 @@ namespace ViajantesTurismo.Catalog.Infrastructure.PublicContent;
 internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublicContentStore
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyCollection<EditablePublicContent>> ListContent(CancellationToken ct)
-    {
-        return await dbContext.PublicContent
-            .OrderBy(content => content.ContentKey)
-            .ToArrayAsync(ct)
-            .ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
     public async Task<PublicContentOverviewPageDto> ListOverviewPage(string? page, CancellationToken ct)
     {
         var content = dbContext.PublicContent.AsNoTracking();

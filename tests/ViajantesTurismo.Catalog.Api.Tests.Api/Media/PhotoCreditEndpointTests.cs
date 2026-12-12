@@ -13,7 +13,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("sole-admin", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("sole-admin", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
 
         // Act
@@ -55,7 +55,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("operator", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("operator", "Caption", ct);
         using var operatorClient = scope.CreateCatalogCaller("Operator");
         using var request = new HttpRequestMessage(new HttpMethod(method), PhotoCreditRequests.Address(imageId, transition))
         {
@@ -76,7 +76,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("anonymous", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("anonymous", "Caption", ct);
         using var anonymous = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
 
         // Act
@@ -107,7 +107,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("unrecorded", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("unrecorded", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
 
         // Act
@@ -123,7 +123,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("conflict", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("conflict", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ct);
 
@@ -142,7 +142,7 @@ public sealed class PhotoCreditEndpointTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto("invalid", "Caption", "Legacy", "Legacy", ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto("invalid", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         var credit = PhotoCreditRequests.Credit() with
         {

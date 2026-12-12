@@ -21,6 +21,8 @@ public sealed class FinancialStoredHistoryRuleTests
     [InlineData("terms-approved-before-they-were-drafted")]
     [InlineData("terms-self-approved-while-two-staff-were-active")]
     [InlineData("terms-approved-with-no-active-staff")]
+    [InlineData("terms-approved-without-a-staff-count")]
+    [InlineData("quote-approved-without-a-staff-count")]
     [InlineData("two-current-terms")]
     [InlineData("installment-shared-between-terms")]
     [InlineData("installment-of-nothing")]
@@ -97,6 +99,8 @@ public sealed class FinancialStoredHistoryRuleTests
             "terms-approved-before-they-were-drafted" => state with { Schedules = [terms with { Approval = termsApproval with { ApprovedAt = terms.CreatedAt.AddSeconds(-1) } }] },
             "terms-self-approved-while-two-staff-were-active" => state with { Schedules = [terms with { Approval = termsApproval with { ActiveStaffCount = 2 } }] },
             "terms-approved-with-no-active-staff" => state with { Schedules = [terms with { Approval = termsApproval with { ActiveStaffCount = 0 } }] },
+            "terms-approved-without-a-staff-count" => state with { Schedules = [terms with { Approval = termsApproval with { ActiveStaffCount = null } }] },
+            "quote-approved-without-a-staff-count" => state with { Quotes = [quote with { Approval = quoteApproval with { ActiveStaffCount = null } }] },
             "two-current-terms" => state with { Schedules = [terms, terms with { Id = Guid.CreateVersion7(), Number = 2, Installments = [terms.Installments[0] with { Id = Guid.CreateVersion7() }] }] },
             "installment-shared-between-terms" => state with { Schedules = [terms with { Superseded = true }, terms with { Id = Guid.CreateVersion7(), Number = 2 }] },
             "installment-of-nothing" => state with { Schedules = [terms with { Installments = [terms.Installments[0] with { Amount = 0m }] }] },

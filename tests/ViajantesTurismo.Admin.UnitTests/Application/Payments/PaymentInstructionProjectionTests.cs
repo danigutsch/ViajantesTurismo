@@ -48,10 +48,8 @@ public sealed class PaymentInstructionProjectionTests
         dto.Reviews.ShouldBeEmpty();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task An_approved_instruction_is_projected_with_who_approved_it_and_the_staffing_at_the_time(bool latestReviewOnly)
+    [Fact]
+    public async Task An_approved_instruction_is_projected_with_who_approved_it_and_the_staffing_at_the_time()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -60,7 +58,7 @@ public sealed class PaymentInstructionProjectionTests
         await scenario.Approve(documentId, "owner", ct);
 
         // Act
-        var projected = await scenario.Workflow.GetById(documentId, latestReviewOnly, ct);
+        var projected = await scenario.Workflow.GetById(documentId, ct);
 
         // Assert
         var approval = projected.ShouldNotBeNull().Approval;
@@ -72,7 +70,7 @@ public sealed class PaymentInstructionProjectionTests
     }
 
     [Fact]
-    public async Task Every_review_is_projected_in_recorded_order_unless_only_the_latest_is_requested()
+    public async Task An_instruction_projects_its_latest_review_and_pages_every_review_in_recorded_order()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -85,20 +83,20 @@ public sealed class PaymentInstructionProjectionTests
         (await scenario.Workflow.Review(documentId, accepted, "auditor", PaymentApplicationInputs.Key(), ct)).IsSuccess.ShouldBeTrue();
 
         // Act
-        var full = await scenario.Workflow.GetById(documentId, ct);
-        var latest = await scenario.Workflow.GetById(documentId, latestReviewOnly: true, ct);
+        var latest = await scenario.Workflow.GetById(documentId, ct);
+        var firstPage = await scenario.Workflow.GetReviewPage(documentId, page: 1, pageSize: 1, ct);
         var page = await scenario.Workflow.GetReviewPage(documentId, page: 2, pageSize: 1, ct);
 
         // Assert
-        var reviews = full.ShouldNotBeNull().Reviews;
-        reviews.Select(review => review.ReviewerId).ShouldBe(["reviewer", "auditor"]);
-        reviews.Select(review => review.ChangesRequested).ShouldBe([true, false]);
-        reviews[0].TargetId.ShouldBe(documentId);
-        reviews[0].TargetRevision.ShouldBe(1);
-        reviews[0].ReviewedAt.ShouldBe(PaymentScenario.Now);
         var last = latest.ShouldNotBeNull().Reviews.ShouldHaveSingleItem();
         last.ReviewerId.ShouldBe("auditor");
         last.ChangesRequested.ShouldBeFalse();
+        last.TargetId.ShouldBe(documentId);
+        last.TargetRevision.ShouldBe(1);
+        last.ReviewedAt.ShouldBe(PaymentScenario.Now);
+        var first = firstPage.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        first.ReviewerId.ShouldBe("reviewer");
+        first.ChangesRequested.ShouldBeTrue();
         var reviewPage = page.ShouldNotBeNull();
         reviewPage.Total.ShouldBe(2);
         reviewPage.Page.ShouldBe(2);
@@ -107,7 +105,7 @@ public sealed class PaymentInstructionProjectionTests
     }
 
     [Fact]
-    public async Task An_instruction_without_reviews_projects_none_even_when_only_the_latest_is_requested()
+    public async Task An_instruction_without_reviews_projects_none()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -115,7 +113,7 @@ public sealed class PaymentInstructionProjectionTests
         var documentId = await scenario.GenerateEuroInstruction(ct);
 
         // Act
-        var projected = await scenario.Workflow.GetById(documentId, latestReviewOnly: true, ct);
+        var projected = await scenario.Workflow.GetById(documentId, ct);
 
         // Assert
         var dto = projected.ShouldNotBeNull();
@@ -170,12 +168,12 @@ public sealed class PaymentInstructionProjectionTests
         // Act
         var projected = await scenario.Workflow.GetById(unknown, ct);
         var reviews = await scenario.Workflow.GetReviewPage(unknown, page: 1, pageSize: 10, ct);
-        var listed = await scenario.Workflow.ListForBooking(scenario.BookingId, ct);
+        var listed = await scenario.Workflow.ListPageForBooking(scenario.BookingId, page: 1, pageSize: 10, ct);
 
         // Assert
         projected.ShouldBeNull();
         reviews.ShouldBeNull();
-        listed.ShouldBeEmpty();
+        listed.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -192,11 +190,11 @@ public sealed class PaymentInstructionProjectionTests
         var second = (await scenario.GenerateHandler().Handle(regenerate, ct)).Value;
 
         // Act
-        var listed = await scenario.Workflow.ListForBooking(scenario.BookingId, ct);
+        var listed = await scenario.Workflow.ListPageForBooking(scenario.BookingId, page: 1, pageSize: 10, ct);
         var page = await scenario.Workflow.ListPageForBooking(scenario.BookingId, page: 2, pageSize: 1, ct);
 
         // Assert
-        listed.Select(item => item.Document.Id).ShouldBe([second, first]);
+        listed.Items.Select(item => item.Document.Id).ShouldBe([second, first]);
         page.Total.ShouldBe(2);
         page.Page.ShouldBe(2);
         page.PageSize.ShouldBe(1);
@@ -214,11 +212,11 @@ public sealed class PaymentInstructionProjectionTests
 
         // Act
         var projected = await scenario.Workflow.GetById(documentId, ct);
-        var listed = await scenario.Workflow.ListForBooking(scenario.BookingId, ct);
+        var listed = await scenario.Workflow.ListPageForBooking(scenario.BookingId, page: 1, pageSize: 10, ct);
 
         // Assert
         projected.ShouldBeNull();
-        listed.ShouldBeEmpty();
+        listed.Items.ShouldBeEmpty();
     }
 
     [Fact]

@@ -16,19 +16,6 @@ public static class CatalogContractValidationTestsHelpers
             Slug = "tour-2026",
             IsPublished = true,
             Version = 1,
-            Images =
-            [
-                new CatalogTourImageDto
-                {
-                    Id = Guid.CreateVersion7(),
-                    AltText = "Cyclists on a mountain road",
-                    Caption = "Morning climb",
-                    ResponsiveVariants =
-                    [
-                        new CatalogMediaImageVariantDto { Width = 640, Height = 427, ContentType = "image/jpeg", FileSizeBytes = 1024 }
-                    ]
-                }
-            ],
             UpdatedAt = TimeProvider.System.GetUtcNow()
         };
     }

@@ -2,14 +2,10 @@ using ViajantesTurismo.Catalog.Application.Gallery;
 
 namespace ViajantesTurismo.Catalog.UnitTests.Tours;
 
-/// <summary>Keeps accepted gallery placement intents and bootstrap resumptions in memory, in acceptance order per tour.</summary>
+/// <summary>Keeps accepted gallery placement intents in memory, in acceptance order per tour.</summary>
 internal sealed class InMemoryCatalogGalleryPlacementIntentStore : ICatalogGalleryPlacementIntentStore
 {
     private readonly Dictionary<Guid, List<CatalogGalleryPlacementIntent>> journals = [];
-    private readonly List<(Guid CatalogTourId, long ThroughSequence, Guid BootstrapEventId)> resumptions = [];
-
-    /// <summary>Gets the bootstrap resumptions requested by the tour projection.</summary>
-    internal IReadOnlyList<(Guid CatalogTourId, long ThroughSequence, Guid BootstrapEventId)> Resumptions => resumptions;
 
     /// <inheritdoc />
     public ValueTask<long> Enqueue(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
@@ -37,14 +33,6 @@ internal sealed class InMemoryCatalogGalleryPlacementIntentStore : ICatalogGalle
     {
         ct.ThrowIfCancellationRequested();
         return ValueTask.FromResult(journals.TryGetValue(catalogTourId, out var journal) ? journal.Count : 0L);
-    }
-
-    /// <inheritdoc />
-    public ValueTask ResumeBootstrap(Guid catalogTourId, long throughSequence, Guid bootstrapEventId, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        resumptions.Add((catalogTourId, throughSequence, bootstrapEventId));
-        return ValueTask.CompletedTask;
     }
 
     private long Append(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, bool appendsUploadedPhoto)

@@ -237,15 +237,15 @@ See [Kestrel server limits](https://learn.microsoft.com/dotnet/api/microsoft.asp
 | --- | ---: | ---: | ---: |
 | Customer import | 1 MiB + 32 KiB | 1 MiB | 1 file |
 | Customer import commit | 1 MiB + 32 KiB | 1 MiB | 1 file and 1 optional conflict-resolution field |
-| Catalog tour image upload | 5 MiB + 16 KiB | 5 MiB | 1 file and up to 4 text fields |
+| Catalog tour image upload | 5 MiB + 16 KiB | 5 MiB | 1 file and up to 2 text fields |
 | Branding logo upload | 1 MiB | Raw image body | Raw image body |
 
 ASP.NET Core applies the multipart section limit to file and text parts. Its `ValueLengthLimit`
 and `KeyLengthLimit` apply to URL-encoded forms. For multipart forms, the section and total body
 limits cap text bytes during parsing, and the framework's per-section header limit bounds field
 names. Import commit checks the decoded conflict resolutions' UTF-8 byte count against the 16 KiB
-field budget before scanning. Catalog retains its field-specific domain validation for captions,
-alternative text, attribution, and copyright. The multipart memory threshold stays at 64 KiB and
+field budget before scanning. Catalog retains its field-specific domain validation for captions and
+alternative text. The multipart memory threshold stays at 64 KiB and
 larger file sections spool to temporary storage.
 See [ASP.NET Core form parsing](https://github.com/dotnet/aspnetcore/blob/v11.0.0/src/Http/Http/src/Features/FormFeature.cs).
 

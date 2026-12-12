@@ -16,11 +16,7 @@ internal static class CatalogMediaInfrastructure
     {
         builder.AddCatalogAiTextGeneration();
 
-        if (builder.Configuration.GetSection(MediaObjectStorageConfiguration.S3SectionName).Exists())
-        {
-            builder.Services.AddMediaS3ObjectStorage(builder.Configuration, MediaObjectStorageConfiguration.S3SectionName);
-        }
-        else if (builder.Configuration.GetSection(MediaObjectStorageConfiguration.SectionName).Exists())
+        if (builder.Configuration.GetSection(MediaObjectStorageConfiguration.SectionName).Exists())
         {
             builder.Services.AddMediaS3ObjectStorage(builder.Configuration);
         }
