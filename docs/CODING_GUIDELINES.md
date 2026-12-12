@@ -262,9 +262,9 @@ the local formatter or surrounding code in that file clearly requires a differen
 
 ### Internal members
 
-- Only test projects see internal members of a project under `src/`. Declare each grant as an `InternalsVisibleTo` item in
-  the project file, with a friend name that ends in `Tests` or contains `.Tests.`. `InternalsVisibleToTests` in the
-  architecture tests rejects every other grant.
+- Only test projects see internal members of another project. Declare each grant as an `InternalsVisibleTo` item in the
+  project file, with a friend name that ends in `Tests` or contains `.Tests.`. `SKSTYLE030` fails the build on every other
+  grant, in a project file or an attribute.
 - Libraries, hosts, tools, and test support projects (`*.Testing`) use the public API. When one of them needs more, first
   move the code to its only user; otherwise publish the smallest deliberate member that keeps every business rule.
 - An aggregate whose state is stored as a protected snapshot publishes one immutable snapshot type, `ExportState`, and
