@@ -54,7 +54,8 @@ public sealed class CatalogGalleryOriginalWakePostgreSqlTests(HostedTestFixture 
             operationsRetry = await writer.GalleryOperations.Read(firstTour.Id, firstSequence, ct);
         }
 
-        await writer.Runner.Project(ct);
+        await using var projector = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await projector.Runner.Project(ct);
         await using (await CatalogGalleryRelayHost.Start(database.ConnectionString, retryTime, ct))
         {
             await CatalogGalleryWakeDelivery.WaitFor(dataSource, firstIntentId, published: true, ct);

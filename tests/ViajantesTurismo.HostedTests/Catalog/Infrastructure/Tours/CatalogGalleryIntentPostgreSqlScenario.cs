@@ -119,6 +119,10 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async ValueTask Deliver(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
         await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>().Handle(integrationEvent, ct);
 
+    /// <summary>Delivers an Admin tour retirement through the Catalog inbox decorator.</summary>
+    public async ValueTask Deliver(AdminTourRetiredIntegrationEvent integrationEvent, CancellationToken ct) =>
+        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(integrationEvent, ct);
+
     /// <summary>Leaves the inbox entry of a delivery that stopped before it completed.</summary>
     public async ValueTask<IdempotencyStartResult> LeaveInterruptedDelivery(IdempotencyOperation operation, CancellationToken ct)
     {
@@ -206,7 +210,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
 
     /// <summary>Delivers the real Admin retirement event to Catalog.</summary>
     public async ValueTask Retire(CatalogTour tour, CancellationToken ct) =>
-        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(
+        await Deliver(
             new AdminTourRetiredIntegrationEvent(Guid.CreateVersion7(), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(),
                 tour.AdminTourId, Guid.CreateVersion7()), ct);
 

@@ -98,7 +98,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task A_projection_whose_row_never_accepts_the_update_fails_as_stale_after_its_retries()
+    public async Task A_projection_whose_row_does_not_accept_the_update_fails_and_keeps_the_row()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -110,19 +110,20 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var update = new CatalogTourPresentationUpdate("Andes", current.Slug, "Changed.", "", "", "", "");
         await scenario.Database.Database.ExecuteSqlRawAsync(SkipProjectionUpdates, ct);
 
+        await using var presenting = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var publishing = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var arranging = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+
         // Act
-        Func<Task> present = async () => await scenario.Tours.UpdatePresentation(tour.Id, update, 2, position, current.UpdatedAt, ct);
-        Func<Task> publish = async () => await scenario.Tours.SetPublicationStatus(tour.Id, true, 2, position, current.UpdatedAt, ct);
-        Func<Task> arrange = async () => await scenario.Tours.UpdateGallery(
+        Func<Task> present = async () => await presenting.Tours.UpdatePresentation(tour.Id, update, 2, position, current.UpdatedAt, ct);
+        Func<Task> publish = async () => await publishing.Tours.SetPublicationStatus(tour.Id, true, 2, position, current.UpdatedAt, ct);
+        Func<Task> arrange = async () => await arranging.Tours.UpdateGallery(
             new CatalogTourGalleryChanged(tour.Id, [], null), 2, position, current.UpdatedAt, ct);
 
         // Assert
-        var stalePresentation = await present.ShouldThrow<DbUpdateConcurrencyException>();
-        stalePresentation.Message.ShouldContain("presentation projection remained stale after retries", StringComparison.Ordinal);
-        var stalePublication = await publish.ShouldThrow<DbUpdateConcurrencyException>();
-        stalePublication.Message.ShouldContain("publication projection remained stale after retries", StringComparison.Ordinal);
-        var staleGallery = await arrange.ShouldThrow<DbUpdateConcurrencyException>();
-        staleGallery.Message.ShouldContain("gallery projection remained stale after retries", StringComparison.Ordinal);
+        _ = await present.ShouldThrow<DbUpdateConcurrencyException>();
+        _ = await publish.ShouldThrow<DbUpdateConcurrencyException>();
+        _ = await arrange.ShouldThrow<DbUpdateConcurrencyException>();
         var kept = await scenario.ReadTour(tour.Id, ct);
         kept.Summary.ShouldBe(current.Summary);
         kept.Position.ShouldBe(current.Position);

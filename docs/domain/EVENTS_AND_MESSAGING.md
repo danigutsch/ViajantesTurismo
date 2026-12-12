@@ -412,8 +412,8 @@ Runtime shape:
   entity, and model configuration used by that call.
 - Catalog consumes Admin tour-created events through `IdempotentIntegrationHandler<TIntegrationEvent>`
   when the handler is resolved from DI.
-- The idempotency row moves from `Started` to `Completed` after the inner handler succeeds. If the
-  process fails before completion, a later delivery can restart after the configured lock duration.
+- The idempotency row moves from `Started` to `Completed` after the inner handler succeeds. A
+  delivery that fails before completion leaves the row `Started`, and the next delivery runs the handler again.
 - The PostgreSQL consumer claims rows with `FOR UPDATE SKIP LOCKED`, lease, and retry metadata. One DI
   scope owns the claimed batch; messages are delivered sequentially through the generated publisher.
   The runtime does not claim per-envelope parallelism.

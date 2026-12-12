@@ -181,7 +181,9 @@ from the unchanged checkpoint.
 An Admin retirement closes the same event stream with `CatalogTourRetired`. The retirement handler
 writes the public withdrawal marker and queues confirmation in a separate Catalog transaction.
 Ordinary projection may still catch up with earlier events, but the withdrawal marker controls
-public visibility independently of that projection.
+public visibility independently of that projection. A retirement that meets an edit of the same tour
+fails on the stream revision. The transport delivers it again after one second, and that delivery
+starts from the edited stream.
 
 Catalog can append a gallery order and cover snapshot or record a terminal placement rejection.
 Snapshot replay tracks gallery position and stream revision. A rejection advances only the

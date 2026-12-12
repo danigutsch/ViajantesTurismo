@@ -619,6 +619,11 @@ succeeded.
 Outbound HTTP clients retry only safe methods. See [API client boundaries](API_CLIENT_BOUNDARIES.md). Durable
 messaging keeps its own retries in the outbox and the transport, outside the command.
 
+Catalog code does not repeat work in a loop after a conflict, and it takes no lock to avoid one. The stream
+revision, concurrency tokens and unique indexes decide a race, and the loser fails. An integration event handler lets the
+exception out: the transport delivers the message again after 1, 2, 4 and up to 256 seconds, and poisons it after
+`IntegrationEventConsumerLimits.MaxConsumeAttempts` failures. A handler must therefore be safe to run twice.
+
 ### Record versions
 
 `Tour` and `Customer` have a `Version` that EF Core uses as a concurrency token. `AdminWriteDbContext` raises it in

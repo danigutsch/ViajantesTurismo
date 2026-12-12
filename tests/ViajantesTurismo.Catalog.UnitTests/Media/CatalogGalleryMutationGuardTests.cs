@@ -5,7 +5,7 @@ using ViajantesTurismo.Catalog.UnitTests.Tours;
 
 namespace ViajantesTurismo.Catalog.UnitTests.Media;
 
-/// <summary>Verifies who may take the gallery mutation lease of a set of Catalog tours.</summary>
+/// <summary>Verifies who may change the gallery photos of a set of Catalog tours.</summary>
 [Trait(TestTraitNames.AreaName, TestAreas.Catalog)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.MediaCapability)]
 public sealed class CatalogGalleryMutationGuardTests
