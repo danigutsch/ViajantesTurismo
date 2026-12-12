@@ -22,6 +22,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ViajantesTurismo.Catalog.Api.Tests.Api" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.BehaviorTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.UnitTests" />
         <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
     </ItemGroup>
 

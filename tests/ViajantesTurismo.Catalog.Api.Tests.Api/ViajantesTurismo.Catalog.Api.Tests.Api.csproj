@@ -21,6 +21,7 @@
         <Using Include="ViajantesTurismo.Catalog.Contracts.Http" />
         <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure" />
         <Using Include="ViajantesTurismo.Admin.Testing.Fakes" />
+        <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure.CatalogApiTestHost&lt;ViajantesTurismo.Catalog.Api.CatalogApiHostEntryPoint&gt;" Alias="CatalogApiTestHost" />
         <Using Include="Xunit" />
     </ItemGroup>
 

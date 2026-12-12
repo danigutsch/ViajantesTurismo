@@ -12,7 +12,6 @@ using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Testing.AspNetCore;
 using SharedKernel.Testing.ObjectStorage;
 using ViajantesTurismo.Branding.AspNetCore;
-using ViajantesTurismo.Catalog.Api;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.PublicContent;
@@ -21,7 +20,9 @@ using ViajantesTurismo.Catalog.Application.Tours;
 namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 /// <summary>Builds in-memory Catalog API test hosts with fake stores and test JWT authentication.</summary>
-internal static class CatalogApiTestHost
+/// <typeparam name="TEntryPoint">The Catalog API's internal entry point type, which each test project supplies through its alias of this type.</typeparam>
+internal static class CatalogApiTestHost<TEntryPoint>
+    where TEntryPoint : class
 {
     private const string Audience = "catalog-api";
     private const string BrandingAudience = "branding-api";
@@ -31,19 +32,19 @@ internal static class CatalogApiTestHost
     private const string MediaObjectStorageSectionName = "Catalog:MediaObjectStorage:S3";
 
     /// <summary>Creates an authenticated host for the given environment (Development by default) with empty fake stores.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(string? environment = null)
+    public static WebApplicationFactory<TEntryPoint> Create(string? environment = null)
     {
         return Create(environment, null, null, null, null, null);
     }
 
     /// <summary>Creates an authenticated host for the environment with startup configuration overrides.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(string environment, Action<Dictionary<string, string?>> configureConfiguration)
+    public static WebApplicationFactory<TEntryPoint> Create(string environment, Action<Dictionary<string, string?>> configureConfiguration)
     {
         return Create(environment, null, null, null, null, null, configureConfiguration: configureConfiguration);
     }
 
     /// <summary>Creates an authenticated host backed by the given tour and public content stores.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicContentStore publicContentStore)
     {
@@ -51,7 +52,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host backed by the given tour, public content and media image stores.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicContentStore publicContentStore,
         TestPublicMediaImageStore mediaStore)
@@ -60,7 +61,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host with an explicit gallery placement journal.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateWithGalleryJournal(
+    public static WebApplicationFactory<TEntryPoint> CreateWithGalleryJournal(
         TestCatalogTourReadModelStore tourStore,
         TestPublicMediaImageStore mediaStore,
         ICatalogGalleryPlacementIntentStore placementIntents,
@@ -68,7 +69,7 @@ internal static class CatalogApiTestHost
         Create(null, tourStore, null, mediaStore, null, null, eventStore: eventStore, galleryPlacementIntents: placementIntents);
 
     /// <summary>Creates an authenticated host backed by the given tour and public content stores and event store.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicContentStore publicContentStore,
         TestEventStore eventStore)
@@ -77,7 +78,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host backed by the given tour and media image stores and media object store.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicMediaImageStore mediaStore,
         InMemoryObjectStore objectStore)
@@ -86,7 +87,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host backed by the given tour, media image, media object and photo credit stores.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicMediaImageStore mediaStore,
         InMemoryObjectStore objectStore,
@@ -96,7 +97,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host backed by the given media stores and a replacement image text generator.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestPublicMediaImageStore mediaStore,
         InMemoryObjectStore objectStore,
         IImageTextGenerator imageTextGenerator)
@@ -105,7 +106,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates an authenticated host backed by the given tour and media image stores and event store.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<TEntryPoint> Create(
         TestCatalogTourReadModelStore tourStore,
         TestPublicMediaImageStore mediaStore,
         TestEventStore eventStore)
@@ -114,21 +115,21 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Creates a host whose clients carry no authentication token, with optional startup configuration overrides.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateAnonymous(Action<Dictionary<string, string?>>? configureConfiguration = null)
+    public static WebApplicationFactory<TEntryPoint> CreateAnonymous(Action<Dictionary<string, string?>>? configureConfiguration = null)
     {
         return Create(null, null, null, null, null, null, authenticateClient: false, configureConfiguration: configureConfiguration);
     }
 
     /// <summary>Creates a host whose clients carry an Administrator token for the co-hosted Branding routes.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateForBranding(string? environment = null)
+    public static WebApplicationFactory<TEntryPoint> CreateForBranding(string? environment = null)
     {
         return Create(environment, null, null, null, null, null, authenticateClient: false, configureClient: client => ConfigureBrandingClient(client, AdministratorRole));
     }
 
     /// <summary>Creates a Development host that keeps the production service composition, with only health checks, hosted services and authentication replaced.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateProductionComposition()
+    public static WebApplicationFactory<TEntryPoint> CreateProductionComposition()
     {
-        return WebApplicationTestHost.Create<CatalogApiHostEntryPoint>(
+        return WebApplicationTestHost.Create<TEntryPoint>(
             Environments.Development,
             services =>
             {
@@ -191,7 +192,7 @@ internal static class CatalogApiTestHost
     }
 
     /// <summary>Resolves the services required by the mapped mutation endpoints, failing if any is not registered.</summary>
-    public static void VerifyMappedMutationDependencies(WebApplicationFactory<CatalogApiHostEntryPoint> factory)
+    public static void VerifyMappedMutationDependencies(WebApplicationFactory<TEntryPoint> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -204,7 +205,7 @@ internal static class CatalogApiTestHost
         _ = scope.ServiceProvider.GetRequiredService<IOutputCacheStore>();
     }
 
-    private static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    private static WebApplicationFactory<TEntryPoint> Create(
         string? environment,
         TestCatalogTourReadModelStore? tourStore,
         TestPublicContentStore? publicContentStore,
@@ -260,7 +261,7 @@ internal static class CatalogApiTestHost
 
         configureConfiguration?.Invoke(configuration);
 
-        return WebApplicationTestHost.Create<CatalogApiHostEntryPoint>(
+        return WebApplicationTestHost.Create<TEntryPoint>(
             hostEnvironment,
             services =>
             {
