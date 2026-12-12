@@ -260,6 +260,17 @@ the local formatter or surrounding code in that file clearly requires a differen
 - **Explicit types** for domain objects (clarity over brevity): `Tour tour = result.Value;`
 - **`var`** for obvious types (LINQ, constructors): `var bookings = _bookings.ToList();`
 
+### Internal members
+
+- Only test projects see internal members of a project under `src/`. Declare each grant as an `InternalsVisibleTo` item in
+  the project file, with a friend name that ends in `Tests` or contains `.Tests.`. `InternalsVisibleToTests` in the
+  architecture tests rejects every other grant.
+- Libraries, hosts, tools, and test support projects (`*.Testing`) use the public API. When one of them needs more, first
+  move the code to its only user; otherwise publish the smallest deliberate member that keeps every business rule.
+- An aggregate whose state is stored as a protected snapshot publishes one immutable snapshot type, `ExportState`, and
+  `Restore`, which validates the snapshot and fails when it is inconsistent. Snapshot collections are `ImmutableArray<T>`,
+  and every snapshot type overrides `ToString()` so that it shows no stored value.
+
 ## Documentation
 
 ### XML Documentation
