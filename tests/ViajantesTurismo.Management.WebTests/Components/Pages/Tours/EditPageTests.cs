@@ -44,7 +44,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         cut.Find("input#identifier").GetAttribute("value").ShouldBe("CUBA2024");
         cut.Find("input#name").GetAttribute("value").ShouldBe("Cuba Adventure");
@@ -61,7 +61,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("h1").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("h1").Count > 0);
 
         var title = cut.Find("h1");
         title.TextContent.ShouldBe("Edit Tour");
@@ -78,7 +78,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("textarea#services").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("textarea#services").Count > 0);
 
         var markup = cut.Markup;
 
@@ -95,14 +95,14 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
 
         var cancelButton = cut.FindAll("button").First(b => b.TextContent.Contains("Cancel", StringComparison.Ordinal));
         _ = cancelButton.ShouldNotBeNull();
@@ -116,21 +116,20 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
 
         var cancelButton = cut.FindAll("button").First(b => b.TextContent.Contains("Cancel", StringComparison.Ordinal));
         await cut.InvokeAsync(() => cancelButton.Click());
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0 &&
-                                          cut.FindAll(".alert-info").Count == 0,
-            TimeSpan.FromSeconds(2));
+                                          cut.FindAll(".alert-info").Count == 0);
 
         var successAlerts = cut.FindAll(".alert-success");
         var hasSuccessAlert = successAlerts.Count >= 1;
@@ -148,20 +147,19 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-info").Count > 0);
 
         var cancelButton = cut.FindAll("button").First(b => b.TextContent.Contains("Cancel", StringComparison.Ordinal));
         await cut.InvokeAsync(() => cancelButton.Click());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("button").Any(b => b.TextContent.Contains("Go to Details", StringComparison.Ordinal)),
-            TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("button").Any(b => b.TextContent.Contains("Go to Details", StringComparison.Ordinal)));
 
         var goToDetailsButton = cut.FindAll("button").First(b => b.TextContent.Contains("Go to Details", StringComparison.Ordinal));
         _ = goToDetailsButton.ShouldNotBeNull();
@@ -177,14 +175,14 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
 
         var errorAlert = cut.Find(".alert-danger");
         errorAlert.TextContent.ShouldBe("We couldn't update the tour right now. Please try again.");
@@ -198,14 +196,14 @@ public class EditPageTests : BunitContext
         _fakeToursApi.SetUpdateTourOutcome(FakeApiClientOutcomes.TransportFailure());
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
 
         // Act
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
         cut.FindAll(".alert-danger").ShouldHaveSingleItem().GetAttribute("role").ShouldBe("alert");
         cut.Find("input#name").GetAttribute("value").ShouldBe("Updated Tour");
         cut.FindAll("button[type='submit']").ShouldHaveSingleItem().HasAttribute("disabled").ShouldBeFalse();
@@ -219,7 +217,7 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Tour"));
@@ -229,8 +227,7 @@ public class EditPageTests : BunitContext
         var isUpdating = cut.Find("button[type='submit']").TextContent.Contains("Updating...", StringComparison.Ordinal)
                 || cut.FindAll(".alert-success").Count > 0;
         await cut.WaitForAssertionAsync(() =>
-            isUpdating.ShouldBeTrue(),
-            TimeSpan.FromSeconds(2));
+            isUpdating.ShouldBeTrue());
     }
 
     [Fact]
@@ -241,7 +238,7 @@ public class EditPageTests : BunitContext
         var cut = Render<Edit>(parameters => parameters
             .Add(p => p.Id, tour.Id));
 
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         // Act
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Updated Cuba Adventure"));
@@ -249,7 +246,7 @@ public class EditPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var outcome = await _fakeToursApi.GetTourById(tour.Id, CancellationToken.None);
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
@@ -270,7 +267,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tourId));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
 
         var errorAlert = cut.Find(".alert-danger");
         errorAlert.TextContent.ShouldBe("We couldn't load the tour right now. Please try again.");
@@ -287,7 +284,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         var identifier = cut.Find("input#identifier");
         identifier.HasAttribute("disabled").ShouldBeFalse();
@@ -304,7 +301,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("input#identifier").Count > 0);
 
         var identifier = cut.Find("input#identifier");
         identifier.HasAttribute("disabled").ShouldBeTrue();
@@ -321,7 +318,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("select#currency").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("select#currency").Count > 0);
 
         var currency = cut.Find("select#currency");
         currency.HasAttribute("disabled").ShouldBeFalse();
@@ -338,7 +335,7 @@ public class EditPageTests : BunitContext
             .Add(p => p.Id, tour.Id));
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll("select#currency").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("select#currency").Count > 0);
 
         var currency = cut.Find("select#currency");
         currency.HasAttribute("disabled").ShouldBeTrue();

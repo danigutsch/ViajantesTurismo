@@ -418,6 +418,8 @@ public sealed class BookingStatusBadgeTests : BunitContext
 - **ClassList Assertions** - Check individual CSS classes, not combined strings
 - **No explicit Arrange** - Component rendering is the arrangement in bUnit tests
 - **Semantic Comparison** - Use `cut.MarkupMatches()` for HTML comparison
+- **Waits without a timeout** - `ComponentWaits` sets one limit for every wait. Do not pass a shorter one: the first render of
+  a state is compiled during the wait, which takes seconds on a busy machine. A wait ends as soon as its condition holds.
 
 See the relevant web test project's README for stack-specific examples and patterns.
 

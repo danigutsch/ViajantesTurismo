@@ -23,7 +23,7 @@ public class IndexPageTests : BunitContext
         // Arrange
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll(".alert.alert-info").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert.alert-info").Count > 0);
 
         // Assert
         var alert = cut.Find(".alert.alert-info");
@@ -46,7 +46,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("John", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("John", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("John Doe", StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Jane Doe", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Jane Doe", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Jane Doe", StringComparison.Ordinal);
