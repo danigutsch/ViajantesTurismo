@@ -8,7 +8,6 @@ using SharedKernel.Npgsql;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
-using SharedKernel.InputNormalization;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.Media;
 
@@ -43,7 +42,7 @@ internal sealed class EfPublicMediaImageStore(
                 .AsSingleQuery()
                 .SingleOrDefaultAsync(image => EF.Property<string?>(image, PublicMediaImageSchema.UploadFingerprint) == fingerprint, ct)
                 .ConfigureAwait(false);
-            return new UploadLease(this, transaction, fingerprint, existing is null ? null : ToReturnedImage(existing, catalogTourId: null));
+            return new UploadLease(this, transaction, fingerprint, existing?.Copy());
         }
         catch
         {
@@ -57,7 +56,7 @@ internal sealed class EfPublicMediaImageStore(
     {
         ArgumentNullException.ThrowIfNull(image);
 
-        var sanitizedImage = Sanitize(image);
+        var sanitizedImage = image.Copy();
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         try
@@ -116,7 +115,7 @@ internal sealed class EfPublicMediaImageStore(
             .SingleOrDefaultAsync(current => current.Id == imageId, ct)
             .ConfigureAwait(false);
 
-        return image is null ? null : ToReturnedImage(image, catalogTourId: null);
+        return image?.Copy();
     }
 
     private IQueryable<PublicMediaImage> ReadImages() =>
@@ -164,7 +163,7 @@ internal sealed class EfPublicMediaImageStore(
                 .OrderByDescending(image => image.IsCoverForTour(catalogTourId))
                 .ThenBy(image => image.GetDisplayOrderForTour(catalogTourId))
                 .ThenBy(image => image.Id)
-                .Select(image => ForTour(image, catalogTourId))
+                .Select(image => image.CopyForTour(catalogTourId))
         ];
     }
 
@@ -186,7 +185,7 @@ internal sealed class EfPublicMediaImageStore(
             .FirstOrDefaultAsync(ct)
             .ConfigureAwait(false);
 
-        return image is null ? null : ForTour(image, catalogTourId);
+        return image?.CopyForTour(catalogTourId);
     }
 
     /// <inheritdoc />
@@ -218,7 +217,7 @@ internal sealed class EfPublicMediaImageStore(
                     .OrderByDescending(image => image.IsCoverForTour(tourId))
                     .ThenBy(image => image.GetDisplayOrderForTour(tourId))
                     .ThenBy(image => image.Id)
-                    .Select(image => ForTour(image, tourId))
+                    .Select(image => image.CopyForTour(tourId))
             ]);
     }
 
@@ -247,63 +246,6 @@ internal sealed class EfPublicMediaImageStore(
         ];
     }
 
-    private static PublicMediaImage Sanitize(PublicMediaImage image)
-    {
-        return new PublicMediaImage(
-            new PublicMediaImageMetadata
-            {
-                Id = image.Id,
-                SourceObjectKey = image.SourceObjectKey,
-                Checksum = image.Checksum,
-                ContentType = image.ContentType,
-                FileSizeBytes = image.FileSizeBytes,
-                Dimensions = image.Dimensions,
-                ProcessingStatus = image.ProcessingStatus,
-                AltText = StringSanitizer.Sanitize(image.AltText) ?? string.Empty,
-                Caption = StringSanitizer.Sanitize(image.Caption),
-                IsDecorative = image.IsDecorative,
-                RequiresHumanReview = image.RequiresHumanReview,
-                IsAiGenerated = image.IsAiGenerated
-            },
-            image.ResponsiveVariants,
-            StringSanitizer.SanitizeCollection(image.Tags),
-            [.. image.TourLinks.OrderBy(link => link.DisplayOrder)],
-            image.AccessibilityTexts);
-    }
-
-    private static PublicMediaImage ForTour(PublicMediaImage image, Guid catalogTourId)
-    {
-        return ToReturnedImage(image, catalogTourId);
-    }
-
-    private static PublicMediaImage ToReturnedImage(PublicMediaImage image, Guid? catalogTourId)
-    {
-        var sanitizedImage = Sanitize(image);
-
-        return new PublicMediaImage(
-            new PublicMediaImageMetadata
-            {
-                Id = sanitizedImage.Id,
-                SourceObjectKey = sanitizedImage.SourceObjectKey,
-                Checksum = sanitizedImage.Checksum,
-                ContentType = sanitizedImage.ContentType,
-                FileSizeBytes = sanitizedImage.FileSizeBytes,
-                Dimensions = sanitizedImage.Dimensions,
-                ProcessingStatus = sanitizedImage.ProcessingStatus,
-                AltText = sanitizedImage.AltText,
-                Caption = sanitizedImage.Caption,
-                IsDecorative = sanitizedImage.IsDecorative,
-                RequiresHumanReview = sanitizedImage.RequiresHumanReview,
-                IsAiGenerated = sanitizedImage.IsAiGenerated
-            },
-            [.. sanitizedImage.ResponsiveVariants.OrderBy(variant => variant.SortOrder)],
-            sanitizedImage.Tags,
-            [.. sanitizedImage.TourLinks
-                .Where(link => catalogTourId is null || link.CatalogTourId == catalogTourId.Value)
-                .OrderBy(link => link.DisplayOrder)],
-            sanitizedImage.AccessibilityTexts);
-    }
-
     private sealed class UploadLease(
         EfPublicMediaImageStore owner,
         IDbContextTransaction transaction,
@@ -316,7 +258,7 @@ internal sealed class EfPublicMediaImageStore(
 
         public async ValueTask Save(PublicMediaImage image, bool? canPublishGalleryPlacement, CancellationToken ct)
         {
-            owner.AddImage(Sanitize(image), fingerprint);
+            owner.AddImage(image.Copy(), fingerprint);
             try
             {
                 if (canPublishGalleryPlacement is { } canPublish)

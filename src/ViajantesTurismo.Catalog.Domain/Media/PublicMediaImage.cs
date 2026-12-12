@@ -26,7 +26,7 @@ public sealed class PublicMediaImage
     /// <param name="tags">The editorial tags for discovery and grouping.</param>
     /// <param name="tourLinks">The tour gallery placements.</param>
     /// <param name="accessibilityTexts">Optional localized accessibility text review states.</param>
-    internal PublicMediaImage(
+    private PublicMediaImage(
         PublicMediaImageMetadata metadata,
         IReadOnlyList<MediaImageResponsiveVariant> responsiveVariants,
         IReadOnlyList<string> tags,
@@ -298,6 +298,28 @@ public sealed class PublicMediaImage
     }
 
     /// <summary>
+    /// Returns an independent copy with sanitized text, renditions in sort order, and placements in display order.
+    /// </summary>
+    /// <returns>The copied image.</returns>
+    public PublicMediaImage Copy() => CopyWith(_tourLinks);
+
+    /// <summary>
+    /// Returns an independent copy that keeps only the placement in one tour's gallery.
+    /// </summary>
+    /// <param name="catalogTourId">The Catalog tour identifier.</param>
+    /// <returns>The copied image.</returns>
+    /// <exception cref="ArgumentException">The image is not placed in the tour's gallery.</exception>
+    public PublicMediaImage CopyForTour(Guid catalogTourId)
+    {
+        if (!TryGetTourLink(catalogTourId, out var link))
+        {
+            throw new ArgumentException("The image is not placed in the tour's gallery.", nameof(catalogTourId));
+        }
+
+        return CopyWith([link]);
+    }
+
+    /// <summary>
     /// Returns whether this image belongs to a Catalog tour.
     /// </summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>
@@ -410,26 +432,31 @@ public sealed class PublicMediaImage
         MediaImageProcessingStatus status,
         IReadOnlyList<MediaImageResponsiveVariant> variants)
     {
-        return Create(
-            new PublicMediaImageMetadata
-            {
-                Id = Id,
-                SourceObjectKey = SourceObjectKey,
-                Checksum = Checksum,
-                ContentType = ContentType,
-                FileSizeBytes = FileSizeBytes,
-                Dimensions = dimensions,
-                ProcessingStatus = status,
-                AltText = AltText,
-                Caption = Caption,
-                IsDecorative = IsDecorative,
-                RequiresHumanReview = RequiresHumanReview,
-                IsAiGenerated = IsAiGenerated,
-            },
-            variants,
-            Tags,
-            TourLinks);
+        return Create(DescribeMetadata(dimensions, status), variants, Tags, TourLinks);
     }
+
+    private PublicMediaImage CopyWith(IEnumerable<MediaImageTourLink> tourLinks) => new(
+        SanitizeMetadata(DescribeMetadata(Dimensions, ProcessingStatus)),
+        [.. _responsiveVariants.OrderBy(variant => variant.SortOrder)],
+        StringSanitizer.SanitizeCollection(_tags),
+        [.. tourLinks.OrderBy(link => link.DisplayOrder)],
+        _accessibilityTexts);
+
+    private PublicMediaImageMetadata DescribeMetadata(MediaImageDimensions dimensions, MediaImageProcessingStatus status) => new()
+    {
+        Id = Id,
+        SourceObjectKey = SourceObjectKey,
+        Checksum = Checksum,
+        ContentType = ContentType,
+        FileSizeBytes = FileSizeBytes,
+        Dimensions = dimensions,
+        ProcessingStatus = status,
+        AltText = AltText,
+        Caption = Caption,
+        IsDecorative = IsDecorative,
+        RequiresHumanReview = RequiresHumanReview,
+        IsAiGenerated = IsAiGenerated,
+    };
 
     /// <summary>
     /// Adds or replaces AI-assisted draft accessibility text for a language.
