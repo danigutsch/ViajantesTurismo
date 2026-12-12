@@ -33,7 +33,7 @@ internal sealed class PaymentScenario
         Tour = EntityBuilders.BuildTour(new TourOptions(
             Schedule: new TourScheduleOptions(new DateTime(2030, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2030, 2, 7, 0, 0, 0, DateTimeKind.Utc)),
             Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Eur)));
-        Booking = Tour.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
+        Booking = Tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
     }
     /// <summary>Drafts and approves a one-installment payment schedule and returns that installment.</summary>
     public PaymentInstallment ApproveSchedule(decimal amount = 100m)

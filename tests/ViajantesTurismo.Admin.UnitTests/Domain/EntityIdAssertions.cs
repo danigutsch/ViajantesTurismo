@@ -5,13 +5,6 @@ namespace ViajantesTurismo.Admin.UnitTests.Domain;
 /// <summary>Assertions and reflection helpers for entity identifier tests.</summary>
 internal static class EntityIdAssertions
 {
-    /// <summary>Asserts the identifier is a version 7 GUID.</summary>
-    public static void AssertUuidV7(Guid id)
-    {
-        var guidText = id.ToString("D");
-        guidText[14].ShouldBe('7');
-    }
-
     /// <summary>Sets the entity Id through its non-public setter via reflection.</summary>
     public static void SetId<T>(T entity, Guid id)
     {

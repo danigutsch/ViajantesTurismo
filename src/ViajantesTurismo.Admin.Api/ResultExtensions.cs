@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Api;
 
@@ -133,7 +135,7 @@ internal static class ResultExtensions
     /// Converts a failed <see cref="Result"/> with status <see cref="ResultStatus.Conflict"/> to a <see cref="Conflict{ProblemDetails}"/>.
     /// </summary>
     /// <param name="result">The failed result.</param>
-    /// <returns>A 409 response with problem details.</returns>
+    /// <returns>A 409 response with problem details and the <see cref="ApiProblemCodes"/> member that tells a repeated create apart.</returns>
     /// <exception cref="InvalidOperationException">The result is successful or does not have status <see cref="ResultStatus.Conflict"/>.</exception>
     public static Conflict<ProblemDetails> ToConflict(this Result result)
     {
@@ -147,14 +149,7 @@ internal static class ResultExtensions
             throw new InvalidOperationException("Only results with status 'Conflict' can be converted to Conflict.");
         }
 
-        var problemDetails = new ProblemDetails
-        {
-            Title = "Conflict",
-            Detail = result.ErrorDetails?.Detail,
-            Status = StatusCodes.Status409Conflict
-        };
-
-        return TypedResults.Conflict(problemDetails);
+        return CreateConflict(result.ErrorDetails);
     }
 
     /// <summary>
@@ -162,7 +157,7 @@ internal static class ResultExtensions
     /// </summary>
     /// <typeparam name="T">The value type of the result.</typeparam>
     /// <param name="result">The failed result.</param>
-    /// <returns>A 409 response with problem details.</returns>
+    /// <returns>A 409 response with problem details and the <see cref="ApiProblemCodes"/> member that tells a repeated create apart.</returns>
     /// <exception cref="InvalidOperationException">The result is successful or does not have status <see cref="ResultStatus.Conflict"/>.</exception>
     public static Conflict<ProblemDetails> ToConflict<T>(this Result<T> result) where T : notnull
     {
@@ -176,12 +171,19 @@ internal static class ResultExtensions
             throw new InvalidOperationException("Only results with status 'Conflict' can be converted to Conflict.");
         }
 
+        return CreateConflict(result.ErrorDetails);
+    }
+
+    private static Conflict<ProblemDetails> CreateConflict(ResultError? error)
+    {
         var problemDetails = new ProblemDetails
         {
             Title = "Conflict",
-            Detail = result.ErrorDetails?.Detail,
+            Detail = error?.Detail,
             Status = StatusCodes.Status409Conflict
         };
+        problemDetails.Extensions[ApiProblemCodes.ExtensionName] =
+            Equals(error, CreationErrors.AlreadyCreated().ErrorDetails) ? ApiProblemCodes.AlreadyCreated : error?.Code;
 
         return TypedResults.Conflict(problemDetails);
     }

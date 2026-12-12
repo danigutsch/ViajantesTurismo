@@ -1,6 +1,7 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
@@ -8,8 +9,8 @@ using ViajantesTurismo.Admin.Domain.Privacy;
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
 /// <summary>
-/// Opens a case for a known customer and records the opening in the disposition history; resending the same request
-/// succeeds without a second case.
+/// Opens a case for a known customer and records the opening in the disposition history; a case identifier that is
+/// already used is a conflict.
 /// </summary>
 public sealed class OpenSubjectRequestCommandHandler(
     ISubjectRequestCaseStore cases,
@@ -36,13 +37,9 @@ public sealed class OpenSubjectRequestCommandHandler(
             return opened.ConvertError();
         }
 
-        var existing = await cases.GetById(input.Id, ct);
-        if (existing is not null)
+        if (await cases.GetById(input.Id, ct) is not null)
         {
-            return existing.Kind == kind && existing.SubjectCustomerId == input.SubjectCustomerId
-                && string.Equals(existing.CaseReference, input.CaseReference, StringComparison.Ordinal)
-                ? Result.Ok()
-                : SubjectRequestErrors.StateConflict();
+            return CreationErrors.AlreadyCreated();
         }
 
         if (await customers.GetById(input.SubjectCustomerId, ct) is null)

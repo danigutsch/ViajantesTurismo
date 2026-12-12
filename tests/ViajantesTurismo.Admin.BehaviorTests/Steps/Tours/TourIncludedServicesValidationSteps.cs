@@ -24,7 +24,7 @@ public sealed class TourIncludedServicesValidationSteps(TourContext tourContext)
         var eBikePrice = decimal.Parse(data["EBikePrice"], CultureInfo.InvariantCulture);
         var currency = ParseCurrency(data["Currency"]);
 
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             data["Identifier"],
             data["Name"],
             DateOnly.FromDateTime(startDate),

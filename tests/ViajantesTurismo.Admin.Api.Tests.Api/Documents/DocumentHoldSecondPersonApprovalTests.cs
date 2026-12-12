@@ -32,7 +32,7 @@ public sealed class DocumentHoldSecondPersonApprovalTests
             System.Text.Encoding.UTF8, "application/json");
         using var placed = await requester.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, ct);
         var holdId = hosts.Holds.Holds.ShouldHaveSingleItem().Id;
-        using var releaseContent = new StringContent("""{"reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
+        using var releaseContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
         using var release = await requester.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds/{holdId}/release", UriKind.Relative), releaseContent, ct);
 
         // Act

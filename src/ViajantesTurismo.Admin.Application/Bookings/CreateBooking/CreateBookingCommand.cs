@@ -8,6 +8,7 @@ namespace ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 /// Command to create a new booking.
 /// </summary>
 public sealed record CreateBookingCommand(
+    Guid BookingId,
     Guid TourId,
     Guid PrincipalCustomerId,
     BikeTypeDto PrincipalBikeType,
@@ -17,8 +18,4 @@ public sealed record CreateBookingCommand(
     DiscountTypeDto DiscountType,
     decimal DiscountAmount,
     string? DiscountReason,
-    string? Notes) : ICommand<Result<Guid>>
-{
-    /// <summary>Gets the booking identifier retained across attempts of this command.</summary>
-    public Guid BookingId { get; } = Guid.CreateVersion7();
-}
+    string? Notes) : ICommand<Result<Guid>>;

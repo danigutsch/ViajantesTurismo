@@ -55,7 +55,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     /// <summary>Adds a tour that is not part of the development seed.</summary>
     public async Task AddExistingTour(CancellationToken ct)
     {
-        var tour = Tour.Create(new TourDefinition(
+        var tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "EXIST001",
             "Existing Tour",
             new TourScheduleDefinition(DateOnly.FromDateTime(CurrentTime.UtcDateTime.AddDays(1)), DateOnly.FromDateTime(CurrentTime.UtcDateTime.AddDays(7))),
@@ -212,7 +212,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         var tour = await DbContext.Tours
             .Include(static item => item.Bookings)
             .SingleAsync(item => item.Id == tours[3].Id, ct);
-        var result = tour.AddBooking(TourBookingRequest.CreateSingle(
+        var result = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[9].Id,
             customers[9].PhysicalInfo.BikeType,
             customers[9].AccommodationPreferences.RoomType,

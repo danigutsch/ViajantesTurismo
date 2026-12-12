@@ -39,6 +39,7 @@ internal static class CreateCustomerEndpoint
         ArgumentNullException.ThrowIfNull(dto);
 
         var command = new CreateCustomerCommand(
+            dto.Id,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,

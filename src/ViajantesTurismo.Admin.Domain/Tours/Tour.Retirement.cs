@@ -29,29 +29,33 @@ public sealed partial class Tour
     /// <param name="retirementId">The stable identifier of the requested retirement.</param>
     /// <param name="actorId">The authenticated opaque actor identifier.</param>
     /// <param name="retiredAt">The server-captured retirement instant.</param>
-    /// <returns>True for a new retirement, false for a replay, or a failure.</returns>
-    public Result<bool> Retire(Guid retirementId, string actorId, DateTimeOffset retiredAt)
+    /// <returns>Success, a validation failure, or a conflict when the tour is retired or has active bookings.</returns>
+    public Result Retire(Guid retirementId, string actorId, DateTimeOffset retiredAt)
     {
-        if (IsRetired)
+        if (retirementId == Guid.Empty)
         {
-            return Result.Ok(false);
+            return TourErrors.InvalidRetirementId();
         }
 
-        if (retirementId == Guid.Empty || string.IsNullOrWhiteSpace(actorId)
-            || actorId.Length > TourRetirementAuditRecord.MaxActorIdLength)
+        if (string.IsNullOrWhiteSpace(actorId) || actorId.Length > TourRetirementAuditRecord.MaxActorIdLength)
         {
-            return TourErrors.InvalidRetirementIdentity().ConvertError<bool>();
+            return TourErrors.InvalidRetirementActor();
+        }
+
+        if (IsRetired)
+        {
+            return RetirementId == retirementId ? CreationErrors.AlreadyCreated() : TourErrors.TourIsRetired();
         }
 
         if (_bookings.Any(booking => booking.IsPending || booking.IsConfirmed))
         {
-            return TourErrors.CannotRetireWithActiveBookings().ConvertError<bool>();
+            return TourErrors.CannotRetireWithActiveBookings();
         }
 
         var retiredAtUtc = retiredAt.ToUniversalTime();
         RetirementId = retirementId;
         RetiredAt = retiredAtUtc;
         _domainEvents.Add(new TourRetiredDomainEvent(Id, retirementId, actorId, retiredAtUtc));
-        return Result.Ok(true);
+        return Result.Ok();
     }
 }

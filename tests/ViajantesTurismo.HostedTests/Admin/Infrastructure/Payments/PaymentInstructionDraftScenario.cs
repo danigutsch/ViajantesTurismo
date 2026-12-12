@@ -61,7 +61,7 @@ internal sealed class PaymentInstructionDraftScenario
         tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule,
             FinancialApproval.Create(Owner, now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create("Recipient", recipient, Owner, now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Recipient", recipient, Owner, now).Value;
         account.Verify(account.Version, Owner, now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return new PaymentInstructionDraftScenario(tour, booking, account, installment);
     }

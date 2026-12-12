@@ -1,4 +1,5 @@
 using SharedKernel.Mediator;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using SharedKernel.Results;
 using SharedKernel.InputNormalization;
@@ -25,7 +26,7 @@ public sealed class CreateCustomerCommandHandler(
 
         if (await customerStore.GetById(command.CustomerId, ct) is not null)
         {
-            return Result.Ok(command.CustomerId);
+            return CreationErrors.AlreadyCreated().ConvertError<Guid>();
         }
 
         if (!StringSanitizer.TrySanitize(command.ContactInfo.Email, out var sanitizedEmail) || sanitizedEmail is null)
@@ -39,6 +40,7 @@ public sealed class CreateCustomerCommandHandler(
         }
 
         var customerResult = Customer.Create(
+            command.CustomerId,
             new CustomerDefinition(
                 CustomerMapper.MapToPersonalInfoDefinition(command.PersonalInfo),
                 CustomerMapper.MapToIdentificationInfoDefinition(command.IdentificationInfo),
@@ -47,8 +49,7 @@ public sealed class CreateCustomerCommandHandler(
                 CustomerMapper.MapToPhysicalInfoDefinition(command.PhysicalInfo),
                 CustomerMapper.MapToAccommodationPreferencesDefinition(command.AccommodationPreferences),
                 CustomerMapper.MapToHealthDefinition(command.EmergencyContact, command.MedicalInfo)),
-            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime),
-            command.CustomerId);
+            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
         if (customerResult.IsFailure)
         {
             return customerResult.ConvertError<Customer, Guid>();

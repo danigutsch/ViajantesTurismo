@@ -13,6 +13,7 @@ internal static class SubjectCustomerErasureTestData
         ArgumentNullException.ThrowIfNull(harness);
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(customerId, BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.None),
             harness.Clock.GetUtcNow().UtcDateTime).Value;
         if (tour.ConfirmBooking(booking.Id).IsFailure || tour.CompleteBooking(booking.Id).IsFailure
@@ -31,6 +32,7 @@ internal static class SubjectCustomerErasureTestData
         ArgumentNullException.ThrowIfNull(harness);
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(
                 customerId, BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.Percentage(10m, "Returning after knee surgery")),
             harness.Clock.GetUtcNow().UtcDateTime).Value;

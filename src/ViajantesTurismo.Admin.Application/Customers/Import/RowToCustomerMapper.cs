@@ -36,45 +36,14 @@ public static class RowToCustomerMapper
         var medicalInfoResult = MapMedicalInfo(document, row);
 
         var errors = new ValidationErrors();
-        if (personalInfoResult.IsFailure)
-        {
-            errors.Add(personalInfoResult);
-        }
-
-        if (identificationInfoResult.IsFailure)
-        {
-            errors.Add(identificationInfoResult);
-        }
-
-        if (contactInfoResult.IsFailure)
-        {
-            errors.Add(contactInfoResult);
-        }
-
-        if (addressResult.IsFailure)
-        {
-            errors.Add(addressResult);
-        }
-
-        if (physicalInfoResult.IsFailure)
-        {
-            errors.Add(physicalInfoResult);
-        }
-
-        if (accommodationPreferencesResult.IsFailure)
-        {
-            errors.Add(accommodationPreferencesResult);
-        }
-
-        if (emergencyContactResult.IsFailure)
-        {
-            errors.Add(emergencyContactResult);
-        }
-
-        if (medicalInfoResult.IsFailure)
-        {
-            errors.Add(medicalInfoResult);
-        }
+        AddFailure(errors, personalInfoResult);
+        AddFailure(errors, identificationInfoResult);
+        AddFailure(errors, contactInfoResult);
+        AddFailure(errors, addressResult);
+        AddFailure(errors, physicalInfoResult);
+        AddFailure(errors, accommodationPreferencesResult);
+        AddFailure(errors, emergencyContactResult);
+        AddFailure(errors, medicalInfoResult);
 
         if (errors.HasErrors)
         {
@@ -84,6 +53,7 @@ public static class RowToCustomerMapper
         var personal = personalInfoResult.Value;
         var address = addressResult.Value;
         return Customer.Create(
+            Guid.CreateVersion7(),
             new CustomerDefinition(
                 new PersonalInfoDefinition(personal.FirstName, personal.LastName, personal.Gender, personal.BirthDate.Value,
                     personal.Nationality, personal.Occupation),
@@ -100,6 +70,14 @@ public static class RowToCustomerMapper
                 new CustomerHealthDefinition(emergencyContactResult.Value.Name, emergencyContactResult.Value.Mobile.Value,
                     medicalInfoResult.Value.Allergies, medicalInfoResult.Value.AdditionalInfo)),
             today);
+    }
+
+    private static void AddFailure<T>(ValidationErrors errors, Result<T> result) where T : notnull
+    {
+        if (result.IsFailure)
+        {
+            errors.Add(result);
+        }
     }
 
     private static Result<PersonalInfo> MapPersonalInfo(IImportDocument document, IImportRow row, DateOnly today)

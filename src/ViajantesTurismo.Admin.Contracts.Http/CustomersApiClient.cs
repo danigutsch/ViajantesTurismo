@@ -88,12 +88,7 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
         {
             Content = JsonContent.Create(dto, Json.CreateCustomerDto)
         };
-        var outcome = await HttpOutcomeMapper.Send(
-            httpClient,
-            request,
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            ct).ConfigureAwait(false);
+        var outcome = await CreateRequests.Send(httpClient, request, dto.Id, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
         RecordOutcome(activity, outcome);
         return outcome;

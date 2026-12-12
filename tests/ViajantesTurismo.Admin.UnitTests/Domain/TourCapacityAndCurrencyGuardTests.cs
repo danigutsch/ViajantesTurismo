@@ -35,7 +35,7 @@ public sealed class TourCapacityAndCurrencyGuardTests
         var retired = tour.Retire(Guid.CreateVersion7(), "owner", new DateTimeOffset(2030, 1, 5, 14, 0, 0, TimeSpan.Zero));
 
         // Assert
-        retired.Value.ShouldBeTrue();
+        retired.IsSuccess.ShouldBeTrue();
         tour.RetiredAt.ShouldNotBeNull();
         tour.CatalogRetirementAppliedAt.ShouldBeNull();
     }
@@ -61,7 +61,7 @@ public sealed class TourCapacityAndCurrencyGuardTests
     {
         // Arrange
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Usd)));
-        var booking = tour.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), PaymentScenario.Now.UtcDateTime).Value;
+        var booking = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), PaymentScenario.Now.UtcDateTime).Value;
 
         // Act
         var result = tour.CreateBookingPaymentInstruction(

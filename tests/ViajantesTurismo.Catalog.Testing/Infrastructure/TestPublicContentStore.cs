@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
@@ -34,13 +35,18 @@ public sealed class TestPublicContentStore : IPublicContentStore
         return Task.FromResult(content);
     }
 
-    public Task SaveContent(EditablePublicContent content, CancellationToken ct)
+    public Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
         ct.ThrowIfCancellationRequested();
 
+        if (contentByKey.TryGetValue(content.ContentKey, out var stored) && stored.Id != content.Id)
+        {
+            return Task.FromResult(PublicContentErrors.KeyAlreadyUsed());
+        }
+
         contentByKey[content.ContentKey] = content;
 
-        return Task.CompletedTask;
+        return Task.FromResult(Result.Ok());
     }
 }

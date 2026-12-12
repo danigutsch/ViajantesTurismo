@@ -43,7 +43,7 @@ public sealed class TourDeletionSteps(TourContext tourContext)
     [When("I retire the tour")]
     public async Task When_I_retire_the_tour()
     {
-        var command = new DeleteTourCommand(tourContext.Tour.Id, "admin-subject", tourContext.TimeProvider.GetUtcNow());
+        var command = new DeleteTourCommand(tourContext.Tour.Id, Guid.CreateVersion7(), "admin-subject", tourContext.TimeProvider.GetUtcNow());
         tourContext.DeleteResult = await tourContext.DeleteTourCommandHandler.Handle(command, CancellationToken.None);
     }
 

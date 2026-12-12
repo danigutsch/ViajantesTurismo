@@ -88,7 +88,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
                 {
                     return FinancialErrors.Invalid("documentVersion").ConvertError<Guid>();
                 }
-                var created = DocumentLineage.Create(command.BookingId, DocumentType.PaymentInstructions, DocumentAudience.Customer, content.Value, now.UtcDateTime, audit.Value);
+                var created = DocumentLineage.Create(Guid.CreateVersion7(), command.BookingId, DocumentType.PaymentInstructions, DocumentAudience.Customer, content.Value, now.UtcDateTime, audit.Value);
                 if (created.IsFailure)
                 {
                     return created.ConvertError<DocumentLineage, Guid>();

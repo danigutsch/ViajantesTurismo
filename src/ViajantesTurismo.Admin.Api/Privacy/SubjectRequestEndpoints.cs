@@ -28,7 +28,7 @@ internal static class SubjectRequestEndpoints
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .Produces(StatusCodes.Status429TooManyRequests)
             .WithAdminMetadata("OpenSubjectRequest",
-                "Opens an audited data-subject request case for an Admin customer. Resending the same request is safe.",
+                "Opens an audited data-subject request case for an Admin customer under the identifier that the caller chose. A repeat is a conflict and opens no second case.",
                 "Opens a data-subject request.");
         privacy.MapPost("/subject-requests/{id:guid}/identity-verification", VerifyIdentity)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)

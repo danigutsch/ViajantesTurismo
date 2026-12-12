@@ -134,6 +134,7 @@ Bike rental"/>
     private const string VersionedToursPathPrefix = "/api/v1/tours";
 
     private TourFormModel _model = new();
+    private Guid _tourId = Guid.CreateVersion7();
     private EditContext _editContext;
     private ServerValidationBinder _binder;
     private static readonly ServerValidationOptions ServerValidation = new(
@@ -175,6 +176,7 @@ Bike rental"/>
         {
             var tour = new CreateTourDto
             {
+                    Id = _tourId,
                     Identifier = _model.Identifier,
                     Name = _model.Name,
                     StartDate = _model.StartDate,
@@ -224,6 +226,7 @@ Bike rental"/>
     private void CreateAnother()
     {
         _model = new TourFormModel();
+        _tourId = Guid.CreateVersion7();
         SetDefaultSchedule();
         _binder.Dispose();
         _editContext = new EditContext(_model);

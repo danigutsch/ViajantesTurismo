@@ -2577,6 +2577,7 @@
       },
       "CreateBookingDto": {
         "required": [
+          "id",
           "tourId",
           "principalCustomerId",
           "principalBikeType",
@@ -2584,6 +2585,10 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "tourId": {
             "type": "string",
             "format": "uuid"

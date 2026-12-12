@@ -149,7 +149,7 @@ internal static class DocumentHoldEndpoints
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        var result = await sender.Send(new ReleaseDocumentHoldCommand(id, holdId, dto.ReasonCode, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        var result = await sender.Send(new ReleaseDocumentHoldCommand(id, holdId, dto.Id, dto.ReasonCode, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
         if (result.IsFailure)
         {
             return ToError(result.ConvertError());

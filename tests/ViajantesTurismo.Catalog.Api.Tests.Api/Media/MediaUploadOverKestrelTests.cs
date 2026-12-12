@@ -36,6 +36,7 @@ public sealed class MediaUploadOverKestrelTests
         await scenario.MediaStore.Upsert(unrelated, ct);
         using var form = new MultipartFormDataContent();
         form.Add(MultipartPayload.FilePart(MediaUploadKestrelScenario.Png, "image/png"), "file", "tour.png");
+        form.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         form.Add(new StringContent("Sunset over the mountains"), "altText");
 
         // Act
@@ -85,6 +86,7 @@ public sealed class MediaUploadOverKestrelTests
         await using var scenario = await MediaUploadKestrelScenario.Start();
         using var form = new MultipartFormDataContent();
         form.Add(MultipartPayload.FilePart(MediaUploadKestrelScenario.Png, "image/png"), "file", "tour.png");
+        form.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         form.Add(new StringContent("Sunset over the mountains"), "altText");
         form.Add(new StringContent("Mountain view"), "caption");
         form.Add(new StringContent("Unexpected"), "extra");

@@ -5,6 +5,9 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 /// <summary>Holds wizard progress and per-step form data while a customer is being created.</summary>
 internal sealed class CustomerCreationState
 {
+    /// <summary>Identifier of the customer being created. Every submit of this wizard sends it, until the wizard starts over.</summary>
+    public Guid CustomerId { get; private set; } = Guid.CreateVersion7();
+
     /// <summary>Current wizard step number, from 1 to 8.</summary>
     public int CurrentStep { get; private set; } = 1;
 
@@ -193,6 +196,7 @@ internal sealed class CustomerCreationState
     /// </summary>
     public void Reset()
     {
+        CustomerId = Guid.CreateVersion7();
         CurrentStep = 1;
         PersonalInfo = null;
         IdentificationInfo = null;
@@ -218,6 +222,7 @@ internal sealed class CustomerCreationState
 
         return new CreateCustomerDto
         {
+            Id = CustomerId,
             PersonalInfo = PersonalInfo!.ToDto(),
             IdentificationInfo = IdentificationInfo!.ToDto(),
             ContactInfo = ContactInfo!.ToDto(),

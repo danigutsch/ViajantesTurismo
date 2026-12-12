@@ -6,12 +6,12 @@ namespace ViajantesTurismo.Catalog.UnitTests;
 /// <summary>Factory for valid editable public content in tests.</summary>
 internal static class EditablePublicContentTestFactory
 {
-    /// <summary>Creates content with en-US and pt-BR variants; pt-BR carries the human review flag.</summary>
-    public static EditablePublicContent CreateContent(bool requiresHumanReview, string key = "home.hero")
+    /// <summary>Creates content with en-US and pt-BR variants; pt-BR carries the human review flag. The identifier is new when the test does not need a known one.</summary>
+    public static EditablePublicContent CreateContent(bool requiresHumanReview, string key = "home.hero", Guid? id = null)
     {
         var enUs = CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
         var ptBr = CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview);
-        var result = EditablePublicContent.Create(key, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(id ?? Guid.CreateVersion7(), key, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         result.IsSuccess.ShouldBeTrue();
         return result.Value;

@@ -44,8 +44,9 @@ the EF Core domain-event interceptor. The generated exhaustive mapper enqueues
 `AdminTourCreatedIntegrationEvent` in the outbox before the command transaction commits.
 
 One mediator pipeline behavior uses `SharedKernel.Mediator.EntityFrameworkCore` to start a read
-committed transaction on the Admin write context for commands that return a result. The execution
-strategy can replay the whole attempt after a transient database error. For capacity changes,
+committed transaction on the Admin write context for commands that return a result. Each command
+runs once: two more behaviors around the transaction answer a lost race, and a repeated create,
+with a conflict after the rollback. For capacity changes,
 `ITourCommandStore` locks the tour row before loading bookings and holds the lock through commit
 or rollback. Handlers call `SaveEntities(ct)` inside the transaction to persist changes and
 dispatch domain events. Tour queries use `IQueryService` to project DTOs from the Admin read context.

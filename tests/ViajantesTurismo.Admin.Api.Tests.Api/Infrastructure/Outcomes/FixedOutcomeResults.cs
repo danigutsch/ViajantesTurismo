@@ -30,6 +30,12 @@ internal static class FixedOutcomeResults
             ResultStatus.Forbidden => Result.Forbidden(detail: Detail),
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unsupported synthetic status.")
         };
+        return CreateFailure<TResponse>(failure);
+    }
+
+    /// <summary>Creates the response a handler would return for the failure.</summary>
+    public static TResponse CreateFailure<TResponse>(Result failure)
+    {
         if (typeof(TResponse) == typeof(Result))
         {
             return (TResponse)(object)failure;

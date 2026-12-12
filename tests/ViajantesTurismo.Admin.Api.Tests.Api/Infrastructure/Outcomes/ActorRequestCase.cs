@@ -21,7 +21,7 @@ internal static class ActorRequestCase
 
     private static JsonContent? Body(string template, Guid id) => template switch
     {
-        "/api/v1/staff" => JsonContent.Create(new CreateStaffMemberDto { SubjectId = "staff-0002", DisplayName = "Bruno" }),
+        "/api/v1/staff" => JsonContent.Create(new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno" }),
         "/api/v1/privacy/subject-requests" => JsonContent.Create(SubjectRequestApiTestData.Open(id, Guid.CreateVersion7(), "Access")),
         "/api/v1/privacy/subject-requests/{id}/identity-verification" => JsonContent.Create(SubjectRequestApiTestData.Verify()),
         "/api/v1/privacy/subject-requests/{id}/rejection" => JsonContent.Create(new RejectSubjectRequestDto { ReasonCode = "identity-not-confirmed" }),

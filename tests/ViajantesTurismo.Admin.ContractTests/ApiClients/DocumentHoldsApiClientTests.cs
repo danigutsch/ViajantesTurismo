@@ -71,7 +71,7 @@ public sealed class DocumentHoldsApiClientTests
     }
 
     [Fact]
-    public async Task ReleaseHold_posts_the_reason_code_to_the_release_route()
+    public async Task ReleaseHold_posts_the_identifier_and_reason_code_to_the_release_route()
     {
         // Arrange
         HttpRequestMessage? captured = null;
@@ -85,14 +85,15 @@ public sealed class DocumentHoldsApiClientTests
         var sut = new DocumentsApiClient(httpClient);
         var documentId = Guid.CreateVersion7();
         var holdId = Guid.CreateVersion7();
+        var requestId = Guid.CreateVersion7();
 
         // Act
-        var outcome = await sut.ReleaseHold(documentId, holdId, new ReleaseDocumentHoldDto { ReasonCode = "CLAIM-CLOSED" }, TestContext.Current.CancellationToken);
+        var outcome = await sut.ReleaseHold(documentId, holdId, new ReleaseDocumentHoldDto { Id = requestId, ReasonCode = "CLAIM-CLOSED" }, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         captured!.RequestUri!.PathAndQuery.ShouldBe($"/api/v1/documents/{documentId}/holds/{holdId}/release");
-        body.ShouldBe("{\"reasonCode\":\"CLAIM-CLOSED\"}");
+        body.ShouldBe($$"""{"id":"{{requestId}}","reasonCode":"CLAIM-CLOSED"}""");
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public sealed class DocumentHoldsApiClientTests
         var sut = new DocumentsApiClient(httpClient);
 
         // Act
-        var outcome = await sut.ReleaseHold(Guid.CreateVersion7(), Guid.CreateVersion7(), new ReleaseDocumentHoldDto { ReasonCode = "X" }, TestContext.Current.CancellationToken);
+        var outcome = await sut.ReleaseHold(Guid.CreateVersion7(), Guid.CreateVersion7(), new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "X" }, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);

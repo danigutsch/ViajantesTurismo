@@ -58,6 +58,7 @@ internal static class DocumentLineageTestData
     public static DocumentLineage Create(Guid? bookingId = null, DateTime? now = null)
     {
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             bookingId ?? Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -81,6 +82,7 @@ internal static class DocumentLineageTestData
 
     /// <summary>Tries to create a contract lineage whose first revision is generated for the given travelers.</summary>
     public static Result<DocumentLineage> CreateForTravelers(IReadOnlyList<Guid> travelerCustomerIds) => DocumentLineage.Create(
+        Guid.CreateVersion7(),
         Guid.CreateVersion7(),
         DocumentType.BookingConfirmationContract,
         DocumentAudience.Customer,

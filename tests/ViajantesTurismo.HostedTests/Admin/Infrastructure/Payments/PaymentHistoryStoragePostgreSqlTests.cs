@@ -22,7 +22,7 @@ public sealed class PaymentHistoryStoragePostgreSqlTests(PostgreSqlTestServerFix
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         await using var session = scenario.Open();
         await session.Migrate(ct);
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
         await session.SeedAccount(account, ct);
         _ = await session.Accounts.GetSensitiveDetails(account.Id, "admin", ct);
         var recordedAudits = await session.AuditCount(ct);

@@ -12,6 +12,7 @@ public sealed class AdminOperationOutcomeTests
 {
     [Theory]
     [InlineData("POST", "/api/v1/staff/initial-member", ResultStatus.Forbidden, HttpStatusCode.InternalServerError)]
+    [InlineData("POST", "/api/v1/staff/initial-member", ResultStatus.Conflict, HttpStatusCode.Conflict)]
     [InlineData("POST", "/api/v1/staff", ResultStatus.Forbidden, HttpStatusCode.InternalServerError)]
     [InlineData("POST", "/api/v1/staff/{id}/deactivate", ResultStatus.Forbidden, HttpStatusCode.InternalServerError)]
     [InlineData("POST", "/api/v1/staff/{id}/deactivate", ResultStatus.Invalid, HttpStatusCode.BadRequest)]
@@ -45,7 +46,7 @@ public sealed class AdminOperationOutcomeTests
         response.StatusCode.ShouldBe(expectedStatus);
         sender.Requests.ShouldHaveSingleItem();
         var disclosesHandlerDetail = body.Contains(FixedOutcomeResults.Detail, StringComparison.Ordinal);
-        disclosesHandlerDetail.ShouldBe(expectedStatus == HttpStatusCode.BadRequest);
+        disclosesHandlerDetail.ShouldBe(expectedStatus is HttpStatusCode.BadRequest or HttpStatusCode.Conflict);
     }
 
     [Theory]

@@ -11,13 +11,13 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
         var principal = BookingStepDataFactory.CreatePrincipalCustomer(bikePrice);
         var room = Enum.Parse<RoomType>(roomType);
         var result = Booking.Create(
-            Guid.CreateVersion7(),
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             basePrice,
             new BookingRoom(room, roomCost),
             principal,
             null,
             Discount.Create(DiscountType.None, 0m, null).Value,
-            null, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            null);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;
@@ -31,13 +31,13 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
         var companion = BookingStepDataFactory.CreateCompanionCustomer(companionBikePrice);
         var room = Enum.Parse<RoomType>(roomType);
         var result = Booking.Create(
-            Guid.CreateVersion7(),
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             basePrice,
             new BookingRoom(room, roomCost),
             principal,
             companion,
             Discount.Create(DiscountType.None, 0m, null).Value,
-            null, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            null);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;
@@ -48,7 +48,7 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
     {
         var principal = BookingStepDataFactory.CreatePrincipalCustomer();
         var result = Booking.Create(
-            Guid.CreateVersion7(),
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             basePrice,
             new BookingRoom(RoomType.SingleOccupancy, 0m),
             principal,
@@ -57,7 +57,7 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
                 DiscountType.None,
                 0m,
                 null).Value,
-            null, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            null);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;
@@ -68,13 +68,13 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
     {
         var principal = BookingStepDataFactory.CreatePrincipalCustomer();
         var result = Booking.Create(
-            Guid.CreateVersion7(),
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             basePrice,
             new BookingRoom(RoomType.DoubleOccupancy, roomCost),
             principal,
             null,
             Discount.Create(DiscountType.None, 0m, null).Value,
-            null, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            null);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;
@@ -97,13 +97,13 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
     public void WhenICreateABookingWithNotes(string notes)
     {
         var principal = BookingStepDataFactory.CreatePrincipalCustomer();
-        var result = Booking.Create(Guid.CreateVersion7(),
+        var result = Booking.Create(new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             1000m,
             new BookingRoom(RoomType.SingleOccupancy, 0m),
             principal,
             null,
             Discount.Create(DiscountType.None, 0m, null).Value,
-            notes, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            notes);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;
@@ -114,13 +114,13 @@ public sealed class BookingEntitySteps(BookingContext bookingContext)
     {
         var principal = BookingStepDataFactory.CreatePrincipalCustomer();
         var result = Booking.Create(
-            Guid.CreateVersion7(),
+            new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
             1000m,
             new BookingRoom((RoomType)invalidRoomType, 0m),
             principal,
             null,
             Discount.Create(DiscountType.None, 0m, null).Value,
-            null, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            null);
 
         bookingContext.BookingCreationResult = result;
         bookingContext.Action = null!;

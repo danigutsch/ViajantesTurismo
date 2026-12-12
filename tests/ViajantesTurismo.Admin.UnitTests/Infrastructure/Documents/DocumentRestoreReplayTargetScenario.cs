@@ -84,6 +84,7 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     {
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(
                 Guid.CreateVersion7(),
                 BikeType.Regular,

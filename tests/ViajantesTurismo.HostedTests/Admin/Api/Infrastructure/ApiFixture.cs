@@ -96,7 +96,7 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
         CancellationToken ct) =>
         await DocumentAuditInsertFailureScenario.Create(GetDatabaseConnectionString(), bookingId, ct);
 
-    /// <summary>Installs a trigger that fails completion of the idempotency key with a non-retryable error.</summary>
+    /// <summary>Installs a trigger that fails completion of the idempotency key.</summary>
     internal async Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyCompletionFailureScenario(
         string scope,
         Guid idempotencyKey,
@@ -105,19 +105,6 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
             GetDatabaseConnectionString(),
             scope,
             idempotencyKey,
-            failOnceWithRetryableError: false,
-            ct);
-
-    /// <summary>Installs a trigger that fails completion of the idempotency key once with a retryable error.</summary>
-    internal async Task<DocumentIdempotencyCompletionFailureScenario> CreateDocumentIdempotencyTransientCompletionFailureScenario(
-        string scope,
-        Guid idempotencyKey,
-        CancellationToken ct) =>
-        await DocumentIdempotencyCompletionFailureScenario.Create(
-            GetDatabaseConnectionString(),
-            scope,
-            idempotencyKey,
-            failOnceWithRetryableError: true,
             ct);
 
     /// <summary>Creates the scenario that holds a booking cancellation while document persistence waits.</summary>

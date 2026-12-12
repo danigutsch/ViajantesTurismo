@@ -94,24 +94,6 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task PurgeExpiredDrafts_runs_with_the_production_retry_strategy()
-    {
-        // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(
-            now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        await Scenario.Seed(expired);
-
-        // Act
-        var removedCount = await Scenario.PurgeExpiredDraftsWithRetries(
-            now,
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        removedCount.ShouldBe(1);
-    }
-
-    [Fact]
     public async Task PurgeExpiredDrafts_rolls_back_revision_deletion_when_lineage_cleanup_fails()
     {
         // Arrange
@@ -143,6 +125,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
         var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
         var lineage = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -320,7 +303,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
             DocumentField.Create("z-template-first", "Template first", "First value", DocumentPrivacyClassification.Public, false).Value,
             DocumentField.Create("a-template-second", "Template second", "Second value", DocumentPrivacyClassification.Operational, false).Value,
         ];
-        var documentResult = DocumentDraft.Create(
+        var documentResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -944,19 +927,21 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var bookingId = Guid.CreateVersion7();
         var now = new DateTime(2026, 7, 18, 0, 0, 0, DateTimeKind.Utc);
         var first = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now, bookingId);
-        var secondResult = first.CreateRevision(
-            "tour-service-contract",
-            "2",
-            Guid.CreateVersion7().ToString("N"),
-            first.Fields,
-            Guid.CreateVersion7().ToString("N"),
-            "Viajantes Turismo",
-            DocumentLogoTestData.DataUri,
-            brandingSourceRevision: 1,
+        var secondResult = first.CreateReplacement(
+            new DocumentDraftContent(
+                "tour-service-contract", "2", Guid.CreateVersion7().ToString("N"), first.Fields, Guid.CreateVersion7().ToString("N"),
+                "Viajantes Turismo", DocumentLogoTestData.DataUri, "#000000", "#000000", "#ffffff", "#000000",
+                "system-ui, sans-serif", "system-ui, sans-serif", "Viajantes Turismo")
+            {
+                BrandingSourceRevision = 1,
+                TravelerCustomerIds = first.TravelerCustomerIds,
+            },
+            first.Revision + 1,
             now.AddMinutes(1));
         secondResult.IsSuccess.ShouldBeTrue();
         var second = secondResult.Value;
         second.BeginReview(now).IsSuccess.ShouldBeTrue();
+        second.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         second.Approve(now).IsSuccess.ShouldBeTrue();
         second.Finalize("second"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
 

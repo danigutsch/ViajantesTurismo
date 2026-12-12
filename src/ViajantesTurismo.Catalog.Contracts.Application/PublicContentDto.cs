@@ -13,6 +13,14 @@ public sealed class PublicContentDto
     public IReadOnlyList<HypermediaLink> Links { get; init; } = [];
 
     /// <summary>
+    /// Gets the identifier of the entry, sent back with every change.
+    /// </summary>
+    public required Guid Id
+    {
+        get; init;
+    }
+
+    /// <summary>
     /// Gets or sets the stable content key.
     /// </summary>
     public string Key { get; set; } = string.Empty;

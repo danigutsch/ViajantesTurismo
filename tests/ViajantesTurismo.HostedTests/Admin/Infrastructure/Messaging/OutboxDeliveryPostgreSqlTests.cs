@@ -18,6 +18,7 @@ public sealed class OutboxDeliveryPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         await using var scenario = await MessagingHealthPostgreSqlScenario.Create(database.ConnectionString, ct);
         var command = new CreateTourCommand(
+            Guid.CreateVersion7(),
             "OUTBOX-TOUR", "Outbox lifecycle tour", new DateOnly(2028, 5, 8), new DateOnly(2028, 5, 18),
             150m, 20m, 10m, 30m, "EUR", ["Hotel"], 1, 8);
         var eventType = AdminTourCreatedIntegrationEvent.EventType;

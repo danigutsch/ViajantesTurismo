@@ -11,6 +11,7 @@ public sealed class FakeToursApiClient : IToursApiClient
 {
     private readonly List<GetTourDto> _tours = [];
     private readonly List<(int Page, TourPageSort Sort, bool Descending)> _tourPageRequests = [];
+    private readonly List<CreateTourDto> _createTourRequests = [];
     private Exception? _createTourException;
     private HttpOutcome? _createTourOutcome;
     private Exception? _getTourByIdException;
@@ -20,6 +21,9 @@ public sealed class FakeToursApiClient : IToursApiClient
     private Func<TourOptionSearchDto, CancellationToken, Task<HttpOutcome<GetTourOptionsDto>>>? _searchTourOptionsHandler;
     private Exception? _updateTourException;
     private HttpOutcome? _updateTourOutcome;
+
+    /// <summary>Gets every create request, refused ones included, in call order.</summary>
+    public IReadOnlyList<CreateTourDto> CreateTourRequests => _createTourRequests.AsReadOnly();
 
     /// <summary>Gets the page requests made by the overview grid.</summary>
     public IReadOnlyList<(int Page, TourPageSort Sort, bool Descending)> TourPageRequests => _tourPageRequests.AsReadOnly();
@@ -108,6 +112,7 @@ public sealed class FakeToursApiClient : IToursApiClient
     {
         ArgumentNullException.ThrowIfNull(dto);
         ct.ThrowIfCancellationRequested();
+        _createTourRequests.Add(dto);
 
         if (_createTourException is not null)
         {
@@ -121,7 +126,7 @@ public sealed class FakeToursApiClient : IToursApiClient
 
         var newTour = DtoBuilders.WithCapacityFacts(new GetTourDto
         {
-            Id = Guid.NewGuid(),
+            Id = dto.Id,
             Identifier = dto.Identifier,
             Name = dto.Name,
             StartDate = dto.StartDate,

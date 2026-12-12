@@ -61,12 +61,7 @@ public sealed partial class BookingsApiClient(HttpClient httpClient, ILogger<Boo
         {
             Content = JsonContent.Create(dto, Json.CreateBookingDto)
         };
-        var outcome = await HttpOutcomeMapper.Send(
-            httpClient,
-            request,
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            ct).ConfigureAwait(false);
+        var outcome = await CreateRequests.Send(httpClient, request, dto.Id, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
         RecordOutcome(activity, outcome, LogBookingCreateOutcome);
         return outcome;

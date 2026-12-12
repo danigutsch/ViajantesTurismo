@@ -10,8 +10,9 @@ public interface IMediaImageUploadStore
     ValueTask<int> CountByTour(Guid catalogTourId, CancellationToken ct);
 
     /// <summary>Reserves a fingerprint until its lease is released.</summary>
+    /// <param name="imageId">The identifier the caller chose for the new image.</param>
     /// <param name="fingerprint">The private, versioned upload fingerprint.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>A lease containing any matching image.</returns>
-    ValueTask<IMediaImageUploadLease> Reserve(string fingerprint, CancellationToken ct);
+    /// <returns>A lease containing the image with the identifier, or any matching image.</returns>
+    ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct);
 }

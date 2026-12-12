@@ -126,8 +126,8 @@ public sealed class TourBookingPaymentGuardTests
         scenario.ApproveSchedule();
         var history = BookingFinancialHistory.Restore(scenario.History.ExportState()).Value;
         var reloaded = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Eur)));
-        var booking = reloaded.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy),
-            PaymentScenario.Now.UtcDateTime, scenario.Booking.Id).Value;
+        var booking = reloaded.AddBooking(scenario.Booking.Id, TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy),
+            PaymentScenario.Now.UtcDateTime).Value;
 
         // Act
         history.AttachTo(booking);

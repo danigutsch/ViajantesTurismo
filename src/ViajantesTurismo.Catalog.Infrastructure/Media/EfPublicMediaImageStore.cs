@@ -28,7 +28,7 @@ internal sealed class EfPublicMediaImageStore(
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<IMediaImageUploadLease> Reserve(string fingerprint, CancellationToken ct)
+    public async ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct)
     {
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         try
@@ -40,7 +40,9 @@ internal sealed class EfPublicMediaImageStore(
 
             var existing = await ReadImages()
                 .AsSingleQuery()
-                .SingleOrDefaultAsync(image => EF.Property<string?>(image, PublicMediaImageSchema.UploadFingerprint) == fingerprint, ct)
+                .Where(image => image.Id == imageId || EF.Property<string?>(image, PublicMediaImageSchema.UploadFingerprint) == fingerprint)
+                .OrderByDescending(image => image.Id == imageId)
+                .FirstOrDefaultAsync(ct)
                 .ConfigureAwait(false);
             return new UploadLease(this, transaction, fingerprint, existing?.Copy());
         }
@@ -57,11 +59,10 @@ internal sealed class EfPublicMediaImageStore(
         ArgumentNullException.ThrowIfNull(image);
 
         var sanitizedImage = image.Copy();
-        var strategy = dbContext.Database.CreateExecutionStrategy();
 
         try
         {
-            await strategy.ExecuteAsync(() => ReplaceImage(sanitizedImage, ct)).ConfigureAwait(false);
+            await ReplaceImage(sanitizedImage, ct).ConfigureAwait(false);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.GalleryPlacementRule)
         {
@@ -274,6 +275,10 @@ internal sealed class EfPublicMediaImageStore(
                 throw new MediaGalleryPlacementConflictException(
                     "The tour gallery changed while the media image was being saved.",
                     exception);
+            }
+            catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
+            {
+                throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
             }
         }
     }

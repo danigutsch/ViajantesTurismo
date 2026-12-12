@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// </summary>
 public sealed record CreateSubjectRequestDto
 {
-    /// <summary>Gets the client-generated case identifier; resending the same request is safe.</summary>
+    /// <summary>Gets the identifier that the caller chose for the case. A repeat with the same identifier opens no second case.</summary>
     public required Guid Id
     {
         get; init;

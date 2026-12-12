@@ -20,7 +20,7 @@ public static class BookingTestHelpers
         options ??= new SingleBookingOptions();
         var discount = options.Discount ?? BookingDiscountDefinition.None;
 
-        return tour.AddBooking(TourBookingRequest.CreateSingle(
+        return tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             options.CustomerId ?? Guid.CreateVersion7(),
             options.BikeType,
             options.RoomType,
@@ -38,7 +38,7 @@ public static class BookingTestHelpers
         options ??= new DoubleBookingOptions();
         var discount = options.Discount ?? BookingDiscountDefinition.None;
 
-        return tour.AddBooking(TourBookingRequest.CreateDouble(
+        return tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateDouble(
             options.PrincipalCustomerId ?? Guid.CreateVersion7(),
             options.PrincipalBikeType,
             options.CompanionCustomerId ?? Guid.CreateVersion7(),

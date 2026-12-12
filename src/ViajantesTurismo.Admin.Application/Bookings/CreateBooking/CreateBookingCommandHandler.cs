@@ -31,11 +31,6 @@ public sealed class CreateBookingCommandHandler(
             return TourErrors.TourNotFound().ConvertError<Guid>();
         }
 
-        if (tour.HasBooking(command.BookingId))
-        {
-            return Result.Ok(command.BookingId);
-        }
-
         var principalCustomer = await customerStore.GetById(command.PrincipalCustomerId, ct);
         if (principalCustomer is null)
         {
@@ -51,7 +46,7 @@ public sealed class CreateBookingCommandHandler(
             }
         }
 
-        var result = tour.AddBooking(new TourBookingRequest(
+        var result = tour.AddBooking(command.BookingId, new TourBookingRequest(
             new BookingTravelers(
                 command.PrincipalCustomerId,
                 BookingMapper.MapToBikeType(command.PrincipalBikeType),
@@ -64,7 +59,7 @@ public sealed class CreateBookingCommandHandler(
                 BookingMapper.MapToDiscountType(command.DiscountType),
                 command.DiscountAmount,
                 command.DiscountReason),
-            command.Notes), timeProvider.GetUtcNow().UtcDateTime, command.BookingId);
+            command.Notes), timeProvider.GetUtcNow().UtcDateTime);
 
         if (!result.IsSuccess)
         {

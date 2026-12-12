@@ -40,6 +40,7 @@ internal static class ToursCreateTourEndpoint
         ArgumentNullException.ThrowIfNull(tourDto);
 
         var command = new CreateTourCommand(
+            tourDto.Id,
             tourDto.Identifier,
             tourDto.Name,
             tourDto.StartDate,

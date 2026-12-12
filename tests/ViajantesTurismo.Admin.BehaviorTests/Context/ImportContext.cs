@@ -160,6 +160,6 @@ public sealed class ImportContext
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Emergency Contact", "+0987654321", "None", "None"));
 
-        return Customer.Create(definition, today).Value;
+        return Customer.Create(Guid.CreateVersion7(), definition, today).Value;
     }
 }

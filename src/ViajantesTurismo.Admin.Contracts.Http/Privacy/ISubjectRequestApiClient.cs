@@ -11,7 +11,7 @@ public interface ISubjectRequestApiClient
     /// <returns>The Admin API outcome.</returns>
     Task<HttpOutcome<GetSubjectRequestsDto>> List(CancellationToken ct);
 
-    /// <summary>Opens a case; resending the same request is safe.</summary>
+    /// <summary>Opens a case. A repeat with the same identifier succeeds and opens no second case.</summary>
     /// <param name="request">The case identifier, kind, subject, opaque reference and receipt date.</param>
     /// <param name="ct">Cancels the caller's request.</param>
     /// <returns>The Admin API outcome.</returns>

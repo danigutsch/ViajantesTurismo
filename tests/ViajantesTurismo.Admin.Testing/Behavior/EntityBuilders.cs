@@ -22,7 +22,7 @@ public static class EntityBuilders
 
         var start = scheduleOptions.StartDate ?? TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1);
 
-        return Tour.Create(new TourDefinition(
+        return Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             options.Identifier ?? "TEST2024",
             options.Name ?? "Test Tour",
             new TourScheduleDefinition(
@@ -137,7 +137,7 @@ public static class EntityBuilders
                     _options.Allergies ?? "None",
                     _options.MedicalAdditionalInfo ?? "None"));
 
-            return Customer.Create(definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value;
+            return Customer.Create(Guid.CreateVersion7(), definition, DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value;
         }
     }
 }

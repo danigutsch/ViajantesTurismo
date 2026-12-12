@@ -47,6 +47,7 @@ public static class BrandingInfrastructureDependencyInjection
 
         builder.AddNpgsqlDbContext<BrandingDbContext>(
             ResourceNames.CatalogDatabase,
+            configureSettings: static settings => settings.DisableRetry = true,
             configureDbContextOptions: options => ConfigureBrandingDatabaseOptions<BrandingDbContext, TBuilder>(builder, options));
 
         AddBrandingStore(builder.Services);

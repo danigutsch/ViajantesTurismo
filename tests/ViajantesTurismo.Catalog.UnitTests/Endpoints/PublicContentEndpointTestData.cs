@@ -8,7 +8,7 @@ internal static class PublicContentEndpointTestData
     /// <summary>Creates a reviewed welcome text in both supported languages.</summary>
     public static UpsertPublicContentRequest CreateWelcomeRequest()
     {
-        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        var request = new UpsertPublicContentRequest { Id = Guid.CreateVersion7(), SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
         request.Variants.Add(new PublicContentVariantDto
         {
             Language = PublicContentLanguageTags.EnglishUnitedStates,
@@ -27,7 +27,7 @@ internal static class PublicContentEndpointTestData
     /// <summary>Creates the home hero content with a Portuguese variant that still needs human review.</summary>
     public static UpsertPublicContentRequest CreateWelcomeRequestInReview()
     {
-        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        var request = new UpsertPublicContentRequest { Id = Guid.CreateVersion7(), SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
         request.Variants.Add(CreateWelcomeRequest().Variants.First());
         request.Variants.Add(new PublicContentVariantDto
         {
@@ -42,7 +42,7 @@ internal static class PublicContentEndpointTestData
     /// <summary>Creates the home hero content with its Portuguese variant listed before the English one.</summary>
     public static UpsertPublicContentRequest CreatePortugueseFirstWelcomeRequest()
     {
-        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        var request = new UpsertPublicContentRequest { Id = Guid.CreateVersion7(), SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
         foreach (var variant in CreateWelcomeRequest().Variants.Reverse())
         {
             request.Variants.Add(variant);
@@ -54,7 +54,7 @@ internal static class PublicContentEndpointTestData
     /// <summary>Creates the home hero content with only its English variant.</summary>
     public static UpsertPublicContentRequest CreateEnglishOnlyWelcomeRequest()
     {
-        var request = new UpsertPublicContentRequest { SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
+        var request = new UpsertPublicContentRequest { Id = Guid.CreateVersion7(), SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates };
         request.Variants.Add(CreateWelcomeRequest().Variants.First());
         return request;
     }

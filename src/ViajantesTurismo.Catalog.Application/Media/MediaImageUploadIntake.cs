@@ -82,7 +82,7 @@ public sealed partial class MediaImageUploadIntake(
         if (request.MediaImageId == Guid.Empty)
         {
             MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-            return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, nameof(request.MediaImageId), "Media image id is required.");
+            return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, "imageId", "Media image id is required.");
         }
 
         SeekableContent lease;
@@ -150,18 +150,11 @@ public sealed partial class MediaImageUploadIntake(
             var original = buffer.AsMemory(0, (int)actualLength);
             await content.ReadExactlyAsync(original, ct).ConfigureAwait(false);
             var fingerprint = MediaImageUploadFingerprint.Create(request, canonicalContentType, original.Span);
-            var upload = await uploadStore.Reserve(fingerprint, ct).ConfigureAwait(false);
+            var upload = await uploadStore.Reserve(request.MediaImageId, fingerprint, ct).ConfigureAwait(false);
             await using var ownedUpload = upload.ConfigureAwait(false);
             if (upload.ExistingImage is { } existing)
             {
-                if (!WithinDecodedLimits(existing.Dimensions))
-                {
-                    MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                    return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, DecodedImageLimitMessage);
-                }
-
-                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
-                return Result.Ok(new MediaImageUploadIntakeResult(existing, null, scanResult.Status));
+                return AnswerWithExisting(existing, request.MediaImageId, scanResult.Status);
             }
 
             var sanitized = ImageSanitizer.SanitizeInPlace(original, SanitizerOptions);
@@ -249,6 +242,11 @@ public sealed partial class MediaImageUploadIntake(
                 MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.GalleryConflict);
                 return Result.Conflict<MediaImageUploadIntakeResult>(GalleryPlacementConflictMessage);
             }
+            catch (MediaImageAlreadyStoredException)
+            {
+                MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.AlreadyCreated);
+                return CreationErrors.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
+            }
 
             MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
             return Result.Ok(new MediaImageUploadIntakeResult(image, originalStoredEvent, scanResult.Status));
@@ -257,6 +255,24 @@ public sealed partial class MediaImageUploadIntake(
         {
             ArrayPool<byte>.Shared.Return(buffer);
         }
+    }
+
+    private Result<MediaImageUploadIntakeResult> AnswerWithExisting(PublicMediaImage existing, Guid requestedId, MediaUploadScanStatus scanStatus)
+    {
+        if (existing.Id == requestedId)
+        {
+            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.AlreadyCreated);
+            return CreationErrors.AlreadyCreated().ConvertError<MediaImageUploadIntakeResult>();
+        }
+
+        if (!WithinDecodedLimits(existing.Dimensions))
+        {
+            MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
+            return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, DecodedImageLimitMessage);
+        }
+
+        MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.Accepted);
+        return Result.Ok(new MediaImageUploadIntakeResult(existing, null, scanStatus));
     }
 
     private bool WithinDecodedLimits(MediaImageDimensions dimensions) =>

@@ -17,9 +17,13 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
 
     /// <summary>
     /// Creates the host with the given <c>AllowedHosts</c> value. It states that clients connect directly, as test clients do, unless
-    /// <paramref name="settings"/> says otherwise; those settings are applied last.
+    /// <paramref name="settings"/> says otherwise; those settings are applied last. When <paramref name="outbound"/> is set, it answers
+    /// every request the host sends.
     /// </summary>
-    public ProductionManagementWebTestHost(string allowedHosts, IReadOnlyDictionary<string, string?>? settings = null)
+    public ProductionManagementWebTestHost(
+        string allowedHosts,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        HttpMessageHandler? outbound = null)
     {
         var certificatePath = Path.Combine(_directory, "data-protection.pfx");
         using (var key = RSA.Create(2048))
@@ -41,11 +45,26 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
 
         _factory = WebApplicationTestHost.Create<CustomerCreationState>(
             environment: Environments.Production,
+            configureTestServices: services =>
+            {
+                if (outbound is not null)
+                {
+                    services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => outbound));
+                }
+            },
             configuration: configuration);
     }
 
     /// <summary>Starts the host on first use and returns a client for it.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
+
+    /// <summary>Starts the host on first use and returns a client with the defaults that the host gives every outbound client.</summary>
+    public HttpClient CreateOutboundClient(Uri baseAddress)
+    {
+        var client = _factory.Services.GetRequiredService<IHttpClientFactory>().CreateClient("outbound");
+        client.BaseAddress = baseAddress;
+        return client;
+    }
 
     /// <summary>Starts the host on first use and reads the schemes a service name may resolve to: whether every scheme is allowed, and the listed ones.</summary>
     public (bool AllowAllSchemes, string[] AllowedSchemes) ReadServiceSchemes()

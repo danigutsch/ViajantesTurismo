@@ -2,6 +2,7 @@ using ImageMagick;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
+using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
@@ -190,7 +191,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         var content = CatalogTestImages.CreateJpeg(64, 32);
         var objectStore = MediaObjectStoreTestFactory.Create();
         using var cancellation = new CancellationTokenSource();
-        var imageStore = new CancelingPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(mediaImageId, 1), cancellation);
+        var imageStore = new CancelingPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1), cancellation);
         var intake = IntakeTestSetup.CreateIntake(objectStore, imageStore);
 
         // Act
@@ -210,7 +211,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailAlways(ObjectStoreOperation.Delete, new IOException("delete failed"));
         var imageStore = new ThrowingPublicMediaImageStore(
-            PublicMediaImageTestFactory.CreatePendingImage(mediaImageId, 1),
+            PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1),
             new InvalidOperationException("database unavailable"));
         var intake = IntakeTestSetup.CreateIntake(objectStore, imageStore);
 
@@ -241,7 +242,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors[nameof(MediaImageUploadIntakeRequest.MediaImageId)].ShouldHaveSingleItem().ShouldBe("Media image id is required.");
+        errors["imageId"].ShouldHaveSingleItem().ShouldBe("Media image id is required.");
         scanner.ScanCount.ShouldBe(0);
         objectStore.ObjectKeys.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
@@ -268,6 +269,30 @@ public sealed class MediaImageUploadIntakeHardeningTests
         result.Value.OriginalStoredEvent.ShouldBeNull();
         result.Value.ScanStatus.ShouldBe(MediaUploadScanStatus.Passed);
         uploads.Fingerprints.ShouldHaveSingleItem().ShouldNotBeEmpty();
+        uploads.SaveCount.ShouldBe(0);
+        outbox.IntegrationEvent.ShouldBeNull();
+        objectStore.ObjectKeys.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Accept_reports_a_repeat_when_the_stored_image_already_has_the_identifier()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var imageId = Guid.CreateVersion7();
+        var existing = PublicMediaImageTestFactory.CreatePendingImage(imageId, content.Length);
+        var uploads = new ExistingImageUploadStore(existing);
+        var objectStore = MediaObjectStoreTestFactory.Create();
+        var outbox = new CapturingIntegrationEventOutbox();
+        var intake = MediaImageUploadIntakeTestFactory.CreateWithUploadStore(
+            new StubMediaUploadScanner(MediaUploadScanResult.Passed), objectStore, uploads, outbox, new MediaUploadValidationOptions());
+
+        // Act
+        var result = await intake.Accept(
+            IntakeTestSetup.CreateRequest(content, "photo.jpg", "image/jpeg", imageId), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
         uploads.SaveCount.ShouldBe(0);
         outbox.IntegrationEvent.ShouldBeNull();
         objectStore.ObjectKeys.ShouldBeEmpty();

@@ -26,35 +26,35 @@ public sealed class DevelopmentDataInitializer
 
     private static readonly Tour[] Tours =
     [
-        Tour.Create(new TourDefinition(
+        Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "CITY001",
             "City Highlights",
             new TourScheduleDefinition(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(1)), DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(7))),
             new TourPricingDefinition(1500m, 300m, 100m, 200m, Currency.Brl),
             new TourCapacityDefinition(6, 15),
             [HotelService, BreakfastService, "City Tour"])).Value,
-        Tour.Create(new TourDefinition(
+        Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "HIST002",
             "Historical Landmarks",
             new TourScheduleDefinition(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(4)), DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(10))),
             new TourPricingDefinition(2000m, 400m, 150m, 250m, Currency.Eur),
             new TourCapacityDefinition(8, 20),
             [HotelService, BreakfastService, "Museum Tickets"])).Value,
-        Tour.Create(new TourDefinition(
+        Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "CULT001",
             "Cultural Experience",
             new TourScheduleDefinition(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(7)), DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(13))),
             new TourPricingDefinition(1800m, 350m, 120m, 220m, Currency.Usd),
             new TourCapacityDefinition(4, 12),
             [HotelService, BreakfastService, "Cultural Show"])).Value,
-        Tour.Create(new TourDefinition(
+        Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "NATR001",
             "Nature and Adventure",
             new TourScheduleDefinition(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(11)), DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(17))),
             new TourPricingDefinition(2200m, 450m, 180m, 280m, Currency.Brl),
             new TourCapacityDefinition(5, 18),
             [HotelService, BreakfastService, "Hiking Tour"])).Value,
-        Tour.Create(new TourDefinition(
+        Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "FOWI003",
             "Food and Wine Tour",
             new TourScheduleDefinition(DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(16)), DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(22))),
@@ -65,7 +65,7 @@ public sealed class DevelopmentDataInitializer
 
     private static readonly Customer[] Customers =
     [
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Alice", "Smith", FemaleGender, new DateOnly(1990, 1, 1), BrazilianNationality, "Engineer"),
             new IdentificationInfoDefinition("123456789", "Brazilian"),
             new ContactInfoDefinition("alice@example.com", "+5511999999999", "@alice", "alice.fb"),
@@ -74,7 +74,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Bob Smith", "+5511988888888", "Peanuts", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Bob", "Johnson", MaleGender, new DateOnly(1985, 5, 15), "American", "Teacher"),
             new IdentificationInfoDefinition("987654321", "American"),
             new ContactInfoDefinition("bob@example.com", "+15551234567", null, "bob.johnson"),
@@ -83,7 +83,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Jane Johnson", "+15559876543", null, null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Carla", "Santos", FemaleGender, new DateOnly(1995, 10, 20), "Portuguese", "Doctor"),
             new IdentificationInfoDefinition("456789123", "Portuguese"),
             new ContactInfoDefinition("carla@example.com", "+351912345678", "@carla_santos", null),
@@ -92,7 +92,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Pedro Santos", "+351987654321", "Shellfish", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("David", "Lee", MaleGender, new DateOnly(1980, 3, 10), "Korean", "Chef"),
             new IdentificationInfoDefinition("789123456", "Korean"),
             new ContactInfoDefinition("david@example.com", "+821012345678", null, "david.lee"),
@@ -101,7 +101,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Sarah Lee", "+821098765432", "Dairy", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Elena", "Rodriguez", FemaleGender, new DateOnly(1992, 7, 5), "Spanish", "Artist"),
             new IdentificationInfoDefinition("321654987", "Spanish"),
             new ContactInfoDefinition("elena@example.com", "+34612345678", "@elena_art", null),
@@ -110,7 +110,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Miguel Rodriguez", "+34698765432", "Pollen", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Frank", "Muller", MaleGender, new DateOnly(1975, 12, 25), "German", "Mechanic"),
             new IdentificationInfoDefinition("654987321", "German"),
             new ContactInfoDefinition("frank@example.com", "+491512345678", null, "frank.muller"),
@@ -119,7 +119,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Anna Muller", "+491598765432", null, null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Gina", "Patel", FemaleGender, new DateOnly(1988, 9, 30), "Indian", "Accountant"),
             new IdentificationInfoDefinition("147258369", "Indian"),
             new ContactInfoDefinition("gina@example.com", "+919876543210", "@gina_patel", null),
@@ -128,7 +128,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Raj Patel", "+919876543211", "Nuts", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Hans", "Nielsen", MaleGender, new DateOnly(1998, 4, 14), "Danish", "Student"),
             new IdentificationInfoDefinition("963852741", "Danish"),
             new ContactInfoDefinition("hans@example.com", "+4520123456", null, "hans.nielsen"),
@@ -137,7 +137,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Lise Nielsen", "+4520987654", "Gluten", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Irina", "Petrov", FemaleGender, new DateOnly(1983, 11, 8), "Russian", "Scientist"),
             new IdentificationInfoDefinition("852741963", "Russian"),
             new ContactInfoDefinition("irina@example.com", "+79123456789", "@irina_petrov", null),
@@ -146,7 +146,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Alex Petrov", "+79234567890", null, null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Jack", "Brown", MaleGender, new DateOnly(1991, 6, 22), "Australian", "Photographer"),
             new IdentificationInfoDefinition("741963852", "Australian"),
             new ContactInfoDefinition("jack@example.com", "+61412345678", null, "jack.brown"),
@@ -155,7 +155,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Emma Brown", "+61498765432", "Seafood", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Karen", "Tanaka", FemaleGender, new DateOnly(1987, 2, 14), "Japanese", "Architect"),
             new IdentificationInfoDefinition("159357486", "Japanese"),
             new ContactInfoDefinition("karen@example.com", "+81901234567", "@karen_tanaka", null),
@@ -164,7 +164,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Yuki Tanaka", "+81909876543", null, null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Leo", "Costa", MaleGender, new DateOnly(1993, 8, 3), BrazilianNationality, "Software Developer"),
             new IdentificationInfoDefinition("264835791", "Brazilian"),
             new ContactInfoDefinition("leo@example.com", "+5521999887766", null, "leo.costa"),
@@ -173,7 +173,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Ana Costa", "+5521988776655", "Latex", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Maria", "Gonzalez", FemaleGender, new DateOnly(1989, 12, 1), "Mexican", "Journalist"),
             new IdentificationInfoDefinition("375924681", "Mexican"),
             new ContactInfoDefinition("maria@example.com", "+521234567890", "@maria_g", null),
@@ -182,7 +182,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.DoubleOccupancy, BedType.SingleBed, null),
             new CustomerHealthDefinition("Carlos Gonzalez", "+521987654321", "Penicillin", null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Nora", "Eriksson", FemaleGender, new DateOnly(1996, 5, 18), "Swedish", "Nurse"),
             new IdentificationInfoDefinition("486135792", "Swedish"),
             new ContactInfoDefinition("nora@example.com", "+46701234567", null, "nora.eriksson"),
@@ -191,7 +191,7 @@ public sealed class DevelopmentDataInitializer
             new AccommodationPreferencesDefinition(RoomType.SingleOccupancy, BedType.DoubleBed, null),
             new CustomerHealthDefinition("Erik Eriksson", "+46709876543", null, null)),
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value,
-        Customer.Create(new CustomerDefinition(
+        Customer.Create(Guid.CreateVersion7(), new CustomerDefinition(
             new PersonalInfoDefinition("Oscar", "Fischer", MaleGender, new DateOnly(1982, 9, 27), "Austrian", "Musician"),
             new IdentificationInfoDefinition("597246813", "Austrian"),
             new ContactInfoDefinition("oscar@example.com", "+43664123456", "@oscar_music", null),
@@ -299,6 +299,7 @@ public sealed class DevelopmentDataInitializer
         {
             baselineCustomers = [.. Customers
                 .Select(static customer => Customer.Create(
+                    Guid.CreateVersion7(),
                     CustomerMapper.MapToDefinition(customer),
                     DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime)).Value)
                 .OrderBy(static customer => customer.Id)];
@@ -337,7 +338,6 @@ public sealed class DevelopmentDataInitializer
         baselineTours = await dbContext.Tours
             .Where(tour => baselineTourIds.Contains(tour.Id))
             .Include(static tour => tour.Bookings)
-
             .OrderBy(static tour => tour.Identifier)
             .ToArrayAsync(ct);
         var baselineBookings = baselineTours
@@ -384,7 +384,7 @@ public sealed class DevelopmentDataInitializer
         if (hasNoTours)
         {
             var newTours = Tours
-                .Select(static tour => Tour.Create(new TourDefinition(
+                .Select(static tour => Tour.Create(Guid.CreateVersion7(), new TourDefinition(
                     tour.Identifier,
                     tour.Name,
                     new TourScheduleDefinition(tour.Schedule.StartDate, tour.Schedule.EndDate),
@@ -421,58 +421,58 @@ public sealed class DevelopmentDataInitializer
             return;
         }
 
-        _ = tours[0].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[0].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[0].Id,
             customers[0].PhysicalInfo.BikeType,
             customers[0].AccommodationPreferences.RoomType,
             notes: "Early bird discount applied"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[1].AddBooking(TourBookingRequest.CreateDouble(
+        _ = tours[1].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateDouble(
             customers[1].Id,
             customers[1].PhysicalInfo.BikeType,
             customers[0].Id,
             customers[0].PhysicalInfo.BikeType,
             RoomType.DoubleOccupancy,
             notes: "Traveling together as a couple"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[2].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[2].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[2].Id,
             customers[2].PhysicalInfo.BikeType,
             customers[2].AccommodationPreferences.RoomType,
             notes: "Pending with partial payment, awaiting full payment"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[3].AddBooking(TourBookingRequest.CreateDouble(
+        _ = tours[3].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateDouble(
             customers[3].Id,
             customers[3].PhysicalInfo.BikeType,
             customers[4].Id,
             customers[4].PhysicalInfo.BikeType,
             RoomType.DoubleOccupancy,
             notes: "Upgraded to premium accommodation"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[4].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[4].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[5].Id,
             customers[5].PhysicalInfo.BikeType,
             customers[5].AccommodationPreferences.RoomType,
             notes: "Excellent tour experience"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[0].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[0].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[6].Id,
             customers[6].PhysicalInfo.BikeType,
             customers[6].AccommodationPreferences.RoomType,
             notes: "Cancelled due to personal reasons"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[1].AddBooking(TourBookingRequest.CreateDouble(
+        _ = tours[1].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateDouble(
             customers[7].Id,
             customers[7].PhysicalInfo.BikeType,
             customers[8].Id,
             customers[8].PhysicalInfo.BikeType,
             RoomType.DoubleOccupancy,
             notes: "Special dietary requirements noted"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        tours[3].AddBooking(TourBookingRequest.CreateSingle(
+        tours[3].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[9].Id,
             customers[9].PhysicalInfo.BikeType,
             customers[9].AccommodationPreferences.RoomType,
             notes: "Interested in photography opportunities"), timeProvider.GetUtcNow().UtcDateTime);
-        _ = tours[0].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[0].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[4].Id,
             customers[4].PhysicalInfo.BikeType,
             RoomType.SingleOccupancy,
             notes: "Solo traveler, single room supplement included"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        _ = tours[4].AddBooking(TourBookingRequest.CreateSingle(
+        _ = tours[4].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[8].Id,
             customers[8].PhysicalInfo.BikeType,
             customers[8].AccommodationPreferences.RoomType,

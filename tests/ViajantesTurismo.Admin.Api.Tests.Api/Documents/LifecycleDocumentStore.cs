@@ -79,6 +79,7 @@ internal sealed class LifecycleDocumentStore : IDocumentStore
         };
         var lineage = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             type,
             DocumentAudience.Customer,
             content,

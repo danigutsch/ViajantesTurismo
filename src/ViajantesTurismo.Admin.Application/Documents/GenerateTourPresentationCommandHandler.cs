@@ -68,7 +68,7 @@ public sealed class GenerateTourPresentationCommandHandler(
         }
 
         var lineageResult = DocumentLineage.CreateForTour(
-            tour.Id, template.DocumentType, template.Audience, contentResult.Value, now, command.AuditContext, command.LineageId);
+            Guid.CreateVersion7(), tour.Id, template.DocumentType, template.Audience, contentResult.Value, now, command.AuditContext);
         if (lineageResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, TourId: command.TourId));

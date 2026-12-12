@@ -19,7 +19,7 @@ internal sealed class BookingDocumentGeneration(
 {
     /// <summary>Reads and validates the sources, creates the lineage, and commits it through the idempotency boundary.</summary>
     public async Task<Result<Guid>> Prepare(
-        IdempotentDocumentCommand command,
+        DocumentRejectionAuditedCommand<Result<Guid>> command,
         BookingDocumentRequest request,
         BookingDocumentContentFactory createContent,
         DocumentCommandCommit commit,
@@ -39,32 +39,73 @@ internal sealed class BookingDocumentGeneration(
         }
 
         var booking = source.Result.Value;
-        var tourAggregate = await tourStore.GetByBookingId(booking.Id, ct);
-        if (tourAggregate is null)
+        var tour = await ReadTour(command, booking, ct);
+        if (tour.IsFailure)
         {
-            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BookingNotFound, BookingId: booking.Id));
-            return BookingErrors.BookingNotFound().ConvertError<Guid>();
+            return tour.ConvertError<GetTourDto, Guid>();
         }
 
-        var eligibility = tourAggregate.CanReceiveCustomerDocuments(booking.Id);
+        var lineage = await CreateLineage(command, request, booking, tour.Value, createContent, now, ct);
+        if (lineage.IsFailure)
+        {
+            return lineage.ConvertError<DocumentLineage, Guid>();
+        }
+
+        return await commit(
+            () =>
+            {
+                documentStore.Add(lineage.Value);
+                return Task.FromResult(Result.Ok(lineage.Value.Revisions[0].Id));
+            },
+            lineage.Value.Id,
+            null,
+            request.BookingId,
+            null);
+    }
+
+    private async Task<Result<GetTourDto>> ReadTour(
+        DocumentRejectionAuditedCommand<Result<Guid>> command,
+        GetBookingDto booking,
+        CancellationToken ct)
+    {
+        var aggregate = await tourStore.GetByBookingId(booking.Id, ct);
+        if (aggregate is null)
+        {
+            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BookingNotFound, BookingId: booking.Id));
+            return BookingErrors.BookingNotFound().ConvertError<GetTourDto>();
+        }
+
+        var eligibility = aggregate.CanReceiveCustomerDocuments(booking.Id);
         if (eligibility.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: booking.Id));
-            return eligibility.ConvertError<Guid>();
+            return eligibility.ConvertError<GetTourDto>();
         }
 
         var tour = await queryService.GetTourById(booking.TourId, ct);
         if (tour is null)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.TourNotFound, BookingId: booking.Id));
-            return TourErrors.TourNotFound().ConvertError<Guid>();
+            return TourErrors.TourNotFound().ConvertError<GetTourDto>();
         }
 
-        var brandingResult = await documentBrandingSource.Capture(ct);
-        if (brandingResult.IsFailure)
+        return Result.Ok(tour);
+    }
+
+    private async Task<Result<DocumentLineage>> CreateLineage(
+        DocumentRejectionAuditedCommand<Result<Guid>> command,
+        BookingDocumentRequest request,
+        GetBookingDto booking,
+        GetTourDto tour,
+        BookingDocumentContentFactory createContent,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var branding = await documentBrandingSource.Capture(ct);
+        if (branding.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BrandingUnavailable, BookingId: booking.Id));
-            return brandingResult.ConvertError<DocumentBrandingSnapshotValues, Guid>();
+            return branding.ConvertError<DocumentBrandingSnapshotValues, DocumentLineage>();
         }
 
         var template = templates.IsCurrent(request.TemplateId, request.TemplateVersion)
@@ -73,41 +114,19 @@ internal sealed class BookingDocumentGeneration(
         if (template is null || template.DocumentType.BelongsToTour())
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: booking.Id));
-            return DocumentErrors.TemplateNotApproved().ConvertError<Guid>();
+            return DocumentErrors.TemplateNotApproved().ConvertError<DocumentLineage>();
         }
 
-        var contentResult = createContent(booking, tour, template, brandingResult.Value);
-        if (contentResult.IsFailure)
+        var content = createContent(booking, tour, template, branding.Value);
+        var lineage = content.IsSuccess
+            ? DocumentLineage.Create(
+                Guid.CreateVersion7(), booking.Id, template.DocumentType, template.Audience, content.Value, now, command.AuditContext)
+            : content.ConvertError<DocumentDraftContent, DocumentLineage>();
+        if (lineage.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: booking.Id));
-            return contentResult.ConvertError<DocumentDraftContent, Guid>();
         }
 
-        var lineageResult = DocumentLineage.Create(
-            booking.Id,
-            template.DocumentType,
-            template.Audience,
-            contentResult.Value,
-            now,
-            command.AuditContext,
-            request.LineageId);
-        if (lineageResult.IsFailure)
-        {
-            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: booking.Id));
-            return lineageResult.ConvertError<DocumentLineage, Guid>();
-        }
-
-        var lineage = lineageResult.Value;
-        var draft = lineage.Revisions[0];
-        return await commit(
-            () =>
-            {
-                documentStore.Add(lineage);
-                return Task.FromResult(Result.Ok(draft.Id));
-            },
-            lineage.Id,
-            null,
-            request.BookingId,
-            null);
+        return lineage;
     }
 }

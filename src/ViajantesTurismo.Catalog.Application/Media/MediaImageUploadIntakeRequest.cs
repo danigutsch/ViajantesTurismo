@@ -5,7 +5,7 @@ namespace ViajantesTurismo.Catalog.Application.Media;
 /// <summary>
 /// Describes an uploaded original image accepted through the Catalog media intake flow.
 /// </summary>
-/// <param name="MediaImageId">The application-owned media image identifier.</param>
+/// <param name="MediaImageId">The media image identifier the caller chose.</param>
 /// <param name="Content">The uploaded image content.</param>
 /// <param name="FileName">The client-supplied filename used only for validation.</param>
 /// <param name="ContentType">The client-supplied content type used only for validation.</param>

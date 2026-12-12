@@ -37,7 +37,7 @@ public sealed class GeneratePartnerBriefingCommandHandler(
             commit => new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
                 .Prepare(
                     command,
-                    new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion, command.LineageId),
+                    new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion),
                     PartnerBriefingDraftFactory.Create,
                     commit,
                     ct),

@@ -39,7 +39,7 @@ internal sealed class CivilDatePostgreSqlScenario : IAsyncDisposable
         var tour = EntityBuilders.BuildTour();
         tour.UpdateSchedule(new DateOnly(2030, 2, 3), new DateOnly(2030, 2, 10)).IsSuccess.ShouldBeTrue();
         var now = new DateTimeOffset(2030, 2, 4, 14, 0, 0, TimeSpan.Zero);
-        var booking = tour.AddBooking(TourBookingRequest.CreateSingle(customer.Id, BikeType.Regular,
+        var booking = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(customer.Id, BikeType.Regular,
             RoomType.DoubleOccupancy, BookingDiscountDefinition.None), now.UtcDateTime).Value;
         context.Customers.Add(customer);
         context.Tours.Add(tour);

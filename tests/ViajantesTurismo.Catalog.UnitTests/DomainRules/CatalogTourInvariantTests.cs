@@ -68,7 +68,7 @@ public sealed class CatalogTourInvariantTests
         // Arrange
         var adminTourId = Guid.CreateVersion7();
         var retirementId = Guid.CreateVersion7();
-        var tour = CatalogTour.CreateDraft(adminTourId, "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), adminTourId, "andes", "Andes", Guid.CreateVersion7());
         tour.Retire(adminTourId, retirementId);
         var eventsAfterRetirement = tour.GetUncommittedEvents().Count;
 

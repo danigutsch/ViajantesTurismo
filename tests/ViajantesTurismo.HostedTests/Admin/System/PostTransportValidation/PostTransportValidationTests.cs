@@ -42,16 +42,12 @@ public sealed class PostTransportValidationTests(AspireSystemTestFixture fixture
         await Expect(tourHeading).ToBeVisibleAsync();
 
         // Act
-        var retirementPath = new Uri($"/api/v1/tours/{adminTour.Id:D}", UriKind.Relative);
+        var retirementPath = new Uri($"/api/v1/tours/{adminTour.Id:D}?retirementId={Guid.CreateVersion7()}", UriKind.Relative);
         using var initialResult = await ApiClient.DeleteAsync(retirementPath, ct);
 
         // Assert
-        initialResult.StatusCode.ShouldBeOneOf(HttpStatusCode.Accepted, HttpStatusCode.NoContent);
-        if (initialResult.StatusCode == HttpStatusCode.Accepted)
-        {
-            initialResult.Headers.Location.ShouldBe(new Uri($"{retirementPath}/retirement", UriKind.Relative));
-        }
-
+        initialResult.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        initialResult.Headers.Location.ShouldBe(new Uri($"/api/v1/tours/{adminTour.Id:D}/retirement", UriKind.Relative));
         await scenario.WaitForRetirement(adminTour.Id, ct);
         await NavigateTo(publicList);
         await Expect(tourLink).ToHaveCountAsync(0);

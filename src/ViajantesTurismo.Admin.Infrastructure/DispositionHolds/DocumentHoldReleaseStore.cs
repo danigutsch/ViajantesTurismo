@@ -12,6 +12,10 @@ internal sealed class DocumentHoldReleaseStore(AdminWriteDbContext dbContext) : 
         await dbContext.DocumentHoldReleaseRequests.SingleOrDefaultAsync(request => request.HoldId == holdId && request.ApprovedAt == null, ct);
 
     /// <inheritdoc />
+    public async Task<bool> Exists(Guid requestId, CancellationToken ct) =>
+        await dbContext.DocumentHoldReleaseRequests.AnyAsync(request => request.Id == requestId, ct);
+
+    /// <inheritdoc />
     public void Add(DocumentHoldReleaseRequest request) => dbContext.DocumentHoldReleaseRequests.Add(request);
 
     /// <inheritdoc />

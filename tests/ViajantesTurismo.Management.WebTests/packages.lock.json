@@ -965,7 +965,8 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.1366.1, )",
-          "ViajantesTurismo.Admin.Contracts.Application": "[0.1.0-alpha.0, )"
+          "ViajantesTurismo.Admin.Contracts.Application": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
       "viajantesturismo.admin.contracts.integrationevents": {
@@ -1021,7 +1022,8 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.1366.1, )",
-          "ViajantesTurismo.Catalog.Contracts.Application": "[0.1.0-alpha.0, )"
+          "ViajantesTurismo.Catalog.Contracts.Application": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
       "viajantesturismo.management.security": {

@@ -1,4 +1,5 @@
 using SharedKernel.Idempotency;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
@@ -11,11 +12,8 @@ public sealed record GenerateContractDraftCommand(
     string TemplateId,
     string TemplateVersion,
     DocumentAuditContext AuditContext,
-    IdempotencyKey IdempotencyKey) : IdempotentDocumentCommand(AuditContext)
+    IdempotencyKey IdempotencyKey) : DocumentRejectionAuditedCommand<Result<Guid>>(AuditContext)
 {
-    /// <summary>Gets the lineage identifier shared by every execution attempt.</summary>
-    internal Guid LineageId { get; } = Guid.CreateVersion7();
-
     /// <summary>
     /// Gets the requested document locale, or <see langword="null"/> to use the template's declared locale.
     /// </summary>

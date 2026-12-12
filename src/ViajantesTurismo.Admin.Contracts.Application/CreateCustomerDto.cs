@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
 /// <summary>
@@ -5,6 +7,13 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// </summary>
 public sealed record CreateCustomerDto
 {
+    /// <summary>Gets the identifier the caller chose for the new customer. Sending it again is a conflict, never a second customer.</summary>
+    [Required]
+    public required Guid Id
+    {
+        get; init;
+    }
+
     /// <summary>
     /// Gets the personal information of the customer.
     /// </summary>

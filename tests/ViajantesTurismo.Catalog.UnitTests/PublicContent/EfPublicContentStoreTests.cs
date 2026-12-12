@@ -1,3 +1,5 @@
+using SharedKernel.Results;
+using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure.PublicContent;
 
 namespace ViajantesTurismo.Catalog.UnitTests.PublicContent;
@@ -71,7 +73,7 @@ public sealed class EfPublicContentStoreTests
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
         var original = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: true);
-        var replacement = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false);
+        var replacement = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, id: original.Id);
 
         // Act
         await store.SaveContent(original, TestContext.Current.CancellationToken);
@@ -84,6 +86,32 @@ public sealed class EfPublicContentStoreTests
         saved.PublicationState.ShouldBe(replacement.PublicationState);
     }
 
+    [Theory]
+    [InlineData("home.hero", "Another public content entry already uses this key. Open that entry to change it.")]
+    [InlineData("home.footer", "A public content entry keeps its key. Create a new entry for another key.")]
+    public async Task Store_refuses_a_key_or_an_identifier_that_belongs_to_another_entry(string key, string expectedDetail)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
+        var store = new EfPublicContentStore(dbContext);
+        var original = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: true);
+        await store.SaveContent(original, ct);
+        var other = EditablePublicContentTestFactory.CreateContent(
+            requiresHumanReview: false, key: key, id: key == "home.hero" ? Guid.CreateVersion7() : original.Id);
+
+        // Act
+        var result = await store.SaveContent(other, ct);
+        var saved = await store.ListOverviewPage(null, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedDetail);
+        var entry = saved.Items.ShouldHaveSingleItem();
+        entry.Key.ShouldBe(original.Key);
+        entry.PublicationState.ShouldBe(nameof(PublicContentPublicationState.ReviewRequired));
+    }
+
     [Fact]
     public async Task Store_preserves_published_state_when_replacement_is_published()
     {
@@ -91,7 +119,7 @@ public sealed class EfPublicContentStoreTests
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
         var original = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: true);
-        var replacement = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false);
+        var replacement = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, id: original.Id);
         var publish = replacement.Publish();
         publish.IsSuccess.ShouldBeTrue();
 

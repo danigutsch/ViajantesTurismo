@@ -16,6 +16,7 @@ public sealed class DocumentTourScopeTests
 
         // Act
         var result = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             tourId,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
@@ -44,6 +45,7 @@ public sealed class DocumentTourScopeTests
         // Act
         var result = DocumentLineage.CreateForTour(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             type,
             DocumentAudience.Customer,
             DocumentLineageTestData.CreateTourContent(),
@@ -60,6 +62,24 @@ public sealed class DocumentTourScopeTests
         // Act
         var result = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DocumentType.TourPresentation,
+            DocumentAudience.Prospect,
+            DocumentLineageTestData.CreateTourContent(),
+            new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc),
+            DocumentAuditTestData.CreateContext());
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+    }
+
+    [Fact]
+    public void A_tour_lineage_requires_a_lineage_identifier()
+    {
+        // Act
+        var result = DocumentLineage.CreateForTour(
+            Guid.Empty,
+            Guid.CreateVersion7(),
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
             DocumentLineageTestData.CreateTourContent(),
@@ -75,6 +95,7 @@ public sealed class DocumentTourScopeTests
     {
         // Act
         var result = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             Guid.Empty,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
@@ -93,6 +114,7 @@ public sealed class DocumentTourScopeTests
         var tourId = Guid.CreateVersion7();
         var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
         var lineage = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             tourId, DocumentType.TourPresentation, DocumentAudience.Prospect, DocumentLineageTestData.CreateTourContent(), now,
             DocumentAuditTestData.CreateContext()).Value;
 
@@ -138,6 +160,7 @@ public sealed class DocumentTourScopeTests
     {
         // Act
         var result = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,

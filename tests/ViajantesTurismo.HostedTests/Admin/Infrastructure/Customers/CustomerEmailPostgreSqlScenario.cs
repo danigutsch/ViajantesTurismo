@@ -166,25 +166,6 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         return (result, saveProbe.SaveCalls);
     }
 
-    /// <summary>Dispatches a write that encounters a transient failure after its first database flush.</summary>
-    public async Task<(Result<ImportResult> Result, int SaveCalls)> RetryImportAfterRealSave(string csv, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext(enableRetry: true);
-        var store = new CustomerStore(dbContext);
-        var saveProbe = new CustomerImportSaveProbe(dbContext, afterSave: static attempt =>
-        {
-            if (attempt == 1)
-            {
-                throw new TimeoutException("Fixture timeout after the first import save.");
-            }
-        });
-        await using var provider = CreateImportProvider(dbContext, store, saveProbe);
-        await using var scope = provider.CreateAsyncScope();
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-        var result = await sender.Send(new CustomerImportCommand(csv, DryRun: false), ct);
-        return (result, saveProbe.SaveCalls);
-    }
-
     /// <summary>Disposes the fixture-issued database.</summary>
     public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
@@ -202,7 +183,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         return services.BuildServiceProvider();
     }
 
-    private AdminWriteDbContext CreateDbContext(bool enableRetry = false)
+    private AdminWriteDbContext CreateDbContext()
     {
         var services = new ServiceCollection();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
@@ -214,13 +195,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
-            .UseNpgsql(connectionString, options =>
-            {
-                if (enableRetry)
-                {
-                    options.EnableRetryOnFailure();
-                }
-            })
+            .UseNpgsql(connectionString)
             .Options;
         return new AdminWriteDbContext(options, configurations);
     }

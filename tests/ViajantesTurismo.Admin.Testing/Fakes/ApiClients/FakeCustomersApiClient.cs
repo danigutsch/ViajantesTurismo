@@ -8,6 +8,7 @@ namespace ViajantesTurismo.Admin.Testing.Fakes.ApiClients;
 
 public sealed class FakeCustomersApiClient : ICustomersApiClient
 {
+    private readonly List<CreateCustomerDto> _createCustomerRequests = [];
     private readonly List<CustomerDetailsDto> _customerDetails = [];
     private readonly List<GetCustomerDto> _customers = [];
     private Func<string[], CancellationToken, Task<Guid?[]>>? _findImportConflictIdsHandler;
@@ -168,6 +169,7 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
     {
         ArgumentNullException.ThrowIfNull(dto);
         ct.ThrowIfCancellationRequested();
+        _createCustomerRequests.Add(dto);
 
         if (_createCustomerException is not null)
         {
@@ -179,8 +181,7 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
             return Task.FromResult(_createCustomerOutcome);
         }
 
-        var customerId = Guid.NewGuid();
-        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, new Uri($"/api/v1/customers/{customerId}", UriKind.Relative)));
+        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, new Uri($"/api/v1/customers/{dto.Id}", UriKind.Relative)));
     }
 
     public Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, CancellationToken ct)
@@ -290,6 +291,9 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
 
     /// <summary>Replaces the import conflict lookup with a test-owned handler.</summary>
     public void SetFindImportConflictIdsHandler(Func<string[], CancellationToken, Task<Guid?[]>> handler) => _findImportConflictIdsHandler = handler;
+
+    /// <summary>Gets every create request, refused ones included, in call order.</summary>
+    public IReadOnlyList<CreateCustomerDto> CreateCustomerRequests => _createCustomerRequests.AsReadOnly();
 
     public void SetCreateCustomerException(Exception exception) => _createCustomerException = exception;
 

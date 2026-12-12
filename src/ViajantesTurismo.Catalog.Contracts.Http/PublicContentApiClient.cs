@@ -1,6 +1,7 @@
 using System.Net;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Catalog.Contracts.Application;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -55,13 +56,14 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
         {
             Content = JsonContent.Create(request, Json.UpsertPublicContentRequest)
         };
-        return await HttpOutcomeMapper.Send(
+        var outcome = await HttpOutcomeMapper.Send(
             httpClient,
             httpRequest,
             HttpStatusCode.OK,
             Json.PublicContentDto,
             Json.ContractValidationProblemDto,
             ct).ConfigureAwait(false);
+        return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? await GetContent(key, ct).ConfigureAwait(false) : outcome;
     }
 
     private static string EscapePath(string path)

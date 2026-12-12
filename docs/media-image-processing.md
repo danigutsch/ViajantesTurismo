@@ -69,9 +69,17 @@ not expose the decoded format, so the signature class stands in for it. Compensa
 cancelled request still removes its stored original; see
 [Catalog media intake flow](API_IO_AND_STREAMING.md#catalog-media-intake-flow).
 
+### Repeated Catalog uploads
+
+Every upload carries the required form field `imageId`, the identifier that the caller chose for the image. The picker
+chooses one per selected file and keeps it when the file is sent again. An upload whose `imageId` is already stored
+answers `409` with the problem code `already_created` and stores nothing. The lookup runs under the same lock as the
+duplicate check below, and the primary key refuses a second row.
+
 ### Duplicate Catalog uploads
 
-The upload endpoint returns the existing image with its current metadata when a request matches a prior upload. The
+The upload endpoint returns the existing image with its current metadata when a request with a new `imageId` matches the
+content of a prior upload. The
 response uses the usual `201 Created` status, image ID, and `Location`. It creates no additional gallery entry, original,
 or variant-processing event. The endpoint authorizes the target gallery before the lookup.
 

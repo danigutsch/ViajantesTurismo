@@ -1,4 +1,5 @@
 using SharedKernel.Idempotency;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
@@ -14,7 +15,7 @@ public sealed record GeneratePartnerBriefingCommand(
     string TemplateId,
     string TemplateVersion,
     DocumentAuditContext AuditContext,
-    IdempotencyKey IdempotencyKey) : IdempotentDocumentCommand(AuditContext)
+    IdempotencyKey IdempotencyKey) : DocumentRejectionAuditedCommand<Result<Guid>>(AuditContext)
 {
     /// <summary>Creates a command using the current server-owned partner briefing template.</summary>
     /// <param name="bookingId">The booking whose partner briefing is generated.</param>
@@ -24,9 +25,6 @@ public sealed record GeneratePartnerBriefingCommand(
         : this(bookingId, DocumentTemplates.TourPartnerBriefing.Id, DocumentTemplates.TourPartnerBriefing.Version, auditContext, idempotencyKey)
     {
     }
-
-    /// <summary>Gets the lineage identifier shared by every execution attempt.</summary>
-    internal Guid LineageId { get; } = Guid.CreateVersion7();
 
     /// <summary>Gets the requested document locale, or <see langword="null"/> to use the template's declared locale.</summary>
     public string? Locale

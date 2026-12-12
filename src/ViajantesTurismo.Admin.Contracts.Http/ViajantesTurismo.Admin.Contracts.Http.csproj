@@ -21,5 +21,6 @@
     <ItemGroup>
         <PackageReference Include="PandaBear.SharedKernel.HttpClients" />
         <ProjectReference Include="..\ViajantesTurismo.Admin.Contracts.Application\ViajantesTurismo.Admin.Contracts.Application.csproj" />
+        <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />
     </ItemGroup>
 </Project>

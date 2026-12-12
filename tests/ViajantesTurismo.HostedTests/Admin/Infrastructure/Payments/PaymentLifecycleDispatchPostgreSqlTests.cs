@@ -117,7 +117,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
         await session.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create("Original", recipient, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Original", recipient, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await session.SeedAccount(account, ct);
 

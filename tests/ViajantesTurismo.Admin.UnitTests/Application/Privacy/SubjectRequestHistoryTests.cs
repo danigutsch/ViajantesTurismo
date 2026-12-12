@@ -57,7 +57,7 @@ public sealed class SubjectRequestHistoryTests
             new VerifySubjectIdentityCommand(caseId, SubjectRequestHandlerTestData.VerifyInput(), AdminId), ct);
 
         // Assert
-        resent.IsSuccess.ShouldBeTrue();
+        resent.IsFailure.ShouldBeTrue();
         verifiedAgain.IsFailure.ShouldBeTrue();
         harness.History.Entries.Count.ShouldBe(recorded);
     }

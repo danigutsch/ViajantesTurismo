@@ -8,7 +8,7 @@ public sealed class BookingSanitizationSteps(BookingContext bookingContext, Tour
     [When(@"I add a booking with notes ""(.*)""")]
     public void WhenIAddABookingWithNotes(string notes)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -22,7 +22,7 @@ public sealed class BookingSanitizationSteps(BookingContext bookingContext, Tour
     public void WhenIAddABookingWithNotesExceedingCharacters()
     {
         var longNotes = new string('A', 2001);
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -41,7 +41,7 @@ public sealed class BookingSanitizationSteps(BookingContext bookingContext, Tour
     [When("I add a booking with null notes")]
     public void WhenIAddABookingWithNullNotes()
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,

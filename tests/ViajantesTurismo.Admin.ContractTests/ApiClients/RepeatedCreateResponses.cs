@@ -1,0 +1,54 @@
+using System.Net;
+using SharedKernel.Testing.Contracts;
+using ViajantesTurismo.Resources;
+
+namespace ViajantesTurismo.Admin.ContractTests.ApiClients;
+
+/// <summary>Builds clients of an Admin API that answers every write with a coded conflict.</summary>
+internal static class RepeatedCreateResponses
+{
+    /// <summary>The hold as it is after its release.</summary>
+    public const string ReleasedHold = """ "releasedBy":"actor-2","releasedAt":"2026-10-02T09:00:00Z","releaseReasonCode":"CLAIM-CLOSED","isRestraining":false """;
+
+    /// <summary>The hold while its release waits for another staff member.</summary>
+    public const string PendingHold = """ "isRestraining":true,"pendingRelease":{"proposedBy":"actor-2","proposedAt":"2026-10-02T09:00:00Z","reasonCode":"CLAIM-CLOSED","activeStaffCount":2} """;
+
+    /// <summary>The hold after its release request was withdrawn.</summary>
+    public const string WithdrawnHold = """ "isRestraining":true """;
+
+    /// <summary>The identifier of the hold that <see cref="Holds" /> returns.</summary>
+    public static Guid HoldId { get; } = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    /// <summary>Answers the hold list with another hold and the hold in the given state.</summary>
+    public static HttpResponseMessage Holds(string state) =>
+        ContractHttpClientTestHelper.JsonResponse($"[{Hold(Guid.CreateVersion7(), WithdrawnHold)},{Hold(HoldId, state)}]", HttpStatusCode.OK);
+
+    /// <summary>Answers writes with a conflict that carries the code, and reads with the given response.</summary>
+    /// <param name="code">The conflict code, as the problem-code handler reports it.</param>
+    /// <param name="read">Answers a read; null when the client must not read.</param>
+    public static HttpClient CreateClient(string code, Func<HttpResponseMessage>? read = null) =>
+        ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            if (request.Method == HttpMethod.Get)
+            {
+                return (read ?? throw new InvalidOperationException("Unexpected read."))();
+            }
+
+            request.Options.Set(ApiProblemCodes.ConflictCode, code);
+            return new HttpResponseMessage(HttpStatusCode.Conflict);
+        });
+
+    private static string Hold(Guid id, string state) => $$"""
+        {
+          "id":"{{id}}",
+          "basis":"LegalClaim",
+          "purposeCode":"PURPOSE-1",
+          "authorityReference":"AUTH-1",
+          "placedBy":"actor-1",
+          "placedAt":"2026-10-01T09:00:00Z",
+          "effectiveFrom":"2026-10-01T09:00:00Z",
+          "reviewDueAt":"2027-01-01T09:00:00Z",
+          {{state}}
+        }
+        """;
+}

@@ -642,6 +642,7 @@
       },
       "CreateCustomerDto": {
         "required": [
+          "id",
           "personalInfo",
           "identificationInfo",
           "contactInfo",
@@ -653,6 +654,10 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "personalInfo": {
             "$ref": "#/components/schemas/PersonalInfoDto"
           },

@@ -40,7 +40,7 @@ public sealed class AdminApiMaintenanceTests
         }
 
         // Act
-        using var response = await client.DeleteAsync(new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative),
+        using var response = await client.DeleteAsync(new Uri($"/api/v1/tours/{Guid.CreateVersion7()}?retirementId={Guid.CreateVersion7()}", UriKind.Relative),
             TestContext.Current.CancellationToken);
 
         // Assert

@@ -1,4 +1,5 @@
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
@@ -20,7 +21,7 @@ public sealed class TourRetirementTests
         var result = tour.Retire(retirementId, actor, RetiredAt);
 
         // Assert
-        result.Value.ShouldBeTrue();
+        result.IsSuccess.ShouldBeTrue();
         tour.IsRetired.ShouldBeTrue();
         tour.RetirementId.ShouldBe(retirementId);
         tour.RetiredAt.ShouldBe(RetiredAt.ToUniversalTime());
@@ -33,28 +34,30 @@ public sealed class TourRetirementTests
     }
 
     [Fact]
-    public void Retiring_an_already_retired_tour_changes_nothing_and_reports_no_new_retirement()
+    public void A_repeated_retirement_is_already_created_and_a_different_one_finds_the_tour_retired()
     {
         // Arrange
         var tour = EntityBuilders.BuildTour();
         var first = Guid.CreateVersion7();
-        tour.Retire(first, "owner", RetiredAt).Value.ShouldBeTrue();
+        tour.Retire(first, "owner", RetiredAt).IsSuccess.ShouldBeTrue();
 
         // Act
-        var result = tour.Retire(Guid.CreateVersion7(), "another", RetiredAt.AddDays(1));
+        var repeated = tour.Retire(first, "owner", RetiredAt.AddDays(1));
+        var different = tour.Retire(Guid.CreateVersion7(), "another", RetiredAt.AddDays(1));
 
         // Assert
-        result.Value.ShouldBeFalse();
+        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        different.ErrorDetails.ShouldBe(TourErrors.TourIsRetired().ErrorDetails);
         tour.RetirementId.ShouldBe(first);
         tour.RetiredAt.ShouldBe(RetiredAt.ToUniversalTime());
         tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem().ActorId.ShouldBe("owner");
     }
 
     [Theory]
-    [InlineData("no-retirement-identifier")]
-    [InlineData("blank-actor")]
-    [InlineData("overlong-actor")]
-    public void A_retirement_that_cannot_be_attributed_is_rejected(string invalid)
+    [InlineData("no-retirement-identifier", "retirementId")]
+    [InlineData("blank-actor", "actor")]
+    [InlineData("overlong-actor", "actor")]
+    public void A_retirement_that_cannot_be_attributed_is_rejected(string invalid, string field)
     {
         // Arrange
         var tour = EntityBuilders.BuildTour();
@@ -71,7 +74,7 @@ public sealed class TourRetirementTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["retirement"]);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([field]);
         tour.IsRetired.ShouldBeFalse();
         tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldBeEmpty();
     }
@@ -107,7 +110,7 @@ public sealed class TourRetirementTests
         var result = tour.Retire(Guid.CreateVersion7(), "owner", RetiredAt);
 
         // Assert
-        result.Value.ShouldBeTrue();
+        result.IsSuccess.ShouldBeTrue();
         tour.IsRetired.ShouldBeTrue();
     }
 
@@ -121,7 +124,7 @@ public sealed class TourRetirementTests
         var tour = EntityBuilders.BuildTour();
         var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
         tour.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
-        tour.Retire(Guid.CreateVersion7(), "owner", RetiredAt).Value.ShouldBeTrue();
+        tour.Retire(Guid.CreateVersion7(), "owner", RetiredAt).IsSuccess.ShouldBeTrue();
         var name = tour.Name;
         var bookings = tour.Bookings.Count;
 

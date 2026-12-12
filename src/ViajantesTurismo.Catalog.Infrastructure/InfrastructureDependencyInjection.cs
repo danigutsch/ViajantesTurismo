@@ -187,6 +187,7 @@ public static class InfrastructureDependencyInjection
     {
         builder.AddNpgsqlDbContext<CatalogIntegrationTransportDbContext>(
             ResourceNames.AdminDatabase,
+            configureSettings: static settings => settings.DisableRetry = true,
             configureDbContextOptions: options => ConfigureCatalogIntegrationTransportDbContext(builder, options));
 
         return builder;

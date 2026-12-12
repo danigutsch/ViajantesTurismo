@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.UnitTests.Documents;
 
@@ -141,5 +142,28 @@ public sealed class DocumentHoldReleaseStaffingTests
         approveFirst.Status.ShouldBe(ResultStatus.Conflict);
         second.Status.ShouldBe(ResultStatus.Conflict);
         harness.Releases.Requests.ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Repeating_a_release_request_is_an_audited_already_created_conflict(bool needsSecondPerson)
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var ct = TestContext.Current.CancellationToken;
+        harness.AddActiveStaff(needsSecondPerson ? [DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId] : [DocumentHoldHarness.ActorId]);
+        var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
+        var command = harness.CreateReleaseCommand(placed.Value.Id);
+        var first = await harness.Release.Handle(command, ct);
+
+        // Act
+        var repeated = await harness.Release.Handle(command, ct);
+
+        // Assert
+        first.IsSuccess.ShouldBeTrue();
+        harness.Releases.Requests.ShouldHaveSingleItem().Id.ShouldBe(command.RequestId);
+        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
     }
 }

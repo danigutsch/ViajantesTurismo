@@ -271,7 +271,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         await scenario.SeedIdempotencyEntry(
             "admin.documents.generate-contract-draft:booking", "expired-1", expired, expired.AddMinutes(1), Guid.CreateVersion7().ToString("N"), ct);
         await using var harness = DocumentHoldPostgreSqlHarness.Create(
-            scenario.ConnectionString, enableRetryOnFailure: false, timeProvider: new FakeTimeProvider(now));
+            scenario.ConnectionString, timeProvider: new FakeTimeProvider(now));
 
         // Act
         var (counts, entriesBeforeRollback) = await harness.PurgeIdempotencyAndRollBack(now - DocumentCommandIdempotency.ReplayWindow, ct);

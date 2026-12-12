@@ -1,5 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Staff;
@@ -15,6 +16,11 @@ public sealed class RegisterStaffMemberCommandHandler(
     public async ValueTask<Result<Guid>> Handle(RegisterStaffMemberCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        if (await store.GetById(command.MemberId, ct) is not null)
+        {
+            return CreationErrors.AlreadyCreated().ConvertError<Guid>();
+        }
 
         var current = await reader.ForDecision(command.ActorId, ct);
         if (!current.Includes(command.SubjectId) && await store.FindBySubject(command.SubjectId, ct) is not null)

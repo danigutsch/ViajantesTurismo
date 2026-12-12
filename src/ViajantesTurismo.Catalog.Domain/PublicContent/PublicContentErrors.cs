@@ -8,6 +8,23 @@ namespace ViajantesTurismo.Catalog.Domain.PublicContent;
 /// </summary>
 public static class PublicContentErrors
 {
+    /// <summary>Indicates that the caller sent an empty content identifier.</summary>
+    /// <returns>A validation result.</returns>
+    public static Result EmptyId() => Result.Invalid(
+        detail: "Public content identifier must not be empty.",
+        field: "id",
+        message: "Id is required.");
+
+    /// <summary>Indicates that another content entry already owns the key.</summary>
+    /// <returns>A conflict result.</returns>
+    public static Result KeyAlreadyUsed() => Result.Conflict(
+        detail: "Another public content entry already uses this key. Open that entry to change it.");
+
+    /// <summary>Indicates that the entry with this identifier is stored under another key.</summary>
+    /// <returns>A conflict result.</returns>
+    public static Result KeyCannotChange() => Result.Conflict(
+        detail: "A public content entry keeps its key. Create a new entry for another key.");
+
     /// <summary>
     /// Indicates that a content key is missing.
     /// </summary>

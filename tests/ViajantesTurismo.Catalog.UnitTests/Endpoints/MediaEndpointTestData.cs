@@ -19,6 +19,7 @@ internal static class MediaEndpointTestData
         return new MultipartFormDataContent
         {
             { file, "file", "tour.png" },
+            { new StringContent(Guid.CreateVersion7().ToString()), "imageId" },
             { new StringContent("Riders on a mountain pass"), "altText" }
         };
     }

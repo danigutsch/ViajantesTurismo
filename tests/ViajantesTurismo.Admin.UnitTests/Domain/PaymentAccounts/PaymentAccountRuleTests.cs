@@ -49,7 +49,7 @@ public sealed class PaymentAccountRuleTests
         };
 
         // Act
-        var result = PaymentAccount.Create(label, recipient, actor, now);
+        var result = PaymentAccount.Create(Guid.CreateVersion7(), label, recipient, actor, now);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -63,7 +63,7 @@ public sealed class PaymentAccountRuleTests
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
 
         // Act
-        var account = PaymentAccount.Create("EUR account", recipient, "owner", PaymentScenario.Now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR account", recipient, "owner", PaymentScenario.Now).Value;
         var raised = account.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<PaymentAccountLifecycleDomainEvent>();
         account.ClearDomainEvents();
 

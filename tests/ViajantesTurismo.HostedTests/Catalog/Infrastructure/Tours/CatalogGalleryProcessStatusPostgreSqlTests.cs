@@ -24,7 +24,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var retiringTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
+        var retiringTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
         var retiringStream = CatalogTourStreamIds.FromAdminTourId(retiringTour.AdminTourId);
         await scenario.Events.Append(retiringStream, ExpectedStreamRevision.NoStream, retiringTour.GetUncommittedEvents(), ct);
         await scenario.Runner.Project(ct);

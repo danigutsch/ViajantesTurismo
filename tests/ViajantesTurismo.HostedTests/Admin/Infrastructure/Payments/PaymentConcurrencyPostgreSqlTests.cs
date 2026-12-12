@@ -136,7 +136,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         await using var second = scenario.Open();
         await first.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "first", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "first", now).Value;
         await first.SeedAccount(account, ct);
         var verify = new VerifyPaymentAccountCommand(account.Id, new VerifyPaymentAccountDto
         {
@@ -258,7 +258,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         await using var session = scenario.Open();
         await session.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         await session.SeedAccount(account, ct);
         var input = new VerifyPaymentAccountDto
         {
@@ -296,7 +296,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         await using var first = scenario.Open();
         await using var second = scenario.Open();
         var now = scenario.Clock.GetUtcNow();
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         await first.SeedAccount(account, ct);
         var history = await first.Financials.GetByBookingId(BookingId, ct);

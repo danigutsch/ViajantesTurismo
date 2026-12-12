@@ -109,6 +109,20 @@ Admin, Catalog, and Branding JSON clients use the shared contract outcome shape 
 - Streaming media retains explicit response-stream ownership, while buffered document downloads retain their existing
   artifact contract. Neither is wrapped in a materialized JSON outcome.
 
+### Repeated creates
+
+A create sends an identifier that the caller chose, as the
+[coding guidelines](CODING_GUIDELINES.md#caller-sent-identifiers-for-created-records) describe. A repeat answers `409`
+with the problem code `already_created`.
+
+- A page chooses the identifier when its form opens and sends the same one for every submit of that form. A new form
+  gets a new identifier.
+- `ConflictCodeHandler` runs on every outbound client of Management Web. It copies the `code` of a `409` problem to the
+  request option `ApiProblemCodes.ConflictCode`, because `HttpOutcome` has no member for it.
+- On `already_created` a contract client returns a successful outcome for the existing record: its location, or the
+  record itself, read again. The page follows its normal success path and needs no case of its own.
+- Every other `409` stays `HttpOutcomeKind.Conflict`, and the page shows its own message.
+
 ## Retained client inventory
 
 Every retained HTTP client belongs to one family and one owner. Production APIs do not call each other over

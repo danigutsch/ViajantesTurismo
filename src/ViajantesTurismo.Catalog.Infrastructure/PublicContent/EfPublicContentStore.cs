@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
+using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.PublicContent;
@@ -51,7 +53,7 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
     }
 
     /// <inheritdoc />
-    public async Task SaveContent(EditablePublicContent content, CancellationToken ct)
+    public async Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
 
@@ -61,17 +63,29 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
 
         if (existing is not null)
         {
-            var result = existing.ReplaceWith(content);
-            if (result.IsFailure)
+            var replaced = existing.ReplaceWith(content);
+            if (replaced.IsSuccess)
             {
-                throw new InvalidOperationException("Stored public content replacement must be valid.");
+                await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
             }
 
-            await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-            return;
+            return replaced;
+        }
+
+        if (await dbContext.PublicContent.AnyAsync(current => current.Id == content.Id, ct).ConfigureAwait(false))
+        {
+            return PublicContentErrors.KeyCannotChange();
         }
 
         dbContext.PublicContent.Add(content);
-        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+            return Result.Ok();
+        }
+        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
+        {
+            return CreationErrors.AlreadyCreated();
+        }
     }
 }

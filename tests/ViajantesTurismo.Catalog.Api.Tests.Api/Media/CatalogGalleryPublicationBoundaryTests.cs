@@ -38,6 +38,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         using var file = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC"));
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         content.Add(file, "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("New gallery content"), "altText");
 
         // Act
@@ -181,6 +182,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent([1]), "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("Unapproved image"), "altText");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
@@ -279,6 +281,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         using var file = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC"));
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         content.Add(file, "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("Unapproved public image"), "altText");
 
         // Act

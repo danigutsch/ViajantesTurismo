@@ -272,7 +272,8 @@ public sealed class CatalogApiCachingTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var contentStore = new TestPublicContentStore();
-        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Original content"), cancellationToken);
+        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
+        await contentStore.SaveContent(original, cancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = null;
@@ -280,13 +281,13 @@ public sealed class CatalogApiCachingTests
         // Act
         using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
-        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content"), cancellationToken);
+        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
         using var cachedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var cachedContent = await cachedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
         CatalogApiTestHost.ConfigureAuthenticatedClient(client);
         using var updateResponse = await client.PutAsJsonAsync(
             new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative),
-            CatalogApiCachingTestData.CreateContentRequest("Invalidated content"),
+            CatalogApiCachingTestData.CreateContentRequest("Invalidated content", original.Id),
             cancellationToken);
         using var refreshedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var refreshedContent = await refreshedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
@@ -310,7 +311,8 @@ public sealed class CatalogApiCachingTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var contentStore = new TestPublicContentStore();
-        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Original content"), cancellationToken);
+        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
+        await contentStore.SaveContent(original, cancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = null;
@@ -318,7 +320,7 @@ public sealed class CatalogApiCachingTests
         // Act
         using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=EN", UriKind.Relative), cancellationToken);
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
-        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content"), cancellationToken);
+        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content", original.Id), cancellationToken);
         using var cachedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var cachedContent = await cachedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
 
@@ -337,7 +339,8 @@ public sealed class CatalogApiCachingTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var contentStore = new TestPublicContentStore();
-        await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Original content"), cancellationToken);
+        var original = CatalogApiCachingTestData.CreatePublishedContent("Original content");
+        await contentStore.SaveContent(original, cancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), contentStore);
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = null;

@@ -15,6 +15,9 @@ public sealed class InMemoryDocumentHoldReleaseStore : IDocumentHoldReleaseStore
         Task.FromResult(_requests.SingleOrDefault(request => request.HoldId == holdId && request.IsPending));
 
     /// <inheritdoc />
+    public Task<bool> Exists(Guid requestId, CancellationToken ct) => Task.FromResult(_requests.Exists(request => request.Id == requestId));
+
+    /// <inheritdoc />
     public void Add(DocumentHoldReleaseRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

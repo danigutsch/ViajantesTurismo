@@ -57,7 +57,7 @@ internal static class CatalogApiCachingTestData
     }
 
     /// <summary>Creates and publishes home hero content with English and Portuguese variants; throws on failure.</summary>
-    public static EditablePublicContent CreatePublishedContent(string title)
+    public static EditablePublicContent CreatePublishedContent(string title, Guid? id = null)
     {
         var enUs = PublicContentVariant.Create(
             PublicContentCultures.EnglishUnitedStates,
@@ -85,7 +85,7 @@ internal static class CatalogApiCachingTestData
             throw new InvalidOperationException(ptBr.ErrorDetails.Detail);
         }
 
-        var content = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
+        var content = EditablePublicContent.Create(id ?? Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
         if (content.IsFailure)
         {
             throw new InvalidOperationException(content.ErrorDetails.Detail);
@@ -101,10 +101,11 @@ internal static class CatalogApiCachingTestData
     }
 
     /// <summary>Creates an upsert request with English and Portuguese variants for the given title.</summary>
-    public static UpsertPublicContentRequest CreateContentRequest(string title)
+    public static UpsertPublicContentRequest CreateContentRequest(string title, Guid? id = null)
     {
         return new UpsertPublicContentRequest
         {
+            Id = id ?? Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
             Variants =
             {

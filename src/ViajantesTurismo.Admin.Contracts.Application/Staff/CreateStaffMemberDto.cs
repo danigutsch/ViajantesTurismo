@@ -5,6 +5,13 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// <summary>Registers a new active staff member. The registering Admin comes from the authenticated principal.</summary>
 public sealed record CreateStaffMemberDto
 {
+    /// <summary>Gets the identifier the caller chose for the new staff member. Sending it again is a conflict, never a second staff member.</summary>
+    [Required]
+    public required Guid Id
+    {
+        get; init;
+    }
+
     /// <summary>Gets the member's authenticated opaque subject identifier at the identity provider.</summary>
     [Required]
     [StringLength(ContractConstants.MaxStaffSubjectIdLength, MinimumLength = 1)]

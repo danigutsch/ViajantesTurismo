@@ -70,17 +70,28 @@ internal sealed class AdminWriteDbContext(
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return await Database.CreateExecutionStrategy().ExecuteAsync((Context: this, Unit: unit), ExecuteInReadCommitted, ct);
-    }
-
-    private static async Task<T> ExecuteInReadCommitted<T>(
-        (AdminWriteDbContext Context, Func<Task<T>> Unit) state, CancellationToken ct)
-    {
-        state.Context.ChangeTracker.Clear();
-        await using var transaction = await state.Context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var result = await state.Unit();
+        ChangeTracker.Clear();
+        await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var result = await unit();
         await transaction.CommitAsync(ct);
         return result;
+    }
+
+    /// <summary>Saves tracked changes and reports a lost race for an identifier, whichever store starts the save.</summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (StaffSchema.IsInitialMemberRace(exception))
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
+        {
+            throw new UniqueConstraintViolationException(CallerSentIds.Rule, exception);
+        }
     }
 
     /// <summary>Saves tracked changes, translating unique-constraint and revision conflicts into domain conflict exceptions.</summary>

@@ -42,7 +42,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { SubjectId = "staff-0002", DisplayName = "Bruno" };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "staff-0002", DisplayName = "Bruno" };
 
         // Act
         using var added = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);
@@ -90,7 +90,7 @@ public sealed class StaffDirectoryEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        var input = new CreateStaffMemberDto { SubjectId = "", DisplayName = " " };
+        var input = new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "", DisplayName = " " };
 
         // Act
         using var response = await client.PostAsJsonAsync(new Uri(Endpoint, UriKind.Relative), input, ct);

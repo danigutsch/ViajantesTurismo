@@ -17,7 +17,7 @@ public sealed class TourUpdateCurrencySteps(TourContext tourContext)
         GivenATourExistsWithCurrency(currencyCode);
         for (var i = 0; i < bookingCount; i++)
         {
-            tourContext.Tour.AddBooking(new TourBookingRequest(
+            tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
                 Guid.CreateVersion7(),
                 BikeType.Regular,
                 RoomType.DoubleOccupancy,
@@ -29,7 +29,7 @@ public sealed class TourUpdateCurrencySteps(TourContext tourContext)
     public void GivenATourExistsWithCurrency(string currencyCode)
     {
         var currency = EntityBuilders.ParseCurrency(currencyCode);
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "TEST2024",
             "Test Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),

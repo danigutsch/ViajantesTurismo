@@ -36,6 +36,9 @@ internal static class MediaImageUploadMetrics
         /// <summary>A concurrent gallery edit prevented the image from being saved.</summary>
         GalleryConflict,
 
+        /// <summary>An image with the caller's identifier is already stored.</summary>
+        AlreadyCreated,
+
         /// <summary>The original object write failed.</summary>
         StorageFailed,
     }
@@ -58,6 +61,7 @@ internal static class MediaImageUploadMetrics
         Outcome.ScanRejected => "scan_rejected",
         Outcome.ScannerUnavailable => "scanner_unavailable",
         Outcome.GalleryConflict => "gallery_conflict",
+        Outcome.AlreadyCreated => "already_created",
         Outcome.StorageFailed => "storage_failed",
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null),
     }));

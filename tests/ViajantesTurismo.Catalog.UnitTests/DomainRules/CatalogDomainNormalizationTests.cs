@@ -58,7 +58,7 @@ public sealed class CatalogDomainNormalizationTests
         // Arrange
         var adminTourId = Guid.CreateVersion7();
         var retirementId = Guid.CreateVersion7();
-        var tour = CatalogTour.CreateDraft(adminTourId, "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), adminTourId, "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.Retire(adminTourId, retirementId);
         var recorded = tour.GetUncommittedEvents().Count;
 

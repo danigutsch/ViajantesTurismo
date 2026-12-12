@@ -10,7 +10,7 @@ internal static class AdminApiPrivacyTestData
     public static Tour CreateTour(string identifier)
     {
         var startDate = TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(2);
-        var result = Tour.Create(new TourDefinition(
+        var result = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             identifier,
             $"Tour {identifier}",
             DateOnly.FromDateTime(startDate),

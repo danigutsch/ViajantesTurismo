@@ -8,7 +8,7 @@ internal static class TourCommandFactory
 {
     /// <summary>Creates a valid create-tour command carrying the given currency code.</summary>
     public static CreateTourCommand Create(string currency) => new(
-        "andes-2026", "Andes 2026", new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 20),
+        Guid.CreateVersion7(), "andes-2026", "Andes 2026", new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 20),
         1_500m, 250m, 100m, 180m, currency, ["Guide"], 4, 12);
 
     /// <summary>Creates a valid update-tour command carrying the given currency code.</summary>

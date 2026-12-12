@@ -1,5 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Staff;
@@ -16,7 +17,7 @@ public sealed class StaffRegistrationRejectionTests
         var savesBefore = harness.UnitOfWork.SaveEntitiesCallCount;
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(StaffDirectoryHarness.SecondStaffId, " ", StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, " ", StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -33,10 +34,29 @@ public sealed class StaffRegistrationRejectionTests
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
 
         // Act
-        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Again", StaffDirectoryHarness.AdminId), ct);
+        var result = await harness.Register.Handle(new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId, "Ana Again", StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         result.ShouldBe(StaffErrors.AlreadyRegistered().ConvertError<Guid>());
         harness.Store.Members.ShouldHaveSingleItem().DisplayName.ShouldBe("Ana Admin");
+    }
+
+    [Fact]
+    public async Task Repeating_a_registration_is_an_already_created_conflict_before_the_subject_check()
+    {
+        // Arrange
+        var harness = new StaffDirectoryHarness();
+        var ct = TestContext.Current.CancellationToken;
+        _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana Admin"), ct);
+        var command = new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId);
+        var first = await harness.Register.Handle(command, ct);
+
+        // Act
+        var repeated = await harness.Register.Handle(command, ct);
+
+        // Assert
+        first.Value.ShouldBe(command.MemberId);
+        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        harness.Store.Members.Count.ShouldBe(2);
     }
 }

@@ -12,6 +12,7 @@ public sealed class CreateTourCommandHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateTourCommandHandler(tourStore, unitOfWork);
         var command = new CreateTourCommand(
+            Guid.CreateVersion7(),
             "andes-2026",
             "Andes 2026",
             new DateOnly(2026, 3, 10),

@@ -18,7 +18,7 @@ public sealed class AdminTourRetiredIntegrationHandlerTests
         var now = TimeProvider.System.GetUtcNow();
         var adminTourId = Guid.CreateVersion7();
         var streamId = CatalogTourStreamIds.FromAdminTourId(adminTourId);
-        var authored = CatalogTour.CreateDraft(adminTourId, "andes", "Andes", Guid.CreateVersion7());
+        var authored = CatalogTour.CreateDraft(Guid.CreateVersion7(), adminTourId, "andes", "Andes", Guid.CreateVersion7());
         authored.ChangePresentation("Andes", "andes", "Ride summary", "", "", "", "").IsSuccess.ShouldBeTrue();
         await eventStore.Append(streamId, ExpectedStreamRevision.NoStream, authored.GetUncommittedEvents(), ct);
         authored.ClearUncommittedEvents();

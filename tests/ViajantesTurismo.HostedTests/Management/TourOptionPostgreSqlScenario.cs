@@ -31,6 +31,7 @@ internal static class TourOptionPostgreSqlScenario
             Capacity: new TourCapacityOptions(MinCustomers: 1, MaxCustomers: 1)));
         var customer = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "tour-option-full@example.test"));
         var booking = full.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(customer.Id, BikeType.Regular, RoomType.DoubleOccupancy), start.AddDays(-14));
         booking.IsSuccess.ShouldBeTrue();
         full.ConfirmBooking(booking.Value.Id).IsSuccess.ShouldBeTrue();

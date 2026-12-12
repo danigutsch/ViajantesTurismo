@@ -26,7 +26,7 @@ internal static class PublicContentPagePostgreSqlScenario
                 body, null, null, null, false).Value;
             var portuguese = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Conteúdo público",
                 body, null, null, null, index % 2 != 0).Value;
-            var content = EditablePublicContent.Create($"catalog.entry.{index:D4}", PublicContentCultures.EnglishUnitedStates,
+            var content = EditablePublicContent.Create(Guid.CreateVersion7(), $"catalog.entry.{index:D4}", PublicContentCultures.EnglishUnitedStates,
                 [english, portuguese]).Value;
             content.PublishIfReady().IsSuccess.ShouldBeTrue();
             database.PublicContent.Add(content);
@@ -38,7 +38,7 @@ internal static class PublicContentPagePostgreSqlScenario
                 body, null, null, null, false).Value;
             var portuguese = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Página existente",
                 body, null, null, null, false).Value;
-            var entry = EditablePublicContent.Create("page", PublicContentCultures.EnglishUnitedStates, [english, portuguese]).Value;
+            var entry = EditablePublicContent.Create(Guid.CreateVersion7(), "page", PublicContentCultures.EnglishUnitedStates, [english, portuguese]).Value;
             database.PublicContent.Add(entry);
         }
 

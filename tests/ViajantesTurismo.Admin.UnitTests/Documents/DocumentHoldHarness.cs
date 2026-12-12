@@ -160,6 +160,7 @@ internal sealed class DocumentHoldHarness
     public ReleaseDocumentHoldCommand CreateReleaseCommand(Guid holdId, string actorId = ActorId) => new(
         DocumentId,
         holdId,
+        Guid.CreateVersion7(),
         "reason.case-closed",
         CreateAuditContext(actorId));
 

@@ -586,21 +586,37 @@ References: [EF Core migrations overview](https://learn.microsoft.com/ef/core/ma
 [applying migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying), and
 [owned entity collections](https://learn.microsoft.com/ef/core/modeling/owned-entities#collections-of-owned-types).
 
-### Client-generated keys for created rows
+### Caller-sent identifiers for created records
 
-The EF Core execution strategy replays a whole transaction attempt after a transient failure. When the
-connection drops while the transaction commits, the outcome is unknown and the strategy retries as if it had
-rolled back
-([connection resiliency](https://learn.microsoft.com/ef/core/miscellaneous/connection-resiliency#transaction-commit-failure-and-the-idempotency-issue)).
+The caller chooses the identifier of every record it creates and sends it in the request. Nothing in the process
+replays a command, so a repeat is always a new request from the caller, and the identifier shows that it is one.
 
-- Commands that create rows must use client-generated keys. EF declares `ValueGeneratedNever()`.
-    If a command can replay after an uncertain commit, allocate the identity once before its transaction
-    attempts and pass it to the domain factory. Booking, tour and customer creation return the original
-    identifier when retrying a known committed creation.
-- Do not rely on store-generated keys (identity columns) or on EF generating a default `Guid` on add for
-    rows a command creates.
-- `ClientGeneratedKeyConventionTests` fails when a non-owned entity of the Admin, Branding or Catalog model
-    has a key generated on add.
+- A create request carries a required identifier. An empty `Guid` is a `400` validation problem. Use a UUID version 7,
+    as `Guid.CreateVersion7()` creates.
+- Domain factories take the identifier as a required argument. They have no optional identifier and create none.
+- EF Core declares the key `ValueGeneratedNever()`. Do not use identity columns for these records, or rely on EF Core
+    to generate a `Guid` on add. `ClientGeneratedKeyConventionTests` fails when a non-owned entity of the Admin,
+    Branding or Catalog model has a key generated on add.
+- A repeated create fails with `409 Conflict` and the problem code `already_created`. The handler checks for the
+    identifier first, and the primary key decides between two requests that run at the same time. `CallerSentIds` lists
+    the records whose primary-key violation means a repeat; add a new record to it.
+- Any other conflict, such as a key that another entry uses, has a different problem code. Clients decide by the code,
+    never by the message. See [Repeated creates](API_CLIENT_BOUNDARIES.md#repeated-creates).
+- An operation that already carries an `Idempotency-Key` or a request identifier does not take a second one. The key
+    or the request identifier names the operation, and the server chooses the identifiers of the rows it writes.
+- The server chooses identifiers that no caller addresses: audit records, domain events, object keys, correlation
+    identifiers and revisions inside an aggregate.
+
+### One attempt per command
+
+Every command runs once. The EF Core execution strategy does not retry in any context: each Aspire Npgsql registration
+sets `DisableRetry`, and the registration tests check the resulting strategy. A lost race, a deadlock or a dropped
+connection fails the request, and the caller decides whether to send it again. When a connection drops during a commit,
+the outcome is unknown. The caller then repeats the request with the same identifier and learns whether the first one
+succeeded.
+
+Outbound HTTP clients retry only safe methods. See [API client boundaries](API_CLIENT_BOUNDARIES.md). Durable
+messaging keeps its own retries in the outbox and the transport, outside the command.
 
 ### CreateSlimBuilder
 

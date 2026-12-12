@@ -19,7 +19,7 @@ public sealed class TourCapacityManagementSteps(
     [Given("a tour exists with minimum (.*) and maximum (.*) customers")]
     public void GivenATourExistsWithMinimumAndMaximumCustomers(int minCustomers, int maxCustomers)
     {
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "TEST2024",
             "Test Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
@@ -89,7 +89,7 @@ public sealed class TourCapacityManagementSteps(
     [When("I try to create a tour with minimum (.*) and maximum (.*) customers")]
     public void WhenICreateATourWithMinimumAndMaximumCustomers(int minCustomers, int maxCustomers)
     {
-        var result = Tour.Create(new TourDefinition(
+        var result = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             tourContext.Identifier,
             tourContext.Name,
             DateOnly.FromDateTime(tourContext.StartDate),
@@ -129,7 +129,7 @@ public sealed class TourCapacityManagementSteps(
     {
         var customer = customerContext.Customers.ElementAt(2);
 
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             customer.Id,
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -154,7 +154,7 @@ public sealed class TourCapacityManagementSteps(
 
         var customer = customerContext.Customers.ElementAt(3);
 
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             customer.Id,
             BikeType.Regular,
             RoomType.DoubleOccupancy,

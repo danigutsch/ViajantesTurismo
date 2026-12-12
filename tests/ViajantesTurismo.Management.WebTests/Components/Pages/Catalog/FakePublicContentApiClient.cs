@@ -33,6 +33,15 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
         get; set;
     }
 
+    /// <summary>Identifiers sent by every save, in call order.</summary>
+    public List<Guid> SentIds { get; } = [];
+
+    /// <summary>When true, a save answers that another entry uses the key.</summary>
+    public bool ConflictOnSaveContent
+    {
+        get; set;
+    }
+
     /// <summary>When set, a save returns a validation-problem outcome carrying its errors.</summary>
     public ContractValidationException? ValidationException
     {
@@ -107,6 +116,11 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 
     private HttpOutcome<PublicContentDto> Save(string key, UpsertPublicContentRequest request)
     {
+        SentIds.Add(request.Id);
+        if (ConflictOnSaveContent)
+        {
+            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        }
 
         if (ThrowOnSaveContent)
         {
@@ -132,6 +146,7 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 
         var saved = new PublicContentDto
         {
+            Id = request.Id,
             Key = key,
             SourceLanguage = request.SourceLanguage,
             PublicationState = request.Variants.Any(variant => variant.RequiresHumanReview)

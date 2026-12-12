@@ -124,19 +124,22 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Creates a draft Catalog tour from an Admin tour-created event.
+    /// Creates a draft Catalog tour whose initial slug is derived from the Admin tour identifier.
     /// </summary>
-    public static CatalogTour CreateDraft(Guid adminTourId, string identifier, string title, Guid sourceEventId)
-    {
-        var catalogTourId = Guid.CreateVersion7();
-        return CreateDraft(
+    /// <param name="catalogTourId">The Catalog tour identifier.</param>
+    /// <param name="adminTourId">The source Admin tour identifier.</param>
+    /// <param name="identifier">The source Admin tour business identifier.</param>
+    /// <param name="title">The initial customer-facing title.</param>
+    /// <param name="sourceEventId">The integration event that caused creation.</param>
+    /// <returns>A new draft Catalog tour.</returns>
+    public static CatalogTour CreateDraft(Guid catalogTourId, Guid adminTourId, string identifier, string title, Guid sourceEventId) =>
+        CreateDraft(
             catalogTourId,
             adminTourId,
             identifier,
             title,
             sourceEventId,
             CatalogTourSlug.CreateInitial(StringSanitizer.Sanitize(identifier), catalogTourId));
-    }
 
     /// <summary>
     /// Creates a draft Catalog tour with a preselected canonical initial slug.

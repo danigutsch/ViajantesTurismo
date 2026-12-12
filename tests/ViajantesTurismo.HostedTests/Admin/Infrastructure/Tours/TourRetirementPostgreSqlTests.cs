@@ -2,7 +2,6 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.HostedTests.Admin.Infrastructure.CommitAmbiguity;
 using ViajantesTurismo.HostedTests.Admin.Infrastructure.Documents;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Tours;
@@ -14,25 +13,17 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
     private static readonly DateTimeOffset RequestedAt = new(2026, 11, 19, 10, 30, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task Retirement_replay_after_commit_preserves_the_original_audit_and_outbox_event()
+    public async Task Retirement_commits_one_audit_and_outbox_event_and_completes_on_its_acknowledgement()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await fixture.CreateDatabase(ct);
-        var interceptor = new CommittedTimeoutInterceptor(database.ConnectionString,
-            db => db.TourRetirementAuditRecords.Select(record => record.RetirementId));
-        var (scenario, tourId, _) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct, interceptor);
+        var (scenario, tourId, _) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
-        var attempts = 0;
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
-        interceptor.Arm();
-        var result = await scenario.Retire(command, ct, current =>
-        {
-            attempts++;
-            return Task.FromResult(current);
-        });
+        var result = await scenario.Retire(command, ct);
         var pending = await scenario.Read(tourId, ct);
         var eventId = pending.Events.ShouldHaveSingleItem().RetirementId;
         await scenario.Acknowledge(tourId, Guid.CreateVersion7(), RequestedAt.AddMinutes(1), ct);
@@ -43,7 +34,6 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        attempts.ShouldBe(2);
         pending.Active.ShouldBeNull();
         pending.ActiveList.ShouldBeEmpty();
         pending.Historical.ShouldNotBeNull();
@@ -55,7 +45,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         completed.Status.ShouldNotBeNull();
         completed.Status.CompletedAt.ShouldBe(RequestedAt.AddMinutes(2));
         var audit = completed.Audits.ShouldHaveSingleItem();
-        audit.RetirementId.ShouldBe(interceptor.CommittedIds.ShouldHaveSingleItem());
+        audit.RetirementId.ShouldBe(eventId);
         audit.ActorId.ShouldBe("opaque-admin");
         audit.OccurredAtUtc.ShouldBe(RequestedAt.UtcDateTime);
         audit.Outcome.ShouldBe(ResultStatus.Ok);
@@ -75,7 +65,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         var (scenario, tourId, _) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
         var exception = await Record.ExceptionAsync(async () =>
@@ -117,7 +107,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         var beforeHold = await holds.Get(documentId, holdId, ct);
         var (beforeBooking, beforeFinancialVersion, beforePaymentAudits, beforeLineage, beforeArtifacts, beforeDocumentAudits) =
             await scenario.ReadHistory(bookingId, documentId, ct);
-        var command = new DeleteTourCommand(tourId, "opaque-admin", TimeProvider.System.GetUtcNow());
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", TimeProvider.System.GetUtcNow());
 
         // Act
         var retired = await scenario.Retire(command, ct);
@@ -157,7 +147,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         var (scenario, tourId, customerId) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
         var (retired, booked) = await scenario.RaceBookingAndRetirement(command, customerId, retirementFirst, ct);

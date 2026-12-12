@@ -62,6 +62,7 @@ internal static class AdminApiClientTestsHelpers
     public static CreateTourDto CreateTour() =>
         new()
         {
+            Id = Guid.CreateVersion7(),
             Identifier = "TOUR-1",
             Name = "First tour",
             StartDate = new DateOnly(2026, 8, 1),
@@ -102,6 +103,7 @@ internal static class AdminApiClientTestsHelpers
     public static CreateBookingDto CreateBooking() =>
         new()
         {
+            Id = Guid.CreateVersion7(),
             TourId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
             PrincipalCustomerId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
             PrincipalBikeType = BikeTypeDto.Regular,

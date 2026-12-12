@@ -1250,11 +1250,16 @@
             "multipart/form-data": {
               "schema": {
                 "required": [
+                  "imageId",
                   "file",
                   "altText"
                 ],
                 "type": "object",
                 "properties": {
+                  "imageId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "file": {
                     "$ref": "#/components/schemas/IFormFile"
                   },
@@ -1287,6 +1292,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1684,6 +1699,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -3742,6 +3767,9 @@
         }
       },
       "PublicContentDto": {
+        "required": [
+          "id"
+        ],
         "type": "object",
         "properties": {
           "links": {
@@ -3749,6 +3777,10 @@
             "items": {
               "$ref": "#/components/schemas/HypermediaLink"
             }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
           "key": {
             "type": "string"
@@ -4265,8 +4297,15 @@
         }
       },
       "UpsertPublicContentRequest": {
+        "required": [
+          "id"
+        ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "sourceLanguage": {
             "type": "string"
           },

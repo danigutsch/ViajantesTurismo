@@ -101,7 +101,7 @@ public sealed class DocumentHoldEndpointTests
             AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
         }
 
-        using var content = new StringContent("""{"reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
+        using var content = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
 
         // Act
         using var response = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds/{Guid.CreateVersion7()}/release", UriKind.Relative), content, TestContext.Current.CancellationToken);
@@ -123,7 +123,7 @@ public sealed class DocumentHoldEndpointTests
         using var placeContent = new StringContent(forged, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var holdId = holds.Holds.ShouldHaveSingleItem().Id;
-        using var releaseContent = new StringContent("""{"reasonCode":"reason.case-closed","releasedBy":"forged-actor"}""", System.Text.Encoding.UTF8, "application/json");
+        using var releaseContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed","releasedBy":"forged-actor"}""", System.Text.Encoding.UTF8, "application/json");
 
         // Act
         using var releaseResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds/{holdId}/release", UriKind.Relative), releaseContent, TestContext.Current.CancellationToken);
@@ -148,9 +148,9 @@ public sealed class DocumentHoldEndpointTests
         using var placeContent = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var releaseRoute = new Uri($"/api/v1/documents/{documentId}/holds/{holds.Holds.ShouldHaveSingleItem().Id}/release", UriKind.Relative);
-        using var firstContent = new StringContent("""{"reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
+        using var firstContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
         using var firstRelease = await client.PostAsync(releaseRoute, firstContent, TestContext.Current.CancellationToken);
-        using var secondContent = new StringContent("""{"reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
+        using var secondContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
 
         // Act
         using var secondRelease = await client.PostAsync(releaseRoute, secondContent, TestContext.Current.CancellationToken);
@@ -224,7 +224,7 @@ public sealed class DocumentHoldEndpointTests
         using var placeContent = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var holdId = holds.Holds.ShouldHaveSingleItem().Id;
-        using var releaseContent = new StringContent($$"""{"reasonCode":"reason.{{marker}}"}""", System.Text.Encoding.UTF8, "application/json");
+        using var releaseContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.{{marker}}"}""", System.Text.Encoding.UTF8, "application/json");
 
         // Act
         using var releaseResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds/{holdId}/release", UriKind.Relative), releaseContent, TestContext.Current.CancellationToken);

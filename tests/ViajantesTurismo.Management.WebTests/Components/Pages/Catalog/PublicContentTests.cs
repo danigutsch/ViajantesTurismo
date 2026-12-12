@@ -511,4 +511,77 @@ public sealed class PublicContentTests : BunitContext
         cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
         publicContentApi.SavedRequest.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_new_entry_keeps_its_identifier_when_the_form_is_sent_again()
+    {
+        // Arrange
+        publicContentApi.ThrowOnSaveContent = true;
+        var cut = Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.Find("#content-key").Change("home.hero");
+        cut.Find("#en-us-title").Change("Welcome");
+        cut.Find("#en-us-body").Change("Ride with us");
+        cut.Find("#pt-br-title").Change("Bem-vindo");
+        cut.Find("#pt-br-body").Change("Pedale conosco");
+
+        // Act
+        cut.Find("form").Submit();
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        publicContentApi.ThrowOnSaveContent = false;
+        cut.Find("form").Submit();
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+
+        // Assert
+        publicContentApi.SentIds.ShouldHaveCount(2);
+        publicContentApi.SentIds[0].ShouldNotBe(Guid.Empty);
+        publicContentApi.SentIds[1].ShouldBe(publicContentApi.SentIds[0]);
+    }
+
+    [Theory]
+    [InlineData("HOME.HERO", true)]
+    [InlineData(" home.hero ", true)]
+    [InlineData("home.footer", false)]
+    public void A_loaded_entry_sends_its_own_identifier_only_while_it_keeps_its_key(string key, bool sendsLoadedId)
+    {
+        // Arrange
+        var loaded = PublicContentTestsHelpers.CreateContent("HOME.HERO");
+        publicContentApi.Content = [loaded];
+        var cut = Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains("HOME.HERO", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.Find("button.list-group-item").Click();
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "HOME.HERO", TimeSpan.FromSeconds(2));
+
+        // Act
+        cut.Find("#content-key").Change(key);
+        cut.Find("form").Submit();
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+
+        // Assert
+        publicContentApi.SentIds.ShouldHaveCount(1);
+        publicContentApi.SentIds.ShouldNotContain(Guid.Empty);
+        publicContentApi.SentIds.Contains(loaded.Id).ShouldBe(sendsLoadedId);
+    }
+
+    [Fact]
+    public void A_key_that_another_entry_uses_shows_its_own_message()
+    {
+        // Arrange
+        publicContentApi.ConflictOnSaveContent = true;
+        var cut = Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.Find("#content-key").Change("home.hero");
+        cut.Find("#en-us-title").Change("Welcome");
+        cut.Find("#en-us-body").Change("Ride with us");
+        cut.Find("#pt-br-title").Change("Bem-vindo");
+        cut.Find("#pt-br-body").Change("Pedale conosco");
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.Find(".alert-danger").TextContent.ShouldBe("Another entry already uses this key. Open it from the list to change it.");
+        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+    }
 }

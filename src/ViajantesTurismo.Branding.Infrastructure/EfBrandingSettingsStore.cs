@@ -91,15 +91,6 @@ internal sealed class EfBrandingSettingsStore(
     {
         ArgumentNullException.ThrowIfNull(precondition);
 
-        return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(
-            _ => ReplaceLogoRevision(logo, precondition, ct), ct).ConfigureAwait(false);
-    }
-
-    private async Task<BrandingSettingsSnapshot?> ReplaceLogoRevision(
-        BrandingLogo? logo,
-        Func<BrandingSettingsSnapshot?, bool> precondition,
-        CancellationToken ct)
-    {
         var existing = await Load(ct).ConfigureAwait(false);
         if (!precondition(ToSnapshot(existing)))
         {
@@ -164,7 +155,7 @@ internal sealed class EfBrandingSettingsStore(
         }
         catch
         {
-            // The execution strategy must reload the revision and recreate tracked inserts when it retries.
+            // The revision was not stored, so a later read through this store must not return the tracked copy of it.
             dbContext.ChangeTracker.Clear();
             throw;
         }

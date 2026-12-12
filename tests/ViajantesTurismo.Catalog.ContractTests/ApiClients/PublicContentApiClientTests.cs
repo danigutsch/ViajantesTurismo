@@ -65,6 +65,7 @@ public sealed class PublicContentApiClientTests
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             return CatalogToursApiClientTestsHelpers.JsonResponse("""
                 {
+                  "id":"01980000-0000-7000-8000-000000000001",
                   "key":"home.hero",
                   "sourceLanguage":"en-US",
                   "variants":[{"language":"en-US","title":"Welcome","body":"Ride with us","requiresHumanReview":false}],
@@ -88,12 +89,15 @@ public sealed class PublicContentApiClientTests
         // Arrange
         var requestPath = string.Empty;
         var requestMethod = string.Empty;
+        var requestBody = string.Empty;
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             requestMethod = request.Method.Method;
+            requestBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
             return CatalogToursApiClientTestsHelpers.JsonResponse("""
                 {
+                  "id":"01980000-0000-7000-8000-000000000001",
                   "key":"home.hero",
                   "sourceLanguage":"en-US",
                   "variants":[{"language":"en-US","title":"Welcome","body":"Ride with us","requiresHumanReview":false},{"language":"pt-BR","title":"Bem-vindo","body":"Pedale conosco","requiresHumanReview":true}],
@@ -104,6 +108,7 @@ public sealed class PublicContentApiClientTests
         var sut = new PublicContentApiClient(httpClient);
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -115,6 +120,7 @@ public sealed class PublicContentApiClientTests
         // Assert
         requestMethod.ShouldBe("PUT");
         requestPath.ShouldBe("/api/v1/catalog/public-content/home/hero");
+        requestBody.ShouldContain($"\"id\":\"{request.Id}\"", StringComparison.Ordinal);
         var saved = outcome.Value.ShouldNotBeNull();
         saved.PublicationState.ShouldBe("ReviewRequired");
     }
@@ -138,6 +144,7 @@ public sealed class PublicContentApiClientTests
         var sut = new PublicContentApiClient(httpClient);
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = string.Empty, Body = "Ride with us" });

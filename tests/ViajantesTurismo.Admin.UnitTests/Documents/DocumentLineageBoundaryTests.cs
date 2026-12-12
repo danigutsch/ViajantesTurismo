@@ -35,8 +35,8 @@ public sealed class DocumentLineageBoundaryTests
         var context = DocumentAuditTestData.CreateContext();
 
         // Act
-        var forBooking = DocumentLineage.Create(Guid.CreateVersion7(), Undefined, DocumentAudience.Customer, DocumentLineageTestData.CreateContent(), Now, context);
-        var forTour = DocumentLineage.CreateForTour(Guid.CreateVersion7(), Undefined, DocumentAudience.Prospect, DocumentLineageTestData.CreateTourContent(), Now, context);
+        var forBooking = DocumentLineage.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), Undefined, DocumentAudience.Customer, DocumentLineageTestData.CreateContent(), Now, context);
+        var forTour = DocumentLineage.CreateForTour(Guid.CreateVersion7(), Guid.CreateVersion7(), Undefined, DocumentAudience.Prospect, DocumentLineageTestData.CreateTourContent(), Now, context);
 
         // Assert
         forBooking.ShouldBe(DocumentLineageErrors.InvalidDocumentType());

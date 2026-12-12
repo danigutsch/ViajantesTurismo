@@ -59,27 +59,16 @@ internal static class CatalogMediaEndpoints
             .Accepts<MediaImageUploadFormDto>("multipart/form-data")
             .Produces<CatalogMediaImageDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status504GatewayTimeout)
             .RemoveInferredResponseMetadata(StatusCodes.Status404NotFound)
-            .AddOpenApiOperationTransformer((operation, _, _) =>
-            {
-                var content = operation.RequestBody?.Content;
-                if (content is not null && content.TryGetValue("multipart/form-data", out var mediaType)
-                    && mediaType.Schema is OpenApiSchema schema)
-                {
-                    schema.Required ??= new HashSet<string>(StringComparer.Ordinal);
-                    schema.Required.Add("file");
-                    schema.Required.Add("altText");
-                }
-
-                return Task.CompletedTask;
-            })
+            .AddOpenApiOperationTransformer((operation, _, _) => RequireUploadFields(operation))
             .WithMetadata(
                 new RequestSizeLimitAttribute(MediaUploadMaxRequestBytes),
                 new RequestFormLimitsAttribute
                 {
                     MultipartBodyLengthLimit = MediaUploadValidationOptions.DefaultMaxLengthBytes,
-                    ValueCountLimit = 3
+                    ValueCountLimit = 4
                 })
             .WithRequestTimeout(ApiRequestLimits.MultipartUploadTimeoutPolicy)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
@@ -106,6 +95,19 @@ internal static class CatalogMediaEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .RequireRateLimiting(CatalogSecurityBaseline.PublicReadRateLimitPolicy)
             .AllowAnonymous();
+    }
+
+    private static Task RequireUploadFields(OpenApiOperation operation)
+    {
+        var content = operation.RequestBody?.Content;
+        if (content is not null && content.TryGetValue("multipart/form-data", out var mediaType)
+            && mediaType.Schema is OpenApiSchema schema)
+        {
+            schema.Required ??= new HashSet<string>(StringComparer.Ordinal);
+            schema.Required.UnionWith(["imageId", "file", "altText"]);
+        }
+
+        return Task.CompletedTask;
     }
 
     private static async Task<IResult> GetPublicMedia(
@@ -300,7 +302,7 @@ internal static class CatalogMediaEndpoints
         await using var content = form.File.OpenReadStream();
         var result = await intake.Accept(
             new MediaImageUploadIntakeRequest(
-                Guid.CreateVersion7(),
+                form.ImageId,
                 content,
                 form.File.FileName,
                 form.File.ContentType,
@@ -315,7 +317,7 @@ internal static class CatalogMediaEndpoints
         {
             ResultStatus.Ok => TypedResults.Created($"/catalog/media/images/{result.Value.Image.Id}", MapManagementMediaImage(result.Value.Image, routes, context)),
             ResultStatus.Invalid => ToValidationProblem(result.ErrorDetails ?? throw new InvalidOperationException("Invalid upload results must include validation details.")),
-            ResultStatus.Conflict => TypedResults.Problem(result.ErrorDetails?.Detail ?? "The tour gallery changed while this upload was processing. Retry the upload.", statusCode: StatusCodes.Status409Conflict),
+            ResultStatus.Conflict => CatalogConflictProblems.ToConflict(result.ErrorDetails ?? throw new InvalidOperationException("Upload conflicts must include error details.")),
             ResultStatus.Unavailable => TypedResults.Problem("Media upload scanner is unavailable.", statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => TypedResults.Problem("Media upload could not be completed.")
         };

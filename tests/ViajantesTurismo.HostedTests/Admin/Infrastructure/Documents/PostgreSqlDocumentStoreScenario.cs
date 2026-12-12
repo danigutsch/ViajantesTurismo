@@ -314,6 +314,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         var customer = EntityBuilders.BuildCustomer(options: null);
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(customer.Id, BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.None),
             createdAt).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
@@ -333,6 +334,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         var companion = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "document-companion@example.test"));
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateDouble(principal.Id, BikeType.Regular, companion.Id, BikeType.Regular, RoomType.DoubleOccupancy),
             createdAt).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
@@ -401,7 +403,9 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         string databaseConnectionString, Action<IServiceCollection>? configure, bool addRuntimeBackgroundServices)
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = databaseConnectionString;
+        // CaptureBackup ends every server session, so a host must not inherit a pooled connection from an earlier one.
+        builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] =
+            new NpgsqlConnectionStringBuilder(databaseConnectionString) { Pooling = false }.ConnectionString;
         builder.Services.AddSingleton(TimeProvider.System);
         builder.AddInfrastructure(addRuntimeBackgroundServices).AddApplication();
         configure?.Invoke(builder.Services);
@@ -429,13 +433,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask<int> PurgeExpiredDrafts(DateTime now, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        return (await new DocumentStore(dbContext).PurgeExpiredDrafts(now, NoHeldLineages.Filter, ct)).Purged;
-    }
-
-    /// <summary>Purges expired drafts using a context with retry on failure enabled and returns how many were removed.</summary>
-    public async ValueTask<int> PurgeExpiredDraftsWithRetries(DateTime now, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext(enableRetryOnFailure: true);
         return (await new DocumentStore(dbContext).PurgeExpiredDrafts(now, NoHeldLineages.Filter, ct)).Purged;
     }
 
@@ -1327,11 +1324,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             return await store.Apply(command, reason, ct);
         }
 
-        return await database.CreateExecutionStrategy().ExecuteAsync(async () =>
-        {
-            await using var transaction = await database.BeginTransactionAsync(ct);
-            return await store.Apply(command, reason, ct);
-        });
+        await using var transaction = await database.BeginTransactionAsync(ct);
+        return await store.Apply(command, reason, ct);
     }
 
     /// <summary>Stages removal history on a write context that is never saved and counts the staged entries.</summary>
@@ -1593,7 +1587,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// <summary>Purges document idempotency entries at or before the cutoff with the given hold filter and returns the counts.</summary>
     public async Task<DocumentPurgeCounts> PurgeExpiredIdempotencyEntries(DateTimeOffset cutoff, HeldDocumentLineages heldLineages, CancellationToken ct)
     {
-        await using var harness = DocumentHoldPostgreSqlHarness.Create(ConnectionString, enableRetryOnFailure: false);
+        await using var harness = DocumentHoldPostgreSqlHarness.Create(ConnectionString);
         return await harness.PurgeIdempotency(cutoff, heldLineages, ct);
     }
 
@@ -1807,9 +1801,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// <summary>Gets the connection string of the scenario database.</summary>
     internal string ConnectionString => connectionString;
 
-    private AdminWriteDbContext CreateDbContext(
-        bool enableRetryOnFailure = false,
-        IInterceptor? interceptor = null)
+    private AdminWriteDbContext CreateDbContext(IInterceptor? interceptor = null)
     {
         var services = new ServiceCollection();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
@@ -1820,13 +1812,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
-            .UseNpgsql(connectionString, npgsqlOptions =>
-            {
-                if (enableRetryOnFailure)
-                {
-                    npgsqlOptions.EnableRetryOnFailure();
-                }
-            })
+            .UseNpgsql(connectionString)
             .Options;
 
         if (interceptor is not null)

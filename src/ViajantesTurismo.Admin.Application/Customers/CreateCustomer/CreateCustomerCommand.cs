@@ -8,6 +8,7 @@ namespace ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
 /// Command to create a new customer with all required information.
 /// </summary>
 public sealed record CreateCustomerCommand(
+    Guid CustomerId,
     PersonalInfoDto PersonalInfo,
     IdentificationInfoDto IdentificationInfo,
     ContactInfoDto ContactInfo,
@@ -15,8 +16,4 @@ public sealed record CreateCustomerCommand(
     PhysicalInfoDto PhysicalInfo,
     AccommodationPreferencesDto AccommodationPreferences,
     EmergencyContactDto EmergencyContact,
-    MedicalInfoDto MedicalInfo) : ICommand<Result<Guid>>
-{
-    /// <summary>Gets the customer identifier retained across attempts of this command.</summary>
-    public Guid CustomerId { get; } = Guid.CreateVersion7();
-}
+    MedicalInfoDto MedicalInfo) : ICommand<Result<Guid>>;

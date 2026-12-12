@@ -13,7 +13,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [Given(@"a tour exists with base price (\d+), single room supplement (\d+), regular bike price (\d+), and e-bike price (\d+)")]
     public void GivenATourExistsWithPricing(decimal basePrice, decimal singleRoomSupplement, decimal regularBikePrice, decimal eBikePrice)
     {
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "TEST2024",
             "Test Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
@@ -31,7 +31,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, and no discount")]
     public void WhenICreateABookingWithNoDiscount(int principalCustomerId)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -43,7 +43,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, and (\d+(?:\.\d+)?)% discount")]
     public void WhenICreateABookingWithPercentageDiscount(int principalCustomerId, decimal discountPercentage)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -57,7 +57,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, double room, and (\d+) absolute discount")]
     public void WhenICreateABookingWithAbsoluteDiscount(int principalCustomerId, decimal discountAmount)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.SingleOccupancy,
@@ -71,7 +71,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, (\d+)% discount, and reason ""(.*)""")]
     public void WhenICreateABookingWithDiscountAndReason(int principalCustomerId, decimal discountPercentage, string reason)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -85,7 +85,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+) regular bike, companion customer (\d+) e-bike, double room, and (\d+)% discount")]
     public void WhenICreateABookingWithCompanionAndDiscount(int principalCustomerId, int companionCustomerId, decimal discountPercentage)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -102,7 +102,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, and -(\d+)% discount")]
     public void WhenICreateABookingWithNegativeDiscount(int principalCustomerId, decimal discountPercentage)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -116,7 +116,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, and (\d+) absolute discount")]
     public void WhenICreateABookingWithInvalidAbsoluteDiscount(int principalCustomerId, decimal discountAmount)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -138,7 +138,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
         var companionId = bike2 > 0 ? (Guid?)Guid.CreateVersion7() : null;
         var companionBikeType = bike2 > 0 ? (BikeType?)BikeType.EBike : null;
 
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             roomType,
@@ -158,7 +158,7 @@ public class BookingDiscountsSteps(TourContext tourContext, BookingContext booki
     [When(@"I create a booking with principal customer (\d+), regular bike, single room, (\d+)% discount, and no reason")]
     public void WhenICreateABookingWithDiscountButNoReason(int principalCustomerId, decimal discountPercentage)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalCustomerId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,

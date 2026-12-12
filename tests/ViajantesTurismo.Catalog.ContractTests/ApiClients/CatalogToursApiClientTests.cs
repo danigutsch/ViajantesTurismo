@@ -491,6 +491,7 @@ public sealed class CatalogToursApiClientTests
         var requestMediaType = string.Empty;
         var requestBody = string.Empty;
         var tourId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var imageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
         using var content = new MemoryStream("image"u8.ToArray());
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
@@ -514,16 +515,18 @@ public sealed class CatalogToursApiClientTests
         // Act
         var outcome = await sut.UploadTourImage(
             tourId,
-            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass"),
+            new CatalogTourImageUploadRequest(imageId, content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass"),
             null,
             TestContext.Current.CancellationToken);
 
         // Assert
         var image = outcome.Value.ShouldNotBeNull();
-        image.Id.ShouldBe(Guid.Parse("33333333-3333-3333-3333-333333333333"));
+        image.Id.ShouldBe(imageId);
         requestMethod.ShouldBe(HttpMethods.Post);
         requestPath.ShouldBe("/api/v1/catalog/tours/11111111-1111-1111-1111-111111111111/images");
         requestMediaType.ShouldBe("multipart/form-data");
+        requestBody.ShouldContain("name=imageId", StringComparison.Ordinal);
+        requestBody.ShouldContain(imageId.ToString(), StringComparison.Ordinal);
         requestBody.ShouldContain("name=file", StringComparison.Ordinal);
         requestBody.ShouldContain("filename=mountain.jpg", StringComparison.Ordinal);
         requestBody.ShouldContain("name=altText", StringComparison.Ordinal);
@@ -543,7 +546,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         var outcome = await sut.UploadTourImage(
             Guid.CreateVersion7(),
-            new CatalogTourImageUploadRequest(content, content.Length, "missing.jpg", "image/jpeg", "Missing tour"),
+            new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, content.Length, "missing.jpg", "image/jpeg", "Missing tour"),
             null,
             TestContext.Current.CancellationToken);
 
@@ -565,7 +568,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         Func<Task> action = async () => await sut.UploadTourImage(
                 Guid.CreateVersion7(),
-                new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
+                new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
                 null,
                 TestContext.Current.CancellationToken)
             .ConfigureAwait(false);
@@ -596,7 +599,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         var outcome = await sut.UploadTourImage(
             Guid.CreateVersion7(),
-            new CatalogTourImageUploadRequest(content, "image.jpg", "image/jpeg", "Tour image"),
+            new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "image.jpg", "image/jpeg", "Tour image"),
             null,
             TestContext.Current.CancellationToken);
 
@@ -635,7 +638,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         _ = await sut.UploadTourImage(
             Guid.CreateVersion7(),
-            new CatalogTourImageUploadRequest(content, fileContent.LongLength, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass"),
+            new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, fileContent.LongLength, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass"),
             progress,
             TestContext.Current.CancellationToken);
         var transferredBytes = await reportedBytes.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -662,7 +665,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         var upload = sut.UploadTourImage(
             Guid.CreateVersion7(),
-            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass"),
+            new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass"),
             null,
             requestCancellation.Token);
         await requestStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -901,7 +904,7 @@ public sealed class CatalogToursApiClientTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
+        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
         {
             ContentLength = 0
         };
@@ -931,7 +934,7 @@ public sealed class CatalogToursApiClientTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
+        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
         {
             ContentLength = 0
         };
@@ -961,7 +964,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         Func<Task> action = async () => await sut.UploadTourImage(
             Guid.CreateVersion7(),
-            new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
+            new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "unreadable.jpg", "image/jpeg", "Unreadable image"),
             null,
             TestContext.Current.CancellationToken);
 

@@ -45,6 +45,7 @@ public static class ApiTestExtensions
 
         var dto = new CreateTourDto
         {
+            Id = Guid.CreateVersion7(),
             Identifier = resolvedOptions.Identifier ?? $"TEST-{Guid.NewGuid():N}",
             Name = resolvedOptions.Name ?? $"Test Tour {Guid.NewGuid():N}"[..30],
             StartDate = DateOnly.FromDateTime(resolvedStartDate),
@@ -77,6 +78,7 @@ public static class ApiTestExtensions
         var phone = $"+5511{Random.Shared.Next(10000000, 99999999)}";
         var dto = new CreateCustomerDto
         {
+            Id = Guid.CreateVersion7(),
             PersonalInfo = new PersonalInfoDto
             {
                 FirstName = firstName ?? $"Test{uid}",
@@ -145,6 +147,7 @@ public static class ApiTestExtensions
 
         var dto = new CreateBookingDto
         {
+            Id = Guid.CreateVersion7(),
             TourId = tourId,
             PrincipalCustomerId = customerId,
             PrincipalBikeType = BikeTypeDto.Regular,

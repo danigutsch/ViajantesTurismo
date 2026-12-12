@@ -1,4 +1,3 @@
 [
-  {"symbol": "ViajantesTurismo.Catalog.Domain.Tours.CatalogTour.ChangePresentation(string, string, string, string, string, string, string)", "file": null, "metric": "sourceLines", "actual": 63, "min": null, "max": 60},
-  {"symbol": "ViajantesTurismo.Catalog.Domain.Tours.CatalogTour.ApplyEvent(object)", "file": null, "metric": "sourceLines", "actual": 65, "min": null, "max": 60}
+  {"symbol": "ViajantesTurismo.Catalog.Domain.Tours.CatalogTour.ChangePresentation(string, string, string, string, string, string, string)", "file": null, "metric": "sourceLines", "actual": 63, "min": null, "max": 60}
 ]

@@ -81,24 +81,8 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         }
     }
     /// <summary>Blocks staff member inserts until the returned lock is committed or disposed.</summary>
-    public async Task<StaffMemberInsertLock> HoldStaffMemberInserts(CancellationToken ct) => await StaffMemberInsertLock.Take(ConnectionString, ct);
-
-    /// <summary>Waits until at least <paramref name="count" /> sessions of the scenario database wait on a lock.</summary>
-    public async Task WaitForLockWaiters(int count, CancellationToken ct)
-    {
-        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
-        await using var command = dataSource.CreateCommand("""
-            SELECT count(*) FROM pg_catalog.pg_stat_activity
-            WHERE datname = pg_catalog.current_database() AND wait_event_type = 'Lock'
-            """);
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(TimeSpan.FromSeconds(10));
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
-        while ((long)(await command.ExecuteScalarAsync(budget.Token) ?? 0L) < count)
-        {
-            _ = await timer.WaitForNextTickAsync(budget.Token);
-        }
-    }
+    public async Task<TableInsertLock> HoldStaffMemberInserts(CancellationToken ct) =>
+        await TableInsertLock.Take(ConnectionString, "staff.members", ct);
 
     /// <summary>Reads the subjects of every staff member.</summary>
     public async Task<IReadOnlyList<string>> ReadStaffMemberSubjects(CancellationToken ct)

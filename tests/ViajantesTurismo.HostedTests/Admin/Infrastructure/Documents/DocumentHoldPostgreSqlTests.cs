@@ -473,7 +473,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var ct = TestContext.Current.CancellationToken;
         var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
         await Scenario.Seed(lineage);
-        await using var holdingHarness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString, enableRetryOnFailure: false);
+        await using var holdingHarness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString);
         var commit = await holdingHarness.PlaceWithoutCommitting(lineage.Id, ct);
         var check = Harness.CheckInTransaction(lineage.Id, ct);
 
@@ -521,7 +521,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
         await Scenario.Seed(lineage);
         var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await using var harness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString, enableRetryOnFailure: false);
+        await using var harness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString);
         var holdId = await harness.Place(documentId, ct);
 
         // Act

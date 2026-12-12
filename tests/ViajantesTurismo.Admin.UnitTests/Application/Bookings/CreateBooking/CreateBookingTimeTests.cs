@@ -21,7 +21,7 @@ public sealed class CreateBookingTimeTests
         customers.Add(customer);
         var clock = new FakeTimeProvider(now);
         var handler = new CreateBookingCommandHandler(tours, customers, new FakeUnitOfWork(), clock);
-        var command = new CreateBookingCommand(tour.Id, customer.Id, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, customer.Id, BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);

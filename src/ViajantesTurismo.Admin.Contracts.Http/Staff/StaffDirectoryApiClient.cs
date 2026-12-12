@@ -41,7 +41,7 @@ public sealed class StaffDirectoryApiClient(HttpClient httpClient) : IStaffDirec
         {
             Content = JsonContent.Create(request, json.CreateStaffMemberDto),
         };
-        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.Created, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+        return await CreateRequests.Send(httpClient, message, request.Id, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

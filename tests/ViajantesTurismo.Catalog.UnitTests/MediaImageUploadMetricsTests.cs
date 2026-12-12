@@ -1,5 +1,6 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Media;
+using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 using ViajantesTurismo.Catalog.UnitTests.Media;
 
@@ -65,8 +66,10 @@ public sealed class MediaImageUploadMetricsTests
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task Accept_records_gallery_conflict_after_compensating_the_stored_object()
+    [Theory]
+    [InlineData(false, "gallery_conflict")]
+    [InlineData(true, "already_created")]
+    public async Task Accept_records_a_lost_save_after_compensating_the_stored_object(bool alreadyStored, string expectedOutcome)
     {
         // Arrange
         var data = CatalogTestImages.CreateJpeg(320, 160);
@@ -77,7 +80,8 @@ public sealed class MediaImageUploadMetricsTests
         var intake = MediaImageUploadIntakeTestFactory.Create(
             new StubMediaUploadScanner(MediaUploadScanResult.Passed),
             objectStore,
-            new ThrowingPublicMediaImageStore(current, new MediaGalleryPlacementConflictException()));
+            new ThrowingPublicMediaImageStore(
+                current, alreadyStored ? new MediaImageAlreadyStoredException() : new MediaGalleryPlacementConflictException()));
         using var recorder = new MediaImageUploadMetricsTestSupport();
 
         // Act
@@ -85,7 +89,8 @@ public sealed class MediaImageUploadMetricsTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
+        Equals(result.ErrorDetails, CreationErrors.AlreadyCreated().ErrorDetails).ShouldBe(alreadyStored);
         objectStore.ObjectKeys.ShouldBeEmpty();
-        recorder.AssertMeasurements("gallery_conflict", ["scan", "store"]);
+        recorder.AssertMeasurements(expectedOutcome, ["scan", "store"]);
     }
 }

@@ -33,6 +33,7 @@ internal sealed class DocumentFieldTestStore(DocumentLineage lineage) : IDocumen
         };
         var created = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             content,

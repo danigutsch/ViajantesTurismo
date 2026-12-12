@@ -224,7 +224,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         // Arrange
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var worstCaseValue = new string('<', DocumentLimits.MaxStaffOverrideLength);
-        var document = DocumentDraft.Create(
+        var document = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -353,7 +353,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("z-template-first", "Template first", "First value", DocumentPrivacyClassification.Public, false).Value,
             DocumentField.Create("a-template-second", "Template second", "Second value", DocumentPrivacyClassification.Operational, false).Value,
         ];
-        var documentResult = DocumentDraft.Create(
+        var documentResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -449,7 +449,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var previous = DocumentDraftTestData.Create(now);
         previous.BeginReview(now).IsSuccess.ShouldBeTrue();
         previous.Approve(now).IsSuccess.ShouldBeTrue();
-        var replacement = previous.CreateRevision(
+        var replacement = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -460,6 +460,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             brandingSourceRevision: 2,
             now).Value;
         replacement.BeginReview(now).IsSuccess.ShouldBeTrue();
+        replacement.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         replacement.Approve(now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(previous.Id, previous);
@@ -528,7 +529,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var replacementResult = previous.CreateRevision(
+        var replacementResult = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -541,6 +542,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         replacementResult.IsSuccess.ShouldBeTrue();
         var replacement = replacementResult.Value;
         replacement.BeginReview(now).IsSuccess.ShouldBeTrue();
+        replacement.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         replacement.Approve(now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(previous.Id, previous);
@@ -572,7 +574,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var secondResult = first.CreateRevision(
+        var secondResult = DocumentRevisionBuilder.Revise(first,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -584,7 +586,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             now);
         secondResult.IsSuccess.ShouldBeTrue();
         var second = secondResult.Value;
-        var thirdResult = second.CreateRevision(
+        var thirdResult = DocumentRevisionBuilder.Revise(second,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-3",
@@ -597,6 +599,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         thirdResult.IsSuccess.ShouldBeTrue();
         var third = thirdResult.Value;
         third.BeginReview(now).IsSuccess.ShouldBeTrue();
+        third.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         third.Approve(now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(first.Id, first);
@@ -632,7 +635,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var replacementResult = previous.CreateRevision(
+        var replacementResult = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -645,6 +648,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         replacementResult.IsSuccess.ShouldBeTrue();
         var replacement = replacementResult.Value;
         replacement.BeginReview(now).IsSuccess.ShouldBeTrue();
+        replacement.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         replacement.Approve(now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(replacement.Id, replacement);
@@ -671,7 +675,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var newerResult = older.CreateRevision(
+        var newerResult = DocumentRevisionBuilder.Revise(older,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -684,6 +688,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         newerResult.IsSuccess.ShouldBeTrue();
         var newer = newerResult.Value;
         newer.BeginReview(now).IsSuccess.ShouldBeTrue();
+        newer.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         newer.Approve(now).IsSuccess.ShouldBeTrue();
         newer.Finalize("newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
         older.BeginReview(now).IsSuccess.ShouldBeTrue();
@@ -721,7 +726,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var newerResult = older.CreateRevision(
+        var newerResult = DocumentRevisionBuilder.Revise(older,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -734,6 +739,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         newerResult.IsSuccess.ShouldBeTrue();
         var newer = newerResult.Value;
         newer.BeginReview(now).IsSuccess.ShouldBeTrue();
+        newer.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         newer.Approve(now).IsSuccess.ShouldBeTrue();
         newer.Finalize("newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
         newer.Void(DocumentVoidReason.AdministrativeVoid, now).IsSuccess.ShouldBeTrue();

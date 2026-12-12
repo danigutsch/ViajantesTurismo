@@ -278,6 +278,7 @@ public static class DtoBuilders
 
         return new CreateTourDto
         {
+            Id = Guid.CreateVersion7(),
             Identifier = tourIdentifier,
             Name = name ?? $"Test Tour {tourIdentifier}",
             StartDate = DateOnly.FromDateTime(start),
@@ -349,6 +350,7 @@ public static class DtoBuilders
 
         return new CreateCustomerDto
         {
+            Id = Guid.CreateVersion7(),
             PersonalInfo = new PersonalInfoDto
             {
                 FirstName = first,
@@ -424,6 +426,7 @@ public static class DtoBuilders
 
         return new CreateBookingDto
         {
+            Id = Guid.CreateVersion7(),
             TourId = tourId ?? Guid.CreateVersion7(),
             PrincipalCustomerId = principalCustomerId ?? Guid.CreateVersion7(),
             PrincipalBikeType = principalBikeType ?? BikeTypeDto.Regular,

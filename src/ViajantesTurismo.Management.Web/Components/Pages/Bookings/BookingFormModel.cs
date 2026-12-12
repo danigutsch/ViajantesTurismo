@@ -19,6 +19,9 @@ public class BookingFormModel : IValidatableObject
         typeof(BookingFormModel).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(property => property.Name),
         UserFacingErrorMessage.InvalidFieldValue);
 
+    /// <summary>Gets the identifier of the booking a create form sends. Every submit of the same form sends it.</summary>
+    public Guid NewBookingId { get; } = Guid.CreateVersion7();
+
     public Guid? TourId
     {
         get; set;
@@ -128,6 +131,7 @@ public class BookingFormModel : IValidatableObject
     /// </summary>
     public CreateBookingDto ToDto() => new()
     {
+        Id = NewBookingId,
         TourId = TourId!.Value,
         PrincipalCustomerId = CustomerId!.Value,
         PrincipalBikeType = PrincipalBikeType,
