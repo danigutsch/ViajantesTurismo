@@ -72,8 +72,9 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
             services.AddSingleton<IDispositionHoldGuard>(new FakeDispositionHoldGuard { Failure = holdGuardFailure });
         }
 
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         services.AddScoped<IDocumentStore, DocumentStore>();

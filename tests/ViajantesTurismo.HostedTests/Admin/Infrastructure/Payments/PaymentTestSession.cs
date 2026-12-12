@@ -55,8 +55,9 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString));
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         // This fixture omits messaging mappings. Keep its model out of EF's shared provider cache.

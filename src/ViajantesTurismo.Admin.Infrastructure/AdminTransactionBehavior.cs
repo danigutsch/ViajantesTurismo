@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
+using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
-using PortableLockDeclaration = SharedKernel.Mediator.Transactions.ITransactionLockDeclaration;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
@@ -29,7 +29,7 @@ public sealed class AdminTransactionBehavior<TRequest, TResponse>(
     /// <inheritdoc />
     public new async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
     {
-        if ((request is PortableLockDeclaration or ITransactionLockDeclaration) && context.Database.CurrentTransaction is not null)
+        if (request is ITransactionLockDeclaration && context.Database.CurrentTransaction is not null)
         {
             throw new InvalidOperationException("A command with declared transaction locks requires a new transaction.");
         }

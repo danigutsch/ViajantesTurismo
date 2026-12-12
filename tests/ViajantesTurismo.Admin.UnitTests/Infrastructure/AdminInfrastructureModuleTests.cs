@@ -71,7 +71,7 @@ public sealed class AdminInfrastructureModuleTests
     }
 
     [Fact]
-    public void AddIntegrationEventOutbox_composes_generated_domain_dispatching_dependencies()
+    public void Integration_event_outbox_composes_generated_domain_dispatching_dependencies()
     {
         using var services = AdminInfrastructureModuleTestServices.CreateWithOutboxModule();
 
@@ -91,7 +91,7 @@ public sealed class AdminInfrastructureModuleTests
     }
 
     [Fact]
-    public void AddIntegrationEventOutbox_preserves_existing_outbox_registration()
+    public void Integration_event_outbox_preserves_an_existing_outbox_registration()
     {
         var outbox = new CapturingIntegrationEventOutbox(new FakeUnitOfWork());
         using var services = AdminInfrastructureModuleTestServices.CreateWithOutbox(outbox);
@@ -102,7 +102,7 @@ public sealed class AdminInfrastructureModuleTests
     }
 
     [Fact]
-    public void AddIntegrationEventOutbox_does_not_register_inbox_idempotency()
+    public void Integration_event_outbox_does_not_register_inbox_idempotency()
     {
         // Arrange
         using var serviceProvider = AdminInfrastructureModuleTestServices.CreateWithOutboxModule();

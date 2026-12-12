@@ -152,16 +152,15 @@ public static class InfrastructureDependencyInjection
     private static TApplicationBuilder AddCatalogOutbox<TApplicationBuilder>(this TApplicationBuilder builder, bool addOutboxRelay)
         where TApplicationBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddIntegrationEventOutbox<CatalogDbContext>();
-        builder.Services.UseDefaultIntegrationEventOutbox<CatalogDbContext>();
+        builder.Services.AddIntegrationEvents<CatalogDbContext>()
+            .WithOutbox()
+            .AsDefaultOutbox()
+            .WithTransportStorage();
         CatalogInboxDuplicateRecorder.Register(builder.Services);
-        builder.Services.AddIntegrationEventTransportStorage<CatalogDbContext>();
         if (addOutboxRelay)
         {
             AddCatalogOutboxRouting(builder.Services);
-            builder.Services.AddIntegrationEventOutboxRelay<CatalogDbContext>(
-                static options => options.StorePublishExceptionTypeOnly = true);
-            builder.Services.AddPostgreSqlIntegrationEventOutboxRelayAtomicClaims<CatalogDbContext>();
+            builder.Services.AddIntegrationEvents<CatalogDbContext>().WithPostgreSqlOutboxRelay();
         }
 
         return builder;
@@ -170,7 +169,7 @@ public static class InfrastructureDependencyInjection
     private static void AddCatalogOutboxRouting(IServiceCollection services)
     {
         var contextKey = typeof(CatalogDbContext);
-        services.AddPostgreSqlIntegrationEventTransportProducer<CatalogDbContext>(IntegrationEventConsumerNames.Admin);
+        services.AddIntegrationEvents<CatalogDbContext>().WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Admin);
         var transportRegistration = services.Last(descriptor =>
             descriptor.ServiceType == typeof(IEventEnvelopePublisher) && Equals(descriptor.ServiceKey, contextKey));
         var transportFactory = transportRegistration.KeyedImplementationFactory
@@ -216,9 +215,11 @@ public static class InfrastructureDependencyInjection
     private static TApplicationBuilder AddCatalogIntegrationEventTransportConsumer<TApplicationBuilder>(this TApplicationBuilder builder)
         where TApplicationBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddPostgreSqlIntegrationEventTransportConsumer<CatalogIntegrationTransportDbContext>(
-            IntegrationEventConsumerNames.Catalog,
-            options => options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts);
+        builder.Services.AddIntegrationEvents<CatalogIntegrationTransportDbContext>()
+            .WithPostgreSqlTransportConsumer(
+                IntegrationEventConsumerNames.Catalog,
+                static options => options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts)
+            .WithHostedConsumer();
 
         return builder;
     }

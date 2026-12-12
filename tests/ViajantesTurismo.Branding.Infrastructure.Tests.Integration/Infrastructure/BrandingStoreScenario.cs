@@ -38,9 +38,9 @@ internal sealed class BrandingStoreScenario : IDisposable
             }
         });
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
-        services.ConfigureIntegrationEventStorage<BrandingDbContext>(
-            BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage);
-        services.AddIntegrationEventOutbox<BrandingDbContext>();
+        services.AddIntegrationEvents<BrandingDbContext>()
+            .WithStorage(BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage)
+            .WithOutbox();
         services.AddScoped<EfBrandingSettingsStore>();
 
         return new BrandingStoreScenario(services.BuildServiceProvider());

@@ -140,9 +140,9 @@ internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(
-            IntegrationEventConsumerNames.Catalog);
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()

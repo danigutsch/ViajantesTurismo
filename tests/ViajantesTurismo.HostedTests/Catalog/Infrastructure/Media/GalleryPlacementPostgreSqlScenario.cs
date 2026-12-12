@@ -41,9 +41,10 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddDbContext<CatalogDbContext>(options => options.UseNpgsql(connectionString));
         services.AddCatalogApplication();
-        services.AddIntegrationEventOutbox<CatalogDbContext>();
+        services.AddIntegrationEvents<CatalogDbContext>()
+            .WithOutbox()
+            .WithTransportStorage();
         CatalogInboxDuplicateRecorder.Register(services);
-        services.AddIntegrationEventTransportStorage<CatalogDbContext>();
         var serviceProvider = services.BuildServiceProvider();
 
         return new GalleryPlacementPostgreSqlScenario(app, connectionString, serviceProvider);

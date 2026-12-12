@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.AspNetCore;
+using SharedKernel.AspNetCore.Authentication;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Testing.Builders;
@@ -62,8 +63,8 @@ public sealed class AdminApiErrorTelemetryTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         recorder.Sum(
-            AspNetCoreTelemetry.AuthenticationEventsCounterName,
-            AspNetCoreTelemetry.EventTag,
+            AuthenticationTelemetry.EventsCounterName,
+            AuthenticationTelemetry.EventTag,
             "challenge").ShouldBe(1);
     }
 }

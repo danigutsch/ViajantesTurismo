@@ -233,7 +233,8 @@ surface-owned tag contract.
 - `SharedKernel.Mediator` runtime pipeline spans use `mediator.handle` and require:
     - `sharedkernel.mediator.outcome`
     - `error.type` on failures only
-- Admin command request spans carry `mediator.result` (`ok` or `failed`), set by `ResultTagBehavior` for
+    - `sharedkernel.mediator.result.status` when the request returns a result, such as `ok` or `not_found`
+- Admin command request spans also carry `mediator.result` (`ok` or `failed`), set by `ResultTagBehavior` for
   `IResultLike` responses. Prometheus counts returned failures such as a booking 404 under
   `sharedkernel.mediator.outcome="success"`. Use the Traces dashboard's Failed mediator results panel to
   identify those commands. The Mediator Dispatch dashboard's Request exception ratio shows

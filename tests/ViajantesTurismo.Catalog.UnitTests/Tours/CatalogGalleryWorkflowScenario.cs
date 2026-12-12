@@ -27,7 +27,7 @@ internal sealed class CatalogGalleryWorkflowScenario : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddCatalogApplication();
-        services.AddIntegrationEventOutbox<CatalogDbContext>();
+        services.AddIntegrationEvents<CatalogDbContext>().WithOutbox();
         var name = Guid.CreateVersion7().ToString("N");
         var root = new InMemoryDatabaseRoot();
         services.AddDbContext<CatalogDbContext>(options =>

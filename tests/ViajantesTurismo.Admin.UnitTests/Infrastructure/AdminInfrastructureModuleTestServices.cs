@@ -44,7 +44,7 @@ internal static class AdminInfrastructureModuleTestServices
     {
         var builder = CreateApplicationBuilderWithWriteContext();
         builder.Services.AddAdminIntegrationEventContract();
-        builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        builder.Services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
 
         return CreateScope(builder.Services.BuildServiceProvider());
     }
@@ -55,7 +55,7 @@ internal static class AdminInfrastructureModuleTestServices
         var builder = CreateApplicationBuilderWithWriteContext();
         builder.Services.AddDomainEventDispatch<AdminWriteDbContext>();
         builder.Services.AddAdminIntegrationEventContract();
-        builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        builder.Services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
 
         return CreateScope(builder.Services.BuildServiceProvider());
     }
@@ -65,7 +65,7 @@ internal static class AdminInfrastructureModuleTestServices
     {
         var services = new ServiceCollection();
         services.AddSingleton(outbox);
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
 
         return CreateScope(services.BuildServiceProvider());
     }

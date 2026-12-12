@@ -18,10 +18,10 @@ internal sealed class BrandingDbContextDesignTimeFactory : IDesignTimeDbContextF
     public BrandingDbContext CreateDbContext(string[] args)
     {
         var services = new ServiceCollection();
-        services.ConfigureIntegrationEventStorage<BrandingDbContext>(
-            BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage);
-        services.AddIntegrationEventOutbox<BrandingDbContext>();
-        services.AddIntegrationEventTransportStorage<BrandingDbContext>();
+        services.AddIntegrationEvents<BrandingDbContext>()
+            .WithStorage(BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage)
+            .WithOutbox()
+            .WithTransportStorage();
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<BrandingDbContext>()
             .UseNpgsql(

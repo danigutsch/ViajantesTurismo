@@ -71,7 +71,7 @@ Status from a read-only review of the code; runtime behavior is not exercised. E
 | Global exception handler on every service | Partial | The Admin and Catalog API hosts (the Catalog API also hosts Branding) register `AddUnhandledExceptionHandler` and `UseExceptionHandler` in their `Program.cs`; Management.Web and Public.Web keep `/Error` pages |
 | Consistent 4xx/5xx mapping and monitoring | Partial | Local Grafana tracks the HTTP 5xx ratio and the `sharedkernel_aspnetcore_unhandled_exceptions_total` counter from the API hosts. Production routing is pending. |
 | Validation text authored by us, no echo of input | Implemented | Domain errors echo only domain enum names, integers and limits, never caller-supplied text; see [What domain errors may echo](#what-domain-errors-may-echo). The documentation 404 uses a fixed detail |
-| Log security events (authentication, authorization, rate limit, validation failures) | Partial | The Admin and Catalog API hosts call `AddAuthenticationEventTelemetry` and `AddRateLimitEventTelemetry` (JWT bearer failure, challenge, forbidden, rate-limit rejection; `EventId` 4002 and 4003); validation failures are not logged as security events |
+| Log security events (authentication, authorization, rate limit, validation failures) | Partial | The Admin and Catalog API hosts call `AddAuthenticationEventTelemetry` and `AddRateLimitEventTelemetry` (JWT bearer failure, challenge, forbidden, rate-limit rejection; `EventId` 4501 and 4404); validation failures are not logged as security events |
 | Handle UI-level errors without losing the session | Implemented | `src/ViajantesTurismo.Management.Web/Components/Layout/MainLayout.razor` wraps page content in the SharedKernel `RecoveryErrorBoundary`, which shows fixed recovery copy, resets on navigation and logs through `IUiFailureReporter`; `blazor-error-ui` remains as the last resort. Handled failures are logged and counted in `sharedkernel_blazor_handled_failures_total` (meter `SharedKernel.Blazor`, attributes `error.type` and `sharedkernel.blazor.operation`) |
 | Incident response process | Partial | Notes only in `docs/operations/production-readiness.md`; `SECURITY.md` covers vulnerability reporting only |
 | Protect logs from tampering and unauthorized access | Partial | The observability stack under `observability/` is local-only |
@@ -98,8 +98,9 @@ Current state:
 - Adopted in the Admin and Catalog API hosts: the SharedKernel exception handler (`AddUnhandledExceptionHandler`), which answers 500 with an RFC 9457
   `application/problem+json` body holding only `status`, `title`, `type`, and `traceId`; and `AddAuthenticationEventTelemetry` and
   `AddRateLimitEventTelemetry` for authentication and rate-limit events and rate-limit rejections. `ServiceDefaults` exports the
-  `SharedKernel.AspNetCore` meter. The Collector translates its unhandled exception, authentication event, and
-  rate-limit counters for Prometheus.
+  `SharedKernel.AspNetCore`, `SharedKernel.AspNetCore.Authentication` and `SharedKernel.AspNetCore.RateLimiting`
+  meters. The Collector translates their unhandled exception, authentication event, and rate-limit counters for
+  Prometheus.
 - Existing RFC 9457 error bodies and the error documentation links are unchanged; the handler only covers exceptions that no endpoint maps.
 - Not adopted: Management.Web and Public.Web render an error page through `UseExceptionHandler("/Error")`, so they do not register the handler.
   Reporting from those hosts is tracked separately.

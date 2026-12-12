@@ -20,4 +20,9 @@ internal sealed class CapturingIntegrationEventOutbox : IIntegrationEventOutbox
 
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Always throws because the captured event carries no workflow correlation.</summary>
+    public ValueTask Enqueue<TIntegrationEvent>(
+        TIntegrationEvent integrationEvent, Guid workflowCorrelationId, CancellationToken ct)
+        where TIntegrationEvent : IIntegrationEvent => throw new NotSupportedException("This outbox does not record workflow correlation.");
 }

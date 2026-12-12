@@ -14,8 +14,8 @@ internal sealed class CatalogInboxDuplicateRecorder(IntegrationEventInboxDuplica
     /// <summary>Registers the Catalog inbox mapping and its configured duplicate recorder.</summary>
     internal static void Register(IServiceCollection services)
     {
-        services.AddPostgreSqlIntegrationEventInboxDuplicates<CatalogDbContext>(
-            IntegrationEventConsumerNames.Catalog, ICatalogInboxDuplicateRecorder.ScopePrefix);
+        services.AddIntegrationEvents<CatalogDbContext>()
+            .WithPostgreSqlInboxDuplicates(IntegrationEventConsumerNames.Catalog, ICatalogInboxDuplicateRecorder.ScopePrefix);
         services.TryAddScoped<ICatalogInboxDuplicateRecorder, CatalogInboxDuplicateRecorder>();
     }
 

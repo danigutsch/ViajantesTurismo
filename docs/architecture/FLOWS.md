@@ -102,13 +102,12 @@ publisher resolves the Catalog handler, whose idempotency wrapper writes Catalog
 - current-runtime: `AddCatalogIntegrationEventTransportContext`
 - current-runtime: `AddCatalogIntegrationEventWorkerInfrastructure`
 - current-runtime: `AddAdminTourIntegrationEventContracts`
-- current-runtime: `AddIntegrationEventOutbox`
-- current-runtime: `AddIntegrationEventOutboxRelay`
-- current-runtime: `AddPostgreSqlIntegrationEventOutboxRelayAtomicClaims`
-- current-runtime: `AddPostgreSqlIntegrationEventTransportConsumer`
-- current-runtime: `AddPostgreSqlIntegrationEventTransportProducer`
 - current-runtime: `CatalogProjectionHostedService`
 <!-- doc-fact:admin-catalog-runtime:end -->
+
+These methods register SharedKernel messaging through `AddIntegrationEvents<TContext>()`. The Admin API chains
+`WithOutbox()`, `WithPostgreSqlTransportProducer(...)` and, with its background services, `WithPostgreSqlOutboxRelay()`.
+The Catalog worker chains `WithPostgreSqlTransportConsumer(...)` and `WithHostedConsumer()`.
 
 ```mermaid
 flowchart LR

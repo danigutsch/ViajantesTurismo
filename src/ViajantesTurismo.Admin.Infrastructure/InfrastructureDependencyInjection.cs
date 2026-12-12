@@ -129,8 +129,9 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IBrandingRecoveryActionStore, EfBrandingRecoveryActionStore>();
         AddAdminTourIntegrationEventContracts(builder.Services);
         builder.Services.AddDomainEventProcessing();
-        builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        builder.Services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        builder.Services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
 
         var shouldAddRuntimeBackgroundServices = addRuntimeBackgroundServices
             ?? !OpenApiGenerationMode.IsEnabled(builder.Environment);
@@ -155,8 +156,9 @@ public static class InfrastructureDependencyInjection
         builder.AddAdminWriteDbContext();
         AddAdminTourIntegrationEventContracts(builder.Services);
         builder.Services.AddDomainEventProcessing();
-        builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        builder.Services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        builder.Services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         if (builder.Environment.IsDevelopment())
         {
             builder.Services.AddScoped(sp => new DevelopmentDataInitializer(
@@ -188,8 +190,9 @@ public static class InfrastructureDependencyInjection
         builder.AddAdminWriteDbContext();
         AddAdminTourIntegrationEventContracts(builder.Services);
         builder.Services.AddDomainEventProcessing();
-        builder.Services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        builder.Services.AddIntegrationEventTransportStorage<AdminWriteDbContext>();
+        builder.Services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithTransportStorage();
         builder.Services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
         builder.Services.AddScoped<ITourRetirementCompletion, TourRetirementCompletion>();
         builder.Services.AddAdminBrandingProjection();
@@ -204,13 +207,15 @@ public static class InfrastructureDependencyInjection
                     options,
                     builder.Environment.IsDevelopment());
             });
-        builder.Services.AddPostgreSqlIntegrationEventTransportConsumer<AdminBrandingTransportDbContext>(
-            IntegrationEventConsumerNames.Admin,
-            static options =>
-            {
-                options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts;
-                options.DeferConsumeWhen = static exception => exception is BrandingProjectionRecoveringException;
-            });
+        builder.Services.AddIntegrationEvents<AdminBrandingTransportDbContext>()
+            .WithPostgreSqlTransportConsumer(
+                IntegrationEventConsumerNames.Admin,
+                static options =>
+                {
+                    options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts;
+                    options.DeferConsumeWhen = static exception => exception is BrandingProjectionRecoveringException;
+                })
+            .WithHostedConsumer();
 
         return builder;
     }
@@ -298,9 +303,7 @@ public static class InfrastructureDependencyInjection
         {
             builder.Services.AddScoped<DocumentMaintenanceDrain>();
             builder.Services.AddHostedService<DurableDocumentMaintenanceHostedService>();
-            builder.Services.AddIntegrationEventOutboxRelay<AdminWriteDbContext>(
-                static options => options.StorePublishExceptionTypeOnly = true);
-            builder.Services.AddPostgreSqlIntegrationEventOutboxRelayAtomicClaims<AdminWriteDbContext>();
+            builder.Services.AddIntegrationEvents<AdminWriteDbContext>().WithPostgreSqlOutboxRelay();
         }
 
         return builder;
@@ -326,13 +329,14 @@ public static class InfrastructureDependencyInjection
     private static void AddAdminReadDbContext<TApplicationBuilder>(this TApplicationBuilder builder)
         where TApplicationBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddIntegrationEventTransportStorage<AdminReadDbContext>();
-        builder.Services.AddIntegrationEventOutboxStorage<AdminReadDbContext>();
-        builder.Services.ConfigureIntegrationEventStorage<AdminReadDbContext>(options =>
-        {
-            options.ExcludeOutboxFromMigrations = true;
-            options.ExcludeTransportFromMigrations = true;
-        });
+        builder.Services.AddIntegrationEvents<AdminReadDbContext>()
+            .WithStorage(static options =>
+            {
+                options.ExcludeOutboxFromMigrations = true;
+                options.ExcludeTransportFromMigrations = true;
+            })
+            .WithTransportStorage()
+            .WithOutboxStorage();
         builder.AddNpgsqlDbContext<AdminReadDbContext>(
             ResourceNames.AdminDatabase,
             configureSettings: static settings => settings.DisableRetry = true,

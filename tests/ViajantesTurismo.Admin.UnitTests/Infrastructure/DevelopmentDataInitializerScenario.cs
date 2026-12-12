@@ -35,7 +35,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     public static DevelopmentDataInitializerScenario Create()
     {
         var services = new ServiceCollection();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {
             options.UseInMemoryDatabase(Guid.CreateVersion7().ToString("N"));

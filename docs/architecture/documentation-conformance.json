@@ -100,7 +100,7 @@
           "parameterCount": 1
         }
       ],
-      "includedIdentifierFragments": ["IntegrationEvent"],
+      "includedIdentifierFragments": ["IntegrationEventContracts", "IntegrationEventTransport", "IntegrationEventWorker"],
       "includedIdentifiers": [
         "AddAdminRuntimeBackgroundServices",
         "CatalogProjectionHostedService"
@@ -143,6 +143,42 @@
           "methodName": "AddCatalogHostedIntegrationEventTransport",
           "parameterCount": 1,
           "invokedMethodName": "AddCatalogIntegrationEventTransportConsumer",
+          "expectedCount": 1
+        },
+        {
+          "sourcePath": "src/ViajantesTurismo.Admin.Infrastructure/InfrastructureDependencyInjection.cs",
+          "methodName": "AddInfrastructure",
+          "parameterCount": 2,
+          "invokedMethodName": "WithOutbox",
+          "expectedCount": 1
+        },
+        {
+          "sourcePath": "src/ViajantesTurismo.Admin.Infrastructure/InfrastructureDependencyInjection.cs",
+          "methodName": "AddInfrastructure",
+          "parameterCount": 2,
+          "invokedMethodName": "WithPostgreSqlTransportProducer",
+          "expectedCount": 1,
+          "expectedArguments": ["IntegrationEventConsumerNames.Catalog"]
+        },
+        {
+          "sourcePath": "src/ViajantesTurismo.Admin.Infrastructure/InfrastructureDependencyInjection.cs",
+          "methodName": "AddAdminRuntimeBackgroundServices",
+          "parameterCount": 2,
+          "invokedMethodName": "WithPostgreSqlOutboxRelay",
+          "expectedCount": 1
+        },
+        {
+          "sourcePath": "src/ViajantesTurismo.Catalog.Infrastructure/InfrastructureDependencyInjection.cs",
+          "methodName": "AddCatalogIntegrationEventTransportConsumer",
+          "parameterCount": 1,
+          "invokedMethodName": "WithPostgreSqlTransportConsumer",
+          "expectedCount": 1
+        },
+        {
+          "sourcePath": "src/ViajantesTurismo.Catalog.Infrastructure/InfrastructureDependencyInjection.cs",
+          "methodName": "AddCatalogIntegrationEventTransportConsumer",
+          "parameterCount": 1,
+          "invokedMethodName": "WithHostedConsumer",
           "expectedCount": 1
         }
       ]
