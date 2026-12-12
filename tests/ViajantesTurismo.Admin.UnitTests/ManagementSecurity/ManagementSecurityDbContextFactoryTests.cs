@@ -63,4 +63,14 @@ public sealed class ManagementSecurityDbContextFactoryTests
         // Assert
         sensitiveLogging.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Registered_security_context_never_replays_a_failed_unit_of_work()
+    {
+        // Act
+        var retries = ManagementSecurityPersistenceRegistrationTestContext.RetriesOnFailure();
+
+        // Assert
+        retries.ShouldBeFalse();
+    }
 }

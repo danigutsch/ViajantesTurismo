@@ -117,7 +117,7 @@ public sealed class DocumentCommandIdempotency(
     }
 
     private async Task<Result<Guid>> ExecutePrepared(
-        IdempotentDocumentCommand command,
+        DocumentRejectionAuditedCommand<Result<Guid>> command,
         IdempotencyScope scope,
         IdempotencyKey key,
         string templateId,
@@ -144,8 +144,7 @@ public sealed class DocumentCommandIdempotency(
         var storedKey = DigestKey(key);
         var operationKey = new IdempotencyOperation(scope, storedKey);
         var entry = await idempotencyStore.Get(operationKey, ct);
-        var ownsStartedClaim = entry is { State: IdempotencyEntryState.Started } && command.ClaimedAt == entry.StartedAt;
-        var existingResult = ownsStartedClaim ? null : ResolveExistingResult(entry, requestFingerprint);
+        var existingResult = ResolveExistingResult(entry, requestFingerprint);
         if (existingResult is { IsSuccess: true } replayedResult)
         {
             return replayedResult;
@@ -159,7 +158,7 @@ public sealed class DocumentCommandIdempotency(
         return await prepare(async (operation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
         {
             var operationWasInvoked = false;
-            var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, command, ownsStartedClaim, async () =>
+            var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, claimStore, async () =>
             {
                 operationWasInvoked = true;
                 return await operation();
@@ -257,34 +256,27 @@ public sealed class DocumentCommandIdempotency(
         ArgumentException.ThrowIfNullOrWhiteSpace(requestFingerprint);
         ArgumentNullException.ThrowIfNull(operation);
 
-        return await ExecuteMutation(new IdempotencyOperation(scope, key), requestFingerprint, lineageId, null, false, operation, ct);
+        return await ExecuteMutation(new IdempotencyOperation(scope, key), requestFingerprint, lineageId, null, operation, ct);
     }
 
     private async Task<Result<Guid>> ExecuteMutation(
         IdempotencyOperation idempotencyOperation,
         string requestFingerprint,
         Guid lineageId,
-        IdempotentDocumentCommand? command,
-        bool ownsStartedClaim,
+        IDocumentIdempotencyClaimStore? claims,
         Func<Task<Result<Guid>>> operation,
         CancellationToken ct)
     {
-        if (!ownsStartedClaim)
+        var retentionOwner = lineageId.ToString("N");
+        var startedAt = timeProvider.GetUtcNow();
+        var startResult = claims is not null
+            ? await claims.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct)
+            : await idempotencyStore.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct);
+        if (!startResult.Started)
         {
-            var retentionOwner = lineageId.ToString("N");
-            // Align the timestamp with stored precision so the same dispatch can identify its committed claim after rollback.
-            var startedAt = DateTimeOffset.FromUnixTimeMilliseconds(timeProvider.GetUtcNow().ToUnixTimeMilliseconds());
-            var startResult = command is not null && claimStore is not null
-                ? await claimStore.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct)
-                : await idempotencyStore.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct);
-            if (!startResult.Started)
-            {
-                return TryGetCompletedDocumentId(startResult.ExistingEntry, requestFingerprint, out var replayedDocumentId)
-                    ? Result.Ok(replayedDocumentId)
-                    : DocumentErrors.DocumentRevisionAlreadyExists().ConvertError<Guid>();
-            }
-
-            command?.ClaimedAt = startedAt;
+            return TryGetCompletedDocumentId(startResult.ExistingEntry, requestFingerprint, out var replayedDocumentId)
+                ? Result.Ok(replayedDocumentId)
+                : DocumentErrors.DocumentRevisionAlreadyExists().ConvertError<Guid>();
         }
 
         var ownedResult = await operation();

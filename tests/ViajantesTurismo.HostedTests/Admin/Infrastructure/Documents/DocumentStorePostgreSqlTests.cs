@@ -94,24 +94,6 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task PurgeExpiredDrafts_runs_with_the_production_retry_strategy()
-    {
-        // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(
-            now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        await Scenario.Seed(expired);
-
-        // Act
-        var removedCount = await Scenario.PurgeExpiredDraftsWithRetries(
-            now,
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        removedCount.ShouldBe(1);
-    }
-
-    [Fact]
     public async Task PurgeExpiredDrafts_rolls_back_revision_deletion_when_lineage_cleanup_fails()
     {
         // Arrange

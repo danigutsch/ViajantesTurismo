@@ -70,15 +70,9 @@ internal sealed class AdminWriteDbContext(
     {
         ArgumentNullException.ThrowIfNull(unit);
 
-        return await Database.CreateExecutionStrategy().ExecuteAsync((Context: this, Unit: unit), ExecuteInReadCommitted, ct);
-    }
-
-    private static async Task<T> ExecuteInReadCommitted<T>(
-        (AdminWriteDbContext Context, Func<Task<T>> Unit) state, CancellationToken ct)
-    {
-        state.Context.ChangeTracker.Clear();
-        await using var transaction = await state.Context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var result = await state.Unit();
+        ChangeTracker.Clear();
+        await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var result = await unit();
         await transaction.CommitAsync(ct);
         return result;
     }

@@ -6,8 +6,7 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Customers;
 /// <summary>Observes the import transaction and can inject a failure around the real save.</summary>
 internal sealed class CustomerImportSaveProbe(
     AdminWriteDbContext dbContext,
-    Func<Task>? beforeSave = null,
-    Action<int>? afterSave = null) : IUnitOfWork
+    Func<Task>? beforeSave = null) : IUnitOfWork
 {
     /// <summary>Gets whether the command was already in an explicit transaction at save time.</summary>
     public bool UsedTransaction
@@ -32,6 +31,5 @@ internal sealed class CustomerImportSaveProbe(
         }
 
         await dbContext.SaveEntities(ct);
-        afterSave?.Invoke(SaveCalls);
     }
 }

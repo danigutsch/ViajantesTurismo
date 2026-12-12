@@ -196,6 +196,7 @@ public static class InfrastructureDependencyInjection
 
         builder.AddNpgsqlDbContext<AdminBrandingTransportDbContext>(
             ResourceNames.CatalogDatabase,
+            configureSettings: static settings => settings.DisableRetry = true,
             configureDbContextOptions: options =>
             {
                 ConfigureNpgsqlTracing(options, BrandingTransportDataSourceName);
@@ -318,6 +319,7 @@ public static class InfrastructureDependencyInjection
 
         builder.AddNpgsqlDbContext<AdminWriteDbContext>(
             ResourceNames.AdminDatabase,
+            configureSettings: static settings => settings.DisableRetry = true,
             configureDbContextOptions: options => ConfigureAdminWriteDbContext(builder, options));
     }
 
@@ -333,6 +335,7 @@ public static class InfrastructureDependencyInjection
         });
         builder.AddNpgsqlDbContext<AdminReadDbContext>(
             ResourceNames.AdminDatabase,
+            configureSettings: static settings => settings.DisableRetry = true,
             configureDbContextOptions: options => ConfigureReadDatabaseOptions(builder, options));
     }
 

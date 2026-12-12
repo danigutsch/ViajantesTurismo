@@ -174,27 +174,6 @@ public sealed class CustomerEmailPostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task Retrying_after_the_first_database_flush_persists_the_import_once()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await Scenario.ApplyLatestMigration(ct);
-        var secondRow = ImportRow.Replace("email@example.com", "second@example.com", StringComparison.Ordinal);
-        var csv = ImportHeaders + "\n" + ImportRow + "\n" + secondRow;
-
-        // Act
-        var (result, saveCalls) = await Scenario.RetryImportAfterRealSave(csv, ct);
-        var count = await Scenario.CountCustomers(ct);
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.SuccessCount.ShouldBe(2);
-        result.Value.ErrorCount.ShouldBe(0);
-        saveCalls.ShouldBe(2);
-        count.ShouldBe(2);
-    }
-
-    [Fact]
     public void Fresh_admin_migration_allows_common_us_english_utf8_spelling()
     {
         // Arrange

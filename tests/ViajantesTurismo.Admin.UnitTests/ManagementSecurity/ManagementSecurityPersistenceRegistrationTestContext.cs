@@ -32,4 +32,17 @@ internal static class ManagementSecurityPersistenceRegistrationTestContext
         var options = provider.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<ManagementSecurityDbContext>>();
         return options.FindExtension<CoreOptionsExtension>()?.IsSensitiveDataLoggingEnabled ?? false;
     }
+
+    /// <summary>
+    /// Returns whether the registered security context replays a failed unit of work by itself.
+    /// </summary>
+    public static bool RetriesOnFailure()
+    {
+        var services = new ServiceCollection();
+        services.AddManagementSecurityPersistence("Host=localhost;Database=security;Username=security;Password=test-only");
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        return scope.ServiceProvider.GetRequiredService<ManagementSecurityDbContext>().Database.CreateExecutionStrategy().RetriesOnFailure;
+    }
 }

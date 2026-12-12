@@ -1,4 +1,5 @@
 using SharedKernel.Idempotency;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
@@ -9,7 +10,7 @@ public sealed record RegenerateDocumentDraftCommand(
     string TemplateId,
     string TemplateVersion,
     DocumentAuditContext AuditContext,
-    IdempotencyKey IdempotencyKey) : IdempotentDocumentCommand(AuditContext)
+    IdempotencyKey IdempotencyKey) : DocumentRejectionAuditedCommand<Result<Guid>>(AuditContext)
 {
     /// <inheritdoc />
     public override DocumentAuditOperation AuditOperation => DocumentAuditOperation.Regenerate;

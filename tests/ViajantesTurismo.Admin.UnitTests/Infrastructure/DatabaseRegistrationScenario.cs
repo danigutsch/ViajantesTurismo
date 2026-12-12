@@ -14,23 +14,23 @@ namespace ViajantesTurismo.Admin.UnitTests.Infrastructure;
 
 /// <summary>
 /// Composes one infrastructure module, forces its Npgsql data sources into existence without opening a connection,
-/// and exposes the pool names those data sources report.
+/// and exposes the pool names those data sources report and whether each context replays failed work.
 /// </summary>
-internal sealed class DataSourceNamingScenario : IDisposable
+internal sealed class DatabaseRegistrationScenario : IDisposable
 {
     private readonly ServiceProvider provider;
 
-    private DataSourceNamingScenario(ServiceProvider provider)
+    private DatabaseRegistrationScenario(ServiceProvider provider)
     {
         this.provider = provider;
     }
 
     /// <summary>Composes the Admin API infrastructure and touches its write and read contexts.</summary>
-    public static DataSourceNamingScenario ForAdmin()
+    public static DatabaseRegistrationScenario ForAdmin()
     {
         var builder = CreateBuilder();
         builder.AddInfrastructure();
-        var scenario = new DataSourceNamingScenario(builder.Services.BuildServiceProvider());
+        var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchContext<AdminWriteDbContext>();
         scenario.TouchContext<AdminReadDbContext>();
 
@@ -38,22 +38,22 @@ internal sealed class DataSourceNamingScenario : IDisposable
     }
 
     /// <summary>Composes the Admin integration-event worker and touches its Catalog transport data source.</summary>
-    public static DataSourceNamingScenario ForAdminWorker()
+    public static DatabaseRegistrationScenario ForAdminWorker()
     {
         var builder = CreateBuilder();
         builder.AddAdminIntegrationEventWorkerInfrastructure();
-        var scenario = new DataSourceNamingScenario(builder.Services.BuildServiceProvider());
+        var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchContext<AdminBrandingTransportDbContext>();
 
         return scenario;
     }
 
     /// <summary>Composes Catalog infrastructure and touches its default and lock data sources.</summary>
-    public static DataSourceNamingScenario ForCatalog()
+    public static DatabaseRegistrationScenario ForCatalog()
     {
         var builder = CreateBuilder();
         builder.AddCatalogInfrastructure();
-        var scenario = new DataSourceNamingScenario(builder.Services.BuildServiceProvider());
+        var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchDefaultDataSource();
         scenario.TouchKeyedDataSource(ResourceNames.CatalogDatabase);
 
@@ -61,25 +61,36 @@ internal sealed class DataSourceNamingScenario : IDisposable
     }
 
     /// <summary>Composes the Catalog integration-event transport and touches its Admin database data source.</summary>
-    public static DataSourceNamingScenario ForCatalogTransport()
+    public static DatabaseRegistrationScenario ForCatalogTransport()
     {
         var builder = CreateBuilder();
         builder.AddCatalogHostedIntegrationEventTransport();
-        var scenario = new DataSourceNamingScenario(builder.Services.BuildServiceProvider());
+        var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchContext<CatalogIntegrationTransportDbContext>();
 
         return scenario;
     }
 
     /// <summary>Composes Branding infrastructure and touches its data source.</summary>
-    public static DataSourceNamingScenario ForBranding()
+    public static DatabaseRegistrationScenario ForBranding()
     {
         var builder = CreateBuilder();
         builder.AddBrandingInfrastructure();
-        var scenario = new DataSourceNamingScenario(builder.Services.BuildServiceProvider());
+        var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchContext<BrandingDbContext>();
 
         return scenario;
+    }
+
+    /// <summary>Returns whether the composed context replays a failed unit of work by itself.</summary>
+    /// <typeparam name="TContext">The context to inspect.</typeparam>
+    public bool RetriesOnFailure<TContext>()
+        where TContext : DbContext
+    {
+        using var scope = provider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TContext>();
+
+        return context.Database.CreateExecutionStrategy().RetriesOnFailure;
     }
 
     /// <summary>Disposes the service provider.</summary>

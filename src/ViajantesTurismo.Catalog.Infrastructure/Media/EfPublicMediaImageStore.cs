@@ -57,11 +57,10 @@ internal sealed class EfPublicMediaImageStore(
         ArgumentNullException.ThrowIfNull(image);
 
         var sanitizedImage = image.Copy();
-        var strategy = dbContext.Database.CreateExecutionStrategy();
 
         try
         {
-            await strategy.ExecuteAsync(() => ReplaceImage(sanitizedImage, ct)).ConfigureAwait(false);
+            await ReplaceImage(sanitizedImage, ct).ConfigureAwait(false);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.GalleryPlacementRule)
         {

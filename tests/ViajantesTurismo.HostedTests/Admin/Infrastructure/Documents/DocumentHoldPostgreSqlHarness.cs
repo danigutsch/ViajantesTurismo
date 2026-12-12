@@ -58,9 +58,9 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         this.provider = provider;
     }
 
-    /// <summary>Creates the harness over the given database; the schema must already be migrated. Retry must be off to hold a transaction open. A given failure replaces the real hold guard with one that always throws it. A given clock replaces the system clock.</summary>
+    /// <summary>Creates the harness over the given database; the schema must already be migrated. A given failure replaces the real hold guard with one that always throws it. A given clock replaces the system clock.</summary>
     public static DocumentHoldPostgreSqlHarness Create(
-        string connectionString, bool enableRetryOnFailure = true, Exception? holdGuardFailure = null, TimeProvider? timeProvider = null)
+        string connectionString, Exception? holdGuardFailure = null, TimeProvider? timeProvider = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(timeProvider ?? TimeProvider.System);
@@ -74,13 +74,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
 
         services.AddIntegrationEventOutbox<AdminWriteDbContext>();
         services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
-        services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString, npgsql =>
-        {
-            if (enableRetryOnFailure)
-            {
-                npgsql.EnableRetryOnFailure();
-            }
-        }));
+        services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         services.AddScoped<IDocumentStore, DocumentStore>();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();

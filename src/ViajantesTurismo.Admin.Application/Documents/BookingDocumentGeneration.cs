@@ -19,7 +19,7 @@ internal sealed class BookingDocumentGeneration(
 {
     /// <summary>Reads and validates the sources, creates the lineage, and commits it through the idempotency boundary.</summary>
     public async Task<Result<Guid>> Prepare(
-        IdempotentDocumentCommand command,
+        DocumentRejectionAuditedCommand<Result<Guid>> command,
         BookingDocumentRequest request,
         BookingDocumentContentFactory createContent,
         DocumentCommandCommit commit,

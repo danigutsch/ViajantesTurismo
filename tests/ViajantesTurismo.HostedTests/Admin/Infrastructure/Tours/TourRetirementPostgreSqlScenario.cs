@@ -3,7 +3,6 @@ extern alias AdminWorker;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -41,7 +40,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
 {
     /// <summary>Creates a test-owned host and seeds an existing Tour and customer.</summary>
     internal static async Task<(TourRetirementPostgreSqlScenario Scenario, Guid TourId, Guid CustomerId)> Create(
-        string connectionString, CancellationToken ct, IInterceptor? interceptor = null)
+        string connectionString, CancellationToken ct)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.Configuration[$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = connectionString;
@@ -49,10 +48,6 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         builder.AddApplication();
         builder.AddInfrastructure(addRuntimeBackgroundServices: false);
         builder.Services.Replace(ServiceDescriptor.Singleton(_ => new PaymentProtection(new EphemeralDataProtectionProvider())));
-        if (interceptor is not null)
-        {
-            builder.Services.ConfigureDbContext<AdminWriteDbContext>(options => options.AddInterceptors(interceptor));
-        }
 
         var services = builder.Services.BuildServiceProvider();
         try

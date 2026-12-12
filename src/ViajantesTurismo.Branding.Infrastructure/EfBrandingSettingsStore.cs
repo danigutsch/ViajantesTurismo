@@ -91,15 +91,6 @@ internal sealed class EfBrandingSettingsStore(
     {
         ArgumentNullException.ThrowIfNull(precondition);
 
-        return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(
-            _ => ReplaceLogoRevision(logo, precondition, ct), ct).ConfigureAwait(false);
-    }
-
-    private async Task<BrandingSettingsSnapshot?> ReplaceLogoRevision(
-        BrandingLogo? logo,
-        Func<BrandingSettingsSnapshot?, bool> precondition,
-        CancellationToken ct)
-    {
         var existing = await Load(ct).ConfigureAwait(false);
         if (!precondition(ToSnapshot(existing)))
         {
@@ -155,19 +146,10 @@ internal sealed class EfBrandingSettingsStore(
     {
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using var _ = transaction.ConfigureAwait(false);
-        try
-        {
-            await PostgreSqlBrandingLogos.InsertOrReuse(dbContext, logo, timeProvider.GetUtcNow(), ct).ConfigureAwait(false);
-            current.ApplyLogoRevision(settings, logo.Sha256);
-            await CommitRevision(current, ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            // The execution strategy must reload the revision and recreate tracked inserts when it retries.
-            dbContext.ChangeTracker.Clear();
-            throw;
-        }
+        await PostgreSqlBrandingLogos.InsertOrReuse(dbContext, logo, timeProvider.GetUtcNow(), ct).ConfigureAwait(false);
+        current.ApplyLogoRevision(settings, logo.Sha256);
+        await CommitRevision(current, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
