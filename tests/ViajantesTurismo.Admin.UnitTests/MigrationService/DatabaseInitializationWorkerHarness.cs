@@ -139,7 +139,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         });
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IBrandingSettingsStore, EmptyBrandingSettingsStore>();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {
             options.UseInMemoryDatabase(adminDatabaseName, adminDatabaseRoot);

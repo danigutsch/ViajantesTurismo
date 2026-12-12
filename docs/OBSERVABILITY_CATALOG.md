@@ -28,6 +28,7 @@ use is a removal candidate. Verdicts:
 | `ViajantesTurismo.Admin.Documents` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `document-operations` |
 | `ViajantesTurismo.Branding` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `branding-cache` |
 | `SharedKernel.AspNetCore` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
+| `SharedKernel.AspNetCore.Authentication` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
 | `SharedKernel.AspNetCore.RateLimiting` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
 | `SharedKernel.AspNetCore.Authentication.Bff` | SharedKernel defaults, `SharedKernel.*` | `operation-health` |
 | `SharedKernel.Blazor` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
@@ -70,8 +71,8 @@ and `ms` or `s` units become `_milliseconds` or `_seconds`.
 | `branding.cache.invalidations` | `ViajantesTurismo.Branding` | `{invalidation}` | outcome | Do invalidations succeed? | `branding-cache`, alert `branding-invalidation-failures` | keep |
 | `branding.settings.source_revision` | `ViajantesTurismo.Branding` | revision | instance | Do instances converge on one revision? | `branding-cache` | keep |
 | `sharedkernel.aspnetcore.unhandled_exceptions` | `SharedKernel.AspNetCore` | `{exception}` | `error.type`, `http.route`, `sharedkernel.aspnetcore.handled` | Is a request failing with an unhandled exception? | `http-platform`, alert `unhandled-exceptions` | keep |
-| `sharedkernel.aspnetcore.authentication.events` | `SharedKernel.AspNetCore` | `{event}` | `sharedkernel.aspnetcore.authentication.event`, `sharedkernel.aspnetcore.authentication.reason`, `sharedkernel.aspnetcore.authentication.scheme` | Are sign-ins failing? | `http-platform` | keep |
-| `sharedkernel.aspnetcore.rate_limit.rejections` | `SharedKernel.AspNetCore` | `{request}` | `sharedkernel.aspnetcore.rate_limit.policy` | Are clients throttled? | `http-platform` | keep |
+| `sharedkernel.aspnetcore.authentication.events` | `SharedKernel.AspNetCore.Authentication` | `{event}` | `sharedkernel.aspnetcore.authentication.event`, `sharedkernel.aspnetcore.authentication.reason`, `sharedkernel.aspnetcore.authentication.scheme` | Are sign-ins failing? | `http-platform` | keep |
+| `sharedkernel.aspnetcore.rate_limit.rejections` | `SharedKernel.AspNetCore.RateLimiting` | `{request}` | `sharedkernel.aspnetcore.rate_limit.policy` | Are clients throttled? | `http-platform` | keep |
 | `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` | `SharedKernel.AspNetCore.RateLimiting` | `{decision}` | `sharedkernel.aspnetcore.rate_limit.policy` | Are visitor quotas enforced per process because the shared store does not answer? | `http-platform`, Shared quota fallbacks | keep |
 | `sharedkernel.blazor.handled_failures` | `SharedKernel.Blazor` | `{failure}` | `error.type`, `sharedkernel.blazor.operation` | Which UI operation shows an error? | `http-platform` | keep |
 | `sharedkernel.mediator.requests` | `SharedKernel.Mediator` | `{request}` | `sharedkernel.mediator.request.name`, `sharedkernel.mediator.outcome` | How often do dispatched requests return, cancel, or throw? Returned failures such as a booking 404 count as `success` for this metric. The Failed mediator results panel identifies them through `mediator.result`. | `mediator` | keep |
@@ -170,11 +171,11 @@ group log records by application resource and severity. Use the owner and EventI
 | Owner/EventId | Event (level) | Fields | Question answered | Used by | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | `SharedKernel.AspNetCore/4001` | Unhandled exception (error) | exception type, route template, status, trace correlation | Which request template threw? | `logs`, Recent warnings and errors | keep |
-| `SharedKernel.AspNetCore/4002` | Authentication event (warning) | event, reason, scheme, trace correlation | Why was authentication refused? | `logs`, Recent warnings and errors | keep |
-| `SharedKernel.AspNetCore/4003` | Rate-limit rejection (warning) | policy, trace correlation | Which policy throttled requests? | `logs`, Recent warnings and errors | keep |
 | `SharedKernel.AspNetCore.RateLimiting/4401` | Shared store not configured (information in Development, warning elsewhere; once per policy) | policy | Which policy enforces its allowance in each process because no shared store is registered? | `logs`, Recent warnings and errors | keep |
 | `SharedKernel.AspNetCore.RateLimiting/4402` | Shared store unavailable (warning; once per outage) | policy, error type | When did visitor quotas fall back to process-local allowances? | `logs`, Recent warnings and errors | keep |
 | `SharedKernel.AspNetCore.RateLimiting/4403` | Shared store restored (information) | policy | When did visitor quotas return to the shared allowance? | `logs`, Recent logs | keep |
+| `SharedKernel.AspNetCore.RateLimiting/4404` | Rate-limit rejection (warning) | policy, trace correlation | Which policy throttled requests? | `logs`, Recent warnings and errors | keep |
+| `SharedKernel.AspNetCore.Authentication/4501` | Authentication event (warning) | event, reason, scheme, trace correlation | Why was authentication refused? | `logs`, Recent warnings and errors | keep |
 | `SharedKernel.Blazor/7001` | Handled UI failure (error) | operation, exception type, trace correlation | Which UI operation failed? | `logs`, Recent warnings and errors | keep |
 | `ApplicationVersionLogger/1001` | Application version (information) | application, version | Which version of a worker or host produced the surrounding signals? | `logs`, Recent logs | keep |
 | `PermanentRedirectExtensions/4004` | Redirect target rejected (warning) | none | Did a redirect rule return a target outside the permitted local path form? | `logs`, Recent warnings and errors | keep |

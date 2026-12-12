@@ -18,9 +18,10 @@ internal sealed class CatalogDbContextDesignTimeFactory : IDesignTimeDbContextFa
     public CatalogDbContext CreateDbContext(string[] args)
     {
         var services = new ServiceCollection();
-        services.AddIntegrationEventOutbox<CatalogDbContext>();
+        services.AddIntegrationEvents<CatalogDbContext>()
+            .WithOutbox()
+            .WithTransportStorage();
         CatalogInboxDuplicateRecorder.Register(services);
-        services.AddIntegrationEventTransportStorage<CatalogDbContext>();
 
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<CatalogDbContext>()

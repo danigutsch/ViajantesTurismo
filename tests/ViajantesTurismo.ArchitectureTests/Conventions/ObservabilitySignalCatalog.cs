@@ -28,11 +28,11 @@ internal static class ObservabilitySignalCatalog
     public static readonly string[] SharedKernelLogEvents =
     [
         $"SharedKernel.AspNetCore/{SharedKernel.AspNetCore.AspNetCoreTelemetry.UnhandledExceptionEventId}",
-        $"SharedKernel.AspNetCore/{SharedKernel.AspNetCore.AspNetCoreTelemetry.AuthenticationEventId}",
-        $"SharedKernel.AspNetCore/{SharedKernel.AspNetCore.AspNetCoreTelemetry.RateLimitRejectionEventId}",
+        $"SharedKernel.AspNetCore.Authentication/{SharedKernel.AspNetCore.Authentication.AuthenticationTelemetry.AuthenticationEventId}",
         $"SharedKernel.AspNetCore.RateLimiting/{SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreNotConfiguredEventId}",
         $"SharedKernel.AspNetCore.RateLimiting/{SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreUnavailableEventId}",
         $"SharedKernel.AspNetCore.RateLimiting/{SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.SharedStoreRestoredEventId}",
+        $"SharedKernel.AspNetCore.RateLimiting/{SharedKernel.AspNetCore.RateLimiting.RateLimitingTelemetry.RejectionEventId}",
         "SharedKernel.Blazor/7001",
         "PermanentRedirectExtensions/4004",
         "PollingBackgroundService/3001",

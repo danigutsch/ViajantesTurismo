@@ -13,6 +13,14 @@ internal sealed class FailingLoadEventStore : IEventStore
         CancellationToken ct) => throw new NotSupportedException("This event store only fails reads.");
 
     /// <inheritdoc />
+    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+        StreamId streamId,
+        ExpectedStreamRevision expectedRevision,
+        IReadOnlyCollection<object> events,
+        Guid causationEventId,
+        CancellationToken ct) => throw new NotSupportedException("This event store only fails reads.");
+
+    /// <inheritdoc />
     public ValueTask<IReadOnlyCollection<EventEnvelope>> Load(
         StreamId streamId,
         StreamRevision? afterRevision,

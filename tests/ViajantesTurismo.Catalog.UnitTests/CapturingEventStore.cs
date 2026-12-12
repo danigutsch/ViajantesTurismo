@@ -83,6 +83,14 @@ public sealed class CapturingEventStore(int appendFailures = 0) : IEventStore
         return ValueTask.FromResult(envelopes);
     }
 
+    /// <summary>Always throws because the captured envelopes carry no causation.</summary>
+    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+        StreamId streamId,
+        ExpectedStreamRevision expectedRevision,
+        IReadOnlyCollection<object> events,
+        Guid causationEventId,
+        CancellationToken ct) => throw new NotSupportedException("This event store does not record event causation.");
+
     public ValueTask<IReadOnlyCollection<EventEnvelope>> Load(
         StreamId streamId,
         StreamRevision? afterRevision,

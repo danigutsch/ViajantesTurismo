@@ -53,9 +53,7 @@ public static class BrandingInfrastructureDependencyInjection
         AddBrandingStore(builder.Services);
         if (addOutboxRelay)
         {
-            builder.Services.AddIntegrationEventOutboxRelay<BrandingDbContext>(
-                static options => options.StorePublishExceptionTypeOnly = true);
-            builder.Services.AddPostgreSqlIntegrationEventOutboxRelayAtomicClaims<BrandingDbContext>();
+            builder.Services.AddIntegrationEvents<BrandingDbContext>().WithPostgreSqlOutboxRelay();
             builder.Services.AddHostedService<BrandingLogoReclamationHostedService>();
         }
 
@@ -73,9 +71,10 @@ public static class BrandingInfrastructureDependencyInjection
         services.AddScoped<IBrandingSettingsRevisionStore>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
         services.AddScoped<IBrandingSourceRecovery>(provider => provider.GetRequiredService<EfBrandingSettingsStore>());
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
-        services.ConfigureIntegrationEventStorage<BrandingDbContext>(ConfigureBrandingIntegrationEventStorage);
-        services.AddIntegrationEventOutbox<BrandingDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<BrandingDbContext>(IntegrationEventConsumerNames.Admin);
+        services.AddIntegrationEvents<BrandingDbContext>()
+            .WithStorage(ConfigureBrandingIntegrationEventStorage)
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Admin);
     }
 
     /// <summary>Starts the default Branding settings at revision 1 after migrations when no settings row exists.</summary>

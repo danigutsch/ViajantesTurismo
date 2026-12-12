@@ -10,6 +10,13 @@ public sealed class UnexpectedCancelledEventStore : IEventStore
         IReadOnlyCollection<object> events,
         CancellationToken ct) => throw new OperationCanceledException(ct);
 
+    public ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+        StreamId streamId,
+        ExpectedStreamRevision expectedRevision,
+        IReadOnlyCollection<object> events,
+        Guid causationEventId,
+        CancellationToken ct) => throw new OperationCanceledException(ct);
+
     public ValueTask<IReadOnlyCollection<EventEnvelope>> Load(
         StreamId streamId,
         StreamRevision? afterRevision,

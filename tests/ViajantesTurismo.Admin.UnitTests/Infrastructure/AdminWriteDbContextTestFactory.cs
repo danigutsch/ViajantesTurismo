@@ -36,7 +36,7 @@ internal static class AdminWriteDbContextTestFactory
             services.AddSingleton(enqueuingDispatcher.TimeProvider);
         }
         services.AddDomainEventDispatch<AdminWriteDbContext>();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(
             (provider, options) =>
             {
@@ -77,7 +77,7 @@ internal static class AdminWriteDbContextTestFactory
         services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(
             (provider, options) =>
             {

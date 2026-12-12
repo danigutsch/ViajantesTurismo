@@ -67,6 +67,14 @@ public sealed class CapturingIdempotencyStore(
         return ValueTask.FromResult(IdempotencyStartResult.StartedNew());
     }
 
+    /// <summary>Always throws because Catalog records no retention owner.</summary>
+    public ValueTask<IdempotencyStartResult> TryStart(
+        IdempotencyOperation operation,
+        DateTimeOffset startedAt,
+        TimeSpan? lockDuration,
+        string? retentionOwner,
+        CancellationToken ct) => throw new NotSupportedException("The Catalog inbox records no retention owner.");
+
     public ValueTask Complete(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
@@ -89,14 +97,6 @@ public sealed class CapturingIdempotencyStore(
             resultFingerprint);
 
         return ValueTask.CompletedTask;
-    }
-
-    public async ValueTask Complete(
-        IdempotencyOperation operation,
-        DateTimeOffset completedAt,
-        CancellationToken ct)
-    {
-        await Complete(operation, completedAt, resultFingerprint: null, ct);
     }
 
     public async ValueTask StageCompletion(

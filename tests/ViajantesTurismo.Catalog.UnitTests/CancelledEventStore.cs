@@ -14,6 +14,13 @@ public sealed class CancelledEventStore : IEventStore
         return ValueTask.FromResult<IReadOnlyCollection<EventEnvelope>>([]);
     }
 
+    public async ValueTask<IReadOnlyCollection<EventEnvelope>> Append(
+        StreamId streamId,
+        ExpectedStreamRevision expectedRevision,
+        IReadOnlyCollection<object> events,
+        Guid causationEventId,
+        CancellationToken ct) => await Append(streamId, expectedRevision, events, ct);
+
     public ValueTask<IReadOnlyCollection<EventEnvelope>> Load(
         StreamId streamId,
         StreamRevision? afterRevision,

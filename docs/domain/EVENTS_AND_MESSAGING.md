@@ -147,7 +147,7 @@ context-specific operational policy. Generated and runtime ownership is explicit
 | Integration-event serialization | `SharedKernel.Messaging.IntegrationEvents.SourceGenerator` | `IIntegrationEventSerializer` is singleton and receives closed `JsonTypeInfo<T>` dependencies. |
 | Background envelope delivery | `SharedKernel.Messaging.IntegrationEvents.SourceGenerator` | One consumer scope owns each claimed batch and generated publisher. Each envelope gets an asynchronously disposed child scope that resolves its closed typed handler; messages remain sequential. |
 | Outbox persistence and relay | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | Co-hosting requires context-qualified mapping and registration; each module chooses its schema/table and relay/retry policy. |
-| Inbox idempotency | `SharedKernel.Idempotency.EntityFrameworkCore` | Owns `EfIdempotencyStore<TContext>` and its model configuration. `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` exposes `AddIntegrationEventInbox<TContext>()` as the integration-event composition call; inbox registration is not implied by outbox registration. |
+| Inbox idempotency | `SharedKernel.Idempotency.EntityFrameworkCore` | Owns `EfIdempotencyStore<TContext>` and its model configuration. In `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore`, `AddIntegrationEvents<TContext>().WithInbox()` is the integration-event composition call; `WithOutbox()` does not register an inbox. |
 
 ADR-040 requires context qualification before one process composes multiple module DbContexts. The
 SharedKernel default outbox mapping is `messaging.outbox_messages`; current Admin and Catalog contexts
@@ -300,15 +300,16 @@ Runtime shape:
 - EF Core outbox provider code lives in `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore`.
 - EF Core idempotency provider code lives in `SharedKernel.Idempotency.EntityFrameworkCore`.
 - EF outbox messages default to `messaging.outbox_messages`.
-- `AddIntegrationEventOutbox<TContext>()` registers only the EF outbox and its default model
-  configuration. Its storage overload accepts `IntegrationEventStorageOptions` for a context-owned
-  schema, outbox table, and transport table.
+- `AddIntegrationEvents<TContext>()` registers nothing by itself; each chained `With*` call adds one part.
+  `WithOutbox()` registers only the EF outbox and its default model configuration. `WithStorage(...)`
+  configures `IntegrationEventStorageOptions` for a context-owned schema, outbox table, and transport table.
 - Branding owns `branding.outbox_messages`; Admin and Catalog keep the default in their respective databases.
-- `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` exposes
-  `AddIntegrationEventInbox<TContext>()`; it delegates to the
-  `SharedKernel.Idempotency.EntityFrameworkCore` provider and registers only the shared idempotency
-  store and inbox table model configuration. Its storage overload accepts
-  `IdempotencyStorageOptions`.
+- `WithInbox()` delegates to the `SharedKernel.Idempotency.EntityFrameworkCore` provider and registers only
+  the shared idempotency store and inbox table model configuration. It accepts an optional
+  `IdempotencyStorageOptions` callback.
+- `WithPostgreSqlOutboxRelay()` registers the relay, its `FOR UPDATE SKIP LOCKED` claims and the hosted
+  service that runs it. A failed publication stores only the exception type in `LastPublishError`, never the
+  exception message, because a message can contain payload or personal data.
 - Admin supplies AOT-safe `JsonTypeInfo<T>` metadata; generated composition registers the closed
   `IIntegrationEventSerializer` before the EF outbox resolves it.
 - Provider models and EF migrations are authoritative for envelope, payload, publication, retry/error,
@@ -326,27 +327,29 @@ Runtime shape:
 
 ### Context-qualified EF composition
 
-The no-argument registrations retain `messaging.outbox_messages`,
+Without `WithStorage(...)`, the registrations retain `messaging.outbox_messages`,
 `messaging.transport_messages`, and `messaging.idempotency_keys`, so an existing single-context
 application has no model or migration drift. Co-hosted contexts must give each migration-owned table
 a distinct schema/table pair:
 
 ```csharp
-services.AddIntegrationEventOutbox<ModuleDbContext>(storage =>
-{
-    storage.Schema = "messaging";
-    storage.OutboxSchema = "branding";
-    storage.OutboxTableName = "outbox_messages";
-    storage.TransportTableName = "transport_messages";
-    storage.ExcludeTransportFromMigrations = true;
-});
-services.AddIntegrationEventInbox<ModuleDbContext>(storage =>
-{
-    storage.Schema = "module_messaging";
-    storage.TableName = "idempotency_keys";
-});
-services.AddPostgreSqlIntegrationEventTransportProducer<ModuleDbContext>("downstream");
-services.AddIntegrationEventOutboxRelay<ModuleDbContext>();
+services.AddIntegrationEvents<ModuleDbContext>()
+    .WithStorage(storage =>
+    {
+        storage.Schema = "messaging";
+        storage.OutboxSchema = "branding";
+        storage.OutboxTableName = "outbox_messages";
+        storage.TransportTableName = "transport_messages";
+        storage.ExcludeTransportFromMigrations = true;
+    })
+    .WithOutbox()
+    .WithInbox(storage =>
+    {
+        storage.Schema = "module_messaging";
+        storage.TableName = "idempotency_keys";
+    })
+    .WithPostgreSqlTransportProducer("downstream")
+    .WithPostgreSqlOutboxRelay();
 ```
 
 `Schema` remains the default for both integration-event tables. A non-null `OutboxSchema` or
@@ -354,9 +357,9 @@ services.AddIntegrationEventOutboxRelay<ModuleDbContext>();
 the `Schema` mapping. In the example, the context owns `branding.outbox_messages` while publishing to
 `messaging.transport_messages`.
 
-For a transport-consumer-only context, call
-`ConfigureIntegrationEventStorage<TContext>(...)` before
-`AddPostgreSqlIntegrationEventTransportConsumer<TContext>(...)`.
+A transport-consumer-only context chains `WithStorage(...)`, when it needs other tables, and
+`WithPostgreSqlTransportConsumer(...)`. Only `WithHostedConsumer()` starts the consumer in the process. The
+hosted relay and the hosted consumer stay idle while a process generates OpenAPI documents.
 
 `IIntegrationEventOutbox`, `IIdempotencyStore`, and transport producers are keyed by
 `typeof(TContext)`. Resolve outbox/idempotency keys when more than one context is registered; their
@@ -369,7 +372,7 @@ consumer always requires the unkeyed application or generated publisher.
 In the Catalog database, `CatalogDbContext` owns `messaging.outbox_messages`,
 `messaging.transport_messages`, and `messaging.idempotency_keys`; `BrandingDbContext` owns
 `branding.outbox_messages` and maps `messaging.transport_messages` with migrations excluded. Catalog
-infrastructure calls `UseDefaultIntegrationEventOutbox<CatalogDbContext>()`, so in a host that composes
+infrastructure chains `AsDefaultOutbox()` for `CatalogDbContext`, so in a host that composes
 Catalog and Branding the unkeyed `IIntegrationEventOutbox` is Catalog's whatever the registration
 order; Catalog application code enqueues into the Catalog outbox, and Branding code resolves its
 outbox by context key. Since SharedKernel `0.1.0-alpha.159.1`, a host with several outbox or
@@ -404,7 +407,7 @@ Runtime shape:
 - Core idempotency contracts live in `SharedKernel.Idempotency`.
 - EF Core provider code lives in `SharedKernel.Idempotency.EntityFrameworkCore`.
 - Durable idempotency entries default to `messaging.idempotency_keys`.
-- `AddIntegrationEventInbox<TContext>()` is the integration-event adapter's app-facing startup call for
+- `AddIntegrationEvents<TContext>().WithInbox()` is the integration-event adapter's app-facing startup call for
   consumers that need inbox idempotency. `SharedKernel.Idempotency.EntityFrameworkCore` owns the store,
   entity, and model configuration used by that call.
 - Catalog consumes Admin tour-created events through `IdempotentIntegrationHandler<TIntegrationEvent>`

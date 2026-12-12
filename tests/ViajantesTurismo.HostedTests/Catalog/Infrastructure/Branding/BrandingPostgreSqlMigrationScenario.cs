@@ -48,15 +48,16 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
     {
         var dataSource = _dataSource ?? throw new InvalidOperationException("The Branding PostgreSQL migration scenario has not started.");
         var services = new ServiceCollection();
-        services.ConfigureIntegrationEventStorage<BrandingDbContext>(options =>
-        {
-            options.Schema = "messaging";
-            options.OutboxSchema = "branding";
-            options.TransportSchema = "messaging";
-            options.ExcludeTransportFromMigrations = true;
-        });
-        services.AddIntegrationEventOutbox<BrandingDbContext>();
-        services.AddIntegrationEventTransportStorage<BrandingDbContext>();
+        services.AddIntegrationEvents<BrandingDbContext>()
+            .WithStorage(static options =>
+            {
+                options.Schema = "messaging";
+                options.OutboxSchema = "branding";
+                options.TransportSchema = "messaging";
+                options.ExcludeTransportFromMigrations = true;
+            })
+            .WithOutbox()
+            .WithTransportStorage();
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<BrandingDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<BrandingDbContext>()
@@ -76,7 +77,7 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         services.AddSingleton(TimeProvider.System);
         services.AddScoped(_ => CreateDbContext(interceptor));
         services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
-        services.AddIntegrationEventOutbox<BrandingDbContext>();
+        services.AddIntegrationEvents<BrandingDbContext>().WithOutbox();
         services.AddScoped<EfBrandingSettingsStore>();
         var provider = services.BuildServiceProvider();
         var scope = provider.CreateAsyncScope();

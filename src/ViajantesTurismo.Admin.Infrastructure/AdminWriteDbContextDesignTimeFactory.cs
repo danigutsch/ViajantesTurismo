@@ -25,8 +25,9 @@ internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContex
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
 
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()

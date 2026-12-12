@@ -57,8 +57,9 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
         InfrastructureDependencyInjection.AddAdminTourIntegrationEventContracts(services);
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddPostgreSqlIntegrationEventTransportProducer<AdminWriteDbContext>(IntegrationEventConsumerNames.Catalog);
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDbContext<AdminWriteDbContext>(options =>
         {
             options.UseNpgsql(connectionString);

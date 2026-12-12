@@ -12,4 +12,9 @@ public sealed class TestIntegrationEventOutbox : IIntegrationEventOutbox
         ct.ThrowIfCancellationRequested();
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Discards the event and its workflow correlation; throws only if cancellation was requested.</summary>
+    public async ValueTask Enqueue<TIntegrationEvent>(
+        TIntegrationEvent integrationEvent, Guid workflowCorrelationId, CancellationToken ct)
+        where TIntegrationEvent : IIntegrationEvent => await Enqueue(integrationEvent, ct);
 }

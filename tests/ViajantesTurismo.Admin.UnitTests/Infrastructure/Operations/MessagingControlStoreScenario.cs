@@ -32,8 +32,9 @@ internal sealed class MessagingControlStoreScenario : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now));
         services.AddAdminIntegrationEventContract();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddIntegrationEventTransportStorage<AdminWriteDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithTransportStorage();
         var databaseName = Guid.CreateVersion7().ToString("N");
         var databaseRoot = new InMemoryDatabaseRoot();
         services.AddDbContext<AdminWriteDbContext>(options =>

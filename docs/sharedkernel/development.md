@@ -6,10 +6,10 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1366.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1366.1)
-from clean library revision `0c3dd87387dcca0f8359b1f392dde7dfdee94c62`. The pin records Linux and Windows package
-consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48953723657)
+The app pins [`0.1.0-alpha.1406.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1406.1)
+from clean library revision `f575b723b0fd8f8e31d21cda8f068f5495406325`. The pin records the evidence for Linux and
+Windows package consumption and NativeAOT on `net11.0` as it was when the candidate was built: pending. The results of
+the published candidate validation are added with `dotnet release merge-evidence`.
 
 The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
 tag but cannot be staged again.

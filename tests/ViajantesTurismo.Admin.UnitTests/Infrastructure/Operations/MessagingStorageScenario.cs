@@ -27,10 +27,12 @@ internal sealed class MessagingStorageScenario : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
         services.AddAdminIntegrationEventContract();
-        services.AddIntegrationEventOutbox<AdminWriteDbContext>();
-        services.AddIntegrationEventTransportStorage<AdminWriteDbContext>();
-        services.AddIntegrationEventOutboxStorage<AdminReadDbContext>();
-        services.AddIntegrationEventTransportStorage<AdminReadDbContext>();
+        services.AddIntegrationEvents<AdminWriteDbContext>()
+            .WithOutbox()
+            .WithTransportStorage();
+        services.AddIntegrationEvents<AdminReadDbContext>()
+            .WithOutboxStorage()
+            .WithTransportStorage();
         var name = Guid.CreateVersion7().ToString("N");
         var root = new InMemoryDatabaseRoot();
         services.AddDbContext<AdminWriteDbContext>(options =>
