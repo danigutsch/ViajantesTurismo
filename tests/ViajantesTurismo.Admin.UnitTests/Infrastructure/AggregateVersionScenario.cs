@@ -22,6 +22,7 @@ internal sealed class AggregateVersionScenario
 
     private readonly DbContextOptions<AdminWriteDbContext> options = new DbContextOptionsBuilder<AdminWriteDbContext>()
         .UseInMemoryDatabase(Guid.NewGuid().ToString("N"), new InMemoryDatabaseRoot())
+        .EnableServiceProviderCaching(false)
         .Options;
 
     private readonly Tour tour = EntityBuilders.BuildTour();
@@ -102,7 +103,10 @@ internal sealed class AggregateVersionScenario
     /// <summary>Names each foreign key that points into a tour or a customer from outside its own tables.</summary>
     public static IReadOnlyList<string> ReadRecordsThatReferenceAnAggregate()
     {
-        using var context = new AdminWriteDbContext(new DbContextOptionsBuilder<AdminWriteDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options);
+        using var context = new AdminWriteDbContext(new DbContextOptionsBuilder<AdminWriteDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .EnableServiceProviderCaching(false)
+            .Options);
         return [.. context.Model.GetEntityTypes()
             .SelectMany(type => type.GetForeignKeys())
             .Where(key => !key.IsOwnership && (key.PrincipalEntityType.ClrType == typeof(Tour)
