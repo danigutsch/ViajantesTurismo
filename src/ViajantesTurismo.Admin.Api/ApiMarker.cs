@@ -5,10 +5,6 @@ namespace ViajantesTurismo.Admin.Api;
 /// </summary>
 public sealed class ApiMarker
 {
-    private ApiMarker()
-    {
-    }
-
     /// <summary>
     /// Gets the API assembly.
     /// </summary>

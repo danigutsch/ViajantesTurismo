@@ -7,10 +7,6 @@ namespace ViajantesTurismo.Catalog.Api;
 /// </summary>
 public sealed class CatalogApiMarker
 {
-    private CatalogApiMarker()
-    {
-    }
-
     /// <summary>
     /// Gets the Catalog API assembly.
     /// </summary>
