@@ -31,7 +31,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-2024-001", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("TOUR-2024-001", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("TOUR-2024-001", StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("R$", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("R$", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain(MoneyText.Of(1500.00m, "BRL"), StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains('€', StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains('€', StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain(MoneyText.Of(1200.00m, "EUR"), StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains(MoneyText.Of(1800.00m, "USD"), StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains(MoneyText.Of(1800.00m, "USD"), StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain(MoneyText.Of(1800.00m, "USD"), StringComparison.Ordinal);
@@ -101,7 +101,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-success").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-success").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-success");
@@ -122,7 +122,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-danger").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-danger").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-danger");
@@ -144,7 +144,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-warning");
@@ -171,7 +171,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-success").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-success").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-success");
@@ -198,7 +198,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-danger").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-danger").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-danger");
@@ -225,7 +225,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("span.badge.bg-warning").Count > 0);
 
         // Assert
         var badge = cut.Find("span.badge.bg-warning");
@@ -239,7 +239,7 @@ public class IndexPageTests : BunitContext
         _fakeToursApi.AddTour(BuildTourDto(identifier: "TOUR-A", name: "Alpha Tour"));
         _fakeToursApi.AddTour(BuildTourDto(identifier: "TOUR-Z", name: "Zulu Tour"));
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Alpha Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Alpha Tour", StringComparison.Ordinal));
 
         // Act
         var nameSortLink = cut.FindAll("a.col-title").ShouldHaveSingleItem(link => link.TextContent.Trim() == "Name");

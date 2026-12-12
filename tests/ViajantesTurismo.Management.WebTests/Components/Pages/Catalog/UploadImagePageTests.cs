@@ -69,7 +69,7 @@ public sealed class UploadImagePageTests : BunitContext
         await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
         await cut.Find("#caption").ChangeAsync("Mountain pass");
         await cut.Find("form").SubmitAsync();
-        await cut.WaitForStateAsync(() => cut.FindAll("[role='status']").Count == 1, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll("[role='status']").Count == 1);
 
         // Assert
         catalogApi.LastUploadedTourId.ShouldBe(tourId);

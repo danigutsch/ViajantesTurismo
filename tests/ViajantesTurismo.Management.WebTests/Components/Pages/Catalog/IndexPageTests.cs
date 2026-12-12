@@ -30,7 +30,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Catalog Tours", StringComparison.Ordinal);
@@ -50,7 +50,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("No Catalog tours", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No Catalog tours", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("No Catalog tours are available yet", StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("could not be loaded", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("could not be loaded", StringComparison.Ordinal));
 
         // Assert
         var alert = cut.Find(".alert-danger");
@@ -79,7 +79,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-010", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("TOUR-010", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("pagination", StringComparison.OrdinalIgnoreCase);
@@ -100,7 +100,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-011", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("TOUR-011", StringComparison.Ordinal));
 
         // Assert
         catalogApi.TourPageRequests.ShouldHaveSingleItem().ShouldBe((2, CatalogTourListSort.Identifier, true));
@@ -118,7 +118,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("TOUR-001", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("TOUR-001", StringComparison.Ordinal));
 
         // Assert
         catalogApi.TourPageRequests.ShouldHaveSingleItem().ShouldBe((1, CatalogTourListSort.Title, false));
@@ -133,7 +133,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("/photo-credits\"", StringComparison.Ordinal);
@@ -149,7 +149,7 @@ public sealed class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("First Public Tour", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldNotContain("photo-credits", StringComparison.Ordinal);
