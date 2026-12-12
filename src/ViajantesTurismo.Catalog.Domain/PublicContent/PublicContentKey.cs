@@ -45,8 +45,8 @@ public sealed record PublicContentKey : IComparable<PublicContentKey>
     public static PublicContentKey RequireCanonical(string value)
     {
         var result = Create(value);
-        // Legacy keys normalize before uppercasing. Uppercasing can produce a non-NFC value, so compare canonical
-        // forms only to validate the persisted text; never replace that exact storage identity with the comparison form.
+        // Create normalizes before uppercasing, and uppercasing can produce a non-NFC value, so compare canonical forms
+        // only to validate the persisted text; never replace that exact storage identity with the comparison form.
         return value is not null && result.IsSuccess && value.Length <= CatalogDomainLimits.MaxDefaultLength
             && string.Equals(result.Value.Value.Normalize(NormalizationForm.FormC), value.Normalize(NormalizationForm.FormC), StringComparison.Ordinal)
             ? new PublicContentKey(value)

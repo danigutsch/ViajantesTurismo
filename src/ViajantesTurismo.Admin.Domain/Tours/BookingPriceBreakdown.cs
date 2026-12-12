@@ -59,7 +59,7 @@ internal sealed class BookingPriceBreakdown : ValueObject
         return Result.Ok(new BookingPriceBreakdown(subtotal, discountAmount));
     }
 
-    /// <summary>Calculates the exact subtotal, including for previously persisted bookings awaiting revision.</summary>
+    /// <summary>Calculates the exact subtotal of the price components.</summary>
     internal static decimal CalculateSubtotal(decimal basePrice, decimal roomAdditionalCost, decimal principalBikePrice, decimal companionBikePrice) =>
         basePrice + roomAdditionalCost + principalBikePrice + companionBikePrice;
 

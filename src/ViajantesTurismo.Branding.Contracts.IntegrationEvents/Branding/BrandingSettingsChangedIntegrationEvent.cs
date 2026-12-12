@@ -5,9 +5,8 @@ namespace ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
 
 /// <summary>
 /// Carries a complete Branding settings revision, including the re-encoded logo bytes, to downstream projections.
-/// A null logo field is omitted on write because the source-generated writer would otherwise emit an empty byte payload.
-/// The logo fields are additive and nullable, so version 1 stays compatible: events published before they existed
-/// deserialize without a logo.
+/// The logo fields are null for a revision without a logo; a null logo field is omitted on write because the
+/// source-generated writer would otherwise emit an empty byte payload.
 /// </summary>
 /// <param name="EventId">The stable event identifier used for idempotent consumption.</param>
 /// <param name="OccurredAt">The UTC instant when the revision was committed.</param>

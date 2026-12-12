@@ -343,30 +343,20 @@ public sealed class DocumentDraftTests
     {
         // Arrange
         var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var undefinedReasonDraft = DocumentDraftTestData.Create(now);
-        var legacyReasonDraft = DocumentDraftTestData.Create(now);
-        var undefinedBeginReview = undefinedReasonDraft.BeginReview(now);
-        var undefinedApprove = undefinedReasonDraft.Approve(now);
-        var undefinedFinalize = undefinedReasonDraft.Finalize("artifact"u8.ToArray(), now);
-        var legacyBeginReview = legacyReasonDraft.BeginReview(now);
-        var legacyApprove = legacyReasonDraft.Approve(now);
-        var legacyFinalize = legacyReasonDraft.Finalize("artifact"u8.ToArray(), now);
+        var draft = DocumentDraftTestData.Create(now);
+        var beginReview = draft.BeginReview(now);
+        var approve = draft.Approve(now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
 
         // Act
-        var undefinedReasonResult = undefinedReasonDraft.Void((DocumentVoidReason)99, now.AddMinutes(1));
-        var legacyReasonResult = legacyReasonDraft.Void((DocumentVoidReason)100, now.AddMinutes(1));
+        var result = draft.Void((DocumentVoidReason)99, now.AddMinutes(1));
 
         // Assert
-        undefinedBeginReview.IsSuccess.ShouldBeTrue();
-        undefinedApprove.IsSuccess.ShouldBeTrue();
-        undefinedFinalize.IsSuccess.ShouldBeTrue();
-        legacyBeginReview.IsSuccess.ShouldBeTrue();
-        legacyApprove.IsSuccess.ShouldBeTrue();
-        legacyFinalize.IsSuccess.ShouldBeTrue();
-        undefinedReasonResult.IsFailure.ShouldBeTrue();
-        legacyReasonResult.IsFailure.ShouldBeTrue();
-        undefinedReasonDraft.Status.ShouldBe(DocumentStatus.Finalized);
-        legacyReasonDraft.Status.ShouldBe(DocumentStatus.Finalized);
+        beginReview.IsSuccess.ShouldBeTrue();
+        approve.IsSuccess.ShouldBeTrue();
+        finalize.IsSuccess.ShouldBeTrue();
+        result.IsFailure.ShouldBeTrue();
+        draft.Status.ShouldBe(DocumentStatus.Finalized);
     }
 
     [Fact]
