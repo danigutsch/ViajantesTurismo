@@ -50,9 +50,7 @@ internal sealed class ManagementSecurityPersistenceTestHost : IAsyncDisposable
                 [ApiAuthenticationDefaults.IssuerConfigurationKey] = "https://identity.example.test/realms/viajantes",
                 [ManagementAuthenticationDefaults.ClientIdConfigurationKey] = "synthetic-management-client",
                 [ManagementAuthenticationDefaults.ClientSecretConfigurationKey] = "synthetic-client-secret",
-                [$"ConnectionStrings:{ManagementAuthenticationDefaults.SecurityDatabaseConnectionName}"] = connectionString,
-                [ManagementAuthenticationDefaults.TokenExchangeEnabledConfigurationKey] = bool.TrueString,
-                [ManagementAuthenticationDefaults.TokenExchangeProviderConfigurationKey] = "Keycloak"
+                [$"ConnectionStrings:{ManagementAuthenticationDefaults.SecurityDatabaseConnectionName}"] = connectionString
             })
             .Build();
         var environment = new TestHostEnvironment("ViajantesTurismo.HostedTests.Management.Security")

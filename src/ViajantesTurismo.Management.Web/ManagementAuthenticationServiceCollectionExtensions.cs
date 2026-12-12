@@ -6,8 +6,8 @@ using Npgsql;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.AspNetCore.Authentication.Bff;
 using ViajantesTurismo.Management.Security;
-using System.Security.Cryptography.X509Certificates;
 using ViajantesTurismo.Resources;
+using System.Security.Cryptography.X509Certificates;
 
 namespace ViajantesTurismo.Management.Web;
 
@@ -40,8 +40,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         var dataProtectionCertificatePath = configuration[ManagementAuthenticationDefaults.DataProtectionCertificatePathConfigurationKey];
         var dataProtectionCertificatePassword = configuration[ManagementAuthenticationDefaults.DataProtectionCertificatePasswordConfigurationKey];
         var allowHttpDevelopmentAuthority = configuration.GetValue<bool>(ApiAuthenticationDefaults.AllowHttpDevelopmentAuthorityConfigurationKey);
-        var tokenExchangeEnabled = configuration[ManagementAuthenticationDefaults.TokenExchangeEnabledConfigurationKey];
-        var tokenExchangeProvider = configuration[ManagementAuthenticationDefaults.TokenExchangeProviderConfigurationKey];
 
         EnsureConfigured(
             authority,
@@ -52,8 +50,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             dataProtectionCertificatePath,
             dataProtectionCertificatePassword,
             allowHttpDevelopmentAuthority,
-            tokenExchangeEnabled,
-            tokenExchangeProvider,
             environment);
 
         services.AddManagementSecurityPersistence(connectionString!);
@@ -147,8 +143,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         string? dataProtectionCertificatePath,
         string? dataProtectionCertificatePassword,
         bool allowHttpDevelopmentAuthority,
-        string? tokenExchangeEnabled,
-        string? tokenExchangeProvider,
         IHostEnvironment environment)
     {
         if (string.IsNullOrWhiteSpace(authority)
@@ -165,7 +159,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         var allowHttpAuthority = environment.IsDevelopment() && allowHttpDevelopmentAuthority;
         ValidateAuthorityUri(authority, ApiAuthenticationDefaults.AuthorityConfigurationKey, allowHttpAuthority);
         ValidateAuthorityUri(issuer, ApiAuthenticationDefaults.IssuerConfigurationKey, allowHttpAuthority);
-        ValidateTokenExchangeConfiguration(tokenExchangeEnabled, tokenExchangeProvider);
 
         if (!environment.IsDevelopment()
             && (string.IsNullOrWhiteSpace(dataProtectionCertificatePath)
@@ -174,24 +167,6 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
             throw new InvalidOperationException(
                 "Authentication:DataProtection:CertificatePath and "
                 + "Authentication:DataProtection:CertificatePassword must be set outside Development.");
-        }
-    }
-
-    private static void ValidateTokenExchangeConfiguration(string? tokenExchangeEnabled, string? tokenExchangeProvider)
-    {
-        if (!bool.TryParse(tokenExchangeEnabled, out var enabled) || !enabled)
-        {
-            throw new InvalidOperationException(
-                $"{ManagementAuthenticationDefaults.TokenExchangeEnabledConfigurationKey} must be explicitly set to true.");
-        }
-
-        if (!string.Equals(
-                tokenExchangeProvider,
-                TokenExchangeProviderNames.Keycloak,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                $"{ManagementAuthenticationDefaults.TokenExchangeProviderConfigurationKey} must be {TokenExchangeProviderNames.Keycloak}.");
         }
     }
 

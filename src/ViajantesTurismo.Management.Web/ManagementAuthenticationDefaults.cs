@@ -14,14 +14,6 @@ internal static class ManagementAuthenticationDefaults
     /// </summary>
     internal const string ClientSecretConfigurationKey = "Authentication:ClientSecret";
     /// <summary>
-    /// Configuration key that toggles backend token exchange.
-    /// </summary>
-    internal const string TokenExchangeEnabledConfigurationKey = "Authentication:TokenExchange:Enabled";
-    /// <summary>
-    /// Configuration key that selects the token exchange provider.
-    /// </summary>
-    internal const string TokenExchangeProviderConfigurationKey = "Authentication:TokenExchange:Provider";
-    /// <summary>
     /// Connection string name of the security database.
     /// </summary>
     internal const string SecurityDatabaseConnectionName = "security-database";

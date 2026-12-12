@@ -34,8 +34,6 @@ internal static class AppHostResourceExtensions
     private const string AuthenticationAllowHttpDevelopmentAuthorityEnvironmentVariable = "Authentication__AllowHttpDevelopmentAuthority";
     private const string AuthenticationClientIdEnvironmentVariable = "Authentication__ClientId";
     private const string AuthenticationClientSecretEnvironmentVariable = "Authentication__ClientSecret";
-    private const string AuthenticationTokenExchangeEnabledEnvironmentVariable = "Authentication__TokenExchange__Enabled";
-    private const string AuthenticationTokenExchangeProviderEnvironmentVariable = "Authentication__TokenExchange__Provider";
 
     /// <summary>
     /// AppHost configuration key for the sign-in starts one remote address may make per minute at Management Web. When set, the
@@ -471,8 +469,6 @@ internal static class AppHostResourceExtensions
             .WaitFor(securityDatabase)
             .WaitForCompletion(migrationService)
             .WithLocalIdentityProvider(identityProvider)
-            .WithEnvironment(AuthenticationTokenExchangeEnabledEnvironmentVariable, "true")
-            .WithEnvironment(AuthenticationTokenExchangeProviderEnvironmentVariable, TokenExchangeProviderNames.Keycloak)
             .WithReference(adminApi)
             .WaitForHttpDependency(adminApi)
             .WithReference(catalogApi)
