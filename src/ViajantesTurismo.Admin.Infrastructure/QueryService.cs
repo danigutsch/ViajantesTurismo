@@ -9,6 +9,7 @@ using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -225,70 +226,66 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     public async Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct)
     {
         var customer = await dbContext.Customers.FindAsync([id], ct);
-        if (customer is null)
-        {
-            return null;
-        }
-
-        var details = new CustomerDetailsDto
-        {
-            Id = customer.Id,
-            PersonalInfo = new PersonalInfoDto
-            {
-                FirstName = customer.PersonalInfo.FirstName,
-                LastName = customer.PersonalInfo.LastName,
-                BirthDate = customer.PersonalInfo.BirthDate.Value,
-                Gender = customer.PersonalInfo.Gender,
-                Nationality = customer.PersonalInfo.Nationality,
-                Occupation = customer.PersonalInfo.Occupation
-            },
-            IdentificationInfo = new IdentificationInfoDto
-            {
-                NationalId = customer.IdentificationInfo.NationalId,
-                IdNationality = customer.IdentificationInfo.IdNationality
-            },
-            ContactInfo = new ContactInfoDto
-            {
-                Email = customer.ContactInfo.Email.Value,
-                Mobile = customer.ContactInfo.Mobile.Value,
-                Instagram = customer.ContactInfo.Instagram,
-                Facebook = customer.ContactInfo.Facebook
-            },
-            Address = new AddressDto
-            {
-                Street = customer.Address.Street,
-                Complement = customer.Address.Complement,
-                Neighborhood = customer.Address.Neighborhood,
-                PostalCode = customer.Address.PostalCode,
-                City = customer.Address.City,
-                State = customer.Address.State,
-                Country = customer.Address.Country.Value
-            },
-            PhysicalInfo = new PhysicalInfoDto
-            {
-                WeightKg = customer.PhysicalInfo.WeightKg,
-                HeightCentimeters = customer.PhysicalInfo.HeightCentimeters,
-                BikeType = BookingMapper.MapToBikeTypeDto(customer.PhysicalInfo.BikeType)
-            },
-            AccommodationPreferences = new AccommodationPreferencesDto
-            {
-                RoomType = BookingMapper.MapToRoomTypeDto(customer.AccommodationPreferences.RoomType),
-                BedType = BookingMapper.MapToBedTypeDto(customer.AccommodationPreferences.BedType),
-                CompanionId = customer.AccommodationPreferences.CompanionId
-            },
-            EmergencyContact = new EmergencyContactDto
-            {
-                Name = customer.EmergencyContact.Name,
-                Mobile = customer.EmergencyContact.Mobile.Value
-            },
-            MedicalInfo = new MedicalInfoDto
-            {
-                Allergies = customer.MedicalInfo.Allergies,
-                AdditionalInfo = customer.MedicalInfo.AdditionalInfo
-            }
-        };
-        return new Versioned<CustomerDetailsDto>(details, customer.Version);
+        return customer is null ? null : new Versioned<CustomerDetailsDto>(MapCustomer(customer), customer.Version);
     }
+
+    private static CustomerDetailsDto MapCustomer(Customer customer) => new()
+    {
+        Id = customer.Id,
+        PersonalInfo = new PersonalInfoDto
+        {
+            FirstName = customer.PersonalInfo.FirstName,
+            LastName = customer.PersonalInfo.LastName,
+            BirthDate = customer.PersonalInfo.BirthDate.Value,
+            Gender = customer.PersonalInfo.Gender,
+            Nationality = customer.PersonalInfo.Nationality,
+            Occupation = customer.PersonalInfo.Occupation
+        },
+        IdentificationInfo = new IdentificationInfoDto
+        {
+            NationalId = customer.IdentificationInfo.NationalId,
+            IdNationality = customer.IdentificationInfo.IdNationality
+        },
+        ContactInfo = new ContactInfoDto
+        {
+            Email = customer.ContactInfo.Email.Value,
+            Mobile = customer.ContactInfo.Mobile.Value,
+            Instagram = customer.ContactInfo.Instagram,
+            Facebook = customer.ContactInfo.Facebook
+        },
+        Address = new AddressDto
+        {
+            Street = customer.Address.Street,
+            Complement = customer.Address.Complement,
+            Neighborhood = customer.Address.Neighborhood,
+            PostalCode = customer.Address.PostalCode,
+            City = customer.Address.City,
+            State = customer.Address.State,
+            Country = customer.Address.Country.Value
+        },
+        PhysicalInfo = new PhysicalInfoDto
+        {
+            WeightKg = customer.PhysicalInfo.WeightKg,
+            HeightCentimeters = customer.PhysicalInfo.HeightCentimeters,
+            BikeType = BookingMapper.MapToBikeTypeDto(customer.PhysicalInfo.BikeType)
+        },
+        AccommodationPreferences = new AccommodationPreferencesDto
+        {
+            RoomType = BookingMapper.MapToRoomTypeDto(customer.AccommodationPreferences.RoomType),
+            BedType = BookingMapper.MapToBedTypeDto(customer.AccommodationPreferences.BedType),
+            CompanionId = customer.AccommodationPreferences.CompanionId
+        },
+        EmergencyContact = new EmergencyContactDto
+        {
+            Name = customer.EmergencyContact.Name,
+            Mobile = customer.EmergencyContact.Mobile.Value
+        },
+        MedicalInfo = new MedicalInfoDto
+        {
+            Allergies = customer.MedicalInfo.Allergies,
+            AdditionalInfo = customer.MedicalInfo.AdditionalInfo
+        }
+    };
 
     /// <inheritdoc />
     public async Task<GetBookingPageDto> GetBookingPage(string? page, BookingPageSort sort, bool descending, CancellationToken ct)
