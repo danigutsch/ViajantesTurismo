@@ -565,8 +565,8 @@ only those calls added back. The helpers hold:
   column with its deferrable `UQ_DocumentDrafts_ActiveFinalizedLineage` constraint, the booking eligibility, document
   audit, payment history and disposition history triggers, the `document_maintenance` scheduler tables, and the `Down`
   guard that refuses to erase payment or disposition history.
-- Catalog: the `event_sourcing` event store, its two Gallery status indexes and the Branding payload size check on
-  `messaging.transport_messages`.
+- Catalog: the `event_sourcing` event store, its two Gallery status indexes, the trigger that records each tour stream in
+  `CatalogTourStreams` and the Branding payload size check on `messaging.transport_messages`.
 - Branding: the payload size check on `branding.outbox_messages`.
 
 Provider-owned DDL, such as the event store and the scheduler tables, is a frozen copy of what the SharedKernel

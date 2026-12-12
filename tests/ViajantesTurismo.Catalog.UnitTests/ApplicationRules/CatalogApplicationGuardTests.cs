@@ -7,7 +7,6 @@ using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 using ViajantesTurismo.Catalog.UnitTests.Endpoints;
-using ViajantesTurismo.Catalog.UnitTests.Tours;
 
 namespace ViajantesTurismo.Catalog.UnitTests.ApplicationRules;
 
@@ -111,7 +110,7 @@ public sealed class CatalogApplicationGuardTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var eventStore = new TestEventStore();
-        var handler = new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock());
+        var handler = new AdminTourCreatedIntegrationHandler(eventStore);
         var adminTourId = Guid.CreateVersion7();
         var first = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), adminTourId, "andes-2026", "Andes 2026");
         var second = first with
@@ -127,28 +126,5 @@ public sealed class CatalogApplicationGuardTests
         // Assert
         await handle.ShouldThrow<ExpectedStreamRevisionConflictException>();
         stream.ShouldHaveSingleItem().Data.ShouldBeOfType<CatalogTourDraftCreated>().SourceEventId.ShouldBe(first.EventId);
-    }
-
-    [Fact]
-    public async Task A_new_tour_whose_identifier_and_fallback_slugs_both_belong_to_other_tours_is_refused_as_a_slug_conflict()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var eventStore = new TestEventStore();
-        var slugLock = new SlugTakingCatalogTourSlugLock(eventStore);
-        var handler = new AdminTourCreatedIntegrationHandler(eventStore, slugLock);
-        var adminTourId = Guid.CreateVersion7();
-        var created = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), adminTourId, "andes-2026", "Andes 2026");
-
-        // Act
-        Func<Task> handle = async () => await handler.Handle(created, ct);
-
-        // Assert
-        await handle.ShouldThrow<CatalogTourSlugConflictException>();
-        var stream = await eventStore.Load(CatalogTourStreamIds.FromAdminTourId(adminTourId), afterRevision: null, ct);
-        stream.ShouldBeEmpty();
-        slugLock.RequestedSlugs.Count.ShouldBe(2);
-        slugLock.RequestedSlugs[0].ShouldBe("andes-2026");
-        slugLock.RequestedSlugs[1].ShouldStartWith("tour-", StringComparison.Ordinal);
     }
 }

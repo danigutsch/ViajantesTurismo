@@ -134,9 +134,6 @@ public static class InfrastructureDependencyInjection
                     CatalogSlugLockMaximumPoolSize,
                     dataSourceBuilder.ConnectionStringBuilder.MaxPoolSize);
             });
-        builder.Services.AddSingleton<ICatalogTourSlugLock>(serviceProvider =>
-            new PostgreSqlCatalogTourSlugLock(
-                serviceProvider.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.CatalogDatabase)));
         builder.Services.AddSingleton<ICatalogTourMutationLock>(serviceProvider =>
             new PostgreSqlCatalogTourMutationLock(
                 serviceProvider.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.CatalogDatabase)));

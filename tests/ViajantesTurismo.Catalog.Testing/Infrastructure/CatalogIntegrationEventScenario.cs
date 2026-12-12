@@ -26,7 +26,6 @@ internal sealed class CatalogIntegrationEventScenario : IAsyncDisposable
         services.AddSingleton<IEventStore>(eventStore);
         services.AddSingleton<IIdempotencyStore>(new CapturingIdempotencyStore());
         services.AddSingleton<ICatalogInboxDuplicateRecorder>(NoOpCatalogInboxDuplicateRecorder.Instance);
-        services.AddSingleton<ICatalogTourSlugLock>(new TestCatalogTourSlugLock());
         services.AddCatalogApplication();
         provider = services.BuildServiceProvider();
     }

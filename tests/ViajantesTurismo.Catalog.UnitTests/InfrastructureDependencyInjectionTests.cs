@@ -88,7 +88,7 @@ public sealed class InfrastructureDependencyInjectionTests
         scenario.ShouldResolve<MediaImageUploadIntake>();
         scenario.ShouldResolve<MediaObjectReconciliationService>();
         scenario.ShouldResolveAs<IEventSerializer, CatalogEventSerializer>();
-        scenario.ShouldResolveAs<IEventStore, PostgreSqlEventStore>();
+        scenario.ShouldResolveAs<IEventStore, CatalogEventStore>();
         scenario.ShouldResolveAs<IProjectionCheckpointStore, PostgreSqlProjectionCheckpointStore>();
         scenario.ShouldResolveEnumerableItemAs<IProjection, CatalogTourReadModelProjection>();
         scenario.ShouldResolve<CatalogProjectionRunner>();

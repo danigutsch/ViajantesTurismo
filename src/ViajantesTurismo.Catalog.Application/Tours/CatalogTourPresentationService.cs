@@ -15,7 +15,6 @@ namespace ViajantesTurismo.Catalog.Application.Tours;
 public sealed class CatalogTourPresentationService(
     IEventStore eventStore,
     ICatalogTourReadModelStore readModelStore,
-    ICatalogTourSlugLock slugLock,
     ICatalogTourMutationLock mutationLock,
     CatalogTourReadModelProjection projection,
     IPublicMediaImageStore imageStore,
@@ -43,17 +42,6 @@ public sealed class CatalogTourPresentationService(
         if (aggregate is null)
         {
             return TourNotFound();
-        }
-
-        await using var slugLease = await slugLock.Acquire(update.Slug, ct).ConfigureAwait(false);
-        if (!string.Equals(aggregate.Slug, update.Slug, StringComparison.Ordinal)
-            && !await CatalogTourSlugAvailability.IsAvailable(
-                eventStore,
-                catalogTourId,
-                update.Slug,
-                ct).ConfigureAwait(false))
-        {
-            throw new CatalogTourSlugConflictException();
         }
 
         var changed = aggregate.ChangePresentation(

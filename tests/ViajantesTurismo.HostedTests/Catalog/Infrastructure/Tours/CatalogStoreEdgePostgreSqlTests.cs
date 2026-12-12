@@ -78,7 +78,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task Moving_a_tour_to_a_slug_another_tour_holds_reports_a_slug_conflict()
+    public async Task The_tour_that_took_an_address_is_shown_there_before_the_tour_that_left_it_is_projected()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -87,14 +87,16 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var holder = await scenario.SeedDraft("andes", "Andes", ct);
         var mover = await scenario.SeedDraft("alps", "Alps", ct);
         var held = await scenario.ReadTour(holder.Id, ct);
+        _ = await scenario.Tours.SetPublicationStatus(holder.Id, true, 2, held.Position + 100, held.UpdatedAt, ct);
         var update = new CatalogTourPresentationUpdate("Alps", held.Slug, "", "", "", "", "");
 
         // Act
-        Func<Task> move = async () => await scenario.Tours.UpdatePresentation(mover.Id, update, 2, held.Position + 100, held.UpdatedAt, ct);
+        _ = await scenario.Tours.UpdatePresentation(mover.Id, update, 2, held.Position + 200, held.UpdatedAt, ct);
+        _ = await scenario.Tours.SetPublicationStatus(mover.Id, true, 3, held.Position + 300, held.UpdatedAt, ct);
 
         // Assert
-        var conflict = await move.ShouldThrow<CatalogTourSlugConflictException>();
-        conflict.Message.ShouldContain(held.Slug, StringComparison.Ordinal);
+        var shown = await scenario.Tours.GetPublishedTourBySlug(held.Slug, ct);
+        shown.ShouldNotBeNull().CatalogTourId.ShouldBe(mover.Id);
     }
 
     [Fact]

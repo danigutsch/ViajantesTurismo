@@ -63,7 +63,7 @@ public sealed class CatalogIntegrationHandlerResilienceTests
         var eventStore = new CapturingEventStore();
         var recorder = new FailingCatalogInboxDuplicateRecorder();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
             TimeProvider.System,
             recorder);

@@ -23,6 +23,9 @@ public sealed class CatalogDbContext(
     /// <summary>Gets the Catalog tour read model rows.</summary>
     internal DbSet<CatalogTourReadModelEntity> CatalogTourReadModels => Set<CatalogTourReadModelEntity>();
 
+    /// <summary>Gets the committed state of the tour event streams.</summary>
+    internal DbSet<CatalogTourStreamEntity> CatalogTourStreams => Set<CatalogTourStreamEntity>();
+
     /// <summary>Gets durable Catalog tour retirement markers.</summary>
     internal DbSet<CatalogTourRetirementEntity> CatalogTourRetirements => Set<CatalogTourRetirementEntity>();
 
@@ -59,6 +62,7 @@ public sealed class CatalogDbContext(
         modelBuilder.HasPostgresExtension("unaccent");
         modelBuilder.ApplyConfiguration(new EditablePublicContentConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogTourReadModelEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogTourStreamEntityConfiguration());
         modelBuilder.Entity<CatalogGalleryPlacementIntentEntity>(intent =>
         {
             intent.ToTable(CatalogGalleryPlacementIntentEntity.TableName);

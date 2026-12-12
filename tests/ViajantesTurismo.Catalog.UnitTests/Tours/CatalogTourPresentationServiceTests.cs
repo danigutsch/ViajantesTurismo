@@ -26,7 +26,6 @@ public sealed class CatalogTourPresentationServiceTests
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
-        scenario.SlugLock.AcquiredSlugs.ShouldBeEmpty();
     }
 
     [Fact]
@@ -52,7 +51,6 @@ public sealed class CatalogTourPresentationServiceTests
         var stored = stream[1].Data.ShouldBeOfType<CatalogTourPresentationChanged>();
         stored.CatalogTourId.ShouldBe(tour.CatalogTourId);
         stored.Slug.ShouldBe("camino-norte");
-        scenario.SlugLock.AcquiredSlugs.ShouldBe(["camino-norte"]);
     }
 
     [Fact]

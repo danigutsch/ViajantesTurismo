@@ -8,7 +8,6 @@ using Microsoft.Extensions.Options;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.EventSourcing;
-using SharedKernel.EventSourcing.Npgsql;
 using SharedKernel.Idempotency;
 using SharedKernel.MalwareScanning.ClamAv;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -41,7 +40,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public CatalogDbContext Database => scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
 
     /// <summary>Gets the initialized Catalog event store.</summary>
-    public PostgreSqlEventStore Events => (PostgreSqlEventStore)scope.ServiceProvider.GetRequiredService<IEventStore>();
+    public IEventStore Events => scope.ServiceProvider.GetRequiredService<IEventStore>();
 
     /// <summary>Gets the persistent placement journal.</summary>
     public ICatalogGalleryPlacementIntentStore Intents => scope.ServiceProvider.GetRequiredService<ICatalogGalleryPlacementIntentStore>();

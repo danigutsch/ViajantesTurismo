@@ -49,7 +49,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         await images.Upsert(second, ct);
         var mutationLock = new PostgreSqlCatalogTourMutationLock(dataSource);
         var writer = new CatalogTourPresentationService(
-            events, store, new PostgreSqlCatalogTourSlugLock(dataSource), mutationLock, projection, images,
+            events, store, mutationLock, projection, images,
             new EfCatalogGalleryPlacementIntentStore(context, new TestIntegrationEventOutbox(), TimeProvider.System));
         await context.Database.ExecuteSqlRawAsync(
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);

@@ -124,6 +124,7 @@
         {"schema": "messaging", "name": "outbox_messages", "role": "outbox", "dataClasses": ["operational"]},
         {"schema": "public", "name": "CatalogGalleryPlacementIntents", "role": "domain", "dataClasses": ["operational"]},
         {"schema": "public", "name": "CatalogTourReadModels", "role": "projection", "dataClasses": ["operational", "public"]},
+        {"schema": "public", "name": "CatalogTourStreams", "role": "event-store", "dataClasses": ["operational", "public"]},
         {"schema": "public", "name": "PublicContent", "role": "domain", "dataClasses": ["operational", "public"]}
       ]
     },

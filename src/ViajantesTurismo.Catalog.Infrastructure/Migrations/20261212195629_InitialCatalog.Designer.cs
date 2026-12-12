@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261212092448_InitialCatalog")]
-partial class _20261212092448_InitialCatalog
+[Migration("20261212195629_InitialCatalog")]
+partial class _20261212195629_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -599,9 +599,7 @@ partial class _20261212092448_InitialCatalog
                 b.HasIndex("AdminTourId")
                     .IsUnique();
 
-                b.HasIndex("Slug")
-                    .IsUnique()
-                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.tour-slug");
+                b.HasIndex("Slug");
 
                 b.ToTable("CatalogTourReadModels");
             });
@@ -620,6 +618,24 @@ partial class _20261212092448_InitialCatalog
                 b.HasKey("AdminTourId");
 
                 b.ToTable("CatalogTourRetirements");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.CatalogTourStreamEntity", b =>
+            {
+                b.Property<string>("StreamId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.HasKey("StreamId");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("CatalogTourStreams");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.GalleryOperationsAccessAuditEntity", b =>

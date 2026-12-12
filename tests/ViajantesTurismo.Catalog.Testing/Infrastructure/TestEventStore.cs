@@ -4,7 +4,7 @@ using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
 
-/// <summary>Thread-safe in-memory event store with global positions and optimistic stream revision checks.</summary>
+/// <summary>Thread-safe in-memory event store with global positions, optimistic stream revision checks and one tour per slug.</summary>
 internal sealed class TestEventStore : IEventStore
 {
     private readonly Lock gate = new();
@@ -143,6 +143,7 @@ internal sealed class TestEventStore : IEventStore
     {
         var stream = GetOrCreateStream(streamId);
         EnsureExpectedRevision(streamId, stream.Count, expectedRevision);
+        EnsureSlugIsAvailable(streamId, events);
 
         var appended = new List<EventEnvelope>(events.Count);
         foreach (var domainEvent in events)
@@ -177,6 +178,24 @@ internal sealed class TestEventStore : IEventStore
 
         return stream;
     }
+
+    private void EnsureSlugIsAvailable(StreamId streamId, IReadOnlyCollection<object> events)
+    {
+        var slug = events.Select(GetSlug).LastOrDefault(static slug => slug is not null);
+        var isTaken = slug is not null && streams.Any(entry => entry.Key != streamId
+            && entry.Value.Select(static envelope => GetSlug(envelope.Data)).LastOrDefault(static current => current is not null) == slug);
+        if (isTaken)
+        {
+            throw new CatalogTourSlugConflictException();
+        }
+    }
+
+    private static string? GetSlug(object domainEvent) => domainEvent switch
+    {
+        CatalogTourDraftCreated created => created.InitialSlug,
+        CatalogTourPresentationChanged changed => changed.Slug,
+        _ => null
+    };
 
     private static void EnsureExpectedRevision(
         StreamId streamId,

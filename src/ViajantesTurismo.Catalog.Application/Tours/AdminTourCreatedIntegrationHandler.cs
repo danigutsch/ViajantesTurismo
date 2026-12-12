@@ -11,8 +11,7 @@ namespace ViajantesTurismo.Catalog.Application.Tours;
 /// Creates a draft Catalog tour stream from an Admin tour-created integration event.
 /// </summary>
 public sealed class AdminTourCreatedIntegrationHandler(
-    IEventStore eventStore,
-    ICatalogTourSlugLock slugLock) : IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>
+    IEventStore eventStore) : IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>
 {
     /// <inheritdoc />
     public async ValueTask Handle(AdminTourCreatedIntegrationEvent notification, CancellationToken ct)
@@ -35,8 +34,13 @@ public sealed class AdminTourCreatedIntegrationHandler(
                 notification.Identifier,
                 notification.Name,
                 notification.EventId);
-            if (!await TryPersist(preferredTour, notification.EventId, ct).ConfigureAwait(false))
+            try
             {
+                await Persist(preferredTour, notification.EventId, ct).ConfigureAwait(false);
+            }
+            catch (CatalogTourSlugConflictException)
+            {
+                // Another tour has the preferred address. The address made from the identifier belongs to this tour only.
                 var fallbackTour = CatalogTour.CreateDraft(
                     preferredTour.Id,
                     notification.AdminTourId,
@@ -44,10 +48,7 @@ public sealed class AdminTourCreatedIntegrationHandler(
                     notification.Name,
                     notification.EventId,
                     $"tour-{preferredTour.Id:N}");
-                if (!await TryPersist(fallbackTour, notification.EventId, ct).ConfigureAwait(false))
-                {
-                    throw new CatalogTourSlugConflictException();
-                }
+                await Persist(fallbackTour, notification.EventId, ct).ConfigureAwait(false);
             }
 
             activity?.SetTag(CatalogTelemetry.TagEventCount, 1);
@@ -76,18 +77,8 @@ public sealed class AdminTourCreatedIntegrationHandler(
         }
     }
 
-    private async ValueTask<bool> TryPersist(CatalogTour catalogTour, Guid sourceEventId, CancellationToken ct)
+    private async ValueTask Persist(CatalogTour catalogTour, Guid sourceEventId, CancellationToken ct)
     {
-        await using var slugLease = await slugLock.Acquire(catalogTour.Slug, ct).ConfigureAwait(false);
-        if (!await CatalogTourSlugAvailability.IsAvailable(
-            eventStore,
-            catalogTour.Id,
-            catalogTour.Slug,
-            ct).ConfigureAwait(false))
-        {
-            return false;
-        }
-
         var pendingEvents = catalogTour.GetUncommittedEvents();
         var streamId = CatalogTourStreamIds.FromAdminTourId(catalogTour.AdminTourId);
         try
@@ -103,7 +94,7 @@ public sealed class AdminTourCreatedIntegrationHandler(
             var existingEvents = await eventStore.Load(streamId, afterRevision: null, ct).ConfigureAwait(false);
             if (existingEvents.Any(static envelope => envelope.Data is CatalogTourRetired))
             {
-                return true;
+                return;
             }
 
             var initialEvent = existingEvents.FirstOrDefault(static envelope => envelope.Revision.Value == 1);
@@ -115,7 +106,6 @@ public sealed class AdminTourCreatedIntegrationHandler(
         }
 
         catalogTour.ClearUncommittedEvents();
-        return true;
     }
 
     private static TagList CreateTags(string outcome)

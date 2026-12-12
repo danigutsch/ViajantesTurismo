@@ -142,10 +142,12 @@ Initial slug rules:
 - Slugs are unique within Catalog published and draft tour records.
 - Draft creation uses the normalized Admin identifier when available and an id-based fallback when
   that initial slug is already owned.
-- Concurrent claims for the same normalized slug are serialized across application instances before
-  Catalog checks availability against tour event streams and persists the presentation change. The
-  unique `CatalogTourReadModels.Slug` database index independently rejects projection collisions.
-  Optimistic stream versioning continues to protect edits to the individual tour stream.
+- The unique `CatalogTourStreams.Slug` index decides who has a slug. A trigger writes the slug in the
+  transaction that appends the event, so an event that takes the slug of another tour is not committed.
+  An edit then fails with `409`, and a new draft tour uses the id-based fallback.
+- The index on `CatalogTourReadModels.Slug` is not unique. Two rows can share a slug while a projection
+  is behind, and public reads show the tour that took the slug last.
+- The expected stream revision protects concurrent edits of one tour.
 - Published tours must be unpublished before presentation edits, including slug changes.
 
 Keep conventional UI labels and unrelated URL helpers out of this model. If future CMS or media

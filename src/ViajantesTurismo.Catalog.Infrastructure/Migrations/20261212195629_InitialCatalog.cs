@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212092448_InitialCatalog : Migration
+public partial class _20261212195629_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -79,6 +79,18 @@ public partial class _20261212092448_InitialCatalog : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_CatalogTourRetirements", x => x.AdminTourId);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "CatalogTourStreams",
+            columns: table => new
+            {
+                StreamId = table.Column<string>(type: "text", nullable: false),
+                Slug = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_CatalogTourStreams", x => x.StreamId);
             });
 
         migrationBuilder.CreateTable(
@@ -390,6 +402,11 @@ public partial class _20261212092448_InitialCatalog : Migration
         migrationBuilder.CreateIndex(
             name: "IX_CatalogTourReadModels_Slug",
             table: "CatalogTourReadModels",
+            column: "Slug");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_CatalogTourStreams_Slug",
+            table: "CatalogTourStreams",
             column: "Slug",
             unique: true);
 
@@ -522,6 +539,9 @@ public partial class _20261212092448_InitialCatalog : Migration
 
         migrationBuilder.DropTable(
             name: "CatalogTourRetirements");
+
+        migrationBuilder.DropTable(
+            name: "CatalogTourStreams");
 
         migrationBuilder.DropTable(
             name: "gallery_access_audit",

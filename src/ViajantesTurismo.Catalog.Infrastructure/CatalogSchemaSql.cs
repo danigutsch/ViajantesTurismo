@@ -19,6 +19,9 @@ internal static class CatalogSchemaSql
     /// <summary>The index that locates a committed tour retirement by stream.</summary>
     internal const string RetirementIndexName = "ix_catalog_events_tour_retirement";
 
+    /// <summary>The rule that an event breaks when it takes the public address of another tour.</summary>
+    internal const string SlugAvailableRule = "CK_CatalogTourStreams_SlugAvailable";
+
     private const string BrandingPayloadSizeConstraint = "CK_transport_messages_branding_payload_size";
     private const string TransportTable = "transport_messages";
 
@@ -65,11 +68,34 @@ internal static class CatalogSchemaSql
             WHERE (event_type = '{CatalogEventSerializer.CatalogTourRetiredEventType}'::text);
         """;
 
+    // The trigger records the slug in the transaction of the append, so the unique index decides between two tours. The
+    // event store reads a unique violation as a revision conflict, so the rule has its own error.
+    private const string TourStreamState = $"""
+        CREATE FUNCTION public."RecordCatalogTourStream"()
+        RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            INSERT INTO public."{CatalogTourStreamEntity.TableName}" ("StreamId", "Slug")
+            VALUES (NEW.stream_id, COALESCE(NEW.payload_json ->> 'InitialSlug', NEW.payload_json ->> 'Slug'))
+            ON CONFLICT ("StreamId") DO UPDATE SET "Slug" = EXCLUDED."Slug";
+            RETURN NULL;
+        EXCEPTION WHEN unique_violation THEN
+            RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = '{SlugAvailableRule}', MESSAGE = 'Another tour has this slug.';
+        END;
+        $$;
+
+        CREATE TRIGGER "TR_events_RecordCatalogTourStream"
+        AFTER INSERT ON "{EventSchema}".events
+        FOR EACH ROW
+        WHEN (NEW.event_type IN ('{CatalogEventSerializer.CatalogTourDraftCreatedEventType}', '{CatalogEventSerializer.CatalogTourPresentationChangedEventType}'))
+        EXECUTE FUNCTION public."RecordCatalogTourStream"();
+        """;
+
     private const string DropEventStore = $"""
         DROP TABLE "{EventSchema}".projection_checkpoints;
         DROP TABLE "{EventSchema}".events;
         DROP TABLE "{EventSchema}".event_streams;
         DROP SCHEMA "{EventSchema}";
+        DROP FUNCTION public."RecordCatalogTourStream"();
         """;
 
     /// <summary>Creates the Catalog objects outside the EF Core model after the model tables exist.</summary>
@@ -78,6 +104,7 @@ internal static class CatalogSchemaSql
     {
         migrationBuilder.Sql(EventStore);
         migrationBuilder.Sql(GalleryStatusIndexes);
+        migrationBuilder.Sql(TourStreamState);
 
         // The SharedKernel transport storage configures this table, which the Admin and Catalog consumers share.
         migrationBuilder.AddCheckConstraint(

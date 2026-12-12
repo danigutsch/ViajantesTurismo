@@ -86,10 +86,9 @@ internal sealed class EfCatalogGalleryReadStore(CatalogDbContext dbContext) : IC
             return null;
         }
 
-        var tour = await EfCatalogTourReadModelStore.VisibleTours(dbContext)
-            .Where(tour => tour.Slug == normalizedSlug)
+        var tour = await EfCatalogTourReadModelStore.VisibleToursBySlug(dbContext, normalizedSlug)
             .Select(tour => new { tour.CatalogTourId, tour.Slug, tour.Title, tour.GalleryPhotoIds, tour.GalleryCoverId })
-            .SingleOrDefaultAsync(ct).ConfigureAwait(false);
+            .FirstOrDefaultAsync(ct).ConfigureAwait(false);
         if (tour is null)
         {
             return null;

@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212092448_InitialCatalog";
+    public override string LastMigrationId => "20261212195629_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -601,9 +601,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AdminTourId")
                     .IsUnique();
 
-                b.HasIndex("Slug")
-                    .IsUnique()
-                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.tour-slug");
+                b.HasIndex("Slug");
 
                 b.ToTable("CatalogTourReadModels");
             });
@@ -622,6 +620,24 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AdminTourId");
 
                 b.ToTable("CatalogTourRetirements");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.CatalogTourStreamEntity", b =>
+            {
+                b.Property<string>("StreamId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.HasKey("StreamId");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("CatalogTourStreams");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.GalleryOperationsAccessAuditEntity", b =>

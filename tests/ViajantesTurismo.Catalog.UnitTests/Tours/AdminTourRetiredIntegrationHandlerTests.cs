@@ -45,7 +45,7 @@ public sealed class AdminTourRetiredIntegrationHandlerTests
         var ct = TestContext.Current.CancellationToken;
         var eventStore = new TestEventStore();
         var retirements = new TestCatalogTourReadModelStore();
-        var create = new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock());
+        var create = new AdminTourCreatedIntegrationHandler(eventStore);
         var retire = new AdminTourRetiredIntegrationHandler(eventStore, retirements);
         var now = TimeProvider.System.GetUtcNow();
         var adminTourId = Guid.CreateVersion7();
