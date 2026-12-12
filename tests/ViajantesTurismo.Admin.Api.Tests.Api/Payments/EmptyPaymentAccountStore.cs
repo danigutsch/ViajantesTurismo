@@ -9,8 +9,6 @@ internal sealed class EmptyPaymentAccountStore : IPaymentAccountStore
 {
     /// <summary>Returns no account.</summary>
     public Task<PaymentAccount?> GetById(Guid id, CancellationToken ct) => Task.FromResult<PaymentAccount?>(null);
-    /// <summary>Returns no accounts.</summary>
-    public Task<IReadOnlyList<PaymentAccount>> List(CancellationToken ct) => Task.FromResult<IReadOnlyList<PaymentAccount>>([]);
     /// <inheritdoc />
     public Task<(IReadOnlyList<PaymentAccount> Items, PageWindow Window)> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct) =>
         Task.FromResult<(IReadOnlyList<PaymentAccount>, PageWindow)>(([], PageWindow.Create(page, pageSize, 0)));

@@ -12,15 +12,11 @@ public sealed class BookingPaymentsApiClient(HttpClient httpClient) : IBookingPa
     private static readonly PaymentFinancialContractJsonContext Json = PaymentFinancialContractJsonContext.Default;
     private static JsonTypeInfo<ContractValidationProblemDto> Validation => PaymentHttpProblemJsonContext.Default.ContractValidationProblemDto;
     /// <inheritdoc />
-    public async Task<HttpOutcome<GetBookingFinancialHistoryDto>> GetByBookingId(Guid bookingId, CancellationToken ct) => await Read($"{Prefix}/{bookingId}/finances", ct).ConfigureAwait(false);
-    /// <inheritdoc />
-    public async Task<HttpOutcome<GetBookingFinancialHistoryDto>> GetSensitiveDetails(Guid bookingId, CancellationToken ct) => await Read($"{Prefix}/{bookingId}/finances/details", ct).ConfigureAwait(false);
-    /// <inheritdoc />
     public async Task<HttpOutcome<GetBookingFinancialPageDto>> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        await ReadPage($"{Prefix}/{bookingId}/finances/projection", request, ct).ConfigureAwait(false);
+        await ReadPage($"{Prefix}/{bookingId}/finances", request, ct).ConfigureAwait(false);
     /// <inheritdoc />
     public async Task<HttpOutcome<GetBookingFinancialPageDto>> GetSensitivePage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct) =>
-        await ReadPage($"{Prefix}/{bookingId}/finances/projection/details", request, ct).ConfigureAwait(false);
+        await ReadPage($"{Prefix}/{bookingId}/finances/details", request, ct).ConfigureAwait(false);
 
     private async Task<HttpOutcome<GetBookingFinancialPageDto>> ReadPage(string route, BookingFinancialPageRequestDto request, CancellationToken ct)
     {
@@ -46,9 +42,6 @@ public sealed class BookingPaymentsApiClient(HttpClient httpClient) : IBookingPa
         return await HttpOutcomeMapper.Send(httpClient,
             new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative)), HttpStatusCode.OK, Json.GetBookingFinancialPageDto, Validation, ct).ConfigureAwait(false);
     }
-
-    private async Task<HttpOutcome<GetBookingFinancialHistoryDto>> Read(string route, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)), HttpStatusCode.OK, Json.GetBookingFinancialHistoryDto, Validation, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<HttpOutcome<GetPaymentCommandResultDto>> DraftSchedule(Guid bookingId, CreatePaymentScheduleDto input, string idempotencyKey, CancellationToken ct) =>

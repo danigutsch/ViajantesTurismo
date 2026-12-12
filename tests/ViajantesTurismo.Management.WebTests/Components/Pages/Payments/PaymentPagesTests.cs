@@ -26,7 +26,7 @@ public sealed class PaymentPagesTests : BunitContext
         Services.AddSingleton<IBookingPaymentsApiClient>(provider => new BookingPaymentsApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IPaymentAccountsApiClient>(provider => new PaymentAccountsApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton<IStaffDirectoryApiClient>(provider => new StaffDirectoryApiClient(provider.GetRequiredService<HttpClient>()));
-        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => PaymentInstructionsApiClient.WithLatestReviewOnly(provider.GetRequiredService<HttpClient>()));
+        Services.AddSingleton<IPaymentInstructionsApiClient>(provider => new PaymentInstructionsApiClient(provider.GetRequiredService<HttpClient>()));
         Services.AddSingleton(TimeProvider.System);
         _authorization = AddAuthorization();
         _authorization.SetAuthorized("owner");
@@ -84,7 +84,7 @@ public sealed class PaymentPagesTests : BunitContext
         reconciliationChoices.ShouldBeLessThanOrEqualTo(firstPageSize);
         allocationChoices.ShouldBeLessThanOrEqualTo(firstPageSize);
         refundChoices.ShouldBeLessThanOrEqualTo(firstPageSize);
-        requests.ShouldBe([$"/api/v1/bookings/{booking.Id}/finances/projection"]);
+        requests.ShouldBe([$"/api/v1/bookings/{booking.Id}/finances"]);
     }
 
     [Fact]
@@ -113,9 +113,9 @@ public sealed class PaymentPagesTests : BunitContext
         page.Find($"#allocation-receipt option[value='{firstReceipt}']").TextContent.ShouldContain("Selected", StringComparison.Ordinal);
         var requests = Handler.Transport.Requests.Select(request => request.Message.RequestUri?.PathAndQuery).Where(path => path != "/api/v1/staff").ToArray();
         requests.ShouldBe([
-            $"/api/v1/bookings/{booking.Id}/finances/projection",
-            $"/api/v1/bookings/{booking.Id}/finances/projection?section=Receipts&page=2&pageSize=25",
-            $"/api/v1/bookings/{booking.Id}/finances/projection?section=ReceiptChoices&page=2&pageSize=25"
+            $"/api/v1/bookings/{booking.Id}/finances",
+            $"/api/v1/bookings/{booking.Id}/finances?section=Receipts&page=2&pageSize=25",
+            $"/api/v1/bookings/{booking.Id}/finances?section=ReceiptChoices&page=2&pageSize=25"
         ]);
     }
 
@@ -144,7 +144,7 @@ public sealed class PaymentPagesTests : BunitContext
         revealed.ShouldContain(privateReference, StringComparison.Ordinal);
         page.Markup.ShouldNotContain(privateReference, StringComparison.Ordinal);
         var auditRead = Handler.Transport.Requests.ShouldHaveSingleItem(request =>
-            request.Message.RequestUri?.AbsolutePath.EndsWith("/projection/details", StringComparison.Ordinal) == true);
+            request.Message.RequestUri?.AbsolutePath.EndsWith("/finances/details", StringComparison.Ordinal) == true);
         auditRead.Message.RequestUri.ShouldNotBeNull().Query.ShouldBe("?section=Receipts&page=2&pageSize=25");
         Handler.Keys.ShouldBeEmpty();
     }
@@ -259,9 +259,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem().TextContent.ShouldContain("Revision 1", StringComparison.Ordinal));
         page.Find("button[aria-label='Previous instruction revisions page']").Click();
         page.WaitForAssertion(() => page.FindAll("section h2").Count.ShouldBe(25));
-        var historyReads = Handler.Transport.Requests.Count(request => request.Message.RequestUri?.AbsolutePath.EndsWith("/finances", StringComparison.Ordinal) == true);
-        historyReads.ShouldBe(0);
-        var choiceReads = Handler.Transport.Requests.Count(request => request.Message.RequestUri?.AbsolutePath.EndsWith("/finances/projection", StringComparison.Ordinal) == true);
+        var choiceReads = Handler.Transport.Requests.Count(request => request.Message.RequestUri?.AbsolutePath.EndsWith("/finances", StringComparison.Ordinal) == true);
         choiceReads.ShouldBe(2);
     }
 
@@ -478,7 +476,7 @@ public sealed class PaymentPagesTests : BunitContext
         var action = browse
             ? page.Find("nav[aria-label='Approved quote pages'] button:last-child")
             : page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Refresh");
-        ProjectionGate.HoldNext("/finances/projection", $"section={BookingFinancialSection.InstructionSettlementQuoteChoices}&page={requestedPage}");
+        ProjectionGate.HoldNext("/finances", $"section={BookingFinancialSection.InstructionSettlementQuoteChoices}&page={requestedPage}");
 
         // Act
         await ProjectionGate.CompleteAfter(() => action.ClickAsync(new MouseEventArgs()), () =>
@@ -518,7 +516,7 @@ public sealed class PaymentPagesTests : BunitContext
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == auditedRead));
         var evidenceButton = page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == auditedRead);
-        ProjectionGate.HoldNext("/finances/projection/details", "section=Receipts");
+        ProjectionGate.HoldNext("/finances/details", "section=Receipts");
 
         // Act
         await ProjectionGate.CompleteAfter(() => evidenceButton.ClickAsync(new MouseEventArgs()), () =>
@@ -576,7 +574,6 @@ public sealed class PaymentPagesTests : BunitContext
 
         // Assert
         initialReads.ShouldNotContain(request => request.Message.RequestUri?.AbsolutePath.EndsWith("/reviews", StringComparison.Ordinal) == true);
-        initialReads.ShouldContain(request => request.Message.RequestUri?.Query.Contains("latestReviewOnly=true", StringComparison.Ordinal) == true);
         firstPage[0].ShouldContain("reviewer-0001", StringComparison.Ordinal);
         secondPage.Length.ShouldBe(Math.Min(25, reviewCount - 25));
         secondPage[0].ShouldContain("reviewer-0026", StringComparison.Ordinal);
@@ -683,7 +680,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.Paths.ShouldHaveSingleItem().ShouldEndWith("/regenerate", StringComparison.Ordinal);
         var command = Handler.Transport.Requests.Where(request => request.Method == HttpMethod.Post).ShouldHaveSingleItem();
         var commandUri = command.Message.RequestUri.ShouldNotBeNull();
-        commandUri.Query.ShouldBe("?latestReviewOnly=true");
+        commandUri.Query.ShouldBeEmpty();
     }
 
     [Fact]

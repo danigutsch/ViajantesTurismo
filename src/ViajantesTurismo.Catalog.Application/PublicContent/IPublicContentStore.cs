@@ -8,13 +8,6 @@ namespace ViajantesTurismo.Catalog.Application.PublicContent;
 /// </summary>
 public interface IPublicContentStore
 {
-    /// <summary>
-    /// Lists all editable public content entries.
-    /// </summary>
-    /// <param name="ct">A token to cancel the operation.</param>
-    /// <returns>The stored content entries.</returns>
-    Task<IReadOnlyCollection<EditablePublicContent>> ListContent(CancellationToken ct);
-
     /// <summary>Lists one overview page of editable content without loading localized bodies.</summary>
     /// <param name="page">The optional one-based requested page.</param>
     /// <param name="ct">The cancellation token.</param>

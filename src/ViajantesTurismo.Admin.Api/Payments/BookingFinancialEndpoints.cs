@@ -15,13 +15,9 @@ internal static class BookingFinancialEndpoints
     public static void MapBookingFinancialEndpoints(this WebApplication app)
     {
         var bookingFinancesGroup = app.MapBookingsGroup().MapGroup("/{bookingId:guid}/finances").WithPaymentWorkflowPolicy();
-        bookingFinancesGroup.MapGet("/", Read).RequireAuthorization(AdminAuthorization.PaymentRead)
-            .WithAdminMetadata("GetBookingFinancialHistory", "Retrieves masked financial history and approved EUR balances.", "Retrieves masked booking finances.");
-        bookingFinancesGroup.MapGet("/details", ReadSensitive).RequireAuthorization(AdminAuthorization.PaymentManage)
-            .WithAdminMetadata("GetBookingFinancialDetails", "Audits Admin access to full settlement evidence references.", "Retrieves sensitive financial evidence.");
-        bookingFinancesGroup.MapGet("/projection", ReadPage).RequireAuthorization(AdminAuthorization.PaymentRead)
+        bookingFinancesGroup.MapGet("/", ReadPage).RequireAuthorization(AdminAuthorization.PaymentRead)
             .WithAdminMetadata("GetBookingFinancialPage", "Retrieves authoritative balances and bounded masked financial windows.", "Retrieves a page of booking finances.");
-        bookingFinancesGroup.MapGet("/projection/details", ReadSensitivePage).RequireAuthorization(AdminAuthorization.PaymentManage)
+        bookingFinancesGroup.MapGet("/details", ReadSensitivePage).RequireAuthorization(AdminAuthorization.PaymentManage)
             .WithAdminMetadata("GetBookingFinancialEvidencePage", "Audits Admin access to a bounded window of settlement evidence references.", "Retrieves a page of sensitive financial evidence.");
         bookingFinancesGroup.MapPost("/schedules", DraftBookingPaymentSchedule).RequireAuthorization(AdminAuthorization.PaymentManage)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
@@ -68,23 +64,6 @@ internal static class BookingFinancialEndpoints
         bookingFinancesGroup.MapPost("/records/{targetId:guid}/withdraw-approval", WithdrawBookingFinancialApproval).RequireAuthorization(AdminAuthorization.PaymentManage)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .WithAdminMetadata("WithdrawBookingFinancialApproval", "Executes WithdrawBookingFinancialApproval with a required idempotency key and revision precondition.", "WithdrawBookingFinancialApproval operation.");
-    }
-
-    private static async Task<Results<Ok<GetBookingFinancialHistoryDto>, NotFound>> Read(Guid bookingId, [FromServices] IPaymentFinancialQueryService queries, CancellationToken ct)
-    {
-        var history = await queries.GetByBookingId(bookingId, ct);
-        return history is null ? TypedResults.NotFound() : TypedResults.Ok(history);
-    }
-
-    private static async Task<Results<Ok<GetBookingFinancialHistoryDto>, NotFound, UnauthorizedHttpResult>> ReadSensitive(Guid bookingId, [FromServices] IPaymentFinancialQueryService queries, HttpContext context, CancellationToken ct)
-    {
-        var actorId = context.User.GetSubjectId();
-        if (string.IsNullOrWhiteSpace(actorId))
-        {
-            return TypedResults.Unauthorized();
-        }
-        var history = await queries.GetSensitiveDetails(bookingId, actorId, ct);
-        return history is null ? TypedResults.NotFound() : TypedResults.Ok(history);
     }
 
     private static async Task<Results<Ok<GetBookingFinancialPageDto>, NotFound, ValidationProblem>> ReadPage(Guid bookingId, [AsParameters] BookingFinancialPageRequestDto request, [FromServices] IPaymentFinancialQueryService queries, CancellationToken ct)

@@ -78,14 +78,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
-            }
           }
         ],
         "responses": {
@@ -388,14 +380,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
             }
           }
         ],
@@ -1635,40 +1619,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/catalog/public-content": {
-      "get": {
-        "tags": [
-          "ViajantesTurismo.Catalog.Api"
-        ],
-        "operationId": "ListPublicContentForManagement",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PublicContentDto"
-                  }
                 }
               }
             }
@@ -3336,7 +3286,6 @@
           "slug",
           "isPublished",
           "version",
-          "images",
           "updatedAt"
         ],
         "type": "object",
@@ -3407,12 +3356,6 @@
               "string"
             ],
             "format": "int64"
-          },
-          "images": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogTourImageDto"
-            }
           },
           "updatedAt": {
             "type": "string",

@@ -318,21 +318,6 @@ public sealed class PublicMediaImage
     }
 
     /// <summary>
-    /// Orders images by catalog gallery placement.
-    /// </summary>
-    /// <param name="images">The images to order.</param>
-    /// <returns>The ordered images.</returns>
-    public static IOrderedEnumerable<PublicMediaImage> OrderForGallery(IEnumerable<PublicMediaImage> images)
-    {
-        ArgumentNullException.ThrowIfNull(images);
-
-        return images
-            .OrderByDescending(image => image.IsCover)
-            .ThenBy(image => image.DisplayOrder)
-            .ThenBy(image => image.Id);
-    }
-
-    /// <summary>
     /// Returns whether this image belongs to a Catalog tour.
     /// </summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>

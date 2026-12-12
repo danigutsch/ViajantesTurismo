@@ -60,13 +60,13 @@ public sealed class PublicContentUpsertServiceTests
 
         // Act
         var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
-        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+        var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
         errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants are required.");
-        saved.ShouldBeEmpty();
+        saved.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -89,13 +89,13 @@ public sealed class PublicContentUpsertServiceTests
 
         // Act
         var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
-        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+        var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
         errors[nameof(UpsertPublicContentRequest.Variants)].ShouldHaveSingleItem().ShouldBe("Variants cannot contain null entries.");
-        saved.ShouldBeEmpty();
+        saved.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -117,12 +117,12 @@ public sealed class PublicContentUpsertServiceTests
 
         // Act
         var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
-        var saved = await store.ListContent(TestContext.Current.CancellationToken);
+        var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldContain(nameof(PublicContentVariant.Title));
-        saved.ShouldBeEmpty();
+        saved.Items.ShouldBeEmpty();
     }
 
     [Fact]

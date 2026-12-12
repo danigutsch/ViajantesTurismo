@@ -128,11 +128,11 @@ public sealed class CatalogPublicContentReadEndpointTests
         using var response = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateEnglishOnlyWelcomeRequest(), ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-        var saved = await scenario.PublicContent.ListContent(ct);
+        var saved = await scenario.PublicContent.ListOverviewPage(null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         problem.GetProperty("errors").GetProperty("Variants").GetArrayLength().ShouldBe(1);
-        saved.ShouldBeEmpty();
+        saved.Items.ShouldBeEmpty();
     }
 }

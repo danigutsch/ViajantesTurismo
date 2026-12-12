@@ -43,16 +43,4 @@ internal sealed class AbsoluteLocationCustomersApiClient : ICustomersApiClient
         IReadOnlyDictionary<string, string> conflictResolutions,
         IProgress<long>? progress,
         CancellationToken ct) => throw new NotImplementedException();
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, CancellationToken ct)
-    {
-        return await ImportCustomers(fileContent, fileName, null, ct);
-    }
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<ImportResultDto>> CommitImportWithResolutions(ReadOnlyMemory<byte> fileContent, string fileName, IReadOnlyDictionary<string, string> conflictResolutions, CancellationToken ct)
-    {
-        return await CommitImportWithResolutions(fileContent, fileName, conflictResolutions, null, ct);
-    }
 }

@@ -23,13 +23,6 @@ internal static class CatalogPublicContentEndpoints
             .CacheOutput(policy => policy.Expire(PublicContentHttpCache.Freshness).SetVaryByQuery(PublicContentCultureQuery.Culture).Tag(PublicContentHttpCache.Tag))
             .RequireRateLimiting(CatalogSecurityBaseline.PublicReadRateLimitPolicy)
             .AllowAnonymous();
-        managementCatalog.MapGet("/public-content", async (IPublicContentStore store, LinkGenerator routes, HttpContext context, CancellationToken ct) =>
-        {
-            var content = await store.ListContent(ct);
-            return content.Select(entry => MapPublicContent(entry, routes, context));
-        }).WithName("ListPublicContentForManagement")
-            .WithTags("ViajantesTurismo.Catalog.Api")
-            .RequireAuthorization(CatalogAuthorization.CatalogRead);
         managementCatalog.MapGet("/public-content-overview", GetPublicContentOverviewPage)
             .WithName(nameof(GetPublicContentOverviewPage))
             .WithTags("ViajantesTurismo.Catalog.Api")

@@ -8,13 +8,10 @@ using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Api.Media;
 using ViajantesTurismo.Catalog.Application.Gallery;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain;
-using ViajantesTurismo.Catalog.Domain.Media;
 using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
-using static ViajantesTurismo.Catalog.Api.Media.CatalogMediaResponses;
 
 namespace ViajantesTurismo.Catalog.Api.Tours;
 
@@ -124,8 +121,7 @@ internal static class CatalogTourEndpoints
     }
 
     private static async Task<IResult> GetTour(
-        Guid id, ICatalogTourReadModelStore store, IPublicMediaImageStore imageStore, LinkGenerator routes, HttpContext context,
-        CancellationToken ct, bool includeImages = true)
+        Guid id, ICatalogTourReadModelStore store, LinkGenerator routes, HttpContext context, CancellationToken ct)
     {
         if (id == Guid.Empty)
         {
@@ -138,8 +134,7 @@ internal static class CatalogTourEndpoints
             return Results.NotFound();
         }
 
-        var images = includeImages ? await imageStore.ListByTour(id, ct) : null;
-        return Results.Ok(MapManagementTour(tour, images, routes, context));
+        return Results.Ok(MapManagementTour(tour, routes, context));
     }
 
     private static async Task<Results<Ok<CatalogGalleryEditorStateDto>, BadRequest, NotFound>> GetGalleryEditor(
@@ -380,12 +375,10 @@ internal static class CatalogTourEndpoints
         Guid id,
         UpsertCatalogTourPresentationRequest request,
         CatalogTourPresentationService presentationService,
-        IPublicMediaImageStore imageStore,
         ILogger<CatalogApiHostEntryPoint> logger,
         LinkGenerator routes,
         HttpContext context,
-        CancellationToken ct,
-        bool includeImages = true)
+        CancellationToken ct)
     {
         if (id == Guid.Empty)
         {
@@ -410,7 +403,6 @@ internal static class CatalogTourEndpoints
             return ToValidationProblem(presentation.ErrorDetails);
         }
 
-        var images = includeImages ? await imageStore.ListByTour(id, ct) : null;
         Result<CatalogTourDraftReadModel> updated;
         try
         {
@@ -448,7 +440,7 @@ internal static class CatalogTourEndpoints
                 throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.");
         }
 
-        return TypedResults.Ok(MapManagementTour(updated.Value, images, routes, context));
+        return TypedResults.Ok(MapManagementTour(updated.Value, routes, context));
     }
 
     private static async Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>> PublishTour(
@@ -559,8 +551,7 @@ internal static class CatalogTourEndpoints
         };
     }
 
-    private static CatalogTourDto MapManagementTour(
-        CatalogTourDraftReadModel tour, IReadOnlyList<PublicMediaImage>? images, LinkGenerator routes, HttpContext context)
+    private static CatalogTourDto MapManagementTour(CatalogTourDraftReadModel tour, LinkGenerator routes, HttpContext context)
     {
         var id = new RouteValueDictionary { ["id"] = tour.CatalogTourId };
         return new CatalogTourDto
@@ -582,7 +573,6 @@ internal static class CatalogTourEndpoints
             SeoDescription = tour.SeoDescription,
             IsPublished = tour.IsPublished,
             Version = tour.StreamVersion,
-            Images = MapImages(images ?? []),
             UpdatedAt = tour.UpdatedAt
         };
     }

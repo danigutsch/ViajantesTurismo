@@ -35,9 +35,9 @@ public sealed class GeneratedEndpointRouteMapTests
     }
 
     [Theory]
-    [InlineData("GET", "/api/v1/bookings/{bookingId:guid}/finances", "GetBookingFinancialHistory", "management API", "required")]
-    [InlineData("GET", "/api/v1/payment-accounts", "ListPaymentAccounts", "management API", "required")]
-    [InlineData("GET", "/api/v1/documents/bookings/{bookingId:guid}/payment-instructions", "ListBookingPaymentInstructions", "management API", "required")]
+    [InlineData("GET", "/api/v1/bookings/{bookingId:guid}/finances", "GetBookingFinancialPage", "management API", "required")]
+    [InlineData("GET", "/api/v1/payment-accounts/page", "ListPaymentAccountPage", "management API", "required")]
+    [InlineData("GET", "/api/v1/documents/bookings/{bookingId:guid}/payment-instructions/page", "ListBookingPaymentInstructionPage", "management API", "required")]
     [InlineData("POST", "/api/v1/documents/{id:guid}/holds", "PlaceDocumentHold", "management API", "required")]
     [InlineData("GET", "/api/v1/public/catalog/tours/browse/page", "GetPublishedTourPage", "public API", "anonymous")]
     [InlineData("GET", "/api/v1/bookings/page", "GetBookingPage", "management API", "required")]

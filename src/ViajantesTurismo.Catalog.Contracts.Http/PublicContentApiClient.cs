@@ -14,24 +14,6 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
     private static readonly PublicContentApiClientJsonContext Json = PublicContentApiClientJsonContext.Default;
 
     /// <inheritdoc />
-    public async Task<HttpOutcome<PublicContentDto[]>> GetContent(CancellationToken ct)
-    {
-        var outcome = await HttpOutcomeMapper.Send(
-            httpClient,
-            new HttpRequestMessage(HttpMethod.Get, new Uri(RoutePrefix, UriKind.Relative)),
-            HttpStatusCode.OK,
-            Json.PublicContentDtoArray,
-            Json.ContractValidationProblemDto,
-            ct).ConfigureAwait(false);
-        return outcome.Kind == HttpOutcomeKind.Succeeded
-            ? outcome with
-            {
-                Value = outcome.Value?.OfType<PublicContentDto>().ToArray() ?? []
-            }
-            : outcome;
-    }
-
-    /// <inheritdoc />
     public async Task<HttpOutcome<PublicContentOverviewPageDto>> GetContentPage(string? page, CancellationToken ct)
     {
         var route = page is null ? OverviewRoute : $"{OverviewRoute}?page={Uri.EscapeDataString(page)}";

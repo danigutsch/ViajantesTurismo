@@ -24,7 +24,6 @@ public sealed class PostTransportValidationScenarioTests
             Slug = "transient-catalog-result",
             IsPublished = false,
             Version = 1,
-            Images = [],
             UpdatedAt = TimeProvider.System.GetUtcNow()
         };
         using var adminApi = new HttpClient();
@@ -58,7 +57,6 @@ public sealed class PostTransportValidationScenarioTests
             Slug = "nonretryable-catalog-result",
             IsPublished = false,
             Version = 1,
-            Images = [],
             UpdatedAt = TimeProvider.System.GetUtcNow()
         };
         using var adminApi = new HttpClient();

@@ -184,7 +184,7 @@ Current implementation:
 
 - `EditablePublicContent` and `PublicContentVariant` are implemented in Catalog domain.
 - `PublicContent` and `PublicContentVariants` are persisted by Catalog infrastructure.
-- `GET /catalog/public-content`, `GET /catalog/public-content/{**key}`, and
+- `GET /catalog/public-content-overview` (paged), `GET /catalog/public-content/{**key}`, and
   `PUT /catalog/public-content/{**key}` are implemented as management-facing routes.
 - `GET /public/catalog/content/{**key}` is implemented as a published-only public route with approved
   language-variant selection.

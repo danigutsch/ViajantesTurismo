@@ -10,38 +10,6 @@ namespace ViajantesTurismo.Catalog.ContractTests.ApiClients;
 [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.ContractCategory)]
 public sealed class PublicContentApiClientTests
 {
-    [Fact]
-    public async Task GetContent_requests_management_public_content_endpoint_and_skips_null_items()
-    {
-        // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
-        {
-            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
-            return CatalogToursApiClientTestsHelpers.JsonResponse("""
-                [
-                  {
-                    "key":"home.hero",
-                    "sourceLanguage":"en-US",
-                    "variants":[{"language":"en-US","title":"Welcome","body":"Ride with us","requiresHumanReview":false},{"language":"pt-BR","title":"Bem-vindo","body":"Pedale conosco","requiresHumanReview":true}],
-                    "publicationState":"ReviewRequired"
-                  },
-                  null
-                ]
-                """);
-        });
-        var sut = new PublicContentApiClient(httpClient);
-
-        // Act
-        var outcome = await sut.GetContent(TestContext.Current.CancellationToken);
-
-        // Assert
-        requestPath.ShouldBe("/api/v1/catalog/public-content");
-        var content = outcome.Value.ShouldNotBeNull();
-        var entry = content.ShouldHaveSingleItem();
-        entry.Key.ShouldBe("home.hero");
-    }
-
     [Theory]
     [InlineData(null, "/api/v1/catalog/public-content-overview")]
     [InlineData("2", "/api/v1/catalog/public-content-overview?page=2")]
@@ -182,23 +150,5 @@ public sealed class PublicContentApiClientTests
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
         var errors = outcome.ValidationErrors.ShouldNotBeNull();
         errors.Keys.ShouldContain(nameof(PublicContentVariantDto.Title));
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
-    [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
-    public async Task GetContent_preserves_a_failed_outcome_without_an_empty_content_list(HttpStatusCode status, HttpOutcomeKind expected)
-    {
-        // Arrange
-        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ => new HttpResponseMessage(status));
-        var sut = new PublicContentApiClient(httpClient);
-
-        // Act
-        var outcome = await sut.GetContent(TestContext.Current.CancellationToken);
-
-        // Assert
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-        outcome.Value.ShouldBeNull();
     }
 }

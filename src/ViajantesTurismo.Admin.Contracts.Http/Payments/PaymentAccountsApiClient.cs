@@ -13,10 +13,6 @@ public sealed class PaymentAccountsApiClient(HttpClient httpClient) : IPaymentAc
     private static JsonTypeInfo<ContractValidationProblemDto> Validation => PaymentHttpProblemJsonContext.Default.ContractValidationProblemDto;
 
     /// <inheritdoc />
-    public async Task<HttpOutcome<IReadOnlyList<GetPaymentAccountDto>>> List(CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri(Prefix, UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentAccountDto, Validation, ct).ConfigureAwait(false);
-
-    /// <inheritdoc />
     public async Task<HttpOutcome<GetPaymentAccountPageDto>> ListPage(int page, int pageSize, bool verifiedOnly, CancellationToken ct)
     {
         var filter = verifiedOnly ? "&verifiedOnly=true" : string.Empty;

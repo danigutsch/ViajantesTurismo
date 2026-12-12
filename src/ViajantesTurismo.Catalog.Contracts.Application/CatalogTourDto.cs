@@ -107,15 +107,6 @@ public sealed record CatalogTourDto
     }
 
     /// <summary>
-    /// Gets the images that can be rendered in public tour galleries.
-    /// </summary>
-    [Required]
-    public required IReadOnlyList<CatalogTourImageDto> Images
-    {
-        get; init;
-    }
-
-    /// <summary>
     /// Gets the timestamp of the event that last updated the projection.
     /// </summary>
     [Required]

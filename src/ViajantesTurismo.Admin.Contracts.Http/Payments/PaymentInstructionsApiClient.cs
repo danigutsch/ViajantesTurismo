@@ -11,25 +11,11 @@ public sealed class PaymentInstructionsApiClient(HttpClient httpClient) : IPayme
     private const string Prefix = "/api/v1/documents";
     private static readonly PaymentFinancialContractJsonContext Json = PaymentFinancialContractJsonContext.Default;
     private static JsonTypeInfo<ContractValidationProblemDto> Validation => PaymentHttpProblemJsonContext.Default.ContractValidationProblemDto;
-    private readonly bool _latestReviewOnly;
 
-    private PaymentInstructionsApiClient(HttpClient httpClient, bool latestReviewOnly) : this(httpClient) =>
-        _latestReviewOnly = latestReviewOnly;
-
-    /// <summary>Creates a client that requests the latest review for revision pages and successful command responses.</summary>
-    public static PaymentInstructionsApiClient WithLatestReviewOnly(HttpClient httpClient) => new(httpClient, latestReviewOnly: true);
-
-    /// <inheritdoc />
-    public async Task<HttpOutcome<IReadOnlyList<GetPaymentInstructionDto>>> ListForBooking(Guid bookingId, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/bookings/{bookingId}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.IReadOnlyListGetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);
     /// <inheritdoc />
     public async Task<HttpOutcome<GetPaymentInstructionPageDto>> ListPageForBooking(Guid bookingId, int page, int pageSize, CancellationToken ct)
     {
         var route = FormattableString.Invariant($"{Prefix}/bookings/{bookingId}/payment-instructions/page?page={page}&pageSize={pageSize}");
-        if (_latestReviewOnly)
-        {
-            route += "&latestReviewOnly=true";
-        }
         return await HttpOutcomeMapper.Send(httpClient, new HttpRequestMessage(HttpMethod.Get, new Uri(route, UriKind.Relative)),
             HttpStatusCode.OK, Json.GetPaymentInstructionPageDto, Validation, ct).ConfigureAwait(false);
     }
@@ -42,9 +28,6 @@ public sealed class PaymentInstructionsApiClient(HttpClient httpClient) : IPayme
             HttpStatusCode.OK, Json.GetPaymentInstructionReviewPageDto, Validation, ct).ConfigureAwait(false);
     }
 
-    /// <inheritdoc />
-    public async Task<HttpOutcome<GetPaymentInstructionDto>> GetById(Guid id, CancellationToken ct) => await HttpOutcomeMapper.Send(httpClient,
-        new HttpRequestMessage(HttpMethod.Get, new Uri($"{Prefix}/{id}/payment-instructions", UriKind.Relative)), HttpStatusCode.OK, Json.GetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);
     /// <inheritdoc />
     public async Task<HttpOutcome<GetPaymentInstructionDto>> Generate(Guid bookingId, GeneratePaymentInstructionsDto input, string idempotencyKey, CancellationToken ct) =>
         await Send($"{Prefix}/bookings/{bookingId}/payment-instructions", input, Json.GeneratePaymentInstructionsDto, idempotencyKey, HttpStatusCode.Created, ct).ConfigureAwait(false);
@@ -75,10 +58,6 @@ public sealed class PaymentInstructionsApiClient(HttpClient httpClient) : IPayme
     private async Task<HttpOutcome<GetPaymentInstructionDto>> Send<T>(string route, T input, JsonTypeInfo<T> type, string key, HttpStatusCode expected, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
-        if (_latestReviewOnly)
-        {
-            route += "?latestReviewOnly=true";
-        }
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = JsonContent.Create(input, type) };
         request.Headers.Add(ContractConstants.IdempotencyKeyHeaderName, key);
         return await HttpOutcomeMapper.Send(httpClient, request, expected, Json.GetPaymentInstructionDto, Validation, ct).ConfigureAwait(false);

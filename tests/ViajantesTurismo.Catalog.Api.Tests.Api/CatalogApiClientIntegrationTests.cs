@@ -117,7 +117,7 @@ public sealed class CatalogApiClientIntegrationTests
         // Act
         var savedOutcome = await sut.SaveContent("home.hero", request, cancellationToken);
         var readOutcome = await sut.GetContent("home.hero", cancellationToken);
-        var listOutcome = await sut.GetContent(cancellationToken);
+        var pageOutcome = await sut.GetContentPage(null, cancellationToken);
 
         // Assert
         savedOutcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
@@ -132,7 +132,6 @@ public sealed class CatalogApiClientIntegrationTests
         read.Key.ShouldBe("HOME.HERO");
         read.Links.ShouldBe(saved.Links);
         read.Variants.ShouldContain(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil && variant.Title == "Bem-vindo");
-        listOutcome.Value.ShouldNotBeNull().ShouldHaveSingleItem().Links.ShouldBe(saved.Links);
+        pageOutcome.Value.ShouldNotBeNull().Items.ShouldHaveSingleItem().Key.ShouldBe("HOME.HERO");
     }
-
 }

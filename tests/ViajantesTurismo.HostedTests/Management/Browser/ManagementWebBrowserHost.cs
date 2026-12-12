@@ -41,7 +41,7 @@ internal sealed class ManagementWebBrowserHost : IAsyncDisposable
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<IBookingPaymentsApiClient>(new BookingPaymentsApiClient(admin));
-        registrations.AddSingleton<IPaymentInstructionsApiClient>(PaymentInstructionsApiClient.WithLatestReviewOnly(admin));
+        registrations.AddSingleton<IPaymentInstructionsApiClient>(new PaymentInstructionsApiClient(admin));
         registrations.AddSingleton<IPaymentAccountsApiClient>(new PaymentAccountsApiClient(admin));
         registrations.AddSingleton<IStaffDirectoryApiClient>(new StaffDirectoryApiClient(admin));
         return await Start(registrations, ct);

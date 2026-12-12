@@ -122,8 +122,9 @@ an unknown outcome. A changed payload cannot reuse the key. Resource locks, revi
 immutable database records and atomic changes/audits prevent concurrent overallocations, overrefunds
 and recipient-retirement races. The UI retains pending submissions until their outcome is known.
 
-The new endpoints are `/api/v1/payment-accounts`, `/api/v1/bookings/{id}/finances`, and payment
-instruction operations under `/api/v1/documents`. Sensitive responses use `no-store`; downloads also
+The payment endpoints live under `/api/v1/payment-accounts`, `/api/v1/bookings/{id}/finances`, and
+payment instruction operations under `/api/v1/documents`. Collection reads are paged; an instruction
+read carries its latest independent review and the `reviews` resource pages the full history. Sensitive responses use `no-store`; downloads also
 require authorization, attachment disposition and `nosniff`. Do not log account details, financial
 payloads, payment references, request/response bodies or protected ciphertext. Telemetry processors
 remove financial and recipient attributes.

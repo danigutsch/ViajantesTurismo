@@ -6,11 +6,6 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 /// <summary>Provides typed access to EUR booking terms, actual settlement, allocations and append-only corrections.</summary>
 public interface IBookingPaymentsApiClient
 {
-    /// <summary>Gets masked financial history.</summary>
-    Task<HttpOutcome<GetBookingFinancialHistoryDto>> GetByBookingId(Guid bookingId, CancellationToken ct);
-    /// <summary>Gets explicitly authorized full evidence references, recording a server audit.</summary>
-    Task<HttpOutcome<GetBookingFinancialHistoryDto>> GetSensitiveDetails(Guid bookingId, CancellationToken ct);
-
     /// <summary>Gets authoritative balances and requested masked financial windows.</summary>
     Task<HttpOutcome<GetBookingFinancialPageDto>> GetPage(Guid bookingId, BookingFinancialPageRequestDto request, CancellationToken ct);
 

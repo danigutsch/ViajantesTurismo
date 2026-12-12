@@ -85,10 +85,6 @@ internal sealed class FakeCatalogBrowserApiClient(CatalogTourDto tour) : ICatalo
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, CancellationToken ct) =>
-        await UploadTourImage(id, request, null, ct);
-
-    /// <inheritdoc />
     public Task<HttpOutcome> Publish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />

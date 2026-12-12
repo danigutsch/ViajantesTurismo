@@ -37,11 +37,11 @@ public sealed class CatalogPublicContentEndpointTests
         // Act
         using var response = await client.PutAsJsonAsync(
             new Uri(ManagementPath + "/%20", UriKind.Relative), PublicContentEndpointTestData.CreateWelcomeRequest(), ct);
-        var saved = await scenario.PublicContent.ListContent(ct);
+        var saved = await scenario.PublicContent.ListOverviewPage(null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        saved.ShouldBeEmpty();
+        saved.Items.ShouldBeEmpty();
     }
 
     [Fact]

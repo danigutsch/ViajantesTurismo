@@ -19,13 +19,6 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
         return row is null ? null : Decode(row);
     }
 
-    /// <summary>Lists all accounts ordered by identifier.</summary>
-    public async Task<IReadOnlyList<PaymentAccount>> List(CancellationToken ct)
-    {
-        var rows = await context.Set<PaymentAccountRow>().AsNoTracking().OrderBy(row => row.Id).ToArrayAsync(ct);
-        return [.. rows.Select(Decode)];
-    }
-
     /// <inheritdoc />
     public async Task<(IReadOnlyList<PaymentAccount> Items, PageWindow Window)> ListPage(
         int? page, int pageSize, bool verifiedOnly, CancellationToken ct)

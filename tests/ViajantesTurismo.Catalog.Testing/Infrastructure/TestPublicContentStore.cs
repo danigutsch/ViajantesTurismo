@@ -10,13 +10,6 @@ public sealed class TestPublicContentStore : IPublicContentStore
 {
     private readonly ConcurrentDictionary<PublicContentKey, EditablePublicContent> contentByKey = new();
 
-    public Task<IReadOnlyCollection<EditablePublicContent>> ListContent(CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-
-        return Task.FromResult<IReadOnlyCollection<EditablePublicContent>>([.. contentByKey.Values]);
-    }
-
     /// <inheritdoc />
     public Task<PublicContentOverviewPageDto> ListOverviewPage(string? page, CancellationToken ct)
     {

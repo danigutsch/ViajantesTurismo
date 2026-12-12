@@ -260,12 +260,12 @@ public static class ApiTestExtensions
 
         async Task<GetBookingFinancialHistoryDto> Read()
         {
-            var outcome = await payments.GetByBookingId(bookingId, CancellationToken.None);
+            var outcome = await payments.GetPage(bookingId, new BookingFinancialPageRequestDto(), CancellationToken.None);
             if (outcome.Kind != SharedKernel.HttpClients.HttpOutcomeKind.Succeeded || outcome.Value is null)
             {
                 throw new InvalidOperationException($"Financial test setup failed: {outcome.Kind}.");
             }
-            return outcome.Value;
+            return outcome.Value.History;
         }
 
         GetPaymentCommandResultDto Confirm(SharedKernel.HttpClients.HttpOutcome<GetPaymentCommandResultDto> outcome)

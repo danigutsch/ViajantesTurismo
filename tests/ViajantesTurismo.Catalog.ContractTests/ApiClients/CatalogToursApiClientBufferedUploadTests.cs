@@ -27,7 +27,7 @@ public sealed class CatalogToursApiClientBufferedUploadTests
         };
 
         // Act
-        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        var outcome = await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
@@ -53,7 +53,7 @@ public sealed class CatalogToursApiClientBufferedUploadTests
         };
 
         // Act
-        Func<Task> action = async () => await sut.UploadTourImage(Guid.CreateVersion7(), upload, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await sut.UploadTourImage(Guid.CreateVersion7(), upload, null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await action.ShouldThrow<IOException>();

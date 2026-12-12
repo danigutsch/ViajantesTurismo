@@ -78,14 +78,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
-            }
           }
         ],
         "responses": {
@@ -388,14 +380,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "includeImages",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": true
             }
           }
         ],
@@ -1653,40 +1637,6 @@
         ]
       }
     },
-    "/api/v1/catalog/public-content": {
-      "get": {
-        "tags": [
-          "ViajantesTurismo.Catalog.Api"
-        ],
-        "operationId": "ListPublicContentForManagement",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PublicContentDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/catalog/public-content-overview": {
       "get": {
         "tags": [
@@ -2424,7 +2374,6 @@
           "slug",
           "isPublished",
           "version",
-          "images",
           "updatedAt"
         ],
         "type": "object",
@@ -2496,86 +2445,9 @@
             ],
             "format": "int64"
           },
-          "images": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogTourImageDto"
-            }
-          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "CatalogTourImageDto": {
-        "required": [
-          "id",
-          "sortOrder",
-          "isCover",
-          "altText",
-          "isDecorative",
-          "responsiveVariants"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sortOrder": {
-            "maximum": 2147483647,
-            "minimum": 0,
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "isCover": {
-            "type": "boolean"
-          },
-          "altText": {
-            "maxLength": 256,
-            "minLength": 0,
-            "type": "string"
-          },
-          "isDecorative": {
-            "type": "boolean"
-          },
-          "caption": {
-            "maxLength": 256,
-            "minLength": 0,
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "textLanguage": {
-            "maxLength": 64,
-            "minLength": 0,
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "credit": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CatalogPhotoCreditDto"
-              }
-            ]
-          },
-          "responsiveVariants": {
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogMediaImageVariantDto"
-            }
           }
         }
       },

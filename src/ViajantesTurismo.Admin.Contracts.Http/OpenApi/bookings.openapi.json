@@ -851,100 +851,6 @@
         "tags": [
           "Bookings"
         ],
-        "summary": "Retrieves masked booking finances.",
-        "description": "Retrieves masked financial history and approved EUR balances.",
-        "operationId": "GetBookingFinancialHistory",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetBookingFinancialHistoryDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/bookings/{bookingId}/finances/details": {
-      "get": {
-        "tags": [
-          "Bookings"
-        ],
-        "summary": "Retrieves sensitive financial evidence.",
-        "description": "Audits Admin access to full settlement evidence references.",
-        "operationId": "GetBookingFinancialDetails",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetBookingFinancialHistoryDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/bookings/{bookingId}/finances/projection": {
-      "get": {
-        "tags": [
-          "Bookings"
-        ],
         "summary": "Retrieves a page of booking finances.",
         "description": "Retrieves authoritative balances and bounded masked financial windows.",
         "operationId": "GetBookingFinancialPage",
@@ -1036,7 +942,7 @@
         ]
       }
     },
-    "/api/v1/bookings/{bookingId}/finances/projection/details": {
+    "/api/v1/bookings/{bookingId}/finances/details": {
       "get": {
         "tags": [
           "Bookings"

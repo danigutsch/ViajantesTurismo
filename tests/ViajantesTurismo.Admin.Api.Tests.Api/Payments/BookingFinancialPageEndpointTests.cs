@@ -21,8 +21,8 @@ public sealed class BookingFinancialPageEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, role);
         var bookingId = Guid.CreateVersion7();
-        var suffix = evidence ? "projection/details" : "projection";
-        var uri = new Uri($"/api/v1/bookings/{bookingId}/finances/{suffix}?section=Receipts&page=2&pageSize=10", UriKind.Relative);
+        var suffix = evidence ? "/details" : string.Empty;
+        var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{suffix}?section=Receipts&page=2&pageSize=10", UriKind.Relative);
 
         // Act
         using var response = await client.GetAsync(uri, TestContext.Current.CancellationToken);
@@ -67,7 +67,7 @@ public sealed class BookingFinancialPageEndpointTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
         var bookingId = Guid.CreateVersion7();
-        var uri = new Uri($"/api/v1/bookings/{bookingId}/finances/projection{query}", UriKind.Relative);
+        var uri = new Uri($"/api/v1/bookings/{bookingId}/finances{query}", UriKind.Relative);
 
         // Act
         using var response = await client.GetAsync(uri, TestContext.Current.CancellationToken);

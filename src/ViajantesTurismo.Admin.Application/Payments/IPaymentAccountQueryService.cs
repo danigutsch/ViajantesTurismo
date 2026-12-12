@@ -5,8 +5,6 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 /// <summary>Projects masked staff accounts and explicitly audited sensitive Admin details.</summary>
 public interface IPaymentAccountQueryService
 {
-    /// <summary>Lists masked accounts.</summary>
-    Task<IReadOnlyList<GetPaymentAccountDto>> List(CancellationToken ct);
     /// <summary>Lists one bounded page of masked accounts, optionally limited to verified accounts.</summary>
     Task<GetPaymentAccountPageDto> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct);
     /// <summary>Gets a masked account by stable identifier.</summary>

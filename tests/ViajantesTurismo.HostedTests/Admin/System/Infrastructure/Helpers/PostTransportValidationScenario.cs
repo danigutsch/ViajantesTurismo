@@ -38,7 +38,7 @@ internal sealed class PostTransportValidationScenario(
                     return null;
                 }
 
-                var outcome = await catalogTours.GetTour(match.Id, includeImages: false, ct);
+                var outcome = await catalogTours.GetTour(match.Id, ct);
                 if (outcome is { Kind: SharedKernel.HttpClients.HttpOutcomeKind.Succeeded, Value: { } tour })
                 {
                     return tour.AdminTourId == adminTourId ? tour : null;

@@ -1804,100 +1804,6 @@
         "tags": [
           "Bookings"
         ],
-        "summary": "Retrieves masked booking finances.",
-        "description": "Retrieves masked financial history and approved EUR balances.",
-        "operationId": "GetBookingFinancialHistory",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetBookingFinancialHistoryDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/bookings/{bookingId}/finances/details": {
-      "get": {
-        "tags": [
-          "Bookings"
-        ],
-        "summary": "Retrieves sensitive financial evidence.",
-        "description": "Audits Admin access to full settlement evidence references.",
-        "operationId": "GetBookingFinancialDetails",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetBookingFinancialHistoryDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/bookings/{bookingId}/finances/projection": {
-      "get": {
-        "tags": [
-          "Bookings"
-        ],
         "summary": "Retrieves a page of booking finances.",
         "description": "Retrieves authoritative balances and bounded masked financial windows.",
         "operationId": "GetBookingFinancialPage",
@@ -1989,7 +1895,7 @@
         ]
       }
     },
-    "/api/v1/bookings/{bookingId}/finances/projection/details": {
+    "/api/v1/bookings/{bookingId}/finances/details": {
       "get": {
         "tags": [
           "Bookings"
@@ -4975,159 +4881,13 @@
         ]
       }
     },
-    "/api/v1/documents/bookings/{bookingId}/payment-instructions": {
-      "get": {
-        "tags": [
-          "Documents"
-        ],
-        "summary": "Lists booking payment instructions.",
-        "description": "Lists retained protected payment instruction revisions.",
-        "operationId": "ListBookingPaymentInstructions",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GetPaymentInstructionDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Documents"
-        ],
-        "summary": "Generates payment instructions.",
-        "description": "Generates a new immutable protected instruction draft.",
-        "operationId": "GeneratePaymentInstructions",
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GeneratePaymentInstructionsDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetPaymentInstructionDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/documents/bookings/{bookingId}/payment-instructions/page": {
       "get": {
         "tags": [
           "Documents"
         ],
         "summary": "Lists a page of booking payment instructions.",
-        "description": "Lists up to 100 masked retained instruction revisions, newest first. The optional latestReviewOnly query returns at most the latest review per revision.",
+        "description": "Lists up to 100 masked retained instruction revisions, newest first, each with its latest independent review.",
         "operationId": "ListBookingPaymentInstructionPage",
         "parameters": [
           {
@@ -5161,13 +4921,6 @@
                 "string"
               ],
               "format": "int32"
-            }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
             }
           }
         ],
@@ -5212,7 +4965,7 @@
           "Documents"
         ],
         "summary": "Retrieves payment instructions.",
-        "description": "Retrieves masked generated instruction fields and approval metadata.",
+        "description": "Retrieves masked generated instruction fields, approval metadata and the latest independent review.",
         "operationId": "GetPaymentInstructions",
         "parameters": [
           {
@@ -5334,6 +5087,100 @@
         ]
       }
     },
+    "/api/v1/documents/bookings/{bookingId}/payment-instructions": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Generates payment instructions.",
+        "description": "Generates a new immutable protected instruction draft.",
+        "operationId": "GeneratePaymentInstructions",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratePaymentInstructionsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPaymentInstructionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/documents/bookings/{bookingId}/payment-instructions/{id}/regenerate": {
       "post": {
         "tags": [
@@ -5359,13 +5206,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
             }
           }
         ],
@@ -5461,13 +5301,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
         "requestBody": {
@@ -5561,13 +5394,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
             }
           }
         ],
@@ -5663,13 +5489,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
         "requestBody": {
@@ -5764,13 +5583,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
         "requestBody": {
@@ -5864,13 +5676,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "latestReviewOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
             }
           }
         ],
@@ -7134,123 +6939,6 @@
         ]
       }
     },
-    "/api/v1/payment-accounts": {
-      "get": {
-        "tags": [
-          "PaymentAccounts"
-        ],
-        "summary": "Lists masked payment accounts.",
-        "description": "Lists masked recipient accounts.",
-        "operationId": "ListPaymentAccounts",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GetPaymentAccountDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "PaymentAccounts"
-        ],
-        "summary": "CreatePaymentAccount operation.",
-        "description": "Executes the revision-preconditioned CreatePaymentAccount operation.",
-        "operationId": "CreatePaymentAccount",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePaymentAccountDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetPaymentAccountDto"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetPaymentAccountDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The authenticated caller lacks the required permission."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/payment-accounts/page": {
       "get": {
         "tags": [
@@ -7501,6 +7189,89 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/payment-accounts": {
+      "post": {
+        "tags": [
+          "PaymentAccounts"
+        ],
+        "summary": "CreatePaymentAccount operation.",
+        "description": "Executes the revision-preconditioned CreatePaymentAccount operation.",
+        "operationId": "CreatePaymentAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPaymentAccountDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPaymentAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "403": {
             "description": "The authenticated caller lacks the required permission."

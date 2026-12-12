@@ -52,7 +52,6 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("nav[aria-label='Content pages'] a[href='/catalog/content?page=2']").ShouldNotBeNull();
         cut.Markup.ShouldNotContain("catalog.entry.0020", StringComparison.Ordinal);
         publicContentApi.PageRequests.ShouldHaveSingleItem().ShouldBeNull();
-        publicContentApi.ListCallCount.ShouldBe(0);
     }
 
     [Fact]
@@ -202,7 +201,6 @@ public sealed class PublicContentTests : BunitContext
         publicContentApi.SavedRequest.Variants.ShouldContain(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil && variant.Body == "Pedale conosco");
         cut.Markup.ShouldContain("Public content saved", StringComparison.Ordinal);
         publicContentApi.PageRequests.Count.ShouldBe(2);
-        publicContentApi.ListCallCount.ShouldBe(0);
     }
 
     [Fact]

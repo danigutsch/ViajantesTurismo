@@ -8,11 +8,6 @@ namespace ViajantesTurismo.Catalog.Contracts.Http;
 /// </summary>
 public interface IPublicContentApiClient
 {
-    /// <summary>
-    /// Gets all public content entries.
-    /// </summary>
-    Task<HttpOutcome<PublicContentDto[]>> GetContent(CancellationToken ct);
-
     /// <summary>Reads one page of the Management content overview.</summary>
     /// <param name="page">The optional one-based requested page.</param>
     /// <param name="ct">The cancellation token.</param>

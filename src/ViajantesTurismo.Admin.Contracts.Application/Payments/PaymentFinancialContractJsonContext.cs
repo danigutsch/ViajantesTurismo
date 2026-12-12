@@ -8,7 +8,6 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 [JsonSerializable(typeof(UpdatePaymentInstructionsDto))]
 [JsonSerializable(typeof(ReviewPaymentInstructionsDto))]
 [JsonSerializable(typeof(GetPaymentInstructionDto))]
-[JsonSerializable(typeof(IReadOnlyList<GetPaymentInstructionDto>))]
 [JsonSerializable(typeof(GetPaymentInstructionPageDto))]
 [JsonSerializable(typeof(GetPaymentInstructionReviewPageDto))]
 [JsonSerializable(typeof(GetPaymentCommandResultDto))]

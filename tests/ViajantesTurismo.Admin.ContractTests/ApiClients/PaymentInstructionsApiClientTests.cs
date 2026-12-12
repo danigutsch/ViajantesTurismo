@@ -45,10 +45,8 @@ public sealed class PaymentInstructionsApiClientTests
     private static readonly Guid BookingId = PaymentInstructionsApiClientTestsHelpers.BookingId;
     private static readonly Guid InstructionId = PaymentInstructionsApiClientTestsHelpers.InstructionId;
 
-    [Theory]
-    [InlineData(false, "/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions/page?page=2&pageSize=1000")]
-    [InlineData(true, "/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions/page?page=2&pageSize=1000&latestReviewOnly=true")]
-    public async Task A_booking_page_asks_for_the_latest_review_only_when_the_client_was_created_for_it(bool latestReviewOnly, string expectedPath)
+    [Fact]
+    public async Task A_booking_page_is_read_from_the_page_route_of_the_booking()
     {
         // Arrange
         var request = string.Empty;
@@ -57,15 +55,13 @@ public sealed class PaymentInstructionsApiClientTests
             request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
             return ContractHttp.JsonResponse($$"""{"items":[{{InstructionJson}}],"page":2,"pageSize":1000,"total":1001}""");
         });
-        var sut = latestReviewOnly
-            ? PaymentInstructionsApiClient.WithLatestReviewOnly(httpClient)
-            : new PaymentInstructionsApiClient(httpClient);
+        var sut = new PaymentInstructionsApiClient(httpClient);
 
         // Act
         var outcome = await sut.ListPageForBooking(BookingId, 2, 1000, TestContext.Current.CancellationToken);
 
         // Assert
-        request.ShouldBe($"GET {expectedPath}");
+        request.ShouldBe("GET /api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions/page?page=2&pageSize=1000");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         var page = outcome.Value.ShouldNotBeNull();
         page.Total.ShouldBe(1001);
@@ -85,7 +81,7 @@ public sealed class PaymentInstructionsApiClientTests
                            "reviewedAt":"2026-12-09T10:00:00Z","changesRequested":true}],"page":1,"pageSize":25,"total":1}
                 """);
         });
-        var sut = PaymentInstructionsApiClient.WithLatestReviewOnly(httpClient);
+        var sut = new PaymentInstructionsApiClient(httpClient);
 
         // Act
         var outcome = await sut.GetReviewPage(InstructionId, 1, 25, TestContext.Current.CancellationToken);
@@ -96,30 +92,6 @@ public sealed class PaymentInstructionsApiClientTests
         var review = outcome.Value.ShouldNotBeNull().Items.ShouldHaveSingleItem();
         review.ReviewerId.ShouldBe("staff-2");
         review.ChangesRequested.ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task An_instruction_is_read_with_its_document_and_approval()
-    {
-        // Arrange
-        var request = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            request = $"{message.Method} {message.RequestUri?.PathAndQuery}";
-            return ContractHttp.JsonResponse(InstructionJson);
-        });
-        var sut = new PaymentInstructionsApiClient(httpClient);
-
-        // Act
-        var outcome = await sut.GetById(InstructionId, TestContext.Current.CancellationToken);
-
-        // Assert
-        request.ShouldBe($"GET /api/v1/documents/{InstructionId}/payment-instructions");
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        var instruction = outcome.Value.ShouldNotBeNull();
-        instruction.Document.Id.ShouldBe(InstructionId);
-        instruction.DocumentVersion.ShouldBe(4);
-        instruction.Approval.CreatedBy.ShouldBe("staff-1");
     }
 
     [Theory]
@@ -155,29 +127,6 @@ public sealed class PaymentInstructionsApiClientTests
         keys.ShouldNotBeNull().ShouldHaveSingleItem().ShouldBe(IdempotencyKey);
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         outcome.Value.ShouldNotBeNull().PaymentReference.ShouldBe("VT-0001");
-    }
-
-    [Theory]
-    [InlineData("Generate", HttpStatusCode.Created, "/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111/payment-instructions?latestReviewOnly=true")]
-    [InlineData("Approve", HttpStatusCode.OK, "/api/v1/documents/22222222-2222-2222-2222-222222222222/payment-instructions/approve?latestReviewOnly=true")]
-    public async Task A_latest_review_client_asks_commands_for_the_latest_review_only(
-        string command, HttpStatusCode successStatus, string expectedPath)
-    {
-        // Arrange
-        var requestPath = string.Empty;
-        using var httpClient = ContractHttp.CreateClient(message =>
-        {
-            requestPath = message.RequestUri?.PathAndQuery ?? string.Empty;
-            return ContractHttp.JsonResponse(InstructionJson, successStatus);
-        });
-        var sut = PaymentInstructionsApiClient.WithLatestReviewOnly(httpClient);
-
-        // Act
-        var outcome = await PaymentInstructionsApiClientTestsHelpers.Send(sut, command, IdempotencyKey, TestContext.Current.CancellationToken);
-
-        // Assert
-        requestPath.ShouldBe(expectedPath);
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
     [Theory]
