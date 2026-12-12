@@ -26,20 +26,45 @@ internal static class PublicContentHttpCache
         HttpCacheHeaders.SetPublic(httpContext, Freshness);
     }
 
-    /// <summary>Maps the legacy language query key onto the culture key for public content requests.</summary>
-    public static IApplicationBuilder UsePublicContentLanguageQueryAlias(this IApplicationBuilder app)
+    /// <summary>
+    /// Rewrites the culture query of public content requests to its canonical value, so each supported culture has one
+    /// output-cache key and every unsupported culture shares the invalid key.
+    /// </summary>
+    public static IApplicationBuilder UsePublicContentCultureNormalization(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
 
         return app.Use(static async (httpContext, next) =>
         {
-            if (httpContext.Request.Path.StartsWithSegments(PathPrefix, StringComparison.OrdinalIgnoreCase))
+            if (httpContext.Request.Path.StartsWithSegments(PathPrefix, StringComparison.OrdinalIgnoreCase)
+                && httpContext.Request.Query.TryGetValue(PublicContentCultureQuery.Culture, out var requested))
             {
-                HttpCacheCultures.NormalizeQueryAliases(
-                    httpContext, PublicContentCultureQuery.Culture, PublicContentCultureQuery.Language, InvalidCultureCacheKey);
+                NormalizeCulture(httpContext.Request, requested.ToString());
             }
 
             await next(httpContext);
         });
+    }
+
+    private static void NormalizeCulture(HttpRequest request, string requested)
+    {
+        var query = new List<KeyValuePair<string, string?>>();
+        foreach (var (key, values) in request.Query)
+        {
+            if (key.Equals(PublicContentCultureQuery.Culture, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            query.AddRange(values.Select(value => new KeyValuePair<string, string?>(key, value)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(requested))
+        {
+            query.Add(new KeyValuePair<string, string?>(
+                PublicContentCultureQuery.Culture, HttpCacheCultures.Normalize(requested) ?? InvalidCultureCacheKey));
+        }
+
+        request.QueryString = QueryString.Create(query);
     }
 }

@@ -24,7 +24,7 @@ stay with that context's test support.
 | Value or family | Owner and use |
 | --- | --- |
 | API `robots.txt` body | `ViajantesTurismo.ServiceDefaults.ApiCrawlerPolicy` gives Admin and Catalog one application-owned crawler policy. The web hosts have their own policies. |
-| Public content `culture` and legacy `language` query keys | `ViajantesTurismo.Catalog.Contracts.Http.PublicContentCultureQuery` owns the keys used by the Catalog client, cache normalization, and Public Web redirects. |
+| Public content `culture` query key | `ViajantesTurismo.Catalog.Contracts.Http.PublicContentCultureQuery` owns the key used by the Catalog client and cache normalization. |
 | `Keycloak` token exchange selector | `ViajantesTurismo.Resources.TokenExchangeProviderNames` owns the configuration value set by AppHost and validated by Management Web. |
 | Finalized HTML artifact content type | The Admin HTTP contract `DocumentArtifactResponse` owns the media type and its UTF-8 wire form. The client and both download endpoints reference that contract. |
 | Branding client type names | `.config/ServiceBoundaries.txt` names the SharedKernel Branding client types that `SKASPNET002` treats as calls to the Catalog API. The catalog is analyzer input, so it spells the names out. |

@@ -41,7 +41,7 @@ app.UseExceptionHandler();
 
 app.MapConfiguredOpenApi();
 
-app.UsePublicContentLanguageQueryAlias();
+app.UsePublicContentCultureNormalization();
 app.UseCors(CatalogSecurityBaseline.CorsPolicyName);
 app.UseNoStoreResponses();
 

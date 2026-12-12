@@ -13,8 +13,7 @@ public sealed class CatalogPublicContentReadEndpointTests
     [Theory]
     [InlineData("", "Welcome")]
     [InlineData("?culture=pt-BR", "Bem-vindo")]
-    [InlineData("?language=pt-BR", "Bem-vindo")]
-    [InlineData("?language=%20&culture=pt-BR", "Bem-vindo")]
+    [InlineData("?culture=pt", "Bem-vindo")]
     public async Task Published_content_is_served_in_the_requested_language_and_may_be_cached(string query, string expectedTitle)
     {
         // Arrange
@@ -46,7 +45,7 @@ public sealed class CatalogPublicContentReadEndpointTests
             new Uri(ManagementPath + "/home.hero", UriKind.Relative), PublicContentEndpointTestData.CreateWelcomeRequest(), ct);
 
         // Act
-        using var response = await client.GetAsync(new Uri($"{PublicPath}/home.hero?language=not-a-language-tag", UriKind.Relative), ct);
+        using var response = await client.GetAsync(new Uri($"{PublicPath}/home.hero?culture=not-a-language-tag", UriKind.Relative), ct);
 
         // Assert
         saved.StatusCode.ShouldBe(HttpStatusCode.OK);

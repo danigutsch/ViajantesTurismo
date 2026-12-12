@@ -31,26 +31,6 @@ public sealed class PublicWebCultureTests
     }
 
     [Theory]
-    [InlineData("/?culture=pt-BR", "/pt/")]
-    [InlineData("/?language=pt", "/pt/")]
-    [InlineData("/group-bike-tours?culture=EN-us", "/en/group-bike-tours")]
-    [InlineData("/group-bike-tours/camino-norte?language=pt-BR", "/pt/group-bike-tours/camino-norte")]
-    [InlineData("/gallery?culture=zz&language=en", "/en/gallery")]
-    public async Task Former_culture_query_addresses_move_permanently_to_the_culture_path(string path, string expectedLocation)
-    {
-        // Arrange
-        await using var factory = PublicWebTestHost.CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-
-        // Act
-        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.MovedPermanently);
-        response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe(expectedLocation);
-    }
-
-    [Theory]
     [InlineData("/pt-BR/gallery", "/pt/gallery")]
     [InlineData("/en-US/", "/en/")]
     [InlineData("/pt-br", "/pt/")]

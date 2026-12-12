@@ -305,7 +305,7 @@ public sealed class CatalogApiCachingTests
     }
 
     [Fact]
-    public async Task Public_content_cache_uses_canonical_culture_for_language_alias()
+    public async Task Public_content_cache_keys_a_culture_by_its_canonical_value()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -316,7 +316,7 @@ public sealed class CatalogApiCachingTests
         client.DefaultRequestHeaders.Authorization = null;
 
         // Act
-        using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=ZZ&language=EN", UriKind.Relative), cancellationToken);
+        using var firstResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=EN", UriKind.Relative), cancellationToken);
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);
         await contentStore.SaveContent(CatalogApiCachingTestData.CreatePublishedContent("Store-only content"), cancellationToken);
         using var cachedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);

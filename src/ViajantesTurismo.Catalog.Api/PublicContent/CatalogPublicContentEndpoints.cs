@@ -45,7 +45,6 @@ internal static class CatalogPublicContentEndpoints
 
     private static async Task<IResult> GetPublicContent(
         string key,
-        string? language,
         string? culture,
         IPublicContentStore store,
         LinkGenerator routes,
@@ -58,7 +57,7 @@ internal static class CatalogPublicContentEndpoints
             return Results.BadRequest();
         }
 
-        var requestedLanguage = PublicContentCultures.Resolve(string.IsNullOrWhiteSpace(language) ? culture : language);
+        var requestedLanguage = PublicContentCultures.Resolve(culture);
         if (requestedLanguage is null)
         {
             HttpCacheHeaders.SetNoStore(httpContext);
