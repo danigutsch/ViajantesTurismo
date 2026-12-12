@@ -21,8 +21,8 @@ Split PostgreSQL access by workload:
   query composition or change tracking is useful.
 - Use raw Npgsql for event stores, projection checkpoints, hot-path SQL, and provider-specific
   append or claim operations.
-- The migration service owns event-sourcing schema initialization; no extra hosted initialization
-  service is added for it.
+- The Catalog EF Core migration creates the event-sourcing schema, so the migration service applies
+  it with the other migrations and no hosted initialization service is added for it.
 - When both an EF Core and a raw Npgsql adapter implement the same Application port, keep them
   swappable through explicit DI composition and add contract tests that prove behavioral parity.
 

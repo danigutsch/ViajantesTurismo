@@ -95,22 +95,4 @@ public sealed class BrandingInfrastructurePostgreSqlTests(BrandingPostgreSqlMigr
         snapshot.SourceRevision.ShouldBe(1);
         snapshot.Settings.LogoUri.ShouldBeNull();
     }
-
-    [Fact]
-    public async Task The_deployment_bootstrap_refuses_a_transaction_whose_connection_was_closed()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await scenario.ResetSchemas(ct);
-        await scenario.ApplyMigrations(ct);
-
-        // Act
-        var bootstrap = () => BrandingInfrastructurePostgreSqlScenario.BootstrapAfterClosingTheConnection(scenario, ct);
-
-        // Assert
-        var error = await bootstrap.ShouldThrow<InvalidOperationException>();
-        error.Message.ShouldBe("Branding bootstrap requires an active data transaction.");
-        var counts = await scenario.ReadRevisionCounts(ct);
-        counts.ShouldBe((0L, 0L, 0L));
-    }
 }

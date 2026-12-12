@@ -8,7 +8,6 @@ using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 
@@ -25,7 +24,6 @@ public sealed class CatalogGalleryOriginalWakePostgreSqlTests(HostedTestFixture 
         await using var database = await shared.Databases.Create(ct);
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
         await using var writer = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await CatalogGalleryProcessStatusIndexes.EnsureIndexes(dataSource, ct);
         var firstTour = await writer.SeedDraft(authoredGallery: false, ct);
         var secondTour = await writer.SeedDraft("alps", "Alps", authoredGallery: false, ct);
         var (firstIntentId, firstSequence) = await writer.QueuePhoto(firstTour.Id, ct);

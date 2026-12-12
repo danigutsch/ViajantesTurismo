@@ -3,7 +3,6 @@ using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Management.Security;
 using ViajantesTurismo.MigrationService;
-using ViajantesTurismo.MigrationService.GovernedMigrations;
 using ViajantesTurismo.Resources;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
@@ -13,19 +12,9 @@ if (args is ["report", ..])
     return await RunOperatorCommand(args, FinalizedArtifactIntegrityCommand.Run);
 }
 
-if (args is ["plan", ..])
-{
-    return await RunOperatorCommand(args, MigrationPlanCommand.Run);
-}
-
-if (args is ["execute" or "contract" or "recover", ..])
-{
-    return await RunOperatorCommand(args, MigrationExecutionCommand.Run);
-}
-
 if (args is [var command, ..] && command is not ['-' or '/', ..] && !command.AsSpan().Contains('='))
 {
-    await Console.Error.WriteLineAsync("Unknown migration command. Use report, plan, execute, contract, or recover.");
+    await Console.Error.WriteLineAsync("Unknown migration command. Use report.");
     return 2;
 }
 
@@ -42,7 +31,6 @@ return await MigrationProcess.Run(() =>
         builder.Configuration.GetConnectionString(ResourceNames.SecurityDatabase)
         ?? throw new InvalidOperationException("The security database connection string is required."));
 
-    builder.Services.AddSchemaChangeOwnership();
     builder.Services.AddSingleton<DatabaseInitializationWorker>();
 
     return builder.Build();

@@ -108,10 +108,9 @@ The AppHost owns the product profiles and resource composition, because they nam
 test profiles. Developer companions start only for the Full profile in run mode; Aspire's execution context, not a
 custom flag, separates run from publish. Readiness and exposure come from the Aspire endpoint, health,
 service-reference and migration-completion annotations.
-Run mode starts every project in Development, so the migration service applies EF migrations
-itself. The published model leaves
-[`SchemaChanges:Owner`](../ViajantesTurismo.MigrationService/README.md#schema-change-ownership) to the
-deployment, where the default makes the migration service verify the governed schema state.
+Run mode starts every project in Development, so the migration service also seeds the synthetic
+Admin data. The published model leaves the environment to the deployment. The migration service
+applies the EF Core migrations in every environment.
 
 | Resource | Full run | System tests | Admin tests | Default publish |
 | --- | --- | --- | --- | --- |

@@ -58,7 +58,10 @@ feature mechanics in the page for that feature.
 - **[ADR-035](adr/20260707-postgresql-access-policy.md)** — PostgreSQL Access Policy
 - **[ADR-041](adr/20261020-catalog-media-metadata-and-object-ownership.md)** — Catalog Media Metadata and Object
   Ownership
-- **[ADR-046](adr/20261118-governed-postgresql-migrations.md)** — Governed PostgreSQL Migrations (Proposed)
+- **[ADR-046](adr/20261118-governed-postgresql-migrations.md)** — Governed PostgreSQL Migrations (Superseded by
+  ADR-050)
+- **[ADR-050](adr/20261212-schema-changes-ship-as-ef-core-migrations.md)** — Schema Changes Ship as EF Core
+  Migrations
 
 ### Security
 

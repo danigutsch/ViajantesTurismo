@@ -53,9 +53,7 @@ internal sealed class MigrationProcessTestHost : IHost
             serviceProvider.GetRequiredService<IHostEnvironment>(),
             NullLogger<DatabaseInitializationWorker>.Instance,
             serviceProvider.GetRequiredService<IMeterFactory>(),
-            SchemaChangeOwner.RuntimeMigrations,
             (_, ct) => RunInitialization(initializationOperation, ct),
-            static (_, _) => Task.FromResult<IReadOnlyList<GovernedSchemaGap>>([]),
             static (_, _) => Task.CompletedTask,
             activitySource));
         provider = services.BuildServiceProvider();

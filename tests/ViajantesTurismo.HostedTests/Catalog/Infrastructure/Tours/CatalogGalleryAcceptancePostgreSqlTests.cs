@@ -1,10 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
@@ -21,8 +17,6 @@ public sealed class CatalogGalleryAcceptancePostgreSqlTests(HostedTestFixture sh
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var source = NpgsqlDataSource.Create(database.ConnectionString);
-        await CatalogGalleryProcessStatusIndexes.EnsureIndexes(source, ct);
         var tour = await scenario.SeedDraft(authoredGallery: false, ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
         await scenario.Images.Upsert(photo, ct);
@@ -58,27 +52,22 @@ public sealed class CatalogGalleryAcceptancePostgreSqlTests(HostedTestFixture sh
     }
 
     [Fact]
-    public async Task Read_leaves_acceptance_unknown_for_a_legacy_intent()
+    public async Task Read_leaves_acceptance_unknown_for_an_intent_without_an_acceptance_time()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var migrator = scenario.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261123152104_AddCatalogGalleryOptionSearchUnaccent", ct);
         var tour = await scenario.SeedDraft(authoredGallery: false, ct);
         var intentId = Guid.CreateVersion7();
         var photos = Array.Empty<Guid>();
         await scenario.Database.Database.ExecuteSqlAsync($"""
             INSERT INTO "CatalogGalleryPlacementIntents"
-                ("Id", "CatalogTourId", "Sequence", "PhotoIds", "CanPublish", "AppendsUploadedPhoto")
-            VALUES ({intentId}, {tour.Id}, 1, {photos}, false, false)
+                ("Id", "CatalogTourId", "Sequence", "PhotoIds", "CanPublish", "AppendsUploadedPhoto", "AcceptedAtUtc")
+            VALUES ({intentId}, {tour.Id}, 1, {photos}, false, false, NULL)
             """, ct);
 
         // Act
-        await migrator.MigrateAsync(targetMigration: null, ct);
-        await using var source = NpgsqlDataSource.Create(database.ConnectionString);
-        await CatalogGalleryProcessStatusIndexes.EnsureIndexes(source, ct);
         var read = await scenario.ProcessStatus.Read(tour.Id, 1, ct);
 
         // Assert

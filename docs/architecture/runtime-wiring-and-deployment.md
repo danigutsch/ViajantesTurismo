@@ -174,10 +174,11 @@ Deployment mapping:
 
 Current behavior:
 
-- `MigrationService` applies database migrations in every environment, atomically initializes the
+- `MigrationService` applies the EF Core migrations of the Admin, Catalog, Branding, and Management
+  Security contexts in every environment, bootstraps the Branding revision, atomically initializes the
   synthetic Admin data set only in Development, then exits.
-- `DatabaseInitializationWorker.RunMigrations` calls `PostgreSqlEventSourcingSchema.Initialize` after
-  the Catalog EF migration; the initializer is rerunnable and owns the Catalog event-store schema only.
+- The Catalog migration creates the event-store schema and its Gallery status indexes; nothing
+  initializes them at runtime.
 - Admin, Catalog, Branding, and Management Security wait for `MigrationService` completion before starting.
 - The Admin, Catalog, Branding, and Management Security infrastructure projects are referenced by the migration service.
 

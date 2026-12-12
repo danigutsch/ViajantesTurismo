@@ -161,16 +161,14 @@ its trace.
 ## Migration initialization failed
 
 **What it means.** The one-shot MigrationService reported a database initialization error. The
-worker records `success`, `error`, or `cancelled` after migrations or the governed schema check
-and any development data initialization.
+worker records `success`, `error`, or `cancelled` after the migrations, the Branding revision
+bootstrap and any development data initialization.
 The alert selects `error` from the histogram count. The five-minute lookback lets Prometheus detect
 the first exported measurement even when the process exits before a second measurement.
 
 **First checks.** Open Recent database initializations and Recent database initialization duration
 in `platform-smoke`. Inspect the MigrationService exit status, `DatabaseInitialization` trace,
 and failure event. Use the database readiness and release schema history to identify the step.
-A `GovernedSchemaStateException` failure means a database is behind the release. The error log
-names each store and its first unrecorded migration. Run the governed executor for the release.
 For a process that never reached initialization, check its startup logs and the configured
 database connection sources in the deployment environment.
 

@@ -6,7 +6,6 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Tours;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
@@ -56,7 +55,6 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         await relational.ExecuteSqlRawAsync(
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "RejectStatusProbeProjection" CHECK ("StreamVersion" < 1000)""", ct);
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
-        await CatalogGalleryProcessStatusIndexes.EnsureIndexes(dataSource, ct);
         await relational.ExecuteSqlRawAsync("""ANALYZE "event_sourcing".events""", ct);
 
         // Act

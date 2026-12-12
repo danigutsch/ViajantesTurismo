@@ -118,7 +118,7 @@ public sealed class AppHostModelTests
     }
 
     [Fact]
-    public async Task Run_mode_starts_the_migration_service_in_development_where_it_owns_schema_changes()
+    public async Task Run_mode_starts_the_migration_service_in_development()
     {
         // Arrange
         var builder = AppHostTestBuilder.Create();
@@ -130,7 +130,6 @@ public sealed class AppHostModelTests
 
         // Assert
         environment["DOTNET_ENVIRONMENT"].ShouldBe("Development");
-        environment.Keys.ShouldNotContain("SchemaChanges__Owner");
     }
 
     [Fact]

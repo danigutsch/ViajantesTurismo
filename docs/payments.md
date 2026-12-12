@@ -101,11 +101,11 @@ Files already downloaded cannot be revoked.
 
 ## Persistence and operation
 
-Apply the `InitialAdmin` migration before enabling workflows. It creates protected
-accounts, financial histories, instruction snapshots and metadata-only audits. Nothing has been
-deployed, so the migration chain contains no import, currency backfill or compatibility workflow.
-Recreate any development database built with an earlier schema; old local rows are not imported.
-Database recreation discards its local data and requires the operator to choose when to perform it.
+The `InitialAdmin` migration creates protected accounts, financial histories, instruction snapshots
+and metadata-only audits, and the migration service applies it before the Admin API starts. The
+migrations contain no import, currency backfill or compatibility workflow. A development database
+built from another migration history is recreated, which discards its local data; the operator
+chooses when to do that.
 Payment state now stores currencies as ISO 4217 codes instead of the former enum numbers and is not read in the
 old form, so databases created before that change must be recreated as well.
 A rollback with financial evidence still fails closed.

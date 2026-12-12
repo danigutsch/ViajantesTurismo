@@ -125,7 +125,7 @@ public sealed class AppHostPublishModelTests
     }
 
     [Fact]
-    public async Task Publish_leaves_the_schema_change_owner_to_the_deployment_default()
+    public async Task Publish_leaves_the_migration_service_environment_to_the_deployment()
     {
         // Arrange
         string[] args = ["--operation", "publish", "--publisher", "manifest"];
@@ -141,7 +141,6 @@ public sealed class AppHostPublishModelTests
         var environment = await AppHostModel.EvaluateEnvironment(migrations, TestContext.Current.CancellationToken);
 
         // Assert
-        environment.Keys.ShouldNotContain("SchemaChanges__Owner");
         environment.Keys.ShouldNotContain("DOTNET_ENVIRONMENT");
     }
 

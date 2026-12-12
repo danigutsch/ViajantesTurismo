@@ -25,7 +25,6 @@ overridden per environment.
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
 | `Maintenance:Enabled` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Read at startup. See the [planned maintenance runbook](operations/production-readiness.md#planned-maintenance). |
 | `PublicWeb:Sitemap:CanonicalOrigin` | None in production | Absolute `http` or `https` origin without path, query, fragment, or userinfo | Yes | `ViajantesTurismo.Public.Web` | Emits canonical absolute URLs in public `/sitemap.xml`, `/robots.txt`, and the canonical, `hreflang`, and OpenGraph links of every page. Local AppHost injects its HTTPS endpoint. |
-| `SchemaChanges:Owner` | `GovernedExecutor`; `RuntimeMigrations` in Development | `GovernedExecutor` or `RuntimeMigrations` | Yes | `ViajantesTurismo.MigrationService` | Selects who changes the application schemas. `GovernedExecutor` makes the initializer verify the expected schema state without writing and fail when a database is behind. `RuntimeMigrations` lets it apply EF migrations and initialize the event store. Startup fails on any other value. See [schema change ownership](../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership). |
 | `Security:ForwardedHeaders:DirectClientConnections` | `false` | Boolean | Yes | Admin API, Catalog API, Management Web, Public Web | Set to `true` only on a service that clients reach directly, with nothing in front of it that forwards requests. Outside Development each service fails startup until this is `true` or a trusted proxy or network is listed. A value that is not a boolean fails startup. See the [security baseline](security/security-baseline.md#client-address-trust). |
 | `Security:ForwardedHeaders:ForwardLimit` | The number of `KnownProxies` entries, else the framework default of 1 | Positive integer | Yes | Admin API, Catalog API, Management Web, Public Web | Number of forwarded hops read from `X-Forwarded-For`. Set it from the hops that append to the header; a network entry does not imply a count. |
 | `Security:ForwardedHeaders:KnownNetworks:N` | None | CIDR network, one per index | Yes | Admin API, Catalog API, Management Web, Public Web | Networks of the components allowed to supply the client address and scheme in forwarded headers. |
@@ -57,7 +56,6 @@ Environment variable form:
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:Key` | `Documents__DispositionHistory__Signing__VerificationKeys__0__Key` |
 | `Maintenance:Enabled` | `Maintenance__Enabled` |
 | `PublicWeb:Sitemap:CanonicalOrigin` | `PublicWeb__Sitemap__CanonicalOrigin` |
-| `SchemaChanges:Owner` | `SchemaChanges__Owner` |
 | `Security:ForwardedHeaders:DirectClientConnections` | `Security__ForwardedHeaders__DirectClientConnections` |
 | `Security:ForwardedHeaders:ForwardLimit` | `Security__ForwardedHeaders__ForwardLimit` |
 | `Security:ForwardedHeaders:KnownNetworks:N` | `Security__ForwardedHeaders__KnownNetworks__N` |
@@ -80,11 +78,10 @@ What a deployment outside Development must set on each HTTP service before it st
 
 The three health settings are optional and change nothing until they are set.
 
-The migration service is not an HTTP service and reads none of these settings. Outside Development it
-needs no setting of its own: `SchemaChanges:Owner` defaults to `GovernedExecutor`, so it verifies the
-schemas without changing them and fails until the governed executor has brought each database up to the
-release. In the AppHost model the HTTP services wait for it to complete, so they do not start against an
-older schema.
+The migration service is not an HTTP service and reads none of these settings. It needs no setting of
+its own: in every environment it applies the EF Core migrations, so its database login needs DDL rights
+on the application schemas. In the AppHost model the HTTP services wait for it to complete, so they do
+not start against an older schema.
 
 Production configuration rules:
 

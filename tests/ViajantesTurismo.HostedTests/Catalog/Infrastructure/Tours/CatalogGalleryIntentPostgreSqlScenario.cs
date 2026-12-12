@@ -268,7 +268,6 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         try
         {
             await scenario.Database.Database.MigrateAsync(ct);
-            await scenario.Events.Initialize(ct);
             return scenario;
         }
         catch

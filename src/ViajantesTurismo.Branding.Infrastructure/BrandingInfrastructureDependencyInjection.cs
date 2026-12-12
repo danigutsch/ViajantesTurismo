@@ -88,35 +88,6 @@ public static class BrandingInfrastructureDependencyInjection
         await services.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct).ConfigureAwait(false);
     }
 
-    /// <summary>Bootstraps the initial Branding revision in the deployment data transaction.</summary>
-    /// <param name="transaction">The caller-owned, scoped PostgreSQL data transaction.</param>
-    /// <param name="commandTimeoutSeconds">The reviewed command wait for the data step.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>Whether the initial revision and outbox message were written.</returns>
-    public static async Task<bool> BootstrapBrandingRevisions(
-        NpgsqlTransaction transaction, int commandTimeoutSeconds, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(transaction);
-        var connection = transaction.Connection ?? throw new InvalidOperationException("Branding bootstrap requires an active data transaction.");
-
-        var services = new ServiceCollection();
-        services.AddSingleton(TimeProvider.System);
-        // The governed runner owns connection, transaction, and retry boundaries.
-        services.AddDbContext<BrandingDbContext>(options =>
-            options.UseNpgsql(connection, postgres => postgres.CommandTimeout(commandTimeoutSeconds)));
-        AddBrandingStore(services);
-
-        var provider = services.BuildServiceProvider();
-        await using var providerLifetime = provider.ConfigureAwait(false);
-        var scope = provider.CreateAsyncScope();
-        await using var scopeLifetime = scope.ConfigureAwait(false);
-        var context = scope.ServiceProvider.GetRequiredService<BrandingDbContext>();
-        var enlisted = await context.Database.UseTransactionAsync(transaction, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("Branding bootstrap could not use the data transaction.");
-        await using var _ = enlisted.ConfigureAwait(false);
-        return await scope.ServiceProvider.GetRequiredService<EfBrandingSettingsStore>().Bootstrap(ct).ConfigureAwait(false);
-    }
-
     /// <summary>Configures integration event outbox and transport schemas for Branding.</summary>
     internal static void ConfigureBrandingIntegrationEventStorage(IntegrationEventStorageOptions options)
     {
