@@ -2,6 +2,7 @@ using System.Net;
 using System.Runtime.ExceptionServices;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Catalog.Contracts.Application;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Contracts.Http;
 
@@ -133,19 +134,38 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         };
         try
         {
-            return await HttpOutcomeMapper.Send(
+            var outcome = await HttpOutcomeMapper.Send(
                 httpClient,
                 httpRequest,
                 HttpStatusCode.Created,
                 Json.CatalogMediaImageDto,
                 Json.ContractValidationProblemDto,
                 ct).ConfigureAwait(false);
+            return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? await ReadStoredImage(id, request.ImageId, ct).ConfigureAwait(false) : outcome;
         }
         catch (Exception exception) when (exception.Data[LocalUploadReadExceptionKey] is IOException sourceException)
         {
             ExceptionDispatchInfo.Capture(sourceException).Throw();
             throw;
         }
+    }
+
+    private async Task<HttpOutcome<CatalogMediaImageDto>> ReadStoredImage(Guid tourId, Guid imageId, CancellationToken ct)
+    {
+        var images = await GetTourImages(tourId, ct).ConfigureAwait(false);
+        if (images is not { Kind: HttpOutcomeKind.Succeeded, Value: { } stored })
+        {
+            return new HttpOutcome<CatalogMediaImageDto>
+            {
+                Kind = images.Kind,
+                StatusCode = images.StatusCode,
+                Message = images.Message
+            };
+        }
+
+        return Array.Find(stored, image => image.Id == imageId) is { } existing
+            ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, existing)
+            : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
     }
 
     /// <inheritdoc />

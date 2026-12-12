@@ -22,6 +22,7 @@ internal sealed class StaffDirectoryScenario : IDisposable
 
     private readonly RecordingHttpMessageHandler _transport;
     private readonly HttpClient _client;
+    private readonly List<Guid> _registeredIds = [];
 
     /// <summary>Registers the client for an authorized Admin.</summary>
     public StaffDirectoryScenario(BunitContext context)
@@ -66,6 +67,9 @@ internal sealed class StaffDirectoryScenario : IDisposable
     public IReadOnlyList<string> Requests =>
         [.. _transport.Requests.Select(request => $"{request.Method} {request.Message.RequestUri?.AbsolutePath}")];
 
+    /// <summary>Gets the identifiers sent by the registrations, in call order.</summary>
+    public IReadOnlyList<Guid> RegisteredIds => _registeredIds.AsReadOnly();
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -85,6 +89,11 @@ internal sealed class StaffDirectoryScenario : IDisposable
             return ReadStatus == HttpStatusCode.OK
                 ? HttpResponseFactory.Json(Directory, HttpStatusCode.OK)
                 : HttpResponseFactory.Json("""{"detail":"synthetic-private-staff-detail"}""", ReadStatus);
+        }
+
+        if (request.Message.RequestUri?.AbsolutePath == "/api/v1/staff")
+        {
+            _registeredIds.Add(request.Message.Content!.ReadFromJsonAsync<CreateStaffMemberDto>().GetAwaiter().GetResult()!.Id);
         }
 
         if (ChangeStatus is { } status && request.Message.RequestUri?.AbsolutePath != "/api/v1/staff/initial-member")

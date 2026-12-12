@@ -35,7 +35,7 @@ public interface IToursApiClient
     /// </summary>
     /// <param name="dto">The tour data to create.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The contract-level outcome of the create request.</returns>
+    /// <returns>The outcome. A repeat with the same identifier succeeds with the location of the existing tour.</returns>
     Task<HttpOutcome> CreateTour(CreateTourDto dto, CancellationToken ct);
 
     /// <summary>

@@ -72,12 +72,7 @@ public sealed partial class ToursApiClient(HttpClient httpClient, ILogger<ToursA
         {
             Content = JsonContent.Create(dto, Json.CreateTourDto)
         };
-        var outcome = await HttpOutcomeMapper.Send(
-            httpClient,
-            request,
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            ct).ConfigureAwait(false);
+        var outcome = await CreateRequests.Send(httpClient, request, dto.Id, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
 
         if (outcome.StatusCode is not null)
         {

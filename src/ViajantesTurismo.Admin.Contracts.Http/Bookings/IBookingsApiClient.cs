@@ -45,7 +45,7 @@ public interface IBookingsApiClient
     /// </summary>
     /// <param name="dto">The booking data to create.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The contract-level outcome of the create request.</returns>
+    /// <returns>The outcome. A repeat with the same identifier succeeds with the location of the existing booking.</returns>
     Task<HttpOutcome> CreateBooking(CreateBookingDto dto, CancellationToken ct);
 
     /// <summary>

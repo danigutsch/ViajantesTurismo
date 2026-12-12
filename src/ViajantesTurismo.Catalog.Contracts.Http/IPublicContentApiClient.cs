@@ -19,7 +19,7 @@ public interface IPublicContentApiClient
     Task<HttpOutcome<PublicContentDto>> GetContent(string key, CancellationToken ct);
 
     /// <summary>
-    /// Saves a public content entry.
+    /// Saves a public content entry. A repeated create with the same identifier returns the stored entry.
     /// </summary>
     Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, CancellationToken ct);
 }

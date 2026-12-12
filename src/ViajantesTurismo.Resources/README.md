@@ -19,6 +19,8 @@ in Aspire orchestration.
 - **AdminPerformanceSmoke**: Optional Admin k6 smoke resource (`"admin-performance-smoke"`)
 - **IntegrationEventConsumerLimits.MaxConsumeAttempts**: Failed attempts before a transport consumer poisons a
   message (`10`), shared by the Admin and Catalog consumers
+- **ApiProblemCodes**: The `code` member of a 409 problem, the `already_created` value of a repeated create, and the
+  request option that hands the code to an API client
 
 ## Usage
 
@@ -31,4 +33,4 @@ builder.AddRedisOutputCache(ResourceNames.Cache);
 
 ## Dependencies
 
-Zero dependencies - pure constant definitions.
+No package or project dependencies.

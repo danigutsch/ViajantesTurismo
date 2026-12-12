@@ -32,7 +32,7 @@ public sealed class SubjectRequestApiClient(HttpClient httpClient) : ISubjectReq
         {
             Content = JsonContent.Create(request, json.CreateSubjectRequestDto),
         };
-        return await HttpOutcomeMapper.Send(httpClient, message, HttpStatusCode.Created, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+        return await CreateRequests.Send(httpClient, message, request.Id, json.ContractValidationProblemDto, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

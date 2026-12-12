@@ -53,7 +53,7 @@ public interface ICatalogToursApiClient
     /// <param name="request">The image content and upload metadata.</param>
     /// <param name="progress">Receives the number of bytes sent, or <see langword="null"/> when the caller does not track progress.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The uploaded image or the classified HTTP failure.</returns>
+    /// <returns>The uploaded image or the classified HTTP failure. A repeat with the same image identifier returns the stored image.</returns>
     Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, IProgress<long>? progress, CancellationToken ct);
 
     /// <summary>

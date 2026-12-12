@@ -7,6 +7,7 @@ namespace ViajantesTurismo.Admin.Testing.Fakes.ApiClients;
 
 public sealed class FakeBookingsApiClient : IBookingsApiClient
 {
+    private readonly List<CreateBookingDto> _createBookingRequests = [];
     private readonly List<GetBookingDto> _bookings = [];
     private Task _bookingActionTask = Task.CompletedTask;
     private HttpOutcome? _bookingActionOutcome;
@@ -169,6 +170,7 @@ public sealed class FakeBookingsApiClient : IBookingsApiClient
     {
         ArgumentNullException.ThrowIfNull(dto);
         ct.ThrowIfCancellationRequested();
+        _createBookingRequests.Add(dto);
 
         if (_createBookingOutcome is not null)
         {
@@ -302,6 +304,9 @@ public sealed class FakeBookingsApiClient : IBookingsApiClient
         }, HttpStatusCode.NoContent, ct);
 
     public void AddBooking(GetBookingDto booking) => _bookings.Add(booking);
+
+    /// <summary>Gets every create request, refused ones included, in call order.</summary>
+    public IReadOnlyList<CreateBookingDto> CreateBookingRequests => _createBookingRequests.AsReadOnly();
 
     public void SetCreateBookingOutcome(HttpOutcome outcome) => _createBookingOutcome = outcome;
 
