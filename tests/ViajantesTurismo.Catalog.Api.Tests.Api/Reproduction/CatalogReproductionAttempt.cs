@@ -24,7 +24,7 @@ internal sealed class CatalogReproductionAttempt(
     internal int ObservedRequests => Volatile.Read(ref observedRequests);
 
     /// <summary>Configures the host to observe incoming request trace identities.</summary>
-    internal WebApplicationFactory<CatalogApiHostEntryPoint> Observe(WebApplicationFactory<CatalogApiHostEntryPoint> factory) =>
+    internal WebApplicationFactory<CatalogApiMarker> Observe(WebApplicationFactory<CatalogApiMarker> factory) =>
         factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IStartupFilter>(this)));
 
     /// <summary>Propagates the attempt's W3C trace context on the test client.</summary>

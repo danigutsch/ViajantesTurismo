@@ -19,43 +19,43 @@ internal static class BrandingApiTestHost
     private const string WrongAudience = "wrong-audience";
 
     /// <summary>Records Branding cache metrics from this test host's meter factory.</summary>
-    internal static BrandingMetricRecorder RecordBrandingMetrics(WebApplicationFactory<CatalogApiHostEntryPoint> factory) =>
+    internal static BrandingMetricRecorder RecordBrandingMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
         new(factory.Services.GetRequiredService<IMeterFactory>());
 
     /// <summary>Records API metrics from this test host's meter factory.</summary>
-    internal static MeterFactoryRecorder RecordApiMetrics(WebApplicationFactory<CatalogApiHostEntryPoint> factory) =>
+    internal static MeterFactoryRecorder RecordApiMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
         new(factory.Services.GetRequiredService<IMeterFactory>());
 
     /// <summary>Reads the routed endpoints recognized by the Catalog host.</summary>
-    internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<CatalogApiHostEntryPoint> factory) =>
+    internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<CatalogApiMarker> factory) =>
         factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
 
     /// <summary>Creates an authenticated host for the optional environment with empty in-memory Branding settings.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(string? environment = null) =>
+    public static WebApplicationFactory<CatalogApiMarker> Create(string? environment = null) =>
         Create(environment, null, null, null, authenticateClient: true);
 
     /// <summary>Creates an authenticated host using the given Branding settings store.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(TestBrandingSettingsStore store) =>
+    public static WebApplicationFactory<CatalogApiMarker> Create(TestBrandingSettingsStore store) =>
         Create(null, store, null, null, authenticateClient: true);
 
     /// <summary>Creates an authenticated host using the given stores and optional logger.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    public static WebApplicationFactory<CatalogApiMarker> Create(
         TestBrandingSettingsStore store,
         RecordingOutputCacheStore outputCacheStore,
         RecordingLogger<BrandingAspNetCoreMarker>? logger = null) =>
         Create(null, store, outputCacheStore, logger, authenticateClient: true);
 
     /// <summary>Creates an anonymous host using the given Branding settings store.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateAnonymous(TestBrandingSettingsStore store) =>
+    public static WebApplicationFactory<CatalogApiMarker> CreateAnonymous(TestBrandingSettingsStore store) =>
         Create(null, store, null, null, authenticateClient: false);
 
     /// <summary>Creates an anonymous host with seeded Branding settings.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> CreateAnonymous() =>
+    public static WebApplicationFactory<CatalogApiMarker> CreateAnonymous() =>
         Create(null, TestBrandingSettingsStore.Seeded(), null, null, authenticateClient: false);
 
     /// <summary>Gives an existing Catalog test host in-memory Branding settings.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> WithBranding(
-        WebApplicationFactory<CatalogApiHostEntryPoint> catalog,
+    public static WebApplicationFactory<CatalogApiMarker> WithBranding(
+        WebApplicationFactory<CatalogApiMarker> catalog,
         TestBrandingSettingsStore store,
         RecordingOutputCacheStore? outputCacheStore = null,
         RecordingLogger<BrandingAspNetCoreMarker>? logger = null)
@@ -80,8 +80,8 @@ internal static class BrandingApiTestHost
     }
 
     /// <summary>Replaces the malware scanner of an existing Branding test host.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> WithMalwareScanner(
-        WebApplicationFactory<CatalogApiHostEntryPoint> factory,
+    public static WebApplicationFactory<CatalogApiMarker> WithMalwareScanner(
+        WebApplicationFactory<CatalogApiMarker> factory,
         IMalwareScanner scanner)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -104,7 +104,7 @@ internal static class BrandingApiTestHost
         ApiTestAuthentication.ConfigureAuthenticatedClient(client, WrongAudience, AdministratorRole);
 
     /// <summary>Verifies the services needed by the mapped mutation endpoints resolve from the host.</summary>
-    public static void VerifyMappedMutationDependencies(WebApplicationFactory<CatalogApiHostEntryPoint> factory)
+    public static void VerifyMappedMutationDependencies(WebApplicationFactory<CatalogApiMarker> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -113,7 +113,7 @@ internal static class BrandingApiTestHost
         _ = scope.ServiceProvider.GetRequiredService<IOutputCacheStore>();
     }
 
-    private static WebApplicationFactory<CatalogApiHostEntryPoint> Create(
+    private static WebApplicationFactory<CatalogApiMarker> Create(
         string? environment,
         TestBrandingSettingsStore? store,
         RecordingOutputCacheStore? outputCacheStore,

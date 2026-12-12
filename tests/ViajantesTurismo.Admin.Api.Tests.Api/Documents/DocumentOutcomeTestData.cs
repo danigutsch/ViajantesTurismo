@@ -34,7 +34,7 @@ internal static class DocumentOutcomeTestData
     /// <param name="sender">The sender document commands are dispatched to.</param>
     /// <param name="auditStore">The store that captures audit records.</param>
     /// <param name="documentStore">The store downloads read from, when the test downloads.</param>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> CreateHost(
+    public static WebApplicationFactory<ApiMarker> CreateHost(
         GetDocumentDto document, ISender sender, CapturingDocumentAuditStore auditStore, IDocumentStore? documentStore = null) =>
         AdminApiTestHost.Create(services =>
         {

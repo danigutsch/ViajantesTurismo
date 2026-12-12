@@ -313,7 +313,7 @@ internal static class CatalogTourEndpoints
         Guid id,
         UpsertCatalogTourPresentationRequest request,
         CatalogTourPresentationService presentationService,
-        ILogger<CatalogApiHostEntryPoint> logger,
+        ILogger<CatalogApiMarker> logger,
         LinkGenerator routes,
         HttpContext context,
         CancellationToken ct)
@@ -382,7 +382,7 @@ internal static class CatalogTourEndpoints
         Guid id,
         CatalogTourPublicationRequest request,
         CatalogTourPresentationService presentationService,
-        ILogger<CatalogApiHostEntryPoint> logger,
+        ILogger<CatalogApiMarker> logger,
         CancellationToken ct)
     {
         if (id == Guid.Empty)
@@ -429,7 +429,7 @@ internal static class CatalogTourEndpoints
         Guid id,
         CatalogTourPublicationRequest request,
         CatalogTourPresentationService presentationService,
-        ILogger<CatalogApiHostEntryPoint> logger,
+        ILogger<CatalogApiMarker> logger,
         CancellationToken ct)
     {
         if (id == Guid.Empty)

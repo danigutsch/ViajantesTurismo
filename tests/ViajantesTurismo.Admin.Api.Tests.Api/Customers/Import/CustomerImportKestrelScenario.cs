@@ -30,12 +30,12 @@ internal sealed class CustomerImportKestrelScenario : IAsyncDisposable
         "ana@example.com,+5511999999999,Rua A,Centro,01000-000,Sao Paulo,SP,BR," +
         "75,175,Regular,DoubleOccupancy,SingleBed,Emergency Name,+5511888888888";
 
-    private readonly WebApplicationFactory<AdminApiHostEntryPoint> root;
-    private readonly KestrelTestHost<AdminApiHostEntryPoint> host;
+    private readonly WebApplicationFactory<ApiMarker> root;
+    private readonly KestrelTestHost<ApiMarker> host;
 
     private CustomerImportKestrelScenario(
-        WebApplicationFactory<AdminApiHostEntryPoint> root,
-        KestrelTestHost<AdminApiHostEntryPoint> host,
+        WebApplicationFactory<ApiMarker> root,
+        KestrelTestHost<ApiMarker> host,
         RequestLifetimeProbe probe,
         ChunkObservingScanProbe scanProbe,
         FakeCustomerStore store,

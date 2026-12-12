@@ -22,17 +22,17 @@ internal sealed class DispositionHistoryApiScenario : IAsyncDisposable
     /// <summary>The route prefix of the disposition history operations.</summary>
     public const string Route = "/api/v1/operations/disposition-history";
 
-    private readonly WebApplicationFactory<AdminApiHostEntryPoint> factory;
+    private readonly WebApplicationFactory<ApiMarker> factory;
     private readonly HttpClient client;
 
-    private DispositionHistoryApiScenario(WebApplicationFactory<AdminApiHostEntryPoint> factory, HttpClient client)
+    private DispositionHistoryApiScenario(WebApplicationFactory<ApiMarker> factory, HttpClient client)
     {
         this.factory = factory;
         this.client = client;
     }
 
     /// <summary>Gets the hosted Admin API.</summary>
-    public WebApplicationFactory<AdminApiHostEntryPoint> Factory => factory;
+    public WebApplicationFactory<ApiMarker> Factory => factory;
 
     /// <summary>Gets the subject the test authentication assigns to the session.</summary>
     public static string Subject => "test-user";

@@ -20,8 +20,8 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
     private readonly TestEventStore _events = new();
     private readonly CatalogTourDraftReadModel _tour;
     private readonly List<Action<IServiceCollection>> _overrides = [];
-    private WebApplicationFactory<CatalogApiHostEntryPoint>? _baseline;
-    private WebApplicationFactory<CatalogApiHostEntryPoint>? _host;
+    private WebApplicationFactory<CatalogApiMarker>? _baseline;
+    private WebApplicationFactory<CatalogApiMarker>? _host;
 
     private CatalogTourEndpointScenario(CatalogTourDraftReadModel tour)
     {
@@ -145,7 +145,7 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
         }
     }
 
-    private WebApplicationFactory<CatalogApiHostEntryPoint> Host()
+    private WebApplicationFactory<CatalogApiMarker> Host()
     {
         if (_host is not null)
         {

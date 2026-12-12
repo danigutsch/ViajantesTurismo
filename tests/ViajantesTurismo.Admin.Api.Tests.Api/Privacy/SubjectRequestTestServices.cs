@@ -31,7 +31,7 @@ internal sealed class SubjectRequestTestServices
     public FakeDispositionHoldGuard Guard { get; } = new();
 
     /// <summary>Creates an Admin API host over these services.</summary>
-    public WebApplicationFactory<AdminApiHostEntryPoint> CreateHost() =>
+    public WebApplicationFactory<ApiMarker> CreateHost() =>
         AdminApiTestHost.Create(services =>
         {
             services.Replace(ServiceDescriptor.Scoped<ICustomerStore>(_ => Customers));

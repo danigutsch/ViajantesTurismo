@@ -17,7 +17,7 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
     private readonly ConcurrentQueue<DisposalTrackingStream> openedStreams;
 
     private MediaDeliveryScenario(
-        WebApplicationFactory<CatalogApiHostEntryPoint> factory,
+        WebApplicationFactory<CatalogApiMarker> factory,
         ConcurrentQueue<DisposalTrackingStream> openedStreams,
         Guid imageId)
     {
@@ -27,7 +27,7 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
     }
 
     /// <summary>The host serving the scenario.</summary>
-    public WebApplicationFactory<CatalogApiHostEntryPoint> Factory
+    public WebApplicationFactory<CatalogApiMarker> Factory
     {
         get;
     }

@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Payments;
 internal sealed class PaymentAccountQueryProbe : IPaymentAccountQueryService
 {
     /// <summary>Creates the payment read test host with this probe and the requested feature state.</summary>
-    public WebApplicationFactory<AdminApiHostEntryPoint> CreateHost(bool enabled) =>
+    public WebApplicationFactory<ApiMarker> CreateHost(bool enabled) =>
         AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IPaymentAccountQueryService>();

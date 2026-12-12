@@ -19,8 +19,8 @@ internal sealed class CatalogTourListPrerenderScenario
     internal int PageReads => Volatile.Read(ref _pageReads);
 
     /// <summary>Uses the scenario database and counts each scoped page reader.</summary>
-    internal WebApplicationFactory<CatalogApiHostEntryPoint> WithObservedPageReads(
-        WebApplicationFactory<CatalogApiHostEntryPoint> catalog,
+    internal WebApplicationFactory<CatalogApiMarker> WithObservedPageReads(
+        WebApplicationFactory<CatalogApiMarker> catalog,
         string connectionString) =>
         catalog.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {

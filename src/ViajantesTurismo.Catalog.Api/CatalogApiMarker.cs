@@ -3,10 +3,14 @@ using System.Reflection;
 namespace ViajantesTurismo.Catalog.Api;
 
 /// <summary>
-/// Provides access to the Catalog API assembly for architecture tests and composition roots.
+/// Identifies the Catalog API assembly, for architecture tests and as the entry point type of test hosts.
 /// </summary>
-public static class CatalogApiMarker
+public sealed class CatalogApiMarker
 {
+    private CatalogApiMarker()
+    {
+    }
+
     /// <summary>
     /// Gets the Catalog API assembly.
     /// </summary>

@@ -85,9 +85,9 @@ internal static class BookingPagePostgreSqlScenario
     }
 
     /// <summary>Starts the real Admin API with the test database and authentication, without unrelated workers.</summary>
-    internal static WebApplicationFactory<AdminApiHostEntryPoint> Host(
+    internal static WebApplicationFactory<ApiMarker> Host(
         string connectionString, BookingPageMaterializationProbe materialization) =>
-        WebApplicationTestHost.Create<AdminApiHostEntryPoint>(
+        WebApplicationTestHost.Create<ApiMarker>(
             environment: Environments.Development,
             configuration: new Dictionary<string, string?>
             {

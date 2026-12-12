@@ -10,7 +10,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Staff;
 internal static class StaffDirectoryTestHost
 {
     /// <summary>Creates the host over the given in-memory directory.</summary>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> Create(InMemoryStaffDirectoryStore store) =>
+    public static WebApplicationFactory<ApiMarker> Create(InMemoryStaffDirectoryStore store) =>
         AdminApiTestHost.Create(services =>
         {
             services.Replace(ServiceDescriptor.Scoped<IStaffDirectoryStore>(_ => store));

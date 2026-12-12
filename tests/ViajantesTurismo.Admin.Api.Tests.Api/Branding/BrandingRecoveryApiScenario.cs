@@ -9,11 +9,11 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Branding;
 /// <summary>Hosts the Admin API over in-memory Branding stores for a company whose only staff member holds the Admin role.</summary>
 internal sealed class BrandingRecoveryApiScenario : IAsyncDisposable
 {
-    private readonly WebApplicationFactory<AdminApiHostEntryPoint> _factory;
+    private readonly WebApplicationFactory<ApiMarker> _factory;
     private readonly HttpClient _client;
 
     private BrandingRecoveryApiScenario(
-        WebApplicationFactory<AdminApiHostEntryPoint> factory,
+        WebApplicationFactory<ApiMarker> factory,
         HttpClient client,
         FakeBrandingProjectionStore projection,
         FakeBrandingRecoveryActionStore actions)

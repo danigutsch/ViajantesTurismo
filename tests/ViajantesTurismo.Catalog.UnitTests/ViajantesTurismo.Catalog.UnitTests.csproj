@@ -10,7 +10,6 @@
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="SharedKernel.Testing.ObjectStorage" />
         <Using Include="ViajantesTurismo.Admin.Testing.Fakes" />
-        <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure.CatalogApiTestHost&lt;ViajantesTurismo.Catalog.Api.CatalogApiHostEntryPoint&gt;" Alias="CatalogApiTestHost" />
         <Using Include="Xunit" />
     </ItemGroup>
 

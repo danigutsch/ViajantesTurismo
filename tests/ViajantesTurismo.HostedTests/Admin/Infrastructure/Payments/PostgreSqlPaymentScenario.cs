@@ -37,8 +37,8 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     public PaymentTestSession Open() => PaymentTestSession.Create(_database.ConnectionString, _protection, Clock);
 
     /// <summary>Starts the actual Admin API using the scenario's verified instruction snapshots.</summary>
-    public WebApplicationFactory<AdminApiHostEntryPoint> StartAdminApi(params IInterceptor[] interceptors) =>
-        WebApplicationTestHost.Create<AdminApiHostEntryPoint>(
+    public WebApplicationFactory<ApiMarker> StartAdminApi(params IInterceptor[] interceptors) =>
+        WebApplicationTestHost.Create<ApiMarker>(
             environment: Environments.Development,
             configuration: new Dictionary<string, string?>
             {

@@ -23,7 +23,7 @@ internal sealed class SharedReleaseHoldHost(Guid documentId, InMemoryStaffDirect
     /// <summary>Creates a host whose caller is the given member.</summary>
     /// <param name="subject">The member's subject identifier.</param>
     /// <returns>The host.</returns>
-    public WebApplicationFactory<AdminApiHostEntryPoint> For(string subject) =>
+    public WebApplicationFactory<ApiMarker> For(string subject) =>
         AdminApiTestHost.Create(services =>
         {
             var query = new FakeDocumentHoldQuery(Holds) { Releases = releases };

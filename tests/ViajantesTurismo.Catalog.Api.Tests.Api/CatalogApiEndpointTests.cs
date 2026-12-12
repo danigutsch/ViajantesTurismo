@@ -26,21 +26,6 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api;
 [Collection(CatalogTelemetryGroup.Name)]
 public sealed class CatalogApiEndpointTests
 {
-    [Fact]
-    public void Catalog_API_marker_exposes_entry_assembly()
-    {
-        // Arrange
-        var marker = new CatalogApiHostEntryPoint();
-
-        // Act
-        var entryPointAssembly = typeof(CatalogApiHostEntryPoint).Assembly;
-        var markerAssembly = marker.Assembly;
-
-        // Assert
-        entryPointAssembly.ShouldBeSameAs(CatalogApiMarker.Assembly);
-        markerAssembly.ShouldBeSameAs(entryPointAssembly);
-    }
-
     [Theory]
     [InlineData(typeof(CatalogPublicContentEndpoints), "UpsertPublicContent", typeof(Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogTourEndpoints), "UpsertTourPresentation", typeof(Task<Results<Ok<CatalogTourDto>, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]

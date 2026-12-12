@@ -689,12 +689,9 @@ public sealed class ToursApiTests : IDisposable
 }
 ```
 
-In-process API tests that need `WebApplicationFactory<TEntryPoint>` use a dedicated `internal sealed` `*EntryPoint`
-type in the API project, exposed to the test assembly with `InternalsVisibleTo`, such as `AdminApiHostEntryPoint` and
-`CatalogApiHostEntryPoint`. A `*.Testing` project gets no such grant: its shared host takes the entry point as a type
-parameter, and each test project names its closed form once with a `Using` alias, as `CatalogApiTestHost<TEntryPoint>`
-shows. Keep the public static `*Marker` types as assembly markers, and do not add a partial `Program`
-shim, a coverage exclusion, or a suppression only to support the factory.
+In-process API tests pass the public marker type of the API to `WebApplicationFactory<TEntryPoint>`: `ApiMarker` for the
+Admin API and `CatalogApiMarker` for the Catalog API. Tests of a web app pass its `App` component. Do not add another entry
+point type, a partial `Program` shim, a coverage exclusion, or a suppression only to support the factory.
 
 Integration tests should:
 

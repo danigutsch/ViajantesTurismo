@@ -22,7 +22,7 @@ internal sealed class AdminHypermediaPathBase : IStartupFilter
     };
 
     /// <summary>Configures the real endpoints and mediator with deterministic test stores.</summary>
-    internal static (WebApplicationFactory<AdminApiHostEntryPoint> Factory, AdminHypermediaQueryProbe Queries) CreateHost()
+    internal static (WebApplicationFactory<ApiMarker> Factory, AdminHypermediaQueryProbe Queries) CreateHost()
     {
         var customers = new FakeCustomerStore();
         var tours = new FakeTourStore();

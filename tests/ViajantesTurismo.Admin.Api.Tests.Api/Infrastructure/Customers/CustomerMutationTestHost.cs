@@ -9,7 +9,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Customers;
 /// <summary>Hosts the customer write routes with their real handlers and an isolated store.</summary>
 internal sealed class CustomerMutationTestHost : IAsyncDisposable
 {
-    private readonly WebApplicationFactory<AdminApiHostEntryPoint> factory;
+    private readonly WebApplicationFactory<ApiMarker> factory;
 
     /// <summary>Creates an isolated API with an optional customer projection.</summary>
     /// <param name="customers">The customer store shared with the test.</param>

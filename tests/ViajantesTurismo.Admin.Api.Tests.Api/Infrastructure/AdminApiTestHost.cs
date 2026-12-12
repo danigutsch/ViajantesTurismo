@@ -40,21 +40,21 @@ internal static class AdminApiTestHost
     internal static readonly string DispositionHistorySigningKey = Convert.ToBase64String("test-only-disposition-history-key-0001"u8);
 
     /// <summary>Records measurements from this test host's meter factory.</summary>
-    internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
+    internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<ApiMarker> factory) =>
         new(factory.Services.GetRequiredService<IMeterFactory>());
 
     /// <summary>Reads the routed endpoints recognized by this test host.</summary>
-    internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
+    internal static IEnumerable<RouteEndpoint> ReadRoutes(WebApplicationFactory<ApiMarker> factory) =>
         factory.Services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>();
 
     /// <summary>Captures traces from this test host's request and document operation sources.</summary>
-    internal static DocumentPrivacyTelemetryCapture RecordDocumentTraces(WebApplicationFactory<AdminApiHostEntryPoint> factory) =>
+    internal static DocumentPrivacyTelemetryCapture RecordDocumentTraces(WebApplicationFactory<ApiMarker> factory) =>
         new(
             factory.Services.GetRequiredService<ActivitySource>(),
             factory.Services.GetRequiredService<DocumentOperationTelemetry>().Source);
 
     /// <summary>Creates a test host for the optional environment, applying the optional service and configuration overrides.</summary>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> Create(
+    public static WebApplicationFactory<ApiMarker> Create(
         Action<IServiceCollection>? configureTestServices = null,
         string? environment = null,
         Action<IDictionary<string, string?>>? configureConfiguration = null)
@@ -75,7 +75,7 @@ internal static class AdminApiTestHost
 
         configureConfiguration?.Invoke(configuration);
 
-        return WebApplicationTestHost.Create<AdminApiHostEntryPoint>(
+        return WebApplicationTestHost.Create<ApiMarker>(
             environment: hostEnvironment,
             configureTestServices: services =>
             {
@@ -115,7 +115,7 @@ internal static class AdminApiTestHost
     }
 
     /// <summary>Gets the hosting environment name of the factory.</summary>
-    public static string GetEnvironmentName(WebApplicationFactory<AdminApiHostEntryPoint> factory)
+    public static string GetEnvironmentName(WebApplicationFactory<ApiMarker> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -130,7 +130,7 @@ internal static class AdminApiTestHost
 
     /// <summary>Scans empty content with the configured malware scanner and returns the result.</summary>
     public static async ValueTask<MalwareScanResult> ScanEmptyContent(
-        WebApplicationFactory<AdminApiHostEntryPoint> factory,
+        WebApplicationFactory<ApiMarker> factory,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -143,7 +143,7 @@ internal static class AdminApiTestHost
     }
 
     /// <summary>Asserts that the services required by the mapped mutation endpoints resolve.</summary>
-    public static void VerifyMappedMutationDependencies(WebApplicationFactory<AdminApiHostEntryPoint> factory)
+    public static void VerifyMappedMutationDependencies(WebApplicationFactory<ApiMarker> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -156,7 +156,7 @@ internal static class AdminApiTestHost
     }
 
     /// <summary>Asserts that the services required by the mapped document endpoints resolve.</summary>
-    public static void VerifyMappedDocumentDependencies(WebApplicationFactory<AdminApiHostEntryPoint> factory)
+    public static void VerifyMappedDocumentDependencies(WebApplicationFactory<ApiMarker> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 

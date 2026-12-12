@@ -4,17 +4,13 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api;
 public sealed class AdminApiAssemblyIdentityTests
 {
     [Fact]
-    public void The_marker_and_the_host_entry_point_name_the_assembly_that_declares_the_API()
+    public void The_marker_names_the_assembly_that_declares_the_API()
     {
-        // Arrange
-        var entryPoint = new AdminApiHostEntryPoint();
-
         // Act
         var marked = ApiMarker.Assembly;
 
         // Assert
         marked.ShouldBe(typeof(AdminRouteGroupExtensions).Assembly);
-        entryPoint.Assembly.ShouldBe(marked);
         marked.GetName().Name.ShouldBe("ViajantesTurismo.Admin.Api");
     }
 

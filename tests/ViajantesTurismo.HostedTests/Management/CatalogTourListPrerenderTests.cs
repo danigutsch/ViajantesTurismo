@@ -5,6 +5,7 @@ using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
+using ViajantesTurismo.Catalog.Testing.Infrastructure;
 using ViajantesTurismo.HostedTests.Management.Browser;
 
 namespace ViajantesTurismo.HostedTests.Management;

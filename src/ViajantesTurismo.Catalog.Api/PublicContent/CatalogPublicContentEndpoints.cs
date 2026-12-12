@@ -107,7 +107,7 @@ internal static class CatalogPublicContentEndpoints
         UpsertPublicContentRequest request,
         PublicContentUpsertService service,
         IOutputCacheStore outputCacheStore,
-        ILogger<CatalogApiHostEntryPoint> logger,
+        ILogger<CatalogApiMarker> logger,
         LinkGenerator routes,
         HttpContext context,
         CancellationToken ct)

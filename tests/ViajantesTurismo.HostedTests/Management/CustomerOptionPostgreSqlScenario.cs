@@ -42,8 +42,8 @@ internal static class CustomerOptionPostgreSqlScenario
     }
 
     /// <summary>Starts the real Admin API and instruments only its read context.</summary>
-    internal static WebApplicationFactory<AdminApiHostEntryPoint> Host(string connectionString, IInterceptor query) =>
-        WebApplicationTestHost.Create<AdminApiHostEntryPoint>(
+    internal static WebApplicationFactory<ApiMarker> Host(string connectionString, IInterceptor query) =>
+        WebApplicationTestHost.Create<ApiMarker>(
             environment: Environments.Development,
             configuration: new Dictionary<string, string?>
             {

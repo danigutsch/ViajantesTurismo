@@ -1,6 +1,6 @@
 # API analyzer hardening exceptions.
 #
-# CatalogApiMarker is intentionally public because architecture tests need a stable
+# CatalogApiMarker is intentionally public because architecture tests and test hosts need a stable
 # public type to locate the API assembly.
 # Owner: API layer and architecture test maintainers.
 
