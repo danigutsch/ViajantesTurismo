@@ -27,9 +27,12 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
 
         // Act
         Func<Task> take = async () => await scenario.Events.Append(stream, ExpectedStreamRevision.From(StreamRevision.From(1)), [changed], ct);
+        Func<Task> takeForCause = async () => await scenario.Events.Append(
+            stream, ExpectedStreamRevision.From(StreamRevision.From(1)), [changed], causationEventId: Guid.CreateVersion7(), ct);
 
         // Assert
         _ = await take.ShouldThrow<CatalogTourSlugConflictException>();
+        _ = await takeForCause.ShouldThrow<CatalogTourSlugConflictException>();
         var events = await scenario.Events.Load(stream, afterRevision: null, ct);
         events.ShouldHaveSingleItem().Data.ShouldBeOfType<CatalogTourDraftCreated>();
     }

@@ -48,14 +48,13 @@ internal sealed class DatabaseRegistrationScenario : IDisposable
         return scenario;
     }
 
-    /// <summary>Composes Catalog infrastructure and touches its default and lock data sources.</summary>
+    /// <summary>Composes Catalog infrastructure and touches its data source.</summary>
     public static DatabaseRegistrationScenario ForCatalog()
     {
         var builder = CreateBuilder();
         builder.AddCatalogInfrastructure();
         var scenario = new DatabaseRegistrationScenario(builder.Services.BuildServiceProvider());
         scenario.TouchDefaultDataSource();
-        scenario.TouchKeyedDataSource(ResourceNames.CatalogDatabase);
 
         return scenario;
     }
@@ -125,10 +124,5 @@ internal sealed class DatabaseRegistrationScenario : IDisposable
     private void TouchDefaultDataSource()
     {
         _ = provider.GetRequiredService<NpgsqlDataSource>();
-    }
-
-    private void TouchKeyedDataSource(string key)
-    {
-        _ = provider.GetRequiredKeyedService<NpgsqlDataSource>(key);
     }
 }
