@@ -256,7 +256,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "Authentication events",
-      "description": "sharedkernel_aspnetcore_authentication_events_total from SharedKernel.AspNetCore in events/s by event (challenge, authentication_failed, and similar). Question: are sign-ins failing or spiking?",
+      "description": "sharedkernel_aspnetcore_authentication_events_total from SharedKernel.AspNetCore.Authentication in events/s by event (challenge, authentication_failed, and similar). Question: are sign-ins failing or spiking?",
       "datasource": {
         "type": "prometheus",
         "uid": "Prometheus"
@@ -301,7 +301,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Rate-limit rejections",
-      "description": "sharedkernel_aspnetcore_rate_limit_rejections_total from SharedKernel.AspNetCore in rejections/s. Question: are clients being throttled?",
+      "description": "sharedkernel_aspnetcore_rate_limit_rejections_total from SharedKernel.AspNetCore.RateLimiting in rejections/s. Question: are clients being throttled?",
       "datasource": {
         "type": "prometheus",
         "uid": "Prometheus"

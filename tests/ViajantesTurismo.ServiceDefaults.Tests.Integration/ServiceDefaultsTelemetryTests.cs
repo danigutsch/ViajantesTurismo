@@ -48,6 +48,8 @@ public sealed class ServiceDefaultsTelemetryTests
     [InlineData("ViajantesTurismo.Branding", "branding.revision")]
     [InlineData("Npgsql", "db.client.connection.count")]
     [InlineData("SharedKernel.AspNetCore.Authentication.Bff", "sharedkernel.bff.session_ticket.failures")]
+    [InlineData("SharedKernel.AspNetCore.Authentication", "sharedkernel.aspnetcore.authentication.events")]
+    [InlineData("SharedKernel.AspNetCore.RateLimiting", "sharedkernel.aspnetcore.rate_limit.rejections")]
     [InlineData("SharedKernel.AspNetCore.RateLimiting", "sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks")]
     public void Host_defaults_export_registered_meters(string meterName, string instrumentName)
     {
