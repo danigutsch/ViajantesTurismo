@@ -35,8 +35,10 @@ internal sealed class AdminHypermediaQueryProbe(FakeCustomerStore customers, Fak
     }
 
     /// <inheritdoc />
-    public async Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>
-        id == Customer.Id || await customers.GetById(id, ct) is not null ? DtoBuilders.BuildCustomerDetailsDto(id: id) : null;
+    public async Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>
+        id == Customer.Id || await customers.GetById(id, ct) is not null
+            ? new Versioned<CustomerDetailsDto>(DtoBuilders.BuildCustomerDetailsDto(id: id), 1)
+            : null;
 
     /// <inheritdoc />
     public Task<GetTourPageDto> GetTourPage(string? page, TourPageSort sort, bool descending, CancellationToken ct)
@@ -66,7 +68,8 @@ internal sealed class AdminHypermediaQueryProbe(FakeCustomerStore customers, Fak
     }
 
     /// <inheritdoc />
-    public async Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) => await GetTourById(id, ct);
+    public async Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) =>
+        await GetTourById(id, ct) is { } tour ? new Versioned<GetTourDto>(tour, 1) : null;
 
     /// <inheritdoc />
     public async Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct) =>

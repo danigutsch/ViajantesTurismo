@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Mediator;
+using SharedKernel.OpenApi;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -19,22 +20,30 @@ internal static class UpdateCustomerEndpoint
         customersGroup.MapPut("/{id:guid}", UpdateCustomer)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.CustomerWrite)
+            .WithIfMatchPrecondition()
             .WithName("UpdateCustomer")
-            .WithDescription("Updates an existing customer.")
+            .WithDescription("Updates an existing customer when If-Match names the entity tag of its latest read.")
             .WithSummary("Updates an existing customer.");
     }
 
-    private static async Task<Results<NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ValidationProblem>>
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>, ValidationProblem, ProblemHttpResult>>
         UpdateCustomer(
         [FromRoute] Guid id,
         [FromBody] UpdateCustomerDto dto,
         [FromServices] ISender sender,
+        HttpContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
+        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        {
+            return problem;
+        }
+
         var command = new UpdateCustomerCommand(
             id,
+            isExpectedVersion,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -51,6 +60,7 @@ internal static class UpdateCustomerEndpoint
             return result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
+                ResultStatus.Conflict when RecordEntityTags.IsStale(result) => RecordEntityTags.Stale(),
                 ResultStatus.Conflict => result.ToConflict(),
                 _ => result.ToValidationProblem()
             };

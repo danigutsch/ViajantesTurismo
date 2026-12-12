@@ -2,7 +2,7 @@ using System.Net;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is one image of the upload page. The file of an entry never changes, and no plain update endpoint takes its text.</summary>
 /// <param name="upload">Uploads the file with the current text.</param>

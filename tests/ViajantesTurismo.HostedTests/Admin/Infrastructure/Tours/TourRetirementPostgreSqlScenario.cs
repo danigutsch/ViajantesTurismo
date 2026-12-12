@@ -184,7 +184,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
             ?? throw new InvalidOperationException("Expected a tour retirement event.")).ToArray();
         var bookings = await db.Tours.Where(tour => tour.Id == tourId)
             .SelectMany(tour => tour.Bookings).Select(booking => booking.Id).ToArrayAsync(ct);
-        return new TourRetirementState(active, historical, activeList, status, audits, events, bookings);
+        return new TourRetirementState(active?.Value, historical, activeList, status, audits, events, bookings);
     }
 
     /// <summary>Lets the first transaction write, observes the contender queue, then releases the first commit.</summary>

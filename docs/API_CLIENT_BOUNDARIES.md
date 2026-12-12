@@ -136,11 +136,27 @@ content editor is not such a form: a save under the same identifier updates the 
 
 - When every attempt sent the same values, those are the stored ones. Otherwise `RepeatedCreate` reads the record, and
   treats the values as not saved when the read fails.
-- Tours and customers have no version token. Before **Save changes** updates a record, it reads the record and compares
-  it with everything that this form sent. A change by someone else between that read and the update is not detected.
+- **Save changes** reads the record, compares it with everything that this form sent, and updates it with the entity tag
+  of that read. A change by someone else between the read and the update gives `412`, so it is not overwritten.
 - The comparison applies the cleanup of the domain, such as trimmed text and rounded prices. `RepeatedCreateApiTests`
   checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, or
   `IUpdatableRecord<TRequest>` when an update endpoint takes every value of the form.
+
+### Edits of tours and customers
+
+The read of one tour or one customer returns a strong `ETag`, and the `PUT` of their details requires `If-Match`. See
+[Edits of tours and customers](bounded-contexts/Admin.md#edits-of-tours-and-customers) for the answers of the API. The
+contract clients take the entity tag as an argument and return a `412` as an unexpected status.
+
+The edit pages save through `RecordEdit<TRequest>` of Management Web. On `412` it reads the record again:
+
+| What the API has | What the page does |
+| --- | --- |
+| The values that the form sends | Reports the edit as saved |
+| Details that this page loaded or sent, for example when only a booking was added | Sends the edit once more with the new entity tag, without a message |
+| Other details | Updates nothing, keeps the typed values, and shows `ChangedRecordNotice` with a link to the current record |
+
+`RecordEdit` uses the comparison of `IUpdatableRecord<TRequest>`, and `RepeatedCreate<TRequest>` saves its changes through it.
 
 ## Retained client inventory
 

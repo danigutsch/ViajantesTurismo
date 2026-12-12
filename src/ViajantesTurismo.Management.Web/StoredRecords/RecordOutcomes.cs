@@ -1,16 +1,20 @@
 using System.Net;
 using SharedKernel.HttpClients;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
-/// <summary>Reads the outcomes of a create that the API already has.</summary>
-internal static class RepeatedCreateOutcomes
+/// <summary>Reads the outcomes of the requests for one stored record.</summary>
+internal static class RecordOutcomes
 {
     /// <summary>Returns whether the API already has the record. No other conflict has a location.</summary>
     /// <param name="outcome">The outcome of a create.</param>
     public static bool AlreadyExisted(this HttpOutcome outcome) => outcome is { Kind: HttpOutcomeKind.Conflict, Location: not null };
 
-    /// <summary>Finds the values of a form in what a read returned. A read without them is not found.</summary>
+    /// <summary>Returns whether an update stored nothing because the record has a newer version than the one it names.</summary>
+    /// <param name="outcome">The outcome of an update.</param>
+    public static bool IsStale(this HttpOutcome outcome) => outcome.StatusCode == HttpStatusCode.PreconditionFailed;
+
+    /// <summary>Finds the values of a form in what a read returned, and keeps its entity tag. A read without them is not found.</summary>
     /// <param name="outcome">The outcome of the read.</param>
     /// <param name="find">Returns the values of the form, or null when the read does not contain the record.</param>
     /// <typeparam name="TStored">What the API returns.</typeparam>
@@ -28,7 +32,10 @@ internal static class RepeatedCreateOutcomes
         }
 
         return find(stored) is { } found
-            ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, found)
+            ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, found) with
+            {
+                ETag = outcome.ETag
+            }
             : HttpOutcomeMapper.Status<TRequest>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound);
     }
 }

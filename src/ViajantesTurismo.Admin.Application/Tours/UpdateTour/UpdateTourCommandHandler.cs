@@ -28,6 +28,11 @@ public sealed class UpdateTourCommandHandler(
             return TourErrors.TourNotFound();
         }
 
+        if (!command.IsExpectedVersion(tour.Version))
+        {
+            return ConcurrencyConflictResults.Stale();
+        }
+
         if (await tourStore.IdentifierExistsExcluding(command.Identifier, command.TourId, ct))
         {
             return TourErrors.IdentifierAlreadyExists();

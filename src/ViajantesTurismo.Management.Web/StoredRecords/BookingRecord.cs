@@ -2,7 +2,7 @@ using SharedKernel.HttpClients;
 using SharedKernel.InputNormalization;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the booking of a create-booking form. No endpoint updates its tour, its customer and its other values together.</summary>
 internal sealed class BookingRecord(IBookingsApiClient bookings) : ICreatedRecord<CreateBookingDto>

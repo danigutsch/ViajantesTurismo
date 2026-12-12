@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -65,9 +66,10 @@ public sealed class AdminApiPrivacyTests
         var request = DtoBuilders.BuildUpdateCustomerDto(email: duplicateEmail);
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/customers/{targetCustomer.Id}", UriKind.Relative),
             request,
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
@@ -125,9 +127,10 @@ public sealed class AdminApiPrivacyTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/tours/{targetTour.Id}", UriKind.Relative),
             DtoBuilders.BuildUpdateTourDto(identifier: identifier),
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 

@@ -113,6 +113,22 @@ The Tour Details form uses its route tour. The Customer Details form reads the s
 to show its current availability and price. The booking command still enforces booking eligibility
 and capacity.
 
+## Edits of tours and customers
+
+`GET /api/v1/tours/{id:guid}` and `GET /api/v1/customers/{id:guid}` return the [version](../CODING_GUIDELINES.md#record-versions)
+of the record as a strong `ETag`. The `PUT` of the same address replaces all details, so it requires `If-Match` with that
+entity tag.
+
+| Status | Problem code | Meaning |
+| --- | --- | --- |
+| `428 Precondition Required` | `precondition_required` | `If-Match` is missing. |
+| `400 Bad Request` | `invalid_if_match` | `If-Match` is not `*` or a list of entity tags. |
+| `412 Precondition Failed` | `precondition_failed` | The record changed after the read, or another command saved first. Nothing is stored. |
+
+A new booking or payment also changes the entity tag of its tour. The commands on bookings, the retirement of a tour, the
+customer import and the privacy erasure take no `If-Match`, because they do not replace details that the caller read
+before. When one of them loses a race, it fails with `409 Conflict` and the problem code `concurrency_conflict`.
+
 ## Tour retirement
 
 `DELETE /api/v1/tours/{id:guid}` retires a tour instead of removing its row, as

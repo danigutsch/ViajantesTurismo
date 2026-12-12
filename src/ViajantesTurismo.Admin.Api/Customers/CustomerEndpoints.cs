@@ -3,6 +3,7 @@ using ViajantesTurismo.Admin.Api.Customers.Import;
 using ViajantesTurismo.Admin.Api.Customers.CreateCustomer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -43,6 +44,7 @@ internal static class CustomerEndpoints
         customersGroup.MapGet("/{id:guid}", GetCustomerById)
             .RequireAuthorization(AdminAuthorization.CustomerRead, AdminAuthorization.CustomerSensitiveRead)
             .WithName(ItemEndpoint)
+            .WithEntityTagResponseHeader()
             .WithDescription("Retrieves a customer by their ID.")
             .WithSummary("Retrieves a customer by their ID.");
 
@@ -119,14 +121,16 @@ internal static class CustomerEndpoints
         HttpContext context,
         CancellationToken ct)
     {
-        var customerDto = await queryService.GetCustomerDetailsById(id, ct);
+        if (await queryService.GetCustomerDetailsById(id, ct) is not { } customer)
+        {
+            return CustomerErrors.CustomerNotFound().ToNotFound();
+        }
 
-        return customerDto is null
-            ? CustomerErrors.CustomerNotFound().ToNotFound()
-            : TypedResults.Ok(customerDto with
-            {
-                Links = GetResourceLinks(context, linkGenerator).For(id).Links
-            });
+        context.Response.Headers.ETag = RecordEntityTags.Format(customer.Version);
+        return TypedResults.Ok(customer.Value with
+        {
+            Links = GetResourceLinks(context, linkGenerator).For(id).Links
+        });
     }
 
     /// <summary>Creates the link factory for customer representations.</summary>

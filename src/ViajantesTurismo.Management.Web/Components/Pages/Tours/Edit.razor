@@ -38,6 +38,8 @@ else
         </div>
     }
 
+    <ChangedRecordNotice Show="_edit?.ChangedByOthers == true" RecordName="tour" RecordHref="@($"/tours/{Id}")" />
+
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
         <div class="alert alert-danger" role="alert">
@@ -183,6 +185,7 @@ Bike rental"/>
     public Guid Id { get; set; }
 
     private TourFormModel _model = new();
+    private RecordEdit<CreateTourDto>? _edit;
     private bool _loading = true;
     private bool _notFound;
     private bool _hasBookings;
@@ -201,6 +204,7 @@ Bike rental"/>
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
         {
             _hasBookings = tour.CurrentCustomerCount > 0;
+            _edit = new RecordEdit<CreateTourDto>(TourRecord.ToRequest(tour), outcome.ETag);
 
             _model = new TourFormModel
             {
@@ -232,6 +236,11 @@ Bike rental"/>
 
     private async Task HandleSubmit()
     {
+        if (_edit is null)
+        {
+            return;
+        }
+
         _isSubmitting = true;
         _success = false;
         _errorMessage = null;
@@ -242,8 +251,9 @@ Bike rental"/>
 
         try
         {
-            var tour = new UpdateTourDto
+            var tour = new CreateTourDto
             {
+                Id = Id,
                 Identifier = _model.Identifier,
                 Name = _model.Name,
                 StartDate = _model.StartDate,
@@ -259,10 +269,17 @@ Bike rental"/>
                 MaxCustomers = _model.MaxCustomers
             };
 
-            var outcome = await ToursApi.UpdateTour(Id, tour, CancellationToken.None);
+            var outcome = await _edit.Save(tour, new TourRecord(ToursApi), CancellationToken.None);
+            if (_edit.ChangedByOthers)
+            {
+                return;
+            }
+
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the tour")).For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the tour"))
+                    .With(HttpOutcomeKind.NotFound, "This tour was removed after you opened it. Your changes are not saved.")
+                    .For(outcome.Kind);
                 return;
             }
 

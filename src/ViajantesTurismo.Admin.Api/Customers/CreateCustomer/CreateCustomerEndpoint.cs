@@ -60,9 +60,7 @@ internal static class CreateCustomerEndpoint
             };
         }
 
-        var customerDto = await queryService.GetCustomerDetailsById(result.Value, ct);
-
-        if (customerDto is null)
+        if (await queryService.GetCustomerDetailsById(result.Value, ct) is not { Value: var customerDto })
         {
             return CustomerErrors.CustomerNotFound().ToNotFound();
         }

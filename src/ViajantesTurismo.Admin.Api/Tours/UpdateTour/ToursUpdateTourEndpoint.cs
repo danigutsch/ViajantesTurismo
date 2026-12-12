@@ -1,6 +1,7 @@
 using SharedKernel.Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Results;
@@ -23,19 +24,28 @@ internal static class ToursUpdateTourEndpoint
         toursGroup.MapPut("/{id:guid}", UpdateTour)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.TourWrite)
-            .WithAdminMetadata("UpdateTour", "Updates an existing tour.", "Updates an existing tour.");
+            .WithIfMatchPrecondition()
+            .WithAdminMetadata("UpdateTour", "Updates an existing tour.",
+                "Updates an existing tour when If-Match names the entity tag of its latest read.");
     }
 
-    private static async Task<Results<NoContent, NotFound<ProblemDetails>, ValidationProblem, Conflict<ProblemDetails>>> UpdateTour(
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, ValidationProblem, Conflict<ProblemDetails>, ProblemHttpResult>> UpdateTour(
         Guid id,
         [FromBody] UpdateTourDto tourDto,
         [FromServices] ISender sender,
+        HttpContext context,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tourDto);
 
+        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        {
+            return problem;
+        }
+
         var command = new UpdateTourCommand(
             id,
+            isExpectedVersion,
             tourDto.Identifier,
             tourDto.Name,
             tourDto.StartDate,
@@ -56,6 +66,7 @@ internal static class ToursUpdateTourEndpoint
             : result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
+                ResultStatus.Conflict when RecordEntityTags.IsStale(result) => RecordEntityTags.Stale(),
                 ResultStatus.Conflict => result.ToConflict(),
                 ResultStatus.Invalid => result.ToValidationProblem(),
                 _ => throw new InvalidOperationException($"Unsupported result status '{result.Status}' for update tour endpoint.")

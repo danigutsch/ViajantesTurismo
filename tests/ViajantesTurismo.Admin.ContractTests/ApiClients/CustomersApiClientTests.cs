@@ -317,20 +317,23 @@ public sealed class CustomersApiClientTests
         var customerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
         var requestPath = string.Empty;
         var requestMethod = string.Empty;
+        var ifMatch = string.Empty;
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestPath = request.RequestUri?.AbsolutePath ?? string.Empty;
             requestMethod = request.Method.Method;
+            ifMatch = request.Headers.IfMatch.ToString();
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         });
         var sut = CustomersApiClientTestsHelpers.CreateSut(httpClient);
 
         // Act
-        var outcome = await sut.UpdateCustomer(customerId, BuildUpdateCustomerDto(), TestContext.Current.CancellationToken);
+        var outcome = await sut.UpdateCustomer(customerId, BuildUpdateCustomerDto(), "\"7\"", TestContext.Current.CancellationToken);
 
         // Assert
         requestPath.ShouldBe($"/api/v1/customers/{customerId}");
         requestMethod.ShouldBe(HttpMethods.Put);
+        ifMatch.ShouldBe("\"7\"");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 

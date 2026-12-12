@@ -60,14 +60,14 @@ internal sealed class ConcurrentCommandScenario : IAsyncDisposable
 
     /// <summary>An edit of the tour details that changes its name.</summary>
     public Func<CancellationToken, Task<ResultError?>> RenameTour(string name) => Send(new UpdateTourCommand(
-        TourId, "concurrent-tour", name, new DateOnly(2030, 3, 10), new DateOnly(2030, 3, 20), 1_500m, 250m, 100m, 180m, "EUR", ["Guide"], 1, 1));
+        TourId, static _ => true, "concurrent-tour", name, new DateOnly(2030, 3, 10), new DateOnly(2030, 3, 20), 1_500m, 250m, 100m, 180m, "EUR", ["Guide"], 1, 1));
 
     /// <summary>An edit of the customer details that changes the first name.</summary>
     public Func<CancellationToken, Task<ResultError?>> RenameCustomer(string firstName)
     {
         var customer = DtoBuilders.BuildCreateCustomerDto(firstName: firstName, email: "concurrent@example.com");
         return Send(new UpdateCustomerCommand(
-            CustomerId, customer.PersonalInfo, customer.IdentificationInfo, customer.ContactInfo, customer.Address, customer.PhysicalInfo,
+            CustomerId, static _ => true, customer.PersonalInfo, customer.IdentificationInfo, customer.ContactInfo, customer.Address, customer.PhysicalInfo,
             customer.AccommodationPreferences, customer.EmergencyContact, customer.MedicalInfo));
     }
 

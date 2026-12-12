@@ -69,20 +69,6 @@ public sealed class AggregateVersionsTests
     }
 
     [Fact]
-    public async Task A_synchronous_save_cannot_skip_the_version()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = await AggregateVersionScenario.Create(ct);
-
-        // Act
-        var error = Record.Exception(scenario.ChangeTourSynchronously);
-
-        // Assert
-        error.ShouldBeOfType<NotSupportedException>();
-    }
-
-    [Fact]
     public void Only_the_known_records_reference_a_tour_or_a_customer()
     {
         // Arrange

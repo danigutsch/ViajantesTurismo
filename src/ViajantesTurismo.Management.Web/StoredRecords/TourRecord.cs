@@ -2,9 +2,9 @@ using SharedKernel.HttpClients;
 using SharedKernel.InputNormalization;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
-/// <summary>Is the tour of the add-tour form.</summary>
+/// <summary>Is the tour of the form that adds or edits it.</summary>
 internal sealed class TourRecord(IToursApiClient tours) : IUpdatableRecord<CreateTourDto>
 {
     /// <inheritdoc />
@@ -18,7 +18,7 @@ internal sealed class TourRecord(IToursApiClient tours) : IUpdatableRecord<Creat
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> Update(CreateTourDto request, CancellationToken ct) =>
+    public async Task<HttpOutcome> Update(CreateTourDto request, string entityTag, CancellationToken ct) =>
         await tours.UpdateTour(
             request.Id,
             new UpdateTourDto
@@ -36,6 +36,7 @@ internal sealed class TourRecord(IToursApiClient tours) : IUpdatableRecord<Creat
                 MinCustomers = request.MinCustomers,
                 MaxCustomers = request.MaxCustomers
             },
+            entityTag,
             ct);
 
     /// <inheritdoc />
@@ -54,7 +55,9 @@ internal sealed class TourRecord(IToursApiClient tours) : IUpdatableRecord<Creat
         IncludedServices = Array.Empty<string>()
     };
 
-    private static CreateTourDto ToRequest(GetTourDto stored) => new()
+    /// <summary>Returns the stored details as the values that a form sends.</summary>
+    /// <param name="stored">The stored record.</param>
+    public static CreateTourDto ToRequest(GetTourDto stored) => new()
     {
         Id = stored.Id,
         Identifier = stored.Identifier,

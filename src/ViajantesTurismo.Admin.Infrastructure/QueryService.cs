@@ -90,13 +90,13 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
 
     /// <inheritdoc />
     public async Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) =>
-        await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct);
+        (await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct))?.Value;
 
     /// <inheritdoc />
-    public async Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) =>
+    public async Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) =>
         await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id && tour.RetirementId == null), ct);
 
-    private static async Task<GetTourDto?> ReadTourDetail(IQueryable<Tour> tours, CancellationToken ct)
+    private static async Task<Versioned<GetTourDto>?> ReadTourDetail(IQueryable<Tour> tours, CancellationToken ct)
     {
         var row = await tours.Select(tour => new
         {
@@ -105,7 +105,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         }).SingleOrDefaultAsync(ct);
-        return row is null ? null : MapTour(row.Tour, row.CurrentCustomerCount);
+        return row is null ? null : new Versioned<GetTourDto>(MapTour(row.Tour, row.CurrentCustomerCount), row.Tour.Version);
     }
 
     /// <inheritdoc />
@@ -222,7 +222,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     }
 
     /// <inheritdoc />
-    public async Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct)
+    public async Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct)
     {
         var customer = await dbContext.Customers.FindAsync([id], ct);
         if (customer is null)
@@ -230,7 +230,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             return null;
         }
 
-        return new CustomerDetailsDto
+        var details = new CustomerDetailsDto
         {
             Id = customer.Id,
             PersonalInfo = new PersonalInfoDto
@@ -287,6 +287,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
                 AdditionalInfo = customer.MedicalInfo.AdditionalInfo
             }
         };
+        return new Versioned<CustomerDetailsDto>(details, customer.Version);
     }
 
     /// <inheritdoc />

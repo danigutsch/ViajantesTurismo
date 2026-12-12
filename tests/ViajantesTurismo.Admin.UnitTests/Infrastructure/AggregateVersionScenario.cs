@@ -92,14 +92,6 @@ internal sealed class AggregateVersionScenario
         await context.SaveEntities(ct);
     }
 
-    /// <summary>Changes the tour and saves it synchronously.</summary>
-    public void ChangeTourSynchronously()
-    {
-        using var context = new AdminWriteDbContext(options);
-        context.Attach(tour).State = EntityState.Modified;
-        context.SaveChanges();
-    }
-
     /// <summary>Reads the stored versions of the tour and the customer.</summary>
     public async Task<(long Tour, long Customer)> ReadVersions(CancellationToken ct)
     {

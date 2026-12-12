@@ -1,6 +1,6 @@
 using SharedKernel.HttpClients;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Sends the record of a create form to its API, and reads what the API stored for it.</summary>
 /// <typeparam name="TRequest">The values that the form sends.</typeparam>

@@ -16,7 +16,7 @@ internal sealed class MissingDocumentSourceQueries : IQueryService, IDocumentSou
     /// <summary>Returns no tour.</summary>
     public Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) => Task.FromResult<GetTourDto?>(null);
     /// <inheritdoc />
-    public Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) => Task.FromResult<GetTourDto?>(null);
+    public Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) => Task.FromResult<Versioned<GetTourDto>?>(null);
     /// <inheritdoc />
     public Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct) => Task.FromResult<GetTourRetirementDto?>(null);
     /// <inheritdoc />
@@ -27,7 +27,8 @@ internal sealed class MissingDocumentSourceQueries : IQueryService, IDocumentSou
     public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct) =>
         throw new NotSupportedException();
     /// <summary>Returns no customer details.</summary>
-    public Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct) => Task.FromResult<CustomerDetailsDto?>(null);
+    public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>
+        Task.FromResult<Versioned<CustomerDetailsDto>?>(null);
     /// <inheritdoc />
     public Task<GetBookingPageDto> GetBookingPage(string? page, BookingPageSort sort, bool descending, CancellationToken ct) =>
         throw new NotSupportedException();

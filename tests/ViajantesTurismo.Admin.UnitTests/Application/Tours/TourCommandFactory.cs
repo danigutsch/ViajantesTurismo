@@ -13,6 +13,6 @@ internal static class TourCommandFactory
 
     /// <summary>Creates a valid update-tour command carrying the given currency code.</summary>
     public static UpdateTourCommand Update(Guid id, decimal price, string currency) => new(
-        id, "andes-2026", "Andes 2026", new DateOnly(2030, 3, 10), new DateOnly(2030, 3, 20),
+        id, static _ => true, "andes-2026", "Andes 2026", new DateOnly(2030, 3, 10), new DateOnly(2030, 3, 20),
         price, 250m, 100m, 180m, currency, ["Guide"], 4, 12);
 }

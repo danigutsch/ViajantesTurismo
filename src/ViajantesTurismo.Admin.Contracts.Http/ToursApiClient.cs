@@ -89,14 +89,16 @@ public sealed partial class ToursApiClient(HttpClient httpClient, ILogger<ToursA
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, CancellationToken ct)
+    public async Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, string entityTag, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityTag);
 
         var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{RoutePrefix}/{id}", UriKind.Relative))
         {
             Content = JsonContent.Create(dto, Json.UpdateTourDto)
         };
+        request.Headers.IfMatch.ParseAdd(entityTag);
         return await HttpOutcomeMapper.Send(
             httpClient,
             request,

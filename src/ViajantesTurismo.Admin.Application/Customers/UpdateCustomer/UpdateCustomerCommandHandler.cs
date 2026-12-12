@@ -29,6 +29,11 @@ public sealed class UpdateCustomerCommandHandler(
             return CustomerErrors.CustomerNotFound();
         }
 
+        if (!command.IsExpectedVersion(customer.Version))
+        {
+            return ConcurrencyConflictResults.Stale();
+        }
+
         if (!StringSanitizer.TrySanitize(command.ContactInfo.Email, out var sanitizedEmail) || sanitizedEmail is null)
         {
             return CustomerErrors.InvalidEmailFormat();

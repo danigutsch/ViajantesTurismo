@@ -28,6 +28,7 @@ public sealed class UpdateCustomerCommandHandlerTests
 
         var command = new UpdateCustomerCommand(
             existing.Id,
+            static _ => true,
             new PersonalInfoDto
             {
                 FirstName = "John",
@@ -83,6 +84,7 @@ public sealed class UpdateCustomerCommandHandlerTests
         // Arrange
         var command = new UpdateCustomerCommand(
             Guid.NewGuid(),
+            static _ => true,
             new PersonalInfoDto
             {
                 FirstName = "John",
@@ -140,6 +142,7 @@ public sealed class UpdateCustomerCommandHandlerTests
 
         var command = new UpdateCustomerCommand(
             existing1.Id,
+            static _ => true,
             new PersonalInfoDto
             {
                 FirstName = existing1.PersonalInfo.FirstName,
@@ -213,6 +216,7 @@ public sealed class UpdateCustomerCommandHandlerTests
         var dto = DtoBuilders.BuildUpdateCustomerDto(email: "updated@example.com");
         var command = new UpdateCustomerCommand(
             existing.Id,
+            static _ => true,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -244,6 +248,7 @@ public sealed class UpdateCustomerCommandHandlerTests
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "address@example.com");
         var command = new UpdateCustomerCommand(
             existing.Id,
+            static _ => true,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,

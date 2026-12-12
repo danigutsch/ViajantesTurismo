@@ -27,7 +27,7 @@ public interface IToursApiClient
     /// </summary>
     /// <param name="id">The unique identifier of the tour.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The materialized tour outcome.</returns>
+    /// <returns>The materialized tour outcome, with the entity tag that the next update names.</returns>
     Task<HttpOutcome<GetTourDto>> GetTourById(Guid id, CancellationToken ct);
 
     /// <summary>
@@ -39,11 +39,15 @@ public interface IToursApiClient
     Task<HttpOutcome> CreateTour(CreateTourDto dto, CancellationToken ct);
 
     /// <summary>
-    /// Updates an existing tour.
+    /// Updates an existing tour when <paramref name="entityTag"/> still identifies its stored version.
     /// </summary>
     /// <param name="id">The unique identifier of the tour to update.</param>
     /// <param name="dto">The updated tour data.</param>
+    /// <param name="entityTag">The entity tag from the read that the edit started from.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The update outcome returned by the API.</returns>
-    Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, CancellationToken ct);
+    /// <returns>
+    /// The update outcome. When the tour changed after that read, nothing is stored and the outcome is an unexpected status with
+    /// status 412; read the tour again.
+    /// </returns>
+    Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, string entityTag, CancellationToken ct);
 }

@@ -1,0 +1,21 @@
+@if (Show)
+{
+    <div class="alert alert-danger" role="alert">
+        This @RecordName was changed after you opened it. Your changes are not saved.
+        <a href="@RecordHref" class="alert-link" target="_blank" rel="noopener">Open the current @RecordName in a new tab</a> to make your changes there.
+    </div>
+}
+
+@code {
+    /// <summary>Whether the last save stored nothing because someone else changed the record.</summary>
+    [Parameter, EditorRequired]
+    public bool Show { get; set; }
+
+    /// <summary>The plain name of the record, such as "tour".</summary>
+    [Parameter, EditorRequired]
+    public string RecordName { get; set; } = string.Empty;
+
+    /// <summary>The page that shows the current record.</summary>
+    [Parameter, EditorRequired]
+    public string RecordHref { get; set; } = string.Empty;
+}

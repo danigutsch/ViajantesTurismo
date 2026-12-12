@@ -151,18 +151,21 @@ public sealed class ToursApiClientTests
     {
         var requestPath = string.Empty;
         var requestMethod = string.Empty;
+        var ifMatch = string.Empty;
         var tourId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             requestMethod = request.Method.Method;
+            ifMatch = request.Headers.IfMatch.ToString();
             return new HttpResponseMessage(System.Net.HttpStatusCode.NoContent);
         });
         var sut = new ToursApiClient(httpClient);
 
-        var outcome = await sut.UpdateTour(tourId, AdminApiClientTestsHelpers.UpdateTour(), TestContext.Current.CancellationToken);
+        var outcome = await sut.UpdateTour(tourId, AdminApiClientTestsHelpers.UpdateTour(), "\"7\"", TestContext.Current.CancellationToken);
 
         requestMethod.ShouldBe(HttpMethods.Put);
+        ifMatch.ShouldBe("\"7\"");
         requestPath.ShouldBe("/api/v1/tours/11111111-1111-1111-1111-111111111111");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }

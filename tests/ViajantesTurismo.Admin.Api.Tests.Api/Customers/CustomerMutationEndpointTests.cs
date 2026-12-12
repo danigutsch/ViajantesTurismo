@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Behavior;
@@ -99,7 +100,7 @@ public sealed class CustomerMutationEndpointTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await host.Client.PutAsJsonAsync(uri, request, ct);
+        using var response = await host.Client.PutIfMatch(uri, request, ConditionalRequests.FirstVersion, ct);
         var body = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
@@ -120,7 +121,7 @@ public sealed class CustomerMutationEndpointTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await host.Client.PutAsJsonAsync(uri, request, ct);
+        using var response = await host.Client.PutIfMatch(uri, request, ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
 
         // Assert
@@ -144,7 +145,7 @@ public sealed class CustomerMutationEndpointTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await host.Client.PutAsJsonAsync(uri, request, ct);
+        using var response = await host.Client.PutIfMatch(uri, request, ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(ct);
 
         // Assert

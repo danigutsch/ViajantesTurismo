@@ -20,7 +20,8 @@ internal sealed class FakeQueryService(GetBookingDto? booking, GetTourDto? tour 
     public Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) => Task.FromResult(tour?.Id == id ? tour : null);
 
     /// <inheritdoc />
-    public async Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) => await GetTourById(id, ct);
+    public async Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) =>
+        await GetTourById(id, ct) is { } found ? new Versioned<GetTourDto>(found, 1) : null;
 
     /// <inheritdoc />
     public Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct) => throw new NotSupportedException();
@@ -34,7 +35,7 @@ internal sealed class FakeQueryService(GetBookingDto? booking, GetTourDto? tour 
         throw new NotSupportedException();
 
     /// <summary>Not supported by this fake; throws.</summary>
-    public Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task<GetBookingPageDto> GetBookingPage(string? page, BookingPageSort sort, bool descending, CancellationToken ct) =>

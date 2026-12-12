@@ -77,12 +77,6 @@ internal sealed class AdminWriteDbContext(
         return result;
     }
 
-    /// <summary>Not supported, so that no save can skip the version of a changed tour or customer.</summary>
-    /// <param name="acceptAllChangesOnSuccess">Not used.</param>
-    /// <exception cref="NotSupportedException">Always.</exception>
-    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
-        throw new NotSupportedException("Save the Admin write context asynchronously.");
-
     /// <summary>
     /// Saves tracked changes whichever store starts the save: raises the version of each changed tour and customer, and reports a lost
     /// race for a version or an identifier.
