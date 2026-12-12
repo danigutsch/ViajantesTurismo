@@ -28,28 +28,7 @@ public sealed class AdminTourCreatedIntegrationHandler(
         try
         {
             ct.ThrowIfCancellationRequested();
-            var preferredTour = CatalogTour.CreateDraft(
-                Guid.CreateVersion7(),
-                notification.AdminTourId,
-                notification.Identifier,
-                notification.Name,
-                notification.EventId);
-            try
-            {
-                await Persist(preferredTour, notification.EventId, ct).ConfigureAwait(false);
-            }
-            catch (CatalogTourSlugConflictException)
-            {
-                // Another tour has the preferred address. The address made from the identifier belongs to this tour only.
-                var fallbackTour = CatalogTour.CreateDraft(
-                    preferredTour.Id,
-                    notification.AdminTourId,
-                    notification.Identifier,
-                    notification.Name,
-                    notification.EventId,
-                    $"tour-{preferredTour.Id:N}");
-                await Persist(fallbackTour, notification.EventId, ct).ConfigureAwait(false);
-            }
+            await PersistDraft(notification, ct).ConfigureAwait(false);
 
             activity?.SetTag(CatalogTelemetry.TagEventCount, 1);
 
@@ -74,6 +53,32 @@ public sealed class AdminTourCreatedIntegrationHandler(
             CatalogTelemetry.TourStreamUpdates.Add(1, CreateTags(CatalogTelemetry.OutcomeError));
 
             throw;
+        }
+    }
+
+    private async ValueTask PersistDraft(AdminTourCreatedIntegrationEvent notification, CancellationToken ct)
+    {
+        var preferredTour = CatalogTour.CreateDraft(
+            Guid.CreateVersion7(),
+            notification.AdminTourId,
+            notification.Identifier,
+            notification.Name,
+            notification.EventId);
+        try
+        {
+            await Persist(preferredTour, notification.EventId, ct).ConfigureAwait(false);
+        }
+        catch (CatalogTourSlugConflictException)
+        {
+            // Another tour has the preferred address. The address made from the identifier belongs to this tour only.
+            var fallbackTour = CatalogTour.CreateDraft(
+                preferredTour.Id,
+                notification.AdminTourId,
+                notification.Identifier,
+                notification.Name,
+                notification.EventId,
+                $"tour-{preferredTour.Id:N}");
+            await Persist(fallbackTour, notification.EventId, ct).ConfigureAwait(false);
         }
     }
 

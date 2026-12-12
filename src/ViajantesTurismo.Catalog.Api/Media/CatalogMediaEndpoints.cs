@@ -361,13 +361,7 @@ internal static class CatalogMediaEndpoints
 
         var result = await service.GenerateDraft(
             id,
-            new MediaImageAccessibilityDraftInput
-            {
-                Language = PublicContentCultures.Parse(request.Language),
-                Context = request.Context,
-                Latitude = request.Latitude,
-                Longitude = request.Longitude
-            },
+            ToDraftInput(request),
             permission.Value,
             ct);
 
@@ -385,6 +379,15 @@ internal static class CatalogMediaEndpoints
             _ => TypedResults.Problem(result.ErrorDetails.Detail)
         };
     }
+
+    private static MediaImageAccessibilityDraftInput ToDraftInput(PublicMediaImageAccessibilityDraftRequest request) =>
+        new()
+        {
+            Language = PublicContentCultures.Parse(request.Language),
+            Context = request.Context,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude
+        };
 
     private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> ReviewMediaImageAccessibility(
         Guid id,
