@@ -74,7 +74,8 @@ cancelled request still removes its stored original; see
 Every upload carries the required form field `imageId`, the identifier that the caller chose for the image. The picker
 chooses one per selected file and keeps it when the file is sent again. An upload whose `imageId` is already stored
 answers `409` with the problem code `already_created` and stores nothing. The lookup runs under the same lock as the
-duplicate check below, and the primary key refuses a second row.
+duplicate check below, and the primary key refuses a second row. When the description or the caption on the page differs
+from the stored image, the page says that the latest text is not saved and links to the image review page.
 
 ### Duplicate Catalog uploads
 

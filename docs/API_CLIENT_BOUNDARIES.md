@@ -119,9 +119,28 @@ with the problem code `already_created`.
   gets a new identifier.
 - `ConflictCodeHandler` runs on every outbound client of Management Web. It copies the `code` of a `409` problem to the
   request option `ApiProblemCodes.ConflictCode`, because `HttpOutcome` has no member for it.
-- On `already_created` a contract client returns a successful outcome for the existing record: its location, or the
-  record itself, read again. The page follows its normal success path and needs no case of its own.
-- Every other `409` stays `HttpOutcomeKind.Conflict`, and the page shows its own message.
+- On `already_created` a contract client returns `HttpOutcomeKind.Conflict` with the `Location` of the existing record.
+  A hold release and an image upload also return the record itself, read again. No other conflict has a location.
+- Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.
+
+A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
+form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`. The public
+content editor is not such a form: a save under the same identifier updates the entry.
+
+| What the API has | What the page does |
+| --- | --- |
+| The current values | Follows its normal success path |
+| Earlier values of this form, and the update endpoint takes every value of the form (tour, customer) | Keeps the form, says that the latest changes are not saved yet, and offers **Save changes**, which calls the update endpoint |
+| Values that this form never sent (tour, customer) | Updates nothing, says that someone else changed the record, and links to it |
+| Other values, and no such update endpoint (booking, staff member, subject request, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
+
+- When every attempt sent the same values, those are the stored ones. Otherwise `RepeatedCreate` reads the record, and
+  treats the values as not saved when the read fails.
+- Tours and customers have no version token. Before **Save changes** updates a record, it reads the record and compares
+  it with everything that this form sent. A change by someone else between that read and the update is not detected.
+- The comparison applies the cleanup of the domain, such as trimmed text and rounded prices. `RepeatedCreateApiTests`
+  checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, or
+  `IUpdatableRecord<TRequest>` when an update endpoint takes every value of the form.
 
 ## Retained client inventory
 
