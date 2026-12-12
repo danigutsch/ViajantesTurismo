@@ -345,7 +345,7 @@
 
             if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } saved })
             {
-                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save public content")).For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save public content")).With(HttpOutcomeKind.Conflict, "Another entry already uses this key. Open it from the list to change it.").For(outcome.Kind);
                 return;
             }
 
@@ -408,9 +408,15 @@
 
     private sealed class PublicContentFormModel : IValidatableObject
     {
+        private readonly Guid _newId = Guid.CreateVersion7();
+        private (Guid Id, string Key)? _loaded;
+
         [Required]
         [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxDefaultLength)]
         public string Key { get; set; } = string.Empty;
+
+        /// <summary>The loaded entry's identifier while the form keeps its key, otherwise the one this form chose for a new entry.</summary>
+        public Guid Id => _loaded is { } loaded && string.Equals(loaded.Key, Key.Trim(), StringComparison.OrdinalIgnoreCase) ? loaded.Id : _newId;
 
         public string SourceLanguage { get; set; } = PublicContentLanguageTags.EnglishUnitedStates;
 
@@ -435,7 +441,8 @@
             var model = new PublicContentFormModel
             {
                 Key = content.Key,
-                SourceLanguage = content.SourceLanguage
+                SourceLanguage = content.SourceLanguage,
+                _loaded = (content.Id, content.Key)
             };
 
             if (content.Variants is null)
@@ -459,6 +466,7 @@
         {
             var request = new UpsertPublicContentRequest
             {
+                Id = Id,
                 SourceLanguage = SourceLanguage
             };
 

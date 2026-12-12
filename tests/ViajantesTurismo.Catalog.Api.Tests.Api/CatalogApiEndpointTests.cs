@@ -42,7 +42,7 @@ public sealed class CatalogApiEndpointTests
     }
 
     [Theory]
-    [InlineData(typeof(CatalogPublicContentEndpoints), "UpsertPublicContent", typeof(Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem>>))]
+    [InlineData(typeof(CatalogPublicContentEndpoints), "UpsertPublicContent", typeof(Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogTourEndpoints), "UpsertTourPresentation", typeof(Task<Results<Ok<CatalogTourDto>, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogTourEndpoints), "PublishTour", typeof(Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogTourEndpoints), "UnpublishTour", typeof(Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
@@ -145,6 +145,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -179,6 +180,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = string.Empty, Body = "Ride with us" });
@@ -206,6 +208,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = "pt-br"
         };
         request.Variants.Add(new PublicContentVariantDto { Language = "EN-us", Title = "Welcome", Body = "Ride with us" });
@@ -236,6 +239,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = sourceLanguage
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -262,6 +266,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Welcome", Body = "Ride with us" });
@@ -288,7 +293,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         using var content = new StringContent(
             """
-            { "sourceLanguage": "en-US", "variants": null }
+            { "id": "01980000-0000-7000-8000-000000000001", "sourceLanguage": "en-US", "variants": null }
             """,
             Encoding.UTF8,
             "application/json");
@@ -315,6 +320,7 @@ public sealed class CatalogApiEndpointTests
         using var content = new StringContent(
             """
             {
+              "id": "01980000-0000-7000-8000-000000000001",
               "sourceLanguage": "en-US",
               "variants": [
                 null,
@@ -346,6 +352,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -464,6 +471,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -581,6 +589,7 @@ public sealed class CatalogApiEndpointTests
         using var file = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC"));
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         content.Add(file, "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("Sunset over the mountains"), "altText");
         content.Add(new StringContent("Evening arrival"), "caption");
 

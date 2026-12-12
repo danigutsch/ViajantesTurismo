@@ -15,7 +15,7 @@ public sealed class PublicContentUpsertService(IPublicContentStore store)
     /// <param name="key">The stable public content key.</param>
     /// <param name="request">The editor request.</param>
     /// <param name="ct">A token to cancel the operation.</param>
-    /// <returns>The saved public content when the request is valid.</returns>
+    /// <returns>The saved public content, the validation errors, or a conflict when the key or identifier belongs to another entry.</returns>
     public async ValueTask<Result<EditablePublicContent>> Upsert(
         string key,
         UpsertPublicContentRequest request,
@@ -44,7 +44,7 @@ public sealed class PublicContentUpsertService(IPublicContentStore store)
         }
 
         var content = EditablePublicContent.Create(
-            Guid.CreateVersion7(),
+            request.Id,
             key,
             PublicContentCultures.Parse(request.SourceLanguage),
             variantResults.Select(variantResult => variantResult.Value));
@@ -59,8 +59,8 @@ public sealed class PublicContentUpsertService(IPublicContentStore store)
             return publish.ConvertError<EditablePublicContent>();
         }
 
-        await store.SaveContent(content.Value, ct).ConfigureAwait(false);
-        return content;
+        var saved = await store.SaveContent(content.Value, ct).ConfigureAwait(false);
+        return saved.IsFailure ? saved.ConvertError<EditablePublicContent>() : content;
     }
 
     private static Result<PublicContentVariant> CreateVariant(PublicContentVariantDto? variant)

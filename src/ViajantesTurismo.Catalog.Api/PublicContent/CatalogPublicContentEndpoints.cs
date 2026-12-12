@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.OutputCaching;
 using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
@@ -35,6 +36,7 @@ internal static class CatalogPublicContentEndpoints
             .WithName("UpsertPublicContent")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(CatalogAuthorization.CatalogWrite);
     }
@@ -100,7 +102,7 @@ internal static class CatalogPublicContentEndpoints
         return content is null ? Results.NotFound() : Results.Ok(MapPublicContent(content, routes, context));
     }
 
-    private static async Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem>> UpsertPublicContent(
+    private static async Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem, ProblemHttpResult>> UpsertPublicContent(
         string key,
         UpsertPublicContentRequest request,
         PublicContentUpsertService service,
@@ -119,7 +121,8 @@ internal static class CatalogPublicContentEndpoints
 
         if (content.IsFailure)
         {
-            return ToValidationProblem(content.ErrorDetails ?? throw new InvalidOperationException("Public content validation errors must include validation details."));
+            var error = content.ErrorDetails ?? throw new InvalidOperationException("Failed public content results must include error details.");
+            return content.Status == ResultStatus.Conflict ? CatalogConflictProblems.ToConflict(error) : ToValidationProblem(error);
         }
 
         await InvalidatePublicContentCache(outputCacheStore, logger);
@@ -148,6 +151,7 @@ internal static class CatalogPublicContentEndpoints
             [
                 HypermediaLink.CreateGet("self", routes.GetRequiredPathByName(context, nameof(GetPublicContentForManagement), values))
             ],
+            Id = content.Id,
             Key = content.Key,
             SourceLanguage = content.SourceLanguage.Value,
             PublicationState = content.PublicationState.ToString()

@@ -28,7 +28,7 @@ public sealed class CatalogEndpointDependencyCompositionTests
                 services.Replace(ServiceDescriptor.Scoped<PublicContentUpsertService>(
                     _ => throw new InvalidOperationException("Expected endpoint dependency activation.")))));
         using var client = factory.CreateClient();
-        using var content = new StringContent("{}", Encoding.UTF8, "application/json");
+        using var content = new StringContent("""{"id":"01980000-0000-7000-8000-000000000001"}""", Encoding.UTF8, "application/json");
 
         // Act
         using var response = await client.PutAsync(

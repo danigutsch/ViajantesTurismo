@@ -193,11 +193,16 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
     /// <summary>
     /// Replaces this content with another version for the same key.
     /// </summary>
-    /// <param name="replacement">The replacement content.</param>
-    /// <returns>A result indicating whether replacement was allowed.</returns>
+    /// <param name="replacement">The replacement content, created with the identifier of this entry.</param>
+    /// <returns>A result indicating whether replacement was allowed; another identifier is a conflict.</returns>
     public Result ReplaceWith(EditablePublicContent replacement)
     {
         ArgumentNullException.ThrowIfNull(replacement);
+
+        if (replacement.Id != Id)
+        {
+            return PublicContentErrors.KeyAlreadyUsed();
+        }
 
         var replace = ReplaceVariants(replacement.SourceLanguage, replacement.Variants);
         return replace.IsFailure switch

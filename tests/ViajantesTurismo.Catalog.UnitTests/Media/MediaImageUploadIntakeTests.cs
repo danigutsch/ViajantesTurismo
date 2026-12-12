@@ -140,6 +140,7 @@ public sealed class MediaImageUploadIntakeTests
         var first = await intake.Accept(request, TestContext.Current.CancellationToken);
         var retry = await intake.Accept(request with
         {
+            MediaImageId = Guid.CreateVersion7(),
             Content = new MemoryStream(content)
         }, TestContext.Current.CancellationToken);
 
@@ -247,7 +248,7 @@ public sealed class MediaImageUploadIntakeTests
     {
         // Arrange
         var mediaImageId = Guid.CreateVersion7();
-        var originalImage = PublicMediaImageTestFactory.CreatePendingImage(mediaImageId, 1);
+        var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var imageStore = new ThrowingPublicMediaImageStore(originalImage, new InvalidOperationException("database unavailable"));

@@ -264,9 +264,11 @@ public sealed class UploadImageQueueTests : BunitContext
         var first = new FakeBrowserFile([0x01], "mountains.jpg", "image/jpeg");
         var second = new FakeBrowserFile([0x01], "river.png", "image/png");
         var sent = new List<string>();
+        var sentIds = new List<Guid>();
         catalogApi.UploadTourImageHandler = (_, request, _, _) =>
         {
             sent.Add(request.FileName);
+            sentIds.Add(request.ImageId);
             if (sent.Count == 1)
             {
                 throw new HttpRequestException("Catalog unavailable.");
@@ -291,6 +293,9 @@ public sealed class UploadImageQueueTests : BunitContext
         // Assert
         shownError.ShouldContain("Image could not be uploaded", StringComparison.Ordinal);
         sent.ShouldBe([first.Name, second.Name, first.Name]);
+        sentIds.ShouldNotContain(Guid.Empty);
+        sentIds[1].ShouldNotBe(sentIds[0]);
+        sentIds[2].ShouldBe(sentIds[0]);
         cut.FindAll("[role='alert']").ShouldBeEmpty();
         cut.FindAll("[role='status']").ShouldHaveCount(2);
     }

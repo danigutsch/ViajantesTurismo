@@ -26,7 +26,7 @@ internal sealed class ExistingImageUploadStore(PublicMediaImage existing) : IMed
     }
 
     /// <inheritdoc />
-    public ValueTask<IMediaImageUploadLease> Reserve(string fingerprint, CancellationToken ct)
+    public ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         fingerprints.Add(fingerprint);

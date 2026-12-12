@@ -121,8 +121,23 @@ internal sealed class MediaUploadKestrelScenario : IAsyncDisposable
         using var file = MultipartPayload.FilePart(image, "image/png");
         form.Add(file, "file", "tour.png");
         using var altText = new StringContent("Sunset over the mountains");
+        form.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         form.Add(altText, "altText");
         return await MultipartPayload.From(form, ct);
+    }
+
+    /// <summary>Uploads the sample image with the identifier, or without one when it is null.</summary>
+    public async Task<HttpResponseMessage> Upload(string? imageId, CancellationToken ct)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(MultipartPayload.FilePart(Png, "image/png"), "file", "tour.png");
+        form.Add(new StringContent("Sunset over the mountains"), "altText");
+        if (imageId is not null)
+        {
+            form.Add(new StringContent(imageId), "imageId");
+        }
+
+        return await Client.PostAsync(new Uri(Route, UriKind.Relative), form, ct);
     }
 
     /// <summary>Returns the number of images persisted for the seeded tour.</summary>

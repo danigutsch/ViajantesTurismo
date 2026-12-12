@@ -21,7 +21,7 @@ public sealed class CatalogToursApiClientBufferedUploadTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
+        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass")
         {
             ContentLength = 0
         };
@@ -47,7 +47,7 @@ public sealed class CatalogToursApiClientBufferedUploadTests
             return new HttpResponseMessage(HttpStatusCode.Created);
         });
         var sut = new CatalogToursApiClient(httpClient);
-        var upload = new CatalogTourImageUploadRequest(content, "unreadable.jpg", "image/jpeg", "Unreadable image")
+        var upload = new CatalogTourImageUploadRequest(Guid.CreateVersion7(), content, "unreadable.jpg", "image/jpeg", "Unreadable image")
         {
             ContentLength = 0
         };

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure.PublicContent;
@@ -39,5 +40,34 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         loaded.ContentKey.ShouldBe(content.ContentKey);
         loaded.Key.ShouldBe(expected);
         storedKey.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Of_two_racing_creates_with_one_identifier_one_succeeds_and_the_other_is_already_created()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var firstContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
+        await using var secondContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
+        firstContext.Database.SetConnectionString(database.ConnectionString);
+        secondContext.Database.SetConnectionString(database.ConnectionString);
+        await firstContext.Database.MigrateAsync(ct);
+        var id = Guid.CreateVersion7();
+        var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
+        var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
+        var first = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var second = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
+
+        // Act
+        var saves = new[] { new EfPublicContentStore(firstContext).SaveContent(first, ct), new EfPublicContentStore(secondContext).SaveContent(second, ct) };
+        await inserts.WaitForWaiters(2, ct);
+        await inserts.Commit(ct);
+        var results = await Task.WhenAll(saves);
+
+        // Assert
+        results.Where(result => result.IsSuccess).ShouldHaveSingleItem();
+        results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
     }
 }

@@ -299,6 +299,7 @@ public sealed class CatalogApiAuthorizationTests
 
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("Tour image"), "altText");
 
         // Act
@@ -322,6 +323,7 @@ public sealed class CatalogApiAuthorizationTests
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
+        content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
         content.Add(new StringContent("Tour image"), "altText");
 
         // Act

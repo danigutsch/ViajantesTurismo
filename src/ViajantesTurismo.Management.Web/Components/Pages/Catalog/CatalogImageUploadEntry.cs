@@ -6,6 +6,9 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Catalog;
 /// <summary>Retains one selected browser file and its upload state until the picker changes.</summary>
 internal sealed class CatalogImageUploadEntry(IBrowserFile file, int index, string? fileError)
 {
+    /// <summary>The identifier of the image this entry creates, kept for every retry of the same file.</summary>
+    public Guid ImageId { get; } = Guid.CreateVersion7();
+
     /// <summary>The browser file handle for the current selection.</summary>
     public IBrowserFile File { get; } = file;
 

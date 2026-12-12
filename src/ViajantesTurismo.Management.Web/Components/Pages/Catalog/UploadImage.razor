@@ -268,7 +268,7 @@
             await using var content = CatalogImageUploadFileReader.Open(file, ct);
             var outcome = await CatalogToursApi.UploadTourImage(
                 Id,
-                new CatalogTourImageUploadRequest(content, file.Size, file.Name, file.ContentType, entry.AltText, entry.Caption),
+                new CatalogTourImageUploadRequest(entry.ImageId, content, file.Size, file.Name, file.ContentType, entry.AltText, entry.Caption),
                 progress,
                 ct);
             if (!operation.IsCurrentActive(operationId))

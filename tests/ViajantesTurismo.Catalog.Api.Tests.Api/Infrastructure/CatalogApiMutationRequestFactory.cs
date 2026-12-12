@@ -13,6 +13,7 @@ internal static class CatalogApiMutationRequestFactory
         {
             var content = new MultipartFormDataContent();
             content.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47]), "file", "tour.png");
+            content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
             content.Add(new StringContent("Tour image"), "altText");
             request.Content = content;
             return request;

@@ -109,6 +109,7 @@ public sealed class CatalogApiClientIntegrationTests
         var sut = new PublicContentApiClient(httpClient);
         var request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });

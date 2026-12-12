@@ -1,4 +1,3 @@
-using Npgsql;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
@@ -59,18 +58,12 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     /// <summary>Sends two creates with one identifier, both past their existence check before either inserts.</summary>
     public async Task<ResultError?[]> RaceCreates(string record, Guid id, CancellationToken ct)
     {
-        await using var connection = new NpgsqlConnection(database.ConnectionString);
-        await connection.OpenAsync(ct);
-        await using var transaction = await connection.BeginTransactionAsync(ct);
-        await using var hold = connection.CreateCommand();
-        hold.CommandText = """
-            LOCK TABLE "Tours", "Customers", staff.members, privacy.subject_requests IN SHARE ROW EXCLUSIVE MODE;
-            """;
-        _ = await hold.ExecuteNonQueryAsync(ct);
+        await using var inserts = await TableInsertLock.Take(
+            database.ConnectionString, """ "Tours", "Customers", staff.members, privacy.subject_requests """, ct);
         var first = CreateRecord(record, id, ct);
         var second = CreateRecord(record, id, ct);
-        await WaitForLockWaiters(2, ct);
-        await transaction.CommitAsync(ct);
+        await inserts.WaitForWaiters(2, ct);
+        await inserts.Commit(ct);
         return await Task.WhenAll(first, second);
     }
 
@@ -116,20 +109,4 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
         CaseReference = "case-repeated",
         ReceivedAt = TimeProvider.System.GetUtcNow().AddDays(-1),
     };
-
-    private async Task WaitForLockWaiters(int count, CancellationToken ct)
-    {
-        await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
-        await using var command = dataSource.CreateCommand("""
-            SELECT count(*) FROM pg_catalog.pg_stat_activity
-            WHERE datname = pg_catalog.current_database() AND wait_event_type = 'Lock'
-            """);
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(TimeSpan.FromSeconds(20));
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
-        while ((long)(await command.ExecuteScalarAsync(budget.Token) ?? 0L) < count)
-        {
-            _ = await timer.WaitForNextTickAsync(budget.Token);
-        }
-    }
 }

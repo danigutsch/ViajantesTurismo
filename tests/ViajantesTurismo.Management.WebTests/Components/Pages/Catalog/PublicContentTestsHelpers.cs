@@ -8,6 +8,7 @@ internal static class PublicContentTestsHelpers
     {
         var content = new PublicContentDto
         {
+            Id = Guid.CreateVersion7(),
             Key = key,
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates,
             PublicationState = "ReviewRequired"

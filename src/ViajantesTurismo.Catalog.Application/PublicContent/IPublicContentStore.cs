@@ -1,3 +1,4 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 
@@ -36,6 +37,6 @@ public interface IPublicContentStore
     /// </summary>
     /// <param name="content">The content entry to save.</param>
     /// <param name="ct">A token to cancel the operation.</param>
-    /// <returns>A task that completes when the entry has been saved.</returns>
-    Task SaveContent(EditablePublicContent content, CancellationToken ct);
+    /// <returns>Success, or a conflict when the key or the identifier belongs to another entry.</returns>
+    Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct);
 }

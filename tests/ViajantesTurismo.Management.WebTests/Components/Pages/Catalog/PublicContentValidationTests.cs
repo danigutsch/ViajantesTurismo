@@ -48,6 +48,7 @@ public sealed class PublicContentValidationTests : BunitContext
         [
             new PublicContentDto
             {
+                Id = Guid.CreateVersion7(),
                 Key = "home.legacy",
                 SourceLanguage = PublicContentLanguageTags.PortugueseBrazil,
                 PublicationState = "ReviewRequired",

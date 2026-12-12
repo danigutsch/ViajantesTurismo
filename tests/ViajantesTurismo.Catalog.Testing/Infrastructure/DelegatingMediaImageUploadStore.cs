@@ -13,15 +13,15 @@ public sealed class DelegatingMediaImageUploadStore(IPublicMediaImageStore store
             : (await store.ListByTour(catalogTourId, ct).ConfigureAwait(false)).Count;
 
     /// <inheritdoc />
-    public ValueTask<IMediaImageUploadLease> Reserve(string fingerprint, CancellationToken ct)
+    public async ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        return ValueTask.FromResult<IMediaImageUploadLease>(new UploadLease(store));
+        return new UploadLease(store, await store.GetImage(imageId, ct).ConfigureAwait(false));
     }
 
-    private sealed class UploadLease(IPublicMediaImageStore store) : IMediaImageUploadLease
+    private sealed class UploadLease(IPublicMediaImageStore store, PublicMediaImage? existingImage) : IMediaImageUploadLease
     {
-        public PublicMediaImage? ExistingImage => null;
+        public PublicMediaImage? ExistingImage => existingImage;
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

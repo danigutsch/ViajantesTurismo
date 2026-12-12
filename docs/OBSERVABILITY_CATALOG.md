@@ -241,7 +241,7 @@ latency have separate [operator runbooks](OBSERVABILITY_RUNBOOKS.md#customer-imp
 ## Media intake measurements
 
 The Catalog intake records one result per completed attempt. `upload.outcome` is one of
-`accepted`, `invalid_file`, `scan_rejected`, `scanner_unavailable`, `gallery_conflict`, or
+`accepted`, `invalid_file`, `scan_rejected`, `scanner_unavailable`, `gallery_conflict`, `already_created`, or
 `storage_failed`. A request that cancels intake does not count as a rejection. A stage that
 starts records its elapsed seconds with just `upload.stage` set to `scan` or `store`.
 The scan measures the scanner call and the store measures the original object write.

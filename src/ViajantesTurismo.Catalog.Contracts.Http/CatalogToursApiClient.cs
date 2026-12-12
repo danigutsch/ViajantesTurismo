@@ -120,6 +120,7 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
             ? new ProgressStreamContent(new LocalUploadReadStream(request.Content), request.ContentLength, progress)
             : new StreamContent(new LocalUploadReadStream(request.Content));
         file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(request.ContentType);
+        content.Add(new StringContent(request.ImageId.ToString()), "imageId");
         content.Add(file, "file", request.FileName);
         content.Add(new StringContent(request.AltText), "altText");
         AddOptionalFormValue(content, "caption", request.Caption);

@@ -10,6 +10,6 @@ internal sealed class UnexpectedMediaImageUploadStore : IMediaImageUploadStore
         throw new InvalidOperationException("Image metadata is not expected when scanning fails.");
 
     /// <inheritdoc />
-    public ValueTask<IMediaImageUploadLease> Reserve(string fingerprint, CancellationToken ct) =>
+    public ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct) =>
         throw new InvalidOperationException("Image metadata is not expected when scanning fails.");
 }

@@ -44,9 +44,9 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixt
 
         // Act
         var paused = first.Send(pausedCommand, ct).AsTask();
-        await scenario.WaitForLockWaiters(1, ct);
+        await inserts.WaitForWaiters(1, ct);
         var racing = second.Send(racingCommand, ct).AsTask();
-        await scenario.WaitForLockWaiters(2, ct);
+        await inserts.WaitForWaiters(2, ct);
         await inserts.Commit(ct);
         Result<Guid>[] results = [await paused, await racing];
         var resent = results[0].IsFailure ? await first.Send(pausedCommand, ct) : await second.Send(racingCommand, ct);

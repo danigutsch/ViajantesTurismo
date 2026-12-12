@@ -6,6 +6,14 @@ namespace ViajantesTurismo.Catalog.Contracts.Application;
 public sealed class UpsertPublicContentRequest
 {
     /// <summary>
+    /// Gets the identifier of the entry: a new one the caller chooses for a new entry, or the one the loaded entry carries.
+    /// </summary>
+    public required Guid Id
+    {
+        get; init;
+    }
+
+    /// <summary>
     /// Gets or sets the language tag of the source culture entered by the editor.
     /// </summary>
     public string SourceLanguage

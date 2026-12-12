@@ -22,6 +22,7 @@ public sealed class PublicContentWorkflowSteps
         contentKey = key;
         request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
@@ -34,6 +35,7 @@ public sealed class PublicContentWorkflowSteps
         contentKey = key;
         request = new UpsertPublicContentRequest
         {
+            Id = Guid.CreateVersion7(),
             SourceLanguage = PublicContentLanguageTags.EnglishUnitedStates
         };
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.EnglishUnitedStates, Title = "Welcome", Body = "Ride with us" });
