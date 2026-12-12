@@ -3,7 +3,7 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Testing.Builders;
 
-/// <summary>Creates document revisions of a fresh lineage from individual content values.</summary>
+/// <summary>Creates the first document revision of a fresh lineage from individual content values.</summary>
 public static class DocumentDraftBuilder
 {
     private const string DefaultFont = "system-ui, sans-serif";
@@ -45,10 +45,11 @@ public static class DocumentDraftBuilder
         string brandingBodyFontFamily,
         string brandingFooterText,
         long brandingSourceRevision,
-        DateTime createdAt) => DocumentDraft.CreateForLineage(
+        DateTime createdAt)
+    {
+        var lineage = DocumentLineage.Create(
             Guid.CreateVersion7(),
             bookingId,
-            null,
             type,
             audience,
             new DocumentDraftContent(
@@ -59,31 +60,9 @@ public static class DocumentDraftBuilder
                 BrandingSourceRevision = brandingSourceRevision,
                 TravelerCustomerIds = [Guid.CreateVersion7()],
             },
-            createdAt);
+            createdAt,
+            DocumentAuditContext.Create("synthetic-staff", Guid.CreateVersion7().ToString("N")).Value);
 
-    /// <summary>Creates the next revision of a draft with default branding colors and fonts.</summary>
-    public static Result<DocumentDraft> Revise(
-        DocumentDraft draft,
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        long brandingSourceRevision,
-        DateTime createdAt)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        return draft.CreateReplacement(
-            new DocumentDraftContent(
-                templateId, templateVersion, sourceVersion, [.. fields], brandingVersion, brandingName, brandingLogoUri,
-                "#000000", "#000000", "#ffffff", "#000000", DefaultFont, DefaultFont, brandingName)
-            {
-                BrandingSourceRevision = brandingSourceRevision,
-                TravelerCustomerIds = draft.TravelerCustomerIds,
-            },
-            draft.Revision + 1,
-            createdAt);
+        return lineage.IsSuccess ? Result.Ok(lineage.Value.Revisions[0]) : lineage.ConvertError<DocumentLineage, DocumentDraft>();
     }
 }

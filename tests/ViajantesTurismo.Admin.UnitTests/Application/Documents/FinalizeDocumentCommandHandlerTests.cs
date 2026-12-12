@@ -449,7 +449,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var previous = DocumentDraftTestData.Create(now);
         previous.BeginReview(now).IsSuccess.ShouldBeTrue();
         previous.Approve(now).IsSuccess.ShouldBeTrue();
-        var replacement = DocumentDraftBuilder.Revise(previous,
+        var replacement = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -529,7 +529,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var replacementResult = DocumentDraftBuilder.Revise(previous,
+        var replacementResult = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -574,7 +574,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var secondResult = DocumentDraftBuilder.Revise(first,
+        var secondResult = DocumentRevisionBuilder.Revise(first,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -586,7 +586,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             now);
         secondResult.IsSuccess.ShouldBeTrue();
         var second = secondResult.Value;
-        var thirdResult = DocumentDraftBuilder.Revise(second,
+        var thirdResult = DocumentRevisionBuilder.Revise(second,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-3",
@@ -635,7 +635,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var replacementResult = DocumentDraftBuilder.Revise(previous,
+        var replacementResult = DocumentRevisionBuilder.Revise(previous,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -675,7 +675,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var newerResult = DocumentDraftBuilder.Revise(older,
+        var newerResult = DocumentRevisionBuilder.Revise(older,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",
@@ -726,7 +726,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
             DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value,
         ];
-        var newerResult = DocumentDraftBuilder.Revise(older,
+        var newerResult = DocumentRevisionBuilder.Revise(older,
             "tour-service-contract",
             DocumentTemplates.TourServiceContractVersion,
             "SOURCE-VERSION-2",

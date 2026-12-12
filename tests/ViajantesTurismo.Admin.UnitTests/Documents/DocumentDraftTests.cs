@@ -668,7 +668,7 @@ public sealed class DocumentDraftTests
         ];
 
         // Act
-        var revision = DocumentDraftBuilder.Revise(draft, "tour-service-contract", "2", "SOURCE-VERSION-2", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
+        var revision = DocumentRevisionBuilder.Revise(draft, "tour-service-contract", "2", "SOURCE-VERSION-2", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
 
         // Assert
         update.IsSuccess.ShouldBeTrue();
@@ -689,7 +689,7 @@ public sealed class DocumentDraftTests
         ];
 
         // Act
-        var revision = DocumentDraftBuilder.Revise(draft,
+        var revision = DocumentRevisionBuilder.Revise(draft,
             "tour-service-contract",
             "2",
             "SOURCE-VERSION-2",
@@ -747,7 +747,7 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var result = DocumentDraftBuilder.Revise(draft,
+        var result = DocumentRevisionBuilder.Revise(draft,
             "tour-service-contract",
             "2",
             "SOURCE-VERSION-2",
