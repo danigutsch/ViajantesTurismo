@@ -5,11 +5,14 @@ namespace ViajantesTurismo.Catalog.Application.Tours;
 /// </summary>
 public sealed class CatalogTourSlugConflictException : InvalidOperationException
 {
+    /// <summary>The message of a conflict without further detail.</summary>
+    public const string DefaultMessage = "The public tour slug is already in use.";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="CatalogTourSlugConflictException" /> class.
     /// </summary>
     public CatalogTourSlugConflictException()
-        : base("The public tour slug is already in use.")
+        : base(DefaultMessage)
     {
     }
 

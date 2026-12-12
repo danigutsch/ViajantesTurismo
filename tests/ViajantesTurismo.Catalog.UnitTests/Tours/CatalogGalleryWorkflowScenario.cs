@@ -47,7 +47,8 @@ internal sealed class CatalogGalleryWorkflowScenario : IAsyncDisposable
     {
         await using var scope = provider.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ICatalogGalleryPlacementIntentStore>();
-        var sequence = await store.Enqueue(catalogTourId, [Guid.CreateVersion7()], coverId: null, canPublish: true, ct);
+        var sequence = await store.GetHighWatermark(catalogTourId, ct) + 1;
+        (await store.TryEnqueue(catalogTourId, sequence, [Guid.CreateVersion7()], coverId: null, canPublish: true, ct)).ShouldBeTrue();
         return await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Set<CatalogGalleryPlacementIntentEntity>()
             .Where(intent => intent.CatalogTourId == catalogTourId && intent.Sequence == sequence)
             .Select(intent => intent.Id)

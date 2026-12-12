@@ -8,11 +8,15 @@ namespace ViajantesTurismo.Catalog.Application.Media;
 public interface IPublicMediaImageStore
 {
     /// <summary>
-    /// Inserts or updates public media image metadata.
+    /// Inserts a new image, or replaces the stored image that the given one was read from.
     /// </summary>
     /// <param name="image">The public media image metadata.</param>
+    /// <param name="permit">The permit to change the galleries of the image.</param>
     /// <param name="ct">The cancellation token.</param>
-    ValueTask Upsert(PublicMediaImage image, CancellationToken ct);
+    /// <exception cref="MediaGalleryPlacementConflictException">
+    /// The image, the gallery or the publication of a tour in the permit changed at the same time.
+    /// </exception>
+    ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct);
 
     /// <summary>
     /// Gets public media image metadata by stable identifier.

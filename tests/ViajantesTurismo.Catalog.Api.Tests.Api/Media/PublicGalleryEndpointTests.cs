@@ -1,5 +1,6 @@
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Media;
@@ -18,8 +19,8 @@ public sealed class PublicGalleryEndpointTests
         var photos = new TestPublicMediaImageStore();
         var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, false);
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 1, true);
-        await photos.Upsert(first, ct);
-        await photos.Upsert(cover, ct);
+        await photos.Upsert(first, GalleryEditPermit.Unrestricted, ct);
+        await photos.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         await tours.PlaceGallery(tourId, [first.Id, cover.Id], cover.Id, ct);
         await using var factory = CatalogApiTestHost.Create(tours, photos, new TestEventStore());
         using var client = factory.CreateClient();

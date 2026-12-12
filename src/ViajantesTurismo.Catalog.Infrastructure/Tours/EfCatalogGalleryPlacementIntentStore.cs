@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore.Npgsql;
 using SharedKernel.Messaging.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
@@ -9,29 +12,42 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 internal sealed class EfCatalogGalleryPlacementIntentStore(
     CatalogDbContext dbContext, IIntegrationEventOutbox outbox, TimeProvider timeProvider) : ICatalogGalleryPlacementIntentStore
 {
+    /// <summary>The unique rule of the placement order of one tour.</summary>
+    internal const string SequenceRule = "catalog.gallery-placement-sequence";
+
+    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+
     /// <inheritdoc />
-    public async ValueTask<long> Enqueue(
-        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
+    public async ValueTask<bool> TryEnqueue(
+        Guid catalogTourId, long sequence, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(photoIds);
 
-        var sequence = await Stage(catalogTourId, photoIds, coverId, canPublish, appendsUploadedPhoto: false, ct).ConfigureAwait(false);
-        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-        return sequence;
+        await Stage(catalogTourId, sequence, photoIds, coverId, canPublish, appendsUploadedPhoto: false, ct).ConfigureAwait(false);
+        try
+        {
+            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (UniqueConstraintViolationException exception) when (exception.Rule == SequenceRule)
+        {
+            dbContext.ChangeTracker.Clear();
+            return false;
+        }
     }
 
-    /// <summary>Stages a photo and its wake-up in the open upload transaction under the tour mutation lease.</summary>
+    /// <summary>Stages a photo and its wake-up at the next sequence, for the save that stores the uploaded photo.</summary>
     internal async ValueTask StageUpload(Guid catalogTourId, Guid photoId, bool canPublish, CancellationToken ct)
     {
-        _ = await Stage(catalogTourId, [photoId], coverId: null, canPublish, appendsUploadedPhoto: true, ct).ConfigureAwait(false);
+        var accepted = await GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
+        await Stage(catalogTourId, checked(accepted + 1), [photoId], coverId: null, canPublish, appendsUploadedPhoto: true, ct)
+            .ConfigureAwait(false);
     }
 
-    private async ValueTask<long> Stage(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish,
+    private async ValueTask Stage(Guid catalogTourId, long sequence, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish,
         bool appendsUploadedPhoto, CancellationToken ct)
     {
-        var previous = await GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
         var intentId = Guid.CreateVersion7();
-        var sequence = checked(previous + 1);
         var acceptedAt = timeProvider.GetUtcNow();
         dbContext.Set<CatalogGalleryPlacementIntentEntity>().Add(new CatalogGalleryPlacementIntentEntity
         {
@@ -46,7 +62,6 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
         });
         await outbox.Enqueue(new CatalogGalleryPlacementQueuedIntegrationEvent(intentId, acceptedAt, catalogTourId, sequence),
             workflowCorrelationId: intentId, ct).ConfigureAwait(false);
-        return sequence;
     }
 
     /// <inheritdoc />

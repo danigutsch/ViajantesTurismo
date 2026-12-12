@@ -78,6 +78,7 @@ internal static class CatalogMediaEndpoints
             .WithName("GenerateMediaImageAccessibilityDraft")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .RemoveInferredResponseMetadata(StatusCodes.Status404NotFound)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(CatalogAuthorization.MediaAi);
@@ -85,6 +86,7 @@ internal static class CatalogMediaEndpoints
             .WithName("ReviewMediaImageAccessibility")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .RemoveInferredResponseMetadata(StatusCodes.Status404NotFound)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(CatalogAuthorization.CatalogWrite);
@@ -290,13 +292,12 @@ internal static class CatalogMediaEndpoints
         }
 
         var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-        var permission = await galleryGuard.Acquire([id], canPublish, ct).ConfigureAwait(false);
+        var permission = await galleryGuard.Check([id], canPublish, ct).ConfigureAwait(false);
         if (permission.IsFailure)
         {
             return TypedResults.Forbid();
         }
 
-        await using var mutationLease = permission.Value;
         var existingImageCount = await uploadStore.CountByTour(id, ct).ConfigureAwait(false);
 
         await using var content = form.File.OpenReadStream();
@@ -310,7 +311,7 @@ internal static class CatalogMediaEndpoints
                 altText,
                 [new MediaImageTourLink(id, existingImageCount, existingImageCount == 0)],
                 Caption: form.Caption,
-                CanPublishGalleryPlacement: canPublish),
+                GalleryPermit: permission.Value),
             ct).ConfigureAwait(false);
 
         return result.Status switch
@@ -352,22 +353,16 @@ internal static class CatalogMediaEndpoints
         }
 
         var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-        var permission = await galleryGuard.Acquire([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
+        var permission = await galleryGuard.Check([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
         if (permission.IsFailure)
         {
             return TypedResults.Forbid();
         }
 
-        await using var mutationLease = permission.Value;
         var result = await service.GenerateDraft(
             id,
-            new MediaImageAccessibilityDraftInput
-            {
-                Language = PublicContentCultures.Parse(request.Language),
-                Context = request.Context,
-                Latitude = request.Latitude,
-                Longitude = request.Longitude
-            },
+            ToDraftInput(request),
+            permission.Value,
             ct);
 
         if (result.IsSuccess)
@@ -379,12 +374,22 @@ internal static class CatalogMediaEndpoints
         {
             ResultStatus.NotFound => TypedResults.NotFound(),
             ResultStatus.Invalid => ToValidationProblem(result.ErrorDetails),
+            ResultStatus.Conflict => CatalogConflictProblems.ToConflict(result.ErrorDetails),
             ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => TypedResults.Problem(result.ErrorDetails.Detail)
         };
     }
 
-    private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ForbidHttpResult>> ReviewMediaImageAccessibility(
+    private static MediaImageAccessibilityDraftInput ToDraftInput(PublicMediaImageAccessibilityDraftRequest request) =>
+        new()
+        {
+            Language = PublicContentCultures.Parse(request.Language),
+            Context = request.Context,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude
+        };
+
+    private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> ReviewMediaImageAccessibility(
         Guid id,
         PublicMediaImageAccessibilityReviewRequest request,
         IPublicMediaImageStore imageStore,
@@ -410,17 +415,10 @@ internal static class CatalogMediaEndpoints
             }
 
             var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-            var permission = await galleryGuard.Acquire([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
+            var permission = await galleryGuard.Check([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
             if (permission.IsFailure)
             {
                 return TypedResults.Forbid();
-            }
-
-            await using var mutationLease = permission.Value;
-            image = await imageStore.GetImage(id, ct).ConfigureAwait(false);
-            if (image is null)
-            {
-                return TypedResults.NotFound();
             }
 
             var previous = image.AccessibilityTexts.FirstOrDefault(text => text.Language == language);
@@ -433,9 +431,16 @@ internal static class CatalogMediaEndpoints
                 return ToValidationProblem(result.ErrorDetails ?? throw new InvalidOperationException("Invalid accessibility review results must include validation details."));
             }
 
-            await imageStore.Upsert(image, ct).ConfigureAwait(false);
+            await imageStore.Upsert(image, permission.Value, ct).ConfigureAwait(false);
             MediaAccessibilityTelemetry.RecordReview(edited ? "edited" : "approved", language, queueAge);
             return TypedResults.Ok(MapManagementMediaImage(image, routes, context));
+        }
+        catch (MediaGalleryPlacementConflictException)
+        {
+            MediaAccessibilityTelemetry.RecordReview("failed", language);
+            return TypedResults.Problem(
+                "The photo or its tour changed during this review, and nothing was saved. Read the photo again before you repeat the review.",
+                statusCode: StatusCodes.Status409Conflict);
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {

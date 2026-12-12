@@ -41,11 +41,11 @@ public sealed class CatalogInboxOperationsHttpTests(HostedTestFixture shared)
         using var empty = await client.GetAsync(new Uri(path, UriKind.Relative), ct);
         await writer.Deliver(first, ct);
         await writer.Deliver(second, ct);
-        writer.AdvanceBeyondInboxLease();
+        writer.AdvanceToNextDelivery();
         await writer.Deliver(first, ct);
-        writer.AdvanceBeyondInboxLease();
+        writer.AdvanceToNextDelivery();
         await writer.Deliver(second, ct);
-        var latestTime = writer.AdvanceBeyondInboxLease();
+        var latestTime = writer.AdvanceToNextDelivery();
         await writer.Deliver(second, ct);
 
         using var summary = await client.GetAsync(new Uri($"{path}?consumer=admin", UriKind.Relative), ct);

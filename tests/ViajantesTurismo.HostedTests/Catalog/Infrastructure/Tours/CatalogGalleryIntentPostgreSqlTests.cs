@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
@@ -36,8 +37,8 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
             otherTourId = otherTour.Id;
             var targetPhoto = PublicMediaImageTestFactory.CreateReadyImage(targetTourId, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
             var otherPhoto = PublicMediaImageTestFactory.CreateReadyImage(otherTourId, "second.jpg", "second.jpg", "sha256:second", "Second", 0, true);
-            await writer.Images.Upsert(targetPhoto, ct);
-            await writer.Images.Upsert(otherPhoto, ct);
+            await writer.Images.Upsert(targetPhoto, GalleryEditPermit.Unrestricted, ct);
+            await writer.Images.Upsert(otherPhoto, GalleryEditPermit.Unrestricted, ct);
             var target = await writer.Writer.QueueGallery(targetTourId, [targetPhoto.Id], targetPhoto.Id, 1, 0, canPublish: false, ct);
             var other = await writer.Writer.QueueGallery(otherTourId, [otherPhoto.Id], otherPhoto.Id, 1, 0, canPublish: false, ct);
             targetSequence = target.Value;
@@ -115,8 +116,8 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         initialCount.ShouldBe(3);
         var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
         var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second", 1, false);
-        await scenario.Images.Upsert(first, ct);
-        await scenario.Images.Upsert(second, ct);
+        await scenario.Images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
+        await scenario.Images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         var relational = scenario.Database.Database;
         await relational.ExecuteSqlRawAsync("""ALTER TABLE messaging.outbox_messages ADD CONSTRAINT "RejectGalleryWake" CHECK (false)""", ct);
 
@@ -130,7 +131,8 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await relational.ExecuteSqlRawAsync("""ALTER TABLE messaging.outbox_messages DROP CONSTRAINT "RejectGalleryWake" """, ct);
 
         var firstQueued = await scenario.Writer.QueueGallery(tour.Id, [second.Id, first.Id], second.Id, 3, 0, canPublish: true, ct);
-        var secondSequence = await scenario.Intents.Enqueue(tour.Id, [first.Id], first.Id, canPublish: true, ct);
+        const long secondSequence = 2;
+        var secondAccepted = await scenario.Intents.TryEnqueue(tour.Id, secondSequence, [first.Id], first.Id, canPublish: true, ct);
         var wakes = await scenario.CountOutbox(ct);
         var firstIntent = await scenario.Intents.GetIntent(tour.Id, firstQueued.Value, ct);
         var secondIntent = await scenario.Intents.GetIntent(tour.Id, secondSequence, ct);
@@ -151,7 +153,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await relational.ExecuteSqlRawAsync("""ALTER TABLE "CatalogTourReadModels" DROP CONSTRAINT "RejectGalleryProjection" """, ct);
         scenario.Database.ChangeTracker.Clear();
         var replayed = await scenario.Runner.Project(ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Handler.Handle(wakeTwo, ct);
         await scenario.Handler.Handle(wakeOne, ct);
         await scenario.Handler.Handle(wakeTwo, ct);
@@ -173,7 +175,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         rolledBack.ShouldBeNull();
         outboxAfterRollback.ShouldBe(0);
         firstQueued.Value.ShouldBe(1);
-        secondSequence.ShouldBe(2);
+        secondAccepted.ShouldBeTrue();
         wakes.ShouldBe(2);
         published.ShouldBe(1);
         var firstEvent = firstAppend.ShouldHaveSingleItem();
@@ -232,14 +234,15 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await scenario.Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         await scenario.Runner.Project(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
-        await scenario.Images.Upsert(photo, ct);
+        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 2, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
         var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
         await scenario.Writer.Publish(tour.Id, 2, ct);
         var laterPhoto = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second", 1, false);
-        await scenario.Images.Upsert(laterPhoto, ct);
-        var laterSequence = await scenario.Intents.Enqueue(tour.Id, [laterPhoto.Id], laterPhoto.Id, canPublish: true, ct);
+        await scenario.Images.Upsert(laterPhoto, GalleryEditPermit.Unrestricted, ct);
+        const long laterSequence = 2;
+        var laterAccepted = await scenario.Intents.TryEnqueue(tour.Id, laterSequence, [laterPhoto.Id], laterPhoto.Id, canPublish: true, ct);
         var laterIntent = await scenario.Intents.GetIntent(tour.Id, laterSequence, ct);
         var laterWake = await scenario.GetWake(laterIntent.ShouldNotBeNull().Id, ct);
         await scenario.Runner.Project(ct);
@@ -258,7 +261,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
             """, ct);
         var replayed = await scenario.Runner.Project(ct);
         var afterOutcome = await scenario.Tours.GetTour(tour.Id, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Handler.Handle(laterWake, ct);
         await scenario.Handler.Handle(wake, ct);
         await scenario.Handler.Handle(laterWake, ct);
@@ -267,6 +270,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
 
         // Assert
         accepted.IsSuccess.ShouldBeTrue();
+        laterAccepted.ShouldBeTrue();
         events.Count.ShouldBe(3);
         var rejected = committedOutcome.ShouldHaveSingleItem();
         var recorded = rejected.Data.ShouldBeOfType<CatalogTourGalleryIntentRejected>();

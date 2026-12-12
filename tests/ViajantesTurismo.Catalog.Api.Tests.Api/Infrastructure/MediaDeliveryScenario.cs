@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
@@ -68,7 +69,7 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
             displayOrder: 0,
             isCover: true);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var openedStreams = new ConcurrentQueue<DisposalTrackingStream>();
         var objectStore = MediaObjectStoreTestFactory.Create((_, content) =>

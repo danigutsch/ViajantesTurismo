@@ -161,10 +161,11 @@ they cannot set a production concurrency limit by themselves.
 4. Hash, then `IObjectStore.Put`, then outbox and metadata in `Compensation.CompleteOrCompensate`. If a later step fails or the
    request is cancelled, the object is deleted on a separate token that times out after 10 seconds
    (`MediaObjectCompensation`), so a cancelled request still removes the object it wrote. The original exception keeps flowing;
-   a delete that fails is left to `MediaObjectReconciliationService`. The variant handler compensates its variant objects the
-   same way.
+   a delete that fails is left to `MediaObjectReconciliationService`. The variant handler deletes nothing, because a
+   concurrent delivery can have published the same variant keys; the reconciliation removes variants without an image.
 5. The upload transaction commits the new image, its legacy links, its processing wake-up, and the ordered photo
-   append with its separate placement wake-up. The Catalog tour mutation lease serializes acceptance with other tour edits.
+   append with its separate placement wake-up. A change of the gallery or of the tour publication in the
+   meantime fails the upload with `409`. See [Changes at the same time](media-image-processing.md#changes-at-the-same-time).
    Duplicate uploads exit before writing either wake-up. The placement write uses identifiers only.
 
 Animated PNG and WebP uploads are accepted. Catalog serves a still rendition built from the first

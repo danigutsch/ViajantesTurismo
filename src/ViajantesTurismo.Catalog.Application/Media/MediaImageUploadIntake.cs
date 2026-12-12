@@ -37,7 +37,7 @@ public sealed partial class MediaImageUploadIntake(
 
     private const string ScanRejectedMessage = "Media upload did not pass security scanning.";
 
-    private const string GalleryPlacementConflictMessage = "The tour gallery changed while this upload was processing. Retry the upload.";
+    private const string GalleryPlacementConflictMessage = "The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.";
 
     /// <summary>
     /// Largest content a non-seekable upload may hold in memory before it spools to a private temporary file. A seekable upload is
@@ -150,9 +150,7 @@ public sealed partial class MediaImageUploadIntake(
             var original = buffer.AsMemory(0, (int)actualLength);
             await content.ReadExactlyAsync(original, ct).ConfigureAwait(false);
             var fingerprint = MediaImageUploadFingerprint.Create(request, canonicalContentType, original.Span);
-            var upload = await uploadStore.Reserve(request.MediaImageId, fingerprint, ct).ConfigureAwait(false);
-            await using var ownedUpload = upload.ConfigureAwait(false);
-            if (upload.ExistingImage is { } existing)
+            if (await uploadStore.FindExisting(request.MediaImageId, fingerprint, ct).ConfigureAwait(false) is { } existing)
             {
                 return AnswerWithExisting(existing, request.MediaImageId, scanResult.Status);
             }
@@ -235,7 +233,7 @@ public sealed partial class MediaImageUploadIntake(
             try
             {
                 await StoreImageEventAndCompensateObject(
-                    upload, image, originalStoredEvent, objectKey, request.CanPublishGalleryPlacement, ct).ConfigureAwait(false);
+                    image, fingerprint, request.GalleryPermit, originalStoredEvent, objectKey, ct).ConfigureAwait(false);
             }
             catch (MediaGalleryPlacementConflictException)
             {
@@ -343,11 +341,11 @@ public sealed partial class MediaImageUploadIntake(
     }
 
     private async ValueTask StoreImageEventAndCompensateObject(
-        IMediaImageUploadLease upload,
         PublicMediaImage image,
+        string fingerprint,
+        GalleryEditPermit? permit,
         MediaImageOriginalStoredIntegrationEvent originalStoredEvent,
         ObjectStorageKey objectKey,
-        bool? canPublishGalleryPlacement,
         CancellationToken ct)
     {
         try
@@ -356,7 +354,7 @@ public sealed partial class MediaImageUploadIntake(
                 async ct =>
                 {
                     await outbox.Enqueue(originalStoredEvent, ct).ConfigureAwait(false);
-                    await upload.Save(image, canPublishGalleryPlacement, ct).ConfigureAwait(false);
+                    await uploadStore.Add(image, fingerprint, permit, ct).ConfigureAwait(false);
                 },
                 _ => MediaObjectCompensation.Delete(objectStore, objectKey.Value),
                 ct).ConfigureAwait(false);

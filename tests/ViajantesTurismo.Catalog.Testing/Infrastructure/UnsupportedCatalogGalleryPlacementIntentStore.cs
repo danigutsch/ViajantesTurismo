@@ -6,8 +6,8 @@ namespace ViajantesTurismo.Catalog.Testing.Infrastructure;
 internal sealed class UnsupportedCatalogGalleryPlacementIntentStore : ICatalogGalleryPlacementIntentStore
 {
     /// <inheritdoc />
-    public ValueTask<long> Enqueue(
-        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct) =>
+    public ValueTask<bool> TryEnqueue(
+        Guid catalogTourId, long sequence, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct) =>
         throw new NotSupportedException("The API test host does not queue placement intents.");
 
     /// <inheritdoc />

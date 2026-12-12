@@ -11,7 +11,7 @@ internal sealed class InMemoryPublicMediaImageStore(PublicMediaImage image) : IP
     public PublicMediaImage Current { get; private set; } = image;
 
     /// <summary>Replaces the current image.</summary>
-    public ValueTask Upsert(PublicMediaImage image, CancellationToken ct)
+    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         Current = image;

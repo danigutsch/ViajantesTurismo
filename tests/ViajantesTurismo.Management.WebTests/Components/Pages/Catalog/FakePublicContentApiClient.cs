@@ -36,8 +36,8 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     /// <summary>Identifiers sent by every save, in call order.</summary>
     public List<Guid> SentIds { get; } = [];
 
-    /// <summary>When true, a save answers that another entry uses the key.</summary>
-    public bool ConflictOnSaveContent
+    /// <summary>When set, a save answers with this conflict.</summary>
+    public HttpOutcome<PublicContentDto>? SaveConflict
     {
         get; set;
     }
@@ -117,9 +117,9 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     private HttpOutcome<PublicContentDto> Save(string key, UpsertPublicContentRequest request)
     {
         SentIds.Add(request.Id);
-        if (ConflictOnSaveContent)
+        if (SaveConflict is { } conflict)
         {
-            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+            return conflict;
         }
 
         if (ThrowOnSaveContent)

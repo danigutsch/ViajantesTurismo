@@ -19,6 +19,9 @@ internal static class CatalogSchemaSql
     /// <summary>The index that locates a committed tour retirement by stream.</summary>
     internal const string RetirementIndexName = "ix_catalog_events_tour_retirement";
 
+    /// <summary>The rule that an event breaks when it takes the public address of another tour.</summary>
+    internal const string SlugAvailableRule = "CK_CatalogTourStreams_SlugAvailable";
+
     private const string BrandingPayloadSizeConstraint = "CK_transport_messages_branding_payload_size";
     private const string TransportTable = "transport_messages";
 
@@ -65,11 +68,43 @@ internal static class CatalogSchemaSql
             WHERE (event_type = '{CatalogEventSerializer.CatalogTourRetiredEventType}'::text);
         """;
 
+    // The trigger runs in the transaction of the append. The unique index on the slug decides between two tours, and the
+    // publication revision is the token of gallery edits that are allowed only for a draft. The event store reads a unique
+    // violation as a revision conflict, so the slug rule has its own error.
+    private const string TourStreamState = $"""
+        CREATE FUNCTION public."RecordCatalogTourStream"()
+        RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            IF NEW.event_type IN ('{CatalogEventSerializer.CatalogTourDraftCreatedEventType}', '{CatalogEventSerializer.CatalogTourPresentationChangedEventType}') THEN
+                INSERT INTO public."{CatalogTourStreamEntity.TableName}" ("StreamId", "Slug", "PublicationRevision")
+                VALUES (NEW.stream_id, COALESCE(NEW.payload_json ->> 'InitialSlug', NEW.payload_json ->> 'Slug'), 0)
+                ON CONFLICT ("StreamId") DO UPDATE SET "Slug" = EXCLUDED."Slug";
+            ELSE
+                UPDATE public."{CatalogTourStreamEntity.TableName}" SET "PublicationRevision" = NEW.stream_revision WHERE "StreamId" = NEW.stream_id;
+            END IF;
+
+            RETURN NULL;
+        EXCEPTION WHEN unique_violation THEN
+            RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = '{SlugAvailableRule}', MESSAGE = 'Another tour has this slug.';
+        END;
+        $$;
+
+        CREATE TRIGGER "TR_events_RecordCatalogTourStream"
+        AFTER INSERT ON "{EventSchema}".events
+        FOR EACH ROW
+        WHEN (NEW.event_type IN (
+            '{CatalogEventSerializer.CatalogTourDraftCreatedEventType}', '{CatalogEventSerializer.CatalogTourPresentationChangedEventType}',
+            '{CatalogEventSerializer.CatalogTourPublishedEventType}', '{CatalogEventSerializer.CatalogTourUnpublishedEventType}',
+            '{CatalogEventSerializer.CatalogTourRetiredEventType}'))
+        EXECUTE FUNCTION public."RecordCatalogTourStream"();
+        """;
+
     private const string DropEventStore = $"""
         DROP TABLE "{EventSchema}".projection_checkpoints;
         DROP TABLE "{EventSchema}".events;
         DROP TABLE "{EventSchema}".event_streams;
         DROP SCHEMA "{EventSchema}";
+        DROP FUNCTION public."RecordCatalogTourStream"();
         """;
 
     /// <summary>Creates the Catalog objects outside the EF Core model after the model tables exist.</summary>
@@ -78,6 +113,7 @@ internal static class CatalogSchemaSql
     {
         migrationBuilder.Sql(EventStore);
         migrationBuilder.Sql(GalleryStatusIndexes);
+        migrationBuilder.Sql(TourStreamState);
 
         // The SharedKernel transport storage configures this table, which the Admin and Catalog consumers share.
         migrationBuilder.AddCheckConstraint(

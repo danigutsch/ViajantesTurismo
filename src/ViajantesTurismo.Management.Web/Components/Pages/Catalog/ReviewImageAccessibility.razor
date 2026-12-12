@@ -133,7 +133,10 @@ else
                 CancellationToken.None);
             if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } draft })
             {
-                _errorMessage = new HttpOutcomeMessages("Accessibility draft could not be generated. Try again later.").With(HttpOutcomeKind.NotFound, "Image was not found.").For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages("Accessibility draft could not be generated. Try again later.")
+                    .With(HttpOutcomeKind.NotFound, "Image was not found.")
+                    .With(HttpOutcomeKind.Conflict, "The image or its tour changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")
+                    .For(outcome.Kind);
                 return;
             }
 
@@ -177,7 +180,10 @@ else
 
             if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } updated })
             {
-                _errorMessage = new HttpOutcomeMessages("Accessibility text could not be saved. Try again later.").With(HttpOutcomeKind.NotFound, "Image was not found.").For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages("Accessibility text could not be saved. Try again later.")
+                    .With(HttpOutcomeKind.NotFound, "Image was not found.")
+                    .With(HttpOutcomeKind.Conflict, "The image or its tour changed at the same time, and your description was not saved. Your text is still here. Check it and approve it again.")
+                    .For(outcome.Kind);
                 return;
             }
 

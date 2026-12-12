@@ -25,21 +25,16 @@ public sealed class CapturingIdempotencyStore(
         get; private set;
     }
 
-    public TimeSpan? CapturedLockDuration
-    {
-        get; private set;
-    }
-
     public ValueTask<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation,
         DateTimeOffset startedAt,
         TimeSpan? lockDuration,
         CancellationToken ct)
     {
-        CapturedLockDuration = lockDuration;
         StartedAt = startedAt;
 
-        if (entries.TryGetValue(operation, out var existingEntry))
+        if (entries.TryGetValue(operation, out var existingEntry)
+            && (existingEntry.State is IdempotencyEntryState.Completed || existingEntry.StartedAt + lockDuration > startedAt))
         {
             return ValueTask.FromResult(IdempotencyStartResult.AlreadyStarted(existingEntry));
         }
@@ -57,12 +52,12 @@ public sealed class CapturingIdempotencyStore(
             return ValueTask.FromResult(IdempotencyStartResult.AlreadyStarted(existing));
         }
 
-        entries.Add(operation, new IdempotencyEntry(
+        entries[operation] = new IdempotencyEntry(
             operation,
             IdempotencyEntryState.Started,
             startedAt,
-            startedAt,
-            ResultFingerprint: null));
+            CompletedAt: null,
+            ResultFingerprint: null);
 
         return ValueTask.FromResult(IdempotencyStartResult.StartedNew());
     }
@@ -112,16 +107,5 @@ public sealed class CapturingIdempotencyStore(
         entries.TryGetValue(operation, out var entry);
 
         return ValueTask.FromResult(entry);
-    }
-
-    public void SimulateExpiredLease()
-    {
-        foreach (var operation in entries
-                     .Where(static pair => pair.Value.State is IdempotencyEntryState.Started)
-                     .Select(static pair => pair.Key)
-                     .ToArray())
-        {
-            _ = entries.Remove(operation);
-        }
     }
 }

@@ -105,6 +105,14 @@
 </div>
 
 @code {
+    private const string KeyInUseMessage =
+        "Nothing was saved, because another entry already uses this key. Your text is still here. " +
+        "Use another key, or copy your text before you open the other entry from the list.";
+
+    private const string MeetsEarlierSaveMessage =
+        "An earlier save of this form created the entry at the same moment, so this save was not applied. " +
+        "Your text is still here. Save again to store it.";
+
     private IReadOnlyList<PublicContentOverviewItemDto> _content = [];
     private PageWindow _window;
     private string? _listedPage;
@@ -343,9 +351,16 @@
                 return;
             }
 
+            if (outcome.Kind == HttpOutcomeKind.Conflict)
+            {
+                await LoadContent();
+                _errorMessage = outcome.Location is null ? KeyInUseMessage : MeetsEarlierSaveMessage;
+                return;
+            }
+
             if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } saved })
             {
-                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save public content")).With(HttpOutcomeKind.Conflict, "Another entry already uses this key. Open it from the list to change it.").For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save public content")).For(outcome.Kind);
                 return;
             }
 

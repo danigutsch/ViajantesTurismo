@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Testing;
@@ -24,9 +23,8 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore
             {
                 OnAppend = () => clock.CurrentInstant = now.AddMinutes(1)
-            }, new TestCatalogTourSlugLock()),
+            }),
             store,
-            Options.Create(new IntegrationEventOptions()),
             clock,
             NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(Guid.CreateVersion7(), now, Guid.CreateVersion7(), "boundary", "Boundary");
@@ -43,9 +41,9 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var idempotencyStore = new CapturingIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -72,9 +70,9 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var idempotencyStore = new CapturingIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -94,24 +92,11 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     public async Task Handle_uses_an_ID_fallback_when_the_normalized_initial_slug_is_already_owned()
     {
         // Arrange
-        var eventStore = new CapturingEventStore();
-        var ownerId = Guid.CreateVersion7();
-        eventStore.AddReplayEvent(new EventEnvelope(
-            CatalogTourStreamIds.FromAdminTourId(Guid.CreateVersion7()),
-            1,
-            StreamRevision.From(1),
-            Guid.CreateVersion7(),
-            typeof(CatalogTourDraftCreated).FullName ?? nameof(CatalogTourDraftCreated),
-            new CatalogTourDraftCreated(
-                ownerId,
-                Guid.CreateVersion7(),
-                "TOUR-1",
-                "Owner Tour",
-                Guid.CreateVersion7(),
-                "tour-1"),
+        var eventStore = new TestEventStore();
+        eventStore.SeedTour(new CatalogTourDraftReadModel(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-1", "Owner Tour", "tour-1", IsPublished: false, Position: 0,
             TimeProvider.System.GetUtcNow()));
-        var slugLock = new TestCatalogTourSlugLock();
-        var handler = new AdminTourCreatedIntegrationHandler(eventStore, slugLock);
+        var handler = new AdminTourCreatedIntegrationHandler(eventStore);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -123,12 +108,11 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         await handler.Handle(integrationEvent, TestContext.Current.CancellationToken);
 
         // Assert
-        var draftCreated = eventStore.Events.ShouldHaveSingleItem().ShouldBeOfType<CatalogTourDraftCreated>();
+        var stream = await eventStore.Load(
+            CatalogTourStreamIds.FromAdminTourId(integrationEvent.AdminTourId), afterRevision: null, TestContext.Current.CancellationToken);
+        var draftCreated = stream.ShouldHaveSingleItem().Data.ShouldBeOfType<CatalogTourDraftCreated>();
         var createdTour = CatalogTour.Rehydrate([draftCreated]);
         createdTour.Slug.ShouldBe($"tour-{draftCreated.CatalogTourId:N}");
-        slugLock.AcquiredSlugs.ShouldMatchCollection(
-            preferred => preferred.ShouldBe("tour-1"),
-            fallback => fallback.ShouldBe(createdTour.Slug));
     }
 
     [Fact]
@@ -137,9 +121,9 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var idempotencyStore = new CapturingIdempotencyStore();
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -157,30 +141,6 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_uses_configured_idempotency_lock_duration()
-    {
-        // Arrange
-        var idempotencyStore = new CapturingIdempotencyStore();
-        var configuredDuration = TimeSpan.FromMinutes(2);
-        var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
-            idempotencyStore,
-            Options.Create(new IntegrationEventOptions { IdempotencyLockDuration = configuredDuration }), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
-        var integrationEvent = new AdminTourCreatedIntegrationEvent(
-            Guid.CreateVersion7(),
-            TimeProvider.System.GetUtcNow(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026");
-
-        // Act
-        await handler.Handle(integrationEvent, CancellationToken.None);
-
-        // Assert
-        idempotencyStore.CapturedLockDuration.ShouldBe(configuredDuration);
-    }
-
-    [Fact]
     [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
     public async Task Handle_surfaces_an_existing_started_entry_for_transport_retry()
     {
@@ -190,9 +150,9 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
             existingState: IdempotencyEntryState.Started);
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -212,15 +172,15 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
 
     [Fact]
     [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
-    public async Task Handle_retries_a_failed_event_after_the_lease_is_reacquired()
+    public async Task Handle_runs_again_when_a_failed_event_is_delivered_again()
     {
         // Arrange
         var idempotencyStore = new CapturingIdempotencyStore();
         var eventStore = new CapturingEventStore(appendFailures: 1);
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -231,7 +191,6 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         // Act
         Func<Task> firstAttempt = () => handler.Handle(integrationEvent, CancellationToken.None).AsTask();
         _ = await firstAttempt.ShouldThrow<InvalidOperationException>();
-        idempotencyStore.SimulateExpiredLease();
         await handler.Handle(integrationEvent, CancellationToken.None);
 
         // Assert
@@ -248,9 +207,9 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         var idempotencyStore = new CapturingIdempotencyStore(completeFailures: 1);
         var eventStore = new CapturingEventStore();
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
-            new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
+            new AdminTourCreatedIntegrationHandler(eventStore),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -261,7 +220,6 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
         // Act
         Func<Task> firstAttempt = () => handler.Handle(integrationEvent, CancellationToken.None).AsTask();
         _ = await firstAttempt.ShouldThrow<InvalidOperationException>();
-        idempotencyStore.SimulateExpiredLease();
         await handler.Handle(integrationEvent, CancellationToken.None);
 
         // Assert
@@ -298,7 +256,7 @@ public sealed class AdminTourCreatedIntegrationHandlerTests
                 Guid.CreateVersion7(),
                 integrationEvent.Identifier),
             TimeProvider.System.GetUtcNow()));
-        var handler = new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock());
+        var handler = new AdminTourCreatedIntegrationHandler(eventStore);
 
         // Act
         Func<Task> handle = () => handler.Handle(integrationEvent, CancellationToken.None).AsTask();

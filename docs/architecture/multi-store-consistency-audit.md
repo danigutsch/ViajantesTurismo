@@ -33,10 +33,11 @@ events, call external side effects, or run asynchronous processing.
 - Code: `src/ViajantesTurismo.Catalog.Application/Media/MediaImageOriginalStoredIntegrationHandler.cs`.
 - Systems touched: media object storage and Catalog database metadata.
 - Failure window: variants stored, then metadata update fails.
-- Mitigation: deterministic variant keys. Compensation deletes generated variants when processed domain
-  state is invalid or metadata persistence fails (`Handle_deletes_stored_variants_when_metadata_persistence_fails`),
-  and `MediaObjectReconciliationService` repairs orphaned objects.
-- Recommendation: keep compensation with reconciliation as the durable repair path.
+- Mitigation: deterministic variant keys. A failed delivery keeps its variants
+  (`Handle_keeps_stored_variants_for_the_next_delivery_when_metadata_persistence_fails`), because a concurrent
+  delivery can have published the same keys. The next delivery writes them again, and
+  `MediaObjectReconciliationService` deletes variants that no image refers to.
+- Recommendation: keep redelivery with reconciliation as the durable repair path.
 
 ### Admin tour creation to Catalog event stream
 
@@ -95,9 +96,11 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Trigger: `IdempotentIntegrationHandler<TIntegrationEvent>.Handle`.
 - Code: `src/ViajantesTurismo.Catalog.Application/IntegrationEvents/IdempotentIntegrationHandler.cs`.
 - Systems touched: idempotency store plus inner handler side effects.
-- Failure window: inner handler succeeds, then `Complete` fails; retry can re-run side effects after
-  the lock expires.
-- Existing mitigation: lock duration and completion fingerprint.
+- Failure window: inner handler succeeds, then `Complete` fails; the next delivery runs the handler again.
+- Existing mitigation: handlers are safe to repeat. The stream revision, unique indexes and position checks
+  turn a repeat into no change or into a conflict, and a completed entry stops later deliveries.
+- Two deliveries that meet: both can run the handler. The database accepts one of them, the other fails, and the
+  transport delivers it again (`CatalogRedeliveryPostgreSqlTests`).
 - Runtime: `SharedKernel.Idempotency.EntityFrameworkCore` provides
   `EfIdempotencyStore<TContext>` and maps entries to Catalog's `messaging.idempotency_keys`.
   `Catalog.IntegrationEventWorker` consumes through this wrapper.
@@ -111,7 +114,9 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Systems touched: event store, projection read model store, projection checkpoint store.
 - Failure window: read model write succeeds, then checkpoint write fails.
 - Existing mitigation: checkpoint is written after applying events; retry replays the same events.
-  The read-model upsert uses event position, so repeated projection is safe.
+  The read-model upsert uses event position, so repeated projection is safe. Two projections that update one
+  row at the same time do not merge: the concurrency tokens of the row let one through, and the next poll of
+  `CatalogProjectionHostedService` applies the event that failed.
 - Recommendation: no change. If projections gain non-idempotent side effects, add a projection
   inbox/checkpoint transaction or make each projection idempotent per event position.
 
@@ -129,7 +134,8 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Trigger: `CatalogPublicContentEndpoints.UpsertPublicContent`.
 - Code: `src/ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs`.
 - Systems touched: Catalog database only.
-- Failure window: single durable store.
+- Failure window: single durable store. The unique key index decides between two first saves of one key, and the
+  other save answers `409 Conflict`.
 - Recommendation: no multi-store pattern.
 
 ### Branding settings management

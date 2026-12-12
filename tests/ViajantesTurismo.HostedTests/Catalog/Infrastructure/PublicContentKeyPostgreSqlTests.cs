@@ -70,4 +70,34 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         results.Where(result => result.IsSuccess).ShouldHaveSingleItem();
         results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
     }
+
+    [Fact]
+    public async Task Of_two_first_saves_of_one_key_one_succeeds_and_the_other_learns_that_the_key_is_in_use()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var firstContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
+        await using var secondContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
+        firstContext.Database.SetConnectionString(database.ConnectionString);
+        secondContext.Database.SetConnectionString(database.ConnectionString);
+        await firstContext.Database.MigrateAsync(ct);
+        var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
+        var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
+        var first = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var second = EditablePublicContent.Create(Guid.CreateVersion7(), "Home.Hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
+
+        // Act
+        var saves = new[] { new EfPublicContentStore(firstContext).SaveContent(first, ct), new EfPublicContentStore(secondContext).SaveContent(second, ct) };
+        await inserts.WaitForWaiters(2, ct);
+        await inserts.Commit(ct);
+        var results = await Task.WhenAll(saves);
+        var stored = await firstContext.PublicContent.AsNoTracking().Select(content => content.Id).ToArrayAsync(ct);
+
+        // Assert
+        results.Where(result => result.IsSuccess).ShouldHaveSingleItem();
+        results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(PublicContentErrors.KeyAlreadyUsed().ErrorDetails);
+        stored.ShouldHaveSingleItem().ShouldBe(results[0].IsSuccess ? first.Id : second.Id);
+    }
 }

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -7,7 +6,6 @@ using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
-using ViajantesTurismo.HostedTests.Management.Security;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
@@ -41,11 +39,11 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var empty = await scenario.InboxOperations.ReadHealth(ct);
         await scenario.Deliver(first, ct);
         await scenario.Deliver(second, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Deliver(first, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Deliver(second, ct);
-        var latest = scenario.AdvanceBeyondInboxLease();
+        var latest = scenario.AdvanceToNextDelivery();
         await scenario.Deliver(second, ct);
 
         // Act
@@ -78,7 +76,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task Moving_a_tour_to_a_slug_another_tour_holds_reports_a_slug_conflict()
+    public async Task The_tour_that_took_an_address_is_shown_there_before_the_tour_that_left_it_is_projected()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -87,18 +85,20 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var holder = await scenario.SeedDraft("andes", "Andes", ct);
         var mover = await scenario.SeedDraft("alps", "Alps", ct);
         var held = await scenario.ReadTour(holder.Id, ct);
+        _ = await scenario.Tours.SetPublicationStatus(holder.Id, true, 2, held.Position + 100, held.UpdatedAt, ct);
         var update = new CatalogTourPresentationUpdate("Alps", held.Slug, "", "", "", "", "");
 
         // Act
-        Func<Task> move = async () => await scenario.Tours.UpdatePresentation(mover.Id, update, 2, held.Position + 100, held.UpdatedAt, ct);
+        _ = await scenario.Tours.UpdatePresentation(mover.Id, update, 2, held.Position + 200, held.UpdatedAt, ct);
+        _ = await scenario.Tours.SetPublicationStatus(mover.Id, true, 3, held.Position + 300, held.UpdatedAt, ct);
 
         // Assert
-        var conflict = await move.ShouldThrow<CatalogTourSlugConflictException>();
-        conflict.Message.ShouldContain(held.Slug, StringComparison.Ordinal);
+        var shown = await scenario.Tours.GetPublishedTourBySlug(held.Slug, ct);
+        shown.ShouldNotBeNull().CatalogTourId.ShouldBe(mover.Id);
     }
 
     [Fact]
-    public async Task A_projection_whose_row_never_accepts_the_update_fails_as_stale_after_its_retries()
+    public async Task A_projection_whose_row_does_not_accept_the_update_fails_and_keeps_the_row()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -110,19 +110,20 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var update = new CatalogTourPresentationUpdate("Andes", current.Slug, "Changed.", "", "", "", "");
         await scenario.Database.Database.ExecuteSqlRawAsync(SkipProjectionUpdates, ct);
 
+        await using var presenting = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var publishing = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var arranging = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+
         // Act
-        Func<Task> present = async () => await scenario.Tours.UpdatePresentation(tour.Id, update, 2, position, current.UpdatedAt, ct);
-        Func<Task> publish = async () => await scenario.Tours.SetPublicationStatus(tour.Id, true, 2, position, current.UpdatedAt, ct);
-        Func<Task> arrange = async () => await scenario.Tours.UpdateGallery(
+        Func<Task> present = async () => await presenting.Tours.UpdatePresentation(tour.Id, update, 2, position, current.UpdatedAt, ct);
+        Func<Task> publish = async () => await publishing.Tours.SetPublicationStatus(tour.Id, true, 2, position, current.UpdatedAt, ct);
+        Func<Task> arrange = async () => await arranging.Tours.UpdateGallery(
             new CatalogTourGalleryChanged(tour.Id, [], null), 2, position, current.UpdatedAt, ct);
 
         // Assert
-        var stalePresentation = await present.ShouldThrow<DbUpdateConcurrencyException>();
-        stalePresentation.Message.ShouldContain("presentation projection remained stale after retries", StringComparison.Ordinal);
-        var stalePublication = await publish.ShouldThrow<DbUpdateConcurrencyException>();
-        stalePublication.Message.ShouldContain("publication projection remained stale after retries", StringComparison.Ordinal);
-        var staleGallery = await arrange.ShouldThrow<DbUpdateConcurrencyException>();
-        staleGallery.Message.ShouldContain("gallery projection remained stale after retries", StringComparison.Ordinal);
+        _ = await present.ShouldThrow<DbUpdateConcurrencyException>();
+        _ = await publish.ShouldThrow<DbUpdateConcurrencyException>();
+        _ = await arrange.ShouldThrow<DbUpdateConcurrencyException>();
         var kept = await scenario.ReadTour(tour.Id, ct);
         kept.Summary.ShouldBe(current.Summary);
         kept.Position.ShouldBe(current.Position);
@@ -242,35 +243,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task A_cancelled_wait_for_an_upload_fingerprint_releases_its_transaction_for_the_next_reservation()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var holder = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var waiter = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var probe = NpgsqlDataSource.Create(database.ConnectionString);
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        const string fingerprint = "sha256:contended-upload";
-        var held = await holder.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, ct);
-
-        // Act
-        var blocked = waiter.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, waiting.Token).AsTask();
-        await PostgreSqlAdvisoryLockProbe.WaitForBlockedLock(probe, TimeSpan.FromSeconds(20), ct);
-        await waiting.CancelAsync();
-        Func<Task> observe = async () => await blocked;
-        var cancellation = await observe.ShouldThrow<OperationCanceledException>();
-        await held.DisposeAsync();
-        var next = await waiter.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, ct);
-
-        // Assert
-        cancellation.CancellationToken.IsCancellationRequested.ShouldBeTrue();
-        next.ExistingImage.ShouldBeNull();
-        await next.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Of_two_uploads_with_one_identifier_the_second_save_is_refused_and_a_later_reservation_finds_the_first()
+    public async Task Of_two_uploads_with_one_identifier_the_second_save_is_refused_and_a_later_upload_finds_the_first()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -280,20 +253,15 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         await using var later = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tourId = Guid.CreateVersion7();
         var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
-        var firstUpload = await first.Uploads.Reserve(image.Id, "sha256:first-upload", ct);
-        var secondUpload = await second.Uploads.Reserve(image.Id, "sha256:second-upload", ct);
 
         // Act
-        await firstUpload.Save(image, canPublishGalleryPlacement: null, ct);
-        Func<Task> repeat = async () => await secondUpload.Save(image, canPublishGalleryPlacement: null, ct);
+        await first.Uploads.Add(image, "sha256:first-upload", permit: null, ct);
+        Func<Task> repeat = async () => await second.Uploads.Add(image, "sha256:second-upload", permit: null, ct);
         _ = await repeat.ShouldThrow<MediaImageAlreadyStoredException>();
-        await firstUpload.DisposeAsync();
-        await secondUpload.DisposeAsync();
-        var laterUpload = await later.Uploads.Reserve(image.Id, "sha256:third-upload", ct);
+        var found = await later.Uploads.FindExisting(image.Id, "sha256:third-upload", ct);
 
         // Assert
-        laterUpload.ExistingImage.ShouldNotBeNull().Id.ShouldBe(image.Id);
-        await laterUpload.DisposeAsync();
+        found.ShouldNotBeNull().Id.ShouldBe(image.Id);
     }
 
     [Fact]

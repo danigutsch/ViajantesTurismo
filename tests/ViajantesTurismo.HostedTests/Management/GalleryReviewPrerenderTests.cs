@@ -77,7 +77,7 @@ public sealed class GalleryReviewPrerenderTests(HostedTestFixture fixture)
         var first = await catalog.GetNextPendingReviewImage(tourId, ct);
         cover.SetReviewedAccessibilityText(portuguese, coverText, caption: null, isDecorative: false).IsSuccess.ShouldBeTrue();
         seed.ChangeTracker.Clear();
-        await new EfPublicMediaImageStore(seed).Upsert(cover, ct);
+        await new EfPublicMediaImageStore(seed).Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         var afterReview = await catalog.GetNextPendingReviewImage(tourId, ct);
 
         // Assert

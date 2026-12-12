@@ -125,7 +125,9 @@ with the problem code `already_created`.
 
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
 form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`. The public
-content editor is not such a form: a save under the same identifier updates the entry.
+content editor is not such a form: a save under the same identifier updates the entry. Two saves that create one entry at
+the same moment give one success and one conflict, also when two editors chose the same key. The page then keeps the text
+and says whether to save again or to use another key.
 
 | What the API has | What the page does |
 | --- | --- |

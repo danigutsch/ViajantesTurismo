@@ -565,7 +565,8 @@ only those calls added back. The helpers hold:
   column with its deferrable `UQ_DocumentDrafts_ActiveFinalizedLineage` constraint, the booking eligibility, document
   audit, payment history and disposition history triggers, the `document_maintenance` scheduler tables, and the `Down`
   guard that refuses to erase payment or disposition history.
-- Catalog: the `event_sourcing` event store, its two Gallery status indexes and the Branding payload size check on
+- Catalog: the `event_sourcing` event store, its two Gallery status indexes, the trigger that records the address and the
+  last publication change of each tour stream in `CatalogTourStreams`, and the Branding payload size check on
   `messaging.transport_messages`.
 - Branding: the payload size check on `branding.outbox_messages`.
 
@@ -617,6 +618,11 @@ succeeded.
 
 Outbound HTTP clients retry only safe methods. See [API client boundaries](API_CLIENT_BOUNDARIES.md). Durable
 messaging keeps its own retries in the outbox and the transport, outside the command.
+
+Catalog code does not repeat work in a loop after a conflict, and it takes no lock to avoid one. The stream
+revision, concurrency tokens and unique indexes decide a race, and the loser fails. An integration event handler lets the
+exception out: the transport delivers the message again after 1, 2, 4 and up to 256 seconds, and poisons it after
+`IntegrationEventConsumerLimits.MaxConsumeAttempts` failures. A handler must therefore be safe to run twice.
 
 ### Record versions
 

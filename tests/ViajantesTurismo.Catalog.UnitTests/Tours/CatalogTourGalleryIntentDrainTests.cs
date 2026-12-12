@@ -68,8 +68,8 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var first = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
         var second = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [first], first, canPublish: true, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [second, first], second, canPublish: true, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [first], first, canPublish: true);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [second, first], second, canPublish: true);
         var latest = await scenario.Intents.GetIntent(tour.CatalogTourId, 2, ct);
         var wake = new CatalogGalleryPlacementQueuedIntegrationEvent(
             Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), tour.CatalogTourId, 2);
@@ -102,7 +102,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: true, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: true);
         await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 1, ct);
 
         // Act
@@ -121,7 +121,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: true, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: true);
         await scenario.Retire(tour, ct);
 
         // Act
@@ -188,7 +188,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedPublished("andes-2026", ct);
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: false, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: false);
         var intent = await scenario.Intents.GetIntent(tour.CatalogTourId, 1, ct);
 
         // Act
@@ -214,7 +214,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedPublished("andes-2026", ct);
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: false, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [photo], null, canPublish: false);
         scenario.ReadModel.FailNextPublicationProjection = true;
         Func<Task> unpublish = async () => _ = await scenario.Service.Unpublish(tour.CatalogTourId, 3, ct);
         Func<Task> drain = async () => await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 1, ct);
@@ -237,7 +237,7 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        await scenario.Intents.Enqueue(tour.CatalogTourId, [Guid.CreateVersion7()], null, canPublish: true, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [Guid.CreateVersion7()], null, canPublish: true);
         Func<Task> drain = async () => await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 1, ct);
 
         // Act

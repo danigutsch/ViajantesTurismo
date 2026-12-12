@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -23,10 +22,8 @@ internal static class CatalogTourDependencyInjection
         services.TryAddScoped<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>(sp =>
             new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
                 new AdminTourCreatedIntegrationHandler(
-                    sp.GetRequiredService<IEventStore>(),
-                    sp.GetRequiredService<ICatalogTourSlugLock>()),
+                    sp.GetRequiredService<IEventStore>()),
                 sp.GetRequiredService<IIdempotencyStore>(),
-                sp.GetRequiredService<IOptions<IntegrationEventOptions>>(),
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ICatalogInboxDuplicateRecorder>()));
         JsonTypeInfo<AdminTourCreatedIntegrationEvent> adminTourCreatedJsonTypeInfo =
@@ -44,7 +41,6 @@ internal static class CatalogTourDependencyInjection
             new IdempotentIntegrationHandler<CatalogGalleryPlacementQueuedIntegrationEvent>(
                 provider.GetRequiredService<CatalogGalleryPlacementQueuedHandler>(),
                 provider.GetRequiredService<IIdempotencyStore>(),
-                provider.GetRequiredService<IOptions<IntegrationEventOptions>>(),
                 provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ICatalogInboxDuplicateRecorder>()));
         services.AddIntegrationEventConsumer(CatalogGalleryPlacementQueuedIntegrationEvent.EventType,

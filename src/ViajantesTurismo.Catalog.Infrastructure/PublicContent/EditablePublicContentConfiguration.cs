@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Domain;
 
@@ -18,7 +19,8 @@ internal sealed class EditablePublicContentConfiguration : IEntityTypeConfigurat
         entity.Property(content => content.Id).ValueGeneratedNever();
 
         entity.Ignore(content => content.Key);
-        entity.HasIndex(content => content.ContentKey).IsUnique().HasDatabaseName("IX_PublicContent_Key");
+        entity.HasIndex(content => content.ContentKey).IsUnique().HasDatabaseName("IX_PublicContent_Key")
+            .HasUniqueRule(EfPublicContentStore.KeyRule);
         entity.Property(content => content.ContentKey)
             .HasConversion(key => key.Value, value => PublicContentKey.RequireCanonical(value))
             .HasColumnName("Key")

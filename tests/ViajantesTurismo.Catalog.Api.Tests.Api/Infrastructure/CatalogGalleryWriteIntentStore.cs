@@ -9,8 +9,8 @@ internal sealed class CatalogGalleryWriteIntentStore : ICatalogGalleryPlacementI
     private readonly Dictionary<Guid, List<CatalogGalleryPlacementIntent>> journals = [];
 
     /// <inheritdoc />
-    public ValueTask<long> Enqueue(
-        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
+    public ValueTask<bool> TryEnqueue(
+        Guid catalogTourId, long sequence, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         lock (gate)
@@ -21,10 +21,14 @@ internal sealed class CatalogGalleryWriteIntentStore : ICatalogGalleryPlacementI
                 journals.Add(catalogTourId, journal);
             }
 
-            var sequence = journal.Count + 1L;
+            if (sequence != journal.Count + 1L)
+            {
+                return ValueTask.FromResult(false);
+            }
+
             journal.Add(new CatalogGalleryPlacementIntent(
                 Guid.CreateVersion7(), sequence, Array.AsReadOnly(photoIds.ToArray()), coverId, canPublish, AppendsUploadedPhoto: false));
-            return ValueTask.FromResult(sequence);
+            return ValueTask.FromResult(true);
         }
     }
 

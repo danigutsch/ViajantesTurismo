@@ -77,7 +77,7 @@ registration, configuration and indirect dispatch belong in a separate host-wiri
 | A source helper references BCL and pinned SharedKernel APIs, carries an explicit reusable role, and matches one owner in the capability inventory. | Emit the resolved references and recommend that owner. |
 | The same source helper has no registered owner. | Report a possible focused library and the unresolved capability. |
 | Catalog slug behavior references framework types and defines the application's naming policy. | Record the references. Keep ownership in the Catalog domain. |
-| A test slug-lock double implements a Catalog application port. | Group the evidence with test seams and keep the double in its application fixture. |
+| A test placement-intent store implements a Catalog application port. | Group the evidence with test seams and keep the double in its application fixture. |
 | AppHost registers projects and resource references and a generated file repeats a mediator edge. | Include host registration in the wiring view and report one normalized generated edge in the dispatch view. |
 
 Use synthetic copies of the first two fixtures and the existing Catalog and AppHost sources as
@@ -86,7 +86,7 @@ serialized report bytes and the evidence attached to each candidate. Alter one r
 alias to a resolved type, and move a fixture into a test project. Check that the reference change
 affects only its direct candidate and that aliases and candidate ownership remain stable.
 [Catalog slug policy](../../src/ViajantesTurismo.Catalog.Domain/Tours/CatalogTourSlug.cs) ·
-[Catalog test double](../../tests/ViajantesTurismo.Catalog.Testing/Infrastructure/TestCatalogTourSlugLock.cs) ·
+[Catalog test double](../../tests/ViajantesTurismo.Catalog.UnitTests/Tours/InMemoryCatalogGalleryPlacementIntentStore.cs) ·
 [AppHost composition](../../src/ViajantesTurismo.AppHost/AppHostComposition.cs)
 
 Start with an opt-in report. A placement analyzer can advise on explicit helper candidates once

@@ -1,3 +1,4 @@
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Domain.Tours;
@@ -37,9 +38,9 @@ public sealed class CatalogInMemoryStoreTests
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicMediaImageStore(dbContext);
         var tourId = Guid.CreateVersion7();
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 0, true), ct);
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), ct);
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true), ct);
+        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 0, true), GalleryEditPermit.Unrestricted, ct);
+        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), GalleryEditPermit.Unrestricted, ct);
+        await store.Upsert(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true), GalleryEditPermit.Unrestricted, ct);
 
         // Act
         var count = await store.CountByTour(tourId, ct);
@@ -60,9 +61,9 @@ public sealed class CatalogInMemoryStoreTests
         var second = PublicMediaImageTestFactory.CreateImage(tourId, 0, false);
         var cover = PublicMediaImageTestFactory.CreateImage(tourId, 5, true);
         var unrelated = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
-        await store.Upsert(second, ct);
-        await store.Upsert(cover, ct);
-        await store.Upsert(unrelated, ct);
+        await store.Upsert(second, GalleryEditPermit.Unrestricted, ct);
+        await store.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
+        await store.Upsert(unrelated, GalleryEditPermit.Unrestricted, ct);
         dbContext.ChangeTracker.Clear();
 
         // Act
@@ -158,8 +159,8 @@ public sealed class CatalogInMemoryStoreTests
         var images = new EfPublicMediaImageStore(dbContext);
         var longAltText = new string('a', 79) + "\U0001F6B4 riders";
         var wanted = PublicMediaImageTestFactory.CreateImage(tourId, 0, true, altText: longAltText);
-        await images.Upsert(wanted, ct);
-        await images.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), ct);
+        await images.Upsert(wanted, GalleryEditPermit.Unrestricted, ct);
+        await images.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), GalleryEditPermit.Unrestricted, ct);
         var query = new EfCatalogGalleryPhotoOptionsQuery(dbContext);
 
         // Act

@@ -14,7 +14,7 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
 public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
 {
     [Fact]
-    public async Task Concurrent_identical_uploads_reuse_one_image_event_and_original()
+    public async Task Of_two_identical_uploads_at_the_same_time_one_is_stored_and_the_retry_of_the_other_reuses_it()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -27,6 +27,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var firstContent = new MemoryStream(bytes);
         using var secondContent = new MemoryStream(bytes);
+        using var retryContent = new MemoryStream(bytes);
         var firstUpload = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", bytes.Length, "Blue boat", [new(tourId, 0, true)]);
         var secondUpload = firstUpload with
@@ -38,23 +39,35 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             TourLinks = [new(tourId, 1, false)]
         };
 
+        await using var gate = await TableInsertLock.Take(scenario.ConnectionString, "\"PublicMediaImages\"", ct);
+
         // Act
-        var uploads = await Task.WhenAll(
+        var pending = Task.WhenAll(
             scenario.AcceptUpload(firstUpload, scanner, objects, ct).AsTask(),
             scenario.AcceptUpload(secondUpload, scanner, objects, ct).AsTask());
+        await gate.WaitForWaiters(2, ct);
+        await gate.Commit(ct);
+        var uploads = await pending;
+        var stored = uploads.Where(static upload => upload.IsSuccess).ShouldHaveSingleItem().Value.Image;
+        var refused = uploads.Where(static upload => upload.IsFailure).ShouldHaveSingleItem();
+        var refusedUpload = stored.Id == firstUpload.MediaImageId ? secondUpload : firstUpload;
+        var retry = refusedUpload with
+        {
+            Content = retryContent
+        };
+        var retried = await scenario.AcceptUpload(retry, new ConcurrentUploadScanner(1), objects, ct);
         var (images, events) = await scenario.ReadUploadCounts(ct);
 
         // Assert
-        scanner.Scans.ShouldBe(2);
-        uploads[0].IsSuccess.ShouldBeTrue();
-        uploads[1].IsSuccess.ShouldBeTrue();
-        uploads[1].Value.Image.Id.ShouldBe(uploads[0].Value.Image.Id);
-        var enqueued = uploads.Where(upload => upload.Value.OriginalStoredEvent is not null);
-        enqueued.ShouldHaveSingleItem();
+        refused.Status.ShouldBe(ResultStatus.Conflict);
+        refused.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
+            "The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.");
+        retried.IsSuccess.ShouldBeTrue();
+        retried.Value.Image.Id.ShouldBe(stored.Id);
+        retried.Value.OriginalStoredEvent.ShouldBeNull();
         images.ShouldBe(1);
         events.ShouldBe(1L);
-        objects.Puts.Count.ShouldBe(1);
-        objects.ObjectKeys.Count.ShouldBe(1);
+        objects.ObjectKeys.ShouldHaveSingleItem().ShouldBe(stored.SourceObjectKey);
     }
 
     [Theory]
@@ -262,10 +275,12 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             Guid.CreateVersion7(), originalContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(tourId, 0, true)]);
         var accepted = await scenario.AcceptUpload(initial, scanner, objects, ct);
         accepted.IsSuccess.ShouldBeTrue();
-        var processed = accepted.Value.Image.FailProcessing();
-        processed.IsSuccess.ShouldBeTrue();
         await using var processingContext = scenario.CreateDbContext();
-        await new EfPublicMediaImageStore(processingContext).Upsert(processed.Value, ct);
+        var processingStore = new EfPublicMediaImageStore(processingContext);
+        var uploaded = await processingStore.GetImage(initial.MediaImageId, ct);
+        var processed = uploaded.ShouldNotBeNull().FailProcessing();
+        processed.IsSuccess.ShouldBeTrue();
+        await processingStore.Upsert(processed.Value, GalleryEditPermit.Unrestricted, ct);
 
         // Act
         var replay = await scenario.AcceptUpload(
@@ -276,10 +291,12 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
                 TourLinks = [new(tourId, 1, false)]
             },
             scanner, objects, ct);
-        var edited = processed.Value.SetReviewedAccessibilityText(PublicContentCultures.Supported.Default, "Sailing boat", null, false);
         await using var editingContext = scenario.CreateDbContext();
         var imageStore = new EfPublicMediaImageStore(editingContext);
-        await imageStore.Upsert(processed.Value, ct);
+        var reused = await imageStore.GetImage(initial.MediaImageId, ct);
+        var current = reused.ShouldNotBeNull();
+        var edited = current.SetReviewedAccessibilityText(PublicContentCultures.Supported.Default, "Sailing boat", null, false);
+        await imageStore.Upsert(current, GalleryEditPermit.Unrestricted, ct);
         var sameOriginalWithInitialText = await scenario.AcceptUpload(
             initial with
             {

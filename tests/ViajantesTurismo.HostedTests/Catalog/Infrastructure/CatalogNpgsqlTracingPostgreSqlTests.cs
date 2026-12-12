@@ -1,68 +1,30 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using OpenTelemetry;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
-using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain.Tours;
+using ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 
-namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
+namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure;
 
+/// <summary>Verifies what the Catalog data source reports about its commands.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
-public sealed class CatalogTourSlugLockPostgreSqlTests(HostedTestFixture shared) : IAsyncLifetime
+public sealed class CatalogNpgsqlTracingPostgreSqlTests(HostedTestFixture shared)
 {
-    private CatalogTourSlugLockPostgreSqlScenario? scenario;
-
-    private CatalogTourSlugLockPostgreSqlScenario Scenario =>
-        scenario ?? throw new InvalidOperationException("Test scenario is not initialized.");
-
-    public async ValueTask InitializeAsync()
-    {
-        scenario = await CatalogTourSlugLockPostgreSqlScenario.Create(shared, TestContext.Current.CancellationToken);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        var currentScenario = scenario;
-        scenario = null;
-
-        if (currentScenario is not null)
-        {
-            await currentScenario.DisposeAsync();
-        }
-    }
-
-    [Fact]
-    public async Task Slug_claim_completes_when_the_event_store_pool_has_one_connection()
-    {
-        // Arrange
-        var integrationEvent = new AdminTourCreatedIntegrationEvent(
-            Guid.CreateVersion7(),
-            TimeProvider.System.GetUtcNow(),
-            Guid.CreateVersion7(),
-            "andes-2026",
-            "Andes 2026");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
-
-        // Act
-        await Scenario.Handle(integrationEvent, timeout.Token);
-        var events = await Scenario.Load(
-            CatalogTourStreamIds.FromAdminTourId(integrationEvent.AdminTourId),
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        var envelope = events.ShouldHaveSingleItem();
-        var draftCreated = envelope.Data.ShouldBeOfType<CatalogTourDraftCreated>();
-        draftCreated.AdminTourId.ShouldBe(integrationEvent.AdminTourId);
-    }
-
     [Fact]
     [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
     public async Task Catalog_npgsql_tracing_remains_enabled_without_first_response_or_parameter_values()
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var connection = scenario.Database.Database.GetDbConnection();
+        await scenario.Database.Database.OpenConnectionAsync(ct);
+        await using var command = (NpgsqlCommand)connection.CreateCommand();
+        command.CommandText = "SELECT CAST(@sentinel AS text);";
         var sentinel = $"private-{Guid.CreateVersion7()}";
         var stoppedActivities = new ConcurrentQueue<Activity>();
         using var listener = new ActivityListener
@@ -72,6 +34,7 @@ public sealed class CatalogTourSlugLockPostgreSqlTests(HostedTestFixture shared)
             SampleUsingParentId = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = stoppedActivities.Enqueue,
         };
+        _ = command.Parameters.AddWithValue("sentinel", sentinel);
         ActivitySource.AddActivityListener(listener);
         using var parent = new Activity("catalog.npgsql.privacy-test");
         parent.SetIdFormat(ActivityIdFormat.W3C);
@@ -83,9 +46,7 @@ public sealed class CatalogTourSlugLockPostgreSqlTests(HostedTestFixture shared)
         using var suppression = SuppressInstrumentationScope.Begin();
 
         // Act
-        var result = await Scenario.ExecuteParameterizedTracingProbe(
-            sentinel,
-            TestContext.Current.CancellationToken);
+        var result = await command.ExecuteScalarAsync(ct);
 
         // Assert
         result.ShouldBe(sentinel);

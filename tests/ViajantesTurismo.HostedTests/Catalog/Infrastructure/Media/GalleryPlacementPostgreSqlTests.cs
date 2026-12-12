@@ -42,7 +42,7 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         await Scenario.MigrateToLatest(ct);
         var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
         await using var firstContext = Scenario.CreateDbContext();
-        await new EfPublicMediaImageStore(firstContext).Upsert(first, ct);
+        await new EfPublicMediaImageStore(firstContext).Upsert(first, GalleryEditPermit.Unrestricted, ct);
         var indexNames = await Scenario.GetGalleryIndexNames(ct);
 
         // Assert
@@ -53,13 +53,13 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         // Act and assert display-order conflict.
         var displayOrderConflict = PublicMediaImageTestFactory.CreateReadyImage(tourId, "conflict-order.jpg", "conflict-order-640.jpg", "sha256:order", "Order", 0, false);
         await using var displayOrderContext = Scenario.CreateDbContext();
-        Func<Task> saveDisplayOrderConflict = () => new EfPublicMediaImageStore(displayOrderContext).Upsert(displayOrderConflict, ct).AsTask();
+        Func<Task> saveDisplayOrderConflict = () => new EfPublicMediaImageStore(displayOrderContext).Upsert(displayOrderConflict, GalleryEditPermit.Unrestricted, ct).AsTask();
         await saveDisplayOrderConflict.ShouldThrow<MediaGalleryPlacementConflictException>();
 
         // Act and assert cover conflict.
         var coverConflict = PublicMediaImageTestFactory.CreateReadyImage(tourId, "conflict-cover.jpg", "conflict-cover-640.jpg", "sha256:cover", "Cover", 2, true);
         await using var coverContext = Scenario.CreateDbContext();
-        Func<Task> saveCoverConflict = () => new EfPublicMediaImageStore(coverContext).Upsert(coverConflict, ct).AsTask();
+        Func<Task> saveCoverConflict = () => new EfPublicMediaImageStore(coverContext).Upsert(coverConflict, GalleryEditPermit.Unrestricted, ct).AsTask();
         await saveCoverConflict.ShouldThrow<MediaGalleryPlacementConflictException>();
     }
 

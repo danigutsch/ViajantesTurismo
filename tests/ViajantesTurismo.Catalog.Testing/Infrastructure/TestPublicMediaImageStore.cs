@@ -21,7 +21,7 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
     /// <summary>Gets the number of full per-tour image reads.</summary>
     public int ListByTourCallCount => Volatile.Read(ref listByTourCallCount);
 
-    public ValueTask Upsert(PublicMediaImage image, CancellationToken ct)
+    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(image);
         ct.ThrowIfCancellationRequested();

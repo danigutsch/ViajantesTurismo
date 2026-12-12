@@ -17,11 +17,10 @@ internal sealed class CatalogTourAuthoringScenario
     /// <summary>Creates an empty scenario.</summary>
     internal CatalogTourAuthoringScenario()
     {
-        var mutationLock = new TestCatalogTourMutationLock();
         var projection = new CatalogTourReadModelProjection(ReadModel);
-        Service = new CatalogTourPresentationService(eventStore, ReadModel, SlugLock, mutationLock, projection, images, Intents);
+        Service = new CatalogTourPresentationService(eventStore, ReadModel, projection, images, Intents);
         PlacementQueued = new CatalogGalleryPlacementQueuedHandler(Service);
-        MutationGuard = new CatalogGalleryMutationGuard(mutationLock, ReadModel, eventStore);
+        MutationGuard = new CatalogGalleryMutationGuard(ReadModel, eventStore);
     }
 
     /// <summary>Gets the tour projection store.</summary>
@@ -29,9 +28,6 @@ internal sealed class CatalogTourAuthoringScenario
 
     /// <summary>Gets the placement intent journal.</summary>
     internal InMemoryCatalogGalleryPlacementIntentStore Intents { get; } = new();
-
-    /// <summary>Gets the slug lock, which records the slugs it was asked to guard.</summary>
-    internal TestCatalogTourSlugLock SlugLock { get; } = new();
 
     /// <summary>Gets the authoring service under test.</summary>
     internal CatalogTourPresentationService Service
@@ -45,7 +41,7 @@ internal sealed class CatalogTourAuthoringScenario
         get;
     }
 
-    /// <summary>Gets the guard that serializes gallery mutations made outside the authoring service.</summary>
+    /// <summary>Gets the check for gallery photo edits made outside the authoring service.</summary>
     internal CatalogGalleryMutationGuard MutationGuard
     {
         get;
@@ -53,7 +49,7 @@ internal sealed class CatalogTourAuthoringScenario
 
     /// <summary>Creates a presentation service over this scenario's stream whose projection reads go through the given store.</summary>
     internal CatalogTourPresentationService CreateServiceReading(ICatalogTourReadModelStore readModel) =>
-        new(eventStore, readModel, SlugLock, new TestCatalogTourMutationLock(), new CatalogTourReadModelProjection(ReadModel), images, Intents);
+        new(eventStore, readModel, new CatalogTourReadModelProjection(ReadModel), images, Intents);
 
     /// <summary>Stages an unpublished tour at stream version 1.</summary>
     internal async Task<CatalogTourDraftReadModel> SeedDraft(string slug, CancellationToken ct)
@@ -98,7 +94,7 @@ internal sealed class CatalogTourAuthoringScenario
         var number = Interlocked.Increment(ref photoCount);
         var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
             catalogTourId, $"source-{number}.jpg", $"variant-{number}.jpg", $"sha256:{number}", $"Photo {number}", displayOrder, isCover);
-        await images.Upsert(image, ct);
+        await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         return image.Id;
     }
 

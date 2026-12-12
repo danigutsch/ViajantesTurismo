@@ -1,7 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SharedKernel.BuildingBlocks;
-using SharedKernel.EntityFrameworkCore;
-using SharedKernel.EntityFrameworkCore.Npgsql;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using SharedKernel.InputNormalization;
@@ -9,16 +6,13 @@ using SharedKernel.InputNormalization;
 namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 
 /// <summary>
-/// EF Core store for the Catalog tour read model, applying projection events idempotently by stream position.
+/// EF Core store for the Catalog tour read model, applying projection events idempotently by stream position. An update that
+/// meets another one fails with <see cref="DbUpdateConcurrencyException" />, and the projection worker applies the event again.
 /// </summary>
 /// <param name="dbContext">The Catalog context.</param>
 internal sealed class EfCatalogTourReadModelStore(
     CatalogDbContext dbContext) : ICatalogTourReadModelStore
 {
-    private const int MaxProjectionSaveAttempts = 3;
-
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
-
     /// <inheritdoc />
     public async ValueTask UpsertDraft(CatalogTourDraftReadModel tour, CancellationToken ct)
     {
@@ -57,46 +51,39 @@ internal sealed class EfCatalogTourReadModelStore(
         ArgumentNullException.ThrowIfNull(update);
 
         var normalizedSlug = StringSanitizer.Sanitize(update.Slug) ?? string.Empty;
-        for (var attempt = 1; attempt <= MaxProjectionSaveAttempts; attempt++)
+        var existing = await dbContext.CatalogTourReadModels
+            .SingleOrDefaultAsync(current => current.CatalogTourId == catalogTourId, ct)
+            .ConfigureAwait(false);
+        if (existing is null)
         {
-            var existing = await dbContext.CatalogTourReadModels
-                .SingleOrDefaultAsync(current => current.CatalogTourId == catalogTourId, ct)
-                .ConfigureAwait(false);
-            if (existing is null)
-            {
-                return null;
-            }
-
-            if (position <= existing.PresentationPosition)
-            {
-                return ToReadModel(existing);
-            }
-
-            existing.Title = StringSanitizer.Sanitize(update.Title) ?? string.Empty;
-            existing.Slug = normalizedSlug;
-            existing.Summary = StringSanitizer.Sanitize(update.Summary) ?? string.Empty;
-            existing.Description = StringSanitizer.Sanitize(update.Description) ?? string.Empty;
-            existing.Itinerary = StringSanitizer.Sanitize(update.Itinerary) ?? string.Empty;
-            existing.SeoTitle = StringSanitizer.Sanitize(update.SeoTitle) ?? string.Empty;
-            existing.SeoDescription = StringSanitizer.Sanitize(update.SeoDescription) ?? string.Empty;
-            var domainEditsRequireDraftSoUnpublishPrecededPresentation = position > existing.PublicationPosition;
-            if (domainEditsRequireDraftSoUnpublishPrecededPresentation)
-            {
-                existing.IsPublished = false;
-            }
-
-            existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
-            existing.PresentationPosition = position;
-            existing.Position = Math.Max(existing.Position, position);
-            existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
-
-            if (await SaveProjection(normalizedSlug, ct).ConfigureAwait(false))
-            {
-                return ToReadModel(existing);
-            }
+            return null;
         }
 
-        throw new DbUpdateConcurrencyException("Catalog tour presentation projection remained stale after retries.");
+        if (position <= existing.PresentationPosition)
+        {
+            return ToReadModel(existing);
+        }
+
+        existing.Title = StringSanitizer.Sanitize(update.Title) ?? string.Empty;
+        existing.Slug = normalizedSlug;
+        existing.Summary = StringSanitizer.Sanitize(update.Summary) ?? string.Empty;
+        existing.Description = StringSanitizer.Sanitize(update.Description) ?? string.Empty;
+        existing.Itinerary = StringSanitizer.Sanitize(update.Itinerary) ?? string.Empty;
+        existing.SeoTitle = StringSanitizer.Sanitize(update.SeoTitle) ?? string.Empty;
+        existing.SeoDescription = StringSanitizer.Sanitize(update.SeoDescription) ?? string.Empty;
+        var domainEditsRequireDraftSoUnpublishPrecededPresentation = position > existing.PublicationPosition;
+        if (domainEditsRequireDraftSoUnpublishPrecededPresentation)
+        {
+            existing.IsPublished = false;
+        }
+
+        existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
+        existing.PresentationPosition = position;
+        existing.Position = Math.Max(existing.Position, position);
+        existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
+
+        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        return ToReadModel(existing);
     }
 
     /// <inheritdoc />
@@ -108,35 +95,28 @@ internal sealed class EfCatalogTourReadModelStore(
         DateTimeOffset updatedAt,
         CancellationToken ct)
     {
-        for (var attempt = 1; attempt <= MaxProjectionSaveAttempts; attempt++)
+        var existing = await dbContext.CatalogTourReadModels
+            .SingleOrDefaultAsync(current => current.CatalogTourId == catalogTourId, ct)
+            .ConfigureAwait(false);
+        if (existing is null)
         {
-            var existing = await dbContext.CatalogTourReadModels
-                .SingleOrDefaultAsync(current => current.CatalogTourId == catalogTourId, ct)
-                .ConfigureAwait(false);
-            if (existing is null)
-            {
-                return null;
-            }
-
-            if (position <= existing.PublicationPosition)
-            {
-                return ToReadModel(existing);
-            }
-
-            var publicationFollowsPresentation = position > existing.PresentationPosition;
-            existing.IsPublished = isPublished && publicationFollowsPresentation;
-            existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
-            existing.PublicationPosition = position;
-            existing.Position = Math.Max(existing.Position, position);
-            existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
-
-            if (await SaveProjection(slug: null, ct).ConfigureAwait(false))
-            {
-                return ToReadModel(existing);
-            }
+            return null;
         }
 
-        throw new DbUpdateConcurrencyException("Catalog tour publication projection remained stale after retries.");
+        if (position <= existing.PublicationPosition)
+        {
+            return ToReadModel(existing);
+        }
+
+        var publicationFollowsPresentation = position > existing.PresentationPosition;
+        existing.IsPublished = isPublished && publicationFollowsPresentation;
+        existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
+        existing.PublicationPosition = position;
+        existing.Position = Math.Max(existing.Position, position);
+        existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
+
+        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        return ToReadModel(existing);
     }
 
     /// <inheritdoc />
@@ -145,35 +125,28 @@ internal sealed class EfCatalogTourReadModelStore(
     {
         ArgumentNullException.ThrowIfNull(gallery);
 
-        for (var attempt = 1; attempt <= MaxProjectionSaveAttempts; attempt++)
+        var existing = await dbContext.CatalogTourReadModels
+            .SingleOrDefaultAsync(current => current.CatalogTourId == gallery.CatalogTourId, ct)
+            .ConfigureAwait(false);
+        if (existing is null)
         {
-            var existing = await dbContext.CatalogTourReadModels
-                .SingleOrDefaultAsync(current => current.CatalogTourId == gallery.CatalogTourId, ct)
-                .ConfigureAwait(false);
-            if (existing is null)
-            {
-                return null;
-            }
-
-            if (position <= existing.GalleryPosition)
-            {
-                return ToReadModel(existing);
-            }
-
-            existing.GalleryPhotoIds = [.. gallery.PhotoIds];
-            existing.GalleryCoverId = gallery.CoverId;
-            existing.GalleryPosition = position;
-            existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
-            existing.Position = Math.Max(existing.Position, position);
-            existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
-
-            if (await SaveProjection(slug: null, ct).ConfigureAwait(false))
-            {
-                return ToReadModel(existing);
-            }
+            return null;
         }
 
-        throw new DbUpdateConcurrencyException("Catalog tour gallery projection remained stale after retries.");
+        if (position <= existing.GalleryPosition)
+        {
+            return ToReadModel(existing);
+        }
+
+        existing.GalleryPhotoIds = [.. gallery.PhotoIds];
+        existing.GalleryCoverId = gallery.CoverId;
+        existing.GalleryPosition = position;
+        existing.StreamVersion = Math.Max(existing.StreamVersion, streamVersion);
+        existing.Position = Math.Max(existing.Position, position);
+        existing.UpdatedAt = existing.UpdatedAt >= updatedAt ? existing.UpdatedAt : updatedAt;
+
+        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+        return ToReadModel(existing);
     }
 
     /// <inheritdoc />
@@ -218,9 +191,7 @@ internal sealed class EfCatalogTourReadModelStore(
             return null;
         }
 
-        var tour = await VisibleTours(dbContext)
-            .SingleOrDefaultAsync(tour => tour.Slug == normalizedSlug, ct)
-            .ConfigureAwait(false);
+        var tour = await VisibleToursBySlug(dbContext, normalizedSlug).FirstOrDefaultAsync(ct).ConfigureAwait(false);
 
         return tour is null ? null : ToReadModel(tour);
     }
@@ -229,6 +200,13 @@ internal sealed class EfCatalogTourReadModelStore(
     internal static IQueryable<CatalogTourReadModelEntity> VisibleTours(CatalogDbContext context) =>
         context.CatalogTourReadModels.AsNoTracking().Where(tour => tour.IsPublished
             && !context.CatalogTourRetirements.Any(retirement => retirement.AdminTourId == tour.AdminTourId));
+
+    /// <summary>
+    /// Queries the visible tour with the slug. While the tour that gave the slug away waits for projection, the tour that
+    /// took it last comes first.
+    /// </summary>
+    internal static IQueryable<CatalogTourReadModelEntity> VisibleToursBySlug(CatalogDbContext context, string slug) =>
+        VisibleTours(context).Where(tour => tour.Slug == slug).OrderByDescending(tour => tour.PresentationPosition);
 
     private static CatalogTourReadModelEntity ToEntity(CatalogTourDraftReadModel tour)
     {
@@ -278,26 +256,5 @@ internal sealed class EfCatalogTourReadModelStore(
             GalleryPhotoIds = Array.AsReadOnly([.. tour.GalleryPhotoIds]),
             GalleryCoverId = tour.GalleryCoverId
         };
-    }
-
-    private async ValueTask<bool> SaveProjection(string? slug, CancellationToken ct)
-    {
-        try
-        {
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
-            return true;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            dbContext.ChangeTracker.Clear();
-            return false;
-        }
-        catch (UniqueConstraintViolationException exception) when (
-            slug is not null && exception.Rule == CatalogTourReadModelEntityConfiguration.SlugUniqueRule)
-        {
-            throw new CatalogTourSlugConflictException(
-                $"The public tour slug '{slug}' is already in use.",
-                exception);
-        }
     }
 }

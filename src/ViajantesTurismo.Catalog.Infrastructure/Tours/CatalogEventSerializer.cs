@@ -7,15 +7,24 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 /// <summary>Serializes Catalog tour events to and from their durable JSON payloads and versioned event type names.</summary>
 internal sealed class CatalogEventSerializer : IEventSerializer
 {
-    private const string CatalogTourDraftCreatedEventType = "catalog.tours.draft-created.v1";
-    private const string CatalogTourPresentationChangedEventType = "catalog.tours.presentation-changed.v1";
+    /// <summary>The persisted type for a new draft tour.</summary>
+    internal const string CatalogTourDraftCreatedEventType = "catalog.tours.draft-created.v1";
+
+    /// <summary>The persisted type for an edit of the public presentation.</summary>
+    internal const string CatalogTourPresentationChangedEventType = "catalog.tours.presentation-changed.v1";
+
     /// <summary>The persisted type for an applied Gallery placement.</summary>
     internal const string CatalogTourGalleryChangedEventType = "catalog.tours.gallery-changed.v1";
 
     /// <summary>The persisted type for a Gallery placement rejected after publication.</summary>
     internal const string CatalogTourGalleryIntentRejectedEventType = "catalog.tours.gallery-intent-rejected.v1";
-    private const string CatalogTourPublishedEventType = "catalog.tours.published.v1";
-    private const string CatalogTourUnpublishedEventType = "catalog.tours.unpublished.v1";
+
+    /// <summary>The persisted type for the publication of a tour.</summary>
+    internal const string CatalogTourPublishedEventType = "catalog.tours.published.v1";
+
+    /// <summary>The persisted type for the end of a publication.</summary>
+    internal const string CatalogTourUnpublishedEventType = "catalog.tours.unpublished.v1";
+
     /// <summary>The persisted type for retirement of a Catalog tour.</summary>
     internal const string CatalogTourRetiredEventType = "catalog.tours.retired.v1";
 

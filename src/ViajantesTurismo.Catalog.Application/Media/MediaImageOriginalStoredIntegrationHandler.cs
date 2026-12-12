@@ -1,21 +1,23 @@
 using SharedKernel.ObjectStorage;
 using System.Globalization;
-using SharedKernel.BuildingBlocks;
 using SharedKernel.ImageProcessing;
 using SharedKernel.Messaging.IntegrationEvents;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
-using ViajantesTurismo.Catalog.Application.Tours;
 
 namespace ViajantesTurismo.Catalog.Application.Media;
 
 /// <summary>
 /// Processes stored original media images into deterministic public variants.
 /// </summary>
+/// <remarks>
+/// The object key of a variant does not depend on the delivery. A failed delivery keeps its variants, because a concurrent
+/// one can already have published the same keys. The next delivery writes them again, and the object reconciliation deletes
+/// the ones that no image refers to.
+/// </remarks>
 public sealed class MediaImageOriginalStoredIntegrationHandler(
     IObjectStore objectStore,
-    IPublicMediaImageStore imageStore,
-    ICatalogTourMutationLock mutationLock) : IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>
+    IPublicMediaImageStore imageStore) : IIntegrationEventHandler<MediaImageOriginalStoredIntegrationEvent>
 {
     private static readonly ImageProcessingLimits Limits = ImageProcessingLimits.WebDefault;
 
@@ -26,10 +28,6 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
         ArgumentException.ThrowIfNullOrWhiteSpace(notification.SourceObjectKey);
 
         var image = await imageStore.GetImage(notification.MediaImageId, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("Media image metadata must exist before processing starts.");
-
-        await using var mutationLease = await mutationLock.Acquire([.. image.TourLinks.Select(link => link.CatalogTourId)], ct).ConfigureAwait(false);
-        image = await imageStore.GetImage(notification.MediaImageId, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Media image metadata must exist before processing starts.");
 
         if (!image.ShouldProcessOriginal(notification.ProcessingVersion))
@@ -43,7 +41,7 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
             var result = MagickImageProcessor.Process(
                 new ImageProcessingRequest(original.Content, CreateVariantRequests(), Limits),
                 ct);
-            var storedVariants = await StoreVariants(
+            var variants = await StoreVariants(
                 notification.MediaImageId,
                 notification.ProcessingVersion,
                 result,
@@ -51,16 +49,14 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
 
             var updatedImage = image.CompleteProcessing(
                 new MediaImageDimensions(result.Width, result.Height),
-                storedVariants.ResponsiveVariants);
+                variants);
             if (updatedImage.IsFailure)
             {
-                await DeleteStoredVariants(storedVariants.ObjectKeys).ConfigureAwait(false);
-
                 throw new InvalidOperationException(
                     $"Processed media image {notification.MediaImageId} is invalid: {updatedImage.ErrorDetails?.Detail ?? "unknown validation failure"}.");
             }
 
-            await StoreImageAndCompensateVariants(updatedImage.Value, storedVariants.ObjectKeys, ct).ConfigureAwait(false);
+            await imageStore.Upsert(updatedImage.Value, GalleryEditPermit.Unrestricted, ct).ConfigureAwait(false);
         }
         catch (ImageProcessingException)
         {
@@ -76,18 +72,17 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
                     $"Failed media image {notification.MediaImageId} is invalid: {failedImage.ErrorDetails?.Detail ?? "unknown validation failure"}.");
             }
 
-            await imageStore.Upsert(failedImage.Value, ct).ConfigureAwait(false);
+            await imageStore.Upsert(failedImage.Value, GalleryEditPermit.Unrestricted, ct).ConfigureAwait(false);
         }
     }
 
-    private async ValueTask<StoredMediaImageVariants> StoreVariants(
+    private async ValueTask<IReadOnlyList<MediaImageResponsiveVariant>> StoreVariants(
         Guid mediaImageId,
         int processingVersion,
         ImageProcessingResult result,
         CancellationToken ct)
     {
         var variants = new List<MediaImageResponsiveVariant>(result.Variants.Count);
-        var storedVariantKeys = new List<string>(result.Variants.Count);
 
         foreach (var variant in result.Variants)
         {
@@ -106,7 +101,6 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
                     GetContentType(variant.Format),
                     variant.Content.Length),
                 ct).ConfigureAwait(false);
-            storedVariantKeys.Add(objectKey);
             if (isResponsive)
             {
                 variants.Add(new MediaImageResponsiveVariant(
@@ -119,40 +113,8 @@ public sealed class MediaImageOriginalStoredIntegrationHandler(
             }
         }
 
-        return new StoredMediaImageVariants(variants, storedVariantKeys);
+        return variants;
     }
-
-    private async ValueTask StoreImageAndCompensateVariants(
-        PublicMediaImage image,
-        IReadOnlyCollection<string> storedVariantKeys,
-        CancellationToken ct)
-    {
-        try
-        {
-            await Compensation.CompleteOrCompensate(
-                ct => imageStore.Upsert(image, ct),
-                _ => DeleteStoredVariants(storedVariantKeys),
-                ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            await DeleteStoredVariants(storedVariantKeys).ConfigureAwait(false);
-
-            throw;
-        }
-    }
-
-    private async ValueTask DeleteStoredVariants(IReadOnlyCollection<string> storedVariantKeys)
-    {
-        foreach (var storedVariantKey in storedVariantKeys)
-        {
-            await MediaObjectCompensation.Delete(objectStore, storedVariantKey).ConfigureAwait(false);
-        }
-    }
-
-    private sealed record StoredMediaImageVariants(
-        IReadOnlyList<MediaImageResponsiveVariant> ResponsiveVariants,
-        IReadOnlyList<string> ObjectKeys);
 
     private static IReadOnlyList<ImageVariantRequest> CreateVariantRequests()
     {

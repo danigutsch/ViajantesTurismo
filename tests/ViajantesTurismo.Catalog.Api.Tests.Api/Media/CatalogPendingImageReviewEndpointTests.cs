@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -33,7 +34,7 @@ public sealed class CatalogPendingImageReviewEndpointTests
                 expected = image.Id;
             }
 
-            await images.Upsert(image, ct);
+            await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         }
 
         await using var factory = CatalogApiTestHost.Create(tours, new TestPublicContentStore(), images);

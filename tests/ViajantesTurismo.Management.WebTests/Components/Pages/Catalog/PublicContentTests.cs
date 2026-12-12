@@ -1,3 +1,4 @@
+using System.Net;
 using SharedKernel.Testing;
 using PublicContent = ViajantesTurismo.Management.Web.Components.Pages.Catalog.PublicContent;
 using SharedKernel.HttpClients;
@@ -564,10 +565,45 @@ public sealed class PublicContentTests : BunitContext
     }
 
     [Fact]
-    public void A_key_that_another_entry_uses_shows_its_own_message()
+    public void A_key_that_another_entry_uses_keeps_the_text_and_lists_the_other_entry()
     {
         // Arrange
-        publicContentApi.ConflictOnSaveContent = true;
+        publicContentApi.SaveConflict = HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        var cut = Render<PublicContent>();
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
+        cut.Find("#content-key").Change("home.hero");
+        cut.Find("#en-us-title").Change("Welcome");
+        cut.Find("#en-us-body").Change("Ride with us");
+        cut.Find("#pt-br-title").Change("Bem-vindo");
+        cut.Find("#pt-br-body").Change("Pedale conosco");
+        publicContentApi.Content =
+        [
+            new PublicContentDto { Id = Guid.CreateVersion7(), Key = "HOME.HERO", SourceLanguage = "en-US", PublicationState = "Draft" }
+        ];
+
+        // Act
+        cut.Find("form").Submit();
+
+        // Assert
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
+        cut.Find(".alert-danger").TextContent.ShouldBe(
+            "Nothing was saved, because another entry already uses this key. Your text is still here. " +
+            "Use another key, or copy your text before you open the other entry from the list.");
+        cut.Find("#en-us-body").GetAttribute("value").ShouldBe("Ride with us");
+        cut.Find("#pt-br-title").GetAttribute("value").ShouldBe("Bem-vindo");
+        cut.Find(".list-group-item").TextContent.ShouldContain("HOME.HERO", StringComparison.Ordinal);
+        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_save_that_meets_an_earlier_save_of_the_form_keeps_the_text_and_can_be_repeated()
+    {
+        // Arrange
+        var conflict = HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        publicContentApi.SaveConflict = conflict with
+        {
+            Location = new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative)
+        };
         var cut = Render<PublicContent>();
         cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
@@ -578,10 +614,20 @@ public sealed class PublicContentTests : BunitContext
 
         // Act
         cut.Find("form").Submit();
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
+        var message = cut.Find(".alert-danger").TextContent;
+        var body = cut.Find("#en-us-body").GetAttribute("value");
+        publicContentApi.SaveConflict = null;
+        cut.Find("form").Submit();
+        cut.WaitForState(() => cut.FindAll(".alert-success").Count == 1);
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
-        cut.Find(".alert-danger").TextContent.ShouldBe("Another entry already uses this key. Open it from the list to change it.");
-        cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
+        message.ShouldBe(
+            "An earlier save of this form created the entry at the same moment, so this save was not applied. " +
+            "Your text is still here. Save again to store it.");
+        body.ShouldBe("Ride with us");
+        publicContentApi.SentIds.ShouldHaveCount(2);
+        publicContentApi.SentIds.Distinct().ShouldHaveSingleItem();
+        publicContentApi.SavedRequest.ShouldNotBeNull().Variants.Select(variant => variant.Body).ShouldBe(["Ride with us", "Pedale conosco"]);
     }
 }

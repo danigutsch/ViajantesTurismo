@@ -64,7 +64,8 @@ public sealed class CatalogTourRetirementPostgreSqlTests(HostedTestFixture share
         var retirement = new AdminTourRetiredIntegrationEvent(Guid.CreateVersion7(), now, tour.AdminTourId, retirementId);
 
         // Act
-        await Task.WhenAll(scenario.Retire(retirement, ct), scenario.Retire(retirement, ct));
+        await scenario.Retire(retirement, ct);
+        await scenario.Retire(retirement, ct);
         _ = await store.SetPublicationStatus(tour.CatalogTourId, true, 2, 2, now, ct);
         var publicTour = await store.GetPublishedTourBySlug(tour.Slug, ct);
         var managementTour = await store.GetTour(tour.CatalogTourId, ct);

@@ -8,7 +8,6 @@ using Microsoft.Extensions.Options;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.EventSourcing;
-using SharedKernel.EventSourcing.Npgsql;
 using SharedKernel.Idempotency;
 using SharedKernel.MalwareScanning.ClamAv;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -41,7 +40,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public CatalogDbContext Database => scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
 
     /// <summary>Gets the initialized Catalog event store.</summary>
-    public PostgreSqlEventStore Events => (PostgreSqlEventStore)scope.ServiceProvider.GetRequiredService<IEventStore>();
+    public IEventStore Events => scope.ServiceProvider.GetRequiredService<IEventStore>();
 
     /// <summary>Gets the persistent placement journal.</summary>
     public ICatalogGalleryPlacementIntentStore Intents => scope.ServiceProvider.GetRequiredService<ICatalogGalleryPlacementIntentStore>();
@@ -64,8 +63,11 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Gets the service that authorizes and queues placements.</summary>
     public CatalogTourPresentationService Writer => scope.ServiceProvider.GetRequiredService<CatalogTourPresentationService>();
 
-    /// <summary>Gets the store that reserves an upload fingerprint.</summary>
+    /// <summary>Gets the store of uploaded images and their fingerprints.</summary>
     public IMediaImageUploadStore Uploads => scope.ServiceProvider.GetRequiredService<IMediaImageUploadStore>();
+
+    /// <summary>Gets the permission check for gallery photo edits.</summary>
+    public CatalogGalleryMutationGuard MutationGuard => scope.ServiceProvider.GetRequiredService<CatalogGalleryMutationGuard>();
 
     /// <summary>Reads the projected tour, which must exist.</summary>
     public async Task<CatalogTourDraftReadModel> ReadTour(Guid catalogTourId, CancellationToken ct)
@@ -117,14 +119,17 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async ValueTask Deliver(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
         await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>().Handle(integrationEvent, ct);
 
-    /// <summary>Acquires a Catalog inbox lease without delivering the wake.</summary>
-    public async ValueTask<IdempotencyStartResult> StartInboxLease(IdempotencyOperation operation, CancellationToken ct)
+    /// <summary>Delivers an Admin tour retirement through the Catalog inbox decorator.</summary>
+    public async ValueTask Deliver(AdminTourRetiredIntegrationEvent integrationEvent, CancellationToken ct) =>
+        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(integrationEvent, ct);
+
+    /// <summary>Leaves the inbox entry of a delivery that stopped before it completed.</summary>
+    public async ValueTask<IdempotencyStartResult> LeaveInterruptedDelivery(IdempotencyOperation operation, CancellationToken ct)
     {
         var services = scope.ServiceProvider;
         var inbox = services.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext));
         var clock = services.GetRequiredService<TimeProvider>();
-        var timeout = services.GetRequiredService<IOptions<IntegrationEventOptions>>().Value.IdempotencyLockDuration;
-        return await inbox.TryStart(operation, clock.GetUtcNow(), timeout, ct);
+        return await inbox.TryStart(operation, clock.GetUtcNow(), lockDuration: null, ct);
     }
 
     /// <summary>Captures the inbox state, row version and hash of all stored values for one operation.</summary>
@@ -162,7 +167,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     {
         var filename = $"{tourId:N}.jpg";
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture", 0, true);
-        await Images.Upsert(photo, ct);
+        await Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var sequence = (await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct)).Value;
         var intent = await Intents.GetIntent(tourId, sequence, ct);
         return (intent.ShouldNotBeNull().Id, sequence);
@@ -205,7 +210,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
 
     /// <summary>Delivers the real Admin retirement event to Catalog.</summary>
     public async ValueTask Retire(CatalogTour tour, CancellationToken ct) =>
-        await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourRetiredIntegrationEvent>>().Handle(
+        await Deliver(
             new AdminTourRetiredIntegrationEvent(Guid.CreateVersion7(), scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow(),
                 tour.AdminTourId, Guid.CreateVersion7()), ct);
 
@@ -216,8 +221,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         await using var uploadScope = provider.CreateAsyncScope();
         var services = uploadScope.ServiceProvider;
         var guard = services.GetRequiredService<CatalogGalleryMutationGuard>();
-        var authorization = await guard.Acquire([tourId], canPublish: false, ct);
-        await using var lease = authorization.Value;
+        var permission = await guard.Check([tourId], canPublish: false, ct);
         var images = await services.GetRequiredService<IPublicMediaImageStore>().ListByTour(tourId, ct);
         var options = Options.Create(new MediaUploadValidationOptions());
         var intake = new MediaImageUploadIntake(
@@ -232,16 +236,15 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return await intake.Accept(request with
         {
             TourLinks = [new MediaImageTourLink(tourId, images.Count, images.Count == 0)],
-            CanPublishGalleryPlacement = false
+            GalleryPermit = permission.Value
         }, ct);
     }
 
-    /// <summary>Advances the clock past an interrupted wake's inbox lease.</summary>
-    public DateTimeOffset AdvanceBeyondInboxLease()
+    /// <summary>Advances the clock by the one second after which a failed message is delivered again.</summary>
+    public DateTimeOffset AdvanceToNextDelivery()
     {
         var clock = (FakeTimeProvider)scope.ServiceProvider.GetRequiredService<TimeProvider>();
-        var timeout = scope.ServiceProvider.GetRequiredService<IOptions<IntegrationEventOptions>>().Value.IdempotencyLockDuration;
-        var instant = clock.CurrentInstant + timeout + TimeSpan.FromSeconds(1);
+        var instant = clock.CurrentInstant + TimeSpan.FromSeconds(1);
         clock.CurrentInstant = instant.AddTicks(-(instant.UtcTicks % TimeSpan.TicksPerMicrosecond));
         return clock.CurrentInstant;
     }

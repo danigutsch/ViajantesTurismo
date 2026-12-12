@@ -21,7 +21,8 @@ Object metadata is advisory to application decisions and never grants publicatio
 - Originals are private processing inputs. Public delivery serves only approved, sanitized variants.
 - Each accepted original or variant identity is immutable: new content gets a new opaque key and a
   new reviewed reference. A different payload for an existing key is a conflict.
-- Write bytes before committing the ready or reference state, and compensate on database failure.
+- Write bytes before committing the ready or reference state. On database failure, delete only an object whose key no
+  other attempt can write, and leave the others to reconciliation.
 - Deletion needs explicit owned intent and a fresh check of every reference and in-flight operation;
   an inventory scan alone never approves a delete.
 - Local and S3-compatible providers must behave the same where the application observes them, and

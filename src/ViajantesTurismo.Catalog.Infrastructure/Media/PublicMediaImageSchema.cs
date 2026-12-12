@@ -6,6 +6,9 @@ internal static class PublicMediaImageSchema
     /// <summary>Name of the private upload fingerprint property.</summary>
     internal const string UploadFingerprint = "UploadFingerprint";
 
+    /// <summary>The unique rule of the fingerprint, reported when the same upload was stored at the same time.</summary>
+    internal const string UploadFingerprintRule = "catalog.upload-fingerprint";
+
     /// <summary>Name of the unique index allowing one cover image per catalog tour.</summary>
     internal const string GalleryCoverUniqueIndex = "UX_PublicMediaImageTourLinks_CatalogTourId_Cover";
     /// <summary>Name of the unique index enforcing distinct display order per catalog tour.</summary>

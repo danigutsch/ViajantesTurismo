@@ -1,7 +1,7 @@
 namespace ViajantesTurismo.Catalog.Application.Media;
 
 /// <summary>
-/// Indicates that a concurrent write changed a tour gallery placement.
+/// Indicates that a gallery photo, its placement or the publication of its tour changed before a photo was saved.
 /// </summary>
 public sealed class MediaGalleryPlacementConflictException : Exception
 {

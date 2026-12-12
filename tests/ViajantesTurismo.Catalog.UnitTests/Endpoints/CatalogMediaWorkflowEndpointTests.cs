@@ -1,3 +1,5 @@
+using SharedKernel.AI;
+using SharedKernel.Testing.AI;
 using System.Net;
 using System.Text.Json;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -140,7 +142,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString()
-            .ShouldBe("The tour gallery changed while this upload was processing. Retry the upload.");
+            .ShouldBe("The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.");
         scenario.Images.CountByTour(scenario.TourId, ct).ShouldBe(0);
     }
 
@@ -196,27 +198,30 @@ public sealed class CatalogMediaWorkflowEndpointTests
         problem.GetProperty("detail").GetString().ShouldBe("Media image source object is unavailable.");
     }
 
-    [Fact]
-    public async Task Review_is_not_found_when_the_image_is_deleted_while_the_gallery_lock_is_awaited()
+    [Theory]
+    [InlineData("accessibility-draft", "The photo or its tour changed while the draft was generated, and the draft was not saved. Generate it again.")]
+    [InlineData("accessibility-review", "The photo or its tour changed during this review, and nothing was saved. Read the photo again before you repeat the review.")]
+    public async Task An_accessibility_edit_is_a_conflict_when_the_photo_or_its_tour_changed_before_the_save(string operation, string message)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
         var image = await scenario.AddReadyImage(ct);
-        var store = new VanishingPublicMediaImageStore(scenario.Images);
-        scenario.Replace<IPublicMediaImageStore>(store);
+        scenario.Objects.Seed(image.SourceObjectKey, CatalogTestImages.CreatePng(64, 48), "image/png", "sha256:ride");
+        scenario.Images.UpsertException = new MediaGalleryPlacementConflictException();
+        scenario.Replace<IImageTextGenerator>(new TestImageTextGenerator(new ImageTextGenerationResult("Riders", null)));
         using var client = scenario.CreateClient();
+        var path = new Uri($"/api/v1/catalog/media/images/{image.Id}/{operation}", UriKind.Relative);
 
         // Act
-        using var response = await client.PutAsJsonAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-            new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" },
-            ct);
+        using var response = operation == "accessibility-draft"
+            ? await client.PostAsJsonAsync(path, new PublicMediaImageAccessibilityDraftRequest(), ct)
+            : await client.PutAsJsonAsync(path, new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" }, ct);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        store.Upserts.ShouldBe(0);
-        image.AltText.ShouldBe("Riders on a mountain pass");
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        problem.GetProperty("detail").GetString().ShouldBe(message);
     }
 
     [Fact]

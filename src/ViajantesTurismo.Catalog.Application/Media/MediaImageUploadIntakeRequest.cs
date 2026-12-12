@@ -14,8 +14,8 @@ namespace ViajantesTurismo.Catalog.Application.Media;
 /// <param name="TourLinks">The tour gallery placements.</param>
 /// <param name="Tags">The editorial tags.</param>
 /// <param name="Caption">The optional public caption.</param>
-/// <param name="CanPublishGalleryPlacement">The publication capability of the caller holding the tour mutation lease,
-/// or null when the intake has no authored placement handoff.</param>
+/// <param name="GalleryPermit">The caller's permit to place the image in its galleries, or null when the intake has no
+/// authored placement handoff.</param>
 public sealed record MediaImageUploadIntakeRequest(
     Guid MediaImageId,
     Stream Content,
@@ -26,4 +26,4 @@ public sealed record MediaImageUploadIntakeRequest(
     IReadOnlyList<MediaImageTourLink> TourLinks,
     IReadOnlyList<string>? Tags = null,
     string? Caption = null,
-    bool? CanPublishGalleryPlacement = null);
+    GalleryEditPermit? GalleryPermit = null);

@@ -28,12 +28,12 @@ public sealed class MediaUploadOverKestrelTests
         {
             var image = PublicMediaImageTestFactory.CreateReadyImage(scenario.TourId, "source.jpg", "preview.jpg",
                 "sha256:seed", "Existing photo", order, isCover: order == 0);
-            await scenario.MediaStore.Upsert(image, ct);
+            await scenario.MediaStore.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         }
 
         var unrelated = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "other.jpg", "other-preview.jpg",
             "sha256:unrelated", "Other tour's photo", 0, isCover: true);
-        await scenario.MediaStore.Upsert(unrelated, ct);
+        await scenario.MediaStore.Upsert(unrelated, GalleryEditPermit.Unrestricted, ct);
         using var form = new MultipartFormDataContent();
         form.Add(MultipartPayload.FilePart(MediaUploadKestrelScenario.Png, "image/png"), "file", "tour.png");
         form.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");

@@ -1,11 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Npgsql;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore.Npgsql;
-using SharedKernel.Npgsql;
 using ViajantesTurismo.Catalog.Application.Media;
+using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
 
@@ -28,52 +26,46 @@ internal sealed class EfPublicMediaImageStore(
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct)
+    public async ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct)
     {
-        var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var existing = await ReadImages()
+            .AsSingleQuery()
+            .Where(image => image.Id == imageId || EF.Property<string?>(image, PublicMediaImageSchema.UploadFingerprint) == fingerprint)
+            .OrderByDescending(image => image.Id == imageId)
+            .FirstOrDefaultAsync(ct)
+            .ConfigureAwait(false);
+        return existing?.Copy();
+    }
+
+    /// <inheritdoc />
+    public async ValueTask Add(PublicMediaImage image, string fingerprint, GalleryEditPermit? permit, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        AddImage(image.Copy(), fingerprint);
+        if (permit is not null)
+        {
+            await StageUploadPlacements(image, permit.CanPublish, ct).ConfigureAwait(false);
+            await RequireObservedPublications(permit, ct).ConfigureAwait(false);
+        }
+
         try
         {
-            var connection = (NpgsqlConnection)dbContext.Database.GetDbConnection();
-            var npgsqlTransaction = (NpgsqlTransaction)transaction.GetDbTransaction();
-            var key = PostgreSqlAdvisoryLockKey.FromUtf8Sha256BigEndian("catalog-image-upload:" + fingerprint);
-            await PostgreSqlTransactionAdvisoryLock.Acquire(connection, npgsqlTransaction, key, ct).ConfigureAwait(false);
-
-            var existing = await ReadImages()
-                .AsSingleQuery()
-                .Where(image => image.Id == imageId || EF.Property<string?>(image, PublicMediaImageSchema.UploadFingerprint) == fingerprint)
-                .OrderByDescending(image => image.Id == imageId)
-                .FirstOrDefaultAsync(ct)
-                .ConfigureAwait(false);
-            return new UploadLease(this, transaction, fingerprint, existing?.Copy());
+            await SaveChanges(ct).ConfigureAwait(false);
         }
-        catch
+        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
         {
-            await transaction.DisposeAsync().ConfigureAwait(false);
-            throw;
+            throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
         }
     }
 
     /// <inheritdoc />
-    public async ValueTask Upsert(PublicMediaImage image, CancellationToken ct)
+    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(permit);
 
-        var sanitizedImage = image.Copy();
-
-        try
-        {
-            await ReplaceImage(sanitizedImage, ct).ConfigureAwait(false);
-        }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.GalleryPlacementRule)
-        {
-            throw new MediaGalleryPlacementConflictException(
-                "The tour gallery changed while the media image was being saved.",
-                exception);
-        }
-    }
-
-    private async Task ReplaceImage(PublicMediaImage image, CancellationToken ct)
-    {
+        var replacement = image.Copy();
         var existing = await dbContext.PublicMediaImages
             .Include(current => current.ResponsiveVariants)
             .Include(current => current.TourLinks)
@@ -81,31 +73,45 @@ internal sealed class EfPublicMediaImageStore(
             .AsSplitQuery()
             .SingleOrDefaultAsync(current => current.Id == image.Id, ct)
             .ConfigureAwait(false);
-        var fingerprint = existing is not null && MatchesUploadOrigin(existing, image)
-            ? dbContext.Entry(existing).Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue
-            : null;
-
-        if (existing is not null && dbContext.Database.IsRelational())
+        await RequireObservedPublications(permit, ct).ConfigureAwait(false);
+        if (existing is null)
         {
-            var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-            await using var _ = transaction.ConfigureAwait(false);
-            dbContext.PublicMediaImages.Remove(existing);
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
-            AddImage(image, fingerprint);
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-        else
-        {
-            if (existing is not null)
+            if (replacement.Version > 0)
             {
-                dbContext.PublicMediaImages.Remove(existing);
-                await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
+                throw new MediaGalleryPlacementConflictException("The media image was deleted after it was read.");
             }
 
-            AddImage(image, fingerprint);
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
+            AddImage(replacement, fingerprint: null);
+            await SaveChanges(ct).ConfigureAwait(false);
+            return;
         }
+
+        var stored = dbContext.Entry(existing);
+        var fingerprint = MatchesUploadOrigin(existing, replacement)
+            ? stored.Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue
+            : null;
+
+        // The delete removes only the version that the caller read.
+        stored.Property(current => current.Version).OriginalValue = replacement.Version;
+
+        if (!dbContext.Database.IsRelational())
+        {
+            await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using var ownedTransaction = transaction.ConfigureAwait(false);
+        await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task Replace(PublicMediaImage existing, PublicMediaImage replacement, string? fingerprint, CancellationToken ct)
+    {
+        dbContext.PublicMediaImages.Remove(existing);
+        await SaveChanges(ct).ConfigureAwait(false);
+        AddImage(replacement, fingerprint);
+        await SaveChanges(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -128,7 +134,9 @@ internal sealed class EfPublicMediaImageStore(
 
     private void AddImage(PublicMediaImage image, string? fingerprint)
     {
-        dbContext.PublicMediaImages.Add(image).Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue = fingerprint;
+        var added = dbContext.PublicMediaImages.Add(image);
+        added.Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue = fingerprint;
+        added.Property(stored => stored.Version).CurrentValue = checked(image.Version + 1);
     }
 
     private static bool MatchesUploadOrigin(PublicMediaImage current, PublicMediaImage updated) =>
@@ -247,42 +255,6 @@ internal sealed class EfPublicMediaImageStore(
         ];
     }
 
-    private sealed class UploadLease(
-        EfPublicMediaImageStore owner,
-        IDbContextTransaction transaction,
-        string fingerprint,
-        PublicMediaImage? existingImage) : IMediaImageUploadLease
-    {
-        public PublicMediaImage? ExistingImage => existingImage;
-
-        public async ValueTask DisposeAsync() => await transaction.DisposeAsync().ConfigureAwait(false);
-
-        public async ValueTask Save(PublicMediaImage image, bool? canPublishGalleryPlacement, CancellationToken ct)
-        {
-            owner.AddImage(image.Copy(), fingerprint);
-            try
-            {
-                if (canPublishGalleryPlacement is { } canPublish)
-                {
-                    await owner.StageUploadPlacements(image, canPublish, ct).ConfigureAwait(false);
-                }
-
-                await owner.SaveUploadChanges(ct).ConfigureAwait(false);
-                await transaction.CommitAsync(ct).ConfigureAwait(false);
-            }
-            catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.GalleryPlacementRule)
-            {
-                throw new MediaGalleryPlacementConflictException(
-                    "The tour gallery changed while the media image was being saved.",
-                    exception);
-            }
-            catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
-            {
-                throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
-            }
-        }
-    }
-
     private async ValueTask StageUploadPlacements(PublicMediaImage image, bool canPublish, CancellationToken ct)
     {
         var journal = placementIntents ?? throw new InvalidOperationException("The upload's gallery journal is missing.");
@@ -292,6 +264,32 @@ internal sealed class EfPublicMediaImageStore(
         }
     }
 
-    private async Task<int> SaveUploadChanges(CancellationToken ct) =>
-        await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
+    /// <summary>
+    /// Makes the next save update each tour of the permit on the condition that its publication is the one the permission
+    /// check saw. The update also makes a concurrent publication wait until the photo is committed.
+    /// </summary>
+    private async ValueTask RequireObservedPublications(GalleryEditPermit permit, CancellationToken ct)
+    {
+        foreach (var tour in permit.Tours)
+        {
+            var streamId = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId).Value;
+            var stream = await dbContext.CatalogTourStreams.SingleAsync(row => row.StreamId == streamId, ct).ConfigureAwait(false);
+            var publication = dbContext.Entry(stream).Property(row => row.PublicationRevision);
+            publication.OriginalValue = tour.Revision;
+            publication.CurrentValue = tour.Revision;
+            publication.IsModified = true;
+        }
+    }
+
+    private async Task SaveChanges(CancellationToken ct)
+    {
+        try
+        {
+            _ = await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
+        {
+            throw new MediaGalleryPlacementConflictException("The gallery changed while the media image was being saved.", exception);
+        }
+    }
 }

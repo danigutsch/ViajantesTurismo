@@ -16,8 +16,9 @@ internal sealed class PublicMediaImageConfiguration : IEntityTypeConfiguration<P
         entity.ToTable("PublicMediaImages");
         entity.HasKey(image => image.Id);
         entity.Property(image => image.Id).ValueGeneratedNever();
+        entity.Property(image => image.Version).IsConcurrencyToken();
         entity.Property<string?>(PublicMediaImageSchema.UploadFingerprint).HasMaxLength(64);
-        entity.HasIndex(PublicMediaImageSchema.UploadFingerprint).IsUnique();
+        entity.HasIndex(PublicMediaImageSchema.UploadFingerprint).HasUniqueRule(PublicMediaImageSchema.UploadFingerprintRule);
 
         entity.Property(image => image.SourceObjectKey).HasMaxLength(1024).IsRequired();
         entity.Property(image => image.Checksum).HasMaxLength(CatalogDomainLimits.MaxChecksumLength).IsRequired();

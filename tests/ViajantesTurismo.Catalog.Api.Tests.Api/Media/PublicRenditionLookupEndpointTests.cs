@@ -1,4 +1,5 @@
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
 
@@ -36,7 +37,7 @@ public sealed class PublicRenditionLookupEndpointTests
         }, [new MediaImageResponsiveVariant("shared-640.jpg", 640, 427, "image/jpeg", 12)], [],
             [.. links, new MediaImageTourLink(tourId, 0, true)]).Value;
         var images = new TestPublicMediaImageStore();
-        await images.Upsert(image, ct);
+        await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         var expected = "shared-photo"u8.ToArray();
         objects.Seed("shared-640.jpg", expected, "image/jpeg", "sha256:shared-rendition");

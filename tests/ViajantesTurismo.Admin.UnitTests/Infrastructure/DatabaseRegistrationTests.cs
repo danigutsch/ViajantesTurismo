@@ -39,7 +39,7 @@ public sealed class DatabaseRegistrationTests
     }
 
     [Fact]
-    public void Catalog_infrastructure_names_the_default_and_lock_data_sources()
+    public void Catalog_infrastructure_names_its_data_source()
     {
         // Arrange
         using var scenario = DatabaseRegistrationScenario.ForCatalog();
@@ -49,7 +49,6 @@ public sealed class DatabaseRegistrationTests
 
         // Assert
         poolNames.ShouldContain("catalog");
-        poolNames.ShouldContain("catalog-lock");
     }
 
     [Fact]

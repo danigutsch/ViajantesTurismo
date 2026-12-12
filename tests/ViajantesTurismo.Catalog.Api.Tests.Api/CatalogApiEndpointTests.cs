@@ -13,6 +13,7 @@ using SharedKernel.Testing.Http;
 using ViajantesTurismo.Catalog.Api.Media;
 using ViajantesTurismo.Catalog.Api.PublicContent;
 using ViajantesTurismo.Catalog.Api.Tours;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -33,7 +34,7 @@ public sealed class CatalogApiEndpointTests
     [InlineData(typeof(CatalogTourEndpoints), "UnpublishTour", typeof(Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogMediaEndpoints), "UploadTourImage", typeof(Task<Results<Created<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>>))]
     [InlineData(typeof(CatalogMediaEndpoints), "GenerateMediaImageAccessibilityDraft", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, ValidationProblem, NotFound, ProblemHttpResult, ForbidHttpResult>>))]
-    [InlineData(typeof(CatalogMediaEndpoints), "ReviewMediaImageAccessibility", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ForbidHttpResult>>))]
+    [InlineData(typeof(CatalogMediaEndpoints), "ReviewMediaImageAccessibility", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>>))]
     public void Catalog_mutation_handlers_expose_explicit_typed_result_unions(Type endpointsType, string methodName, Type expectedReturnType)
     {
         // Arrange
@@ -660,7 +661,7 @@ public sealed class CatalogApiEndpointTests
             displayOrder: 0,
             isCover: true);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
 
@@ -697,7 +698,7 @@ public sealed class CatalogApiEndpointTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Generated beach alt", "Generated caption"));
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "draft-source.jpg", "draft-640.jpg", "sha256:abc", "Reviewed alt", 0, true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed(image.SourceObjectKey, [1, 2, 3], "image/jpeg", "sha256:abc");
         await using var factory = CatalogApiTestHost.Create(mediaStore, objectStore, generator);
         using var client = factory.CreateClient();
@@ -789,7 +790,7 @@ public sealed class CatalogApiEndpointTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Generated beach alt", null));
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "draft-source.jpg", "draft-640.jpg", "sha256:abc", "Reviewed alt", 0, true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(mediaStore, objectStore, generator);
         using var client = factory.CreateClient();
 
@@ -812,7 +813,7 @@ public sealed class CatalogApiEndpointTests
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Generated beach alt", null)) { Exception = new ImageTextGenerationException("Proxy failed.") };
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "draft-source.jpg", "draft-640.jpg", "sha256:abc", "Reviewed alt", 0, true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
         await using var factory = CatalogApiTestHost.Create(mediaStore, objectStore, generator);
         using var client = factory.CreateClient();
@@ -865,7 +866,7 @@ public sealed class CatalogApiEndpointTests
             "Published image",
             1,
             true);
-        await mediaStore.Upsert(publishedImage, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(publishedImage, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(publishedTourId, [publishedImage.Id], publishedImage.Id, TestContext.Current.CancellationToken);
         await mediaStore.Upsert(
             PublicMediaImageTestFactory.CreateReadyImage(
@@ -876,10 +877,10 @@ public sealed class CatalogApiEndpointTests
                 "Draft image",
                 1,
                 true),
-            TestContext.Current.CancellationToken);
+            GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await mediaStore.Upsert(
             PublicMediaImageTestFactory.CreateFailedImage(publishedTourId),
-            TestContext.Current.CancellationToken);
+            GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
 
@@ -968,7 +969,7 @@ public sealed class CatalogApiEndpointTests
         {
             await mediaStore.Upsert(PublicMediaImageTestFactory.CreateReadyImage(
                 tourId, $"source-{index}.jpg", $"image-{index}-640.jpg",
-                $"sha256:{index}", $"Gallery image {index}", index, index == 0), ct);
+                $"sha256:{index}", $"Gallery image {index}", index, index == 0), GalleryEditPermit.Unrestricted, ct);
         }
 
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
@@ -1380,7 +1381,7 @@ public sealed class CatalogApiEndpointTests
             displayOrder: 0,
             isCover: true);
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft image", null).IsSuccess.ShouldBeTrue();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
 
@@ -1421,7 +1422,7 @@ public sealed class CatalogApiEndpointTests
             "Published image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var expectedContent = "published-media"u8.ToArray();
         objectStore.Seed("published-640.jpg", expectedContent, "image/jpeg", "sha256:published");
@@ -1466,7 +1467,7 @@ public sealed class CatalogApiEndpointTests
         }, [new MediaImageResponsiveVariant("shared-640.jpg", 640, 427, "image/jpeg", 10)], [],
             [new MediaImageTourLink(first.CatalogTourId, 0, true), new MediaImageTourLink(second.CatalogTourId, 0, true)]).Value;
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, ct);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         await tourStore.PlaceGallery(first.CatalogTourId, [image.Id], image.Id, ct);
         await tourStore.PlaceGallery(second.CatalogTourId, [image.Id], image.Id, ct);
         var objects = MediaObjectStoreTestFactory.Create();
@@ -1515,7 +1516,7 @@ public sealed class CatalogApiEndpointTests
             "Published image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed("published-640.jpg", "not-an-image"u8.ToArray(), "text/html", "sha256:published");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objectStore);
         using var client = factory.CreateClient();
@@ -1556,7 +1557,7 @@ public sealed class CatalogApiEndpointTests
             displayOrder: 0,
             isCover: true);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed("published-640.jpg", "published-media"u8.ToArray(), "image/jpeg", "sha256:published");
         objectStore.FailAlways(
@@ -1589,7 +1590,7 @@ public sealed class CatalogApiEndpointTests
             "Management image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         var expectedContent = "management-media"u8.ToArray();
         objectStore.Seed("management-640.jpg", expectedContent, "image/jpeg", "sha256:management");
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), mediaStore, objectStore);
@@ -1636,7 +1637,7 @@ public sealed class CatalogApiEndpointTests
             [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
         imageResult.IsSuccess.ShouldBeTrue();
         var image = imageResult.Value;
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         var avifContent = "management-avif"u8.ToArray();
         var jpegContent = "management-jpeg"u8.ToArray();
         objectStore.Seed("management-640.avif", avifContent, "image/avif", "sha256:avif");
@@ -1677,7 +1678,7 @@ public sealed class CatalogApiEndpointTests
             "Management image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed("management-640.jpg", "not-an-image"u8.ToArray(), "text/html", "sha256:management");
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), mediaStore, objectStore);
         using var client = factory.CreateClient();
@@ -1718,7 +1719,7 @@ public sealed class CatalogApiEndpointTests
             "Published image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, MediaObjectStoreTestFactory.Create());
         using var client = factory.CreateClient();
 
@@ -1759,7 +1760,7 @@ public sealed class CatalogApiEndpointTests
             "Draft image",
             displayOrder: 0,
             isCover: true);
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed("draft-640.jpg", "draft-media"u8.ToArray(), "image/jpeg", "sha256:draft");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objectStore);
         using var client = factory.CreateClient();
@@ -1834,7 +1835,7 @@ public sealed class CatalogApiEndpointTests
             // Model persisted scalar metadata that lacks alternative text.
             typeof(PublicMediaImage).GetProperty(nameof(PublicMediaImage.AltText)).ShouldNotBeNull().SetValue(image, string.Empty);
         }
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         objectStore.Seed("draft-640.jpg", "draft-media"u8.ToArray(), "image/jpeg", "sha256:draft");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objectStore);
         using var client = factory.CreateClient();
@@ -1873,7 +1874,7 @@ public sealed class CatalogApiEndpointTests
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "source.jpg", "review.jpg", "sha256:review", "English draft", 0, true);
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "English draft", null, now.AddSeconds(draftOffsetSeconds)).IsSuccess.ShouldBeTrue();
         var store = new TestPublicMediaImageStore();
-        await store.Upsert(image, TestContext.Current.CancellationToken);
+        await store.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var baseFactory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), store, MediaObjectStoreTestFactory.Create());
         await using var factory = baseFactory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             {
@@ -1920,7 +1921,7 @@ public sealed class CatalogApiEndpointTests
         listener.Start();
         var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "source.jpg", "review.jpg", "sha256:review", "English draft", 0, true);
         var store = new TestPublicMediaImageStore();
-        await store.Upsert(image, TestContext.Current.CancellationToken);
+        await store.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         store.UpsertException = new IOException("Private storage failure must not become metric tags.");
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), store, MediaObjectStoreTestFactory.Create());
         using var client = factory.CreateClient();
@@ -1944,7 +1945,7 @@ public sealed class CatalogApiEndpointTests
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "English draft", null).IsSuccess.ShouldBeTrue();
         image.SetAiDraftAccessibilityText(PublicContentCultures.PortugueseBrazil, "Descrição em português", null).IsSuccess.ShouldBeTrue();
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), mediaStore, MediaObjectStoreTestFactory.Create());
         using var client = factory.CreateClient();
         using var content = new StringContent("""
@@ -1997,7 +1998,7 @@ public sealed class CatalogApiEndpointTests
             isCover: true);
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft", null).IsSuccess.ShouldBeTrue();
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var expectedContent = "reviewed-media"u8.ToArray();
@@ -2057,7 +2058,7 @@ public sealed class CatalogApiEndpointTests
             isCover: true);
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "AI draft", null).IsSuccess.ShouldBeTrue();
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed("review-640.jpg", "reviewed-media"u8.ToArray(), "image/jpeg", "sha256:review");
         await using var factory = CatalogApiTestHost.Create(tourStore, mediaStore, objectStore);
@@ -2124,7 +2125,7 @@ public sealed class CatalogApiEndpointTests
         imageResult.IsSuccess.ShouldBeTrue();
         var image = imageResult.Value;
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var avifContent = "640-avif"u8.ToArray();
@@ -2187,8 +2188,8 @@ public sealed class CatalogApiEndpointTests
             "Cover image",
             10,
             true);
-        await mediaStore.Upsert(galleryImage, TestContext.Current.CancellationToken);
-        await mediaStore.Upsert(coverImage, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(galleryImage, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(coverImage, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [galleryImage.Id, coverImage.Id], coverImage.Id, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
@@ -2233,7 +2234,7 @@ public sealed class CatalogApiEndpointTests
                 TimeProvider.System.GetUtcNow()),
             TestContext.Current.CancellationToken);
         var mediaStore = new TestPublicMediaImageStore();
-        await mediaStore.Upsert(PublicMediaImageTestFactory.CreateFailedImage(tourId), TestContext.Current.CancellationToken);
+        await mediaStore.Upsert(PublicMediaImageTestFactory.CreateFailedImage(tourId), GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), mediaStore);
         using var client = factory.CreateClient();
 

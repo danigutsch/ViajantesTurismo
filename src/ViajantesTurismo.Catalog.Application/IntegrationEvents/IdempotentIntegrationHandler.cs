@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Options;
 using SharedKernel.Idempotency;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -13,13 +12,16 @@ namespace ViajantesTurismo.Catalog.Application.IntegrationEvents;
 public sealed class IdempotentIntegrationHandler<TIntegrationEvent>(
     IIntegrationEventHandler<TIntegrationEvent> inner,
     IIdempotencyStore idempotencyStore,
-    IOptions<IntegrationEventOptions> options,
     TimeProvider timeProvider,
     ICatalogInboxDuplicateRecorder duplicateRecorder) : IIntegrationEventHandler<TIntegrationEvent>
     where TIntegrationEvent : IIntegrationEvent
 {
     private static readonly IdempotencyScope Scope = IdempotencyScope.From(
         $"{ICatalogInboxDuplicateRecorder.ScopePrefix}{TIntegrationEvent.EventType}.v{TIntegrationEvent.EventVersion}");
+
+    // Only a completed delivery blocks a later one. A failed attempt leaves its entry started, and a hold would make the
+    // inbox spend its attempts without running the handler.
+    private static readonly TimeSpan NoExclusiveHold = TimeSpan.Zero;
 
     /// <inheritdoc />
     public async ValueTask Handle(TIntegrationEvent integrationEvent, CancellationToken ct)
@@ -39,7 +41,7 @@ public sealed class IdempotentIntegrationHandler<TIntegrationEvent>(
             var startResult = await idempotencyStore.TryStart(
                 operation,
                 timeProvider.GetUtcNow(),
-                options.Value.IdempotencyLockDuration,
+                NoExclusiveHold,
                 ct);
             if (!startResult.Started)
             {

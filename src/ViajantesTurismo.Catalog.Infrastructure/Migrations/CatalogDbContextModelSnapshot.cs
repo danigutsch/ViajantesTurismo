@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212092448_InitialCatalog";
+    public override string LastMigrationId => "20261212200927_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -437,6 +437,10 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.Property<List<string>>("_tags")
                     .IsRequired()
                     .HasColumnType("text[]")
@@ -445,7 +449,8 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("UploadFingerprint")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.upload-fingerprint");
 
                 b.ToTable("PublicMediaImages");
             });
@@ -509,7 +514,8 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CatalogTourId", "Sequence")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement-sequence");
 
                 b.ToTable("CatalogGalleryPlacementIntents");
             });
@@ -601,9 +607,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AdminTourId")
                     .IsUnique();
 
-                b.HasIndex("Slug")
-                    .IsUnique()
-                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.tour-slug");
+                b.HasIndex("Slug");
 
                 b.ToTable("CatalogTourReadModels");
             });
@@ -622,6 +626,28 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AdminTourId");
 
                 b.ToTable("CatalogTourRetirements");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.CatalogTourStreamEntity", b =>
+            {
+                b.Property<string>("StreamId")
+                    .HasColumnType("text");
+
+                b.Property<long>("PublicationRevision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.HasKey("StreamId");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("CatalogTourStreams");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Catalog.Infrastructure.Tours.GalleryOperationsAccessAuditEntity", b =>

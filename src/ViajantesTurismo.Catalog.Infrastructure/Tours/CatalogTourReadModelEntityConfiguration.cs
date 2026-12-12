@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Domain;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
@@ -11,17 +10,15 @@ internal sealed class CatalogTourReadModelEntityConfiguration : IEntityTypeConfi
     /// <summary>The projected Catalog tour table.</summary>
     internal const string TableName = "CatalogTourReadModels";
 
-    /// <summary>The unique rule of the public tour slug index, reported when two tours would share a slug.</summary>
-    internal const string SlugUniqueRule = "catalog.tour-slug";
-
-    /// <summary>Maps the table, unique indexes, column limits and concurrency tokens.</summary>
+    /// <summary>Maps the table, indexes, column limits and concurrency tokens.</summary>
     public void Configure(EntityTypeBuilder<CatalogTourReadModelEntity> entity)
     {
         entity.ToTable(TableName);
         entity.HasKey(tour => tour.CatalogTourId);
         entity.Property(tour => tour.CatalogTourId).ValueGeneratedNever();
         entity.HasIndex(tour => tour.AdminTourId).IsUnique();
-        entity.HasIndex(tour => tour.Slug).HasUniqueRule(SlugUniqueRule);
+        // The committed streams decide who has a slug. Rows can share one while a projection is behind.
+        entity.HasIndex(tour => tour.Slug);
 
         entity.Property(tour => tour.Identifier).HasMaxLength(CatalogDomainLimits.MaxDefaultLength).IsRequired();
         entity.Property(tour => tour.Title).HasMaxLength(CatalogDomainLimits.MaxNameLength).IsRequired();
