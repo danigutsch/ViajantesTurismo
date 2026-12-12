@@ -96,26 +96,7 @@ public static class InfrastructureDependencyInjection
         builder.AddAdminWriteDbContext();
         builder.AddAdminReadDbContext();
 
-        builder.Services.AddSingleton(sp => PaymentOptions.Read(sp.GetRequiredService<IConfiguration>()));
-        builder.Services.AddSingleton<PaymentProtection>();
-        builder.Services.AddHostedService<PaymentProtectionStartupCheck>();
-        builder.Services.AddScoped<IAfterRollback<DownloadPaymentInstructionsCommand, Result<FinalizedDocumentArtifact>>, PaymentInstructionDownloadRollbackAudit>();
-        builder.Services.AddSingleton(sp =>
-        {
-            var payments = sp.GetRequiredService<PaymentOptions>();
-            var zone = payments.BusinessTimeZone;
-            if (payments.Enabled && string.IsNullOrWhiteSpace(zone))
-            {
-                throw new InvalidOperationException("Payments require an explicit business time zone.");
-            }
-            return new PaymentBusinessCalendar(sp.GetRequiredService<TimeProvider>(), TimeZoneInfo.FindSystemTimeZoneById(zone ?? "UTC"));
-        });
-        builder.Services.AddScoped<PaymentHistoryStore>();
-        builder.Services.AddScoped<IPaymentHistoryStore>(sp => sp.GetRequiredService<PaymentHistoryStore>());
-        builder.Services.AddScoped<IPaymentAccountStore, PaymentAccountStore>();
-        builder.Services.AddScoped<IPaymentAccountQueryService, PaymentAccountQueryService>();
-        builder.Services.AddScoped<IPaymentFinancialQueryService, PaymentFinancialQueryService>();
-        builder.Services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
+        builder.Services.AddPaymentInfrastructure();
         builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<QueryService>();
@@ -136,23 +117,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         builder.Services.AddSingleton<DocumentOperationTelemetry>();
         builder.Services.AddScoped<IDocumentIdempotencyClaimStore, DocumentIdempotencyClaimStore>();
-        builder.Services.AddScoped<IAfterRollback<BeginDocumentReviewCommand, Result>, DocumentRejectionRollbackAudit<BeginDocumentReviewCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<RequestDocumentChangesCommand, Result>, DocumentRejectionRollbackAudit<RequestDocumentChangesCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<AcknowledgeDocumentChangesCommand, Result>, DocumentRejectionRollbackAudit<AcknowledgeDocumentChangesCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<UpdateDocumentFieldCommand, Result>, DocumentRejectionRollbackAudit<UpdateDocumentFieldCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<ApproveDocumentCommand, Result>, DocumentRejectionRollbackAudit<ApproveDocumentCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<FinalizeDocumentCommand, Result>, DocumentRejectionRollbackAudit<FinalizeDocumentCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<VoidDocumentCommand, Result>, DocumentRejectionRollbackAudit<VoidDocumentCommand, Result>>();
-        builder.Services.AddScoped<IAfterRollback<GenerateContractDraftCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GenerateContractDraftCommand, Result<Guid>>>();
-        builder.Services.AddScoped<IAfterRollback<GeneratePartnerBriefingCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GeneratePartnerBriefingCommand, Result<Guid>>>();
-        builder.Services.AddScoped<IAfterRollback<GenerateTourPresentationCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GenerateTourPresentationCommand, Result<Guid>>>();
-        builder.Services.AddScoped<IAfterRollback<RegenerateDocumentDraftCommand, Result<Guid>>, DocumentRejectionRollbackAudit<RegenerateDocumentDraftCommand, Result<Guid>>>();
-        builder.Services.AddScoped<IAfterRollback<PlaceDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<PlaceDocumentHoldCommand, Result<Hold>>>();
-        builder.Services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
-        builder.Services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
-        builder.Services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
-        builder.Services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
-        builder.Services.AddScoped<IAfterRollback<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>, DocumentRejectionRollbackAudit<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>>();
+        builder.Services.AddDocumentRejectionAudits();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         builder.Services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
@@ -170,19 +135,7 @@ public static class InfrastructureDependencyInjection
         var shouldAddRuntimeBackgroundServices = addRuntimeBackgroundServices
             ?? !OpenApiGenerationMode.IsEnabled(builder.Environment);
         builder.AddAdminRuntimeBackgroundServices(shouldAddRuntimeBackgroundServices);
-        builder.Services.AddScoped(services =>
-            new DocumentMaintenanceHistoryQuery(services.GetRequiredService<AdminReadDbContext>(),
-                services.GetRequiredService<PostgreSqlJobScheduler>(),
-                services.GetRequiredService<TimeProvider>()));
-        builder.Services.AddScoped<IDocumentMaintenanceHistoryQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
-        builder.Services.AddScoped<IDocumentMaintenanceTimelineQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
-        builder.Services.AddScoped<IDocumentMaintenanceExecutionsQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
-        builder.AddKeyedNpgsqlDataSource(ResourceNames.AdminDatabase,
-            configureDataSourceBuilder: dataSourceBuilder => ConfigureNpgsqlDataSource(dataSourceBuilder, AdminDataSourceName));
-        builder.Services.AddSingleton(services => new PostgreSqlJobScheduler(
-            services.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.AdminDatabase),
-            DocumentMaintenanceSchedule.DurableSchema));
-        builder.Services.AddScoped<IDocumentMaintenanceControlStore, DocumentMaintenanceControlStore>();
+        builder.AddDocumentMaintenance();
         builder.Services.AddScoped<IMessagingControlStore, MessagingControlStore>();
 
         return builder;
@@ -270,6 +223,69 @@ public static class InfrastructureDependencyInjection
         services.AddIntegrationEventContract(
             AdminTourRetiredIntegrationEvent.EventType,
             AdminIntegrationEventJsonContext.Default.AdminTourRetiredIntegrationEvent);
+    }
+
+    private static void AddPaymentInfrastructure(this IServiceCollection services)
+    {
+        services.AddSingleton(sp => PaymentOptions.Read(sp.GetRequiredService<IConfiguration>()));
+        services.AddSingleton<PaymentProtection>();
+        services.AddHostedService<PaymentProtectionStartupCheck>();
+        services.AddScoped<IAfterRollback<DownloadPaymentInstructionsCommand, Result<FinalizedDocumentArtifact>>, PaymentInstructionDownloadRollbackAudit>();
+        services.AddSingleton(sp =>
+        {
+            var payments = sp.GetRequiredService<PaymentOptions>();
+            var zone = payments.BusinessTimeZone;
+            if (payments.Enabled && string.IsNullOrWhiteSpace(zone))
+            {
+                throw new InvalidOperationException("Payments require an explicit business time zone.");
+            }
+            return new PaymentBusinessCalendar(sp.GetRequiredService<TimeProvider>(), TimeZoneInfo.FindSystemTimeZoneById(zone ?? "UTC"));
+        });
+        services.AddScoped<PaymentHistoryStore>();
+        services.AddScoped<IPaymentHistoryStore>(sp => sp.GetRequiredService<PaymentHistoryStore>());
+        services.AddScoped<IPaymentAccountStore, PaymentAccountStore>();
+        services.AddScoped<IPaymentAccountQueryService, PaymentAccountQueryService>();
+        services.AddScoped<IPaymentFinancialQueryService, PaymentFinancialQueryService>();
+        services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
+    }
+
+    private static void AddDocumentRejectionAudits(this IServiceCollection services)
+    {
+        services.AddScoped<IAfterRollback<BeginDocumentReviewCommand, Result>, DocumentRejectionRollbackAudit<BeginDocumentReviewCommand, Result>>();
+        services.AddScoped<IAfterRollback<RequestDocumentChangesCommand, Result>, DocumentRejectionRollbackAudit<RequestDocumentChangesCommand, Result>>();
+        services.AddScoped<IAfterRollback<AcknowledgeDocumentChangesCommand, Result>, DocumentRejectionRollbackAudit<AcknowledgeDocumentChangesCommand, Result>>();
+        services.AddScoped<IAfterRollback<UpdateDocumentFieldCommand, Result>, DocumentRejectionRollbackAudit<UpdateDocumentFieldCommand, Result>>();
+        services.AddScoped<IAfterRollback<ApproveDocumentCommand, Result>, DocumentRejectionRollbackAudit<ApproveDocumentCommand, Result>>();
+        services.AddScoped<IAfterRollback<FinalizeDocumentCommand, Result>, DocumentRejectionRollbackAudit<FinalizeDocumentCommand, Result>>();
+        services.AddScoped<IAfterRollback<VoidDocumentCommand, Result>, DocumentRejectionRollbackAudit<VoidDocumentCommand, Result>>();
+        services.AddScoped<IAfterRollback<GenerateContractDraftCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GenerateContractDraftCommand, Result<Guid>>>();
+        services.AddScoped<IAfterRollback<GeneratePartnerBriefingCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GeneratePartnerBriefingCommand, Result<Guid>>>();
+        services.AddScoped<IAfterRollback<GenerateTourPresentationCommand, Result<Guid>>, DocumentRejectionRollbackAudit<GenerateTourPresentationCommand, Result<Guid>>>();
+        services.AddScoped<IAfterRollback<RegenerateDocumentDraftCommand, Result<Guid>>, DocumentRejectionRollbackAudit<RegenerateDocumentDraftCommand, Result<Guid>>>();
+        services.AddScoped<IAfterRollback<PlaceDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<PlaceDocumentHoldCommand, Result<Hold>>>();
+        services.AddScoped<IAfterRollback<ReleaseDocumentHoldCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ReleaseDocumentHoldCommand, Result<Hold>>>();
+        services.AddScoped<IAfterRollback<ApproveDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<ApproveDocumentHoldReleaseCommand, Result<Hold>>>();
+        services.AddScoped<IAfterRollback<WithdrawDocumentHoldReleaseCommand, Result<Hold>>, DocumentRejectionRollbackAudit<WithdrawDocumentHoldReleaseCommand, Result<Hold>>>();
+        services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
+        services.AddScoped<IAfterRollback<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>, DocumentRejectionRollbackAudit<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>>();
+    }
+
+    private static void AddDocumentMaintenance<TApplicationBuilder>(this TApplicationBuilder builder)
+        where TApplicationBuilder : IHostApplicationBuilder
+    {
+        builder.Services.AddScoped(services =>
+            new DocumentMaintenanceHistoryQuery(services.GetRequiredService<AdminReadDbContext>(),
+                services.GetRequiredService<PostgreSqlJobScheduler>(),
+                services.GetRequiredService<TimeProvider>()));
+        builder.Services.AddScoped<IDocumentMaintenanceHistoryQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
+        builder.Services.AddScoped<IDocumentMaintenanceTimelineQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
+        builder.Services.AddScoped<IDocumentMaintenanceExecutionsQuery>(services => services.GetRequiredService<DocumentMaintenanceHistoryQuery>());
+        builder.AddKeyedNpgsqlDataSource(ResourceNames.AdminDatabase,
+            configureDataSourceBuilder: dataSourceBuilder => ConfigureNpgsqlDataSource(dataSourceBuilder, AdminDataSourceName));
+        builder.Services.AddSingleton(services => new PostgreSqlJobScheduler(
+            services.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.AdminDatabase),
+            DocumentMaintenanceSchedule.DurableSchema));
+        builder.Services.AddScoped<IDocumentMaintenanceControlStore, DocumentMaintenanceControlStore>();
     }
 
     private static TApplicationBuilder AddAdminRuntimeBackgroundServices<TApplicationBuilder>(

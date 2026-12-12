@@ -364,22 +364,19 @@ internal static class CatalogTourEndpoints
             return AcceptPendingProjection(id);
         }
 
-        switch (updated.Status)
-        {
-            case ResultStatus.NotFound:
-                return TypedResults.NotFound();
-            case ResultStatus.Conflict:
-                return TypedResults.Problem(updated.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict);
-            case ResultStatus.Invalid:
-                return ToValidationProblem(updated.ErrorDetails ?? throw new InvalidOperationException("Invalid presentation results must include validation details."));
-            case ResultStatus.Ok:
-                break;
-            default:
-                throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.");
-        }
-
-        return TypedResults.Ok(MapManagementTour(updated.Value, routes, context));
+        return ToPresentationResponse(updated, routes, context);
     }
+
+    private static Results<Ok<CatalogTourDto>, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult> ToPresentationResponse(
+        Result<CatalogTourDraftReadModel> updated, LinkGenerator routes, HttpContext context) => updated.Status switch
+        {
+            ResultStatus.Ok => TypedResults.Ok(MapManagementTour(updated.Value, routes, context)),
+            ResultStatus.NotFound => TypedResults.NotFound(),
+            ResultStatus.Conflict => TypedResults.Problem(updated.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict),
+            ResultStatus.Invalid => ToValidationProblem(updated.ErrorDetails
+                ?? throw new InvalidOperationException("Invalid presentation results must include validation details.")),
+            _ => throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.")
+        };
 
     private static async Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>> PublishTour(
         Guid id,

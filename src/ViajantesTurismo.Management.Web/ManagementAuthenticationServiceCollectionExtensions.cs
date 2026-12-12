@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using SharedKernel.AspNetCore.Authentication;
@@ -32,89 +32,22 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(environment);
 
-        var authority = configuration[ApiAuthenticationDefaults.AuthorityConfigurationKey];
-        var issuer = configuration[ApiAuthenticationDefaults.IssuerConfigurationKey];
-        var clientId = configuration[ManagementAuthenticationDefaults.ClientIdConfigurationKey];
-        var clientSecret = configuration[ManagementAuthenticationDefaults.ClientSecretConfigurationKey];
-        var connectionString = configuration.GetConnectionString(ManagementAuthenticationDefaults.SecurityDatabaseConnectionName);
-        var dataProtectionCertificatePath = configuration[ManagementAuthenticationDefaults.DataProtectionCertificatePathConfigurationKey];
-        var dataProtectionCertificatePassword = configuration[ManagementAuthenticationDefaults.DataProtectionCertificatePasswordConfigurationKey];
-        var allowHttpDevelopmentAuthority = configuration.GetValue<bool>(ApiAuthenticationDefaults.AllowHttpDevelopmentAuthorityConfigurationKey);
+        var settings = ManagementAuthenticationSettings.Read(configuration, environment);
 
-        EnsureConfigured(
-            authority,
-            issuer,
-            clientId,
-            clientSecret,
-            connectionString,
-            dataProtectionCertificatePath,
-            dataProtectionCertificatePassword,
-            allowHttpDevelopmentAuthority,
-            environment);
-
-        services.AddManagementSecurityPersistence(connectionString!);
-        services.AddSingleton(_ => CreateAdvisoryLockDataSource(connectionString!));
-        services.AddKeyedSingleton(TokenCacheDataSourceName, (_, _) => CreateTokenCacheDataSource(connectionString!));
+        services.AddManagementSecurityPersistence(settings.ConnectionString);
+        services.AddSingleton(_ => CreateAdvisoryLockDataSource(settings.ConnectionString));
+        services.AddKeyedSingleton(TokenCacheDataSourceName, (_, _) => CreateTokenCacheDataSource(settings.ConnectionString));
         services.TryAddSingleton(TimeProvider.System);
 
-        var dataProtection = services.AddDataProtection()
-            .PersistKeysToDbContext<ManagementSecurityDbContext>()
-            .SetApplicationName("ViajantesTurismo.Management.Web");
-        if (!string.IsNullOrWhiteSpace(dataProtectionCertificatePath))
-        {
-            var certificate = X509CertificateLoader.LoadPkcs12FromFile(
-                dataProtectionCertificatePath,
-                dataProtectionCertificatePassword);
-            dataProtection.ProtectKeysWithCertificate(certificate);
-        }
-
+        services.AddManagementDataProtection(settings);
         services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
             })
-            .AddCookie(options =>
-            {
-                options.Cookie.Name = ManagementAuthenticationDefaults.CookieName;
-                options.Cookie.HttpOnly = true;
-                options.Cookie.SameSite = SameSiteMode.Lax;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                options.Cookie.Path = "/";
-                options.ExpireTimeSpan = ManagementAuthenticationDefaults.SessionLifetime;
-                options.SlidingExpiration = false;
-                options.LoginPath = ManagementAuthenticationDefaults.LoginPath;
-                options.ReturnUrlParameter = ManagementAuthenticationDefaults.ReturnUrlParameter;
-                options.Events.OnRedirectToAccessDenied = static context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return Task.CompletedTask;
-                };
-            })
-            .AddOpenIdConnect(options =>
-            {
-                options.Authority = authority;
-                options.ClientId = clientId;
-                options.ClientSecret = clientSecret;
-                options.ResponseType = "code";
-                options.UsePkce = true;
-                options.SaveTokens = false;
-                options.MapInboundClaims = false;
-                options.TokenValidationParameters.RoleClaimType = ApiAuthenticationDefaults.RolesClaimType;
-                options.RequireHttpsMetadata = !(environment.IsDevelopment() && allowHttpDevelopmentAuthority);
-                options.Scope.Clear();
-                options.Scope.Add("openid");
-                options.Scope.Add("profile");
-                options.Scope.Add("offline_access");
-                options.Scope.Add(ApiAudienceNames.Admin);
-                options.Scope.Add(ApiAudienceNames.Catalog);
-                options.Scope.Add(ApiAudienceNames.Branding);
-
-                if (!string.IsNullOrWhiteSpace(issuer))
-                {
-                    options.TokenValidationParameters.ValidIssuer = issuer;
-                }
-            });
+            .AddCookie(ConfigureSessionCookie)
+            .AddOpenIdConnect(options => ConfigureOpenIdConnect(options, settings));
 
         services.AddServerSideTicketStore(configure: options =>
         {
@@ -134,57 +67,57 @@ internal static class ManagementAuthenticationServiceCollectionExtensions
         services.AddBlazorServerCurrentUser();
     }
 
-    private static void EnsureConfigured(
-        string? authority,
-        string? issuer,
-        string? clientId,
-        string? clientSecret,
-        string? connectionString,
-        string? dataProtectionCertificatePath,
-        string? dataProtectionCertificatePassword,
-        bool allowHttpDevelopmentAuthority,
-        IHostEnvironment environment)
+    private static void AddManagementDataProtection(this IServiceCollection services, ManagementAuthenticationSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(authority)
-            || string.IsNullOrWhiteSpace(issuer)
-            || string.IsNullOrWhiteSpace(clientId)
-            || string.IsNullOrWhiteSpace(clientSecret)
-            || string.IsNullOrWhiteSpace(connectionString))
+        var dataProtection = services.AddDataProtection()
+            .PersistKeysToDbContext<ManagementSecurityDbContext>()
+            .SetApplicationName("ViajantesTurismo.Management.Web");
+        if (!string.IsNullOrWhiteSpace(settings.DataProtectionCertificatePath))
         {
-            throw new InvalidOperationException(
-                "Authentication:Authority, Authentication:Issuer, Authentication:ClientId, "
-                + "Authentication:ClientSecret, and ConnectionStrings:security-database must be set.");
-        }
-
-        var allowHttpAuthority = environment.IsDevelopment() && allowHttpDevelopmentAuthority;
-        ValidateAuthorityUri(authority, ApiAuthenticationDefaults.AuthorityConfigurationKey, allowHttpAuthority);
-        ValidateAuthorityUri(issuer, ApiAuthenticationDefaults.IssuerConfigurationKey, allowHttpAuthority);
-
-        if (!environment.IsDevelopment()
-            && (string.IsNullOrWhiteSpace(dataProtectionCertificatePath)
-                || string.IsNullOrWhiteSpace(dataProtectionCertificatePassword)))
-        {
-            throw new InvalidOperationException(
-                "Authentication:DataProtection:CertificatePath and "
-                + "Authentication:DataProtection:CertificatePassword must be set outside Development.");
+            var certificate = X509CertificateLoader.LoadPkcs12FromFile(
+                settings.DataProtectionCertificatePath,
+                settings.DataProtectionCertificatePassword);
+            dataProtection.ProtectKeysWithCertificate(certificate);
         }
     }
 
-    private static void ValidateAuthorityUri(string value, string configurationKey, bool allowHttpAuthority)
+    private static void ConfigureSessionCookie(CookieAuthenticationOptions options)
     {
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        options.Cookie.Name = ManagementAuthenticationDefaults.CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.Path = "/";
+        options.ExpireTimeSpan = ManagementAuthenticationDefaults.SessionLifetime;
+        options.SlidingExpiration = false;
+        options.LoginPath = ManagementAuthenticationDefaults.LoginPath;
+        options.ReturnUrlParameter = ManagementAuthenticationDefaults.ReturnUrlParameter;
+        options.Events.OnRedirectToAccessDenied = static context =>
         {
-            throw new InvalidOperationException(
-                $"{configurationKey} must be an HTTPS absolute URI outside an explicitly configured Development environment.");
-        }
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    }
 
-        var isHttps = string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
-        var isHttp = string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
-        if (!isHttps && !(allowHttpAuthority && isHttp))
-        {
-            throw new InvalidOperationException(
-                $"{configurationKey} must be an HTTPS absolute URI outside an explicitly configured Development environment.");
-        }
+    private static void ConfigureOpenIdConnect(OpenIdConnectOptions options, ManagementAuthenticationSettings settings)
+    {
+        options.Authority = settings.Authority;
+        options.ClientId = settings.ClientId;
+        options.ClientSecret = settings.ClientSecret;
+        options.ResponseType = "code";
+        options.UsePkce = true;
+        options.SaveTokens = false;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters.RoleClaimType = ApiAuthenticationDefaults.RolesClaimType;
+        options.TokenValidationParameters.ValidIssuer = settings.Issuer;
+        options.RequireHttpsMetadata = !settings.AllowHttpAuthority;
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        options.Scope.Add("profile");
+        options.Scope.Add("offline_access");
+        options.Scope.Add(ApiAudienceNames.Admin);
+        options.Scope.Add(ApiAudienceNames.Catalog);
+        options.Scope.Add(ApiAudienceNames.Branding);
     }
 
     private static NpgsqlDataSource CreateAdvisoryLockDataSource(string connectionString)
