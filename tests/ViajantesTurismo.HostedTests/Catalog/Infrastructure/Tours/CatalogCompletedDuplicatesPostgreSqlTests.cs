@@ -14,7 +14,7 @@ using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 
-/// <summary>Verifies how the persisted Catalog inbox distinguishes live leases and completed deliveries.</summary>
+/// <summary>Verifies how the persisted Catalog inbox distinguishes interrupted and completed deliveries.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
 public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture shared)
@@ -36,8 +36,8 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var operation = new IdempotencyOperation(
             IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
             IdempotencyKey.From(wake.EventId.ToString("N")));
-        var claim = await scenario.StartInboxLease(operation, ct);
-        var leasedRow = await scenario.GetInboxRowVersion(operation, ct);
+        var interrupted = await scenario.LeaveInterruptedDelivery(operation, ct);
+        var interruptedRow = await scenario.GetInboxRowVersion(operation, ct);
         using var rootActivity = new Activity("test.catalog.inbox");
         rootActivity.SetIdFormat(ActivityIdFormat.W3C).Start();
         var outcomes = new ConcurrentQueue<string>();
@@ -70,36 +70,25 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         listener.Start();
 
         // Act
-        Func<Task> deliverWithLiveLease = async () => await scenario.Handler.Handle(wake, ct);
-        var busy = await deliverWithLiveLease.ShouldThrow<InvalidOperationException>();
-        var stillLeasedRow = await scenario.GetInboxRowVersion(operation, ct);
-        var duplicatesDuringLease = await scenario.ReadInboxDuplicates(wake.EventId, ct);
-        var beforeCompletion = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
-
-        scenario.AdvanceBeyondInboxLease();
         await scenario.Handler.Handle(wake, ct);
         var completedRow = await scenario.GetInboxRowVersion(operation, ct);
         var duplicatesAfterCompletion = await scenario.ReadInboxDuplicates(wake.EventId, ct);
         var committed = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
 
         await using var redelivery = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var observedAt = redelivery.AdvanceBeyondInboxLease();
+        var observedAt = redelivery.AdvanceToNextDelivery();
         await redelivery.Handler.Handle(wake, ct);
         var afterDuplicate = await redelivery.GetInboxRowVersion(operation, ct);
         var duplicatesAfterRedelivery = await redelivery.ReadInboxDuplicates(wake.EventId, ct);
         var afterReplay = await redelivery.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
 
         // Assert
-        claim.Started.ShouldBeTrue();
-        busy.Message.ShouldContain("is already being processed.", StringComparison.Ordinal);
-        leasedRow.ShouldStartWith("Started/", StringComparison.Ordinal);
-        stillLeasedRow.ShouldBe(leasedRow);
-        duplicatesDuringLease.Rows.ShouldBeEmpty();
-        beforeCompletion.ShouldBeEmpty();
+        interrupted.Started.ShouldBeTrue();
+        interruptedRow.ShouldStartWith("Started/", StringComparison.Ordinal);
         completedRow.ShouldStartWith("Completed/", StringComparison.Ordinal);
         duplicatesAfterCompletion.Rows.ShouldBeEmpty();
         afterDuplicate.ShouldBe(completedRow);
-        outcomes.ToArray().ShouldBe([CatalogTelemetry.OutcomeError, CatalogTelemetry.OutcomeSuccess, CatalogTelemetry.OutcomeSkipped]);
+        outcomes.ToArray().ShouldBe([CatalogTelemetry.OutcomeSuccess, CatalogTelemetry.OutcomeSkipped]);
         var applied = committed.ShouldHaveSingleItem();
         applied.Data.ShouldBeOfType<CatalogTourGalleryChanged>().IntentId.ShouldBe(wake.EventId);
         afterReplay.ShouldHaveSingleItem().EventId.ShouldBe(applied.EventId);

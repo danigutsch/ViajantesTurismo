@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Microsoft.Extensions.Options;
 using SharedKernel.EventSourcing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application;
@@ -28,7 +27,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
             new CapturingIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -60,7 +59,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
             new CapturingIdempotencyStore(started: false),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -159,7 +158,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new ThrowingEventStore(), new TestCatalogTourSlugLock()),
             new CapturingIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -196,7 +195,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new UnexpectedCancelledEventStore(), new TestCatalogTourSlugLock()),
             new CapturingIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -239,7 +238,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
             new UnexpectedCancelledIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -411,7 +410,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CancelledEventStore(), new TestCatalogTourSlugLock()),
             new CapturingIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),
@@ -449,7 +448,7 @@ public sealed class CatalogTelemetryTests
         var store = new CapturingIdempotencyStore(started: false);
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
-            store, Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            store, TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), Guid.CreateVersion7(), "andes-2026", "Andes 2026");
         using var cancellation = new CancellationTokenSource();
@@ -481,7 +480,7 @@ public sealed class CatalogTelemetryTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(new CapturingEventStore(), new TestCatalogTourSlugLock()),
             new CancelledIdempotencyStore(),
-            Options.Create(new IntegrationEventOptions()), TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
+            TimeProvider.System, NoOpCatalogInboxDuplicateRecorder.Instance);
         var integrationEvent = new AdminTourCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             TimeProvider.System.GetUtcNow(),

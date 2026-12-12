@@ -43,12 +43,10 @@ public sealed class CatalogGalleryRelayRestartPostgreSqlTests(HostedTestFixture 
 
         // Act
         CatalogGalleryWakeDelivery failed;
-        TimeSpan inboxLease;
         var firstTime = TimeProvider.System.GetUtcNow();
-        await using (var firstHost = await CatalogGalleryRelayHost.Start(database.ConnectionString, firstTime, ct))
+        await using (await CatalogGalleryRelayHost.Start(database.ConnectionString, firstTime, ct))
         {
             failed = await CatalogGalleryWakeDelivery.WaitFor(dataSource, intentId, published: false, ct);
-            inboxLease = firstHost.InboxLeaseDuration;
         }
 
         CatalogGalleryEditorStateDto pending;
@@ -61,7 +59,7 @@ public sealed class CatalogGalleryRelayRestartPostgreSqlTests(HostedTestFixture 
 
         var retryAt = failed.NextAttemptAt.ShouldNotBeNull();
         CatalogGalleryWakeDelivery published;
-        await using (var restartedHost = await CatalogGalleryRelayHost.Start(database.ConnectionString, retryAt + inboxLease, ct))
+        await using (await CatalogGalleryRelayHost.Start(database.ConnectionString, retryAt.AddMinutes(1), ct))
         {
             published = await CatalogGalleryWakeDelivery.WaitFor(dataSource, intentId, published: true, ct);
         }

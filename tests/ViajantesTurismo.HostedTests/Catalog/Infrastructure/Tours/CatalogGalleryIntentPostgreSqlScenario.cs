@@ -117,14 +117,13 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async ValueTask Deliver(AdminTourCreatedIntegrationEvent integrationEvent, CancellationToken ct) =>
         await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<AdminTourCreatedIntegrationEvent>>().Handle(integrationEvent, ct);
 
-    /// <summary>Acquires a Catalog inbox lease without delivering the wake.</summary>
-    public async ValueTask<IdempotencyStartResult> StartInboxLease(IdempotencyOperation operation, CancellationToken ct)
+    /// <summary>Leaves the inbox entry of a delivery that stopped before it completed.</summary>
+    public async ValueTask<IdempotencyStartResult> LeaveInterruptedDelivery(IdempotencyOperation operation, CancellationToken ct)
     {
         var services = scope.ServiceProvider;
         var inbox = services.GetRequiredKeyedService<IIdempotencyStore>(typeof(CatalogDbContext));
         var clock = services.GetRequiredService<TimeProvider>();
-        var timeout = services.GetRequiredService<IOptions<IntegrationEventOptions>>().Value.IdempotencyLockDuration;
-        return await inbox.TryStart(operation, clock.GetUtcNow(), timeout, ct);
+        return await inbox.TryStart(operation, clock.GetUtcNow(), lockDuration: null, ct);
     }
 
     /// <summary>Captures the inbox state, row version and hash of all stored values for one operation.</summary>
@@ -236,12 +235,11 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         }, ct);
     }
 
-    /// <summary>Advances the clock past an interrupted wake's inbox lease.</summary>
-    public DateTimeOffset AdvanceBeyondInboxLease()
+    /// <summary>Advances the clock by the one second after which a failed message is delivered again.</summary>
+    public DateTimeOffset AdvanceToNextDelivery()
     {
         var clock = (FakeTimeProvider)scope.ServiceProvider.GetRequiredService<TimeProvider>();
-        var timeout = scope.ServiceProvider.GetRequiredService<IOptions<IntegrationEventOptions>>().Value.IdempotencyLockDuration;
-        var instant = clock.CurrentInstant + timeout + TimeSpan.FromSeconds(1);
+        var instant = clock.CurrentInstant + TimeSpan.FromSeconds(1);
         clock.CurrentInstant = instant.AddTicks(-(instant.UtcTicks % TimeSpan.TicksPerMicrosecond));
         return clock.CurrentInstant;
     }

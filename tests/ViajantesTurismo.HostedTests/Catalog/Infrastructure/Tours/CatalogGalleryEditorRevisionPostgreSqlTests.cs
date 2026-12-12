@@ -92,7 +92,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
             ALTER TABLE "CatalogTourReadModels" DROP CONSTRAINT "RejectUnpublishProjection"
             """, ct);
         var replayed = await scenario.Runner.Project(ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Handler.Handle(wake, ct);
         var events = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(3), ct);
         var projected = await scenario.Tours.GetTour(tour.Id, ct);

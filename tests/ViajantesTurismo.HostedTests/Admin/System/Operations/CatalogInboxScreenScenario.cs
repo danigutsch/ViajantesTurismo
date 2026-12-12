@@ -30,9 +30,9 @@ internal sealed record CatalogInboxScreenScenario(
             Guid.CreateVersion7(), "screen-alps", "Alps");
         await delivery.Deliver(duplicate, ct);
         await delivery.Deliver(single, ct);
-        delivery.AdvanceBeyondInboxLease();
+        delivery.AdvanceToNextDelivery();
         await delivery.Deliver(duplicate, ct);
-        var lastObservedAt = delivery.AdvanceBeyondInboxLease();
+        var lastObservedAt = delivery.AdvanceToNextDelivery();
         await delivery.Deliver(duplicate, ct);
 
         return new CatalogInboxScreenScenario(managementUrl, duplicate.EventId, single.EventId, lastObservedAt);

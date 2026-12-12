@@ -1,7 +1,6 @@
 using SharedKernel.EventSourcing;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
-using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
@@ -15,23 +14,6 @@ namespace ViajantesTurismo.Catalog.UnitTests.ApplicationRules;
 /// <summary>Verifies the guards of Catalog application services against invalid settings, vanished records and malformed uploads.</summary>
 public sealed class CatalogApplicationGuardTests
 {
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(-1, false)]
-    [InlineData(1, true)]
-    public void Integration_event_options_require_a_positive_idempotency_lock_duration(int seconds, bool valid)
-    {
-        // Arrange
-        var options = new IntegrationEventOptions { IdempotencyLockDuration = TimeSpan.FromSeconds(seconds) };
-
-        // Act
-        var result = new IntegrationEventOptionsValidator().Validate(name: null, options);
-
-        // Assert
-        result.Succeeded.ShouldBe(valid);
-        result.Failed.ShouldBe(!valid);
-    }
-
     [Fact]
     public async Task Image_processing_stops_when_the_image_is_deleted_while_the_gallery_lock_is_awaited()
     {

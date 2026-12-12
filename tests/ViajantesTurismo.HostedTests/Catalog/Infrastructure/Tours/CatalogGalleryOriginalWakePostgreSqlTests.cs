@@ -46,18 +46,16 @@ public sealed class CatalogGalleryOriginalWakePostgreSqlTests(HostedTestFixture 
         IntegrationEventOutboxDelivery? failedWake;
         GetCatalogGalleryPlacementStatusDto? operationsRetry;
         DateTimeOffset retryTime;
-        TimeSpan inboxLease;
-        await using (var failingHost = await CatalogGalleryRelayHost.Start(database.ConnectionString, TimeProvider.System.GetUtcNow(), ct))
+        await using (await CatalogGalleryRelayHost.Start(database.ConnectionString, TimeProvider.System.GetUtcNow(), ct))
         {
             var retry = await CatalogGalleryWakeDelivery.WaitFor(dataSource, firstIntentId, published: false, ct);
             retryTime = retry.NextAttemptAt.ShouldNotBeNull();
-            inboxLease = failingHost.InboxLeaseDuration;
             failedWake = await IntegrationEventDeliveryInspection.ReadRetainedOutbox(writer.Database, eventId, ct);
             operationsRetry = await writer.GalleryOperations.Read(firstTour.Id, firstSequence, ct);
         }
 
         await writer.Runner.Project(ct);
-        await using (var recoveredHost = await CatalogGalleryRelayHost.Start(database.ConnectionString, retryTime + inboxLease, ct))
+        await using (await CatalogGalleryRelayHost.Start(database.ConnectionString, retryTime, ct))
         {
             await CatalogGalleryWakeDelivery.WaitFor(dataSource, firstIntentId, published: true, ct);
         }

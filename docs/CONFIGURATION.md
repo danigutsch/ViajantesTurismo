@@ -17,7 +17,6 @@ overridden per environment.
 | `Authentication:ClientSecret` | None; required secret | Non-empty string | No | `ViajantesTurismo.Management.Web` | Confidential OIDC client secret used for Management sign-in and token exchange. |
 | `Authentication:DataProtection:CertificatePath` | None; required outside Development | Path to the PKCS#12 certificate that encrypts the shared Data Protection key ring | No | `ViajantesTurismo.Management.Web` | Deployment-provided certificate path; startup fails outside Development when absent. |
 | `Authentication:DataProtection:CertificatePassword` | None; required secret outside Development | Non-empty string | No | `ViajantesTurismo.Management.Web` | Password for the Data Protection key-encryption certificate. |
-| `CatalogIntegrationEvents:IdempotencyLockDuration` | `00:05:00` | .NET `TimeSpan` round-trip `c` format; greater than zero | Yes | `ViajantesTurismo.Catalog.Application` integration event handlers | Controls how long an idempotency lock is held while processing one integration event. |
 | `Documents:DispositionHistory:Signing:KeyId` | None; required outside Development | 1 to 64 letters, digits, dots, hyphens or underscores | Yes | `ViajantesTurismo.Admin.Api` | Names the key that signs disposition history exports; each export records it. Startup fails outside Development when the key is absent or malformed. See the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface). |
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
@@ -45,7 +44,6 @@ Environment variable form:
 | `Authentication:ClientSecret` | `Authentication__ClientSecret` |
 | `Authentication:DataProtection:CertificatePath` | `Authentication__DataProtection__CertificatePath` |
 | `Authentication:DataProtection:CertificatePassword` | `Authentication__DataProtection__CertificatePassword` |
-| `CatalogIntegrationEvents:IdempotencyLockDuration` | `CatalogIntegrationEvents__IdempotencyLockDuration` |
 | `Documents:DispositionHistory:Signing:KeyId` | `Documents__DispositionHistory__Signing__KeyId` |
 | `Documents:DispositionHistory:Signing:Key` | `Documents__DispositionHistory__Signing__Key` |
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |
@@ -195,7 +193,7 @@ Recommended grouping:
 
 | Grouping level | Use for | Example |
 | --- | --- | --- |
-| Options section | Related application behavior | `CatalogIntegrationEvents:*` |
+| Options section | Related application behavior | `Security:RateLimiting:*` |
 | Deployed service | Environment variables applied to one runtime service | Catalog API service app settings |
 | Deployment parameter set | Infrastructure choices required by publish/provisioning | Existing ACA environment name/resource group |
 | Secret boundary | Credentials and secret references | Database connection secret/reference |

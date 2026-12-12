@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
@@ -66,7 +65,6 @@ public sealed class CatalogIntegrationHandlerResilienceTests
         var handler = new IdempotentIntegrationHandler<AdminTourCreatedIntegrationEvent>(
             new AdminTourCreatedIntegrationHandler(eventStore, new TestCatalogTourSlugLock()),
             idempotencyStore,
-            Options.Create(new IntegrationEventOptions()),
             TimeProvider.System,
             recorder);
         var created = new AdminTourCreatedIntegrationEvent(

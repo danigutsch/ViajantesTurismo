@@ -41,11 +41,11 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         var empty = await scenario.InboxOperations.ReadHealth(ct);
         await scenario.Deliver(first, ct);
         await scenario.Deliver(second, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Deliver(first, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Deliver(second, ct);
-        var latest = scenario.AdvanceBeyondInboxLease();
+        var latest = scenario.AdvanceToNextDelivery();
         await scenario.Deliver(second, ct);
 
         // Act

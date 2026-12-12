@@ -154,10 +154,8 @@ platform and concrete runtime/database roles remain undecided; see
 
 ## Production runtime configuration boundary
 
-Production runtime options are documented in [Configuration Standards](../CONFIGURATION.md). The
-current production-overridable option is
-`CatalogIntegrationEvents:IdempotencyLockDuration`, with environment variable form
-`CatalogIntegrationEvents__IdempotencyLockDuration`.
+Production runtime options and their environment variable forms are documented in
+[Configuration Standards](../CONFIGURATION.md).
 
 Deployment mapping:
 

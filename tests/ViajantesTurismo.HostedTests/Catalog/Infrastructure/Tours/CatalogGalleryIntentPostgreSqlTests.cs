@@ -151,7 +151,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await relational.ExecuteSqlRawAsync("""ALTER TABLE "CatalogTourReadModels" DROP CONSTRAINT "RejectGalleryProjection" """, ct);
         scenario.Database.ChangeTracker.Clear();
         var replayed = await scenario.Runner.Project(ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Handler.Handle(wakeTwo, ct);
         await scenario.Handler.Handle(wakeOne, ct);
         await scenario.Handler.Handle(wakeTwo, ct);
@@ -258,7 +258,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
             """, ct);
         var replayed = await scenario.Runner.Project(ct);
         var afterOutcome = await scenario.Tours.GetTour(tour.Id, ct);
-        scenario.AdvanceBeyondInboxLease();
+        scenario.AdvanceToNextDelivery();
         await scenario.Handler.Handle(laterWake, ct);
         await scenario.Handler.Handle(wake, ct);
         await scenario.Handler.Handle(laterWake, ct);
