@@ -5,6 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.IO;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Results;
@@ -159,10 +160,6 @@ internal static class CustomerImportEndpoints
     }
 
     /// <summary>Reads the uploaded CSV into memory within the size limit and scans it, returning UTF-8 bytes, failing closed on invalid or unscannable files.</summary>
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Untrusted uploads must fail closed when a scanner implementation cannot make a decision.")]
     internal static async Task<Result<ReadOnlyMemory<byte>>> ReadCsv(IFormFile file, IMalwareScanner scanner, ILogger logger, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -196,11 +193,7 @@ internal static class CustomerImportEndpoints
         {
             scanResult = await scanner.Scan(content, content.Length, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
+        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
             logger.CustomerImportScannerFailed(exception.GetType().Name);
             return Result.Unavailable<ReadOnlyMemory<byte>>(ScannerUnavailableMessage);
