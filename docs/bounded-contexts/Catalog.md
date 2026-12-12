@@ -224,7 +224,7 @@ Current implementation:
 
 ### Photo credits
 
-Decided November 28, 2026, as defaults under the owner's standing instruction; owner review pending.
+Owner defaults, pending owner review.
 
 - **Rights actors.** Only `Admin` records, approves, publishes and withdraws a photo credit, through the
   `catalog.photo-rights` permission. `Operator` gets `403`. One administrator may complete every step; no

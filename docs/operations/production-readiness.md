@@ -290,7 +290,7 @@ Persistent inventory:
 | Catalog database | AppHost PostgreSQL `catalog-database` | schema, data, migration history |
 | Management security database | AppHost PostgreSQL `security-database` | `security` schema, protected tickets and token records, key ring, migration history |
 | Management key-encryption certificate | Deployment secret store | PKCS#12 and its password under separate access controls |
-| Redis cache | AppHost Redis `cache` | no durable backup expected unless promoted to durable session state |
+| Redis cache | AppHost Redis `cache` | no durable backup; it holds cached data and shared rate-limit counters, not sessions |
 | Media assets | Catalog/media application paths | original files, variants, metadata, malware-scan state |
 | Release artifacts | release workflow output | immutable images, tags, digests, SBOM/provenance when available |
 
@@ -476,7 +476,7 @@ Actions:
 Signals:
 
 - Management Web `/health` fails if cache is required.
-- Management UI sessions or cached data fail.
+- Management UI cached data fails. Sessions and Data Protection keys stay in the Management security database.
 - Public Web and Catalog stay healthy: their shared rate-limit store adds no health check. Visitor quotas fall back to
   each process's own allowance; `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` rises and
   `SharedKernel.AspNetCore.RateLimiting/4402` is logged once per outage.

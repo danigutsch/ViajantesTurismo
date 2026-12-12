@@ -10,8 +10,8 @@ vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
    optional local tools, CI-only tools, and devcontainer-provided tools.
 2. Agents should always work from repository-local Git worktrees under `.worktrees/`; that directory is ignored and only meant for local workspace management.
 3. Read the nearest applicable `AGENTS.md` file before making changes; repository customization guidance lives in the `AGENTS.md` hierarchy.
-4. Do not add duplicate repository guidance files (for example, replacement `.github/copilot-instructions.md` or ad hoc `.github/instructions/*.instructions.md`
- files) unless there is a clear scoped need that the existing `AGENTS.md` hierarchy cannot express.
+4. Keep repository guidance in the `AGENTS.md` hierarchy. Do not add parallel guidance files such as `.github/copilot-instructions.md` or
+   `.github/instructions/*.instructions.md` unless a clear scoped need cannot be expressed there.
 5. Make focused changes and keep commits small enough to describe clearly.
 6. Run the relevant checks before opening a pull request.
 7. Open a pull request using the repository template and complete the checklist.
@@ -47,7 +47,7 @@ fix(web): handle missing booking date in admin form
 Breaking changes should use `!` or a `BREAKING CHANGE:` footer:
 
 ```text
-feat(api)!: remove legacy booking endpoint
+feat(api)!: require an idempotency key for booking creation
 ```
 
 Commit messages can be checked locally with
@@ -141,8 +141,6 @@ Run the checks relevant to your changes:
 
 - Documentation links: `dotnet repo verify-links --root .` for focused local relative
   link, anchor, and durable GitHub issue/PR reference policy checks
-- `scripts/` holds only the SDK bootstrap scripts. Remove untracked local Git hooks that call a lint script
-  under `scripts/`, or replace that call with the checks above
 
 Use the tooling inventory in `README.md` when deciding whether a missing tool is
 required locally, optional for a specific task, CI-only, or already provided by

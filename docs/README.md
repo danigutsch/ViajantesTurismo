@@ -36,7 +36,6 @@ Machine-readable conformance identifiers:
 - current-requirement: `ci-release-and-contribution-workflow`
 - current-requirement: `coding-standards`
 - current-requirement: `configuration-and-feature-flags`
-- current-requirement: `deprecated-docs-reviewed`
 - current-requirement: `documentation-governance`
 - current-requirement: `domain-validation`
 - current-requirement: `foss-compliance`
@@ -47,8 +46,6 @@ Machine-readable conformance identifiers:
 - current-requirement: `testing`
 <!-- doc-fact:documentation-index:end -->
 
-Deprecated docs: none identified.
-
 Centralized guidance:
 
 - Commit-message policy: [Contributing](../CONTRIBUTING.md#commit-messages).
@@ -57,8 +54,7 @@ Centralized guidance:
 - Generic related-documentation lists: this map.
 - Scoped architecture/domain indexes own their detailed child links.
 
-Mark more pages here only after proving they repeat a canonical source or point contributors to
-outdated behavior.
+Delete a page that repeats a canonical source instead of keeping both.
 
 ## Architecture
 
@@ -73,7 +69,6 @@ outdated behavior.
 
 - [Coding guidelines](CODING_GUIDELINES.md)
 - [Rich domain model](domain/RICH_DOMAIN_MODEL.md)
-- [Domain model audit](domain/domain-model-audit.md)
 - [Exception documentation](EXCEPTION_DOCUMENTATION.md)
 - [Code quality](CODE_QUALITY.md)
 - [Test guidelines](TEST_GUIDELINES.md)
@@ -81,7 +76,6 @@ outdated behavior.
 - [Reusable test helpers](REUSABLE_TEST_HELPERS.md)
 - [Configuration standards](CONFIGURATION.md)
 - [Documentation governance](DOCUMENTATION_GOVERNANCE.md)
-- [Documentation inventory and consolidation](documentation-inventory.md)
 - [API request shape policy](API_REQUEST_SHAPES.md)
 - [API endpoint I/O and streaming contracts](API_IO_AND_STREAMING.md)
 - [Upload and binary data guidelines](UPLOAD_AND_BINARY_DATA_GUIDELINES.md)
@@ -119,10 +113,7 @@ outdated behavior.
 - [DPIA and RIPD triggers](operations/dpia-ripd-triggers.md)
 - [Privacy incident response](operations/privacy-incident-response.md)
 - [Privacy incident tabletop record](templates/privacy-incident-tabletop-record.md)
-- [Analyzer hardening roadmap](ANALYZER_HARDENING_ROADMAP.md)
 - [DDD analyzer rule catalog](DDD_ANALYZER_RULE_CATALOG.md)
-- [SharedKernel observability/runtime grouping](SHAREDKERNEL_OBSERVABILITY_RUNTIME_GROUPING.md)
-- [Vertical slice migration plan](vertical-slice-migration-plan.md)
 - [Local tool security](local-tool-security.md)
 - [Error handling and OWASP alignment](security/error-handling-and-owasp.md)
 - [Line endings](LINE_ENDINGS.md)

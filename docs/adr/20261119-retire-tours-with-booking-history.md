@@ -2,12 +2,11 @@
 
 ## Status
 
-Accepted, 2026-11-19. The Admin API owner approved the retirement semantics, role grant and
-Catalog completion contract. The existing retention and hold policy applies to retained records.
+Accepted, 2026-11-19. The retention and hold policy applies to retained records.
 
 ## Context
 
-Admin needed a way to remove a tour from sale. A physical delete of the Tour row would cascade to
+Admin needs a way to remove a tour from sale. A physical delete of the Tour row would cascade to
 its bookings, which payment history and snapshots restrict and which document lineages, revisions
 and audit records still reference without a foreign key. Catalog owns publication of the tour in
 a separate database, so an Admin-only change would leave the public page visible.
@@ -29,7 +28,7 @@ underlying data instead of removing it.
   The endpoint returns `202 Accepted` until that completion arrives and `204 No Content` after.
 - Retirement has its own `tour.delete` permission, granted to the Admin role.
 
-The responses, locking order, replay behavior, Catalog fence and rollout steps are maintained in
+The responses, locking order, replay behavior and Catalog fence are maintained in
 [Admin tour retirement](../bounded-contexts/Admin.md#tour-retirement).
 
 ## Consequences
@@ -45,7 +44,7 @@ The responses, locking order, replay behavior, Catalog fence and rollout steps a
 
 - **Physical deletion.** Rejected: it needs a governed purge, a full dependency inventory, safe
   handling of historical references and holds, and a Catalog withdrawal protocol anyway. The
-  existing cascade and restrict constraints make it a retention operation, not a sales one.
+  cascade and restrict constraints make it a retention operation, not a sales one.
 - **Admin-only retirement.** Rejected: Catalog would keep publishing a tour that Admin considers
   retired.
 - **Cancel active bookings automatically.** Rejected: staff resolve each pending or confirmed

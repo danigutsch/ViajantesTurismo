@@ -1,6 +1,6 @@
 # Exception documentation
 
-Owner: application maintainers. Status: active guidance. Reviewed October 20, 2026.
+Owner: application maintainers. Status: active guidance.
 This manually maintained reference complements the [coding guidelines](CODING_GUIDELINES.md),
 including their [error handling](CODING_GUIDELINES.md#error-handling) rules.
 
@@ -117,7 +117,7 @@ compatibility evidence, and approval; this policy adds no tool or dependency.
 
 ## Research sources
 
-Research checked October 20, 2026. The upstream material explains XML tags and exception behavior;
+The upstream material explains XML tags and exception behavior;
 the placement and review rules above are repository policy.
 
 - [Microsoft: recommended XML documentation tags](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/xmldoc/recommended-tags)

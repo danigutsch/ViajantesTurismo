@@ -1,6 +1,6 @@
 # ADR-032: Versioning and Release Governance
 
-**Status**: Accepted — 2026-07-04; alpha direct evolution added 2026-07-20; trimmed to that decision 2026-12-11
+**Status**: Accepted — 2026-07-04
 
 ## Context
 
@@ -10,7 +10,7 @@ application version and release impact from commit messages with `dotnet release
 [Calculate Version](../ci/main-workflow.md#calculate-version)), and `PandaBear.SharedKernel.*` package versioning and
 release channels belong to the SharedKernel repository.
 
-The open question was how to change an alpha contract: keep earlier shapes alive next to the new one, or change the
+The question is how to change an alpha contract: keep earlier shapes alive next to the new one, or change the
 current one in place.
 
 ## Decision

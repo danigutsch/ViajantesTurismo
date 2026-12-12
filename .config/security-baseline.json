@@ -3,7 +3,7 @@
   "documents": [
     {
       "path": "docs/security/threat-model.md",
-      "requiredText": ["STRIDE-A", "Public Web", "Management Web", "Admin API", "Catalog API", "Integration Event Worker", "Customer PII", "Upload and import", "RM-104-github-815.json", "RM-105-github-816.json", "RM-106-github-817.json", "RM-107-github-818.json", "RM-108-github-819.json"]
+      "requiredText": ["STRIDE-A", "Public Web", "Management Web", "Admin API", "Catalog API", "Integration Event Worker", "Customer PII", "Upload and import", "security-baseline.md#browser-security-headers", "security-baseline.md#rate-limiting", "security-baseline.md#cors", "security-baseline.md#sensitive-data-logging", "security-baseline.md#customer-import"]
     },
     {
       "path": "docs/security/security-baseline.md",

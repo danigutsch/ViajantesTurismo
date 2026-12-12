@@ -36,11 +36,4 @@ parser.
 dotnet run --project benchmarks/ViajantesTurismo.FileScanning.Benchmarks/ViajantesTurismo.FileScanning.Benchmarks.csproj -c Release -- --filter *CsvParse*
 ```
 
-Short-job result on 2026-10-27 for a 1 MiB, 24-column payload (Linux, .NET 10, noisy; rerun without `--job short`
-before quoting):
-
-| Method | Mean | Allocated |
-| --- | --- | --- |
-| `DecodeThenParse` | 5.4 ms | 9.7 MB |
-| `DecodeThenParseThreeTimes` | 16.2 ms | 25.1 MB |
-| `ParseBytes` (prototype) | 1.9 ms | 4.5 MB |
+Run without `--job short` before quoting a result; short jobs are noisy.

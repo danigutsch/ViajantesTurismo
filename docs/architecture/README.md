@@ -116,10 +116,10 @@ booking views cover BRL and USD alongside EUR.
 - [Coupling and cohesion proposal](coupling-and-cohesion-metrics.md) defines advisory measurement and rollout criteria.
 - [Media ownership decision](../adr/20261020-catalog-media-metadata-and-object-ownership.md) separates Catalog metadata from object bytes and repair authority.
 
-## Migration planning
+## Feature conventions
 
-The [application vertical slice plan](../vertical-slice-migration-plan.md) inventories current
-feature ownership and proposes incremental moves within existing Clean Architecture layers.
+[Boundaries and dependencies](boundaries-and-dependencies.md#feature-folder-conventions) defines
+feature folder placement and composition entrypoints within the Clean Architecture layers.
 
 ## Flow references
 
@@ -139,7 +139,7 @@ feature ownership and proposes incremental moves within existing Clean Architect
   only pure validation/normalization. As
   [ADR-040](../adr/20260724-branding-module-co-hosting-and-state-distribution.md) decides, Branding is
   co-hosted in Catalog.Api without transferring contracts, routes, permissions, schema, or outbox
-  ownership to Catalog; the standalone Branding API was removed. The separation remains logical; the co-hosted modules share one process and
+  ownership to Catalog. The separation remains logical; the co-hosted modules share one process and
   credential blast radius.
 - Catalog media upload, management metadata, accessibility drafts, processing, reconciliation, and
   public ready-image filtering are implemented; event-sourced gallery editing, evaluation dashboards,

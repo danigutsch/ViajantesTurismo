@@ -4,12 +4,12 @@
 
 ## Context
 
-Management Web and Public Web previously owned typed HTTP client implementations for Admin and
-Catalog endpoints. The interfaces and DTOs lived in contract projects for several seams, but the
-HTTP parsing, validation problem handling, and response branch behavior lived in app projects.
+Management Web and Public Web call Admin and Catalog endpoints through typed HTTP clients. HTTP parsing,
+validation problem handling, and response branch behavior are part of the API contract, alongside the
+interfaces and DTOs.
 
-That split made tests and apps depend on app-local client behavior even when the behavior was part of
-the API contract. It also made it easier for each app to parse validation problems differently.
+If each app owned its client implementation, tests and apps would depend on app-local behavior for what
+is a contract concern, and each app could parse validation problems differently.
 
 The contract projects are AOT-compatible, so they must avoid reflection-based JSON and ASP.NET Core
 server-boundary dependencies.
@@ -44,7 +44,7 @@ belong in `.Contracts.Application`.
 
 ### Negative
 
-- Contract projects now reference HTTP client and logging abstractions.
+- Contract projects reference HTTP client and logging abstractions.
 - Each client needs a small source-generated JSON context.
 - HTTP outcome types must be documented and tested.
 
@@ -79,14 +79,13 @@ threshold does not determine whether the capability belongs in SharedKernel.
 validation errors, transport failures, and an optional materialized value. They do not add a response
 envelope to API payloads or wrap an application `Result<T>`.
 
-Caller cancellation, programmer errors, and local upload-content failures remain exceptions in the
-current implementation. Review stream and download clients against the same safety requirements, using
-contracts appropriate to their content lifetime and memory use. API shapes, result types, and error
-handling can evolve when that improves consistency and correctness.
+Caller cancellation, programmer errors, and local upload-content failures are exceptions. Review
+stream and download clients against the same safety requirements, using contracts appropriate to
+their content lifetime and memory use. API shapes, result types, and error handling can evolve when
+that improves consistency and correctness.
 
 Application routes, DTOs, authentication, caching, retry policy, and user-facing messages belong to their
-owning contract or Web projects. Their current implementations are subject to the same review and
-improvement as shared HTTP behavior.
+owning contract or Web projects and follow the same review as shared HTTP behavior.
 
 ## Links
 

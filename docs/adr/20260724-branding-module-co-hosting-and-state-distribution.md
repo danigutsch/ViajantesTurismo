@@ -2,26 +2,12 @@
 
 **Status**: Accepted - 2026-07-24
 
-**Amended**: 2026-10-24 - worker hosts follow bounded-context ownership; the Branding-to-Admin consumer runs in
-the Admin-owned `Admin.IntegrationEventWorker`.
-
-**Amended**: 2026-10-25 - contraction complete. With no production deployment, the standalone
-`ViajantesTurismo.Branding.ApiService` host and Admin's Branding HTTP edge were removed directly.
-
-**Amended**: logo bytes travel in the settings-changed event so Admin documents embed them without a live fetch.
-
-**Amended**: 2026-12-12 - the deviation that let the Admin Branding consumer retry without limit is resolved. A fenced
-event is deferred without using an attempt, and other failures are poisoned at the attempt limit the Catalog
-consumers use.
-
 ## Context
 
 Branding is a small business capability with its own settings, permissions, persistence, public reads,
-and management writes. Before this decision it ran in a separate `Branding.ApiService` process, some
-ViajantesTurismo HTTP contracts and route segments were in `SharedKernel.Branding`, and Admin document
-generation read Branding through API-to-API HTTP.
+and management writes. Admin document generation needs the current Branding settings and logo.
 
-The process boundary is more expensive than the capability requires, but moving Branding into Catalog's
+A process of its own is more expensive than the capability requires, but moving Branding into Catalog's
 domain or tables would erase useful ownership. Admin also needs a durable local view without receiving a
 Catalog database credential or adding an ordinary synchronous dependency on Catalog availability.
 
@@ -46,10 +32,14 @@ is deployed or production-ready.
 
 - Branding keeps one authoritative current-state record with a source epoch and a monotonic positive revision.
   Each write appends an immutable full-state revision and enqueues the full snapshot in its own Branding outbox,
-  in one transaction. This is event-carried state transfer, not event sourcing.
+  in one transaction. This is event-carried state transfer, not event sourcing. The settings-changed event carries
+  the logo bytes, so Admin documents embed the logo without a live fetch.
 - The Branding relay hands envelopes for consumer `admin` to the Catalog database's existing transport table.
   The Admin-owned `Admin.IntegrationEventWorker` claims them with a transport-only Catalog credential and applies
-  them to an Admin-owned projection through an Admin inbox and an epoch and revision watermark.
+  them to an Admin-owned projection through an Admin inbox and an epoch and revision watermark. Worker hosts follow
+  bounded-context ownership.
+- The Admin consumer defers a fenced event without using an attempt and poisons other failures at the attempt
+  limit the Catalog consumers use.
 - Admin reads Branding only from that local projection. It has no Catalog or Branding database or HTTP
   credential, and document generation fails closed while the projection is missing or recovering.
 - A source restore that rewinds the revision rotates the epoch through an audited recovery; ordinary delivery
@@ -75,7 +65,7 @@ transfer semantics. This decision adds no SignalR, SSE, WebSockets, distributed 
 projection framework.
 
 The transport, recovery, concurrency, cache and authorization mechanics, and the one deviation from this decision
-that remains open (old-epoch outbox rows are not superseded at the source), are maintained in
+(old-epoch outbox rows are not superseded at the source), are maintained in
 [Branding](../branding.md#state-and-delivery). Production roles are listed in
 [Branding co-hosting readiness](../operations/production-readiness.md#branding-co-hosting-readiness), and cache
 lifetimes in the [caching strategy](../caching-strategy.md).
@@ -85,8 +75,8 @@ lifetimes in the [caching strategy](../caching-strategy.md).
 ### Positive
 
 - Branding keeps clear data, contract, permission, and migration ownership without its own executable.
-- Admin document generation becomes independent of Catalog HTTP and database availability after its local
-  projection is seeded.
+- Admin document generation is independent of Catalog HTTP and database availability once its local projection
+  is seeded.
 - Full-state events, monotonic revisions, transactional outbox delivery, inbox idempotency, and watermarks make
   out-of-order delivery and replay explicit without an event-sourcing framework.
 - Co-hosting reuses the existing Catalog process and host-local output cache without adding Redis or another
@@ -97,8 +87,7 @@ lifetimes in the [caching strategy](../caching-strategy.md).
 - Full-state revision and event records duplicate a small document by design and require retention sizing.
 - Admin may serve its last applied Branding projection while delivery is delayed; watermark and poison health
   must make that staleness visible.
-- SharedKernel EF messaging needs context-qualified composition before Branding and Catalog outboxes can safely
-  coexist in one host.
+- Branding and Catalog outboxes in one host depend on context-qualified SharedKernel EF messaging composition.
 - Catalog and Branding share one process and all credentials available to it; logical module boundaries cannot
   contain a full process compromise or process-wide availability failure.
 

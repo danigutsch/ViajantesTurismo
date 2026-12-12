@@ -47,8 +47,6 @@ customer routes, including import upload binding and authorization.
 - `POST /bookings/{id}/payments` - Record payment
 - `DELETE /bookings/{id}` - Delete booking
 
-See the [Admin bounded-read migration](../../docs/admin-bounded-read-migration.md) for caller changes.
-
 ## Features
 
 - OpenAPI documentation

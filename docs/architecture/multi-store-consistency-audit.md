@@ -5,14 +5,14 @@ events, call external side effects, or run asynchronous processing.
 
 ## Summary
 
-- Media upload and processing currently touch database rows and media object storage.
+- Media upload and processing touch database rows and media object storage.
 - Admin tour creation writes the Admin database and EF outbox rows in the same `SaveChanges` unit.
 - Admin relays outbox envelopes into its PostgreSQL transport table. `Catalog.IntegrationEventWorker` claims
   transport batches and writes the Catalog event store behind Catalog's durable idempotency wrapper.
 - Catalog projection processing reads the event store, writes read models, then writes a checkpoint.
 - Public content, Branding settings, Catalog media metadata API, Admin
   booking/customer/tour mutations,
-  and HTTP API clients are single-store or caller-side flows in the current implementation.
+  and HTTP API clients are single-store or caller-side flows.
 
 ## Inventory
 
@@ -22,13 +22,10 @@ events, call external side effects, or run asynchronous processing.
 - Code: `src/ViajantesTurismo.Catalog.Application/Media/MediaImageUploadIntake.cs`.
 - Systems touched: malware scanner, media object storage, Catalog database metadata.
 - Failure window: object stored, then metadata persistence fails.
-- Existing mitigation before this audit: deterministic object key; cleanup only when domain metadata
-  validation fails before persistence.
-- Gap proven by test: `Accept_deletes_stored_object_when_metadata_persistence_fails` first failed
-  because the original object remained after metadata persistence failure.
-- Change made: cleanup now deletes the stored original object if metadata persistence throws.
-- Recommendation: compensation now; add reconciliation later if storage moves to a remote provider
-  where delete can fail independently.
+- Mitigation: deterministic object key. Compensation deletes the stored original object when metadata
+  validation or persistence fails (`Accept_deletes_stored_object_when_metadata_persistence_fails`), and
+  `MediaObjectReconciliationService` repairs an object whose delete fails.
+- Recommendation: keep request-path compensation with reconciliation as the durable repair path.
 
 ### Media original processing
 
@@ -36,12 +33,10 @@ events, call external side effects, or run asynchronous processing.
 - Code: `src/ViajantesTurismo.Catalog.Application/Media/MediaImageOriginalStoredIntegrationHandler.cs`.
 - Systems touched: media object storage and Catalog database metadata.
 - Failure window: variants stored, then metadata update fails.
-- Existing mitigation before this audit: deterministic variant keys; cleanup only when processed
-  domain state was invalid before persistence.
-- Gap proven by test: `Handle_deletes_stored_variants_when_metadata_persistence_fails` first failed
-  because generated variants remained after metadata persistence failure.
-- Change made: cleanup now deletes generated variants if metadata persistence throws.
-- Recommendation: compensation now; reconciliation later for orphaned variants and stale metadata.
+- Mitigation: deterministic variant keys. Compensation deletes generated variants when processed domain
+  state is invalid or metadata persistence fails (`Handle_deletes_stored_variants_when_metadata_persistence_fails`),
+  and `MediaObjectReconciliationService` repairs orphaned objects.
+- Recommendation: keep compensation with reconciliation as the durable repair path.
 
 ### Admin tour creation to Catalog event stream
 
@@ -102,11 +97,11 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Failure window: inner handler succeeds, then `Complete` fails; retry can re-run side effects after
   the lock expires.
 - Existing mitigation: lock duration and completion fingerprint.
-- Current runtime status: `SharedKernel.Idempotency.EntityFrameworkCore` provides
+- Runtime: `SharedKernel.Idempotency.EntityFrameworkCore` provides
   `EfIdempotencyStore<TContext>` and maps entries to Catalog's `messaging.idempotency_keys`.
   `Catalog.IntegrationEventWorker` consumes through this wrapper.
 - Recommendation: keep handler side effects idempotent by stable keys plus safe conflict handling, and
-  retain the durable Catalog idempotency row as the delivery guard for current message ingress.
+  retain the durable Catalog idempotency row as the delivery guard for message ingress.
 
 ### Catalog event-store projection runner
 
@@ -115,8 +110,8 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Systems touched: event store, projection read model store, projection checkpoint store.
 - Failure window: read model write succeeds, then checkpoint write fails.
 - Existing mitigation: checkpoint is written after applying events; retry replays the same events.
-  Current read-model upsert uses event position, so repeated projection is intended to be safe.
-- Recommendation: no change now. If projections gain non-idempotent side effects, add a projection
+  The read-model upsert uses event position, so repeated projection is safe.
+- Recommendation: no change. If projections gain non-idempotent side effects, add a projection
   inbox/checkpoint transaction or make each projection idempotent per event position.
 
 ### Catalog media metadata management API
@@ -192,15 +187,15 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Failure window: caller-visible HTTP failure only.
 - Recommendation: no multi-store pattern. Keep timeout/retry policy in shared HTTP client defaults.
 
-## SharedKernel candidates
+## SharedKernel building blocks
 
-- Reusable compensation helper: added as `SharedKernel.BuildingBlocks.Compensation` because request-path
-  compensation is a common host-agnostic workflow primitive and now has two media cleanup callers.
-- Outbox/inbox primitives: implemented as small EF Core provider code in
+- Reusable compensation helper: `SharedKernel.BuildingBlocks.Compensation`, because request-path
+  compensation is a common host-agnostic workflow primitive with the media cleanup callers.
+- Outbox/inbox primitives: small EF Core provider code in
   `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` and
   `SharedKernel.Idempotency.EntityFrameworkCore`; storage-neutral contracts live in
   `SharedKernel.Messaging.IntegrationEvents` and `SharedKernel.Idempotency`.
-- The SharedKernel EF provider defaults used by current Admin and Catalog mappings place messaging
+- The SharedKernel EF provider defaults used by the Admin and Catalog mappings place messaging
   tables in the `messaging` schema. ADR-040's context-qualified Branding outbox is the explicit
   `branding.outbox_messages` exception; Branding-to-Admin transport still uses the Catalog database's
   default `messaging.transport_messages` mapping.
@@ -208,5 +203,3 @@ and connection-resiliency guidance on transaction commit ambiguity:
 ## Follow-up implementation candidates
 
 1. Add operational alerting for exhausted relay/consumer retries and expired claims.
-2. Add a media reconciliation job after object storage becomes remote or delete failures need durable
-   repair outside the request path.

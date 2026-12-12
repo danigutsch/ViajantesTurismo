@@ -7,24 +7,17 @@ Generic documentation and repository-configuration tooling belongs to SharedKern
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
 The app pins [`0.1.0-alpha.1359.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1359.1)
-from clean library revision `8efb27090422214947df957b848c348e034187e3`. It keeps SDK 11.0.101, the action pin
-manifest and the third-party package versions of `0.1.0-alpha.1349.1`. It adds the package
-`PandaBear.SharedKernel.CodeAnalysis`, which has no dependencies and holds `[RuleExemption]`; `Testing`,
-`IntegrationTesting` and `AspNetCore.Authentication.Bff` depend on it. The analyzer rules `SKSTYLE028` (a `Task.Delay` or
-`Thread.Sleep` without a `TimeProvider` outside test compilations) and `SKSTYLE029` (an exemption without a real reason)
-warn, and neither reports here. Outbox and transport rows no longer derive from `EventEnvelope`; they expose it through
-`Envelope`, so the test helpers that read saved rows read that property. The new
-`IntegrationEventOutboxRelayOptions.DeferConsumeWhen` lets the Admin Branding consumer defer a fenced event without
-using an attempt, so it now shares the Catalog consumers' attempt limit. Schema, wire format and public API are
-unchanged. The pin records Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
-`dotnet release merge-evidence`.
+from clean library revision `8efb27090422214947df957b848c348e034187e3`. The pin records Linux and Windows package
+consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
 [Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48893720762)
+
+The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
+tag but cannot be staged again.
 
 ## Compatible dependency updates
 
 The Npgsql driver and EF provider use 11.0.0. EF Core, EF-backed Data Protection and the
-ASP.NET Core and extension packages use 11.0.1, the December 2026 security release. The
-Aspire EF adapter uses 17.0.1, the first stable Aspire 17 release of that package, whose
+ASP.NET Core and extension packages use 11.0.1. The Aspire EF adapter uses 17.0.1, whose
 `net11.0` dependencies name the 11.0.0 Npgsql provider. EF Design 11.0.1 allows Roslyn
 Workspaces 5.9.0, so `Directory.Packages.props` keeps both Workspaces packages on the
 compiler's 5.12.0. Each central transitive pin there
@@ -34,181 +27,33 @@ The application keeps a central OpenAPI.NET 3.11.1 version for the extension pre
 fix. Recheck that entry when adopting a candidate with the same upstream dependency floor.
 [OpenAPI.NET release](https://www.nuget.org/packages/Microsoft.OpenApi/3.11.1)
 
-AWS SDK for S3 4.1.4 keeps the 4.1.2.1 fix for intermittent rejection of seven-day presigned
-URL expiry.
+AWS SDK for S3 4.1.4 includes the fix for intermittent rejection of seven-day presigned URL expiry.
 The SeaweedFS tests cover storage compatibility with TLS and workload identity.
-The analyzer, browser test runner and coverage tool updates are recorded in the dependency
-review and CI configuration. EF and gRPC OpenTelemetry instrumentation retain their existing
-preview versions while their package lines have only preview releases.
+EF and gRPC OpenTelemetry instrumentation use preview versions because their package lines have
+only preview releases.
 [S3 package](https://www.nuget.org/packages/AWSSDK.S3/4.1.4) ·
 [AWS release notes](https://github.com/aws/aws-sdk-net/releases/tag/4.1.10.0) ·
 [Dependency review](../ci/dependency-license-evidence.md)
 
-## Runtime identifier upgrade
+## Package conventions
 
-The SharedKernel runtime identifier rename changes the Management Web token-session claims.
-An existing Management Web session signs out at its first authenticated request after adoption.
-Complete the rollout before asking operators to sign in again. Old and new Management Web
-instances recognize different claim names, so a mixed rollout can prompt another sign-in.
-After rollback, wait until all Management Web instances run the restored version before signing in again.
-Older server-side tickets still decrypt with the same Data Protection purpose and use
-`IssuedUtc` in place of the old session-start item. Cookie sign-out removes a rejected ticket.
-Remaining cached tokens expire under the established session policy.
-[SharedKernel runtime identifier change](https://github.com/danigutsch/PandaBear.SharedKernel/commit/aa5bbfd128b895f32d7af29ac4907d91bca5b13d)
-
-The EF package now records unique-rule names as `SharedKernel:UniqueRule`. The rename
-produces zero relational migration operations for Admin, Catalog, and Branding. Each context's
-next model-driven migration records the canonical key in its generated snapshot while preserving
-its committed migration history.
-
-The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.IdentityProvider`,
-`SharedKernel.AspNetCore.WebAnalytics.Umami`, and `SharedKernel.Aspire.Hosting.Umami` in their
-log and HTTP client identifiers.
-
-## Earlier candidates
-
-Candidate [`0.1.0-alpha.1349.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1349.1)
-came from library revision `f0f3a36f2d7419e6a163be8610904394186d1dc6`. Its release carries `candidate-packages.tar`, one
-archive of every package: `stage-candidate` downloads it first and falls back to single packages. Its action pin
-manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The candidate
-keeps SDK 11.0.101, the action pin manifest and the third-party package versions of `0.1.0-alpha.1314.1`. It adds the
-analyzer rules `SKSTYLE023` to `SKSTYLE027`, `SKTEST025` and `SKTEST026` as warnings, none of which reports here, and
-`SKTEST010` now accepts a listener that matches a source name owned by a referenced library without an
-`ActivitySource` instance, so this repository's three `SKTEST010` opt-outs are removed. The OpenApi package sets the
-`OpenApiGenerationEnvironment` MSBuild property to `OpenApiGeneration`, and `dotnet ci openapi` no longer sets the
-host environment; the generated Admin, Catalog and Branding documents are unchanged. The Lint job runs the new
-`dotnet repo verify-msbuild-overrides` check. It recorded Linux and Windows package consumption and NativeAOT for
-`net11.0` as `passed`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48795668530)
-
-Candidate [`0.1.0-alpha.1314.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1314.1)
-made its authentication and ASP.NET Core testing packages depend directly on `Microsoft.Bcl.Cryptography` 11.0.1, the
-version this repository pins centrally for GHSA-jhxf-6qff-p2jg. It recorded Linux and Windows package consumption and
-NativeAOT for `net11.0` as `passed`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48607033006)
-
-Candidate [`0.1.0-alpha.1286.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1286.1)
-added the analyzer rules `SKASPNET002`, `SKASPNET003`, `SKDOM004` and the disabled `SKSTYLE022`, and the package
-`PandaBear.SharedKernel.CommandLine.Analyzers`, which replaced this repository's own analyzers. It recorded Linux and
-Windows package consumption and NativeAOT for `net11.0` as `passed`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48418837251)
-
-Candidate [`0.1.0-alpha.1182.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1182.1)
-moved to SDK 11.0.101, Aspire 17.0.1, EF Core 11.0.1 and xunit 4.0.4 and added the analyzer rule `SKSTYLE021`. It
-recorded Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48252797349) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48259722650)
-
-Candidate [`0.1.0-alpha.1074.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1074.1)
-recorded Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`.
-[Merged artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47152340777) ·
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/47162658668)
-
-Candidate [`0.1.0-alpha.1049.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1049.1)
-raised the release download retries of `stage-candidate` to seven and added the code-metrics tool.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46745644664)
-
-Candidate [`0.1.0-alpha.1041.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1041.1)
-approved `github/codeql-action` v4.39.5 in the action pin manifest and added `SecureFile.WriteAllBytes`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46728265554)
-
-Candidate [`0.1.0-alpha.1027.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1027.1)
-added the exposure defaults for HTTP hosts: the explicit allowed hosts check, the client address trust check,
-IPv6 prefix partitions in the remote-address rate-limit policies and `https`-only service names outside Development.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/46507769937)
-
-Candidate [`0.1.0-alpha.774.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.774.1)
-updated the host, observability and mediator registration names and introduced the short .NET tool commands.
-[Published artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45174602104)
-
-Candidate [`0.1.0-alpha.727.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.727.1)
-let Admin commands declare transaction locks without an Entity Framework dependency. The consumer verifier
-also began validating committed lock exemptions for the selected solution.
-[Published artifact validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45034665982)
-
-Candidate [`0.1.0-alpha.719.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.719.1)
-introduced the optional BFF cache concurrency contract. Management Web uses it for conditional replacement and deletion
-of protected PostgreSQL token entries. The [published validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45029597240)
-verified Linux and Windows consumption and NativeAOT.
-
-Candidate [`0.1.0-alpha.716.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.716.1)
-introduced shared sitemap and theme CSS endpoints, filesystem object storage and media helpers, upload deadlines,
-documentation generators, test fixtures, and migration artifact verification. Its Linux and Windows package consumption
-and NativeAOT evidence is recorded in
-[SharedKernel validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/45005831777).
-
-Candidate [`0.1.0-alpha.653.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.653.1) was the first
-.NET 11-only candidate adopted here.
-On top of `0.1.0-alpha.649.1` it targets .NET 11 only, so this adoption moves the application to
-`net11.0` and SDK 11.0.100, the SDK `stage-candidate` requires to match SharedKernel's. ASP.NET Core and the
-`Microsoft.Extensions.*` packages the candidate requires are on the 11.0.0 line, `Microsoft.OpenApi` is 3.11.0 (required
-by `Microsoft.AspNetCore.OpenApi` 11) and the analyzers build against Roslyn 5.12. The Entity Framework family stays on
-10.x (EF Core 10.0.15, Npgsql's EF provider 10.0.3, the EF Core health check, data protection and Sqlite packages) until
-Npgsql's EF provider 11 is stable; `dotnet-ef` stays on the EF Core 10 line. `PandaBear.IO.ReadOnlyMemoryStream` is
-removed in favor of `System.IO.ReadOnlyMemoryStream`. .NET 11 also reports new analyzer diagnostics and changes some runtime
-behavior; SharedKernel's `docs/dotnet-multi-targeting.md` lists them. The history below applies to the earlier candidates.
-Version `0.1.0-alpha.649.1`, on top of `0.1.0-alpha.557.1`, moved to the .NET 10.0.15 security release and SDK 10.0.404 and raised OpenTelemetry to
-1.21, Microsoft.OpenApi to 2.13, Playwright to 1.64.1, xUnit v3 to 4.0.3 and Magick.NET to 15.1.0. That adoption raised
-the matching central versions. The tool engines moved from `tools/Shared` into `src` libraries, so the setup scripts and
-`build-sharedkernel-tool` check out the `src` and `tools` cone. It added `InvariantStringWriter` and SKTEST022 for captured test
-output, page-view targets in `AspNetCore.WebAnalytics` with an Umami website resource for Aspire, `Money.CreateFromInput`,
-CPF input that ignores separators anywhere, Pix email keys checked without a regular expression, accessible form fields and
-focus-keeping confirmations in `Blazor`, and a theme preview whose sample headings are no longer heading elements. The CI tool
-also blocks restores whose vulnerability audit could not run (NU1900 and NU1905). Version `0.1.0-alpha.557.1` made SKTEST002
-require the canonical casing of listed acronyms and type names in test method names (`json` becomes `JSON`, `id` becomes
-`ID`, `uri` becomes `URI`). A repository can add its own segments with `sharedkernel_testing_additional_allowed_segments` in `.editorconfig`;
-SKTEST021 reports a malformed entry. It also made the CI tool report a parse error for a non-numeric `--timeout-minutes`.
-Version `0.1.0-alpha.547.1` added shared test doubles: `Testing.ObjectStorage` (`InMemoryObjectStore`),
-`Testing.MalwareScanning` (`TestMalwareScanner`), recording, routing and gated HTTP handlers in `Testing.Http`,
-`StreamFormFile` in `Testing.AspNetCore`, and cancellation and disposal streams in `Testing`; the application's local
-copies of these fakes are removed. It also adds the `prune-prereleases` command of the SharedKernel CI tool and shortens
-the default local candidate version. Version `0.1.0-alpha.541.1` added the public-site building blocks (`Blazor.Site`, `AspNetCore.Localization`,
-`ServiceDefaults`, `Aspire.Hosting`, `EntityFrameworkCore.Npgsql`), BFF token management in
-`AspNetCore.Authentication.Bff` that replaces Duende.AccessTokenManagement, and system-test infrastructure. It is breaking:
-the service defaults own the `HttpClient` pipeline, `AddHttpClientDefaults` is removed and `ImageSanitizing` is renamed
-`UploadSanitizing`. It also adds image format and animation probing with PNG encoding, and raises the ASP.NET Core floors to
-10.0.14. Version `0.1.0-alpha.530.1` added `EditSession` to `PandaBear.SharedKernel.Blazor` (its `Sync` loads with a
-`ValueTask`), made the unhandled-exception handler answer a client that accepts only HTML with the problem body, and moved
-Aspire to 13.6.5 for CVE-2026-120006 and CVE-2026-118740. Version `0.1.0-alpha.521.1` made the coverage gate ignore compiler-generated
-methods, added ordered document blocks (`DocumentBlock` and `DocumentSection.Blocks`), documented how a host keeps its own
-client-error body through `ProblemDetailsOptions`, and added the sandbox settings and packages updates commands of the
-SharedKernel tools. Version `0.1.0-alpha.511.1` had split `PandaBear.SharedKernel.AspNetCore` into a core plus `AspNetCore.Authentication`,
-`AspNetCore.RateLimiting`, `AspNetCore.Seo` and `Idempotency.AspNetCore` (new namespaces `PandaBear.AspNetCore.Authentication`,
-`.RateLimiting`, `.Seo` and `PandaBear.Idempotency.AspNetCore`; `AddSecurityEventTelemetry` became
-`AddAuthenticationEventTelemetry` and `AddRateLimitEventTelemetry`). It kept `lockExemptProjects`.
-The packages, symbol archives and manifest are published in GitHub prerelease
-[`v0.1.0-alpha.653.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.653.1).
-The pin records Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
-`sharedkernel-version merge-evidence` from SharedKernel's published-candidate run
-[44146765771](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/44146765771), and stable promotion as `pending`.
-
-`SKTEST018` requires execution traits in test projects. `.editorconfig` sets it to `warning`, which the repository treats
-as an error during builds.
-
-The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
-tag but cannot be staged again. The previews this repository pinned before, from `0.1.0-alpha.649.1` at revision
-`db8fd3fcec1c362e8741c59ef441596e9499a7c3` back to `0.1.0-alpha.521.1`, are pruned once this adoption lands; their
-application validation is historical evidence.
-
-The former candidate `1.2.0-alpha.20261023.1` at library revision
-`cc826be664bfc2dc087fe5a140f7232b4f65967d` is retired. Its release was deliberately deleted;
-do not recreate, download, restore, or execute its artifacts. Earlier compatibility and package
-validation results are historical evidence, not approval to consume a retired candidate.
-
-HTTP test factories apply `AddTestRequestBindingDefaults` from `PandaBear.Testing.AspNetCore`.
-Direct TestServer and Kestrel test hosts register the same extension. Invalid bodies return HTTP 400
-in Development and Production test environments; ordinary application startup keeps framework defaults.
-
-Dependency review retains main's separately reviewed immutable generator source revision. Its shared
-`dependency snapshot` command compares committed lockfiles without restoring historical packages.
-The application-owned duplicate generator has been removed. Review generator source independently
-of the runtime package pin.
-The Results runtime includes its generator, so do not add a separate Results generator package.
-
-CSV structure parsing and advisory-lock hashing use the Tabular and Npgsql packages. Application
-import interfaces, accepted headers, normalization, business errors, and lock identities remain local.
-The CSV parser preserves the existing simple comma-splitting behavior; quoted commas, escaping, and
-multiline fields remain unsupported.
+- `SKTEST018` requires execution traits in test projects. `.editorconfig` sets it to `warning`, which the repository
+  treats as an error during builds.
+- HTTP test factories apply `AddTestRequestBindingDefaults` from `PandaBear.Testing.AspNetCore`. Direct TestServer and
+  Kestrel test hosts register the same extension. Invalid bodies return HTTP 400 in Development and Production test
+  environments; ordinary application startup keeps framework defaults.
+- The named HTTP clients use `SharedKernel.AspNetCore.Authentication.Bff.IdentityProvider`,
+  `SharedKernel.AspNetCore.WebAnalytics.Umami`, and `SharedKernel.Aspire.Hosting.Umami` in their log and HTTP client
+  identifiers.
+- The Results runtime includes its generator, so do not add a separate Results generator package.
+- CSV structure parsing and advisory-lock hashing use the Tabular and Npgsql packages. Application import interfaces,
+  accepted headers, normalization, business errors, and lock identities stay local. The CSV parser splits on commas
+  only; quoted commas, escaping, and multiline fields are unsupported.
+- Dependency review uses its own reviewed, immutable generator source revision. Its shared `dependency snapshot`
+  command compares committed lock files without restoring packages. Review generator source independently of the
+  runtime package pin.
+- Generic outbox and idempotency implementation tests live in the library persistence test project. Application tests
+  verify domain dispatch, saved envelopes, registration, and schema policy through public package interfaces.
 
 ## Stage the candidate
 
@@ -226,9 +71,8 @@ Without a library root, setup clones the public
 [PandaBear.SharedKernel source](https://github.com/danigutsch/PandaBear.SharedKernel) into the ignored
 `.local/sharedkernel-source/SharedKernel.CI.Tool` as a blobless, cone sparse checkout of `src` and
 `tools`, which hold every library the tool can reference, fetches the pinned `libraryRevision`, and checks
-it out detached. It reuses that directory only when it is this sparse clone, or one made for the earlier
-`tools/SharedKernel.CI.Tool` and `tools/Shared` cone, which it moves to `src` and `tools`; otherwise it
-stops and leaves the directory in place. `--library-root` names a clean checkout of the exact revision instead.
+it out detached. It reuses that directory only when it is this sparse clone; otherwise it stops and
+leaves the directory in place. `--library-root` names a clean checkout of the exact revision instead.
 
 Setup builds the CI tool inside the checkout with a locked restore, then runs:
 
@@ -293,7 +137,7 @@ package cache, then removes both. The working checkout's restore assets and bina
 identity does not establish compatibility with previously published `SharedKernel.*` packages.
 Rollback may use only an approved, non-retired compatible candidate after validation. Update the
 application dependency configuration, candidate manifest, and lock files together, then stage
-that candidate's exact artifacts. Retired releases must remain deleted and must not be consumed again.
+that candidate's exact artifacts. Never recreate or consume a retired release.
 
 ### Guard local consumer validation on Linux
 
@@ -402,11 +246,6 @@ and the slice's `cgroup.events` reports `populated 0`, stop it with
 If the slice is still populated, it holds a process the guard did not observe. Leave the slice
 running under its caps and inspect that process before removing anything.
 
-Generic outbox and idempotency implementation tests live in the library persistence test project.
-The transfer preserves 37 guards in library test commit `3752abb54681e28f4d16abd29966bab3819dd0ea`;
-application tests continue to verify domain dispatch, saved envelopes, registration, and schema policy
-through public package interfaces. This test-only commit does not change the pinned runtime artifacts.
-
 ## Shared CI references and the pin bump
 
 Generic CI pieces come from SharedKernel's
@@ -433,18 +272,10 @@ also compare SharedKernel's `.github/action-pins.json` with the third-party pins
 comment of each differing reference in the same change.
 
 Callers keep the triggers, concurrency groups, ignored-label rules, change planning, license values and permissions.
-Because GitHub reports a reusable call as `<caller job> / <called job>`, the required checks change names:
-
-| Previous check | Check after adopting the shared workflow |
-| --- | --- |
-| `PR Metadata` | `PR Metadata / Validate squash header` |
-| `Dependency Review` | `Dependency Review / Review` |
-| `Dependency snapshot (base)` | `Dependency snapshot (base) / Snapshot` |
-| `Dependency snapshot (head)` | `Dependency snapshot (head) / Snapshot` |
-| `Actionlint` (not required) | `Actionlint / Actionlint` |
-
-Update the `main` ruleset to require the two new names; `Build and Test`, `Lint`, `Quality Gate` and `Secret Scan` are
-unchanged. Do not merge before the ruleset accepts the new names, or the old checks stay pending forever.
+GitHub reports a reusable call as `<caller job> / <called job>`, so the checks are named
+`PR Metadata / Validate squash header`, `Dependency Review / Review`, `Dependency snapshot (base) / Snapshot`,
+`Dependency snapshot (head) / Snapshot`, and `Actionlint / Actionlint`. The `main` ruleset requires the first two
+together with `Build and Test`, `Lint`, `Quality Gate` and `Secret Scan`.
 
 ## CI and platform evidence
 

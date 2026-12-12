@@ -677,7 +677,7 @@ Deletion is not complete until every covered store and copy has the approved out
 ### Copies the application owns
 
 This table covers Admin document, customer and data-subject data. It lists what the application's own
-code keeps outside the primary rows, read from the code on 2026-11-30.
+code keeps outside the primary rows.
 
 | Copy | What it holds | How a deletion reaches it | How to verify |
 | --- | --- | --- | --- |
@@ -700,10 +700,6 @@ code keeps outside the primary rows, read from the code on 2026-11-30.
 - **Retention of export files and of the history.** Both hold the customer identifier of an erasure.
 - **Copies the deployment adds.** Database replicas, log and trace stores, and monitoring exports are
   not application code. Their owners, latency and verification belong to the deployment.
-
-Two lines of [production readiness](production-readiness.md#backup-restore-and-disaster-recovery)
-describe Redis as holding Management sessions or cached data. The code keeps sessions and data
-protection keys in the Management security database, so those lines are out of date.
 
 ## Follow-up work
 

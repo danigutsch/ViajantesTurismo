@@ -1,6 +1,6 @@
 # DDD Analyzer Rule Catalog
 
-Owner: repository maintainers. Reviewed October 24, 2026.
+Owner: repository maintainers.
 Scope: enforcement rules for the domain-model standards in the [rich domain model guide](domain/RICH_DOMAIN_MODEL.md).
 The enforcement split is decided in
 [ADR-042](adr/20261024-ddd-standards-enforcement.md). Rules ship only when they are precise enough to avoid DTO,
@@ -15,6 +15,8 @@ read-model, persistence, serializer, and EF materialization false positives.
 - [Suppression policy](#suppression-policy)
 - [Prioritization](#prioritization)
 - [Rule details](#rule-details)
+- [Audit checks](#audit-checks)
+- [Domain enum inventory](#domain-enum-inventory)
 - [Research summary](#research-summary)
 - [Follow-up issue template](#follow-up-issue-template)
 - [Related Documentation](#related-documentation)
@@ -29,16 +31,16 @@ read-model, persistence, serializer, and EF materialization false positives.
 
 ## Rule catalog
 
-| ID | Rule | Mechanism | Severity | Code fix | Status | Roadmap |
-| --- | --- | --- | --- | --- | --- | --- |
-| DDD001 | Domain events implementing `IDomainEvent` end with `DomainEvent` | `SKSTYLE008` in `PandaBear.SharedKernel.Style.Analyzers` | Warning | Rename when no conflict exists | Shipped | — |
-| DDD002 | Integration events implementing `IIntegrationEvent` end with `IntegrationEvent` | `SKSTYLE022` in `PandaBear.SharedKernel.Style.Analyzers`, enabled in `.editorconfig` | Warning | Rename when no conflict exists | Shipped | — |
-| DDD003 | Domain types do not expose non-private, non-`init` setters | `SKDOM001` in `PandaBear.SharedKernel.Domain.Analyzers` | Warning | Make setter private when safe | Shipped | RM-149, RM-152 |
-| DDD004 | Domain types do not expose mutable collections outside their assembly | `SKDOM002`, plus SDK rules CA1002, CA1819, and CA2227 | Warning | None | Shipped | RM-149 |
-| DDD005 | Application, API, and UI code does not repeat domain decisions from raw state | Review and skill-driven audit | — | None | Decided: no analyzer | RM-151 |
-| DDD006 | Child entities change only through their aggregate root | `DddConventionsTests` architecture test | Test failure | None | Shipped | RM-149 |
-| DDD007 | Domain enums do not drive business decisions outside the domain | Review and skill-driven audit | — | None | Decided: no analyzer | RM-150 |
-| DDD008 | Domain assemblies do not reference framework adapters | `LayerDependencyTests` architecture test | Test failure | None | Shipped | — |
+| ID | Rule | Mechanism | Severity | Code fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| DDD001 | Domain events implementing `IDomainEvent` end with `DomainEvent` | `SKSTYLE008` in `PandaBear.SharedKernel.Style.Analyzers` | Warning | Rename when no conflict exists | Enforced |
+| DDD002 | Integration events implementing `IIntegrationEvent` end with `IntegrationEvent` | `SKSTYLE022` in `PandaBear.SharedKernel.Style.Analyzers`, enabled in `.editorconfig` | Warning | Rename when no conflict exists | Enforced |
+| DDD003 | Domain types do not expose non-private, non-`init` setters | `SKDOM001` in `PandaBear.SharedKernel.Domain.Analyzers` | Warning | Make setter private when safe | Enforced |
+| DDD004 | Domain types do not expose mutable collections outside their assembly | `SKDOM002`, plus SDK rules CA1002, CA1819, and CA2227 | Warning | None | Enforced |
+| DDD005 | Application, API, and UI code does not repeat domain decisions from raw state | Review and skill-driven audit | — | None | No analyzer |
+| DDD006 | Child entities change only through their aggregate root | `DddConventionsTests` architecture test | Test failure | None | Enforced |
+| DDD007 | Domain enums do not drive business decisions outside the domain | Review and skill-driven audit | — | None | No analyzer |
+| DDD008 | Domain assemblies do not reference framework adapters | `LayerDependencyTests` architecture test | Test failure | None | Enforced |
 
 Writes to entity state from outside the owning type are covered by DDD003 together with C# accessibility: once every
 setter is private, the compiler rejects external writes. Reflection-based materialization in Infrastructure is out of
@@ -78,13 +80,13 @@ allowed for these rules.
 
 | Rule | Value | False-positive risk | Cost | Outcome |
 | --- | --- | --- | --- | --- |
-| DDD003 | High: blocks the most common encapsulation leak | Low with project scope | Low; mechanical fix | Shipped first, with the code fix |
-| DDD004 | Medium: closes the gap the SDK rules leave for `IList<T>`-style interfaces | Low with project scope and visibility check | Low | Shipped |
-| DDD006 | High: found a real bypass of a capacity invariant | Low; children are inferred from exposure | Low | Shipped |
-| DDD008 | Medium: guards purity that is clean today | Low | Low | Shipped |
+| DDD003 | High: blocks the most common encapsulation leak | Low with project scope | Low; mechanical fix | Analyzer with code fix |
+| DDD004 | Medium: closes the gap the SDK rules leave for `IList<T>`-style interfaces | Low with project scope and visibility check | Low | Analyzer |
+| DDD006 | High: guards aggregate invariants such as tour capacity | Low; children are inferred from exposure | Low | Architecture test |
+| DDD008 | Medium: guards domain purity | Low | Low | Architecture test |
 | DDD005 | Medium | High for a per-compilation analyzer | High | Audit and review |
 | DDD007 | Low: risky sites concentrated in a few handlers | High for a blanket enum rule | Medium | Audit and review |
-| DDD002 | Low | Low | Low | Candidate |
+| DDD002 | Low | Low | Low | Analyzer |
 
 ## Rule details
 
@@ -136,10 +138,11 @@ outcome, and the same decision appears in two or more places. Scope is the whole
 projections, DTO copies, and display formatting. Suggest a name only when an existing domain term fits; otherwise give a
 manual refactoring hint.
 
-- Positive (fixed): `DocumentMapper` and `GetFinalizedDocumentArtifactHandler` both decided "finalized artifact
-  available" from a document's status and artifact fields; both now use `DocumentDraft.HasAvailableFinalizedArtifact`.
-- Positive (fixed): seven document handlers repeated `document.Type == DocumentType.PaymentInstructions` to route
-  payment-instruction documents to their own workflow; they now use `RequiresPaymentInstructionWorkflow`.
+- Positive: a mapper and a handler both deciding "finalized artifact available" from a document's status and artifact
+  fields. The domain names that decision `DocumentDraft.HasAvailableFinalizedArtifact`.
+- Positive: document handlers each comparing `document.Type == DocumentType.PaymentInstructions` to route
+  payment-instruction documents to their own workflow. The domain names that decision
+  `RequiresPaymentInstructionWorkflow` on the draft and lineage.
 - Negative: `QueryService.cs:160` orders bookings by status in a query projection.
 - Negative: `MediaImageAccessibilityDraftService.cs:35` rejects an unset language as input validation.
 - Negative: `DevelopmentDataInitializer.cs:364` filters seed data.
@@ -151,19 +154,64 @@ display code would make it noisy. Revisit only if two audits find recurring miss
 
 A child entity is an `IEntity<>` type that is not an `IAggregateRoot` and that another entity exposes through a public
 property, directly or as an `IEnumerable<T>` element. Child entities must not declare public constructors or public
-methods returning `Result` or `Result<T>`. Today the children are `Booking` and `DocumentDraft`.
+methods returning `Result` or `Result<T>`. The children are `Booking` and `DocumentDraft`.
 
 ### DDD007 domain enums
 
 Keep stable labels and audit vocabulary as enums. Lifecycle enums stay public for display, mapping, sorting, and
 filtering; branching on them outside the domain to decide a business outcome moves behind a domain predicate. A blanket
 enum analyzer is rejected: the risky sites are concentrated in a few handlers, and no automatic fix is safe. The
-[domain model audit](domain/domain-model-audit.md#domain-enum-inventory) holds the inventory.
+[domain enum inventory](#domain-enum-inventory) classifies each enum.
 
 ### DDD008 framework adapters
 
 Domain assemblies must not reference System.Text.Json, DataAnnotations, System.Net.Http, EF Core, ASP.NET Core,
 Microsoft.Extensions.Logging or Http, or Roslyn assemblies. Package-level adapter bans stay in the layer dependency tests.
+
+## Audit checks
+
+The `rich-domain-model` agent skill reviews these checks alongside DDD005 and DDD007. Each actionable gap needs a
+failing test before the production change.
+
+- **Child entities change through the root.** A child's factory and mutators are `internal`, and every aggregate
+  invariant, such as `Tour` capacity on booking confirmation, applies on the root's path.
+- **Domain and persistence limits agree.** A domain length or range limit matches the database column, so valid domain
+  values never fail at save time. Use the domain limit constants, such as `AdminDomainLimits`, instead of literals.
+- **Results are checked.** Application mappers return `Result<T>` and handlers collect the errors; they never read
+  `.Value` from an unchecked `Result`.
+- **Factories return results.** Entities have no public constructors; `Create` returns `Result<T>`.
+- **Revisions are atomic.** A multi-field update, such as `Customer.Revise` or `Tour.Revise`, validates every value
+  before applying any change, so a failure cannot leave the aggregate partly changed.
+- **Read DTOs carry domain facts.** Pages and endpoints read facts such as `AvailableSpots`, `IsFullyBooked`,
+  `CanModifyBookedServices`, or `CanBeRemoved` from the DTO, which maps them from the aggregate, instead of
+  recomputing them from raw status.
+- **Lifecycle questions are domain predicates.** Document workflows ask `CanBeginReview`, `IsFinalized`, `IsRetired`,
+  or `WithdrawApproval` instead of comparing `DocumentStatus` values.
+- **Creation is idempotent per command.** A create command supplies one identifier across its transaction attempts and
+  returns that identifier on replay; the aggregate rejects a second child with the same identifier, and factories reject
+  an empty one.
+- **Value objects compare structurally.** `ContactInfo`, `Address`, and `Discount` derive from the SharedKernel
+  `ValueObject` base. `BookingPriceBreakdown` owns component price limits and the positive discounted-total invariant,
+  and `Tour.UpdateBookingDetails` validates the complete candidate selection before applying it.
+- **Value object factories validate selections.** Preference and pricing factories reject undefined enum values and
+  currencies outside the `FinancialCurrencies` set.
+- **Catalog decisions return results.** `CatalogTour.ChangePresentation` and `Publish` return `Result` values from
+  `CatalogTourErrors`, and media processing transitions live on `PublicMediaImage`.
+
+Management forms use `BookingPricePreview` for incomplete draft input. It is a display value; server-side booking
+acceptance stays a domain responsibility, which avoids a Management-to-Domain dependency.
+
+## Domain enum inventory
+
+Every public enum in the Admin and Catalog domain projects falls into one category below. Branch sites outside the
+domain are seed data, query ordering, input guards, store filters, or rendering switches. Classify a new domain enum
+here in the change that adds it.
+
+| Category | Enums | Decision |
+| --- | --- | --- |
+| Stable labels | `BikeType`, `RoomType`, `BedType`, `PaymentMethod`, `DiscountType`, `DocumentType`, `DocumentAudience`, `DocumentPrivacyClassification`, `DocumentDispositionKind`, `DocumentRetentionPurgeKind`, `IdentityVerificationMethod`, `PaymentAccountKind`, `BrazilianAccountType`, `PaymentAccountVerificationMethod`, `SubjectRequestKind` | Keep as enums |
+| Reasons and audit vocabulary | `DocumentAuditOutcome`, `DocumentAuditReasonCode`, `DocumentAuditOperation`, `DocumentManualReviewReasons`, `DocumentReplayOutcome`, `DocumentRetentionPurgeOutcome`, `DocumentReviewFreshnessWarnings`, `DocumentVoidReason`, `FinancialReason`, `PaymentAccountReason`, `PaymentAccountReviewOutcome`, `PhotoCreditOperation`, `StaffDirectoryChange`, `SubjectRequestAction`, `SubjectRequestRefusalReason` | Keep as enums |
+| Lifecycle states | `BookingStatus`, `PaymentStatus`, `DocumentStatus`, `DocumentLegalTextApprovalState`, `DocumentTemplateApprovalState`, `PaymentAccountStatus`, `MediaImageProcessingStatus`, `PhotoCreditStatus`, `PublicContentPublicationState`, `SubjectRequestStatus` | Keep public for display, mapping, and filtering; decisions go behind domain predicates |
 
 ## Research summary
 
@@ -197,9 +245,6 @@ Each implementation issue should include:
 - severity and rollout plan
 - code-fix decision
 - analyzer tests and public API or release-note updates
-
-Open follow-ups: the behavior-placement fixes listed in the
-[domain model audit](domain/domain-model-audit.md#findings).
 
 ## Related Documentation
 

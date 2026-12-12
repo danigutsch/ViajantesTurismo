@@ -5,16 +5,15 @@
 ## Context
 
 The [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md) requires that domain state changes through behavior,
-setters stay private, collections are exposed read-only, and handlers do not decide outcomes from raw state. Those rules
-were enforced only by review and two value-object architecture tests. The DDD standards roadmap work (RM-148 through
-RM-152) asked for a documented rule catalog, encapsulation enforcement, a decision on exposed enums, a decision on
-repeated external checks, and a first analyzer with a code fix, without false positives on DTOs, read models,
-persistence models, serializers, or EF Core materialization.
+setters stay private, collections are exposed read-only, and handlers do not decide outcomes from raw state. The
+repository needs a documented rule catalog, encapsulation enforcement, a decision on exposed enums, a decision on
+repeated external checks, and an analyzer with a code fix, without false positives on DTOs, read models, persistence
+models, serializers, or EF Core materialization.
 
 Repository policy places reusable analyzers, code fixes, and test helpers in SharedKernel
 ([SharedKernel consumption](../SHAREDKERNEL_CONSUMPTION.md)). The setter and collection rules are generic, so they are
-reusable library code. A 2026-10-24 audit found no setter or collection violations, one aggregate-boundary leak, and
-several handlers deciding from raw state ([domain model audit](../domain/domain-model-audit.md)).
+reusable library code. Aggregate-boundary leaks and handlers deciding from raw state, by contrast, need whole-solution
+judgment.
 
 ## Decision
 
@@ -30,10 +29,10 @@ Split enforcement by what each mechanism sees best:
   their aggregate root; `LayerDependencyTests` keeps framework adapters out of domain assemblies.
 - **Repeated external checks stay a review and audit concern.** A per-compilation analyzer cannot see the same decision
   repeated across application, API, and Razor projects without high false-positive risk. The `rich-domain-model` agent
-  skill and the audit page own this check.
+  skill and the catalog's [audit checks](../DDD_ANALYZER_RULE_CATALOG.md#audit-checks) own this check.
 - **No enum analyzer.** Domain enums stay public for display, mapping, and filtering; decisions move behind domain
   predicates when the audit finds them.
-- **Suppressions stay exceptional.** None exist. A new suppression needs a code-owner-reviewed justification and an
+- **Suppressions stay exceptional.** A suppression needs a code-owner-reviewed justification and an
   update to `AnalyzerSuppressionPolicyTests`; project-wide `NoWarn` and severity downgrades are not allowed.
 
 The [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md) is the canonical modeling guidance, and the

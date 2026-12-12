@@ -557,7 +557,6 @@ jobs:
             src/**/*.md
             tests/**/*.md
             benchmarks/**/*.md
-            samples/**/*.md
           separator: ","
 
       - name: Lint changed Markdown files in pull requests
@@ -584,7 +583,6 @@ jobs:
             src/**/*.md
             tests/**/*.md
             benchmarks/**/*.md
-            samples/**/*.md
           config: .markdownlint-cli2.jsonc
 
       - name: Build SharedKernel repository tool with the action pin check

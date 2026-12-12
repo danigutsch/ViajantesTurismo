@@ -111,7 +111,7 @@ state changes atomically. Use an explicit durable path for rejected attempts tha
 Approve retention and deletion by record class, including how holds restrain a purge. Backups and restores
 follow the same rules. [Document audit fields and retention](operations/document-retention-and-legal-hold.md#hold-audit-evidence)
 
-The first implementation slice is the existing Admin document audit. Its storage guards, denial tests,
+The Admin document audit is the reference implementation. Its storage guards, denial tests,
 and hold and purge evidence establish the pattern. Extend it for concrete payment and data-subject cases
 through the owning use cases after their authorization, retention and required evidence are defined.
 

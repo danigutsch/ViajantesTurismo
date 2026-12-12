@@ -39,33 +39,21 @@ covers the non-secret model, completion path, and endpoint origin.
 
 ## Local Ollama evaluation
 
-On 2026-11-22 and 2026-11-23, the isolated CPU probes used Ollama `0.40.17` and synthetic images
-through the existing SharedKernel OpenAI-compatible image-text adapter. The first run used the
-published `0.1.0-alpha.742.1` adapter. Qwen2.5-VL 3B described the same shapes correctly in
-English in 44.5 seconds and returned English for the Portuguese request in 39.7 seconds.
-The six versioned fixture and language cases took 31.3–39.8 seconds each. Only three passed
-the preliminary term checks and two Portuguese requests returned English. An unavailable model
-returned the expected provider error. Qwen3-VL 4B exceeded 150 seconds on its first synthetic
-request. [Ollama release](https://github.com/ollama/ollama/releases/tag/v0.40.17) ·
+Local CPU models served by Ollama through the SharedKernel OpenAI-compatible image-text adapter do not
+qualify for this use case. Qwen2.5-VL 3B (`qwen2.5vl:3b`, manifest
+`fb90415cde1ef08aa669ae74b082d49b158729b6db1ab183c941417d507e71a1`) took 30 to 45 seconds per synthetic
+fixture, omitted key subjects, and answered Portuguese requests in English, also with localized editorial
+context. Qwen3-VL 4B exceeded 150 seconds on its first request.
 [Qwen2.5 vision model](https://ollama.com/library/qwen2.5vl:3b) ·
 [Qwen3 vision model](https://ollama.com/library/qwen3-vl:4b)
 
-The follow-up used the application pin at the time, `0.1.0-alpha.727.1`, and the verified
-`qwen2.5vl:3b` model manifest `fb90415cde1ef08aa669ae74b082d49b158729b6db1ab183c941417d507e71a1`.
-It compared the original and localized editorial context for three previously failed
-fixture and language pairs. Requests in each pair used identical raster bytes. All six
-responses arrived in 32.71–45.00 seconds within the 100-second trial budget.
-Both English coast responses omitted the sea. The Portuguese closed-trail control was in
-English. The localized trial's apparent automatic pass counted `mar` inside `amarelo`.
-Replaying the same six outputs with whole-word matching found zero automatic passes. These
-findings reject the tested candidates for this use case. A full human score sheet remains
-necessary for a future candidate to qualify.
+Automatic term checks use whole-word matching: substring matching counts `mar` inside `amarelo`. Automatic
+checks alone never qualify a candidate; a future candidate also needs a full human score sheet.
 
-An application-boundary failure probe recorded bounded outcome and language tags and persisted
-no draft for either a provider 404 or a transport deadline. The 404 used the provider failure
-mapping. The historical transport deadline escaped that mapping while the caller token was
-active. Resolve and validate that behavior through the pinned candidate workflow before any
-future adoption. [SharedKernel adoption workflow](sharedkernel/development.md#adopt-a-library-change)
+At the application boundary, a provider 404 maps to the provider failure outcome, records bounded outcome
+and language tags, and persists no draft. A transport deadline that expires while the caller token is still
+active must take the same path; validate that behavior through the pinned candidate workflow before
+adopting a local model. [SharedKernel adoption workflow](sharedkernel/development.md#adopt-a-library-change)
 
 ## Observability
 

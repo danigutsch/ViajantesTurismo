@@ -4,7 +4,7 @@ This folder contains repository-owned performance and load testing assets.
 
 ## Structure
 
-- `k6/` contains the first implementation based on k6.
+- `k6/` contains the k6 scenarios.
 
 Repo terminology stays generic:
 

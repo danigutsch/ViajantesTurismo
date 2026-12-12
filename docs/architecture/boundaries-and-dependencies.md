@@ -7,16 +7,16 @@ check: the same command with `verify` instead of `generate`.
 Edit manual narrative outside generated markers; review under the
 [documentation governance policy](../DOCUMENTATION_GOVERNANCE.md#generated-output-review-and-finalization).
 
-This page documents the current source-controlled dependency shape. Planned changes are listed
-separately so diagrams can stay useful as repository structure evolves.
+This page documents the source-controlled dependency shape and the feature folder and composition
+conventions inside each layer.
 
 ## Current bounded-context ownership
 
 Admin owns booking and management workflows. Catalog owns public tour presentation. Branding is an
 independent logical module: `SharedKernel.Branding` owns pure validation/normalization, while the
 ViajantesTurismo Branding module owns contracts, application behavior, persistence, routes, defaults,
-permissions, and cache policy. The current executable is separate; ADR-040's target composes the module
-inside Catalog.Api without transferring ownership to Catalog. Admin publishes integration events;
+permissions, and cache policy. Catalog.Api hosts the module without transferring ownership to
+Catalog. Admin publishes integration events;
 Catalog consumes them and builds public read models.
 
 ```mermaid
@@ -293,9 +293,67 @@ SharedKernel package design decisions, such as the split between `SharedKernel.D
 `SharedKernel.BuildingBlocks`, are recorded in the SharedKernel repository. EF Core materialization rules for domain
 types are in the [rich domain model guide](../domain/RICH_DOMAIN_MODEL.md#purity).
 
+## Feature folder conventions
+
+Organize each use case within its owning layer and bounded context. A vertical slice is an ownership
+and navigation convention, not permission to combine projects, move business rules into endpoints,
+or share a DbContext across contexts.
+
+Use business capability first and operation second. Do not create a catch-all `Features` folder or
+duplicate a DTO solely to mirror a directory.
+
+| Artifact | Placement and ownership |
+| --- | --- |
+| HTTP endpoint | Owning API project, for example `Bookings/CreateBooking/CreateBookingEndpoint.cs` |
+| Wire request/response DTO and JSON metadata | Owning `Contracts.Application` or `Contracts.Http` project, grouped by capability; a folder move keeps namespace and API compatibility unless a break is reviewed |
+| Command and handler | Owning Application project, for example `Bookings/CreateBooking/`; no HTTP binding types in handlers |
+| Validation | Wire shape in the contract/API boundary; use-case validation beside the handler; business invariants in the Domain aggregate or value object |
+| Mapping | Operation-specific mapping beside its endpoint or handler in the appropriate layer; mappings with several real consumers stay capability-owned |
+| Persistence | Owning Infrastructure project, capability folder for store/configuration; DbContext ownership stays centralized |
+| Razor page and local state | `Components/Pages/<Capability>/<Operation>/`; keep routable page names and routes stable and keep exclusive helpers with the page |
+| Shared UI | Capability-owned components where only that capability uses them; `Components/Shared` only for actual reuse |
+| Tests | The test project for that layer, with matching capability/operation folders; never embed test types into a production project |
+
+API example: the CreateBooking endpoint and application command live under `Bookings/CreateBooking`
+in their separate projects, while booking rules stay in Admin.Domain and persistence in
+Admin.Infrastructure. `CreateBookingDto` stays in its contracts assembly.
+
+Web example: the customer import page and its exclusive workflow and conflict helpers live under
+`Components/Pages/Customers/Import/`. A genuinely reused country selector stays shared, and customer
+HTTP serialization stays in the Admin contracts assembly. The page keeps its `@page` route,
+authorization, scoped state, and accessible status announcements.
+
+Folder moves do not require simultaneous namespace, public type, route, assembly, or schema renames.
+Review Razor discovery and `_Imports.razor` scope when moving a component.
+
+## Feature composition contracts
+
+The `AddApplication`, `AddCatalogApplication`, infrastructure registration, and `Map*Endpoints`
+entrypoints are the composition roots. A feature with several registrations may expose one explicit
+`AddBookings`-style extension in the owning layer; a feature with route mappings may expose one
+explicit `MapBookings`-style extension in its API. Do not add such a wrapper for a single
+registration.
+
+Host startup calls the layer entrypoints; those call feature composition where it makes a group
+clearer. Do not introduce module discovery, reflection scanning, generic registries, service
+locators, marker interfaces, or a feature framework.
+
+- Register handlers/stores with the scoped lifetime. Do not capture them in singletons.
+- Bind and validate options at startup through the owning registration path. Infrastructure owns
+  provider and connection options; Application remains provider-independent.
+- Let the owning DbContext apply capability configurations explicitly. Never create one context per
+  operation. Preserve schema constants, transactions, event interception, outbox ownership, and
+  model conventions.
+- Apply version, authorization, rate limits, cache/no-store, and OpenAPI metadata at the route group
+  or operation boundary. Moving an endpoint must preserve effective metadata, not just URLs.
+- Keep web authentication, audience exchange, ticket/token storage, security headers, service
+  discovery, and antiforgery in host composition. Pages consume contract-owned clients.
+
+The model wiring is visible in
+[AdminWriteDbContext](../../src/ViajantesTurismo.Admin.Infrastructure/AdminWriteDbContext.cs) and
+[CatalogDbContext](../../src/ViajantesTurismo.Catalog.Infrastructure/CatalogDbContext.cs).
+
 ## Planned improvements
 
-- Keep SharedKernel provider packages small and library-shaped so they can move to the future standalone
-  SharedKernel repository without application-specific dependencies.
 - Generate diagrams from project, AppHost, or workflow sources when practical. Keep hand-authored
   diagrams only for conceptual rules that do not have a single source file.

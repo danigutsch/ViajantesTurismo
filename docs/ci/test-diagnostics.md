@@ -133,7 +133,7 @@ production telemetry access is outside this test workflow.
 
 ## Official research
 
-Reviewed October 20, 2026. Upstream describes capabilities; the limits and rollout above are local
+Upstream describes capabilities; the limits and rollout above are local
 recommendations, not upstream defaults.
 
 - [Aspire testing and log capture](https://aspire.dev/testing/write-your-first-test/): hosting tests and forwarding logs require deliberate setup.

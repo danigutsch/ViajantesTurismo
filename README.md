@@ -51,7 +51,7 @@ manage tours, travellers, bookings, payments, and customer-facing tour content i
 ViajantesTurismo/
 ├── src/            # Application, service, contract, and hosting projects
 ├── tests/          # Unit, contract, behavior, integration, system, and tooling tests
-├── tools/          # Repository-owned .NET tools
+├── scripts/        # Repository-owned .NET tools and helper scripts
 ├── benchmarks/     # Maintained performance harnesses
 └── docs/           # Canonical architecture, domain, workflow, and operations guidance
 ```
@@ -109,7 +109,6 @@ This script will:
 - ✅ Explain the Playwright browser install step (`dotnet ci install-playwright` after build)
 - ✅ Detect optional PSScriptAnalyzer for PowerShell linting (PowerShell only)
 - ✅ Detect optional `k6` availability for `tests/performance/`
-- ✅ Explain that Markdown and Gherkin lint tooling remains CI-owned for now
 - ✅ Explain CI-owned linting and optional local commit validation
 
 Required local tools for normal development:
@@ -214,8 +213,8 @@ See `setup-dev.ps1` or `setup-dev.sh` for detailed steps.
 
 ### Optional: Performance and Load Testing
 
-The repository now has a generic performance testing area under `tests/performance/`.
-The first implementation uses `k6`, but `k6` is an optional external CLI, not a repo-pinned package dependency.
+Performance scenarios live under `tests/performance/` and run with `k6`, an optional external CLI rather than a
+repo-pinned package dependency.
 Do not vendor or download a repo-local `k6` binary; install it at user/system level from a trusted package
 manager, or use the explicit Docker mode for a digest-pinned local run.
 

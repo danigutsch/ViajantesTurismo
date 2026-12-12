@@ -1,18 +1,16 @@
 # Cloud media object storage
 
-Cloud media storage uses AWS S3 as the first provider. The S3-compatible adapter is the SharedKernel
+Cloud media storage uses AWS S3 as its provider. The S3-compatible adapter is the SharedKernel
 package `PandaBear.SharedKernel.ObjectStorage.S3`, which implements the host-agnostic
 `PandaBear.SharedKernel.ObjectStorage` contract (`IObjectStore`). It supports application-owned object
 keys, object metadata, inventory, reads, writes and deletion. Catalog keeps the key policy
 (`CatalogDomainLimits.MaxMediaObjectKeyLength`), reconciliation and publishing rules, and binds the
-`Catalog:MediaObjectStorage` sections to the package options. SeaweedFS remains available for local development.
+`Catalog:MediaObjectStorage` sections to the package options. SeaweedFS serves local development.
 
-Garage v2.4.1 was rejected on 2026-10-21: the current adapter's upload fails with
-`Bad request: Invalid payload signature`. The rejected-provider evaluation tests were removed when
-hosted tests were consolidated; SeaweedFS remains covered by real storage integration tests. Its
-[AGPL-3.0 license](https://github.com/deuxfleurs-org/garage/blob/main-v2/LICENSE)
+Garage v2.4.1 is not supported: the adapter's upload fails with `Bad request: Invalid payload
+signature`. Its [AGPL-3.0 license](https://github.com/deuxfleurs-org/garage/blob/main-v2/LICENSE)
 and [S3 policy/versioning gaps](https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/)
-also require review before reconsideration.
+also require review before reconsideration. SeaweedFS is covered by real storage integration tests.
 
 ## Storage and scanning responsibilities
 

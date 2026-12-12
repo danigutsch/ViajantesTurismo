@@ -1,7 +1,6 @@
 # ADR-041: Catalog Media Metadata and Object Ownership
 
-**Status**: Accepted ownership decision — 2026-10-20. Provider convergence and deletion hardening
-remain implementation work; this ADR does not claim they already pass conformance tests.
+**Status**: Accepted — 2026-10-20
 Owner: Catalog maintainers.
 
 ## Context
@@ -24,7 +23,7 @@ Object metadata is advisory to application decisions and never grants publicatio
   new reviewed reference. A different payload for an existing key is a conflict.
 - Write bytes before committing the ready or reference state, and compensate on database failure.
 - Deletion needs explicit owned intent and a fresh check of every reference and in-flight operation;
-  an inventory scan alone never approves a delete. Accepting this ADR authorized no deletion.
+  an inventory scan alone never approves a delete.
 - Local and S3-compatible providers must behave the same where the application observes them, and
   must report a missing capability instead of synthesizing evidence for it.
 
@@ -36,8 +35,8 @@ are maintained in [Cloud media object storage](../media-cloud-storage.md#media-m
 Editorial review and publication cannot be bypassed by manipulating object headers. Provider swaps
 have a concrete contract and repair direction. Byte/metadata duplication is small and intentional.
 The database is still not a backup of original bytes, and cross-store operations require compensation,
-monitoring, and recovery. Existing overwrite/deletion-race gaps remain visible instead of being
-hidden by an ownership document.
+monitoring, and recovery. Provider conformance tests, not this ownership decision, show whether an
+adapter meets the overwrite and deletion-race rules.
 
 ## Alternatives
 

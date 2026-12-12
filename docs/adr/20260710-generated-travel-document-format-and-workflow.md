@@ -29,7 +29,7 @@ from approved drafts. Treat finalized PDFs as immutable derived artifacts.
 - Document revisions move through explicit states: `DraftGenerated`, `InReview`, `ChangesRequested`, `Approved`,
   `Finalized`, `Superseded`, and `Voided`. Finalization requires an approved draft, and a correction creates a new
   revision instead of editing a finalized artifact.
-- The renderer is chosen by the first implementation slice. It must produce accessible, selectable-text output
+- A separate decision chooses the renderer. It must produce accessible, selectable-text output
   that is deterministic for the same finalized draft, template version, and renderer version.
 
 The draft fields, accessibility requirements, storage, audit, retention, and privacy rules are maintained in the

@@ -31,17 +31,16 @@ copyleft, commercial, or weak-provenance license. Scanner output is evidence, no
 
 The `Dependency Review` workflow enforces the automatable portion for pull requests by failing on
 moderate-or-higher advisories and by allowing the routine-license set above for changed dependencies,
-subject to the exact preview metadata corrections below. Update this document and
+subject to the exact license metadata exceptions below. Update this document and
 `.github/workflows/dependency-review.yml` together when the routine license set changes.
 
-## Exact preview license evidence
+## Exact license metadata exceptions
 
-On October 21, 2026, the repository owner approved using the consumed packages' declared licenses
-for StreamJsonRpc `2.25.29` (MIT) and Magick.NET-Q8-AnyCPU `15.0.0` (Apache-2.0) while consuming
-SharedKernel candidate `1.0.0-alpha.20261021.2` at clean revision
-`f5975b60601e245bda6bb8e45559d8ce3a24a8e0`. On November 17, 2026, the owner approved Magick.NET-Q8-AnyCPU `15.1.0`
-(Apache-2.0) in place of `15.0.0` for candidate `0.1.0-alpha.649.1`, after the
-[15.1.0 native audit](ci/dependency-license-evidence.md#security-release-and-tool-engine-candidate).
+The repository owner approved using the declared licenses of StreamJsonRpc `2.25.29` (MIT) and
+Magick.NET-Q8-AnyCPU `15.1.2` (Apache-2.0) for dependency review, for the SharedKernel candidate
+pinned in `.config/sharedkernel-candidate.json`. The Magick.NET approval carries forward to a new
+candidate only while the
+[15.1.2 archive](ci/dependency-license-evidence.md#magicknet-1512-license-exception) stays unchanged.
 
 The pinned review Action ignores versions in package license exemptions. Before emitting either
 package-specific exemption, the workflow therefore checks that exact candidate version, revision,
@@ -49,22 +48,22 @@ and clean marker, and validates every occurrence of each package across the revi
 lock files. A changed candidate, stable version, missing approved package, or unexpected dependency
 version fails visibly and requires removing or explicitly re-reviewing the exemption.
 
-The [dependency license evidence record](ci/dependency-license-evidence.md) preserves nuspec hashes,
-upstream notices, owner approval, and the review deadline. No general MS-PL, NOASSERTION, or LGPL
-allowance is granted. Complete snapshots address false dependency additions independently of these
-metadata corrections. Magick.NET native notices and inclusion evidence still require a separate
-distribution review; the preview correction does not resolve those obligations.
+The [dependency license evidence record](ci/dependency-license-evidence.md) holds nuspec hashes,
+upstream notices, and the owner approvals. No general MS-PL, NOASSERTION, or LGPL allowance is
+granted. Complete snapshots address false dependency additions independently of these metadata
+exceptions. Magick.NET native notices and inclusion evidence still require a separate distribution
+review; the metadata exception does not resolve those obligations.
 
 ## Vulnerability severity gates
 
 Dependency Review fails pull requests on `moderate` or higher advisories because it evaluates newly
 introduced dependency changes. NuGet audit remains at `high` in `Directory.Build.props` because it runs
 for all projects during restore/build and may include advisory noise unrelated to the current change.
-The preview license corrections do not disable vulnerability checks.
+The license metadata exceptions do not disable vulnerability checks.
 
 ### NuGet audit policy
 
-Decision (owner default, recorded November 29, 2026 for owner review): keep
+Decision (owner default, pending owner review): keep
 `NuGetAuditLevel=high` with `NuGetAudit=true` and `NuGetAuditMode=all` in `Directory.Build.props`.
 The audit source stays `nuget.org` in `NuGet.Config`. Revisit this decision when the application
 publishes its first stable release.
@@ -83,8 +82,8 @@ Why `high` stays:
   block, and blocking is the intended outcome for them.
 - Moderate advisories are still gated where a change introduces them. Dependency Review fails a
   pull request that adds a dependency with a `moderate` or higher advisory.
-- The current graph has no hidden moderate advisories. The recorded comparison below found no
-  advisory diagnostics at either `high` or `moderate`.
+- The [full-solution comparison](#full-solution-audit-comparison) below shows whether the graph has
+  hidden moderate advisories.
 - Do not use `NuGetAuditSuppress` or `WarningsNotAsErrors` for `NU1903` or `NU1904` to unblock a
   build. Update the package, or add a documented transitive security pin. See
   [CODE_QUALITY](CODE_QUALITY.md).
@@ -95,15 +94,6 @@ default threshold is a separate owner decision.
 
 ### Full-solution audit comparison
 
-On November 21, 2026, locked restores at both thresholds passed for all 53 projects with SDK `11.0.100`.
-The run used the `nuget.org` audit source and the graph at
-[`6c0b3ad36`](https://github.com/danigutsch/ViajantesTurismo/commit/6c0b3ad36ea3b36cbb44d9a39987f44550918afd).
-
-| Minimum severity | Advisory diagnostics | Audit source diagnostics | Restore |
-| --- | ---: | ---: | --- |
-| `high` | 0 | 0 | Passed |
-| `moderate` | 0 | 0 | Passed |
-
 Use forced locked restores with fresh advisory data to compare thresholds on the same package graph.
 Both commands read `NuGetAuditMode=all` from `Directory.Build.props`.
 [NuGet audit documentation](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages)
@@ -113,8 +103,9 @@ dotnet restore ViajantesTurismo.slnx --locked-mode --force --no-http-cache -p:Nu
 dotnet restore ViajantesTurismo.slnx --locked-mode --force --no-http-cache -p:NuGetAuditLevel=moderate
 ```
 
-This comparison records the advisories available at the time of the run. Treat a change to the default
-restore threshold as a separate policy decision. [CI warning policy](ci/warning-policy.md)
+Both restores pass with no advisory diagnostics when the graph is clean; a result reflects the advisory
+data available when it runs. Treat a change to the default restore threshold as a separate policy
+decision. [CI warning policy](ci/warning-policy.md)
 
 ## Third-party notices and provenance
 
@@ -139,7 +130,7 @@ replacing its files from the upstream release and recording the new evidence her
 | --- | --- | --- | --- | --- |
 | [flag-icons](https://github.com/lipis/flag-icons) | 7.0.0 | MIT, copyright 2013 Panayiotis Lipiridis | [npm tarball](https://registry.npmjs.org/flag-icons/-/flag-icons-7.0.0.tgz) | `css/flag-icons.min.css`, the 270 images of `flags/4x3` and `LICENSE` |
 
-flag-icons evidence, recorded November 30, 2026:
+flag-icons evidence:
 
 - The tarball SHA-256 is `fafc6809f0f75560f3c39d29604dcaea9852986716dca3e31bffb5a9cb98a805`. Its SHA-512 matches the
   integrity value the npm registry publishes for `flag-icons@7.0.0`
@@ -147,8 +138,8 @@ flag-icons evidence, recorded November 30, 2026:
 - The stylesheet and all flag images are byte-identical to the GitHub `v7.0.0` tag archive (SHA-256
   `8c39cd4588e661373e15c897a0ea09e19753373c93763e38599936252de14be6`).
 - The stylesheet SHA-256 is `e9a4bf82c214c04e00460ebac02596a2a0d2703fe7a50927c5f6bf134f9f7474`. Its SHA-384 is the
-  subresource integrity value `sha384-aQuvIWWIbpu/mSqULLDiUveyYiPoJzPKAWjUmGJ+Elm+N/LJhzfZqsutsfw870JS` that the
-  site pinned while it loaded the stylesheet from a content delivery network.
+  subresource integrity value `sha384-aQuvIWWIbpu/mSqULLDiUveyYiPoJzPKAWjUmGJ+Elm+N/LJhzfZqsutsfw870JS` of the
+  upstream content delivery network copy.
 - The upstream `LICENSE` ships next to the files and is served with them. The package metadata declares `MIT`.
 - `src/ViajantesTurismo.Management.Web/third-party/flag-icons-7.0.0.sha256` lists the SHA-256 of all 272 files.
   `VendoredFlagIconsTests` fails when a file is added, removed or changed without updating that list.
@@ -171,7 +162,7 @@ Public artifact attestations are not provided; no application attestation guaran
 ## Magick.NET native provenance
 
 The pinned `Magick.NET-Q8-AnyCPU` `15.1.2` package bundles eight native ImageMagick libraries. A
-static review on December 8, 2026 traced each one to its vendor build and compared the archive and
+static review traced each one to its vendor build and compared the archive and
 member digests with the restored package. No native code ran during the check.
 
 - The package archive SHA-256 is `2a212263e72a67a5ed4f97ddaf72ed12eff0437c9b6f8a749b0134b9eb8933ad`.
@@ -216,7 +207,7 @@ The audit policy decision above is an owner default and waits only on owner revi
 Support routing is documented in [Support](../SUPPORT.md). Security disclosure stays in
 [Security](../SECURITY.md). Community conduct is in the [code of conduct](../CODE_OF_CONDUCT.md).
 
-Decision (owner default, recorded November 29, 2026 for owner review): the repository has a
+Decision (owner default, pending owner review): the repository has a
 `CODE_OF_CONDUCT.md` at the root, where GitHub recognizes it. Its text is original to this
 project, so no third-party text needs a license or attribution. Reports go privately to the
 repository owner until a dedicated conduct contact exists. Security reports still follow

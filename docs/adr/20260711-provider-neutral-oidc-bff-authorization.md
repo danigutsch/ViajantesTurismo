@@ -1,7 +1,6 @@
 # ADR-049: Provider-Neutral OIDC BFF Authorization
 
-**Status**: Accepted — 2026-07-11; Branding host refinement in
-[ADR-040](20260724-branding-module-co-hosting-and-state-distribution.md)
+**Status**: Accepted — 2026-07-11
 
 ## Context
 
@@ -55,4 +54,5 @@ maintained in the [security baseline](../security/security-baseline.md#browser-s
 - [Security baseline](../security/security-baseline.md#browser-session-and-api-tokens)
 - [Configuration](../CONFIGURATION.md)
 - [API client boundaries](../API_CLIENT_BOUNDARIES.md)
+- Related: [ADR-040: Branding Module Co-hosting and State Distribution](20260724-branding-module-co-hosting-and-state-distribution.md)
 - [RFC 8693: OAuth 2.0 Token Exchange](https://www.rfc-editor.org/rfc/rfc8693)

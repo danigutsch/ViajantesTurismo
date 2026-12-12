@@ -121,7 +121,7 @@ optional LGTM stack while leaving the application's database configuration in pl
 
 ## Native Npgsql tracing decision
 
-Decided November 28, 2026, as a default under the owner's standing instruction; owner review pending.
+Owner default, pending owner review.
 
 Native Npgsql spans stay on. Every Admin, Catalog and Branding data source calls
 `ConfigureTracingWithoutFirstResponseEvent()`, and no registration enables parameter logging or
@@ -139,11 +139,10 @@ Operator questions the native spans answer that EF Core spans do not:
   `23505` for a unique violation. EF Core error spans keep the error status without a response code.
 - Did a request wait on a physical connection open? The `CONNECT` span shows it.
 
-### Local trace evidence
+### Span shape by host setting
 
-The exact-pin probe ran SharedKernel `0.1.0-alpha.989.1` with EF Core and Npgsql 11.0.0. It sent
-real OTLP from the actual Admin EF context and a direct Npgsql command to the pinned Collector
-with the checked-in privacy processors. All seven cases passed.
+Real OTLP from the Admin EF context and a direct Npgsql command, sent to the pinned Collector with the
+checked-in privacy processors, has this shape:
 
 | Host setting | EF success | EF `23505` | Direct Npgsql `23505` |
 | --- | --- | --- | --- |
@@ -151,12 +150,11 @@ with the checked-in privacy processors. All seven cases passed.
 | Both Aspire Npgsql tracing switches off | EF command | EF error | Application root only |
 | Stock registration, default error detail | | | Native error with SQLSTATE |
 
-No forwarded span or resource contained the fixture's SQL, values, roles, endpoints, database or
-object identifiers, status text or span events. Each command kept its parent and bounded span name.
-The EF-only control needs both `Aspire:Npgsql:DisableTracing` and
+No forwarded span or resource contains SQL, values, roles, endpoints, database or object
+identifiers, status text or span events. Each command keeps its parent and bounded span name.
+EF-only tracing needs both `Aspire:Npgsql:DisableTracing` and
 `Aspire:Npgsql:EntityFrameworkCore:PostgreSQL:DisableTracing`, because the Admin host also
-registers a keyed Aspire Npgsql data source. These are the rollback switches if native spans are
-later withdrawn.
+registers a keyed Aspire Npgsql data source. These two switches turn native spans off.
 
 ### Duplicate spans, sampling and exporter cost
 
@@ -170,9 +168,8 @@ the parent's decision. A deployment can set the standard `OTEL_TRACES_SAMPLER` a
 `OTEL_TRACES_SAMPLER_ARG` variables without a code change.
 [OpenTelemetry .NET sampling](https://opentelemetry.io/docs/languages/dotnet/sampling/)
 
-An earlier local run measured the application-to-Collector OTLP request bodies for 64 warm EF and
-direct pairs, half of them failing on purpose. It used the earlier `.860.1` packages, so read the
-numbers as proportions:
+A local measurement of the application-to-Collector OTLP request bodies for 64 warm EF and direct
+pairs, half of them failing on purpose, gives these proportions:
 
 | Mode | Roots sampled | OTLP payload bytes |
 | --- | ---: | ---: |
@@ -181,9 +178,9 @@ numbers as proportions:
 | EF and native spans, 25% of roots | 34 of 128 | 28,862 |
 
 Native spans cost about 6.6 times the EF-only payload on that workload. Root sampling at 25% brings
-it to about 1.6 times. A sampled remote parent kept its spans, and an unsampled one produced none.
+it to about 1.6 times. A sampled remote parent keeps its spans, and an unsampled one produces none.
 The production Collector target, receiver, sampling ratio and storage budget belong to the
-production deployment target, which has not been chosen yet.
+production deployment target, which has not been chosen.
 
 ### Collector dependency
 

@@ -64,30 +64,30 @@ produces application architecture metadata for the shared documentation generato
 `ViajantesTurismo.AsyncApi.Tool` owns the application event inventory and checks the
 [generated AsyncAPI contract](ASYNC_CONTRACTS.md).
 
-### Migrated commands
+### Validation commands
 
-| Former helpers | Current command or owner |
+| Task | Command or owner |
 | --- | --- |
-| `commitlint.sh`, `validate-commit-message.sh` | `dotnet ci verify-commit-message` validates local messages and CI event payloads. |
-| `update-architecture-diagrams.sh`, `generate-invariant-coverage.ps1` | `dotnet docs generate` owns configured generated diagrams. The standalone invariant report generator was retired. |
-| `refresh-dependency-lockfiles.sh` | `dotnet restore --force-evaluate` updates locks. `dotnet restore --locked-mode` verifies the committed locks. |
-| `ci-test-slices/`, `run-ci-test-slice.sh`, `benchmark-local-validation.sh`, `collect-ci-build-test-diagnostics.sh`, `write-ci-artifact-summary.sh` | `dotnet ci select` and `run` use `.config/sharedkernel-ci.json` and emit slice timing and diagnostic evidence. |
-| `collect-test-coverage.sh`, `run-tests-with-coverage.sh` | `dotnet ci run --coverage`, `coverage record-symbols`, and `coverage verify` collect and gate changed-code coverage. |
-| `install-playwright.sh` | `dotnet ci install-playwright` installs browsers for the hosted test project. |
-| `lint-links.py`, `lint-links.sh`, `test-lint-links.py`, `lint-gherkin.py`, `lint-gherkin.sh`, `check-line-endings.sh` | `dotnet repo verify-links`, `verify-gherkin`, and `verify-line-endings` own the checks. |
-| `lint-all.sh`, `lint-markdown.sh`, `format-powershell-file.ps1` | CI Lint and the commands listed above cover repository validation. Digest-pinned Markdownlint and optional PSScriptAnalyzer cover their respective file types. |
-| `run-devcontainer-smoke.sh`, `run-mutation-smoke.sh` | `dotnet repo verify-devcontainer` and `dotnet ci run-mutation-tests` run the targeted checks. |
+| Commit messages | `dotnet ci verify-commit-message` validates local messages and CI event payloads. |
+| Generated diagrams | `dotnet docs generate` owns configured generated diagrams. |
+| Lock files | `dotnet restore --force-evaluate` updates locks. `dotnet restore --locked-mode` verifies the committed locks. |
+| Test slices, timing, and diagnostics | `dotnet ci select` and `run` use `.config/sharedkernel-ci.json` and emit slice timing and diagnostic evidence. |
+| Coverage | `dotnet ci run --coverage`, `coverage record-symbols`, and `coverage verify` collect and gate changed-code coverage. |
+| Playwright browsers | `dotnet ci install-playwright` installs browsers for the hosted test project. |
+| Links, Gherkin, and line endings | `dotnet repo verify-links`, `verify-gherkin`, and `verify-line-endings` own the checks. |
+| Markdown and PowerShell | Digest-pinned Markdownlint and optional PSScriptAnalyzer cover their file types; CI Lint runs repository validation. |
+| Devcontainer and mutation checks | `dotnet repo verify-devcontainer` and `dotnet ci run-mutation-tests` run the targeted checks. |
 
 See [CI validation and local reproduction](ci/artifacts-and-local-reproduction.md) for the
-commands used by the current workflow.
+commands used by the workflow.
 
 ## Local tool restore ordering
 
 Keep the RID-specific `aspire.cli` entry last in `.config/dotnet-tools.json`. The pinned SDK can reuse
 stale RID asset metadata during a cold `dotnet tool restore`, misidentifying later portable tool
-commands as `aspire`; ordinary restore and `--disable-parallel` both reproduced the failure.
-The proposed upstream fix was closed without merging. Remove this ordering constraint only after
-an upstream fix is available in the pinned SDK and cold restore is verified.
+commands as `aspire`; ordinary restore and `--disable-parallel` both show the failure. Remove this
+ordering constraint only after an upstream fix is available in the pinned SDK and cold restore is
+verified.
 
 ## Project MCP servers
 
@@ -138,11 +138,8 @@ the relevant names, states, and health results when sharing evidence.
 | SeaweedFS | Check the object storage resource state and health. Keep object contents and storage credentials out of the diagnostic record. |
 | Observability | Start the AppHost with `ASPIRE_ENABLE_OBSERVABILITY_STACK=1` to discover `grafana`, `loki`, `tempo`, and `prometheus` alongside `opentelemetry-collector`. Check the Collector before inspecting a downstream backend. |
 
-Aspire CLI `17.0.0`, the version pinned before `17.0.1`, answered the stdio `initialize` and
-`tools/list` requests with 15 tools.
 The diagnostic workflow uses `list_apphosts`, `select_apphost`, `list_resources`, and scoped read tools.
-The earlier isolated AppHost check on `13.6.5` found each resource above Running and Healthy with the
-optional observability stack enabled.
+With the optional observability stack enabled, each resource above reports Running and Healthy.
 Use the HTTPS launch profile in an isolated AppHost with synthetic data for this check.
 Resource responses also include URLs and environment metadata. Keep only the resource names, states,
 and health outcomes in the validation receipt.
@@ -205,9 +202,8 @@ the disposable instance to end the workflow.
 ### Playwright MCP
 
 - Use the official Microsoft container image pinned by both release tag and reviewed multi-platform
-  manifest digest. The current pin is `v0.0.78` at
-  `sha256:3d871c22ea2d4cca0966e2cfb1860e1cb03eb7353725a3d6cffd133296fb04eb`, reviewed on
-  2026-07-18.
+  manifest digest. The pin is `v0.0.78` at
+  `sha256:3d871c22ea2d4cca0966e2cfb1860e1cb03eb7353725a3d6cffd133296fb04eb`.
 - Use the pinned Playwright MCP local tool. Run `dotnet tool restore` before starting
   OpenCode; MCP startup uses `dotnet browsermcp serve`. Do not use host `npm`, `npx`, shell
   launchers, persistent browser profiles, storage-state files, secret files, browser extensions, remote
@@ -265,24 +261,21 @@ Remove the pinned image from the selected local engine cache:
 dotnet browsermcp clean
 ```
 
-Lifecycle and rollback check, 2026-12-01, on Linux with rootless Podman 5.7.0, OpenCode 1.19.4 and
-tool `0.1.0-alpha.1027.1` (`PLAYWRIGHT_MCP_ENGINE=podman`; Docker Engine is not installed on that
-host and was not checked):
+Lifecycle and rollback behavior with rootless Podman (`PLAYWRIGHT_MCP_ENGINE=podman`):
 
 | Step | Result |
 | --- | --- |
-| `dotnet browsermcp prepare` | Exit 0; the pinned digest was present afterwards. |
+| `dotnet browsermcp prepare` | Exit 0; the pinned digest is present afterwards. |
 | `opencode mcp list` | `aspire` and `playwright` connected. |
 | `dotnet browsermcp serve`, driven over stdio | One container from the pinned digest: network `none`, read-only root, `no-new-privileges`, `tmpfs` only, no ports, binds or logs. |
-| `browser_navigate` to a local `data:` page | Loaded; the title was returned. |
+| `browser_navigate` to a local `data:` page | Loads and returns the title. |
 | `browser_navigate` to an `http:` address | `net::ERR_INTERNET_DISCONNECTED`: networking is off by default. |
-| `browser_close`, then closing stdin | Exit 0; the engine removed the container. |
+| `browser_close`, then closing stdin | Exit 0; the engine removes the container. |
 | `mcp.playwright.enabled` set to `false`, `opencode mcp list` | `playwright disabled`, `aspire` connected, no container started. |
-| `dotnet browsermcp clean` | Exit 0; the image was removed. No container or volume remained. |
+| `dotnet browsermcp clean` | Exit 0; the image is removed. No container or volume remains. |
 | `dotnet browsermcp serve` without the image | Exit 125, `image not known`: no implicit pull. |
 
-The network opt-in and an OpenCode-approved navigation to a running local service were not part of
-this check.
+Verify the network opt-in and an OpenCode-approved navigation to a running local service separately.
 
 When updating Playwright MCP:
 

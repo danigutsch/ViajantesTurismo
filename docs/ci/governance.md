@@ -22,8 +22,7 @@ Branch protection and the active `main` ruleset require these status checks:
 
 `Dependency Review` and `PR Metadata` call shared reusable workflows, so GitHub reports them as
 `Dependency Review / Review` and `PR Metadata / Validate squash header`. The list above names the workflow
-jobs; the ruleset must require the reported names. Updating the ruleset is a manual step to do before the
-change that adopts the shared workflows merges. See [SharedKernel consumption](../sharedkernel/development.md#shared-ci-references-and-the-pin-bump).
+jobs; the ruleset requires the reported names. See [SharedKernel consumption](../sharedkernel/development.md#shared-ci-references-and-the-pin-bump).
 
 Branch protection and ruleset `14460324` require these checks with strict up-to-date checks,
 GitHub Actions check attribution (app `15368`), signed commits, additional review requirements,
@@ -57,7 +56,7 @@ label-write permissions. A label applied by `GITHUB_TOKEN` may not trigger anoth
 use the existing human/app authentication path.
 
 Manual `workflow_dispatch` remains diagnostic rather than a substitute for missing PR-context
-checks. See [CI throughput](throughput.md) for the rollout and measurement procedure.
+checks.
 
 ## Signed commit policy
 
@@ -74,7 +73,7 @@ The repository policy is to require verified signed commits for merges to the pr
 
 ### Merge and automation implications
 
-- **Squash and merge** is the only permitted merge method after the settings rollout. Use the PR
+- **Squash and merge** is the only permitted merge method. Use the PR
   title as the commit header and the PR body as its description. Metadata validation checks the
   Conventional Commit header independently of source checks.
 - GitHub signs the resulting squash commit, but required signing can still reject unsigned PR commits.
@@ -107,7 +106,7 @@ Immutable SHA pinning is the repository baseline for workflow supply-chain harde
 
 ### Trusted actions
 
-The [action provenance review](pin-update-review.md#current-action-provenance) records the direct
+The [action provenance review](pin-update-review.md#action-provenance) records the direct
 and inherited action paths, the upstream release revisions, and where each workflow receives its
 declared permissions. The SharedKernel pin manifest is authoritative for third-party Action SHAs
 and release comments.

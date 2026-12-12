@@ -212,8 +212,8 @@ Tie-breaks:
   hosted through a test server without a browser.
 - When two values fit, pick the one with the more real collaborators.
 
-Legacy values map as: `api-integration` and `database-integration` to `integration`; `web-integration` to
-`component` or `integration` by class; `Unit` to `unit`; `browser` to `system`.
+`Category` values correspond to `Scope` as follows: `api-integration` and `database-integration` to `integration`;
+`web-integration` to `component` or `integration` by class; `Unit` to `unit`; `browser` to `system`.
 
 ### Project and folder mapping
 
@@ -243,8 +243,8 @@ Mixed projects are tagged per class using the rows above; a class that spans two
 - `Priority`: `smoke`, `critical`
 - `Area` and `Surface`: repository-specific constants
 
-Legacy `Category` values map to these (`smoke` and `critical` to `Priority`; `regression`, `drift-guard`, `edge-case`,
-and `happy-path` to `Focus`). Migrate when a test is touched, not in one sweep.
+`Category` values correspond to these (`smoke` and `critical` to `Priority`; `regression`, `drift-guard`, `edge-case`,
+and `happy-path` to `Focus`). Move a test to `Scope` and the optional traits when it is touched, not in one sweep.
 
 ## Rules
 

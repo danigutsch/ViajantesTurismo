@@ -15,12 +15,12 @@ metadata the code does not expose.
 | Events and messages | Integration-event contracts, event creation sites, consumer registrations, and handlers. | `generated-event-message-flow-map.md` | Same generator config; missing metadata is shown as missing. | Generated. |
 | Data store ownership | [Architecture metadata](architecture-metadata.json). | `data-ownership.md` | Repository architecture CLI and architecture tests. | Generated. |
 | Machine-readable architecture facts | Stable fact markers plus configured C# switches, registrations, and required invocations. | `FLOWS.md` and the documentation index. | `dotnet docs check` in the CI Lint job. | Source-conformance checked. |
-| Mediator workflows | Versioned topology from the SharedKernel mediator generator. | Mediator workflow diagram after adoption. | Generate and verify with the matching SharedKernel documentation tool. | Awaiting a reviewed SharedKernel candidate. |
+| Mediator workflows | Versioned topology from the SharedKernel mediator generator. | Planned mediator workflow diagram. | Generate and verify with the matching SharedKernel documentation tool. | Planned; needs a SharedKernel candidate with the topology contract. |
 | Code-generation strategy | Repository .NET tool model and local tool security policy. | This roadmap and `diagram-guidance.md`. | No new scripts, Python, npm, or transient tooling. | Use existing .NET generator. |
 
 ## Validation integration
 
-The existing docs/scripts/spec lint path already checks generated diagram drift. Contributors can run
+The CI Lint job checks generated diagram drift. Contributors can run
 the underlying .NET tool directly when they want the exact stale file list:
 
 ```text

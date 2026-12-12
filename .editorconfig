@@ -284,9 +284,6 @@ dotnet_diagnostic.CA2007.severity = none
 [src/ViajantesTurismo.AppHost/**.cs]
 dotnet_diagnostic.CA2007.severity = none
 
-[samples/**.cs]
-dotnet_diagnostic.CA2007.severity = none
-
 # CA1716 flags established C# domain terms and package contracts that are expensive to rename
 # across public API consumers. Owner: package/domain maintainers. Revisit on the next major API break.
 [src/ViajantesTurismo.Admin.Domain/Shared/*.cs]
