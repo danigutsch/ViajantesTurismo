@@ -38,7 +38,7 @@ public sealed class GalleryEditorLookupFailureTests : BunitContext
         Guid[] photos = [.. Enumerable.Range(0, CatalogGalleryPhotoOptionsRequest.MaxPageSize + 1).Select(_ => Guid.CreateVersion7())];
         var laterPhoto = photos[^1];
         var failedLookups = 0;
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = photos
         };

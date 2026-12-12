@@ -100,8 +100,6 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
     [Theory]
     [InlineData("alt")]
     [InlineData("caption")]
-    [InlineData("attribution")]
-    [InlineData("copyright")]
     [InlineData("tags")]
     [InlineData("gallery")]
     [InlineData("bytes")]
@@ -133,8 +131,6 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         {
             "alt" => secondUpload with { AltText = "Sailing boat" },
             "caption" => secondUpload with { Caption = "On the lake" },
-            "attribution" => secondUpload with { Attribution = "Tour operator" },
-            "copyright" => secondUpload with { Copyright = "Creator" },
             "tags" => secondUpload with { Tags = ["sailing"] },
             "gallery" => secondUpload with { TourLinks = [new(Guid.CreateVersion7(), 0, true)] },
             _ => secondUpload

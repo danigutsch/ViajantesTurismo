@@ -21,19 +21,19 @@ public sealed class CatalogGalleryWorkflowPendingWakeApiClientTests
         var ct = TestContext.Current.CancellationToken;
         var workflowId = Guid.CreateVersion7();
         var originalWakeId = Guid.CreateVersion7();
-        var bootstrapWakeId = Guid.CreateVersion7();
+        var relatedWakeId = Guid.CreateVersion7();
         var recordedAt = DateTimeOffset.UnixEpoch.AddDays(1);
         CatalogGalleryPendingWakeDeliveryDto[] knownWakes =
         [
             new(originalWakeId, recordedAt, 0, null, null),
-            new(bootstrapWakeId, recordedAt.AddMinutes(1), 2, recordedAt.AddMinutes(2), recordedAt.AddMinutes(3))
+            new(relatedWakeId, recordedAt.AddMinutes(1), 2, recordedAt.AddMinutes(2), recordedAt.AddMinutes(3))
         ];
         CatalogGalleryPendingWakeDeliveryDto[] expected = hasWakes ? knownWakes : [];
         var body = hasWakes
             ? $$"""
                 [
                   {"eventId":"{{originalWakeId:D}}","recordedAt":"1970-01-02T00:00:00Z","failedAttempts":0,"lastAttemptAt":null,"nextAttemptAt":null},
-                  {"eventId":"{{bootstrapWakeId:D}}","recordedAt":"1970-01-02T00:01:00Z","failedAttempts":2,
+                  {"eventId":"{{relatedWakeId:D}}","recordedAt":"1970-01-02T00:01:00Z","failedAttempts":2,
                    "lastAttemptAt":"1970-01-02T00:02:00Z","nextAttemptAt":"1970-01-02T00:03:00Z"}
                 ]
                 """

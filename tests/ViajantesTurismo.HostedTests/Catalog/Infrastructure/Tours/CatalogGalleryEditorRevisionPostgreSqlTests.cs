@@ -21,7 +21,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
         await scenario.Images.Upsert(photo, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
@@ -113,7 +113,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
@@ -129,7 +129,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
 
         // Assert
         events.ShouldHaveSingleItem().Data.ShouldBeOfType<CatalogTourRetired>();
-        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeNull();
+        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeEmpty();
         projected.IsPubliclyVisible.ShouldBeFalse();
         editor.Value.IsRetired.ShouldBeTrue();
         editor.Value.Outcome.ShouldNotBeNull().Status.ShouldBe(CatalogGalleryPlacementStatusDto.ClosedByRetirement);

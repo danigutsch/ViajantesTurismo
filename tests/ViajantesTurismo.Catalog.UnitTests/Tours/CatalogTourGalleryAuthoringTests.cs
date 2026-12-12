@@ -2,7 +2,6 @@ using SharedKernel.Galleries;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.UnitTests.Tours;
@@ -156,7 +155,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         committed.InnerException.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Simulated gallery projection failure.");
         repeated.InnerException.ShouldBeNull();
         stream.Count.ShouldBe(2);
-        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeNull();
+        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeEmpty();
     }
 
     [Fact]
@@ -280,157 +279,5 @@ public sealed class CatalogTourGalleryAuthoringTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ShouldContain(entry => entry.Key == AlbumFields.CoverId);
         accepted.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task Bootstrapping_an_unknown_tour_is_not_found()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(Guid.CreateVersion7(), canPublish: true, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
-    }
-
-    [Fact]
-    public async Task Bootstrapping_seeds_the_gallery_from_the_legacy_display_order_and_cover()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var last = await scenario.AddPhoto(tour.CatalogTourId, 2, isCover: false, ct);
-        var cover = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: true, ct);
-        var first = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: false, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Ok);
-        result.Value.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([first, cover, last]);
-        result.Value.GalleryCoverId.ShouldBe(cover);
-        stream.Count.ShouldBe(2);
-        var stored = stream[1].Data.ShouldBeOfType<CatalogTourGalleryChanged>();
-        stored.LegacyBootstrapThroughSequence.ShouldBe(0);
-        stored.IntentSequence.ShouldBeNull();
-        scenario.Intents.Resumptions.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Bootstrapping_resumes_the_uploads_that_were_journaled_before_the_baseline()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var uploaded = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var sequence = scenario.Intents.EnqueueUpload(tour.CatalogTourId, uploaded, canPublish: true);
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        sequence.ShouldBe(1);
-        result.Status.ShouldBe(ResultStatus.Ok);
-        result.Value.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([uploaded]);
-        stream[1].Data.ShouldBeOfType<CatalogTourGalleryChanged>().LegacyBootstrapThroughSequence.ShouldBe(1);
-        var (resumedTourId, resumedThrough, bootstrapEventId) = scenario.Intents.Resumptions.ShouldHaveSingleItem();
-        resumedTourId.ShouldBe(tour.CatalogTourId);
-        resumedThrough.ShouldBe(1);
-        bootstrapEventId.ShouldBe(stream[1].EventId);
-    }
-
-    [Fact]
-    public async Task Bootstrapping_an_already_authored_gallery_returns_it_without_storing_another_change()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var authored = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
-        await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: true, ct);
-        var changed = await scenario.Service.ChangeGallery(tour.CatalogTourId, [authored], null, 1, canPublish: true, ct);
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        changed.Status.ShouldBe(ResultStatus.Ok);
-        result.Status.ShouldBe(ResultStatus.Ok);
-        result.Value.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([authored]);
-        result.Value.GalleryCoverId.ShouldBeNull();
-        stream.Count.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Bootstrapping_waits_while_the_authored_gallery_is_not_projected_yet()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        scenario.ReadModel.FailNextGalleryProjection = true;
-        Func<Task> change = async () => _ = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], null, 1, canPublish: true, ct);
-        Func<Task> bootstrap = async () => _ = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: true, ct);
-        await change.ShouldThrow<CatalogTourProjectionPendingException>();
-
-        // Act
-        var pending = await bootstrap.ShouldThrow<CatalogTourProjectionPendingException>();
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        pending.Message.ShouldBe("The Catalog tour change was committed and is waiting for projection.");
-        stream.Count.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task A_caller_without_publish_permission_cannot_bootstrap_the_gallery_of_a_published_tour()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedPublished("andes-2026", ct);
-        await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: true, ct);
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: false, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Forbidden);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The current tour does not permit gallery changes by this caller.");
-        stream.Count.ShouldBe(3);
-    }
-
-    [Fact]
-    public async Task Bootstrapping_more_legacy_photos_than_a_gallery_holds_is_invalid_and_stores_nothing()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        for (var order = 0; order <= CatalogDomainLimits.MaxGalleryPhotos; order++)
-        {
-            await scenario.AddPhoto(tour.CatalogTourId, order, isCover: false, ct);
-        }
-
-        // Act
-        var result = await scenario.Service.BootstrapLegacyGallery(tour.CatalogTourId, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ShouldContain(entry => entry.Key == AlbumFields.PhotoIds);
-        stream.Count.ShouldBe(1);
     }
 }

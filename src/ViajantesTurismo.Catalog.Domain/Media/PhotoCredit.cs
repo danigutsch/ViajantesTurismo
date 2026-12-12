@@ -10,8 +10,7 @@ namespace ViajantesTurismo.Catalog.Domain.Media;
 /// <remarks>
 /// A photo has at most one credit, which applies wherever the photo appears in the Gallery. Only the reviewed fields in
 /// <see cref="PhotoCreditFields"/> are kept here, and only a <see cref="PhotoCreditStatus.Published"/> credit reaches
-/// public output. The legacy attribution and copyright text on <see cref="PublicMediaImage"/> stays private and never
-/// supplies a credit name, title or license.
+/// public output.
 /// </remarks>
 public sealed class PhotoCredit
 {

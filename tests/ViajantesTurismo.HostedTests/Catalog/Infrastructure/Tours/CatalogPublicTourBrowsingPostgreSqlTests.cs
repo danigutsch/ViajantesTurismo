@@ -103,14 +103,16 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
             RetirementId = Guid.CreateVersion7(),
             WithdrawnAt = DateTimeOffset.UnixEpoch
         });
-        var oldCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "legacy.jpg", "legacy-640.jpg", "sha256:legacy", "Legacy cover", 0, true);
+        var linkCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "link-cover.jpg", "link-cover-640.jpg", "sha256:link-cover", "Link cover", 0, true);
         var authoredCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "authored.jpg", "authored-640.jpg", "sha256:authored", "Authored cover", 1, false);
-        rows[0].GalleryPhotoIds = [oldCover.Id, authoredCover.Id];
+        rows[0].GalleryPhotoIds = [linkCover.Id, authoredCover.Id];
         rows[0].GalleryCoverId = authoredCover.Id;
-        var legacyPhotos = Enumerable.Range(0, 803).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
+        var stagePhotos = Enumerable.Range(0, 803).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             rows[1].CatalogTourId, FormattableString.Invariant($"stage-{index}.jpg"), FormattableString.Invariant($"stage-{index}-640.jpg"),
             FormattableString.Invariant($"sha256:stage-{index}"), FormattableString.Invariant($"Stage {index}"), index, index == 29)).ToArray();
-        context.PublicMediaImages.AddRange([oldCover, authoredCover, .. legacyPhotos]);
+        rows[1].GalleryPhotoIds = [.. stagePhotos.Select(photo => photo.Id)];
+        rows[1].GalleryCoverId = stagePhotos[29].Id;
+        context.PublicMediaImages.AddRange([linkCover, authoredCover, .. stagePhotos]);
         await context.SaveChangesAsync(ct);
         await using var host = CatalogApiTestHost.CreateAnonymous();
         await using var connected = CatalogPublicTourBrowsingTestHost.Connect(host, database.ConnectionString);
@@ -146,7 +148,7 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         firstPage.Total.ShouldBe(visibleCount);
         firstPage.Tours.Select(tour => tour.Slug).ShouldBe(rows.Take(12).Select(tour => tour.Slug));
         firstPage.Tours[0].Images.ShouldHaveSingleItem().Id.ShouldBe(authoredCover.Id);
-        firstPage.Tours[1].Images.ShouldHaveSingleItem().Id.ShouldBe(legacyPhotos[29].Id);
+        firstPage.Tours[1].Images.ShouldHaveSingleItem().Id.ShouldBe(stagePhotos[29].Id);
         firstPage.Tours[2].Images.ShouldBeEmpty();
         firstPage.Tours[0].Links.ShouldHaveSingleItem().Href.ShouldBe($"/api/v1/public/catalog/tours/{rows[0].Slug}");
         next.Value.ShouldNotBeNull().Tours.Select(tour => tour.Slug).ShouldBe(rows.Skip(12).Take(12).Select(tour => tour.Slug));
@@ -156,16 +158,16 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
         invalidSize.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var photoWindow = detail.Value.ShouldNotBeNull();
         photoWindow.Total.ShouldBe(802);
-        photoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([legacyPhotos[29].Id, .. legacyPhotos.Take(6).Select(photo => photo.Id)]);
+        photoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([stagePhotos[29].Id, .. stagePhotos.Take(6).Select(photo => photo.Id)]);
         var nextPhotoWindow = laterPhotos.Value.ShouldNotBeNull();
         nextPhotoWindow.Page.ShouldBe(2);
-        nextPhotoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([legacyPhotos[29].Id, .. legacyPhotos.Skip(6).Take(6).Select(photo => photo.Id)]);
+        nextPhotoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([stagePhotos[29].Id, .. stagePhotos.Skip(6).Take(6).Select(photo => photo.Id)]);
         var lastPhotoWindow = lastPhotos.Value.ShouldNotBeNull();
         lastPhotoWindow.Page.ShouldBe(134);
-        lastPhotoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([legacyPhotos[29].Id, .. legacyPhotos.TakeLast(4).Select(photo => photo.Id)]);
+        lastPhotoWindow.Tour.Images.Select(photo => photo.Id).ShouldBe([stagePhotos[29].Id, .. stagePhotos.TakeLast(4).Select(photo => photo.Id)]);
         missingPhotos.Kind.ShouldBe(HttpOutcomeKind.NotFound);
         retiredDetail.Kind.ShouldBe(HttpOutcomeKind.NotFound);
-        authored.Value.ShouldNotBeNull().Tour.Images.Select(photo => photo.Id).ShouldBe([authoredCover.Id, oldCover.Id]);
+        authored.Value.ShouldNotBeNull().Tour.Images.Select(photo => photo.Id).ShouldBe([authoredCover.Id, linkCover.Id]);
         galleryless.Value.ShouldNotBeNull().Tour.Images.ShouldBeEmpty();
         cappedSitemap.Value.ShouldNotBeNull().Select(tour => tour.Slug).ShouldBe(rows.Take(5).Select(tour => tour.Slug));
         var entries = sitemap.Value.ShouldNotBeNull();

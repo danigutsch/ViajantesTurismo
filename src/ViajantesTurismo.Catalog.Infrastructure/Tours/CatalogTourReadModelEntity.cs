@@ -58,12 +58,12 @@ internal sealed class CatalogTourReadModelEntity
         set;
     }
 
-    /// <summary>Gets or sets the authored photo order. Null identifies a legacy tour gallery.</summary>
-    public Guid[]? GalleryPhotoIds
+    /// <summary>Gets or sets the authored photo order.</summary>
+    public Guid[] GalleryPhotoIds
     {
         get;
         set;
-    }
+    } = [];
 
     /// <summary>Gets or sets the cover chosen in the authored gallery.</summary>
     public Guid? GalleryCoverId

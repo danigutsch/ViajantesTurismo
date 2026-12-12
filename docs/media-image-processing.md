@@ -76,10 +76,10 @@ response uses the usual `201 Created` status, image ID, and `Location`. It creat
 or variant-processing event. The endpoint authorizes the target gallery before the lookup.
 
 The private, versioned fingerprint combines the SHA-256 digest of the original bytes, the original byte count, the canonical
-media type, the exact set of gallery IDs, and the normalized alt text, caption, attribution, copyright, and tags.
+media type, the exact set of gallery IDs, and the normalized alt text, caption, and tags.
 Gallery order and cover status come from the server. Different original bytes or gallery and
 editorial inputs create separate images. An edit to the original's gallery ownership or editorial attributes invalidates its
-prior fingerprint. Uploads recorded before the fingerprint was introduced have no original-byte identity.
+prior fingerprint.
 
 Each upload that passes the size, type, and signature checks reaches the configured malware scanner. Its verdict allows a
 lookup before sanitizing, decoding, or writing a new original. The existing image must meet the current decoded-size limits.

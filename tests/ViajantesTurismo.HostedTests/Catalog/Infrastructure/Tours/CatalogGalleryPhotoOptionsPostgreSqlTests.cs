@@ -16,7 +16,7 @@ public sealed class CatalogGalleryPhotoOptionsPostgreSqlTests(HostedTestFixture 
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var photos = Enumerable.Range(0, 803).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             tour.Id, $"tour-{index}.jpg", $"tour-{index}-640.jpg", $"sha256:tour-{index}",
             index == 801 ? "São Paulo 100%" : $"Photo {index}", index, index == 0)).ToArray();

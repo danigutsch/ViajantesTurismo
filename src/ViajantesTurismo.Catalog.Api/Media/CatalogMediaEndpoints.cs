@@ -79,7 +79,7 @@ internal static class CatalogMediaEndpoints
                 new RequestFormLimitsAttribute
                 {
                     MultipartBodyLengthLimit = MediaUploadValidationOptions.DefaultMaxLengthBytes,
-                    ValueCountLimit = 5
+                    ValueCountLimit = 3
                 })
             .WithRequestTimeout(ApiRequestLimits.MultipartUploadTimeoutPolicy)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
@@ -308,8 +308,6 @@ internal static class CatalogMediaEndpoints
                 altText,
                 [new MediaImageTourLink(id, existingImageCount, existingImageCount == 0)],
                 Caption: form.Caption,
-                Attribution: form.Attribution,
-                Copyright: form.Copyright,
                 CanPublishGalleryPlacement: canPublish),
             ct).ConfigureAwait(false);
 

@@ -191,7 +191,7 @@ public sealed class CatalogEventSerializerTests
 
         // Assert
         serializer.GetEventType(galleryEvent).ShouldBe("catalog.tours.gallery-changed.v1");
-        galleryEvent.ShouldBeOfType<CatalogTourGalleryChanged>().LegacyBootstrapThroughSequence.ShouldBeNull();
+        galleryEvent.ShouldBeOfType<CatalogTourGalleryChanged>().IntentSequence.ShouldBeNull();
         var roundTripped = JsonNode.Parse(serializer.Serialize(galleryEvent)).ShouldNotBeNull().AsObject();
         roundTripped["CatalogTourId"].ShouldNotBeNull().GetValue<Guid>().ShouldBe(tour.Id);
         roundTripped["PhotoIds"].ShouldNotBeNull().AsArray().Select(photo => photo.ShouldNotBeNull().GetValue<Guid>()).ShouldBe([firstPhoto, coverPhoto]);
@@ -204,8 +204,6 @@ public sealed class CatalogEventSerializerTests
     [InlineData("photo")]
     [InlineData("duplicates")]
     [InlineData("cover")]
-    [InlineData("negative bootstrap watermark")]
-    [InlineData("bootstrap intent acknowledgement")]
     public void Gallery_change_payload_rejects_invalid_identity_and_placement(string invalidPart)
     {
         // Arrange
@@ -217,15 +215,11 @@ public sealed class CatalogEventSerializerTests
             "duplicates" => [photo, photo],
             _ => [photo]
         };
-        var recordsIntent = invalidPart == "bootstrap intent acknowledgement";
         var payload = JsonSerializer.Serialize(new
         {
             CatalogTourId = invalidPart == "tour" ? Guid.Empty : Guid.CreateVersion7(),
             PhotoIds = ordered,
-            CoverId = invalidPart == "cover" ? Guid.CreateVersion7() : (Guid?)null,
-            IntentId = recordsIntent ? Guid.CreateVersion7() : (Guid?)null,
-            IntentSequence = recordsIntent ? 1 : (long?)null,
-            LegacyBootstrapThroughSequence = recordsIntent ? 1 : invalidPart == "negative bootstrap watermark" ? -1 : (long?)null
+            CoverId = invalidPart == "cover" ? Guid.CreateVersion7() : (Guid?)null
         });
 
         // Act

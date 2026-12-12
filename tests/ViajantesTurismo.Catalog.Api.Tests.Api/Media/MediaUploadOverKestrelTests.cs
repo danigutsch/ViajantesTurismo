@@ -78,7 +78,7 @@ public sealed class MediaUploadOverKestrelTests
     }
 
     [Fact]
-    public async Task Upload_rejects_more_than_five_multipart_sections_before_scanning()
+    public async Task Upload_rejects_more_than_three_multipart_sections_before_scanning()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -87,8 +87,6 @@ public sealed class MediaUploadOverKestrelTests
         form.Add(MultipartPayload.FilePart(MediaUploadKestrelScenario.Png, "image/png"), "file", "tour.png");
         form.Add(new StringContent("Sunset over the mountains"), "altText");
         form.Add(new StringContent("Mountain view"), "caption");
-        form.Add(new StringContent("Photographer"), "attribution");
-        form.Add(new StringContent("Copyright"), "copyright");
         form.Add(new StringContent("Unexpected"), "extra");
 
         // Act

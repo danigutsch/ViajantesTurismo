@@ -18,7 +18,7 @@ internal sealed class CatalogTourAuthoringScenario
     internal CatalogTourAuthoringScenario()
     {
         var mutationLock = new TestCatalogTourMutationLock();
-        var projection = new CatalogTourReadModelProjection(ReadModel, Intents);
+        var projection = new CatalogTourReadModelProjection(ReadModel);
         Service = new CatalogTourPresentationService(eventStore, ReadModel, SlugLock, mutationLock, projection, images, Intents);
         PlacementQueued = new CatalogGalleryPlacementQueuedHandler(Service);
         MutationGuard = new CatalogGalleryMutationGuard(mutationLock, ReadModel, eventStore);
@@ -53,7 +53,7 @@ internal sealed class CatalogTourAuthoringScenario
 
     /// <summary>Creates a presentation service over this scenario's stream whose projection reads go through the given store.</summary>
     internal CatalogTourPresentationService CreateServiceReading(ICatalogTourReadModelStore readModel) =>
-        new(eventStore, readModel, SlugLock, new TestCatalogTourMutationLock(), new CatalogTourReadModelProjection(ReadModel, Intents), images, Intents);
+        new(eventStore, readModel, SlugLock, new TestCatalogTourMutationLock(), new CatalogTourReadModelProjection(ReadModel), images, Intents);
 
     /// <summary>Stages an unpublished tour at stream version 1.</summary>
     internal async Task<CatalogTourDraftReadModel> SeedDraft(string slug, CancellationToken ct)

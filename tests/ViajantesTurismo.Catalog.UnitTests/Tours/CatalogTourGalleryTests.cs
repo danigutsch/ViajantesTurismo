@@ -7,28 +7,20 @@ namespace ViajantesTurismo.Catalog.UnitTests.Tours;
 public sealed class CatalogTourGalleryTests
 {
     [Fact]
-    public void A_legacy_tour_retains_the_distinction_between_missing_and_explicitly_empty_placement()
+    public void Saving_the_empty_gallery_of_a_new_tour_records_no_change()
     {
         // Arrange
         var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        var legacy = CatalogTour.Rehydrate(created.GetUncommittedEvents());
-        var inventory = new TestGalleryPhotoInventory([]);
+        var tour = CatalogTour.Rehydrate(created.GetUncommittedEvents());
 
         // Act
-        var legacyOrder = legacy.GalleryPhotoIds;
-        var changed = legacy.ChangeGallery([], null, inventory);
-        var eventData = legacy.GetUncommittedEvents().ShouldHaveSingleItem().ShouldBeOfType<CatalogTourGalleryChanged>();
-        var replay = CatalogTour.Rehydrate([.. created.GetUncommittedEvents(), eventData]);
-        var repeated = replay.ChangeGallery([], null, inventory);
+        var changed = tour.ChangeGallery([], null, new TestGalleryPhotoInventory([]));
 
         // Assert
-        legacyOrder.ShouldBeNull();
         changed.IsSuccess.ShouldBeTrue();
-        eventData.PhotoIds.ShouldBeEmpty();
-        replay.GalleryPhotoIds.ShouldNotBeNull().ShouldBeEmpty();
-        replay.GalleryCoverId.ShouldBeNull();
-        repeated.IsSuccess.ShouldBeTrue();
-        replay.GetUncommittedEvents().ShouldBeEmpty();
+        tour.GalleryPhotoIds.ShouldBeEmpty();
+        tour.GalleryCoverId.ShouldBeNull();
+        tour.GetUncommittedEvents().ShouldBeEmpty();
     }
 
     [Fact]
@@ -107,7 +99,7 @@ public sealed class CatalogTourGalleryTests
 
         // Assert
         changed.IsFailure.ShouldBeTrue();
-        tour.GalleryPhotoIds.ShouldBeNull();
+        tour.GalleryPhotoIds.ShouldBeEmpty();
         tour.GetUncommittedEvents().ShouldBeEmpty();
     }
 
@@ -152,53 +144,5 @@ public sealed class CatalogTourGalleryTests
         repeated.IsSuccess.ShouldBeTrue();
         replay.GalleryIntentSequence.ShouldBe(1);
         replay.GetUncommittedEvents().ShouldBeEmpty();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Bootstrap_leaves_unsupported_legacy_albums_untouched(bool retired)
-    {
-        // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        if (retired)
-        {
-            tour.Retire(tour.AdminTourId, Guid.CreateVersion7());
-        }
-
-        tour.ClearUncommittedEvents();
-        var count = retired ? 1 : CatalogDomainLimits.MaxGalleryPhotos + 1;
-        var photos = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
-
-        // Act
-        var result = tour.BootstrapLegacyGallery(photos, photos[0], new TestGalleryPhotoInventory(photos), 0);
-
-        // Assert
-        result.IsFailure.ShouldBeTrue();
-        tour.GalleryPhotoIds.ShouldBeNull();
-        tour.GetUncommittedEvents().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void An_already_placed_upload_must_be_within_the_bootstrap_watermark()
-    {
-        // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        var photoId = Guid.CreateVersion7();
-        var seeded = tour.BootstrapLegacyGallery([photoId], photoId, new TestGalleryPhotoInventory([photoId]), 2);
-        seeded.IsSuccess.ShouldBeTrue();
-
-        // Act
-        var captured = tour.IncludesBootstrappedUpload(photoId, 2);
-        var later = tour.IncludesBootstrappedUpload(photoId, 3);
-        var absent = tour.IncludesBootstrappedUpload(Guid.CreateVersion7(), 1);
-        tour.Retire(tour.AdminTourId, Guid.CreateVersion7());
-        var retired = tour.IncludesBootstrappedUpload(photoId, 2);
-
-        // Assert
-        captured.ShouldBeTrue();
-        later.ShouldBeFalse();
-        absent.ShouldBeFalse();
-        retired.ShouldBeFalse();
     }
 }

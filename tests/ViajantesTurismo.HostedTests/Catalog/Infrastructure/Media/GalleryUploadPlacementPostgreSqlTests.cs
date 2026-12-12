@@ -19,10 +19,10 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: true, ct);
+        var tour = await scenario.SeedDraft(ct);
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
         await scenario.Images.Upsert(cover, ct);
-        var authored = await scenario.Writer.ChangeGallery(tour.Id, [cover.Id], cover.Id, 2, canPublish: false, ct);
+        var authored = await scenario.Writer.ChangeGallery(tour.Id, [cover.Id], cover.Id, 1, canPublish: false, ct);
         authored.IsSuccess.ShouldBeTrue();
         using var blue = new MagickImage(MagickColors.Blue, 64, 32);
         var cleaned = blue.ToByteArray(MagickFormat.Jpeg);
@@ -97,7 +97,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: true, ct);
+        var tour = await scenario.SeedDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var rejectedContent = new MemoryStream(bytes);
@@ -142,15 +142,15 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
     }
 
     [Fact]
-    public async Task A_legacy_tour_retains_its_linked_gallery_until_a_reviewed_baseline_exists()
+    public async Task An_upload_to_a_new_tour_places_only_itself_and_leaves_other_linked_photos_unplaced()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
-        var existing = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "legacy.jpg", "legacy-640.jpg", "sha256:legacy", "Legacy", 0, true);
-        await scenario.Images.Upsert(existing, ct);
+        var tour = await scenario.SeedDraft(ct);
+        var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced", 0, true);
+        await scenario.Images.Upsert(unplaced, ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var content = new MemoryStream(bytes);
@@ -168,8 +168,9 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         // Assert
         accepted.IsSuccess.ShouldBeTrue();
         intent.PhotoIds.ShouldBe([request.MediaImageId]);
-        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeNull();
-        projected.StreamVersion.ShouldBe(1);
-        linked.Select(photo => photo.Id).ShouldBe([existing.Id, request.MediaImageId]);
+        projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBe([request.MediaImageId]);
+        projected.GalleryCoverId.ShouldBeNull();
+        projected.StreamVersion.ShouldBe(2);
+        linked.Select(photo => photo.Id).ShouldBe([unplaced.Id, request.MediaImageId]);
     }
 }

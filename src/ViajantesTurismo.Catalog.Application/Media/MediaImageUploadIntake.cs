@@ -218,8 +218,6 @@ public sealed partial class MediaImageUploadIntake(
                     ProcessingStatus = MediaImageProcessingStatus.Pending,
                     AltText = request.AltText,
                     Caption = request.Caption,
-                    Attribution = request.Attribution,
-                    Copyright = request.Copyright,
                 },
                 [],
                 request.Tags ?? [],

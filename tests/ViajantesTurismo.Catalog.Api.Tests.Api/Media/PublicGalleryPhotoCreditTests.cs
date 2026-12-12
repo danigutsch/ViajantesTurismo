@@ -8,16 +8,14 @@ public sealed class PublicGalleryPhotoCreditTests
 {
     private const string Slug = "rights-fixture";
     private const string Caption = "Sunset over the ridge";
-    private const string Attribution = "Unreviewed creator marker CC BY 4.0";
-    private const string Copyright = "Unreviewed copyright marker";
 
     [Fact]
-    public async Task An_unreviewed_photo_shows_no_credit_and_keeps_legacy_wording_private()
+    public async Task An_unreviewed_photo_shows_no_credit()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, Attribution, Copyright, ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, ct);
         using var catalog = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
         using var visitor = scope.CreateVisitor(IPAddress.Loopback);
 
@@ -31,11 +29,6 @@ public sealed class PublicGalleryPhotoCreditTests
         gallery.Html.ShouldContain(Caption, StringComparison.Ordinal);
         gallery.Html.ShouldNotContain("site-photo-credit", StringComparison.Ordinal);
         gallery.Html.ShouldNotContain("\"@type\":\"ImageObject\"", StringComparison.Ordinal);
-        gallery.Bodies.ShouldAllSatisfy(body =>
-        {
-            body.ShouldNotContain(Attribution, StringComparison.Ordinal);
-            body.ShouldNotContain(Copyright, StringComparison.Ordinal);
-        });
     }
 
     [Fact]
@@ -44,7 +37,7 @@ public sealed class PublicGalleryPhotoCreditTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, Attribution, Copyright, ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         using var catalog = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
         using var visitor = scope.CreateVisitor(IPAddress.Loopback);
@@ -67,11 +60,6 @@ public sealed class PublicGalleryPhotoCreditTests
         metadata.GetProperty("contentUrl").GetString().ShouldBe($"https://public.test/catalog/media/{imageId}/640/jpg");
         metadata.GetProperty("creator").EnumerateArray().ShouldHaveSingleItem().GetProperty("name").GetString().ShouldBe("Ana Silva");
         metadata.GetProperty("license").GetString().ShouldBe("https://creativecommons.org/licenses/by/4.0/");
-        gallery.Bodies.ShouldAllSatisfy(body =>
-        {
-            body.ShouldNotContain(Attribution, StringComparison.Ordinal);
-            body.ShouldNotContain(Copyright, StringComparison.Ordinal);
-        });
     }
 
     [Fact]
@@ -80,7 +68,7 @@ public sealed class PublicGalleryPhotoCreditTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, Attribution, Copyright, ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         using var catalog = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
         using var visitor = scope.CreateVisitor(IPAddress.Loopback);
@@ -113,7 +101,7 @@ public sealed class PublicGalleryPhotoCreditTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scope = new PublicCatalogProxyTestScope();
-        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, Attribution, Copyright, ct);
+        var imageId = await scope.SeedCreditedGalleryPhoto(Slug, Caption, ct);
         using var admin = scope.CreateCatalogCaller("Admin");
         using var catalog = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
         using var visitor = scope.CreateVisitor(IPAddress.Loopback);

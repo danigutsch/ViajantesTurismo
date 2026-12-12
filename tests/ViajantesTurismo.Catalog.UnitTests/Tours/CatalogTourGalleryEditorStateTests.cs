@@ -58,7 +58,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         state.ProjectedStreamVersion.ShouldBe(1);
         state.AcceptedPlacementSequence.ShouldBe(0);
         state.ResolvedPlacementSequence.ShouldBe(0);
-        state.PhotoIds.ShouldBeNull();
+        state.PhotoIds.ShouldBeEmpty();
         state.CoverId.ShouldBeNull();
         state.IsRetired.ShouldBeFalse();
         state.CanEditGallery.ShouldBeTrue();
@@ -104,7 +104,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         pending.Value.Outcome.ShouldBe(new CatalogGalleryPlacementOutcomeDto(intentId, 1, CatalogGalleryPlacementStatusDto.Pending));
         pending.Value.AcceptedPlacementSequence.ShouldBe(1);
         pending.Value.ResolvedPlacementSequence.ShouldBe(0);
-        pending.Value.PhotoIds.ShouldBeNull();
+        pending.Value.PhotoIds.ShouldBeEmpty();
         applied.Value.Outcome.ShouldBe(new CatalogGalleryPlacementOutcomeDto(intentId, 1, CatalogGalleryPlacementStatusDto.Applied));
         applied.Value.ResolvedPlacementSequence.ShouldBe(1);
         applied.Value.StreamVersion.ShouldBe(2);
@@ -139,7 +139,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         result.Value.ResolvedPlacementSequence.ShouldBe(1);
         result.Value.StreamVersion.ShouldBe(4);
         result.Value.ProjectedStreamVersion.ShouldBe(4);
-        result.Value.PhotoIds.ShouldBeNull();
+        result.Value.PhotoIds.ShouldBeEmpty();
         result.Value.CanEditGallery.ShouldBeFalse();
     }
 

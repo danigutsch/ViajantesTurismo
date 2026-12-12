@@ -514,7 +514,7 @@ public sealed class CatalogToursApiClientTests
         // Act
         var outcome = await sut.UploadTourImage(
             tourId,
-            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass", "Photo team", "© Viajantes"),
+            new CatalogTourImageUploadRequest(content, content.Length, "mountain.jpg", "image/jpeg", "Cyclist on a mountain pass", "Mountain pass"),
             null,
             TestContext.Current.CancellationToken);
 
@@ -530,10 +530,6 @@ public sealed class CatalogToursApiClientTests
         requestBody.ShouldContain("Cyclist on a mountain pass", StringComparison.Ordinal);
         requestBody.ShouldContain("name=caption", StringComparison.Ordinal);
         requestBody.ShouldContain("Mountain pass", StringComparison.Ordinal);
-        requestBody.ShouldContain("name=attribution", StringComparison.Ordinal);
-        requestBody.ShouldContain("Photo team", StringComparison.Ordinal);
-        requestBody.ShouldContain("name=copyright", StringComparison.Ordinal);
-        requestBody.ShouldContain("© Viajantes", StringComparison.Ordinal);
     }
 
     [Fact]

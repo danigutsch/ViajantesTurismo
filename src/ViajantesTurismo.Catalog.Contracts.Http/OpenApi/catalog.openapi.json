@@ -297,75 +297,6 @@
         ]
       }
     },
-    "/api/v1/catalog/tours/{id}/gallery-editor/initialize": {
-      "post": {
-        "tags": [
-          "CatalogEndpoints"
-        ],
-        "operationId": "InitializeGallery",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Accepted",
-            "headers": {
-              "Location": {
-                "description": "Management gallery editor resource for the committed initialization.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication is required."
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/catalog/tours/{id}/presentation": {
       "put": {
         "tags": [
@@ -1332,12 +1263,6 @@
                   },
                   "caption": {
                     "type": "string"
-                  },
-                  "attribution": {
-                    "type": "string"
-                  },
-                  "copyright": {
-                    "type": "string"
                   }
                 }
               }
@@ -1828,10 +1753,7 @@
             "format": "int64"
           },
           "photoIds": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
@@ -2566,10 +2488,7 @@
             "format": "int64"
           },
           "acceptedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "format": "date-time"
           },
           "terminalAt": {

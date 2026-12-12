@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261212001544_InitialCatalog")]
-partial class _20261212001544_InitialCatalog
+[Migration("20261212092448_InitialCatalog")]
+partial class _20261212092448_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -396,10 +396,6 @@ partial class _20261212001544_InitialCatalog
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.Property<string>("Attribution")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
-
                 b.Property<string>("Caption")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
@@ -413,10 +409,6 @@ partial class _20261212001544_InitialCatalog
                     .IsRequired()
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
-
-                b.Property<string>("Copyright")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
 
                 b.Property<long>("FileSizeBytes")
                     .HasColumnType("bigint");
@@ -490,14 +482,11 @@ partial class _20261212001544_InitialCatalog
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
-                b.Property<DateTimeOffset?>("AcceptedAtUtc")
+                b.Property<DateTimeOffset>("AcceptedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("AppendsUploadedPhoto")
                     .HasColumnType("boolean");
-
-                b.Property<Guid?>("BootstrapWakeId")
-                    .HasColumnType("uuid");
 
                 b.Property<bool>("CanPublish")
                     .HasColumnType("boolean");
@@ -540,6 +529,7 @@ partial class _20261212001544_InitialCatalog
                     .HasColumnType("uuid");
 
                 b.PrimitiveCollection<Guid[]>("GalleryPhotoIds")
+                    .IsRequired()
                     .HasColumnType("uuid[]");
 
                 b.Property<long>("GalleryPosition")

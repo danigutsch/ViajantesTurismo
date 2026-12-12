@@ -69,6 +69,7 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
             isCover: true);
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(image, TestContext.Current.CancellationToken);
+        await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);
         var openedStreams = new ConcurrentQueue<DisposalTrackingStream>();
         var objectStore = MediaObjectStoreTestFactory.Create((_, content) =>
         {

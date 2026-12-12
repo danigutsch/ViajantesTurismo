@@ -123,8 +123,6 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         content.Add(file, "file", request.FileName);
         content.Add(new StringContent(request.AltText), "altText");
         AddOptionalFormValue(content, "caption", request.Caption);
-        AddOptionalFormValue(content, "attribution", request.Attribution);
-        AddOptionalFormValue(content, "copyright", request.Copyright);
 
         using var httpRequest = new HttpRequestMessage(
             HttpMethod.Post,

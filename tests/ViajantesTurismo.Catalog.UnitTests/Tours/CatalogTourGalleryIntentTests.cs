@@ -4,7 +4,7 @@ using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.UnitTests.Tours;
 
-/// <summary>Verifies the ordering, bootstrap and replay rules of gallery placement intents on a Catalog tour.</summary>
+/// <summary>Verifies the ordering and replay rules of gallery placement intents on a Catalog tour.</summary>
 [Trait(TestTraitNames.AreaName, TestAreas.Catalog)]
 public sealed class CatalogTourGalleryIntentTests
 {
@@ -23,53 +23,8 @@ public sealed class CatalogTourGalleryIntentTests
         skipped.Status.ShouldBe(ResultStatus.Conflict);
         skipped.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The preceding gallery placement intent is still pending.");
         tour.GalleryIntentSequence.ShouldBe(0);
-        tour.GalleryPhotoIds.ShouldBeNull();
+        tour.GalleryPhotoIds.ShouldBeEmpty();
         tour.GetUncommittedEvents().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void A_legacy_bootstrap_is_recorded_once_and_refuses_a_negative_watermark()
-    {
-        // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        tour.ClearUncommittedEvents();
-        var first = Guid.CreateVersion7();
-        var second = Guid.CreateVersion7();
-        var inventory = new TestGalleryPhotoInventory([first, second]);
-        Action negative = () => tour.BootstrapLegacyGallery([first], first, inventory, -1);
-
-        // Act
-        var refused = negative.ShouldThrow<ArgumentOutOfRangeException>();
-        var seeded = tour.BootstrapLegacyGallery([first], first, inventory, 4);
-        var repeated = tour.BootstrapLegacyGallery([second], second, inventory, 9);
-
-        // Assert
-        refused.ParamName.ShouldBe("throughSequence");
-        seeded.IsSuccess.ShouldBeTrue();
-        repeated.IsSuccess.ShouldBeTrue();
-        tour.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([first]);
-        tour.GalleryCoverId.ShouldBe(first);
-        var recorded = tour.GetUncommittedEvents().ShouldHaveSingleItem().ShouldBeOfType<CatalogTourGalleryChanged>();
-        recorded.LegacyBootstrapThroughSequence.ShouldBe(4);
-        tour.IncludesBootstrappedUpload(first, 4).ShouldBeTrue();
-        tour.IncludesBootstrappedUpload(first, 5).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void A_bootstrapped_upload_needs_a_positive_journal_sequence()
-    {
-        // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        var photo = Guid.CreateVersion7();
-        tour.BootstrapLegacyGallery([photo], photo, new TestGalleryPhotoInventory([photo]), 3).IsSuccess.ShouldBeTrue();
-
-        // Act
-        var atZero = tour.IncludesBootstrappedUpload(photo, 0);
-        var atOne = tour.IncludesBootstrappedUpload(photo, 1);
-
-        // Assert
-        atZero.ShouldBeFalse();
-        atOne.ShouldBeTrue();
     }
 
     [Theory]
@@ -119,7 +74,21 @@ public sealed class CatalogTourGalleryIntentTests
     }
 
     [Fact]
-    public void An_upload_needs_an_authored_gallery_baseline()
+    public void A_new_tour_starts_with_an_empty_authored_gallery()
+    {
+        // Arrange
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+
+        // Act
+        var photos = tour.GalleryPhotoIds;
+
+        // Assert
+        photos.ShouldNotBeNull().ShouldBeEmpty();
+        tour.GalleryCoverId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void The_first_upload_of_a_new_tour_starts_its_gallery()
     {
         // Arrange
         var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
@@ -130,10 +99,9 @@ public sealed class CatalogTourGalleryIntentTests
         var applied = tour.ApplyGalleryUpload(photo, new TestGalleryPhotoInventory([photo]), Guid.CreateVersion7(), 1);
 
         // Assert
-        applied.Status.ShouldBe(ResultStatus.Conflict);
-        applied.ErrorDetails.ShouldNotBeNull().Detail
-            .ShouldBe("The gallery needs an authored baseline before applying uploaded photos.");
-        tour.GetUncommittedEvents().ShouldBeEmpty();
+        applied.IsSuccess.ShouldBeTrue();
+        tour.GalleryPhotoIds.ShouldBe([photo]);
+        tour.GalleryIntentSequence.ShouldBe(1);
     }
 
     [Fact]
@@ -207,22 +175,6 @@ public sealed class CatalogTourGalleryIntentTests
 
         // Assert
         exception.Message.ShouldBe("Catalog tour events must match the aggregate identifier.");
-    }
-
-    [Fact]
-    public void Replay_refuses_a_second_legacy_bootstrap()
-    {
-        // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
-        var first = new CatalogTourGalleryChanged(created.Id, [], null, legacyBootstrapThroughSequence: 1);
-        var second = new CatalogTourGalleryChanged(created.Id, [], null, legacyBootstrapThroughSequence: 2);
-        Action rehydrate = () => CatalogTour.Rehydrate([.. created.GetUncommittedEvents(), first, second]);
-
-        // Act
-        var exception = rehydrate.ShouldThrow<InvalidOperationException>();
-
-        // Assert
-        exception.Message.ShouldBe("Catalog can bootstrap only the first authored gallery snapshot.");
     }
 
     [Fact]

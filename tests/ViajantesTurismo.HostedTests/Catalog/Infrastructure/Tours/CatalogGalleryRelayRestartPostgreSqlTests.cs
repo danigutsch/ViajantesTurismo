@@ -27,7 +27,7 @@ public sealed class CatalogGalleryRelayRestartPostgreSqlTests(HostedTestFixture 
         long sequence;
         await using (var writer = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct))
         {
-            var tour = await writer.SeedDraft(authoredGallery: false, ct);
+            var tour = await writer.SeedDraft(ct);
             tourId = tour.Id;
             stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
             var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);

@@ -111,6 +111,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             imageIds.Add(image.Id);
         }
 
+        await tours.PlaceGallery(tourId, imageIds, imageIds.FirstOrDefault(), ct);
         return imageIds;
     }
 
@@ -125,8 +126,8 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         return client;
     }
 
-    /// <summary>Seeds a published album with one ready photo, its reviewed English text, and unreviewed legacy attribution.</summary>
-    public async Task<Guid> SeedCreditedGalleryPhoto(string slug, string caption, string attribution, string copyright, CancellationToken ct)
+    /// <summary>Seeds a published album with one ready photo and its reviewed English text.</summary>
+    public async Task<Guid> SeedCreditedGalleryPhoto(string slug, string caption, CancellationToken ct)
     {
         var tourId = Guid.CreateVersion7();
         await tours.UpsertDraft(new CatalogTourDraftReadModel(
@@ -143,12 +144,11 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             Dimensions = new MediaImageDimensions(1200, 800),
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "Reviewed gallery photo",
-            Caption = caption,
-            Attribution = attribution,
-            Copyright = copyright
+            Caption = caption
         }, [new MediaImageResponsiveVariant("gallery/credit-640.jpg", 640, 427, "image/jpeg", 1024)], [],
             [new MediaImageTourLink(tourId, 0, true)]).Value;
         await media.Upsert(image, ct);
+        await tours.PlaceGallery(tourId, [image.Id], image.Id, ct);
         return image.Id;
     }
 

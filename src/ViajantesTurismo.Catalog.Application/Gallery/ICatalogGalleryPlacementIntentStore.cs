@@ -11,7 +11,4 @@ public interface ICatalogGalleryPlacementIntentStore
 
     /// <summary>Gets the latest accepted sequence, or zero for an empty tour journal.</summary>
     ValueTask<long> GetHighWatermark(Guid catalogTourId, CancellationToken ct);
-
-    /// <summary>Records the bootstrap wake receipt and its outbox row together for the captured sequence.</summary>
-    ValueTask ResumeBootstrap(Guid catalogTourId, long throughSequence, Guid bootstrapEventId, CancellationToken ct);
 }

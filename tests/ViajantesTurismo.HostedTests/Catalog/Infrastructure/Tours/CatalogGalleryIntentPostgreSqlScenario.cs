@@ -139,23 +139,17 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async Task<IntegrationEventInboxDuplicatePage> ReadInboxDuplicates(Guid eventId, CancellationToken ct) =>
         await IntegrationEventInboxDuplicates.ReadPage(Database, IntegrationEventConsumerNames.Catalog, eventId, limit: 1, cursor: null, ct);
 
-    /// <summary>Seeds a draft Catalog tour, optionally with an explicitly authored empty album.</summary>
-    public async Task<CatalogTour> SeedDraft(bool authoredGallery, CancellationToken ct) =>
-        await SeedDraft("andes", "Andes", authoredGallery, ct);
+    /// <summary>Seeds a draft Catalog tour with its empty gallery.</summary>
+    public async Task<CatalogTour> SeedDraft(CancellationToken ct) =>
+        await SeedDraft("andes", "Andes", ct);
 
     /// <summary>Seeds a distinct draft for a second tour in the same database.</summary>
-    public async Task<CatalogTour> SeedDraft(string identifier, string title, bool authoredGallery, CancellationToken ct)
+    public async Task<CatalogTour> SeedDraft(string identifier, string title, CancellationToken ct)
     {
         var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), identifier, title, Guid.CreateVersion7());
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         await Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         await Runner.Project(ct);
-        if (authoredGallery)
-        {
-            var gallery = await Writer.ChangeGallery(tour.Id, [], null, 1, canPublish: false, ct);
-            gallery.IsSuccess.ShouldBeTrue();
-        }
-
         return tour;
     }
 
@@ -177,7 +171,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Seeds the stream and projection of a tour ready to publish.</summary>
     public async Task<CatalogTour> SeedPublishableDraft(CancellationToken ct)
     {
-        var tour = await SeedDraft(authoredGallery: false, ct);
+        var tour = await SeedDraft(ct);
         var update = new CatalogTourPresentationUpdate(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "");
         var prepared = await Writer.UpdatePresentation(tour.Id, update, 1, ct);
         prepared.IsSuccess.ShouldBeTrue();
@@ -291,16 +285,6 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         await outbox.Enqueue(wake, ct);
         _ = await Database.SaveChangesAsync(ct);
         return wake.EventId;
-    }
-
-    /// <summary>Reads the bootstrap wake receipt from the exact owning placement journal row.</summary>
-    public async Task<Guid> GetOwnedBootstrapWakeId(Guid tourId, long sequence, CancellationToken ct)
-    {
-        var receipt = await Database.Set<CatalogGalleryPlacementIntentEntity>().AsNoTracking()
-            .Where(intent => intent.CatalogTourId == tourId && intent.Sequence == sequence)
-            .Select(intent => intent.BootstrapWakeId)
-            .SingleAsync(ct);
-        return receipt ?? throw new InvalidOperationException("The placement has no durable bootstrap wake receipt.");
     }
 
     /// <summary>Reads the stored workflow column by exact wake identity and type, including on an older schema.</summary>

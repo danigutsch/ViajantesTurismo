@@ -74,6 +74,15 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         var draftId = Guid.CreateVersion7();
         var retiredId = Guid.CreateVersion7();
         var retiredAdminId = Guid.CreateVersion7();
+        var english = PublicContentCultures.EnglishUnitedStates;
+        var portuguese = PublicContentCultures.PortugueseBrazil;
+        var photos = Enumerable.Range(0, 26).Select(order => PublicMediaImageTestFactory.CreateReadyImage(
+            tourId, $"source-{order}.jpg", $"variant-{order}.jpg", $"sha256:{order}", $"Photo {order}", order, order == 1)).ToArray();
+        photos[0].SetReviewedAccessibilityText(portuguese, "Ciclistas", "Primeira foto", false).IsSuccess.ShouldBeTrue();
+        photos[1].SetDraftAccessibilityText(portuguese, "Draft alt", "Draft caption").IsSuccess.ShouldBeTrue();
+        var draftPhoto = PublicMediaImageTestFactory.CreateReadyImage(draftId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Draft tour", 0, true);
+        var retiredPhoto = PublicMediaImageTestFactory.CreateReadyImage(retiredId, "retired.jpg", "retired-640.jpg", "sha256:retired", "Retired tour", 0, true);
+        var failedPhoto = PublicMediaImageTestFactory.CreateFailedImage(tourId, 26);
         context.CatalogTourReadModels.AddRange(
             new()
             {
@@ -81,14 +90,18 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
                 AdminTourId = Guid.CreateVersion7(),
                 Slug = "published-tour",
                 Title = "Published",
-                IsPublished = true
+                IsPublished = true,
+                GalleryPhotoIds = [.. photos.Select(photo => photo.Id), failedPhoto.Id],
+                GalleryCoverId = photos[1].Id
             },
             new()
             {
                 CatalogTourId = draftId,
                 AdminTourId = Guid.CreateVersion7(),
                 Slug = "draft-tour",
-                Title = "Draft"
+                Title = "Draft",
+                GalleryPhotoIds = [draftPhoto.Id],
+                GalleryCoverId = draftPhoto.Id
             },
             new()
             {
@@ -96,7 +109,9 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
                 AdminTourId = retiredAdminId,
                 Slug = "retired-tour",
                 Title = "Retired",
-                IsPublished = true
+                IsPublished = true,
+                GalleryPhotoIds = [retiredPhoto.Id],
+                GalleryCoverId = retiredPhoto.Id
             });
         context.CatalogTourRetirements.Add(new()
         {
@@ -104,17 +119,8 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
             RetirementId = Guid.CreateVersion7(),
             WithdrawnAt = TimeProvider.System.GetUtcNow()
         });
-        var english = PublicContentCultures.EnglishUnitedStates;
-        var portuguese = PublicContentCultures.PortugueseBrazil;
-        var photos = Enumerable.Range(0, 26).Select(order => PublicMediaImageTestFactory.CreateReadyImage(
-            tourId, $"source-{order}.jpg", $"variant-{order}.jpg", $"sha256:{order}", $"Photo {order}", order, order == 1)).ToArray();
-        photos[0].SetReviewedAccessibilityText(portuguese, "Ciclistas", "Primeira foto", false).IsSuccess.ShouldBeTrue();
-        photos[1].SetDraftAccessibilityText(portuguese, "Draft alt", "Draft caption").IsSuccess.ShouldBeTrue();
         context.PublicMediaImages.AddRange(photos);
-        context.PublicMediaImages.AddRange(
-            PublicMediaImageTestFactory.CreateFailedImage(tourId, 26),
-            PublicMediaImageTestFactory.CreateReadyImage(draftId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Draft tour", 0, true),
-            PublicMediaImageTestFactory.CreateReadyImage(retiredId, "retired.jpg", "retired-640.jpg", "sha256:retired", "Retired tour", 0, true));
+        context.PublicMediaImages.AddRange(failedPhoto, draftPhoto, retiredPhoto);
         await context.SaveChangesAsync(ct);
         var albums = new EfCatalogGalleryReadStore(context);
 
@@ -155,7 +161,7 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         var excluded = PublicMediaImageTestFactory.CreateReadyImage(tourId, "excluded.jpg", "excluded-640.jpg", "sha256:excluded", "Unselected photo", 1, false);
         var draft = PublicMediaImageTestFactory.CreateReadyImage(tourId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Previous photo text", 2, false);
         var decorative = PublicMediaImageTestFactory.CreateReadyImage(tourId, "decorative.jpg", "decorative-640.jpg", "sha256:decorative", "Previous photo text", 3, false);
-        var legacy = PublicMediaImageTestFactory.CreateReadyImage(tourId, "legacy.jpg", "legacy-640.jpg", "sha256:legacy", "Previous photo text", 4, false);
+        var undescribed = PublicMediaImageTestFactory.CreateReadyImage(tourId, "undescribed.jpg", "undescribed-640.jpg", "sha256:undescribed", "Previous photo text", 4, false);
         var language = PublicContentCultures.Supported.Default;
         draft.SetDraftAccessibilityText(language, "Awaiting review", null).IsSuccess.ShouldBeTrue();
         decorative.SetReviewedAccessibilityText(language, null, null, isDecorative: true).IsSuccess.ShouldBeTrue();
@@ -166,12 +172,12 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
             Slug = "published-tour",
             Title = "Published tour",
             IsPublished = true,
-            GalleryPhotoIds = [visible.Id, draft.Id, decorative.Id, legacy.Id],
+            GalleryPhotoIds = [visible.Id, draft.Id, decorative.Id, undescribed.Id],
             GalleryCoverId = visible.Id
         });
-        context.PublicMediaImages.AddRange(visible, excluded, draft, decorative, legacy);
+        context.PublicMediaImages.AddRange(visible, excluded, draft, decorative, undescribed);
         await context.SaveChangesAsync(ct);
-        await context.PublicMediaImages.Where(photo => photo.Id == legacy.Id)
+        await context.PublicMediaImages.Where(photo => photo.Id == undescribed.Id)
             .ExecuteUpdateAsync(update => update.SetProperty(photo => photo.AltText, string.Empty), ct);
         var albums = new EfCatalogGalleryReadStore(context);
 
@@ -180,7 +186,7 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         var excludedRendition = await albums.FindPublicRendition(excluded.Id, 640, "image/jpeg", ct);
         var draftRendition = await albums.FindPublicRendition(draft.Id, 640, "image/jpeg", ct);
         var decorativeRendition = await albums.FindPublicRendition(decorative.Id, 640, "image/jpeg", ct);
-        var legacyRendition = await albums.FindPublicRendition(legacy.Id, 640, "image/jpeg", ct);
+        var undescribedRendition = await albums.FindPublicRendition(undescribed.Id, 640, "image/jpeg", ct);
         var absentWidth = await albums.FindPublicRendition(visible.Id, 320, "image/jpeg", ct);
         var nonmatchingFormat = await albums.FindPublicRendition(visible.Id, 640, "image/jp%", ct);
         var missingPhoto = await albums.FindPublicRendition(Guid.CreateVersion7(), 640, "image/jpeg", ct);
@@ -190,7 +196,7 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         excludedRendition.ShouldBe((null, false, false));
         draftRendition.ShouldBe((null, true, false));
         decorativeRendition.ShouldBe(("decorative-640.jpg", false, false));
-        legacyRendition.ShouldBe((null, true, true));
+        undescribedRendition.ShouldBe((null, true, true));
         absentWidth.ShouldBe((null, false, false));
         nonmatchingFormat.ShouldBe((null, false, false));
         missingPhoto.ShouldBe((null, false, false));

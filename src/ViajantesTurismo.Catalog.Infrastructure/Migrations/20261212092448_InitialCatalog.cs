@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212001544_InitialCatalog : Migration
+public partial class _20261212092448_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -28,12 +28,11 @@ public partial class _20261212001544_InitialCatalog : Migration
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
                 CatalogTourId = table.Column<Guid>(type: "uuid", nullable: false),
                 Sequence = table.Column<long>(type: "bigint", nullable: false),
-                AcceptedAtUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                AcceptedAtUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 PhotoIds = table.Column<Guid[]>(type: "uuid[]", nullable: false),
                 CoverId = table.Column<Guid>(type: "uuid", nullable: true),
                 CanPublish = table.Column<bool>(type: "boolean", nullable: false),
-                AppendsUploadedPhoto = table.Column<bool>(type: "boolean", nullable: false),
-                BootstrapWakeId = table.Column<Guid>(type: "uuid", nullable: true)
+                AppendsUploadedPhoto = table.Column<bool>(type: "boolean", nullable: false)
             },
             constraints: table =>
             {
@@ -57,7 +56,7 @@ public partial class _20261212001544_InitialCatalog : Migration
                 IsPublished = table.Column<bool>(type: "boolean", nullable: false),
                 StreamVersion = table.Column<long>(type: "bigint", nullable: false, defaultValue: 1L),
                 GalleryPosition = table.Column<long>(type: "bigint", nullable: false),
-                GalleryPhotoIds = table.Column<Guid[]>(type: "uuid[]", nullable: true),
+                GalleryPhotoIds = table.Column<Guid[]>(type: "uuid[]", nullable: false),
                 GalleryCoverId = table.Column<Guid>(type: "uuid", nullable: true),
                 PresentationPosition = table.Column<long>(type: "bigint", nullable: false),
                 PublicationPosition = table.Column<long>(type: "bigint", nullable: false),
@@ -217,8 +216,6 @@ public partial class _20261212001544_InitialCatalog : Migration
                 IsDecorative = table.Column<bool>(type: "boolean", nullable: false),
                 RequiresHumanReview = table.Column<bool>(type: "boolean", nullable: false),
                 IsAiGenerated = table.Column<bool>(type: "boolean", nullable: false),
-                Attribution = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                Copyright = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
                 UploadFingerprint = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                 Tags = table.Column<List<string>>(type: "text[]", nullable: false)
             },

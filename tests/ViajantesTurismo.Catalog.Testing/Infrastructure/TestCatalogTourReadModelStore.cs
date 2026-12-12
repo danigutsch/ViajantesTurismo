@@ -195,6 +195,20 @@ public sealed class TestCatalogTourReadModelStore : ICatalogTourReadModelStore, 
         return ValueTask.FromResult(tour);
     }
 
+    /// <summary>Records the authored gallery of a seeded tour, as the placement of its accepted uploads does.</summary>
+    /// <param name="catalogTourId">The seeded tour.</param>
+    /// <param name="photoIds">The photos in gallery order.</param>
+    /// <param name="coverId">The chosen cover, or null to use the first eligible photo.</param>
+    /// <param name="ct">The cancellation token.</param>
+    public async ValueTask PlaceGallery(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, CancellationToken ct)
+    {
+        var tour = toursById.TryGetValue(catalogTourId, out var current)
+            ? current
+            : throw new InvalidOperationException("Seed the tour before placing its gallery.");
+        _ = await UpdateGallery(new CatalogTourGalleryChanged(catalogTourId, photoIds, coverId), tour.StreamVersion,
+            Math.Max(tour.Position, tour.GalleryPosition) + 1, tour.UpdatedAt, ct).ConfigureAwait(false);
+    }
+
     /// <inheritdoc />
     public ValueTask<CatalogTourDraftReadModel?> UpdateGallery(
         CatalogTourGalleryChanged gallery, long streamVersion, long position, DateTimeOffset updatedAt, CancellationToken ct)

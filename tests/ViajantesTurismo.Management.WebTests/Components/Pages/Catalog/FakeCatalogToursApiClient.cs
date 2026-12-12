@@ -84,7 +84,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     /// <summary>Images returned by tour image reads and replaced by accessibility reviews.</summary>
     public IReadOnlyList<CatalogMediaImageDto> Images { get; set; } = [];
 
-    /// <summary>Gets the number of calls to the legacy image list.</summary>
+    /// <summary>Gets the number of calls to the image list.</summary>
     public int GetTourImagesCallCount => Volatile.Read(ref getTourImagesRequests);
 
     /// <summary>Gets the number of bounded review reads.</summary>
@@ -389,7 +389,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Images.ToArray()));
     }
 
-    /// <summary>When set, the legacy image list returns this failure instead of <see cref="Images"/>.</summary>
+    /// <summary>When set, the image list returns this failure instead of <see cref="Images"/>.</summary>
     public HttpOutcomeKind? FailImagesWith
     {
         get; set;

@@ -80,7 +80,7 @@ public sealed class CatalogGalleryRetryHealthApiClientTests
         var body = readPlacement
             ? $$"""
                 {"catalogTourId":"33333333-3333-3333-3333-333333333333","sequence":1,"intentId":"{{input}}",
-                 "status":0,"revision":null,"acceptedAt":null,"terminalAt":null}
+                 "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
                 """
             : input;
         var wakeId = new Guid("11111111-1111-1111-1111-111111111111");

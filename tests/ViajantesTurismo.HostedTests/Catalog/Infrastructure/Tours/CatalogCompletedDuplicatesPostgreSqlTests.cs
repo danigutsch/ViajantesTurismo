@@ -26,7 +26,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
         await scenario.Images.Upsert(photo, ct);
@@ -119,7 +119,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         // Without its table, recording the duplicate fails after the completed delivery is found.
         _ = await scenario.Database.Database.ExecuteSqlRawAsync("DROP TABLE messaging.integration_event_inbox_duplicates;", ct);
-        var tour = await scenario.SeedDraft(authoredGallery: false, ct);
+        var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
         await scenario.Images.Upsert(photo, ct);
@@ -174,7 +174,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         // Assert
         var original = beforeRedelivery.ShouldNotBeNull();
         original.Status.ShouldBe(CatalogGalleryPlacementStatusDto.Applied);
-        original.AcceptedAt.ShouldNotBeNull();
+        original.AcceptedAt.ShouldNotBe(default);
         failureTagCounts.ShouldHaveSingleItem().ShouldBe(1);
         completionAfterRedelivery.ShouldBe(originalCompletion);
         afterRedelivery.ShouldBe(original);

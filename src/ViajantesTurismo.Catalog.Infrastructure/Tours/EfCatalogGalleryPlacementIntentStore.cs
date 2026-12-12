@@ -65,33 +65,4 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
     public async ValueTask<long> GetHighWatermark(Guid catalogTourId, CancellationToken ct) =>
         await dbContext.Set<CatalogGalleryPlacementIntentEntity>().Where(intent => intent.CatalogTourId == catalogTourId)
             .MaxAsync(intent => (long?)intent.Sequence, ct).ConfigureAwait(false) ?? 0;
-
-    /// <inheritdoc />
-    public async ValueTask ResumeBootstrap(Guid catalogTourId, long throughSequence, Guid bootstrapEventId, CancellationToken ct)
-    {
-        var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using var ownedTransaction = transaction.ConfigureAwait(false);
-        var watermark = dbContext.Set<CatalogGalleryPlacementIntentEntity>()
-            .Where(intent => intent.CatalogTourId == catalogTourId && intent.Sequence == throughSequence);
-        var changed = await watermark.Where(intent => intent.BootstrapWakeId == null)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(intent => intent.BootstrapWakeId, bootstrapEventId), ct)
-            .ConfigureAwait(false);
-        var ownedWatermark = watermark.Where(intent => intent.BootstrapWakeId == bootstrapEventId);
-        if (changed == 0)
-        {
-            if (!await ownedWatermark.AnyAsync(ct).ConfigureAwait(false))
-            {
-                throw new InvalidOperationException("The captured Catalog gallery watermark could not be resumed.");
-            }
-
-            return;
-        }
-
-        var intentId = await ownedWatermark.Select(intent => intent.Id).SingleAsync(ct).ConfigureAwait(false);
-        await outbox.Enqueue(new CatalogGalleryPlacementQueuedIntegrationEvent(
-            bootstrapEventId, timeProvider.GetUtcNow(), catalogTourId, throughSequence),
-            workflowCorrelationId: intentId, ct).ConfigureAwait(false);
-        await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-        await transaction.CommitAsync(ct).ConfigureAwait(false);
-    }
 }

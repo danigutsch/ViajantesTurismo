@@ -53,19 +53,19 @@ public sealed record CatalogTourDraftReadModel(
     /// </summary>
     public long StreamVersion { get; init; } = 1;
 
-    /// <summary>Gets the last applied gallery event position, or zero for legacy tour media placement.</summary>
+    /// <summary>Gets the last applied gallery event position, or zero before the first gallery change.</summary>
     public long GalleryPosition
     {
         get;
         init;
     }
 
-    /// <summary>Gets the authored photo order, or null while the tour uses its legacy placement.</summary>
-    public IReadOnlyList<Guid>? GalleryPhotoIds
+    /// <summary>Gets the authored photo order; a new tour starts with an empty gallery.</summary>
+    public IReadOnlyList<Guid> GalleryPhotoIds
     {
         get;
         init;
-    }
+    } = [];
 
     /// <summary>Gets the optional cover chosen in the authored gallery.</summary>
     public Guid? GalleryCoverId

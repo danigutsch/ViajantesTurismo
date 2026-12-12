@@ -56,7 +56,7 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         // Assert
         outcomeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         outcome.ShouldNotBeNull().Outcome.ShouldNotBeNull().Status.ShouldBe(CatalogGalleryPlacementStatusDto.Pending);
-        outcome.PhotoIds.ShouldBeNull();
+        outcome.PhotoIds.ShouldBeEmpty();
         stored.ShouldNotBeNull().PhotoIds.ShouldBe(photoIds);
         stored.CoverId.ShouldBe(scenario.SecondPhotoId);
         stored.CanPublish.ShouldBeFalse();

@@ -24,8 +24,8 @@ public sealed class CatalogGalleryOriginalWakePostgreSqlTests(HostedTestFixture 
         await using var database = await shared.Databases.Create(ct);
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
         await using var writer = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var firstTour = await writer.SeedDraft(authoredGallery: false, ct);
-        var secondTour = await writer.SeedDraft("alps", "Alps", authoredGallery: false, ct);
+        var firstTour = await writer.SeedDraft(ct);
+        var secondTour = await writer.SeedDraft("alps", "Alps", ct);
         var (firstIntentId, firstSequence) = await writer.QueuePhoto(firstTour.Id, ct);
         var (secondIntentId, secondSequence) = await writer.QueuePhoto(secondTour.Id, ct);
         var eventId = firstIntentId.ToString("D");

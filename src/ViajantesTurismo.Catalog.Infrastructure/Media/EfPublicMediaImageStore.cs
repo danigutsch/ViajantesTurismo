@@ -139,8 +139,6 @@ internal sealed class EfPublicMediaImageStore(
         current.Dimensions == updated.Dimensions &&
         current.AltText == updated.AltText &&
         current.Caption == updated.Caption &&
-        current.Attribution == updated.Attribution &&
-        current.Copyright == updated.Copyright &&
         current.IsDecorative == updated.IsDecorative &&
         current.RequiresHumanReview == updated.RequiresHumanReview &&
         current.IsAiGenerated == updated.IsAiGenerated &&
@@ -265,9 +263,7 @@ internal sealed class EfPublicMediaImageStore(
                 Caption = StringSanitizer.Sanitize(image.Caption),
                 IsDecorative = image.IsDecorative,
                 RequiresHumanReview = image.RequiresHumanReview,
-                IsAiGenerated = image.IsAiGenerated,
-                Attribution = StringSanitizer.Sanitize(image.Attribution),
-                Copyright = StringSanitizer.Sanitize(image.Copyright)
+                IsAiGenerated = image.IsAiGenerated
             },
             image.ResponsiveVariants,
             StringSanitizer.SanitizeCollection(image.Tags),
@@ -298,9 +294,7 @@ internal sealed class EfPublicMediaImageStore(
                 Caption = sanitizedImage.Caption,
                 IsDecorative = sanitizedImage.IsDecorative,
                 RequiresHumanReview = sanitizedImage.RequiresHumanReview,
-                IsAiGenerated = sanitizedImage.IsAiGenerated,
-                Attribution = sanitizedImage.Attribution,
-                Copyright = sanitizedImage.Copyright
+                IsAiGenerated = sanitizedImage.IsAiGenerated
             },
             [.. sanitizedImage.ResponsiveVariants.OrderBy(variant => variant.SortOrder)],
             sanitizedImage.Tags,

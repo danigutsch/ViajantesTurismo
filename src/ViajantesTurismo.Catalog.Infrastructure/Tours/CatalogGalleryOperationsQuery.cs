@@ -49,7 +49,7 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
         IntegrationEventOutboxDelivery? triggeringWake = null;
         if (status.Status != CatalogGalleryPlacementStatusDto.ClosedByRetirement && status.CausationEventId is { } cause
             && (cause == status.IntentId
-                || await tourIntents.AnyAsync(row => row.Id == cause || row.BootstrapWakeId == cause, ct).ConfigureAwait(false)))
+                || await tourIntents.AnyAsync(row => row.Id == cause, ct).ConfigureAwait(false)))
         {
             var retained = cause == status.IntentId
                 ? wake
@@ -80,8 +80,7 @@ internal sealed class CatalogGalleryOperationsQuery(CatalogGalleryProcessStatusR
     private async ValueTask<IReadOnlyList<CatalogGalleryPendingWakeDeliveryDto>> ReadPendingWakes(
         IQueryable<CatalogGalleryPlacementIntentEntity> placement, Guid? workflowCorrelationId, CancellationToken ct)
     {
-        var eventIds = placement.Select(row => row.Id.ToString())
-            .Concat(placement.Where(row => row.BootstrapWakeId.HasValue).Select(row => row.BootstrapWakeId!.Value.ToString()));
+        var eventIds = placement.Select(row => row.Id.ToString());
         var filter = new IntegrationEventDeliveryFilter(null, CatalogGalleryPlacementQueuedIntegrationEvent.EventType, null)
         {
             WorkflowCorrelationId = workflowCorrelationId,

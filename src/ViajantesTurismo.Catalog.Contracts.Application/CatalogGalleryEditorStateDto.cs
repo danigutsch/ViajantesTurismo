@@ -5,7 +5,7 @@ namespace ViajantesTurismo.Catalog.Contracts.Application;
 /// <param name="ProjectedStreamVersion">The revision represented by the management projection.</param>
 /// <param name="AcceptedPlacementSequence">The highest accepted placement sequence, or zero for an empty journal.</param>
 /// <param name="ResolvedPlacementSequence">The highest placement sequence resolved in the event stream.</param>
-/// <param name="PhotoIds">The authored photo order, or null while placement still uses legacy links.</param>
+/// <param name="PhotoIds">The authored photo order.</param>
 /// <param name="CoverId">The explicit authored cover, when present.</param>
 /// <param name="IsRetired">Whether the tour is permanently closed.</param>
 /// <param name="CanEditGallery">Whether the caller's current permissions permit gallery changes.</param>
@@ -16,7 +16,7 @@ public sealed record CatalogGalleryEditorStateDto(
     long ProjectedStreamVersion,
     long AcceptedPlacementSequence,
     long ResolvedPlacementSequence,
-    IReadOnlyList<Guid>? PhotoIds,
+    IReadOnlyList<Guid> PhotoIds,
     Guid? CoverId,
     bool IsRetired,
     bool CanEditGallery,

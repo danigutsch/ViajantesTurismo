@@ -178,8 +178,8 @@ Current implementation:
 | Field | Canonical owner | Permitted duplication and reconciliation direction |
 | --- | --- | --- |
 | Media ID, source/variant association, tour links, gallery order, tags | Catalog database | Do not reconstruct these from a bucket listing or object metadata |
-| Alt text, caption, attribution, copyright, language, human/AI review state | Catalog database | Do not copy into object headers; update through governed Catalog commands |
-| Reviewed photo credit, its review state and audit records | Catalog database (`PhotoCredits`, `PhotoCreditAuditRecords`) | Only a published credit reaches public output; never derived from the legacy attribution or copyright text. See [photo credits](bounded-contexts/Catalog.md#photo-credits) |
+| Alt text, caption, language, human/AI review state | Catalog database | Do not copy into object headers; update through governed Catalog commands |
+| Reviewed photo credit, its review state and audit records | Catalog database (`PhotoCredits`, `PhotoCreditAuditRecords`) | Only a published credit reaches public output. See [photo credits](bounded-contexts/Catalog.md#photo-credits) |
 | Processing state and publication eligibility | Catalog domain/database, combined with owning tour publication state | Storage presence is necessary but insufficient; missing variants fail closed for public delivery |
 | Original and derived byte content | Object store | Database records describe validated content but cannot recreate a missing original |
 | Object key and role | Catalog database records/variant references | Storage uses the same opaque key to address bytes; a listed key alone creates no media record |

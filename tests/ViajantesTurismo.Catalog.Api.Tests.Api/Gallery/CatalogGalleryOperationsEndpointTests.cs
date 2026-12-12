@@ -60,7 +60,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
         var intentId = Guid.CreateVersion7();
-        var bootstrapId = Guid.CreateVersion7();
+        var relatedWakeId = Guid.CreateVersion7();
         var terminalEventId = Guid.CreateVersion7();
         var causationEventId = Guid.CreateVersion7();
         var accepted = new DateTimeOffset(2026, 11, 24, 9, 10, 0, TimeSpan.Zero);
@@ -79,7 +79,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
                 ? new CatalogGalleryOriginalWakeDeliveryDto(accepted.AddMinutes(1), accepted.AddMinutes(3), 2, accepted.AddMinutes(3), null)
                 : null,
             RelatedPendingWakes = hasRetainedWake
-                ? [new CatalogGalleryPendingWakeDeliveryDto(bootstrapId, accepted, 2, accepted.AddMinutes(1), accepted.AddMinutes(3))]
+                ? [new CatalogGalleryPendingWakeDeliveryDto(relatedWakeId, accepted, 2, accepted.AddMinutes(1), accepted.AddMinutes(3))]
                 : null,
         };
         var query = new StubCatalogGalleryOperationsQuery(expected);
@@ -137,7 +137,7 @@ public sealed class CatalogGalleryOperationsEndpointTests
             var pendingFields = pendingWake.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
             pendingFields.ShouldBe(["eventId", "failedAttempts", "lastAttemptAt", "nextAttemptAt", "recordedAt"]);
             placement.RelatedPendingWakes.ShouldNotBeNull().ShouldHaveSingleItem()
-                .ShouldBe(new CatalogGalleryPendingWakeDeliveryDto(bootstrapId, accepted, 2, accepted.AddMinutes(1), accepted.AddMinutes(3)));
+                .ShouldBe(new CatalogGalleryPendingWakeDeliveryDto(relatedWakeId, accepted, 2, accepted.AddMinutes(1), accepted.AddMinutes(3)));
         }
         else
         {

@@ -57,7 +57,7 @@ internal sealed class TestCatalogGalleryReadStore(TestCatalogTourReadModelStore 
         }
 
         var visible = tours.GetSnapshot().Any(tour => tour.IsPubliclyVisible && image.BelongsToTour(tour.CatalogTourId)
-            && (tour.GalleryPhotoIds is null || tour.GalleryPhotoIds.Contains(image.Id)));
+            && tour.GalleryPhotoIds.Contains(image.Id));
         return (image.HasPublicVariants && visible ? image.FindResponsiveVariant(width, contentType)?.ObjectKey : null, false, false);
     }
 
@@ -65,17 +65,11 @@ internal sealed class TestCatalogGalleryReadStore(TestCatalogTourReadModelStore 
     {
         var linked = await photos.ListByTour(tour.CatalogTourId, ct);
         var published = await credits.ListPublished([.. linked.Select(photo => photo.Id)], ct);
-        var candidates = linked
-            .Select(photo => CatalogGalleryProjection.MapPhoto(photo, tour.CatalogTourId, culture, published.GetValueOrDefault(photo.Id)))
-            .OfType<CatalogTourImageDto>();
-        if (tour.GalleryPhotoIds is not { } authored)
-        {
-            return [.. candidates.OrderBy(photo => photo.SortOrder)];
-        }
-
-        var inventory = candidates.ToDictionary(photo => photo.Id);
-        var selected = authored.Where(inventory.ContainsKey).ToArray();
+        var inventory = linked.Where(photo => photo.GetGalleryAccessibility(culture) is not null).ToDictionary(photo => photo.Id);
+        var selected = tour.GalleryPhotoIds.Where(inventory.ContainsKey).ToArray();
         var cover = tour.GalleryCoverId is { } explicitCover && selected.Contains(explicitCover) ? explicitCover : selected.FirstOrDefault();
-        return [.. selected.Select((id, order) => inventory[id] with { SortOrder = order, IsCover = id == cover })];
+        return [.. selected.Select((id, order) =>
+                CatalogGalleryProjection.MapPhoto(inventory[id], culture, order, id == cover, published.GetValueOrDefault(id)))
+            .OfType<CatalogTourImageDto>()];
     }
 }

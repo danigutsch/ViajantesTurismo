@@ -20,7 +20,7 @@ public sealed class GalleryOriginalWakeLookupTests : BunitContext
         var wakeId = Guid.CreateVersion7();
         var body = $$"""
             {"catalogTourId":"{{tourId:D}}","sequence":7,"intentId":"{{wakeId:D}}",
-             "status":0,"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => found
             ? HttpResponseFactory.Json(body, HttpStatusCode.OK)
@@ -58,7 +58,7 @@ public sealed class GalleryOriginalWakeLookupTests : BunitContext
         var requestedWake = Guid.CreateVersion7();
         var body = $$"""
             {"catalogTourId":"{{Guid.CreateVersion7():D}}","sequence":7,"intentId":"{{Guid.CreateVersion7():D}}",
-             "status":0,"revision":null,"acceptedAt":null,"terminalAt":null}
+             "status":0,"revision":null,"acceptedAt":"2026-11-24T09:00:00Z","terminalAt":null}
             """;
         using var transport = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(body, HttpStatusCode.OK));
         using var client = new HttpClient(transport) { BaseAddress = new Uri("https://catalog.example.test") };

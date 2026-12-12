@@ -50,8 +50,4 @@ internal sealed class CatalogGalleryWriteIntentStore : ICatalogGalleryPlacementI
             return ValueTask.FromResult(journals.TryGetValue(catalogTourId, out var journal) ? journal.Count : 0L);
         }
     }
-
-    /// <inheritdoc />
-    public ValueTask ResumeBootstrap(Guid catalogTourId, long throughSequence, Guid bootstrapEventId, CancellationToken ct) =>
-        throw new NotSupportedException("HTTP editor fixtures do not bootstrap legacy placement.");
 }

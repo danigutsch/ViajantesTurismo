@@ -45,11 +45,11 @@ public sealed class GalleryEditorNavigationTests : BunitContext
             }
 
             var state = id == tour
-                ? FakeGalleryEditorApiClient.LegacyState with
+                ? FakeGalleryEditorApiClient.EmptyState with
                 {
                     IsRetired = true
                 }
-                : FakeGalleryEditorApiClient.LegacyState;
+                : FakeGalleryEditorApiClient.EmptyState;
             return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, state));
         };
         var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, otherTour));
@@ -61,7 +61,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
             await started.Task.WaitAsync(ct);
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(otherParameters));
             await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(tourParameters));
-        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, FakeGalleryEditorApiClient.LegacyState)));
+        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, FakeGalleryEditorApiClient.EmptyState)));
         await pending;
 
         // Assert
@@ -69,45 +69,6 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         cut.Markup.ShouldNotContain("Initialize this gallery", StringComparison.Ordinal);
         var reads = catalog.StateReads.Select(read => read.TourId).ToArray();
         reads.ShouldBe([otherTour, tour, otherTour, tour]);
-    }
-
-    [Fact]
-    public async Task An_earlier_initialization_cannot_block_or_reload_a_new_tour_visit()
-    {
-        // Arrange
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var tour = Guid.CreateVersion7();
-        var otherTour = Guid.CreateVersion7();
-        var tourParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EditGallery.Id)] = tour });
-        var otherParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EditGallery.Id)] = otherTour });
-        var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var response = new TaskCompletionSource<HttpOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
-        catalog.InitializeHandler = id =>
-        {
-            started.TrySetResult(id);
-            return response.Task;
-        };
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, tour));
-        var initialize = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-
-        // Act
-        var pending = initialize.ClickAsync();
-        var otherVisitWasInteractive = false;
-        await FakeGalleryEditorApiClient.ReleaseAfter(async () =>
-        {
-            var requestedTour = await started.Task.WaitAsync(ct);
-            requestedTour.ShouldBe(tour);
-            await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(otherParameters));
-            var nextInitialize = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-            otherVisitWasInteractive = !nextInitialize.HasAttribute("disabled");
-            await cut.InvokeAsync(() => cut.Instance.SetParametersAsync(tourParameters));
-        }, () => response.TrySetResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.NoContent, location: null)));
-        await pending;
-
-        // Assert
-        var reads = catalog.StateReads.Select(read => read.TourId).ToArray();
-        reads.ShouldBe([tour, otherTour, tour]);
-        otherVisitWasInteractive.ShouldBeTrue();
     }
 
     [Fact]
@@ -121,7 +82,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         var otherParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EditGallery.Id)] = otherTour });
         var started = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
         var response = new TaskCompletionSource<HttpOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -167,8 +128,8 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         var response = new TaskCompletionSource<HttpOutcome<CatalogGalleryPhotoOptionsDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var visits = 0;
         catalog.StateHandler = id => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, id != tour
-            ? FakeGalleryEditorApiClient.LegacyState
-            : FakeGalleryEditorApiClient.LegacyState with
+            ? FakeGalleryEditorApiClient.EmptyState
+            : FakeGalleryEditorApiClient.EmptyState with
             {
                 PhotoIds = [++visits == 1 ? stalePhoto : currentPhoto]
             }));
@@ -200,35 +161,28 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         cut.Markup.ShouldNotContain("Earlier photo", StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Current_visit_writes_reload_the_current_editor(bool savePlacement)
+    [Fact]
+    public async Task Current_visit_writes_reload_the_current_editor()
     {
         // Arrange
         var tour = Guid.CreateVersion7();
-        var authored = FakeGalleryEditorApiClient.LegacyState with
+        var authored = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
-            savePlacement || catalog.StateReads.Count > 1 ? authored : FakeGalleryEditorApiClient.LegacyState));
+        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, authored));
         catalog.PlacementHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(
             HttpStatusCode.Accepted, new Uri("?placementSequence=7", UriKind.Relative)));
         var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, tour));
-        if (savePlacement)
-        {
-            await cut.Find("button[aria-label='Remove Gallery photo']").ClickAsync();
-        }
+        await cut.Find("button[aria-label='Remove Gallery photo']").ClickAsync();
 
         // Act
-        var buttonLabel = savePlacement ? "Save gallery" : "Initialize gallery";
-        var action = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == buttonLabel);
+        var action = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
         await action.ClickAsync();
 
         // Assert
         var reads = catalog.StateReads.ToArray();
-        reads.ShouldBe([(tour, null), (tour, savePlacement ? 7L : null)]);
+        reads.ShouldBe([(tour, null), (tour, 7L)]);
         var refresh = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Refresh gallery");
         refresh.HasAttribute("disabled").ShouldBeFalse();
     }
@@ -240,7 +194,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         var tour = Guid.CreateVersion7();
         var originalPhoto = Guid.CreateVersion7();
         var committedPhoto = Guid.CreateVersion7();
-        var original = FakeGalleryEditorApiClient.LegacyState with
+        var original = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [originalPhoto]
         };
@@ -312,7 +266,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
     {
         // Arrange
         var tour = Guid.CreateVersion7();
-        var original = FakeGalleryEditorApiClient.LegacyState with
+        var original = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -342,7 +296,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
     {
         // Arrange
         var tour = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -370,7 +324,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
     {
         // Arrange
         var editable = status == CatalogGalleryPlacementStatusDto.Applied;
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [],
             AcceptedPlacementSequence = 7,
@@ -398,7 +352,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         var tour = Guid.CreateVersion7();
         var cover = Guid.CreateVersion7();
         var remainingPhoto = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [cover, remainingPhoto],
             CoverId = cover
@@ -428,7 +382,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
     {
         // Arrange
         var tour = Guid.CreateVersion7();
-        var state = FakeGalleryEditorApiClient.LegacyState with
+        var state = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };
@@ -453,39 +407,6 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         catalog.PlacementRequests.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task A_failed_initialization_leaves_the_legacy_gallery_available_for_retry()
-    {
-        // Arrange
-        var tour = Guid.CreateVersion7();
-        var authored = FakeGalleryEditorApiClient.LegacyState with
-        {
-            PhotoIds = []
-        };
-        catalog.StateHandler = _ => Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK,
-            catalog.StateReads.Count == 1 ? FakeGalleryEditorApiClient.LegacyState : authored));
-        var attempts = 0;
-        catalog.InitializeHandler = _ => Task.FromResult(++attempts == 1
-            ? HttpOutcomeMapper.Status(HttpOutcomeKind.ValidationProblem, HttpStatusCode.BadRequest)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.NoContent, location: null));
-        var cut = Render<EditGallery>(parameters => parameters.Add(page => page.Id, tour));
-
-        // Act
-        var initialize = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-        await initialize.ClickAsync();
-        var failureMessage = cut.Find("[role='alert']").TextContent;
-        var retry = cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Initialize gallery");
-        var couldRetry = !retry.HasAttribute("disabled");
-        await retry.ClickAsync();
-
-        // Assert
-        failureMessage.ShouldContain("The gallery could not be initialized.", StringComparison.Ordinal);
-        couldRetry.ShouldBeTrue();
-        cut.FindAll("[role='alert']").ShouldBeEmpty();
-        catalog.StateReads.ShouldBe([(tour, null), (tour, null)]);
-        cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Save gallery");
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -500,7 +421,7 @@ public sealed class GalleryEditorNavigationTests : BunitContext
         var otherParameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EditGallery.Id)] = otherTour });
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var response = new TaskCompletionSource<HttpOutcome<CatalogGalleryPhotoOptionsDto>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var editor = FakeGalleryEditorApiClient.LegacyState with
+        var editor = FakeGalleryEditorApiClient.EmptyState with
         {
             PhotoIds = [Guid.CreateVersion7()]
         };

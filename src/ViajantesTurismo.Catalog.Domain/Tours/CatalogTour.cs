@@ -13,7 +13,6 @@ namespace ViajantesTurismo.Catalog.Domain.Tours;
 public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
 {
     private Guid id;
-    private long? legacyBootstrapThroughSequence;
 
     private static readonly AlbumRules GalleryRules = new(PublicContentCultures.Supported, CatalogDomainLimits.MaxGalleryPhotos)
     {
@@ -90,11 +89,11 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
         get; private set;
     }
 
-    /// <summary>Gets the authored photo order, or null for a tour whose placement still comes from legacy media links.</summary>
-    public IReadOnlyList<Guid>? GalleryPhotoIds
+    /// <summary>Gets the authored photo order; a new tour starts with an empty gallery.</summary>
+    public IReadOnlyList<Guid> GalleryPhotoIds
     {
         get; private set;
-    }
+    } = [];
 
     /// <summary>Gets the cover chosen by the editor. The first eligible photo is the fallback.</summary>
     public Guid? GalleryCoverId
@@ -340,22 +339,7 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
     /// <returns>A success result or the album validation failure.</returns>
     /// <remarks>Pending photos can be placed. Public gallery reads apply the current rendition and locale review rules.</remarks>
     public Result ChangeGallery(IReadOnlyList<Guid> photoIds, Guid? coverId, IAlbumPhotoEligibility<Guid> photos) =>
-        ChangeGallery(photoIds, coverId, photos, null, null, null);
-
-    /// <summary>Records the legacy placement once, together with the journal boundary observed under the tour lease.</summary>
-    public Result BootstrapLegacyGallery(
-        IReadOnlyList<Guid> photoIds, Guid? coverId, IAlbumPhotoEligibility<Guid> photos, long throughSequence)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(throughSequence);
-
-        return GalleryPhotoIds is null
-            ? ChangeGallery(photoIds, coverId, photos, null, null, throughSequence)
-            : Result.Ok();
-    }
-
-    /// <summary>Determines whether replay can acknowledge an upload already represented by the baseline without changing placement.</summary>
-    public bool IncludesBootstrappedUpload(Guid photoId, long sequence) =>
-        RetirementId is null && sequence > 0 && sequence <= legacyBootstrapThroughSequence && GalleryPhotoIds?.Contains(photoId) == true;
+        ChangeGallery(photoIds, coverId, photos, null, null);
 
     /// <summary>Records the next accepted placement intent and the resulting gallery snapshot.</summary>
     public Result ApplyGalleryIntent(
@@ -371,7 +355,7 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
             return Result.Conflict("The preceding gallery placement intent is still pending.");
         }
 
-        return ChangeGallery(photoIds, coverId, photos, intentId, sequence, null);
+        return ChangeGallery(photoIds, coverId, photos, intentId, sequence);
     }
 
     /// <summary>Resolves a draft-only intent whose queued placement would now change a published gallery.</summary>
@@ -389,18 +373,12 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
     /// <summary>Appends a newly accepted upload to the authored photo order and preserves the chosen cover.</summary>
     public Result ApplyGalleryUpload(Guid photoId, IAlbumPhotoEligibility<Guid> photos, Guid intentId, long sequence)
     {
-        if (GalleryPhotoIds is not { } gallery)
-        {
-            return Result.Conflict("The gallery needs an authored baseline before applying uploaded photos.");
-        }
-
-        IReadOnlyList<Guid> placement = gallery.Contains(photoId) ? gallery : [.. gallery, photoId];
+        IReadOnlyList<Guid> placement = GalleryPhotoIds.Contains(photoId) ? GalleryPhotoIds : [.. GalleryPhotoIds, photoId];
         return ApplyGalleryIntent(placement, GalleryCoverId, photos, intentId, sequence);
     }
 
     private Result ChangeGallery(
-        IReadOnlyList<Guid> photoIds, Guid? coverId, IAlbumPhotoEligibility<Guid> photos, Guid? intentId, long? intentSequence,
-        long? bootstrapThroughSequence)
+        IReadOnlyList<Guid> photoIds, Guid? coverId, IAlbumPhotoEligibility<Guid> photos, Guid? intentId, long? intentSequence)
     {
         ArgumentNullException.ThrowIfNull(photoIds);
         ArgumentNullException.ThrowIfNull(photos);
@@ -418,10 +396,9 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
         }
 
         var authored = album.Value;
-        if (intentSequence is not null || GalleryPhotoIds is null
-            || !GalleryPhotoIds.SequenceEqual(authored.PhotoIds) || GalleryCoverId != authored.CoverId)
+        if (intentSequence is not null || !GalleryPhotoIds.SequenceEqual(authored.PhotoIds) || GalleryCoverId != authored.CoverId)
         {
-            AddEvent(new CatalogTourGalleryChanged(Id, authored.PhotoIds, authored.CoverId, intentId, intentSequence, bootstrapThroughSequence));
+            AddEvent(new CatalogTourGalleryChanged(Id, authored.PhotoIds, authored.CoverId, intentId, intentSequence));
         }
 
         return Result.Ok();
@@ -453,16 +430,6 @@ public sealed class CatalogTour : EventSourcedAggregateRoot<Guid>
                 break;
             case CatalogTourGalleryChanged galleryChanged:
                 EnsureCatalogTourId(galleryChanged.CatalogTourId);
-                if (galleryChanged.LegacyBootstrapThroughSequence is { } bootstrapWatermark)
-                {
-                    if (GalleryPhotoIds is not null)
-                    {
-                        throw new InvalidOperationException("Catalog can bootstrap only the first authored gallery snapshot.");
-                    }
-
-                    legacyBootstrapThroughSequence = bootstrapWatermark;
-                }
-
                 if (galleryChanged.IntentSequence is { } sequence)
                 {
                     AdvanceGalleryIntentSequence(sequence);

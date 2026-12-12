@@ -117,35 +117,6 @@ public sealed class CatalogGalleryEditorApiClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.NoContent, HttpOutcomeKind.Succeeded)]
-    [InlineData(HttpStatusCode.Forbidden, HttpOutcomeKind.Forbidden)]
-    public async Task Initialize_posts_to_the_initialize_route_without_a_body(HttpStatusCode status, HttpOutcomeKind expected)
-    {
-        // Arrange
-        HttpMethod? method = null;
-        string? path = null;
-        var hasContent = true;
-        using var client = ContractHttpClientTestHelper.CreateClient(request =>
-        {
-            method = request.Method;
-            path = request.RequestUri?.PathAndQuery;
-            hasContent = request.Content is not null;
-            return new HttpResponseMessage(status);
-        });
-        var sut = new CatalogGalleryEditorApiClient(client);
-
-        // Act
-        var outcome = await sut.Initialize(Guid.Parse(Tour), TestContext.Current.CancellationToken);
-
-        // Assert
-        method.ShouldBe(HttpMethod.Post);
-        path.ShouldBe($"/api/v1/catalog/tours/{Tour}/gallery-editor/initialize");
-        hasContent.ShouldBeFalse();
-        outcome.Kind.ShouldBe(expected);
-        outcome.StatusCode.ShouldBe(status);
-    }
-
-    [Theory]
     [InlineData(HttpStatusCode.Accepted, HttpOutcomeKind.Succeeded)]
     [InlineData(HttpStatusCode.NotFound, HttpOutcomeKind.NotFound)]
     public async Task QueuePlacement_puts_the_requested_gallery_on_the_editor_route(HttpStatusCode status, HttpOutcomeKind expected)

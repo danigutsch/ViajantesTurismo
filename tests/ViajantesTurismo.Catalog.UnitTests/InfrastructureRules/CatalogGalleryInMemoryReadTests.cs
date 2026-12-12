@@ -23,7 +23,7 @@ public sealed class CatalogGalleryInMemoryReadTests
     }
 
     [Fact]
-    public async Task Placement_intent_row_keeps_its_tour_acceptance_time_and_bootstrap_wake_across_a_save()
+    public async Task Placement_intent_row_keeps_its_tour_and_acceptance_time_across_a_save()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -34,8 +34,7 @@ public sealed class CatalogGalleryInMemoryReadTests
             CatalogTourId = Guid.CreateVersion7(),
             Sequence = 3,
             AcceptedAtUtc = new DateTimeOffset(2026, 5, 4, 10, 0, 0, TimeSpan.Zero),
-            PhotoIds = [Guid.CreateVersion7()],
-            BootstrapWakeId = Guid.CreateVersion7()
+            PhotoIds = [Guid.CreateVersion7()]
         };
         dbContext.Add(intent);
         await dbContext.SaveChangesAsync(ct);
@@ -47,7 +46,6 @@ public sealed class CatalogGalleryInMemoryReadTests
         // Assert
         stored.CatalogTourId.ShouldBe(intent.CatalogTourId);
         stored.AcceptedAtUtc.ShouldBe(intent.AcceptedAtUtc);
-        stored.BootstrapWakeId.ShouldBe(intent.BootstrapWakeId);
         stored.PhotoIds.ShouldBe(intent.PhotoIds);
     }
 }

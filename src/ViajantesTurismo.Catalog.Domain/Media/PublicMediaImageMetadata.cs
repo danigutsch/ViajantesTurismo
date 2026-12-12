@@ -100,20 +100,4 @@ public sealed class PublicMediaImageMetadata
     {
         get; init;
     }
-
-    /// <summary>
-    /// Gets or initializes the optional attribution text.
-    /// </summary>
-    public string? Attribution
-    {
-        get; init;
-    }
-
-    /// <summary>
-    /// Gets or initializes the optional copyright notice.
-    /// </summary>
-    public string? Copyright
-    {
-        get; init;
-    }
 }

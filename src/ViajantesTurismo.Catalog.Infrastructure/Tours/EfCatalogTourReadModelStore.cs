@@ -246,7 +246,7 @@ internal sealed class EfCatalogTourReadModelStore(
             SeoDescription = StringSanitizer.Sanitize(tour.SeoDescription) ?? string.Empty,
             IsPublished = tour.IsPublished,
             GalleryPosition = tour.GalleryPosition,
-            GalleryPhotoIds = tour.GalleryPhotoIds is { } photoIds ? [.. photoIds] : null,
+            GalleryPhotoIds = [.. tour.GalleryPhotoIds],
             GalleryCoverId = tour.GalleryCoverId,
             StreamVersion = tour.StreamVersion,
             PresentationPosition = tour.Position,
@@ -275,7 +275,7 @@ internal sealed class EfCatalogTourReadModelStore(
             SeoDescription = tour.SeoDescription,
             StreamVersion = tour.StreamVersion,
             GalleryPosition = tour.GalleryPosition,
-            GalleryPhotoIds = tour.GalleryPhotoIds is { } photoIds ? Array.AsReadOnly([.. photoIds]) : null,
+            GalleryPhotoIds = Array.AsReadOnly([.. tour.GalleryPhotoIds]),
             GalleryCoverId = tour.GalleryCoverId
         };
     }

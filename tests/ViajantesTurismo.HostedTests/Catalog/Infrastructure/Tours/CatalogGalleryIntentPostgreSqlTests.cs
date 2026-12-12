@@ -27,7 +27,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         long otherSequence;
         await using (var writer = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct))
         {
-            var targetTour = await writer.SeedDraft(authoredGallery: false, ct);
+            var targetTour = await writer.SeedDraft(ct);
             var otherTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
             var otherStream = CatalogTourStreamIds.FromAdminTourId(otherTour.AdminTourId);
             await writer.Events.Append(otherStream, ExpectedStreamRevision.NoStream, otherTour.GetUncommittedEvents(), ct);
@@ -142,7 +142,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
             UPDATE messaging.outbox_messages SET "PublishedAt" = {publishedAt} WHERE "EventId" = {wakeTwoId}
             """, ct);
         await relational.ExecuteSqlRawAsync(
-            """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "RejectGalleryProjection" CHECK ("GalleryPhotoIds" IS NULL)""", ct);
+            """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "RejectGalleryProjection" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);
         Func<Task> wakeSecond = async () => await scenario.Handler.Handle(wakeTwo, ct);
         await wakeSecond.ShouldThrow<CatalogTourProjectionPendingException>();
         var firstAppend = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(3), ct);
@@ -283,7 +283,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         outcomes.ShouldHaveSingleItem().EventId.ShouldBe(rejected.EventId);
         replayed.ShouldBe(1);
         afterOutcome.ShouldNotBeNull().StreamVersion.ShouldBe(4);
-        afterOutcome.GalleryPhotoIds.ShouldBeNull();
+        afterOutcome.GalleryPhotoIds.ShouldBeEmpty();
         afterOutcome.IsPubliclyVisible.ShouldBeTrue();
         var change = events.Select(envelope => envelope.Data).OfType<CatalogTourGalleryChanged>().ShouldHaveSingleItem();
         change.IntentSequence.ShouldBe(laterSequence);

@@ -19,7 +19,7 @@ public sealed class CatalogTourProjectionLagTests
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
         var changed = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 1, canPublish: true, ct);
         var projected = changed.Value;
-        var other = new CatalogTourGalleryChanged(tour.CatalogTourId, staleCover ? [photo] : [], null, null, null, null);
+        var other = new CatalogTourGalleryChanged(tour.CatalogTourId, staleCover ? [photo] : [], null, null, null);
         await scenario.ReadModel.UpdateGallery(other, projected.StreamVersion, projected.Position + 1, projected.UpdatedAt, ct);
 
         // Act
