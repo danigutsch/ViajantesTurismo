@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using SharedKernel.Testing;
 
@@ -12,7 +10,7 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Branding;
 public sealed class BrandingTransportPostgreSqlTests(HostedTestFixture shared)
 {
     [Fact]
-    public async Task Rejects_an_oversized_branding_payload_for_admin_until_rollback()
+    public async Task Rejects_an_oversized_branding_payload_for_admin()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -36,19 +34,6 @@ public sealed class BrandingTransportPostgreSqlTests(HostedTestFixture shared)
         var rejected = await enqueue.ShouldThrow<PostgresException>();
         rejected.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         rejected.ConstraintName.ShouldBe("CK_transport_messages_branding_payload_size");
-
-        // Act
-        var migrator = dbContext.Database.GetService<IMigrator>();
-        var previousMigration = dbContext.Database.GetMigrations()
-            .TakeWhile(static migration => !string.Equals(
-                migration, "20261118110059_LimitBrandingTransportPayload", StringComparison.Ordinal))
-            .Last();
-        await migrator.MigrateAsync(previousMigration, ct);
-        var acceptedAfterRollback = await BrandingTransportPostgreSqlScenario.InsertMessage(
-            dbContext, "admin", eventType, pastLimit, ct);
-
-        // Assert
-        acceptedAfterRollback.ShouldBe(1);
     }
 
     [Theory]

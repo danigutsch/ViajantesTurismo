@@ -155,7 +155,7 @@ and an official Aspire integration. Before enabling production traffic, prove ac
 controls, backup and restore, and rebuild or cutover from the authoritative store.
 [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions/) ·
 [Cosmos DB transactional batches](https://learn.microsoft.com/en-us/azure/cosmos-db/transactional-batch) ·
-[Governed PostgreSQL migrations](../adr/20261118-governed-postgresql-migrations.md) ·
+[Schema changes ship as EF Core migrations](../adr/20261212-schema-changes-ship-as-ef-core-migrations.md) ·
 [Privacy classification](../privacy-classification.md)
 
 ## Application email evaluation

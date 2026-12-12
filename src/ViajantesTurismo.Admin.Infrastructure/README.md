@@ -34,16 +34,18 @@ Implements repository patterns for domain entities.
 
 **Creating Migrations:**
 
-```powershell
+```bash
 # From repository root:
-dotnet ef migrations add MigrationName --project src/ViajantesTurismo.Admin.Infrastructure --startup-project src/ViajantesTurismo.MigrationService
-
-# Or from this directory:
-dotnet ef migrations add MigrationName --startup-project ../ViajantesTurismo.MigrationService
+dotnet tool run dotnet-ef -- migrations add MigrationName \
+    --project src/ViajantesTurismo.Admin.Infrastructure \
+    --startup-project src/ViajantesTurismo.Admin.Infrastructure \
+    --context AdminWriteDbContext
 ```
 
-**Important:** Always use `ViajantesTurismo.MigrationService` as the `--startup-project`. This project contains the
-DbContext configuration and connection strings.
+Use this project as both the migration project and the startup project. Its design-time factory supplies a
+placeholder connection, so scaffolding needs no AppHost configuration or database credentials. DDL the model cannot
+express belongs in `AdminSchemaSql`; see the
+[EF Core migration guidelines](../../docs/CODING_GUIDELINES.md#ef-core-migrations).
 
 ## Database
 

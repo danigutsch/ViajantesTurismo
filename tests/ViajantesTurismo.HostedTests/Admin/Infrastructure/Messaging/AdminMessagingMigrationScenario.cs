@@ -17,9 +17,6 @@ namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Messaging;
 /// <summary>Runs messaging schema migrations against a real PostgreSQL database.</summary>
 internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
 {
-    /// <summary>Name of the only Admin migration.</summary>
-    public const string InitialMigration = "20261111091530_InitialAdmin";
-
     private readonly PostgreSqlTestDatabase database;
     private readonly string connectionString;
 
@@ -27,6 +24,14 @@ internal sealed class AdminMessagingMigrationScenario : IAsyncDisposable
     {
         this.database = database;
         connectionString = database.ConnectionString;
+        using var dbContext = CreateDbContext();
+        InitialMigration = dbContext.Database.GetMigrations().First();
+    }
+
+    /// <summary>Gets the identifier of the first Admin migration.</summary>
+    public string InitialMigration
+    {
+        get;
     }
 
     /// <summary>Creates a scenario over a new fixture-issued database.</summary>

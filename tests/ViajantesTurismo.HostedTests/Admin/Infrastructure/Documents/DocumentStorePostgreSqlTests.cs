@@ -1,5 +1,4 @@
 using SharedKernel.BuildingBlocks;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -554,60 +553,32 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task Artifact_migration_preserves_existing_bytes_and_limits_new_writes()
+    public async Task The_artifact_store_rejects_bytes_beyond_the_finalized_artifact_limit()
     {
         // Arrange
-        const string initialMigration = "20261111091530_InitialAdmin";
         var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
         var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var originalRevision = lineage.Revisions.ShouldHaveSingleItem();
-        var documentId = originalRevision.Id;
+        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
         var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
         lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext).IsSuccess.ShouldBeTrue();
         await Scenario.Seed(lineage);
         var ct = TestContext.Current.CancellationToken;
-        var legacyBytes = new byte[DocumentLimits.MaxFinalizedArtifactBytes + 1];
-        legacyBytes[0] = 41;
-        legacyBytes[^1] = 43;
-        var legacyDigest = Convert.ToHexStringLower(SHA256.HashData(legacyBytes));
-        await Scenario.MigrateTo(initialMigration, ct);
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
-        await using var legacyWrite = new NpgsqlCommand(
-            """UPDATE "DocumentDrafts" SET "FinalizedArtifactContent" = @bytes WHERE "Id" = @id""", connection);
-        legacyWrite.Parameters.AddWithValue("bytes", legacyBytes);
-        legacyWrite.Parameters.AddWithValue("id", documentId);
-        var legacyRowsUpdated = await legacyWrite.ExecuteNonQueryAsync(ct);
-        legacyRowsUpdated.ShouldBe(1);
+        await using var oversizedWrite = new NpgsqlCommand(
+            """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "DocumentId" = @id""", connection);
+        oversizedWrite.Parameters.AddWithValue("bytes", new byte[DocumentLimits.MaxFinalizedArtifactBytes + 1]);
+        oversizedWrite.Parameters.AddWithValue("id", documentId);
 
         // Act
-        await Scenario.MigrateTo(null, ct);
-        var migrated = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
-        var migratedRevision = await Scenario.GetDocumentById(documentId, ct);
-        await using var newWrite = new NpgsqlCommand(
-            """UPDATE "DocumentArtifactBodies" SET "Content" = @bytes WHERE "DocumentId" = @id""", connection);
-        newWrite.Parameters.AddWithValue("bytes", legacyBytes);
-        newWrite.Parameters.AddWithValue("id", documentId);
-        Func<Task> update = () => newWrite.ExecuteNonQueryAsync(ct);
+        Func<Task> update = () => oversizedWrite.ExecuteNonQueryAsync(ct);
         var failure = await update.ShouldThrow<PostgresException>();
-        await Scenario.MigrateTo(initialMigration, ct);
-        await using var legacyRead = new NpgsqlCommand(
-            """SELECT "FinalizedArtifactContent" FROM "DocumentDrafts" WHERE "Id" = @id""", connection);
-        legacyRead.Parameters.AddWithValue("id", documentId);
-        var rolledBack = await legacyRead.ExecuteScalarAsync(ct);
+        var retained = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
 
         // Assert
-        migrated.ShouldNotBeNull().ToArray().ShouldBe(legacyBytes);
-        migratedRevision.ShouldNotBeNull();
-        migratedRevision.BrandingSourceRevision.ShouldBe(originalRevision.BrandingSourceRevision);
-        migratedRevision.FinalizedArtifactLength.ShouldBe(legacyBytes.Length);
-        migratedRevision.FinalizedArtifactSha256.ShouldBe(legacyDigest);
-        migratedRevision.FinalizedArtifactContentType.ShouldBeNull();
-        migratedRevision.FinalizedArtifactRendererVersion.ShouldBeNull();
-        migratedRevision.FinalizedArtifactRetentionPolicy.ShouldBe("DOC-RET-1.0");
-        migratedRevision.RetentionExpiresAt.ShouldBeNull();
         failure.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        rolledBack.ShouldBeOfType<byte[]>().ShouldBe(legacyBytes);
+        failure.ConstraintName.ShouldBe("CK_DocumentArtifactBodies_ContentLength");
+        retained.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
     }
 
     [Theory]

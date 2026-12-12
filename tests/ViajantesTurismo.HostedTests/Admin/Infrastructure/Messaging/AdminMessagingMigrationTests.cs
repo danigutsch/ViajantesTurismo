@@ -52,7 +52,7 @@ public sealed class AdminMessagingMigrationTests(PostgreSqlTestServerFixture fix
         outboxExists.ShouldBeTrue();
         extensionExists.ShouldBeTrue();
         idempotencyRows.ShouldBe(1);
-        migrationHistory.ShouldBe([AdminMessagingMigrationScenario.InitialMigration]);
+        migrationHistory.ShouldBe([Scenario.InitialMigration]);
         idempotencyExistsAfterDown.ShouldBeFalse();
         outboxExistsAfterDown.ShouldBeFalse();
         extensionExistsAfterDown.ShouldBeTrue();

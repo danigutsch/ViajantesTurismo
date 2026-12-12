@@ -165,7 +165,7 @@
         {"sut":"src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj","type":"Integration","dependency":"postgresql","capabilities":["protected-tickets","token-store"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"Integration","dependency":"browser-and-loopback-kestrel","capabilities":["keyboard-navigation","server-rendered-form-validation"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["admin-staff-workflows"],"lane":"hosted-tests"},
-        {"sut":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","type":"Integration","dependency":"postgresql","capabilities":["migration-baselines","forward-rehearsal"],"lane":"hosted-tests"},
+        {"sut":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","type":"Integration","dependency":"postgresql","capabilities":["migrations","branding-bootstrap"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["public-tour-browsing","publication-visibility"],"lane":"hosted-tests"}
       ]
     },

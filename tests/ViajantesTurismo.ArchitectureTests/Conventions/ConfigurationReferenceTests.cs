@@ -28,7 +28,6 @@ public sealed class ConfigurationReferenceTests
     [InlineData("`Security:ForwardedHeaders:DirectClientConnections`")]
     [InlineData("`ServiceDefaults:AllowedServiceSchemes`")]
     [InlineData("`Documents:DispositionHistory:Signing:KeyId`")]
-    [InlineData("`SchemaChanges:Owner` defaults to `GovernedExecutor`")]
     public void The_settings_a_deployment_must_set_before_a_service_starts_name_every_startup_rule(string expected)
     {
         // Arrange

@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
 using SharedKernel.Testing;
@@ -113,19 +111,14 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
     }
 
     [Fact]
-    public async Task An_unavailable_observation_does_not_block_a_completed_wake_before_the_inbox_upgrade()
+    public async Task An_unavailable_duplicate_observation_does_not_block_a_completed_wake()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var migrator = scenario.Database.GetService<IMigrator>();
-        // Remove just the observation table. The current outbox uses its later workflow columns.
-        var rollback = migrator.GenerateScript(
-            "20261124091141_ObserveCatalogCompletedInboxDuplicates",
-            "20261124085349_RecordCatalogGalleryAcceptanceTime",
-            MigrationsSqlGenerationOptions.NoTransactions);
-        await scenario.Database.Database.ExecuteSqlRawAsync(rollback, ct);
+        // Without its table, recording the duplicate fails after the completed delivery is found.
+        _ = await scenario.Database.Database.ExecuteSqlRawAsync("DROP TABLE messaging.integration_event_inbox_duplicates;", ct);
         var tour = await scenario.SeedDraft(authoredGallery: false, ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
@@ -137,7 +130,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
             IdempotencyScope.From($"catalog.integration-event.{CatalogGalleryPlacementQueuedIntegrationEvent.EventType}.v{CatalogGalleryPlacementQueuedIntegrationEvent.EventVersion}"),
             IdempotencyKey.From(wake.EventId.ToString("N")));
         await scenario.Handler.Handle(wake, ct);
-        var beforeUpgrade = await scenario.ProcessStatus.Read(tour.Id, accepted.Value, ct);
+        var beforeRedelivery = await scenario.ProcessStatus.Read(tour.Id, accepted.Value, ct);
         var originalCompletion = await scenario.GetInboxRowVersion(operation, ct);
         var originalEvent = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
         using var rootActivity = new Activity("test.catalog.inbox.observation-failure");
@@ -174,30 +167,17 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
 
         // Act
         await scenario.Handler.Handle(wake, ct);
-        var completionBeforeUpgrade = await scenario.GetInboxRowVersion(operation, ct);
-        await migrator.MigrateAsync(targetMigration: null, ct);
-        await using var upgraded = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var beforeRedelivery = await upgraded.ReadInboxDuplicates(wake.EventId, ct);
-        var observedAt = upgraded.AdvanceBeyondInboxLease();
-        await upgraded.Handler.Handle(wake, ct);
-        var afterRedelivery = await upgraded.ReadInboxDuplicates(wake.EventId, ct);
-        var afterUpgrade = await upgraded.ProcessStatus.Read(tour.Id, accepted.Value, ct);
-        var completionAfterUpgrade = await upgraded.GetInboxRowVersion(operation, ct);
-        var eventAfterUpgrade = await upgraded.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
+        var completionAfterRedelivery = await scenario.GetInboxRowVersion(operation, ct);
+        var afterRedelivery = await scenario.ProcessStatus.Read(tour.Id, accepted.Value, ct);
+        var eventAfterRedelivery = await scenario.Events.Load(stream, afterRevision: StreamRevision.From(1), ct);
 
         // Assert
-        var original = beforeUpgrade.ShouldNotBeNull();
+        var original = beforeRedelivery.ShouldNotBeNull();
         original.Status.ShouldBe(CatalogGalleryPlacementStatusDto.Applied);
         original.AcceptedAt.ShouldNotBeNull();
-        completionBeforeUpgrade.ShouldBe(originalCompletion);
         failureTagCounts.ShouldHaveSingleItem().ShouldBe(1);
-        afterUpgrade.ShouldBe(original);
-        completionAfterUpgrade.ShouldBe(originalCompletion);
-        eventAfterUpgrade.ShouldHaveSingleItem().EventId.ShouldBe(originalEvent.ShouldHaveSingleItem().EventId);
-        beforeRedelivery.Rows.ShouldBeEmpty();
-        var duplicate = afterRedelivery.Rows.ShouldHaveSingleItem();
-        duplicate.EventId.ShouldBe(wake.EventId);
-        duplicate.DuplicateCount.ShouldBe(1);
-        duplicate.LastObservedAt.ShouldBe(observedAt);
+        completionAfterRedelivery.ShouldBe(originalCompletion);
+        afterRedelivery.ShouldBe(original);
+        eventAfterRedelivery.ShouldHaveSingleItem().EventId.ShouldBe(originalEvent.ShouldHaveSingleItem().EventId);
     }
 }

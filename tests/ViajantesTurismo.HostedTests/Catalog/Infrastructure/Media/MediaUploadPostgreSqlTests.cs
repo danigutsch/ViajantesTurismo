@@ -1,14 +1,10 @@
 using ImageMagick;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
@@ -17,50 +13,6 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
 [TestScope(TestScope.Integration)]
 public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
 {
-    [Fact]
-    public async Task Fingerprint_migration_preserves_legacy_images_and_existing_tour_retirements()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
-        var tourId = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(
-            tourId, "legacy-original.jpg", "legacy-640.jpg", "sha256:legacy", "Legacy caption", 0, true);
-        await using var seed = scenario.CreateDbContext();
-        await new EfPublicMediaImageStore(seed).Upsert(image, ct);
-        var retirement = new CatalogTourRetirementEntity
-        {
-            AdminTourId = Guid.CreateVersion7(),
-            RetirementId = Guid.CreateVersion7(),
-            WithdrawnAt = new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero)
-        };
-        seed.CatalogTourRetirements.Add(retirement);
-        await seed.SaveChangesAsync(ct);
-
-        // Act
-        await using var migrations = scenario.CreateDbContext();
-        var migrator = migrations.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261119161057_RetainTourRetirements", ct);
-        await migrator.MigrateAsync(cancellationToken: ct);
-        await using var read = scenario.CreateDbContext();
-        var retained = await new EfPublicMediaImageStore(read).GetImage(image.Id, ct);
-        var fingerprint = await read.PublicMediaImages.Where(row => row.Id == image.Id)
-            .Select(row => EF.Property<string?>(row, PublicMediaImageSchema.UploadFingerprint))
-            .SingleAsync(ct);
-        var retainedRetirement = await read.CatalogTourRetirements.SingleAsync(row => row.AdminTourId == retirement.AdminTourId, ct);
-
-        // Assert
-        retained.ShouldNotBeNull();
-        retained.SourceObjectKey.ShouldBe(image.SourceObjectKey);
-        retained.AltText.ShouldBe(image.AltText);
-        retained.TourLinks.ShouldHaveSingleItem().CatalogTourId.ShouldBe(tourId);
-        retained.ResponsiveVariants.ShouldHaveSingleItem().ObjectKey.ShouldBe("legacy-640.jpg");
-        fingerprint.ShouldBeNull();
-        retainedRetirement.RetirementId.ShouldBe(retirement.RetirementId);
-        retainedRetirement.WithdrawnAt.ShouldBe(retirement.WithdrawnAt);
-    }
-
     [Fact]
     public async Task Concurrent_identical_uploads_reuse_one_image_event_and_original()
     {

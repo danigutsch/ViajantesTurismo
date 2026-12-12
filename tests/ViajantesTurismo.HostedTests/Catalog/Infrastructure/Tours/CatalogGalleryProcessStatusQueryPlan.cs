@@ -20,8 +20,8 @@ internal static class CatalogGalleryProcessStatusQueryPlan
         command.Parameters.AddWithValue("owner", adminTourId);
         var json = (string?)await command.ExecuteScalarAsync(ct)
             ?? throw new InvalidDataException("PostgreSQL returned no plan for the Gallery status query.");
-        json.ShouldContain(CatalogGalleryProcessStatusIndexes.OutcomeIndexName, StringComparison.Ordinal);
-        json.ShouldContain(CatalogGalleryProcessStatusIndexes.RetirementIndexName, StringComparison.Ordinal);
+        json.ShouldContain(CatalogGalleryProcessStatusIndexFixture.OutcomeIndexName, StringComparison.Ordinal);
+        json.ShouldContain(CatalogGalleryProcessStatusIndexFixture.RetirementIndexName, StringComparison.Ordinal);
         using var plan = JsonDocument.Parse(json);
         return CountEventFilters(plan.RootElement[0].GetProperty("Plan"));
     }

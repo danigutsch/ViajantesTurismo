@@ -32,7 +32,7 @@ endpoints, authentication callbacks, and the framework mappings in each host.
 | Catalog-hosted Branding outbox and Admin worker projection/inbox | Supported | Branding and Admin worker. Use the existing PostgreSQL projection fixture for duplicate, retry and version outcomes. |
 | Catalog projection and media reconciliation, Branding logo reclamation | Follow-up | Catalog and Branding Infrastructure. Use the existing scoped services and add a fake clock and owned media objects as needed for each new scenario. |
 | Admin document draft, audit and idempotency retention | Follow-up | Admin Infrastructure. Use a scoped disposable database and fixed time. Cover hold and retention policy according to the owning test contract. |
-| Migration/setup and payment protection startup validation | Excluded from fixture artifacts | Migration Service and Admin Infrastructure. Use the reviewed SQL migration rehearsals and startup checks. These entry points act on store or key material. |
+| Migration/setup and payment protection startup validation | Excluded from fixture artifacts | Migration Service and Admin Infrastructure. Use the hosted migration and schema tests and the startup checks. These entry points act on store or key material. |
 | External AI, malware scanner, object storage, identity provider and OTLP transport | Excluded from cross-environment reproduction | Owning adapter. Use deterministic infrastructure doubles unless a protocol test needs a test-owned, pinned provider. |
 
 ## Supported scenario setup

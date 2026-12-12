@@ -2,11 +2,9 @@
 
 ## Status
 
-Proposed for review. The migration service implements the read-only planner, the executor phases,
-[schema change ownership](../../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership)
-and per-command [execution reports](../../src/ViajantesTurismo.MigrationService/README.md#execution-report).
-Production deployment wiring, old and new application rehearsal, and verified baseline scripts and
-roles for each context remain prerequisites for cutover.
+Superseded.
+
+**Superseded by** [ADR-050: Schema changes ship as EF Core migrations](20261212-schema-changes-ship-as-ef-core-migrations.md).
 
 ## Context
 
@@ -34,9 +32,6 @@ separate credentials before rolling out the matching application release.
 Development it defaults to the governed executor. The initializer then verifies the expected
 schema state read-only and stops the rollout when a database is behind.
 [EF Core deployment strategies](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
-
-The manifest, recovery, ownership and adoption rules are maintained in the
-[governed migration contract](../../src/ViajantesTurismo.MigrationService/README.md#governed-migration-contract).
 
 ## Alternatives
 
@@ -66,5 +61,4 @@ with the reviewed verification scripts.
 
 - [Architecture decision index](../ARCHITECTURE_DECISIONS.md)
 - [EF Core migration contribution guide](../CODING_GUIDELINES.md#ef-core-migrations)
-- [Migration service and plan command](../../src/ViajantesTurismo.MigrationService/README.md#governed-migration-planning)
-- [Initial migration executor and role provisioning](../../src/ViajantesTurismo.MigrationService/README.md#governed-migration-execution)
+- [Migration service](../../src/ViajantesTurismo.MigrationService/README.md)

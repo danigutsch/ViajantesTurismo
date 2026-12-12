@@ -53,7 +53,7 @@ public sealed class AppHostOrchestrationTests
         releaseWorkflowText.ShouldContain("ComputedInformationalVersion", StringComparison.Ordinal);
         releaseWorkflowText.ShouldContain("dotnet tool run aspire -- 'do' publish-manifest", StringComparison.Ordinal);
         releaseWorkflowText.ShouldContain("test -s artifacts/aspire/release-prep/aspire-manifest.json", StringComparison.Ordinal);
-        releaseWorkflowText.ShouldContain("path: artifacts/aspire/release-prep/aspire-manifest.json", StringComparison.Ordinal);
+        releaseWorkflowText.ShouldContain("            artifacts/aspire/release-prep/aspire-manifest.json\n", StringComparison.Ordinal);
         releaseWorkflowText.ShouldContain("if-no-files-found: error", StringComparison.Ordinal);
         combinedDocsText.ShouldContain("dotnet release calculate", StringComparison.Ordinal);
         combinedDocsText.ShouldContain("PublishAsDockerFile", StringComparison.Ordinal);

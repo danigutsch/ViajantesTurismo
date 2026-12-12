@@ -14,12 +14,18 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
     : IClassFixture<PostgreSqlTestServerFixture>
 {
     [Fact]
-    public async Task Scheduler_startup_requires_the_governed_schema()
+    public async Task Scheduler_startup_requires_the_migrated_scheduler_tables()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.MigrateTo("20261123164511_IndexPaymentAuditsByTargetAndSequence", ct);
+        await scenario.MigrateTo(null, ct);
+        await using var dataSource = NpgsqlDataSource.Create(scenario.ConnectionString);
+        await using var drop = dataSource.CreateCommand("""
+            DROP TABLE document_maintenance.scheduler_executions;
+            DROP TABLE document_maintenance.scheduler_jobs;
+            """);
+        _ = await drop.ExecuteNonQueryAsync(ct);
         await using var host = scenario.CreateDurableMaintenanceHost();
 
         // Act

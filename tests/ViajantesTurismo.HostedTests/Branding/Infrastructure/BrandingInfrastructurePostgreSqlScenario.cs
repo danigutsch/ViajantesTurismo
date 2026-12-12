@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Branding.Infrastructure;
 using ViajantesTurismo.HostedTests.Catalog.Infrastructure.Branding;
@@ -40,20 +38,5 @@ internal static class BrandingInfrastructurePostgreSqlScenario
         {
             await service.StopAsync(CancellationToken.None);
         }
-    }
-
-    /// <summary>
-    /// Runs the deployment bootstrap with a transaction whose connection the caller closed before the data step.
-    /// </summary>
-    /// <returns>Whether the bootstrap wrote the initial revision.</returns>
-    public static async Task<bool> BootstrapAfterClosingTheConnection(BrandingPostgreSqlMigrationScenario database, CancellationToken ct)
-    {
-        await using var context = database.CreateDbContext();
-        var connection = (NpgsqlConnection)context.Database.GetDbConnection();
-        await connection.OpenAsync(ct);
-        var transaction = await connection.BeginTransactionAsync(ct);
-        await connection.CloseAsync();
-
-        return await BrandingInfrastructureDependencyInjection.BootstrapBrandingRevisions(transaction, commandTimeoutSeconds: 30, ct);
     }
 }

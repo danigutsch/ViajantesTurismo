@@ -29,7 +29,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
         FROM "{{CatalogGalleryPlacementIntentEntity.TableName}}" AS intent
         LEFT JOIN LATERAL (
             SELECT event_type, stream_revision, recorded_at_utc, event_id, causation_event_id
-            FROM "{{CatalogGalleryProcessStatusIndexes.EventSchema}}".events
+            FROM "{{CatalogSchemaSql.EventSchema}}".events
             WHERE stream_id = @stream
               AND event_type IN ('{{CatalogEventSerializer.CatalogTourGalleryChangedEventType}}', '{{CatalogEventSerializer.CatalogTourGalleryIntentRejectedEventType}}')
               AND (payload_json ->> 'IntentId') = intent."Id"::text
@@ -41,7 +41,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
             SELECT stream_revision, recorded_at_utc, event_id, causation_event_id,
                    payload_json ->> 'AdminTourId' AS admin_tour_id,
                    payload_json ->> 'RetirementId' AS retirement_id
-            FROM "{{CatalogGalleryProcessStatusIndexes.EventSchema}}".events
+            FROM "{{CatalogSchemaSql.EventSchema}}".events
             WHERE outcome.stream_revision IS NULL
               AND stream_id = @stream
               AND event_type = '{{CatalogEventSerializer.CatalogTourRetiredEventType}}'
@@ -84,7 +84,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
         ) AS owner
         WHERE NOT EXISTS (
             SELECT 1
-            FROM "{{CatalogGalleryProcessStatusIndexes.EventSchema}}".events AS outcome
+            FROM "{{CatalogSchemaSql.EventSchema}}".events AS outcome
             WHERE outcome.stream_id = owner.stream_id
               AND outcome.event_type IN ('{{CatalogEventSerializer.CatalogTourGalleryChangedEventType}}', '{{CatalogEventSerializer.CatalogTourGalleryIntentRejectedEventType}}')
               AND (outcome.payload_json ->> 'IntentId') = wake."Id"::text
@@ -92,7 +92,7 @@ internal sealed class CatalogGalleryProcessStatusReader(CatalogDbContext databas
         )
         AND NOT EXISTS (
             SELECT 1
-            FROM "{{CatalogGalleryProcessStatusIndexes.EventSchema}}".events AS retirement
+            FROM "{{CatalogSchemaSql.EventSchema}}".events AS retirement
             WHERE retirement.stream_id = owner.stream_id
               AND retirement.event_type = '{{CatalogEventSerializer.CatalogTourRetiredEventType}}'
         )

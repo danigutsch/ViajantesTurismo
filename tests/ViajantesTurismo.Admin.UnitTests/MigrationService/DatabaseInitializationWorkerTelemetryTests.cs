@@ -244,104 +244,12 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         developmentDataCalled.ShouldBeTrue();
     }
 
-    [Theory]
-    [InlineData("Production", false)]
-    [InlineData("Development", true)]
-    public async Task A_governed_worker_verifies_the_schema_state_without_running_migrations(
-        string environmentName, bool seedsDevelopmentData)
-    {
-        // Arrange
-        var migrationsCalled = false;
-        var developmentDataCalled = false;
-        using var harness = DatabaseInitializationWorkerHarness.CreateGoverned(
-            environmentName,
-            [],
-            _ =>
-            {
-                migrationsCalled = true;
-                return Task.CompletedTask;
-            },
-            _ =>
-            {
-                developmentDataCalled = true;
-                return Task.CompletedTask;
-            });
-        List<(string? Unit, double Duration, KeyValuePair<string, object?>[] Tags)> durations = [];
-        using var meterListener = DatabaseInitializationWorkerTestHelpers.CreateDurationListener(harness.MeterFactory, durations);
-        var worker = harness.CreateWorker();
-
-        // Act
-        await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
-
-        // Assert
-        migrationsCalled.ShouldBeFalse();
-        developmentDataCalled.ShouldBe(seedsDevelopmentData);
-        durations.ShouldRecordInitializationDuration("success");
-    }
-
     [Fact]
-    public async Task A_governed_worker_fails_closed_and_names_each_store_behind_the_expected_state()
-    {
-        // Arrange
-        var migrationsCalled = false;
-        var developmentDataCalled = false;
-        using var harness = DatabaseInitializationWorkerHarness.CreateGoverned(
-            Environments.Development,
-            [new GovernedSchemaGap("AdminWriteDbContext", "2 migration(s) not recorded, first 20261101000000_Example"), new GovernedSchemaGap("CatalogEventStore", "missing table(s) events")],
-            _ =>
-            {
-                migrationsCalled = true;
-                return Task.CompletedTask;
-            },
-            _ =>
-            {
-                developmentDataCalled = true;
-                return Task.CompletedTask;
-            });
-        using var loggerProvider = new RecordingLoggerProvider();
-        List<(string? Unit, double Duration, KeyValuePair<string, object?>[] Tags)> durations = [];
-        using var meterListener = DatabaseInitializationWorkerTestHelpers.CreateDurationListener(harness.MeterFactory, durations);
-        var worker = harness.CreateWorker(loggerProvider.Logger);
-
-        // Act
-        _ = await ShouldAssertionExtensions.ShouldThrow<GovernedSchemaStateException>(() => DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None));
-
-        // Assert
-        migrationsCalled.ShouldBeFalse();
-        developmentDataCalled.ShouldBeFalse();
-        var gaps = loggerProvider.Records.Where(static record => record.EventId.Name == "SchemaNotAtGovernedState")
-            .Select(static record => record.Message).ToArray();
-        gaps.Length.ShouldBe(2);
-        gaps[0].ShouldContain("AdminWriteDbContext is not at the schema state this release expects: 2 migration(s) not recorded", StringComparison.Ordinal);
-        gaps[1].ShouldContain("CatalogEventStore is not at the schema state this release expects: missing table(s) events", StringComparison.Ordinal);
-        durations.ShouldRecordInitializationDuration("error");
-    }
-
-    [Fact]
-    public async Task A_worker_that_owns_schema_changes_outside_development_warns_about_the_choice()
-    {
-        // Arrange
-        using var harness = DatabaseInitializationWorkerHarness.Create(static _ => Task.CompletedTask);
-        using var loggerProvider = new RecordingLoggerProvider();
-        var worker = harness.CreateWorker(loggerProvider.Logger);
-
-        // Act
-        await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
-
-        // Assert
-        var warning = loggerProvider.Records.Where(static record => record.EventId.Name == "RuntimeMigrationsOutsideDevelopment").ShouldHaveSingleItem();
-        warning.Level.ShouldBe(LogLevel.Warning);
-        warning.Message.ShouldContain("Production", StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Default_worker_in_production_checks_every_store_without_seeding_or_migrating()
+    public async Task Default_worker_in_production_migrates_every_store_without_seeding()
     {
         // Arrange
         using var harness = DatabaseInitializationWorkerHarness.CreateWithDefaultInitialization(Environments.Production);
-        using var loggerProvider = new RecordingLoggerProvider();
-        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(loggerProvider));
-        var worker = harness.CreateDefaultWorker(loggerFactory);
+        var worker = harness.CreateDefaultWorker();
 
         // Act
         await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
@@ -351,8 +259,6 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         probe.CatalogResolved.ShouldBeTrue();
         probe.BrandingResolved.ShouldBeTrue();
         probe.ManagementSecurityResolved.ShouldBeTrue();
-        loggerProvider.Records.ShouldContain(static record => record.EventId.Name == "GovernedVerificationStarted");
-        loggerProvider.Records.ShouldNotContain(static record => record.EventId.Name == "RuntimeMigrationsOutsideDevelopment");
         await harness.ShouldNotContainDevelopmentData(TestContext.Current.CancellationToken);
     }
 

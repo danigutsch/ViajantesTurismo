@@ -289,18 +289,8 @@ erased. An idempotency entry's stored key is already the
 SHA-256 digest of the caller key, and its target ID is derived from the stored scope and key. The
 idempotency purge receives the entries it deleted from SharedKernel `PurgeExpiredThroughReporting` and
 saves their history entries in the purge transaction, so a rolled-back purge records nothing. Database
-triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The EF rollback
-of `AddDocumentDispositionHistory` refuses to run while either table holds a row, and the rollback of
-`AddDocumentIdempotencyPurgeHistory` refuses while an idempotency purge entry exists. The rollback of
-`AddDocumentHoldReleaseRequestHistory` refuses while an entry names a release request or a staff count. The
-rollback of `AddDocumentFinalizationHistory` refuses while an entry holds an artifact digest or a lineage is marked
-for regeneration. The rollback of `AddSubjectRequestHistory` refuses while an entry names a subject, a right or a
-verification method.
-Apply the governed `admin-document-disposition-history`, `admin-document-idempotency-purge-history`,
-`admin-document-hold-release-request-history`, `admin-document-finalization-history` and
-`admin-subject-request-history` expansions, in the
-[Admin forward order](../../src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/README.md),
-before starting a release that includes the history.
+triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on both history tables for every role. The rollback of
+the `InitialAdmin` migration refuses to run while either history table holds a row.
 
 Every release request writes a `HoldReleaseProposed` entry, also the one a sole Admin's release
 approves at once. The release entry names the request it decided, so the replay restores the request

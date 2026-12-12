@@ -70,8 +70,7 @@ Controls use the mutation rate limit, and their responses aren't cached.
 The `operations.messaging_control_audit` table records each accepted control. Each record holds
 the request ID, action, event ID, actor subject, reason and time. It never holds the body or the
 stored error. Resending the same request returns the same result without a second audit record.
-A request ID reused for a different control is rejected. Apply the governed
-`admin-messaging-control-audit` expansion before starting a release that includes these controls.
+A request ID reused for a different control is rejected.
 
 Body reads use the SharedKernel `IntegrationEventPayloadReader`. The database compares the stored
 length with that bound, so an oversized body isn't read. Message resend and purge aren't offered,
@@ -122,8 +121,7 @@ Each record holds the action, actor subject, tour and sequence or workflow ID, w
 found, and the time. It holds no payload, stored error or personal data. The diagnostics download
 uses its own Catalog route, so the audit tells a download apart from a view. The export contains the
 allowlisted placement, wake and timeline metadata and never includes payloads, stored errors or
-secrets. No privileged payload export exists. Apply the governed `catalog-gallery-access-audit`
-expansion before starting a release that includes the audited routes. Protected rollout
+secrets. No privileged payload export exists. Protected rollout
 qualification of these routes is deployment work and is out of scope here.
 
 Default decisions for this workflow scope:
@@ -156,8 +154,7 @@ The Admin API starts the PostgreSQL scheduler for its three retention jobs. The 
 the one-day delay from scheduled completion on the database clock. Manual runs and retries leave
 that cadence intact.
 
-1. Apply and verify the governed Admin document maintenance scheduler expansion before starting the
-   release. The runtime requires the migrated schema.
+1. The Admin migrations create the scheduler tables. The runtime requires the migrated schema.
 2. Stop every Admin instance from the previous polling release before starting the scheduler
    release. Those instances run their retention jobs outside lease coordination.
 3. Check that the three jobs have registered and that their runs and next due times appear in the
@@ -189,10 +186,9 @@ Target environment assumptions:
 - The first production deployment target is not selected yet.
 - Each environment owns its secrets, connection strings, DNS names, and platform resource names.
 - Application artifacts are immutable between environments.
-- The governed migration executor changes database schemas before the application rolls out. The
-  migration service gates startup: outside Development it verifies the expected schema state and
-  writes nothing. See
-  [schema change ownership](../../src/ViajantesTurismo.MigrationService/README.md#schema-change-ownership).
+- The migration service applies the EF Core migrations before the application rolls out and gates
+  the startup of the dependent services. Release prep publishes an idempotent SQL script per context
+  for review. See the [migration service](../../src/ViajantesTurismo.MigrationService/README.md).
 - Public Web and Management Web are externally reachable; backend APIs should be private unless the
   selected platform requires a controlled ingress path for smoke checks.
 
@@ -329,15 +325,7 @@ are product and operations decisions.
 
 The [document retention and legal-hold policy](document-retention-and-legal-hold.md) sets the
 retention periods for generated artifacts and audit records. Its restore suppression section describes
-the append-only disposition history, its completeness watermark and the replay after a restore. Apply
-the governed `admin-document-disposition-history` and then `admin-document-idempotency-purge-history`
-expansions before starting a release that includes the history. Apply `admin-document-revision-travelers`
-before a release that records the travellers of each document revision; its
-[backfill limit](data-subject-requests.md#erasure-rules) applies to revisions that already exist.
-Apply `admin-document-hold-release-request-history` after it, before a release that records hold
-release requests in the history, and then `admin-document-finalization-history`, before a release that
-records finalizations. Apply `admin-subject-request-history` last, before a release that records
-data-subject request cases.
+the append-only disposition history, its completeness watermark and the replay after a restore.
 Backup and WAL expiry, encryption and recovery access, copy owners, the authoritative history
 copy and a protected restore rehearsal remain
 [external prerequisites](document-retention-and-legal-hold.md#external-prerequisites).
@@ -443,8 +431,7 @@ and region decisions.
 
 Signals:
 
-- Migration service exits with failure. `GovernedSchemaStateException` on standard error means a
-  database is behind the release and the governed executor has not run for it.
+- Migration service exits with failure.
 - API services do not become ready.
 - `/health` stays unhealthy or unavailable.
 

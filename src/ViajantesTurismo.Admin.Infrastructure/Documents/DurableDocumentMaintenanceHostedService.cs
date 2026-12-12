@@ -9,7 +9,7 @@ using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
-/// <summary>Dispatches the three document retention jobs through the governed PostgreSQL scheduler.</summary>
+/// <summary>Dispatches the three document retention jobs through the durable PostgreSQL scheduler.</summary>
 internal sealed partial class DurableDocumentMaintenanceHostedService(
     PostgreSqlJobScheduler scheduler,
     IServiceScopeFactory scopeFactory,
@@ -24,7 +24,7 @@ internal sealed partial class DurableDocumentMaintenanceHostedService(
     private static readonly IReadOnlyDictionary<string, DocumentMaintenanceJob> Jobs = DocumentMaintenanceSchedule.Jobs
         .ToDictionary(DocumentMaintenanceSchedule.GetJobName, StringComparer.Ordinal);
 
-    /// <summary>Registers the jobs after the governed migration made their scheduler available.</summary>
+    /// <summary>Registers the jobs in the scheduler tables that the Admin migrations create.</summary>
     public override async Task StartAsync(CancellationToken ct)
     {
         var firstDueAt = timeProvider.GetUtcNow();

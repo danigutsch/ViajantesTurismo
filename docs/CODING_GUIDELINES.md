@@ -534,26 +534,40 @@ dotnet tool run dotnet-ef -- migrations add <MigrationName> \
   instead of hardcoded per-language columns.
 - Keep generated migration files in source control with the model snapshot.
 
-The [governed PostgreSQL migration decision](adr/20261118-governed-postgresql-migrations.md)
-defines the production script, phase, and recovery model. The
+Schema changes ship only as EF Core migrations; see
+[ADR-050](adr/20261212-schema-changes-ship-as-ef-core-migrations.md). The
 [migration service guide](../src/ViajantesTurismo.MigrationService/README.md#design-time-ef-core)
 lists the owning projects and the offline validation commands.
 
-#### Migration history reset before launch
+#### Initial migrations and custom SQL
 
-The pre-launch history reset gave each context (`AdminWriteDbContext`, `CatalogDbContext`, `BrandingDbContext`,
-`ManagementSecurityDbContext`) an `Initial*` baseline. Later migrations build on that baseline. Use the owning
-project's offline migration list for the complete sequence. The transport and read contexts use their owners'
-schemas and migration histories. The Catalog event-sourcing tables come from `PostgreSqlEventSourcingSchema.Initialize`.
-The new `InitialAdmin` retains the former `LC_CTYPE` guard, finalized-document constraint, document, audit and payment
-triggers, and the `Down` guard that protects payment history.
+Each migration-owning context (`AdminWriteDbContext`, `CatalogDbContext`, `BrandingDbContext`,
+`ManagementSecurityDbContext`) has one `Initial*` migration, and later migrations build on it. The transport and read
+contexts use their owners' schemas and migration histories.
 
-A database created from the old history cannot be upgraded, because its `__EFMigrationsHistory` names migrations that
-no longer exist. Local data is ephemeral by default, so stopping and starting `dotnet tool run aspire run` creates an
-empty PostgreSQL server and `MigrationService` applies the new history. Remove any volume left from an older AppHost,
-for example `podman volume rm seaweedfs-data`, whose media objects point at rows that no longer exist, and any volume
-kept with `AppHost:PersistentData` (see "Local data" in `src/ViajantesTurismo.AppHost/README.md`). Keep
-`clamav-definitions`, which only caches virus definitions.
+DDL that the EF model cannot express lives in one static helper per context: `AdminSchemaSql`, `CatalogSchemaSql` and
+`BrandingSchemaSql` in the owning Infrastructure project. The `Initial*` migration calls the helper's `Apply` at the end
+of `Up` and, where the helper has one, its `Revert` at the start of `Down`, so a rescaffolded `Initial*` migration needs
+only those calls added back. The helpers hold:
+
+- Admin: the `LC_CTYPE` guard for customer email uniqueness, the stored generated `DocumentDrafts.ActiveFinalized`
+  column with its deferrable `UQ_DocumentDrafts_ActiveFinalizedLineage` constraint, the booking eligibility, document
+  audit, payment history and disposition history triggers, the `document_maintenance` scheduler tables, and the `Down`
+  guard that refuses to erase payment or disposition history.
+- Catalog: the `event_sourcing` event store, its two Gallery status indexes and the Branding payload size check on
+  `messaging.transport_messages`.
+- Branding: the payload size check on `branding.outbox_messages`.
+
+Provider-owned DDL, such as the event store and the scheduler tables, is a frozen copy of what the SharedKernel
+provider creates. Tests compare each copy with the provider, so a provider change fails until a new migration carries
+it. A later change to non-model DDL is a new migration with its own `migrationBuilder.Sql` call.
+
+A database created from another migration history cannot be upgraded. Local data is ephemeral by default, so stopping
+and starting `dotnet tool run aspire run` creates an empty PostgreSQL server and `MigrationService` applies the
+migrations. Recreate any volume kept with `AppHost:PersistentData` (see "Local data" in
+`src/ViajantesTurismo.AppHost/README.md`) and the `seaweedfs-data` volume, whose media objects point at rows of the
+removed database, for example with `podman volume rm seaweedfs-data`. Keep `clamav-definitions`, which only caches
+virus definitions.
 
 References: [EF Core migrations overview](https://learn.microsoft.com/ef/core/managing-schemas/migrations/),
 [managing migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/managing),

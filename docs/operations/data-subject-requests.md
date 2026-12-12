@@ -70,13 +70,6 @@ repeated, audited delivery.
       is not linked to them.
 
   Tour-scoped documents that have no booking name no subject, record no traveller and are not reached.
-- **Revisions older than the traveller record.** The `RecordDocumentRevisionTravelers` migration gave
-  each existing revision the travellers its booking named at migration time. A traveller who had
-  already left a booking before the migration is not linked to the revisions generated while they
-  were on it; the stored data doesn't say who they were. Search those bookings by hand when such a
-  person makes a request. A revision written by the previous release between the schema expansion and
-  the application rollout records no traveller and is reached through its booking only; the backfill
-  statement of the expansion fills only empty lists, so it can be run again after the rollout.
 - **Disposition holds.** The erasure checks every linked document lineage for a hold once, inside the
   approval transaction, after the case lock. If any lineage is held, nothing is erased and the case
   closes as `Refused` with reason `DispositionHold`. A new case can be opened after the hold is

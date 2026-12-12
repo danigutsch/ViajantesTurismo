@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.EventSourcing;
-using SharedKernel.EventSourcing.Npgsql;
 using SharedKernel.MalwareScanning.ClamAv;
 using SharedKernel.Messaging.IntegrationEvents;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
@@ -32,8 +31,6 @@ internal sealed class CatalogTourRetirementPostgreSqlScenario(ServiceProvider se
         {
             await using var scope = services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(ct);
-            var eventStore = services.GetRequiredService<IEventStore>().ShouldBeOfType<PostgreSqlEventStore>();
-            await eventStore.Initialize(ct);
             return new CatalogTourRetirementPostgreSqlScenario(services);
         }
         catch

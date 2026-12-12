@@ -10,9 +10,6 @@ namespace ViajantesTurismo.Admin.UnitTests.MigrationService;
 /// <summary>The host the migration service entry point builds, with only the settings a deployment gives that service.</summary>
 internal sealed class MigrationEntryPoint(IHost host) : IDisposable
 {
-    /// <summary>Gets the validated owner of schema changes.</summary>
-    public SchemaChangeOwner Owner => host.Services.GetRequiredService<IOptions<SchemaChangeOptions>>().Value.Owner;
-
     /// <summary>
     /// Builds the entry point's host in <paramref name="environmentName"/> with the three connection strings and
     /// <paramref name="settings"/>. It sets no host list, no client address source and no signing key: only the HTTP

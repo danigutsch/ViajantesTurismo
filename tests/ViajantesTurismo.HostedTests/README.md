@@ -262,26 +262,6 @@ dotnet test --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.Hosted
   --filter-class '*ManagementSecurityPersistencePostgreSqlTests'
 ```
 
-## Explicit Catalog archive rehearsal
-
-`CatalogRolloutArchivePostgreSqlTests` is an explicit test, so ordinary runs leave it out. It takes a
-custom-format archive of the governed Catalog baseline with one seeded published tour, applies the
-whole Catalog forward order, restores the archive into a second database, and compares the restored
-history, table owner, journal and runtime read with the predecessor. `pg_dump` and `pg_restore` run
-inside a PostgreSQL container that the caller starts and removes. The fixture accepts only the
-PostgreSQL 18.4 image the AppHost pins and a single loopback port.
-
-```bash
-export CONTAINERS_STORAGE_CONF=<absolute path to the storage.conf of the rootless image store>
-export VT_TEST_CATALOG_ARCHIVE_PASSWORD=<generated password>
-export VT_TEST_CATALOG_ARCHIVE_CONTAINER=$(podman --remote=false run --detach --rm \
-  --env POSTGRES_PASSWORD="${VT_TEST_CATALOG_ARCHIVE_PASSWORD}" --publish 127.0.0.1::5432 \
-  36e92b0342c51750d731d85ff4d759333d6827dd54f35e7039b5336b873d7168)
-dotnet test --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj -- \
-  --filter-class '*CatalogRolloutArchivePostgreSqlTests' --explicit only
-podman --remote=false rm --force "${VT_TEST_CATALOG_ARCHIVE_CONTAINER}"
-```
-
 ## Integration and system test seams
 
 Each entry links to an existing test exercising a registered entrypoint. Keep this table aligned with
@@ -299,7 +279,7 @@ the [test taxonomy inventory](../../.config/test-taxonomy.json) when the suite a
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Management.Security` | `Integration` | `postgresql` | [Security stores with leased PostgreSQL databases](Management/Security/ManagementSecurityPersistencePostgreSqlTests.cs) |
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Management.Web` | `Integration` | `browser-and-loopback-kestrel` | [Keyboard navigation through the single-host browser fixture](Management/Browser/ManagementKeyboardNavigationTests.cs) |
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Management.Web` | `System` | `browser-and-aspire` | [Staff booking workflow on the hosted Management Web](Admin/System/Bookings/WorkflowIntegrityTests.cs) |
-| `ViajantesTurismo.HostedTests` | `ViajantesTurismo.MigrationService` | `Integration` | `postgresql` | [MigrationService forward and rollback rehearsal](Migrations/CatalogMigrationRehearsalPostgreSqlTests.cs) |
+| `ViajantesTurismo.HostedTests` | `ViajantesTurismo.MigrationService` | `Integration` | `postgresql` | [MigrationService runs against empty PostgreSQL databases](MigrationService/MigrationServicePostgreSqlTests.cs) |
 | `ViajantesTurismo.HostedTests` | `ViajantesTurismo.Public.Web` | `System` | `browser-and-aspire` | [Public Web published-tour browsing through the hosted stack](Admin/System/PostTransportValidation/PostTransportValidationTests.cs) |
 
 ### Hosted seam diagram

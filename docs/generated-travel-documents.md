@@ -432,14 +432,8 @@ Tour documents are not tied to a booking. `DocumentLineages`, `DocumentDrafts` a
 drafts. The `CK_DocumentLineages_BookingOrTour` and `CK_DocumentDrafts_BookingOrTour` checks require
 exactly one of them. `UX_DocumentLineages_TourId_Type` allows one presentation lineage per tour. The
 booking eligibility trigger skips rows without a booking. An audit record names the booking of a
-booking document or the tour of a tour document, never both. The migration is
-`20261128213641_AddTourScopedDocuments`. Its governed scripts are
-`admin-tour-scoped-documents.sql` and `admin-tour-scoped-documents-verify.sql` under
-`src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/`. `MigrationTourScopedDocumentsPostgreSqlTests`
-rehearses the governed expansion with scoped roles, its retry, a rejected unvalidated check and the EF
-rollback. The rollback requires that no tour document exists and restores `BookingId` as `NOT NULL`
-with no column default. `DocumentStorePostgreSqlTests` proves the trigger skips tour documents and that both checks
-reject a row naming both or neither source.
+booking document or the tour of a tour document, never both. `DocumentStorePostgreSqlTests` proves the trigger
+skips tour documents and that both checks reject a row naming both or neither source.
 
 Approval and finalization check a tour document against the current tour version, and a booking
 document against the current booking version. Regeneration rebuilds a revision from the current

@@ -5,8 +5,10 @@ name: Release Prep
     paths:
       - .github/workflows/release-prep.yml
       - src/ViajantesTurismo.AppHost/**
-      - src/ViajantesTurismo.MigrationService/Baselines/PostgreSql/**
-      - src/ViajantesTurismo.MigrationService/Expansions/PostgreSql/**
+      - src/ViajantesTurismo.Admin.Infrastructure/Migrations/**
+      - src/ViajantesTurismo.Catalog.Infrastructure/Migrations/**
+      - src/ViajantesTurismo.Branding.Infrastructure/Migrations/**
+      - src/ViajantesTurismo.Management.Security/Migrations/**
       - docs/architecture/runtime-wiring-and-deployment.md
       - docs/ci/supplemental-workflows.md
       - src/Directory.Build.targets
@@ -56,26 +58,6 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Verify governed migration SQL inventory and checksums
-        shell: bash
-        timeout-minutes: 1
-        run: |
-          root="$(pwd -P)"
-          for group in Baselines Expansions; do
-            directory="src/ViajantesTurismo.MigrationService/$group/PostgreSql"
-            [[ "$(realpath -e -- "$directory")" == "$root/$directory" ]]
-            (
-              cd "$directory" || exit 1
-              shopt -s dotglob
-              sql_files=(*.sql)
-              for file in SHA256SUMS "${sql_files[@]}"; do
-                [[ ! -L "$file" && -f "$file" ]]
-              done
-              hashes="$(sha256sum -- "${sql_files[@]}")"
-              diff -u <(LC_ALL=C sort SHA256SUMS) <(LC_ALL=C sort <<< "$hashes")
-            )
-          done
-
       - name: Set up CI prerequisites
         uses: ./.github/actions/setup-ci-prerequisites
         with:
@@ -102,6 +84,22 @@ jobs:
             --github-output "${GITHUB_OUTPUT}" \
             --github-summary "${GITHUB_STEP_SUMMARY}"
 
+      - name: Generate idempotent migration scripts
+        shell: bash
+        run: |
+          mkdir -p artifacts/aspire/release-prep/migrations
+          while read -r project context; do
+            dotnet tool run dotnet-ef -- migrations script --idempotent \
+              --project "src/${project}" --startup-project "src/${project}" --context "${context}" \
+              --output "artifacts/aspire/release-prep/migrations/${context}.sql"
+            test -s "artifacts/aspire/release-prep/migrations/${context}.sql"
+          done <<'CONTEXTS'
+          ViajantesTurismo.Admin.Infrastructure AdminWriteDbContext
+          ViajantesTurismo.Catalog.Infrastructure CatalogDbContext
+          ViajantesTurismo.Branding.Infrastructure BrandingDbContext
+          ViajantesTurismo.Management.Security ManagementSecurityDbContext
+          CONTEXTS
+
       - name: Export Aspire resource model
         shell: bash
         env:
@@ -125,7 +123,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-prep-${{ steps.version.outputs.package_version }}
-          path: artifacts/aspire/release-prep/aspire-manifest.json
+          path: |
+            artifacts/aspire/release-prep/aspire-manifest.json
+            artifacts/aspire/release-prep/migrations/*.sql
           if-no-files-found: error
           retention-days: 14
 
@@ -136,6 +136,6 @@ jobs:
             echo "## Release prep"
             echo
             echo "- Version: \`${{ steps.version.outputs.package_version }}\`"
-            echo "- Artifact: Aspire resource model (not deployment-ready output)"
+            echo "- Artifacts: Aspire resource model and idempotent migration scripts (not deployment-ready output)"
             echo "- Deployment, tagging, and external publishing: disabled"
           } >> "$GITHUB_STEP_SUMMARY"
