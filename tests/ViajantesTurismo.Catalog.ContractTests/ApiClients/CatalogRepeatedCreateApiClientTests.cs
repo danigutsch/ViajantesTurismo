@@ -99,20 +99,19 @@ public sealed class CatalogRepeatedCreateApiClientTests
     }
 
     [Fact]
-    public async Task A_repeated_content_create_returns_the_stored_entry()
+    public async Task A_repeated_content_create_is_a_conflict_with_the_location_of_the_stored_entry()
     {
         // Arrange
-        using var httpClient = CatalogConflictResponses.CreateClient(
-            ApiProblemCodes.AlreadyCreated,
-            () => ContractHttpClientTestHelper.JsonResponse(CatalogConflictResponses.ContentJson));
+        using var httpClient = CatalogConflictResponses.CreateClient(ApiProblemCodes.AlreadyCreated);
         var sut = new PublicContentApiClient(httpClient);
 
         // Act
         var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
-        outcome.Value.ShouldNotBeNull().Key.ShouldBe("HOME.HERO");
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBe(new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative));
+        outcome.Value.ShouldBeNull();
     }
 
     [Fact]
@@ -127,5 +126,6 @@ public sealed class CatalogRepeatedCreateApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBeNull();
     }
 }

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore.Npgsql;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
@@ -14,6 +16,11 @@ namespace ViajantesTurismo.Catalog.Infrastructure.PublicContent;
 /// <param name="dbContext">The Catalog context.</param>
 internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublicContentStore
 {
+    /// <summary>The unique rule of the content key.</summary>
+    internal const string KeyRule = "catalog.public-content-key";
+
+    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+
     /// <inheritdoc />
     public async Task<PublicContentOverviewPageDto> ListOverviewPage(string? page, CancellationToken ct)
     {
@@ -80,8 +87,12 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
         dbContext.PublicContent.Add(content);
         try
         {
-            await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
+            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
             return Result.Ok();
+        }
+        catch (UniqueConstraintViolationException exception) when (exception.Rule == KeyRule)
+        {
+            return PublicContentErrors.KeyAlreadyUsed();
         }
         catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
         {

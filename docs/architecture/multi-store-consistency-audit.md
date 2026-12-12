@@ -134,7 +134,8 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Trigger: `CatalogPublicContentEndpoints.UpsertPublicContent`.
 - Code: `src/ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs`.
 - Systems touched: Catalog database only.
-- Failure window: single durable store.
+- Failure window: single durable store. The unique key index decides between two first saves of one key, and the
+  other save answers `409 Conflict`.
 - Recommendation: no multi-store pattern.
 
 ### Branding settings management

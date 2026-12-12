@@ -63,7 +63,10 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
             Json.PublicContentDto,
             Json.ContractValidationProblemDto,
             ct).ConfigureAwait(false);
-        return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? await GetContent(key, ct).ConfigureAwait(false) : outcome;
+        return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? outcome with
+        {
+            Location = requestUri
+        } : outcome;
     }
 
     private static string EscapePath(string path)
