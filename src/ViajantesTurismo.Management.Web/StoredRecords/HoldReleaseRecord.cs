@@ -18,12 +18,7 @@ internal sealed class HoldReleaseRecord(IDocumentsApiClient documents, Guid docu
     {
         var outcome = await documents.ReleaseHold(documentId, holdId, request, ct);
         Hold = outcome.Value;
-        return new HttpOutcome
-        {
-            Kind = outcome.Kind,
-            StatusCode = outcome.StatusCode,
-            Location = outcome.Location
-        };
+        return outcome.WithoutValue();
     }
 
     /// <inheritdoc />

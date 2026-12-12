@@ -20,16 +20,4 @@ public static class ApiProblemCodes
 
     /// <summary>The <c>If-Match</c> of an edit names an earlier version of the record (412).</summary>
     public const string PreconditionFailed = "precondition_failed";
-
-    /// <summary>The option of a sent request that holds the code of its conflict answer.</summary>
-    public static HttpRequestOptionsKey<string> ConflictCode { get; } = new("ViajantesTurismo.ConflictCode");
-
-    /// <summary>Returns whether the API answered the sent request with the already-created conflict.</summary>
-    /// <param name="request">The sent request.</param>
-    public static bool IsAlreadyCreated(HttpRequestMessage request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        return request.Options.TryGetValue(ConflictCode, out var code) && string.Equals(code, AlreadyCreated, StringComparison.Ordinal);
-    }
 }

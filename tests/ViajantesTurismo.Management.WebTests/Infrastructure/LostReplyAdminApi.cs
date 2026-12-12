@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing.Http;
-using ViajantesTurismo.Management.Web;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Infrastructure;
@@ -18,7 +17,6 @@ internal sealed class LostReplyAdminApi : IDisposable
 {
     private readonly Dictionary<string, JsonObject> _records = new(StringComparer.Ordinal);
     private readonly RecordingHttpMessageHandler _transport;
-    private readonly ConflictCodeHandler _conflictCodes;
     private readonly HttpClient _client;
     private readonly BunitContext _context;
 
@@ -27,8 +25,7 @@ internal sealed class LostReplyAdminApi : IDisposable
     {
         _context = context;
         _transport = new RecordingHttpMessageHandler(Respond);
-        _conflictCodes = new ConflictCodeHandler { InnerHandler = _transport };
-        _client = new HttpClient(_conflictCodes, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
+        _client = new HttpClient(_transport, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(TimeProvider.System);
         context.Services.AddSingleton<SharedKernel.Blazor.IUiFailureReporter>(new RecordingUiFailureReporter());
@@ -95,7 +92,6 @@ internal sealed class LostReplyAdminApi : IDisposable
     public void Dispose()
     {
         _client.Dispose();
-        _conflictCodes.Dispose();
         _transport.Dispose();
     }
 

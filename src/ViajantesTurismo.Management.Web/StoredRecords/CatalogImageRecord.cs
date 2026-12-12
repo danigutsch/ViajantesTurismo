@@ -15,12 +15,7 @@ internal sealed class CatalogImageRecord(Func<CancellationToken, Task<HttpOutcom
     {
         var outcome = await upload(ct);
         _stored = outcome.Value;
-        return new HttpOutcome
-        {
-            Kind = outcome.Kind,
-            StatusCode = outcome.StatusCode,
-            Location = outcome.Location
-        };
+        return outcome.WithoutValue();
     }
 
     /// <inheritdoc />

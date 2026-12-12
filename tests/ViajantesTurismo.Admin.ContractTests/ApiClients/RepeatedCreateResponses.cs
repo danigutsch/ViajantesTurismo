@@ -24,7 +24,7 @@ internal static class RepeatedCreateResponses
         ContractHttpClientTestHelper.JsonResponse($"[{Hold(Guid.CreateVersion7(), WithdrawnHold)},{Hold(HoldId, state)}]", HttpStatusCode.OK);
 
     /// <summary>Answers writes with a conflict that carries the code, and reads with the given response.</summary>
-    /// <param name="code">The conflict code, as the problem-code handler reports it.</param>
+    /// <param name="code">The code of the conflict.</param>
     /// <param name="read">Answers a read; null when the client must not read.</param>
     public static HttpClient CreateClient(string code, Func<HttpResponseMessage>? read = null) =>
         ContractHttpClientTestHelper.CreateClient(request =>
@@ -34,8 +34,7 @@ internal static class RepeatedCreateResponses
                 return (read ?? throw new InvalidOperationException("Unexpected read."))();
             }
 
-            request.Options.Set(ApiProblemCodes.ConflictCode, code);
-            return new HttpResponseMessage(HttpStatusCode.Conflict);
+            return ContractHttpClientTestHelper.JsonResponse($$"""{"{{ApiProblemCodes.ExtensionName}}":"{{code}}"}""", HttpStatusCode.Conflict);
         });
 
     private static string Hold(Guid id, string state) => $$"""

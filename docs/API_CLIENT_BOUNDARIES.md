@@ -99,8 +99,8 @@ If any item is false, keep the client app-local until the contract boundary is c
 
 Admin, Catalog, and Branding JSON clients use the shared contract outcome shape for caller-visible HTTP branches:
 
-- `HttpOutcome` carries `Kind`, `StatusCode`, optional `Location`, optional `ValidationErrors`, and an optional
-  diagnostic `Message`.
+- `HttpOutcome` carries `Kind`, `StatusCode`, optional `Location`, optional `ValidationErrors`, the `ProblemCode` of a
+  problem response, and an optional diagnostic `Message`.
 - `HttpOutcomeKind` models success, validation problem, not found, unauthorized, forbidden, conflict, empty
   body, malformed body, unsupported content type, unexpected status, timeout, and transport failure.
 - The Web app maps non-success outcomes to user-focused UI errors and keeps navigation fallback local to the component.
@@ -117,8 +117,7 @@ with the problem code `already_created`.
 
 - A page chooses the identifier when its form opens and sends the same one for every submit of that form. A new form
   gets a new identifier.
-- `ConflictCodeHandler` runs on every outbound client of Management Web. It copies the `code` of a `409` problem to the
-  request option `ApiProblemCodes.ConflictCode`, because `HttpOutcome` has no member for it.
+- The API clients and the pages compare `HttpOutcome.ProblemCode` with the constants of `ApiProblemCodes`.
 - On `already_created` a contract client returns `HttpOutcomeKind.Conflict` with the `Location` of the existing record.
   A hold release and an image upload also return the record itself, read again. No other conflict has a location.
 - Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.

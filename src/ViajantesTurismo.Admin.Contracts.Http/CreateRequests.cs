@@ -23,7 +23,7 @@ internal static class CreateRequests
     {
         var existing = new Uri($"{request.RequestUri}/{id}", UriKind.Relative);
         var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.Created, validationProblemJson, ct).ConfigureAwait(false);
-        return ApiProblemCodes.IsAlreadyCreated(request) ? outcome with
+        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated ? outcome with
         {
             Location = existing
         } : outcome;

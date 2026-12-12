@@ -63,7 +63,7 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
             Json.PublicContentDto,
             Json.ContractValidationProblemDto,
             ct).ConfigureAwait(false);
-        return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? outcome with
+        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated ? outcome with
         {
             Location = requestUri
         } : outcome;

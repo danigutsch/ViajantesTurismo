@@ -141,7 +141,7 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
                 Json.CatalogMediaImageDto,
                 Json.ContractValidationProblemDto,
                 ct).ConfigureAwait(false);
-            return ApiProblemCodes.IsAlreadyCreated(httpRequest) ? await ReadStoredImage(id, request.ImageId, ct).ConfigureAwait(false) : outcome;
+            return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated ? await ReadStoredImage(outcome, id, request.ImageId, ct).ConfigureAwait(false) : outcome;
         }
         catch (Exception exception) when (exception.Data[LocalUploadReadExceptionKey] is IOException sourceException)
         {
@@ -150,7 +150,8 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         }
     }
 
-    private async Task<HttpOutcome<CatalogMediaImageDto>> ReadStoredImage(Guid tourId, Guid imageId, CancellationToken ct)
+    private async Task<HttpOutcome<CatalogMediaImageDto>> ReadStoredImage(
+        HttpOutcome<CatalogMediaImageDto> repeated, Guid tourId, Guid imageId, CancellationToken ct)
     {
         var images = await GetTourImages(tourId, ct).ConfigureAwait(false);
         if (images is not { Kind: HttpOutcomeKind.Succeeded, Value: { } stored })
@@ -164,14 +165,12 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         }
 
         return Array.Find(stored, image => image.Id == imageId) is { } existing
-            ? new HttpOutcome<CatalogMediaImageDto>
+            ? repeated with
             {
-                Kind = HttpOutcomeKind.Conflict,
-                StatusCode = HttpStatusCode.Conflict,
                 Location = new Uri($"{RoutePrefix}/media/images/{imageId}", UriKind.Relative),
                 Value = existing
             }
-            : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+            : repeated;
     }
 
     /// <inheritdoc />

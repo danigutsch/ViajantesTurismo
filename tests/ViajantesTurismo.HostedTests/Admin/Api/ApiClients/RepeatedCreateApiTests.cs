@@ -23,8 +23,7 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var client = ConflictCodeClient.Create(fixture.Client);
-        var tours = new ToursApiClient(client);
+        var tours = new ToursApiClient(fixture.Client);
         var record = new TourRecord(tours);
         var sut = new RepeatedCreate<CreateTourDto>();
         var typed = DtoBuilders.BuildCreateTourDto(name: "  Repeated   create  tour ") with
@@ -58,8 +57,7 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var client = ConflictCodeClient.Create(fixture.Client);
-        var customers = new CustomersApiClient(client, NullLogger<CustomersApiClient>.Instance);
+        var customers = new CustomersApiClient(fixture.Client, NullLogger<CustomersApiClient>.Instance);
         var record = new CustomerRecord(customers);
         var sut = new RepeatedCreate<CreateCustomerDto>();
         var typed = DtoBuilders.BuildCreateCustomerDto(
@@ -93,8 +91,7 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var client = ConflictCodeClient.Create(fixture.Client);
-        var customers = new CustomersApiClient(client, NullLogger<CustomersApiClient>.Instance);
+        var customers = new CustomersApiClient(fixture.Client, NullLogger<CustomersApiClient>.Instance);
         var record = new CustomerRecord(customers);
         var sut = new RepeatedCreate<CreateCustomerDto>();
         var typed = DtoBuilders.BuildCreateCustomerDto(firstName: "Ana");
@@ -133,10 +130,9 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var client = ConflictCodeClient.Create(fixture.Client);
-        var tour = await client.CreateTestTour($"repeated-{Guid.CreateVersion7():N}"[..30], "Repeated booking", ct);
-        var customer = await client.CreateTestCustomer("Repeated", "Booking", ct);
-        var record = new BookingRecord(new BookingsApiClient(client));
+        var tour = await fixture.Client.CreateTestTour($"repeated-{Guid.CreateVersion7():N}"[..30], "Repeated booking", ct);
+        var customer = await fixture.Client.CreateTestCustomer("Repeated", "Booking", ct);
+        var record = new BookingRecord(new BookingsApiClient(fixture.Client));
         var sut = new RepeatedCreate<CreateBookingDto>();
         var typed = DtoBuilders.BuildCreateBookingDto(
             tourId: tour.Id,
