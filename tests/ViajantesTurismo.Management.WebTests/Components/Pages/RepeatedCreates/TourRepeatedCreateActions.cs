@@ -1,0 +1,17 @@
+using ViajantesTurismo.Management.WebTests.Infrastructure;
+using Add = ViajantesTurismo.Management.Web.Components.Pages.Tours.Add;
+
+namespace ViajantesTurismo.Management.WebTests.Components.Pages.RepeatedCreates;
+
+/// <summary>Brings the tour form to the state in which an earlier version is saved and later changes are not.</summary>
+internal static class TourRepeatedCreateActions
+{
+    /// <summary>Loses the reply to the first submit, changes the name, and submits again.</summary>
+    public static async Task ReachNotSavedYet(IRenderedComponent<Add> cut, LostReplyAdminApi api)
+    {
+        api.LosesNextReply = true;
+        await CreateFormActions.SubmitTour(cut);
+        await cut.Find("#name").ChangeAsync("Cuba by bicycle");
+        await cut.Find("form").SubmitAsync();
+    }
+}

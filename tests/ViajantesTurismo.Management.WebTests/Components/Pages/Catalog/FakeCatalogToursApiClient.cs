@@ -348,6 +348,12 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Draft));
     }
 
+    /// <summary>When set, the API already has this image, so an upload answers as a repeated create.</summary>
+    public CatalogMediaImageDto? StoredImage
+    {
+        get; set;
+    }
+
     /// <summary>Records the upload, runs the configured handler, reports full progress and returns the uploaded image or not found.</summary>
     public async Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, IProgress<long>? progress, CancellationToken ct)
     {
@@ -374,6 +380,17 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             ? UploadedImage
             : await UploadTourImageHandler(id, request, progress, ct);
         progress?.Report(request.ContentLength);
+        if (StoredImage is { } stored)
+        {
+            return new HttpOutcome<CatalogMediaImageDto>
+            {
+                Kind = HttpOutcomeKind.Conflict,
+                StatusCode = HttpStatusCode.Conflict,
+                Location = new Uri($"/api/v1/catalog/media/images/{stored.Id}", UriKind.Relative),
+                Value = stored
+            };
+        }
+
         return uploaded is null
             ? HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, uploaded);

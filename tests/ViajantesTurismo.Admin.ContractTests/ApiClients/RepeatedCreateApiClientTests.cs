@@ -17,7 +17,7 @@ public sealed class RepeatedCreateApiClientTests
     [InlineData(RepeatedCreateSender.Booking, "/api/v1/bookings")]
     [InlineData(RepeatedCreateSender.StaffMember, "/api/v1/staff")]
     [InlineData(RepeatedCreateSender.SubjectRequest, "/api/v1/privacy/subject-requests")]
-    public async Task A_repeated_create_succeeds_with_the_location_of_the_existing_record(string record, string route)
+    public async Task A_repeated_create_is_a_conflict_with_the_location_of_the_existing_record(string record, string route)
     {
         // Arrange
         var id = Guid.CreateVersion7();
@@ -27,7 +27,8 @@ public sealed class RepeatedCreateApiClientTests
         var outcome = await RepeatedCreateSender.Send(record, httpClient, id, TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         outcome.Location.ShouldBe(new Uri($"{route}/{id}", UriKind.Relative));
     }
 
@@ -53,21 +54,23 @@ public sealed class RepeatedCreateApiClientTests
     [Theory]
     [InlineData(RepeatedCreateResponses.ReleasedHold)]
     [InlineData(RepeatedCreateResponses.PendingHold)]
-    public async Task A_repeated_hold_release_returns_the_hold_as_it_is_now(string hold)
+    public async Task A_repeated_hold_release_is_a_conflict_with_the_hold_as_it_is_now(string hold)
     {
         // Arrange
         using var httpClient = RepeatedCreateResponses.CreateClient(ApiProblemCodes.AlreadyCreated, () => RepeatedCreateResponses.Holds(hold));
         var sut = new DocumentsApiClient(httpClient);
+        var documentId = Guid.CreateVersion7();
 
         // Act
         var outcome = await sut.ReleaseHold(
-            Guid.CreateVersion7(),
+            documentId,
             RepeatedCreateResponses.HoldId,
             new ReleaseDocumentHoldDto { Id = Guid.CreateVersion7(), ReasonCode = "CLAIM-CLOSED" },
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBe(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
         outcome.Value.ShouldNotBeNull().Id.ShouldBe(RepeatedCreateResponses.HoldId);
     }
 
@@ -89,6 +92,7 @@ public sealed class RepeatedCreateApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBeNull();
         outcome.Value.ShouldBeNull();
     }
 

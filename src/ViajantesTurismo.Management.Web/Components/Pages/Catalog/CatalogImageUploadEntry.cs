@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Forms;
 using SharedKernel.HttpClients;
+using ViajantesTurismo.Management.Web.RepeatedCreates;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Catalog;
 
@@ -8,6 +9,9 @@ internal sealed class CatalogImageUploadEntry(IBrowserFile file, int index, stri
 {
     /// <summary>The identifier of the image this entry creates, kept for every retry of the same file.</summary>
     public Guid ImageId { get; } = Guid.CreateVersion7();
+
+    /// <summary>What this entry sent for its image.</summary>
+    public RepeatedCreate<CatalogImageText> Create { get; } = new();
 
     /// <summary>The browser file handle for the current selection.</summary>
     public IBrowserFile File { get; } = file;

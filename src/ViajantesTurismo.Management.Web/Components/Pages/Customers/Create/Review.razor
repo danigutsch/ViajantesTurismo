@@ -212,10 +212,12 @@
 
                 @if (_errorMessage is not null)
                 {
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-circle"></i> @_errorMessage
+                    <div class="alert alert-danger" role="alert">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i> @_errorMessage
                     </div>
                 }
+
+                <RepeatedCreateNotice Status="State.Create.Status" RecordName="customer" RecordHref="@($"/customers/{State.CustomerId}")" CanSave="true" />
 
                 <div class="d-flex justify-content-between mt-4">
                     <button type="button" class="btn btn-secondary" @onclick="GoBack">
@@ -226,11 +228,11 @@
                         @if (_isSubmitting)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                            <span>Creating Customer...</span>
+                            <span>@(State.Create.HasEarlierVersion ? "Saving..." : "Creating Customer...")</span>
                         }
                         else
                         {
-                            <span><i class="bi bi-check-circle"></i> Create Customer</span>
+                            <span><i class="bi bi-check-circle"></i> @(State.Create.HasEarlierVersion ? "Save changes" : "Create Customer")</span>
                         }
                     </button>
                 </div>
@@ -257,15 +259,21 @@
 
         _isSubmitting = true;
         _errorMessage = null;
+        var operation = State.Create.HasEarlierVersion ? "save your changes" : "create the customer";
 
         try
         {
             var dto = State.ToCreateCustomerDto();
 
-            var outcome = await ApiClient.CreateCustomer(dto, CancellationToken.None);
+            var outcome = await State.Create.Submit(dto, new CustomerRecord(ApiClient), CancellationToken.None);
+            if (outcome.AlreadyExisted())
+            {
+                return;
+            }
+
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _errorMessage = UserFacingErrorMessage.ForOperation("create the customer");
+                _errorMessage = UserFacingErrorMessage.ForOperation(operation);
                 return;
             }
 
@@ -276,7 +284,7 @@
         catch (Exception exception)
         {
             Failures.Report(exception, "customers.create.submit");
-            _errorMessage = UserFacingErrorMessage.ForOperation("create the customer");
+            _errorMessage = UserFacingErrorMessage.ForOperation(operation);
         }
         finally
         {

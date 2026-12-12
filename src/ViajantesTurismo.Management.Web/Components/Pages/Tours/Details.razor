@@ -137,6 +137,7 @@ else if (_tour != null)
             {
                 <div class="border rounded p-3 mb-3">
                     <h5>Create New Booking</h5>
+                    <RepeatedCreateNotice Status="_bookingCreate.Status" RecordName="booking" RecordHref="@($"/bookings/{_bookingFormModel.NewBookingId}")" />
                     <BookingCreateForm @key="_bookingFormModel" @ref="_bookingCreateFormRef"
                                        Model="_bookingFormModel"
                                        SelectedTour="_tour"
@@ -171,6 +172,7 @@ else if (_tour != null)
     private bool _showCreateForm;
 
     private BookingFormModel _bookingFormModel = new();
+    private RepeatedCreate<CreateBookingDto> _bookingCreate = new();
     private bool _isSubmitting;
     private BookingCreateForm? _bookingCreateFormRef;
 
@@ -215,6 +217,7 @@ else if (_tour != null)
     private void ShowCreateBookingForm()
     {
         _bookingFormModel = new BookingFormModel { TourId = Id };
+        _bookingCreate = new RepeatedCreate<CreateBookingDto>();
         _showCreateForm = true;
     }
 
@@ -229,7 +232,12 @@ else if (_tour != null)
         try
         {
             var createDto = model.ToDto() with { TourId = Id };
-            var outcome = await BookingsApi.CreateBooking(createDto, CancellationToken.None);
+            var outcome = await _bookingCreate.Submit(createDto, new BookingRecord(BookingsApi), CancellationToken.None);
+            if (outcome.AlreadyExisted())
+            {
+                return;
+            }
+
             if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
             {
                 ApplyBookingValidationErrors(outcome);

@@ -12,7 +12,7 @@ namespace ViajantesTurismo.Catalog.ContractTests.ApiClients;
 public sealed class CatalogRepeatedCreateApiClientTests
 {
     [Fact]
-    public async Task A_repeated_upload_returns_the_stored_image()
+    public async Task A_repeated_upload_is_a_conflict_with_the_stored_image()
     {
         // Arrange
         using var content = new MemoryStream("image"u8.ToArray());
@@ -29,7 +29,8 @@ public sealed class CatalogRepeatedCreateApiClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBe(new Uri($"/api/v1/catalog/media/images/{CatalogConflictResponses.StoredImageId}", UriKind.Relative));
         outcome.Value.ShouldNotBeNull().Id.ShouldBe(CatalogConflictResponses.StoredImageId);
     }
 
@@ -52,6 +53,7 @@ public sealed class CatalogRepeatedCreateApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBeNull();
         outcome.Value.ShouldBeNull();
     }
 

@@ -1,0 +1,40 @@
+@if (Status != RepeatedCreateStatus.None)
+{
+    <div class="alert alert-danger" role="alert">
+        @Text
+        @if (CanOpen)
+        {
+            <a href="@RecordHref" class="alert-link" target="@(OpensNewTab ? "_blank" : null)" rel="@(OpensNewTab ? "noopener" : null)">@LinkText</a>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Whether the latest values of the form are stored.</summary>
+    [Parameter, EditorRequired]
+    public RepeatedCreateStatus Status { get; set; }
+
+    /// <summary>The plain name of the record, such as "tour".</summary>
+    [Parameter, EditorRequired]
+    public string RecordName { get; set; } = string.Empty;
+
+    /// <summary>The page or the row that shows the existing record.</summary>
+    [Parameter, EditorRequired]
+    public string RecordHref { get; set; } = string.Empty;
+
+    /// <summary>Whether the form can save the changes to the existing record.</summary>
+    [Parameter]
+    public bool CanSave { get; set; }
+
+    /// <summary>Whether the existing record opens in a new tab, so that the typed values stay on this page.</summary>
+    [Parameter]
+    public bool OpensNewTab { get; set; } = true;
+
+    private bool CanOpen => !CanSave || Status == RepeatedCreateStatus.ChangedByOthers;
+
+    private string LinkText => OpensNewTab ? $"Open the saved {RecordName} in a new tab" : $"Go to the saved {RecordName}";
+
+    private string Text => Status == RepeatedCreateStatus.ChangedByOthers
+        ? $"This {RecordName} was changed by someone else after it was saved. Your latest changes are not saved."
+        : $"An earlier version of this {RecordName} was saved. Your latest changes are not saved{(CanSave ? " yet" : string.Empty)}.";
+}

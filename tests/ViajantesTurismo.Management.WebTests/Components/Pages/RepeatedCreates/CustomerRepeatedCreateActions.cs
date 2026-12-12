@@ -1,0 +1,18 @@
+using ViajantesTurismo.Management.Web.Components.Pages.Customers;
+using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
+using ViajantesTurismo.Management.WebTests.Infrastructure;
+
+namespace ViajantesTurismo.Management.WebTests.Components.Pages.RepeatedCreates;
+
+/// <summary>Brings the customer wizard to the state in which an earlier version is saved and later changes are not.</summary>
+internal static class CustomerRepeatedCreateActions
+{
+    /// <summary>Loses the reply to the first submit, changes the national ID, and submits again.</summary>
+    public static async Task ReachNotSavedYet(IRenderedComponent<Review> cut, CustomerCreationState state, LostReplyAdminApi api)
+    {
+        api.LosesNextReply = true;
+        await cut.Find("button:contains('Create Customer')").ClickAsync();
+        state.SetIdentificationInfo(new IdentificationInfoFormModel { NationalId = "987654321", IdNationality = "Brazil" });
+        await cut.Find("button:contains('Create Customer')").ClickAsync();
+    }
+}

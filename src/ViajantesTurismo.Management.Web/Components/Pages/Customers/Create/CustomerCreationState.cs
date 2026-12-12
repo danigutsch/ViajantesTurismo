@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Management.Web.RepeatedCreates;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
 
@@ -7,6 +8,9 @@ internal sealed class CustomerCreationState
 {
     /// <summary>Identifier of the customer being created. Every submit of this wizard sends it, until the wizard starts over.</summary>
     public Guid CustomerId { get; private set; } = Guid.CreateVersion7();
+
+    /// <summary>What this wizard sent. The person edits earlier steps between two submits, so it lives as long as the wizard.</summary>
+    public RepeatedCreate<CreateCustomerDto> Create { get; private set; } = new();
 
     /// <summary>Current wizard step number, from 1 to 8.</summary>
     public int CurrentStep { get; private set; } = 1;
@@ -197,6 +201,7 @@ internal sealed class CustomerCreationState
     public void Reset()
     {
         CustomerId = Guid.CreateVersion7();
+        Create = new RepeatedCreate<CreateCustomerDto>();
         CurrentStep = 1;
         PersonalInfo = null;
         IdentificationInfo = null;

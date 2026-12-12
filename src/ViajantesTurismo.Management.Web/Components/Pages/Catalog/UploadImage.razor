@@ -59,7 +59,13 @@
                             <div class="alert alert-danger" role="alert">@(entry.FileError ?? entry.Error)</div>
                         }
 
-                        @if (entry.Operation.Status == UploadOperationStatus.Complete)
+                        <RepeatedCreateNotice Status="entry.Create.Status" RecordName="image description" RecordHref="@($"/catalog/tours/{Id}/images/review")" />
+
+                        @if (entry.Create.HasEarlierVersion && entry.Operation.Status == UploadOperationStatus.Complete)
+                        {
+                            <div class="mb-2">The image file is uploaded and awaiting processing.</div>
+                        }
+                        else if (entry.Operation.Status == UploadOperationStatus.Complete)
                         {
                             <div class="alert alert-success" role="status">Image uploaded and awaiting processing.</div>
                         }
@@ -91,14 +97,14 @@
                                 <label for="@entry.DescriptionId" class="form-label">Image description</label>
                                 <input id="@entry.DescriptionId" name="imageDescription" class="form-control"
                                        @bind="entry.AltText" maxlength="@MaximumDescriptionLength"
-                                       aria-required="true" disabled="@(IsUploading || entry.Operation.Status == UploadOperationStatus.Complete)" />
+                                       aria-required="true" disabled="@IsTextDisabled(entry)" readonly="@entry.Create.HasEarlierVersion" />
                             </div>
 
                             <div class="mb-3">
                                 <label for="@entry.CaptionId" class="form-label">Caption (optional)</label>
                                 <input id="@entry.CaptionId" name="imageCaption" class="form-control"
                                        @bind="entry.Caption" maxlength="@MaximumCaptionLength"
-                                       disabled="@(IsUploading || entry.Operation.Status == UploadOperationStatus.Complete)" />
+                                       disabled="@IsTextDisabled(entry)" readonly="@entry.Create.HasEarlierVersion" />
                             </div>
                         }
 
@@ -266,17 +272,18 @@
         try
         {
             await using var content = CatalogImageUploadFileReader.Open(file, ct);
-            var outcome = await CatalogToursApi.UploadTourImage(
+            var image = new CatalogImageRecord(uploadCt => CatalogToursApi.UploadTourImage(
                 Id,
                 new CatalogTourImageUploadRequest(entry.ImageId, content, file.Size, file.Name, file.ContentType, entry.AltText, entry.Caption),
                 progress,
-                ct);
+                uploadCt));
+            var outcome = await entry.Create.Submit(new CatalogImageText(entry.AltText, entry.Caption), image, ct);
             if (!operation.IsCurrentActive(operationId))
             {
                 return;
             }
 
-            if (outcome.Kind != HttpOutcomeKind.Succeeded)
+            if (outcome.Kind != HttpOutcomeKind.Succeeded && !outcome.AlreadyExisted())
             {
                 SetError(entry, operationId, new HttpOutcomeMessages("Image could not be uploaded. Try again later.")
                     .With(HttpOutcomeKind.NotFound, "Catalog tour not found.")
@@ -307,6 +314,10 @@
             SetError(entry, operationId, $"Image could not be read. Check that it is no larger than {MaximumFileSizeInMebibytes} MiB and try again.");
         }
     }
+
+    // Text that was not saved stays readable, so the person can copy it to the review page.
+    private bool IsTextDisabled(CatalogImageUploadEntry entry) =>
+        IsUploading || (entry.Operation.Status == UploadOperationStatus.Complete && !entry.Create.HasEarlierVersion);
 
     private static void SetError(CatalogImageUploadEntry entry, long operationId, string message)
     {

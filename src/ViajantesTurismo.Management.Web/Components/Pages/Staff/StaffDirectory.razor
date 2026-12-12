@@ -33,6 +33,8 @@ else
         <p role="alert" class="@(_failed ? "text-danger" : "text-success")">@_message</p>
     }
 
+    <RepeatedCreateNotice Status="_create.Status" RecordName="staff member" RecordHref="@($"/staff#staff-member-{_form.MemberId}")" OpensNewTab="false" />
+
     <table class="table">
         <caption>Staff members</caption>
         <thead>
@@ -47,7 +49,7 @@ else
         <tbody>
             @foreach (var member in _directory.Members)
             {
-                <tr data-member="@member.Id">
+                <tr id="staff-member-@member.Id" tabindex="-1" data-member="@member.Id">
                     <td>@member.DisplayName</td>
                     <td><code>@member.SubjectId</code></td>
                     <td>@(member.IsActive ? "Active" : "Inactive")</td>
@@ -82,6 +84,7 @@ else
 
 @code {
     private StaffMemberFormModel _form = new();
+    private RepeatedCreate<CreateStaffMemberDto> _create = new();
     private GetStaffDirectoryDto? _directory;
     private bool _loading = true;
     private bool _busy;
@@ -128,11 +131,19 @@ else
         }
 
         _busy = true;
-        var outcome = await StaffApi.Register(new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() }, CancellationToken.None);
+        var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() };
+        var outcome = await _create.Submit(member, new StaffMemberRecord(StaffApi), CancellationToken.None);
         _busy = false;
+        if (outcome.AlreadyExisted())
+        {
+            await Load();
+            return;
+        }
+
         if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
             _form = new StaffMemberFormModel();
+            _create = new RepeatedCreate<CreateStaffMemberDto>();
             await Load();
             Report("The staff member was added.", failed: false);
             return;
