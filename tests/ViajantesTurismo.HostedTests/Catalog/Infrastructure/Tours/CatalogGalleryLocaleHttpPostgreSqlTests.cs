@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -30,7 +31,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         var english = PublicContentCultures.EnglishUnitedStates;
         var portuguese = PublicContentCultures.PortugueseBrazil;
         photo.SetReviewedAccessibilityText(english, englishAlt, englishCaption, false).IsSuccess.ShouldBeTrue();
-        await scenario.Images.Upsert(photo, ct);
+        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var published = await scenario.Writer.Publish(tour.Id, 2, ct);
         published.IsSuccess.ShouldBeTrue();
         await scenario.Runner.Project(ct);
@@ -54,15 +55,17 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         // Act
         using var fallback = await http.GetAsync(portuguesePath, ct);
         var fallbackJson = await fallback.Content.ReadAsStringAsync(ct);
-        photo.SetDraftAccessibilityText(portuguese, "Descrição pendente", draftCaption).IsSuccess.ShouldBeTrue();
-        await scenario.Images.Upsert(photo, ct);
+        var unreviewed = await scenario.Images.GetImage(photo.Id, ct);
+        unreviewed.ShouldNotBeNull().SetDraftAccessibilityText(portuguese, "Descrição pendente", draftCaption).IsSuccess.ShouldBeTrue();
+        await scenario.Images.Upsert(unreviewed, GalleryEditPermit.Unrestricted, ct);
         using var pending = await http.GetAsync(portuguesePath, ct);
         var pendingBody = await pending.Content.ReadAsStringAsync(ct);
         using var stillEnglish = await http.GetAsync(englishPath, ct);
         using var stillPublic = await http.GetAsync(renditionPath, HttpCompletionOption.ResponseHeadersRead, ct);
 
-        photo.SetReviewedAccessibilityText(portuguese, reviewedAlt, reviewedCaption, false).IsSuccess.ShouldBeTrue();
-        await scenario.Images.Upsert(photo, ct);
+        var drafted = await scenario.Images.GetImage(photo.Id, ct);
+        drafted.ShouldNotBeNull().SetReviewedAccessibilityText(portuguese, reviewedAlt, reviewedCaption, false).IsSuccess.ShouldBeTrue();
+        await scenario.Images.Upsert(drafted, GalleryEditPermit.Unrestricted, ct);
         using var reviewed = await http.GetAsync(portuguesePath, ct);
         var reviewedJson = await reviewed.Content.ReadAsStringAsync(ct);
 

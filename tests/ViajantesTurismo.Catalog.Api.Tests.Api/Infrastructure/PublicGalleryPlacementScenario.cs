@@ -1,4 +1,5 @@
 using SharedKernel.Testing.ObjectStorage;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
 
@@ -61,9 +62,9 @@ internal sealed class PublicGalleryPlacementScenario(
         }, ct);
 
         var media = new TestPublicMediaImageStore();
-        await media.Upsert(shared, ct);
-        await media.Upsert(cover, ct);
-        await media.Upsert(first, ct);
+        await media.Upsert(shared, GalleryEditPermit.Unrestricted, ct);
+        await media.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
+        await media.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed("shared-640.jpg", "approved-fixture"u8.ToArray(), "image/jpeg", "sha256:shared");
         return new PublicGalleryPlacementScenario(tours, media, objects, shared.Id, first.Id, cover.Id);

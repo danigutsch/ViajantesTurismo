@@ -63,8 +63,11 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Gets the service that authorizes and queues placements.</summary>
     public CatalogTourPresentationService Writer => scope.ServiceProvider.GetRequiredService<CatalogTourPresentationService>();
 
-    /// <summary>Gets the store that reserves an upload fingerprint.</summary>
+    /// <summary>Gets the store of uploaded images and their fingerprints.</summary>
     public IMediaImageUploadStore Uploads => scope.ServiceProvider.GetRequiredService<IMediaImageUploadStore>();
+
+    /// <summary>Gets the permission check for gallery photo edits.</summary>
+    public CatalogGalleryMutationGuard MutationGuard => scope.ServiceProvider.GetRequiredService<CatalogGalleryMutationGuard>();
 
     /// <summary>Reads the projected tour, which must exist.</summary>
     public async Task<CatalogTourDraftReadModel> ReadTour(Guid catalogTourId, CancellationToken ct)
@@ -160,7 +163,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     {
         var filename = $"{tourId:N}.jpg";
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture", 0, true);
-        await Images.Upsert(photo, ct);
+        await Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var sequence = (await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct)).Value;
         var intent = await Intents.GetIntent(tourId, sequence, ct);
         return (intent.ShouldNotBeNull().Id, sequence);
@@ -214,8 +217,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         await using var uploadScope = provider.CreateAsyncScope();
         var services = uploadScope.ServiceProvider;
         var guard = services.GetRequiredService<CatalogGalleryMutationGuard>();
-        var authorization = await guard.Acquire([tourId], canPublish: false, ct);
-        await using var lease = authorization.Value;
+        var permission = await guard.Check([tourId], canPublish: false, ct);
         var images = await services.GetRequiredService<IPublicMediaImageStore>().ListByTour(tourId, ct);
         var options = Options.Create(new MediaUploadValidationOptions());
         var intake = new MediaImageUploadIntake(
@@ -230,7 +232,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return await intake.Accept(request with
         {
             TourLinks = [new MediaImageTourLink(tourId, images.Count, images.Count == 0)],
-            CanPublishGalleryPlacement = false
+            GalleryPermit = permission.Value
         }, ct);
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -44,7 +45,7 @@ public sealed class CatalogTourPageEndpointTests
             var image = PublicMediaImageTestFactory.CreateReadyImage(
                 tourId, $"source-{index}.jpg", $"photo-{index}-640.jpg",
                 $"sha256:{index}", $"Photo {index}", index, index == 0);
-            await mediaStore.Upsert(image, ct);
+            await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, ct);
             photoIds.Add(image.Id);
         }
 

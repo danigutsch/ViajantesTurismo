@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using ViajantesTurismo.Catalog.Application.Tours;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -13,7 +11,6 @@ using ViajantesTurismo.Catalog.Application;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Infrastructure;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
-using ViajantesTurismo.Catalog.Infrastructure.Tours;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
 
@@ -21,7 +18,6 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
 internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
 {
     private readonly SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease app;
-    private readonly NpgsqlDataSource mutationDataSource;
     private readonly string connectionString;
     private readonly ServiceProvider serviceProvider;
 
@@ -29,7 +25,6 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
     {
         this.app = app;
         this.connectionString = connectionString;
-        mutationDataSource = NpgsqlDataSource.Create(connectionString);
         this.serviceProvider = serviceProvider;
     }
 
@@ -50,49 +45,8 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         return new GalleryPlacementPostgreSqlScenario(app, connectionString, serviceProvider);
     }
 
-    /// <summary>Creates a PostgreSQL tour mutation lock on the scenario data source.</summary>
-    public ICatalogTourMutationLock CreateMutationLock()
-    {
-        return new PostgreSqlCatalogTourMutationLock(mutationDataSource);
-    }
-
-    /// <summary>Polls until a session is waiting on a PostgreSQL advisory transaction lock.</summary>
-    public async Task WaitForBlockedMutation(CancellationToken ct) => await WaitForBlockedMutation(connectionString, ct);
-
-    /// <summary>Releases a gated upload once another transaction is waiting on its advisory lock.</summary>
-    internal static async Task ReleaseWhenMutationWaits(string connectionString, TaskCompletionSource release, CancellationToken ct)
-    {
-        try
-        {
-            await WaitForBlockedMutation(connectionString, ct);
-        }
-        finally
-        {
-            release.TrySetResult();
-        }
-    }
-
-    private static async Task WaitForBlockedMutation(string connectionString, CancellationToken ct)
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(ct);
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-            await using var command = connection.CreateCommand();
-            command.CommandText = """
-                SELECT EXISTS (
-                    SELECT 1 FROM pg_stat_activity
-                    WHERE datname = current_database()
-                      AND wait_event = 'advisory'
-                      AND query LIKE 'SELECT pg_advisory_xact_lock%');
-                """;
-            if (await command.ExecuteScalarAsync(ct) is true)
-            {
-                return;
-            }
-        }
-    }
+    /// <summary>Gets the connection string of the scenario database.</summary>
+    public string ConnectionString => connectionString;
 
     /// <summary>Creates a Catalog database context on the scenario database.</summary>
     public CatalogDbContext CreateDbContext()
@@ -158,11 +112,10 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
             .ToArrayAsync(ct);
     }
 
-    /// <summary>Disposes the service provider, the data source and the database lease.</summary>
+    /// <summary>Disposes the service provider and the database lease.</summary>
     public async ValueTask DisposeAsync()
     {
         await serviceProvider.DisposeAsync();
-        await mutationDataSource.DisposeAsync();
         await app.DisposeAsync();
     }
 }

@@ -7,7 +7,7 @@ using ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Media;
 
-/// <summary>Exercises the ordered placement producer in the real guarded upload transaction.</summary>
+/// <summary>Exercises the ordered placement producer in the real upload transaction.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [TestScope(TestScope.Integration)]
 public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shared)
@@ -21,7 +21,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
-        await scenario.Images.Upsert(cover, ct);
+        await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         var authored = await scenario.Writer.ChangeGallery(tour.Id, [cover.Id], cover.Id, 1, canPublish: false, ct);
         authored.IsSuccess.ShouldBeTrue();
         using var blue = new MagickImage(MagickColors.Blue, 64, 32);
@@ -44,21 +44,12 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
             Content = secondContent,
             AltText = "Second caption"
         };
-        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var firstScanner = new ExactGalleryUploadScanner(original, releaseFirst.Task);
         var scanner = new ExactGalleryUploadScanner(original);
         var objects = MediaObjectStoreTestFactory.Create();
-        using var observation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        observation.CancelAfter(TimeSpan.FromSeconds(30));
 
         // Act
-        var pendingFirst = scenario.AcceptUpload(tour.Id, first, firstScanner, objects, observation.Token).AsTask();
-        await firstScanner.Started.WaitAsync(observation.Token);
-        var pendingSecond = scenario.AcceptUpload(tour.Id, second, scanner, objects, observation.Token).AsTask();
-        await GalleryPlacementPostgreSqlScenario.ReleaseWhenMutationWaits(database.ConnectionString, releaseFirst, observation.Token);
-
-        var accepted = await pendingFirst;
-        var another = await pendingSecond;
+        var accepted = await scenario.AcceptUpload(tour.Id, first, scanner, objects, ct);
+        var another = await scenario.AcceptUpload(tour.Id, second, scanner, objects, ct);
         var duplicate = await scenario.AcceptUpload(tour.Id, retry, scanner, objects, ct);
         var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 1, ct);
         var secondPlacement = await scenario.Intents.GetIntent(tour.Id, 2, ct);
@@ -79,8 +70,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         wakes.ShouldBe(4L);
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldNotBeNull().ShouldBe([cover.Id, first.MediaImageId, second.MediaImageId]);
         projected.GalleryCoverId.ShouldBe(cover.Id);
-        firstScanner.Scans.ShouldBe(1);
-        scanner.Scans.ShouldBe(2);
+        scanner.Scans.ShouldBe(3);
         objects.Puts.Count.ShouldBe(2);
         foreach (var photo in new[] { accepted.Value.Image, another.Value.Image })
         {
@@ -150,7 +140,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
         var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced", 0, true);
-        await scenario.Images.Upsert(unplaced, ct);
+        await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var content = new MemoryStream(bytes);

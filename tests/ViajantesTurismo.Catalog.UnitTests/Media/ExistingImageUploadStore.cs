@@ -3,16 +3,16 @@ using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.UnitTests.Media;
 
-/// <summary>Upload store whose every reservation finds the image already stored for the same upload.</summary>
+/// <summary>Upload store that finds the image already stored for every upload.</summary>
 /// <param name="existing">The image stored by the earlier identical upload.</param>
 internal sealed class ExistingImageUploadStore(PublicMediaImage existing) : IMediaImageUploadStore
 {
     private readonly List<string> fingerprints = [];
 
-    /// <summary>Gets the upload fingerprints reserved so far.</summary>
+    /// <summary>Gets the upload fingerprints searched so far.</summary>
     public IReadOnlyList<string> Fingerprints => fingerprints;
 
-    /// <summary>Gets how many images were saved through a reservation.</summary>
+    /// <summary>Gets how many images were added.</summary>
     public int SaveCount
     {
         get; private set;
@@ -26,24 +26,18 @@ internal sealed class ExistingImageUploadStore(PublicMediaImage existing) : IMed
     }
 
     /// <inheritdoc />
-    public ValueTask<IMediaImageUploadLease> Reserve(Guid imageId, string fingerprint, CancellationToken ct)
+    public ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         fingerprints.Add(fingerprint);
-        return ValueTask.FromResult<IMediaImageUploadLease>(new Lease(this, existing));
+        return ValueTask.FromResult<PublicMediaImage?>(existing);
     }
 
-    private sealed class Lease(ExistingImageUploadStore store, PublicMediaImage existing) : IMediaImageUploadLease
+    /// <inheritdoc />
+    public ValueTask Add(PublicMediaImage image, string fingerprint, GalleryEditPermit? permit, CancellationToken ct)
     {
-        public PublicMediaImage? ExistingImage => existing;
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-        public ValueTask Save(PublicMediaImage image, bool? canPublishGalleryPlacement, CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            store.SaveCount++;
-            return ValueTask.CompletedTask;
-        }
+        ct.ThrowIfCancellationRequested();
+        SaveCount++;
+        return ValueTask.CompletedTask;
     }
 }

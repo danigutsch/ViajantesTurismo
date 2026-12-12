@@ -22,11 +22,14 @@ public sealed class MediaImageAccessibilityDraftService(
     /// </summary>
     /// <param name="imageId">The media image identifier.</param>
     /// <param name="input">The draft input.</param>
+    /// <param name="permit">The caller's permit to change the galleries of the image.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The updated media image.</returns>
-    public async ValueTask<Result<PublicMediaImage>> GenerateDraft(Guid imageId, MediaImageAccessibilityDraftInput input, CancellationToken ct)
+    public async ValueTask<Result<PublicMediaImage>> GenerateDraft(
+        Guid imageId, MediaImageAccessibilityDraftInput input, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(permit);
 
         if (imageId == Guid.Empty)
         {
@@ -127,7 +130,16 @@ public sealed class MediaImageAccessibilityDraftService(
                 return result.ConvertError<PublicMediaImage>();
             }
 
-            await imageStore.Upsert(image, ct).ConfigureAwait(false);
+            try
+            {
+                await imageStore.Upsert(image, permit, ct).ConfigureAwait(false);
+            }
+            catch (MediaGalleryPlacementConflictException)
+            {
+                return Result.Conflict<PublicMediaImage>(
+                    "The photo or its tour changed while the draft was generated, and the draft was not saved. Generate it again.");
+            }
+
             outcome = "success";
             return Result.Ok(image);
         }

@@ -8,11 +8,21 @@ internal sealed class InMemoryCatalogGalleryPlacementIntentStore : ICatalogGalle
     private readonly Dictionary<Guid, List<CatalogGalleryPlacementIntent>> journals = [];
 
     /// <inheritdoc />
-    public ValueTask<long> Enqueue(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
+    public async ValueTask<bool> TryEnqueue(
+        Guid catalogTourId, long sequence, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(Append(catalogTourId, photoIds, coverId, canPublish, appendsUploadedPhoto: false));
+        if (sequence != await GetHighWatermark(catalogTourId, ct) + 1)
+        {
+            return false;
+        }
+
+        _ = Append(catalogTourId, photoIds, coverId, canPublish, appendsUploadedPhoto: false);
+        return true;
     }
+
+    /// <summary>Journals a placement at the next sequence, which it returns.</summary>
+    internal long Enqueue(Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish) =>
+        Append(catalogTourId, photoIds, coverId, canPublish, appendsUploadedPhoto: false);
 
     /// <summary>Journals an upload that appends one photo to the tour gallery and returns its sequence.</summary>
     internal long EnqueueUpload(Guid catalogTourId, Guid photoId, bool canPublish) =>

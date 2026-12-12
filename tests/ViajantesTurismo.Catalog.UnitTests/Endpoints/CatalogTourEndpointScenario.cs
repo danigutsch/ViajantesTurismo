@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.EventSourcing;
 using SharedKernel.ObjectStorage;
 using ViajantesTurismo.Catalog.Api;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -117,7 +118,7 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
     {
         var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
             TourId, "ride-source.jpg", RenditionObjectKey, "sha256:ride", "Riders on a mountain pass", displayOrder: 0, isCover: true);
-        await Images.Upsert(image, ct);
+        await Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         await _tours.PlaceGallery(TourId, [image.Id], image.Id, ct);
         Objects.Seed(RenditionObjectKey, "rendition"u8, "image/jpeg", "sha256:ride");
         return image;

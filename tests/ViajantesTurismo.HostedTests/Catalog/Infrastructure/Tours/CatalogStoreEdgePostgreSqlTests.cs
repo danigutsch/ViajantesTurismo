@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -7,7 +6,6 @@ using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
-using ViajantesTurismo.HostedTests.Management.Security;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
@@ -244,35 +242,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task A_cancelled_wait_for_an_upload_fingerprint_releases_its_transaction_for_the_next_reservation()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var database = await shared.Databases.Create(ct);
-        await using var holder = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var waiter = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        await using var probe = NpgsqlDataSource.Create(database.ConnectionString);
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        const string fingerprint = "sha256:contended-upload";
-        var held = await holder.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, ct);
-
-        // Act
-        var blocked = waiter.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, waiting.Token).AsTask();
-        await PostgreSqlAdvisoryLockProbe.WaitForBlockedLock(probe, TimeSpan.FromSeconds(20), ct);
-        await waiting.CancelAsync();
-        Func<Task> observe = async () => await blocked;
-        var cancellation = await observe.ShouldThrow<OperationCanceledException>();
-        await held.DisposeAsync();
-        var next = await waiter.Uploads.Reserve(Guid.CreateVersion7(), fingerprint, ct);
-
-        // Assert
-        cancellation.CancellationToken.IsCancellationRequested.ShouldBeTrue();
-        next.ExistingImage.ShouldBeNull();
-        await next.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Of_two_uploads_with_one_identifier_the_second_save_is_refused_and_a_later_reservation_finds_the_first()
+    public async Task Of_two_uploads_with_one_identifier_the_second_save_is_refused_and_a_later_upload_finds_the_first()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -282,20 +252,15 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         await using var later = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tourId = Guid.CreateVersion7();
         var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
-        var firstUpload = await first.Uploads.Reserve(image.Id, "sha256:first-upload", ct);
-        var secondUpload = await second.Uploads.Reserve(image.Id, "sha256:second-upload", ct);
 
         // Act
-        await firstUpload.Save(image, canPublishGalleryPlacement: null, ct);
-        Func<Task> repeat = async () => await secondUpload.Save(image, canPublishGalleryPlacement: null, ct);
+        await first.Uploads.Add(image, "sha256:first-upload", permit: null, ct);
+        Func<Task> repeat = async () => await second.Uploads.Add(image, "sha256:second-upload", permit: null, ct);
         _ = await repeat.ShouldThrow<MediaImageAlreadyStoredException>();
-        await firstUpload.DisposeAsync();
-        await secondUpload.DisposeAsync();
-        var laterUpload = await later.Uploads.Reserve(image.Id, "sha256:third-upload", ct);
+        var found = await later.Uploads.FindExisting(image.Id, "sha256:third-upload", ct);
 
         // Assert
-        laterUpload.ExistingImage.ShouldNotBeNull().Id.ShouldBe(image.Id);
-        await laterUpload.DisposeAsync();
+        found.ShouldNotBeNull().Id.ShouldBe(image.Id);
     }
 
     [Fact]

@@ -15,7 +15,6 @@ namespace ViajantesTurismo.Catalog.Application.Tours;
 public sealed class CatalogTourPresentationService(
     IEventStore eventStore,
     ICatalogTourReadModelStore readModelStore,
-    ICatalogTourMutationLock mutationLock,
     CatalogTourReadModelProjection projection,
     IPublicMediaImageStore imageStore,
     ICatalogGalleryPlacementIntentStore placementIntents)
@@ -71,7 +70,6 @@ public sealed class CatalogTourPresentationService(
     /// </returns>
     public async ValueTask<Result<CatalogTourDraftReadModel>> Publish(Guid catalogTourId, long expectedVersion, CancellationToken ct)
     {
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, streamId, _, _) = await LoadTour(catalogTourId, expectedVersion, ct).ConfigureAwait(false);
         if (aggregate is null)
         {
@@ -96,7 +94,6 @@ public sealed class CatalogTourPresentationService(
     /// <returns>The refreshed management projection, or a not-found result when the tour is missing.</returns>
     public async ValueTask<Result<CatalogTourDraftReadModel>> Unpublish(Guid catalogTourId, long expectedVersion, CancellationToken ct)
     {
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, streamId, _, _) = await LoadTour(catalogTourId, expectedVersion, ct).ConfigureAwait(false);
         if (aggregate is null)
         {
@@ -120,7 +117,6 @@ public sealed class CatalogTourPresentationService(
     {
         ArgumentNullException.ThrowIfNull(photoIds);
 
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, streamId, current, _) = await LoadTour(catalogTourId, expectedVersion, ct).ConfigureAwait(false);
         if (aggregate is null || current is null)
         {
@@ -174,7 +170,6 @@ public sealed class CatalogTourPresentationService(
         ArgumentNullException.ThrowIfNull(photoIds);
         ArgumentOutOfRangeException.ThrowIfNegative(expectedPlacementSequence);
 
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, _, current, _) = await LoadTour(catalogTourId, expectedVersion, ct).ConfigureAwait(false);
         if (aggregate is null || current is null)
         {
@@ -189,7 +184,7 @@ public sealed class CatalogTourPresentationService(
         var acceptedSequence = await placementIntents.GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
         if (expectedPlacementSequence != acceptedSequence)
         {
-            return Result.Conflict<long>("Gallery placement changed. Read the current gallery before editing.");
+            return PlacementChanged();
         }
 
         if (aggregate.GalleryIntentSequence != acceptedSequence || current.StreamVersion != expectedVersion)
@@ -204,8 +199,10 @@ public sealed class CatalogTourPresentationService(
             return validated.ConvertError<long>();
         }
 
-        var sequence = await placementIntents.Enqueue(catalogTourId, photoIds, coverId, canPublish, ct).ConfigureAwait(false);
-        return Result.Ok(sequence);
+        var sequence = checked(acceptedSequence + 1);
+        return await placementIntents.TryEnqueue(catalogTourId, sequence, photoIds, coverId, canPublish, ct).ConfigureAwait(false)
+            ? Result.Ok(sequence)
+            : PlacementChanged();
     }
 
     /// <summary>Reads current editor tokens and the requested placement outcome without mutating Catalog.</summary>
@@ -222,7 +219,6 @@ public sealed class CatalogTourPresentationService(
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(requested, nameof(placementSequence));
         }
 
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, _, current, events) = await LoadTour(catalogTourId, expectedVersion: null, ct).ConfigureAwait(false);
         if (aggregate is null || current is null)
         {
@@ -259,7 +255,6 @@ public sealed class CatalogTourPresentationService(
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(throughSequence);
 
-        await using var mutationLease = await mutationLock.Acquire([catalogTourId], ct).ConfigureAwait(false);
         var (aggregate, streamId, current, _) = await LoadTour(catalogTourId, expectedVersion: null, ct).ConfigureAwait(false);
         if (aggregate is null || current is null)
         {
@@ -359,6 +354,9 @@ public sealed class CatalogTourPresentationService(
             ExpectedStreamRevision.From(StreamRevision.From(expectedVersion)),
             StreamRevision.From(actualVersion));
     }
+
+    private static Result<long> PlacementChanged() =>
+        Result.Conflict<long>("Gallery placement changed. Read the current gallery before editing.");
 
     private static Result<CatalogTourDraftReadModel> TourNotFound() =>
         Result.NotFound<CatalogTourDraftReadModel>("The Catalog tour was not found.");

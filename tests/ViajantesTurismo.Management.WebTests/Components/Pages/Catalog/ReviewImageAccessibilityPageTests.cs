@@ -371,6 +371,36 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("button.btn-primary", "The image or its tour changed at the same time, and your description was not saved. Your text is still here. Check it and approve it again.")]
+    [InlineData("button.btn-outline-primary", "The image or its tour changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")]
+    public void Keeps_the_typed_text_when_the_image_changed_at_the_same_time(string button, string message)
+    {
+        // Arrange
+        catalogApi.Images =
+        [
+            new CatalogMediaImageDto
+            {
+                Id = Guid.CreateVersion7(),
+                AltText = "Cyclists crossing a mountain pass.",
+                ResponsiveVariants = [],
+                RequiresHumanReview = true
+            }
+        ];
+        catalogApi.ImageChangedMeanwhile = true;
+        var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
+        cut.Find("#altText").Change("Cyclists at sunrise.");
+
+        // Act
+        cut.Find(button).Click();
+        cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1);
+
+        // Assert
+        cut.Find("[role='alert']").TextContent.ShouldBe(message);
+        cut.Find("#altText").GetAttribute("value").ShouldBe("Cyclists at sunrise.");
+    }
+
     [Fact]
     public void Shows_not_found_copy_and_keeps_the_current_text_when_the_draft_cannot_be_generated()
     {

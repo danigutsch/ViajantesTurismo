@@ -343,9 +343,20 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     {
         ct.ThrowIfCancellationRequested();
 
+        if (ImageChangedMeanwhile)
+        {
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        }
+
         return AccessibilityDraftTask ?? Task.FromResult(Draft is null
             ? HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Draft));
+    }
+
+    /// <summary>Whether a save of an image loses to a simultaneous change of the image or its tour.</summary>
+    public bool ImageChangedMeanwhile
+    {
+        get; set;
     }
 
     /// <summary>When set, the API already has this image, so an upload answers as a repeated create.</summary>
@@ -380,6 +391,11 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             ? UploadedImage
             : await UploadTourImageHandler(id, request, progress, ct);
         progress?.Report(request.ContentLength);
+        if (ImageChangedMeanwhile)
+        {
+            return HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        }
+
         if (StoredImage is { } stored)
         {
             return new HttpOutcome<CatalogMediaImageDto>
@@ -448,6 +464,11 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         }
 
         LastAccessibilityReviewRequest = request;
+        if (ImageChangedMeanwhile)
+        {
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        }
+
         if (ReturnNullOnAccessibilityReview)
         {
             return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));

@@ -7,7 +7,7 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 /// <summary>EF Core mapping for the committed state of the tour event streams.</summary>
 internal sealed class CatalogTourStreamEntityConfiguration : IEntityTypeConfiguration<CatalogTourStreamEntity>
 {
-    /// <summary>Maps the table, its key and the unique public address.</summary>
+    /// <summary>Maps the table, its key, the unique public address and the publication token.</summary>
     public void Configure(EntityTypeBuilder<CatalogTourStreamEntity> entity)
     {
         entity.ToTable(CatalogTourStreamEntity.TableName);
@@ -15,5 +15,6 @@ internal sealed class CatalogTourStreamEntityConfiguration : IEntityTypeConfigur
         entity.HasIndex(stream => stream.Slug).IsUnique();
 
         entity.Property(stream => stream.Slug).HasMaxLength(CatalogDomainLimits.MaxSlugLength).IsRequired();
+        entity.Property(stream => stream.PublicationRevision).IsConcurrencyToken();
     }
 }

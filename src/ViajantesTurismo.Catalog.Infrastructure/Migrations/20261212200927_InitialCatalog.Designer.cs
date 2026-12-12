@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261212195629_InitialCatalog")]
-partial class _20261212195629_InitialCatalog
+[Migration("20261212200927_InitialCatalog")]
+partial class _20261212200927_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -435,6 +435,10 @@ partial class _20261212195629_InitialCatalog
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.Property<List<string>>("_tags")
                     .IsRequired()
                     .HasColumnType("text[]")
@@ -443,7 +447,8 @@ partial class _20261212195629_InitialCatalog
                 b.HasKey("Id");
 
                 b.HasIndex("UploadFingerprint")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.upload-fingerprint");
 
                 b.ToTable("PublicMediaImages");
             });
@@ -507,7 +512,8 @@ partial class _20261212195629_InitialCatalog
                 b.HasKey("Id");
 
                 b.HasIndex("CatalogTourId", "Sequence")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement-sequence");
 
                 b.ToTable("CatalogGalleryPlacementIntents");
             });
@@ -624,6 +630,10 @@ partial class _20261212195629_InitialCatalog
             {
                 b.Property<string>("StreamId")
                     .HasColumnType("text");
+
+                b.Property<long>("PublicationRevision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
 
                 b.Property<string>("Slug")
                     .IsRequired()

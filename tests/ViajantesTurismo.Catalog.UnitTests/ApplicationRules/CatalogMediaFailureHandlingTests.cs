@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -10,7 +9,7 @@ namespace ViajantesTurismo.Catalog.UnitTests.ApplicationRules;
 public sealed class CatalogMediaFailureHandlingTests
 {
     [Fact]
-    public async Task Gallery_lease_is_released_when_the_tour_stream_cannot_be_read()
+    public async Task A_photo_edit_is_not_permitted_when_the_tour_history_cannot_be_read()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -18,18 +17,13 @@ public sealed class CatalogMediaFailureHandlingTests
         var tour = new CatalogTourDraftReadModel(
             Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-ANDES", "Andes", "andes", false, 1, TimeProvider.System.GetUtcNow());
         await readModel.UpsertDraft(tour, ct);
-        var guard = new CatalogGalleryMutationGuard(new TestCatalogTourMutationLock(), readModel, new FailingLoadEventStore());
+        var guard = new CatalogGalleryMutationGuard(readModel, new FailingLoadEventStore());
 
         // Act
-        Func<Task> acquire = async () => _ = await guard.Acquire([tour.CatalogTourId], canPublish: false, ct);
+        Func<Task> check = async () => _ = await guard.Check([tour.CatalogTourId], canPublish: false, ct);
 
         // Assert
-        await acquire.ShouldThrow<IOException>();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        var retry = await guard.Acquire([tour.CatalogTourId], canPublish: true, timeout.Token);
-        await using var lease = retry.Value;
-        retry.Status.ShouldBe(ResultStatus.Ok);
+        await check.ShouldThrow<IOException>();
     }
 
     [Fact]

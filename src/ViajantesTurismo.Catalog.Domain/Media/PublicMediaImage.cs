@@ -76,6 +76,14 @@ public sealed class PublicMediaImage
     }
 
     /// <summary>
+    /// Gets the version of the stored image, which each save increases, or zero for an image that was never stored.
+    /// </summary>
+    public long Version
+    {
+        get; private set;
+    }
+
+    /// <summary>
     /// Gets the original source object key.
     /// </summary>
     public string SourceObjectKey
@@ -432,7 +440,13 @@ public sealed class PublicMediaImage
         MediaImageProcessingStatus status,
         IReadOnlyList<MediaImageResponsiveVariant> variants)
     {
-        return Create(DescribeMetadata(dimensions, status), variants, Tags, TourLinks);
+        var processed = Create(DescribeMetadata(dimensions, status), variants, Tags, TourLinks);
+        if (processed.IsSuccess)
+        {
+            processed.Value.Version = Version;
+        }
+
+        return processed;
     }
 
     private PublicMediaImage CopyWith(IEnumerable<MediaImageTourLink> tourLinks) => new(
@@ -440,7 +454,10 @@ public sealed class PublicMediaImage
         [.. _responsiveVariants.OrderBy(variant => variant.SortOrder)],
         StringSanitizer.SanitizeCollection(_tags),
         [.. tourLinks.OrderBy(link => link.DisplayOrder)],
-        _accessibilityTexts);
+        _accessibilityTexts)
+    {
+        Version = Version
+    };
 
     private PublicMediaImageMetadata DescribeMetadata(MediaImageDimensions dimensions, MediaImageProcessingStatus status) => new()
     {

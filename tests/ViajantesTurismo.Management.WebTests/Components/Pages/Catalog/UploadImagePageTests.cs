@@ -343,6 +343,25 @@ public sealed class UploadImagePageTests : BunitContext
     }
 
     [Fact]
+    public async Task An_upload_that_met_another_gallery_change_keeps_the_form_for_a_retry()
+    {
+        // Arrange
+        catalogApi.ImageChangedMeanwhile = true;
+        var cut = Render<UploadImage>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
+        var file = TestBrowserFiles.TourImage();
+        await cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([file])));
+        await cut.Find("#altText").ChangeAsync("Cyclists on a mountain pass.");
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("[role='alert']").TextContent.ShouldBe("The tour or its gallery changed during the upload, and the image was not saved. Upload it again.");
+        cut.Find("#altText").GetAttribute("value").ShouldBe("Cyclists on a mountain pass.");
+        cut.Find("button[type='submit']").TextContent.ShouldContain("Retry upload", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Validation_problem_text_from_the_server_is_not_rendered_in_the_alert_or_live_region()
     {
         // Arrange

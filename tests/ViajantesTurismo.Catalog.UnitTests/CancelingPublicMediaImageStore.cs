@@ -9,7 +9,7 @@ namespace ViajantesTurismo.Catalog.UnitTests;
 internal sealed class CancelingPublicMediaImageStore(PublicMediaImage image, CancellationTokenSource cancellation) : IPublicMediaImageStore
 {
     /// <summary>Cancels the source, then throws the cancellation exception.</summary>
-    public async ValueTask Upsert(PublicMediaImage image, CancellationToken ct)
+    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         await cancellation.CancelAsync();
 

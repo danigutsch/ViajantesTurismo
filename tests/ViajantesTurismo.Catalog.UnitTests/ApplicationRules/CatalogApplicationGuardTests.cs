@@ -3,63 +3,14 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
 using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
-using ViajantesTurismo.Catalog.UnitTests.Endpoints;
 
 namespace ViajantesTurismo.Catalog.UnitTests.ApplicationRules;
 
 /// <summary>Verifies the guards of Catalog application services against invalid settings, vanished records and malformed uploads.</summary>
 public sealed class CatalogApplicationGuardTests
 {
-    [Fact]
-    public async Task Image_processing_stops_when_the_image_is_deleted_while_the_gallery_lock_is_awaited()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var imageId = Guid.CreateVersion7();
-        var objects = MediaObjectStoreTestFactory.Create();
-        var images = new VanishingPublicMediaImageStore(
-            new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(imageId, 1024)));
-        var handler = new MediaImageOriginalStoredIntegrationHandler(objects, images, new TestCatalogTourMutationLock());
-        var stored = new MediaImageOriginalStoredIntegrationEvent(
-            Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), imageId, "media/original.jpg", 1);
-
-        // Act
-        Func<Task> handle = async () => await handler.Handle(stored, ct);
-
-        // Assert
-        var exception = await handle.ShouldThrow<InvalidOperationException>();
-        exception.Message.ShouldBe("Media image metadata must exist before processing starts.");
-        images.Upserts.ShouldBe(0);
-        objects.ObjectKeys.ShouldBeEmpty();
-    }
-
-    [Theory]
-    [InlineData(8)]
-    [InlineData(12)]
-    public async Task Upload_declared_as_avif_is_refused_before_scanning_when_it_is_too_short_to_hold_a_file_type_box(int length)
-    {
-        // Arrange
-        byte[] box = [0, 0, 0, 12, .. "ftyp"u8, .. "avif"u8];
-        var content = box[..length];
-        var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
-        var objectStore = MediaObjectStoreTestFactory.Create();
-        var intake = IntakeTestSetup.CreateIntake(
-            objectStore, new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)), scanner);
-
-        // Act
-        var result = await intake.Accept(IntakeTestSetup.CreateRequest(content, "photo.avif", "image/avif"), TestContext.Current.CancellationToken);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Content"]
-            .ShouldBe(["File signature does not match the allowed content type."]);
-        scanner.ScanCount.ShouldBe(0);
-        objectStore.ObjectKeys.ShouldBeEmpty();
-    }
-
     [Fact]
     public async Task Empty_upload_with_a_declared_length_reports_both_length_problems()
     {

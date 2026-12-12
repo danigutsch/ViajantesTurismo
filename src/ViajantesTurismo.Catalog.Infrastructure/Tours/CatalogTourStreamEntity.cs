@@ -20,4 +20,12 @@ internal sealed class CatalogTourStreamEntity
     {
         get; init;
     }
+
+    /// <summary>
+    /// The stream revision of the last event that published, unpublished or retired the tour, or zero when there is none.
+    /// </summary>
+    public long PublicationRevision
+    {
+        get; init;
+    }
 }

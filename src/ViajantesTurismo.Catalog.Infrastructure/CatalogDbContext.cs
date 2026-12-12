@@ -68,7 +68,7 @@ public sealed class CatalogDbContext(
             intent.ToTable(CatalogGalleryPlacementIntentEntity.TableName);
             intent.HasKey(row => row.Id);
             intent.Property(row => row.Id).ValueGeneratedNever();
-            intent.HasIndex(row => new { row.CatalogTourId, row.Sequence }).IsUnique();
+            intent.HasIndex(row => new { row.CatalogTourId, row.Sequence }).HasUniqueRule(EfCatalogGalleryPlacementIntentStore.SequenceRule);
         });
         modelBuilder.Entity<CatalogTourRetirementEntity>(retirement =>
         {

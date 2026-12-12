@@ -41,8 +41,8 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | `DocumentNoStoreHeaders` | `Admin.Testing` | 5 | Project-level reusable |
 | `HostedTestFixture` | `HostedTests/Infrastructure` | 22 | Project-level reusable inside `HostedTests` |
 | `PostgreSqlTestServerFixture` and `PostgreSqlTestServerFixtureTestQueries` | `HostedTests/Infrastructure` | 28 | Project-level reusable. Depends on `HostedTestFixture`, so it stays in this repository |
-| `HostedTestCleanup`, `AdvisoryLockWaitScope` | `HostedTests/Infrastructure` | 8, 3 | Local-only to `HostedTests` |
-| `Catalog.Testing` stores, locks and `CatalogApiTestHost` | `tests/ViajantesTurismo.Catalog.Testing/Infrastructure` | shared by Catalog unit, API and behavior suites | Project-level reusable. Catalog ports only |
+| `HostedTestCleanup` | `HostedTests/Infrastructure` | 8 | Local-only to `HostedTests` |
+| `Catalog.Testing` stores and `CatalogApiTestHost` | `tests/ViajantesTurismo.Catalog.Testing/Infrastructure` | shared by Catalog unit, API and behavior suites | Project-level reusable. Catalog ports only |
 | `TestImageTextGenerator` | `PandaBear.SharedKernel.Testing.AI` | Catalog unit and API suites | Shared fixed-result and request-capture fake |
 | `GatedChunkContent`, `SlowUpload`, `RawHttpUpload` and related wire probes | `tests/ViajantesTurismo.UploadWire.Testing` | shared by upload wire tests | Project-level reusable. Upload wire behavior only |
 

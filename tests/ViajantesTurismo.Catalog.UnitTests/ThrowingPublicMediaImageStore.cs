@@ -12,7 +12,7 @@ internal sealed class ThrowingPublicMediaImageStore(PublicMediaImage image, Exce
     public PublicMediaImage Current { get; } = image;
 
     /// <summary>Always throws the configured exception.</summary>
-    public ValueTask Upsert(PublicMediaImage image, CancellationToken ct)
+    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 

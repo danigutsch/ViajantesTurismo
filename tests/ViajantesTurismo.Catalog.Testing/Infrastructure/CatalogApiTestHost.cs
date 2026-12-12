@@ -269,7 +269,6 @@ internal static class CatalogApiTestHost
                 services.Replace(ServiceDescriptor.Scoped<ICatalogTourListReader, TestCatalogTourListReader>());
                 services.Replace(ServiceDescriptor.Singleton<ICatalogTourRetirementStore>(configuredTourStore));
                 services.Replace(ServiceDescriptor.Singleton<IEventStore>(configuredEventStore));
-                services.Replace(ServiceDescriptor.Singleton<ICatalogTourMutationLock>(new TestCatalogTourMutationLock()));
                 var images = mediaStore ?? new TestPublicMediaImageStore();
                 var credits = photoCredits ?? new TestPhotoCreditStore();
                 services.Replace(ServiceDescriptor.Singleton<IPublicMediaImageStore>(images));

@@ -33,10 +33,11 @@ events, call external side effects, or run asynchronous processing.
 - Code: `src/ViajantesTurismo.Catalog.Application/Media/MediaImageOriginalStoredIntegrationHandler.cs`.
 - Systems touched: media object storage and Catalog database metadata.
 - Failure window: variants stored, then metadata update fails.
-- Mitigation: deterministic variant keys. Compensation deletes generated variants when processed domain
-  state is invalid or metadata persistence fails (`Handle_deletes_stored_variants_when_metadata_persistence_fails`),
-  and `MediaObjectReconciliationService` repairs orphaned objects.
-- Recommendation: keep compensation with reconciliation as the durable repair path.
+- Mitigation: deterministic variant keys. A failed delivery keeps its variants
+  (`Handle_keeps_stored_variants_for_the_next_delivery_when_metadata_persistence_fails`), because a concurrent
+  delivery can have published the same keys. The next delivery writes them again, and
+  `MediaObjectReconciliationService` deletes variants that no image refers to.
+- Recommendation: keep redelivery with reconciliation as the durable repair path.
 
 ### Admin tour creation to Catalog event stream
 

@@ -287,6 +287,7 @@
             {
                 SetError(entry, operationId, new HttpOutcomeMessages("Image could not be uploaded. Try again later.")
                     .With(HttpOutcomeKind.NotFound, "Catalog tour not found.")
+                    .With(HttpOutcomeKind.Conflict, "The tour or its gallery changed during the upload, and the image was not saved. Upload it again.")
                     .With(HttpOutcomeKind.ValidationProblem, ValidationFailureMessage)
                     .For(outcome.Kind));
                 return;

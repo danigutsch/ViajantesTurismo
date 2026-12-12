@@ -3,6 +3,7 @@ using Npgsql;
 using SharedKernel.EventSourcing;
 using SharedKernel.EventSourcing.Npgsql;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Domain.Tours;
@@ -45,11 +46,10 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         var images = new EfPublicMediaImageStore(context);
         var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
         var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
-        await images.Upsert(first, ct);
-        await images.Upsert(second, ct);
-        var mutationLock = new PostgreSqlCatalogTourMutationLock(dataSource);
+        await images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
+        await images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         var writer = new CatalogTourPresentationService(
-            events, store, mutationLock, projection, images,
+            events, store, projection, images,
             new EfCatalogGalleryPlacementIntentStore(context, new TestIntegrationEventOutbox(), TimeProvider.System));
         await context.Database.ExecuteSqlRawAsync(
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);

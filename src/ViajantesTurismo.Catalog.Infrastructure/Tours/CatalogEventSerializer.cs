@@ -18,8 +18,13 @@ internal sealed class CatalogEventSerializer : IEventSerializer
 
     /// <summary>The persisted type for a Gallery placement rejected after publication.</summary>
     internal const string CatalogTourGalleryIntentRejectedEventType = "catalog.tours.gallery-intent-rejected.v1";
-    private const string CatalogTourPublishedEventType = "catalog.tours.published.v1";
-    private const string CatalogTourUnpublishedEventType = "catalog.tours.unpublished.v1";
+
+    /// <summary>The persisted type for the publication of a tour.</summary>
+    internal const string CatalogTourPublishedEventType = "catalog.tours.published.v1";
+
+    /// <summary>The persisted type for the end of a publication.</summary>
+    internal const string CatalogTourUnpublishedEventType = "catalog.tours.unpublished.v1";
+
     /// <summary>The persisted type for retirement of a Catalog tour.</summary>
     internal const string CatalogTourRetiredEventType = "catalog.tours.retired.v1";
 

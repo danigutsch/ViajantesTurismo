@@ -10,7 +10,6 @@ using SharedKernel.OpenApi;
 using ViajantesTurismo.Catalog.Application;
 using ViajantesTurismo.Catalog.Application.IntegrationEvents;
 using ViajantesTurismo.Catalog.Application.PublicContent;
-using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Catalog.Infrastructure.Media;
 using ViajantesTurismo.Catalog.Infrastructure.PublicContent;
@@ -23,9 +22,7 @@ namespace ViajantesTurismo.Catalog.Infrastructure;
 /// </summary>
 public static class InfrastructureDependencyInjection
 {
-    private const int CatalogSlugLockMaximumPoolSize = 8;
     private const string CatalogDataSourceName = "catalog";
-    private const string CatalogLockDataSourceName = "catalog-lock";
     private const string CatalogTransportDataSourceName = "catalog-integration-transport";
 
     /// <summary>
@@ -125,18 +122,6 @@ public static class InfrastructureDependencyInjection
         builder.AddNpgsqlDataSource(
             ResourceNames.CatalogDatabase,
             configureDataSourceBuilder: dataSourceBuilder => ConfigureNpgsqlDataSource(dataSourceBuilder, CatalogDataSourceName));
-        builder.AddKeyedNpgsqlDataSource(
-            ResourceNames.CatalogDatabase,
-            configureDataSourceBuilder: dataSourceBuilder =>
-            {
-                ConfigureNpgsqlDataSource(dataSourceBuilder, CatalogLockDataSourceName);
-                dataSourceBuilder.ConnectionStringBuilder.MaxPoolSize = Math.Min(
-                    CatalogSlugLockMaximumPoolSize,
-                    dataSourceBuilder.ConnectionStringBuilder.MaxPoolSize);
-            });
-        builder.Services.AddSingleton<ICatalogTourMutationLock>(serviceProvider =>
-            new PostgreSqlCatalogTourMutationLock(
-                serviceProvider.GetRequiredKeyedService<NpgsqlDataSource>(ResourceNames.CatalogDatabase)));
         builder.Services.AddDbContextPool<CatalogDbContext>((serviceProvider, options) =>
         {
             options.UseNpgsql(serviceProvider.GetRequiredService<NpgsqlDataSource>());

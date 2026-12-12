@@ -1,6 +1,7 @@
 using Npgsql;
 using SharedKernel.EventSourcing;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Tours;
@@ -32,7 +33,7 @@ public sealed class CatalogGalleryRelayRestartPostgreSqlTests(HostedTestFixture 
             stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
             var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
             photoId = photo.Id;
-            await writer.Images.Upsert(photo, ct);
+            await writer.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
             var accepted = await writer.Writer.QueueGallery(tourId, [photoId], photoId, 1, 0, canPublish: false, ct);
             sequence = accepted.Value;
             var stored = await writer.Intents.GetIntent(tourId, sequence, ct);

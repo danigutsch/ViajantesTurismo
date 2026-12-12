@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SharedKernel.EventSourcing;
 using SharedKernel.Results;
 using SharedKernel.Testing;
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Tours;
@@ -23,7 +24,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
-        await scenario.Images.Upsert(photo, ct);
+        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
         var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
@@ -71,7 +72,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         var tour = await scenario.SeedPublishableDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
-        await scenario.Images.Upsert(photo, ct);
+        await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 2, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
         var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);

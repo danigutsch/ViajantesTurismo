@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212195629_InitialCatalog : Migration
+public partial class _20261212200927_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -86,7 +86,8 @@ public partial class _20261212195629_InitialCatalog : Migration
             columns: table => new
             {
                 StreamId = table.Column<string>(type: "text", nullable: false),
-                Slug = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false)
+                Slug = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                PublicationRevision = table.Column<long>(type: "bigint", nullable: false)
             },
             constraints: table =>
             {
@@ -216,6 +217,7 @@ public partial class _20261212195629_InitialCatalog : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 SourceObjectKey = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: false),
                 Checksum = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                 ContentType = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),

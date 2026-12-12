@@ -58,6 +58,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         // Act
         var result = await service.GenerateDraft(image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private prompt" },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -102,7 +103,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var service = new MediaImageAccessibilityDraftService(store, objects, new TestImageTextGenerator(new ImageTextGenerationResult("A beach", null)), new FakeTimeProvider(generatedAt));
 
         // Act
-        var result = await service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil }, TestContext.Current.CancellationToken);
+        var result = await service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil }, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -126,7 +127,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         using var listener = CatalogTelemetryTestsHelpers.CreateMeterListener(measurements);
 
         // Act
-        var result = await service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private context" }, TestContext.Current.CancellationToken);
+        var result = await service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Context = "Private context" }, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -162,7 +163,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         using var listener = CatalogTelemetryTestsHelpers.CreateActivityListener(activities);
 
         // Act
-        Func<Task> action = () => service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates }, cancellation.Token).AsTask();
+        Func<Task> action = () => service.GenerateDraft(image.Id, new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates }, GalleryEditPermit.Unrestricted, cancellation.Token).AsTask();
         await action.ShouldThrow<TaskCanceledException>();
 
         // Assert
@@ -185,6 +186,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             Guid.Empty,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -205,6 +207,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             Guid.CreateVersion7(),
             new MediaImageAccessibilityDraftInput { Language = null },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -233,6 +236,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
                 Latitude = -23.55m,
                 Longitude = -46.63m
             },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -269,6 +273,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             Guid.CreateVersion7(),
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -290,6 +295,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -312,6 +318,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -334,6 +341,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -356,6 +364,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -379,6 +388,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -401,6 +411,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -422,6 +433,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates, Latitude = -23.55m },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -444,6 +456,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -466,6 +479,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -488,6 +502,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.EnglishUnitedStates },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -510,6 +525,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = PublicContentCultures.PortugueseBrazil },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -533,6 +549,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
         var result = await service.GenerateDraft(
             image.Id,
             new MediaImageAccessibilityDraftInput { Language = ContentCulture.Restore("fr-FR") },
+            GalleryEditPermit.Unrestricted,
             TestContext.Current.CancellationToken);
 
         // Assert

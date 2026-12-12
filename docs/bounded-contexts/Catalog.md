@@ -272,6 +272,21 @@ Planned/evolving:
 See [Architecture flows](../architecture/FLOWS.md#media-gallery-and-image-metadata-flows)
 for the media/gallery flow.
 
+### Gallery permission and publication
+
+An editor with the Catalog write permission changes the photos of a draft. Photos of a published tour also need the
+publication permission, and the check and the save run without a lock:
+
+1. `CatalogGalleryMutationGuard` reads the tour stream. It refuses an editor who cannot publish when the tour is published
+   or its projection is behind. Otherwise it returns a `GalleryEditPermit` with the revision of the last event that
+   published, unpublished or retired each tour.
+2. The save of the photo updates the `CatalogTourStreams` row of each tour on the condition that `PublicationRevision`
+   still has that value. The trigger on `event_sourcing.events` writes this column in the transaction of the append.
+
+When the publication commits first, the save finds another revision, stores nothing and answers `409`. The retry runs the
+permission check again. When the save runs first, the publication waits for its commit and then includes the saved photo.
+Photo saves for the same draft do not conflict with each other through this column.
+
 ## Event Sourcing
 
 Catalog tours use append-only event streams.
@@ -294,8 +309,9 @@ Planned/evolving domain events:
   upload also records one photo append and a placement wake-up in its upload transaction.
   An upload with the content of an existing image reuses it, and a repeat with the same image ID is a conflict. Upload appends preserve an authored cover.
 - Editor snapshot admission checks both the event stream revision and the latest accepted journal
-  sequence under the same mutation lease. It waits for earlier accepted placement to apply before
-  another snapshot can be submitted. A draft-only change blocked by actual publication records
+  sequence. It waits for earlier accepted placement to apply before another snapshot can be submitted.
+  A unique index on the tour and the sequence accepts one of two snapshots that were made from the same
+  gallery, and the other answers `409`. A draft-only change blocked by actual publication records
   `CatalogTourGalleryIntentRejected` and advances the durable journal without changing placement.
   A stale public projection remains retryable. The existing retirement event closes pending wakes
   for that tour and keeps its stream closed.

@@ -1,3 +1,4 @@
+using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Application.Tours;
 
@@ -85,7 +86,7 @@ public sealed class CatalogApiPrivacyTests
         var imageStore = new TestPublicMediaImageStore();
         await imageStore.Upsert(
             PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:privacy", "Cyclists", 0, true),
-            TestContext.Current.CancellationToken);
+            GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), imageStore);
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = null;

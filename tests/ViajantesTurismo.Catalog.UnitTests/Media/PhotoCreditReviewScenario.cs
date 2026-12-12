@@ -39,7 +39,7 @@ internal sealed class PhotoCreditReviewScenario
         var image = ReadyImages.CreateReadyImage(
             Guid.CreateVersion7(), "gallery/credit-source.jpg", "gallery/credit-640.jpg", "sha256:credit", "Reviewed photo", 0, true);
         var scenario = new PhotoCreditReviewScenario(image.Id);
-        await scenario.images.Upsert(image, CancellationToken.None);
+        await scenario.images.Upsert(image, GalleryEditPermit.Unrestricted, CancellationToken.None);
         return scenario;
     }
 
