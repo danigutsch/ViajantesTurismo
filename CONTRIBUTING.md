@@ -132,6 +132,7 @@ Run the checks relevant to your changes:
   dotnet repo verify-line-endings --root .
   dotnet repo verify-json --root .
   dotnet repo verify-links --root .
+  dotnet repo verify-references --root .
   dotnet repo verify-gherkin --root .
   dotnet repo verify-msbuild-overrides --root .
   dotnet repo verify --root .
@@ -141,6 +142,8 @@ Run the checks relevant to your changes:
 
 - Documentation links: `dotnet repo verify-links --root .` for focused local relative
   link, anchor, and durable GitHub issue/PR reference policy checks
+- Issue and pull request references: `dotnet repo verify-references --root .` checks every tracked text file that
+  the `references` section of `.config/sharedkernel-repo.json` selects
 
 Use the tooling inventory in `README.md` when deciding whether a missing tool is
 required locally, optional for a specific task, CI-only, or already provided by

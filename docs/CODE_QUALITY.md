@@ -14,6 +14,8 @@ This project uses automated tools to enforce consistent formatting and style acr
   validation using the .NET SDK, with comments and trailing commas allowed
 - **Repository link validator** (`dotnet repo verify-links`) - Local Markdown/text link, anchor,
   and durable docs-link validation
+- **Repository reference validator** (`dotnet repo verify-references`) - No issue or pull request
+  references in any tracked text file that the `references` section selects
 - **Repository line-ending and encoding validators** (`dotnet repo verify-line-endings` and
   `verify-text-encoding`) - `.gitattributes` line endings and UTF-8 text in the Git index
 - **[PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer)** - PowerShell script linting
@@ -201,6 +203,12 @@ template, changelog, or test fixture when that file type is the correct home.
 
 The exclusions are narrow: repository issue templates and the pull request template are not part of
 the maintained-docs link policy.
+
+`dotnet repo verify-references --root .` applies the same reference rule to every tracked text file that the
+`references` section of `.config/sharedkernel-repo.json` selects, including code, configuration and comments. State
+the durable fact instead of the reference. An exclusion there names a path pattern and the reason its files may hold
+references: content that a feature reads or writes as issue numbers, such as the roadmap items and reconciliation
+manifests, or vendored third-party files. An exclusion that matches no file fails the check.
 
 ## .NET Code Formatting and Analysis
 
@@ -470,6 +478,7 @@ dotnet repo verify-json --root .
 ```powershell
 dotnet repo verify-links --root .                  # Configured files
 dotnet repo verify-links docs README.md --root .  # Selected paths
+dotnet repo verify-references --root .             # Issue and pull request references
 ```
 
 **Encoding, line endings, and generated documentation:**

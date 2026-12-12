@@ -156,6 +156,8 @@ Documentation link checks use `dotnet repo verify-links`, which scans the files
 that the `links` section of `.config/sharedkernel-repo.json` selects. The check validates local Markdown and
 selected text links and anchors, blocks GitHub issue and pull request references by URL, path, or bare
 numeric shorthand in maintained docs, and avoids external URL probing in PR gating to keep lint stable.
+`dotnet repo verify-references` applies the same issue and pull request reference rule to every tracked text
+file that the `references` section selects; each exclusion there states why its files may hold references.
 
 ### Manual Setup (Alternative)
 
@@ -351,6 +353,7 @@ dotnet repo verify-text-encoding --root .
 dotnet repo verify-line-endings --root .
 dotnet repo verify-json --root .
 dotnet repo verify-links --root .
+dotnet repo verify-references --root .
 dotnet repo verify-gherkin --root .
 dotnet repo verify-msbuild-overrides --root .
 dotnet repo verify --root .

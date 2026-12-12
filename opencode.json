@@ -120,7 +120,7 @@
     },
     "lint": {
       "description": "Run the repository shell, content, documentation, and Markdown checks.",
-      "template": "!`shellcheck -- .devcontainer/*.sh scripts/*.sh setup-dev.sh && dotnet repo verify-text-encoding --root . && dotnet repo verify-line-endings --root . && dotnet repo verify-json --root . && dotnet repo verify-links --root . && dotnet repo verify-gherkin --root . && dotnet docs verify --config docs/architecture/generated-diagrams.json && dotnet docs check --config docs/architecture/documentation-conformance.json && docker run --rm --user \"$(id -u):$(id -g)\" --env HOME=/tmp --volume \"$PWD:/workspace\" --workdir /workspace docker.io/davidanson/markdownlint-cli2:v0.18.1@sha256:173cb697a255a8a985f2c6a83b4f7a8b3c98f4fb382c71c45f1c52e4d4fed63a --config /workspace/.markdownlint-cli2.jsonc \"**/*.md\" \"#artifacts\"`"
+      "template": "!`shellcheck -- .devcontainer/*.sh scripts/*.sh setup-dev.sh && dotnet repo verify-text-encoding --root . && dotnet repo verify-line-endings --root . && dotnet repo verify-json --root . && dotnet repo verify-links --root . && dotnet repo verify-references --root . && dotnet repo verify-gherkin --root . && dotnet docs verify --config docs/architecture/generated-diagrams.json && dotnet docs check --config docs/architecture/documentation-conformance.json && docker run --rm --user \"$(id -u):$(id -g)\" --env HOME=/tmp --volume \"$PWD:/workspace\" --workdir /workspace docker.io/davidanson/markdownlint-cli2:v0.18.1@sha256:173cb697a255a8a985f2c6a83b4f7a8b3c98f4fb382c71c45f1c52e4d4fed63a --config /workspace/.markdownlint-cli2.jsonc \"**/*.md\" \"#artifacts\"`"
     },
     "lint-fix": {
       "description": "Format shell scripts and Markdown, then regenerate the architecture diagrams.",

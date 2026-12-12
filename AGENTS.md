@@ -62,7 +62,7 @@ Use nested `AGENTS.md` files for scoped rules.
     `Format` job and requires 90% coverage of changed lines in `Quality Gate`; run the format check before pushing and
     give every new branch a test. See `docs/ci/quality-gates.md`.
 - Docs/scripts/spec quality checks run in the CI Lint job: shellcheck, markdownlint,
-    `dotnet repo verify-text-encoding|verify-line-endings|verify-json|verify-links|verify-gherkin|verify-dependabot|verify-msbuild-overrides|verify`,
+    `dotnet repo verify-text-encoding|verify-line-endings|verify-json|verify-links|verify-references|verify-gherkin|verify-dependabot|verify-msbuild-overrides|verify`,
     and `dotnet docs verify|check`.
 
 ## Local worktrees

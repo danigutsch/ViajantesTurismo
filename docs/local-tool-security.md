@@ -32,6 +32,8 @@ existing `.NET`, shell, or Docker path already covers the same need.
   `verify-gherkin`, `verify-json`, `verify-line-endings`, `verify-text-encoding`, and `verify`.
 - Link validation: `dotnet repo verify-links`. It validates local Markdown
   links and enforces durable documentation link rules; it does not probe external URLs in PR gating.
+- Issue and pull request references: `dotnet repo verify-references` for every tracked text file that the
+  `references` section of `.config/sharedkernel-repo.json` selects.
 - Optional standalone tools such as `PSScriptAnalyzer`, `pwsh`, and `k6`: install only when
   needed for the specific task, using vendor-documented installation guidance.
 - Local k6 performance runs: `dotnet loadtest` with a user/system installed `k6` binary from a trusted

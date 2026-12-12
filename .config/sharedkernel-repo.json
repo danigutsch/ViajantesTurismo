@@ -89,6 +89,23 @@
       "docs/pull_request_template.md"
     ]
   },
+  "references": {
+    "include": ["*"],
+    "exclude": [
+      {
+        "path": "roadmap/items/*.json",
+        "reason": "Roadmap items map to GitHub issues for the roadmap sync, which reads and writes their numbers."
+      },
+      {
+        "path": "roadmap/reconciliation/*",
+        "reason": "Reconciliation manifests that record the GitHub issues each roadmap item maps to."
+      },
+      {
+        "path": "src/*/wwwroot/lib/*",
+        "reason": "Vendored third-party files keep their upstream text."
+      }
+    ]
+  },
   "gherkin": {
     "include": ["tests/*"],
     "exclude": [],
