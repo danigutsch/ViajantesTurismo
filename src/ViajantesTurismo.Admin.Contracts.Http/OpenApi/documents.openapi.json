@@ -994,7 +994,7 @@
           "Documents"
         ],
         "summary": "Places a document hold.",
-        "description": "Places a disposition hold on the lineage of a document so purges skip it. The 201 Location is the created hold.",
+        "description": "Places a disposition hold on the lineage of a document so purges skip it. The caller chooses the identifier of the hold; using it again is a conflict with the code already_created. The 201 Location is the created hold.",
         "operationId": "PlaceDocumentHold",
         "parameters": [
           {
@@ -1040,6 +1040,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -2414,6 +2424,7 @@
     "schemas": {
       "CreateDocumentHoldDto": {
         "required": [
+          "id",
           "basis",
           "purposeCode",
           "authorityReference",
@@ -2421,6 +2432,10 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "basis": {
             "type": "string"
           },

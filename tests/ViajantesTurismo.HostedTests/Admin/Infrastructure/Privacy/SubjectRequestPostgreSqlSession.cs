@@ -84,6 +84,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();

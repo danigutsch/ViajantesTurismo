@@ -1,3 +1,4 @@
+using SharedKernel.DispositionHold.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain;
@@ -8,7 +9,7 @@ namespace ViajantesTurismo.Admin.Infrastructure;
 /// <summary>Maps each unique rule that a command can lose a race for to the error its handler returns when it finds the same conflict first.</summary>
 internal static class AdminUniqueRules
 {
-    /// <summary>The rule of every key whose identifier the caller sends; only a repeated create violates it.</summary>
+    /// <summary>The rule of every key in this schema whose identifier the caller sends; only a repeated create violates it.</summary>
     public const string CallerSentId = "admin.caller-sent-id";
 
     /// <summary>Adds the rules to the map that <see cref="AdminUniqueViolationBehavior{TRequest, TResponse}" /> reads.</summary>
@@ -18,6 +19,7 @@ internal static class AdminUniqueRules
         ArgumentNullException.ThrowIfNull(map);
 
         AddConflict(map, CallerSentId, CreationErrors.AlreadyCreated());
+        AddConflict(map, DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated());
         AddConflict(map, CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists());
     }
 

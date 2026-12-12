@@ -119,7 +119,7 @@ with the problem code `already_created`.
   gets a new identifier.
 - The API clients and the pages compare `HttpOutcome.ProblemCode` with the constants of `ApiProblemCodes`.
 - On `already_created` a contract client returns `HttpOutcomeKind.Conflict` with the `Location` of the existing record.
-  A hold release and an image upload also return the record itself, read again. No other conflict has a location.
+  A hold, a hold release and an image upload also return the record itself, read again. No other conflict has a location.
 - Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.
 
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
@@ -133,7 +133,7 @@ and says whether to save again or to use another key.
 | The current values | Follows its normal success path |
 | Earlier values of this form, and the update endpoint takes every value of the form (tour, customer) | Keeps the form, says that the latest changes are not saved yet, and offers **Save changes**, which calls the update endpoint |
 | Values that this form never sent (tour, customer) | Updates nothing, says that someone else changed the record, and links to it |
-| Other values, and no such update endpoint (booking, staff member, subject request, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
+| Other values, and no such update endpoint (booking, staff member, subject request, hold, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
 
 - When every attempt sent the same values, those are the stored ones. Otherwise `RepeatedCreate` reads the record, and
   treats the values as not saved when the read fails.

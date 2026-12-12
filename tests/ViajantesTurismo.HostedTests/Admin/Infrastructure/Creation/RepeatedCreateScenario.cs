@@ -1,6 +1,8 @@
+using SharedKernel.DispositionHold;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
+using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
@@ -26,23 +28,31 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     /// <inheritdoc cref="Tour" />
     public const string SubjectRequest = "subject-request";
 
+    /// <inheritdoc cref="Tour" />
+    public const string DocumentHold = "document-hold";
+
     private readonly PostgreSqlDocumentStoreScenario database;
     private readonly SubjectRequestPostgreSqlSession session;
     private readonly Guid customerId;
+    private readonly Guid documentId;
 
-    private RepeatedCreateScenario(PostgreSqlDocumentStoreScenario database, SubjectRequestPostgreSqlSession session, Guid customerId)
+    private RepeatedCreateScenario(PostgreSqlDocumentStoreScenario database, SubjectRequestPostgreSqlSession session, Guid customerId, Guid documentId)
     {
         this.database = database;
         this.session = session;
         this.customerId = customerId;
+        this.documentId = documentId;
     }
 
-    /// <summary>Creates a migrated database with one stored customer.</summary>
+    /// <summary>Creates a migrated database with one stored customer and one stored document.</summary>
     public static async Task<RepeatedCreateScenario> Create(PostgreSqlTestServerFixture fixture, CancellationToken ct)
     {
         var database = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var (_, customerId, _) = await database.SeedConfirmedDoubleBooking(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
-        return new RepeatedCreateScenario(database, SubjectRequestPostgreSqlSession.Create(database.ConnectionString), customerId);
+        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        await database.Seed(lineage);
+        return new RepeatedCreateScenario(
+            database, SubjectRequestPostgreSqlSession.Create(database.ConnectionString), customerId, lineage.Revisions.ShouldHaveSingleItem().Id);
     }
 
     /// <summary>Creates a record with the identifier and returns the error, or null when it was created.</summary>
@@ -52,6 +62,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
         Customer => (await session.Send(CreateCustomerCommand(id), ct)).ErrorDetails,
         StaffMember => (await session.Send(new RegisterStaffMemberCommand(id, "repeated-staff", "Repeated", "admin-1"), ct)).ErrorDetails,
         SubjectRequest => (await session.Send(new OpenSubjectRequestCommand(CreateSubjectRequest(id), "admin-1"), ct)).ErrorDetails,
+        DocumentHold => (await session.Send(CreatePlaceHoldCommand(id), ct)).ErrorDetails,
         _ => throw new ArgumentOutOfRangeException(nameof(record), record, "Unknown record."),
     };
 
@@ -59,7 +70,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     public async Task<ResultError?[]> RaceCreates(string record, Guid id, CancellationToken ct)
     {
         await using var inserts = await TableInsertLock.Take(
-            database.ConnectionString, """ "Tours", "Customers", staff.members, privacy.subject_requests """, ct);
+            database.ConnectionString, """ "Tours", "Customers", staff.members, privacy.subject_requests, disposition_hold.holds """, ct);
         var first = CreateRecord(record, id, ct);
         var second = CreateRecord(record, id, ct);
         await inserts.WaitForWaiters(2, ct);
@@ -100,6 +111,10 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
             id, dto.PersonalInfo, dto.IdentificationInfo, dto.ContactInfo, dto.Address, dto.PhysicalInfo,
             dto.AccommodationPreferences, dto.EmergencyContact, dto.MedicalInfo);
     }
+
+    private PlaceDocumentHoldCommand CreatePlaceHoldCommand(Guid id) => new(
+        documentId, id, HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", TimeProvider.System.GetUtcNow().AddDays(90), null,
+        DocumentDraftInfrastructureTestData.CreateAuditContext());
 
     private CreateSubjectRequestDto CreateSubjectRequest(Guid id) => new()
     {

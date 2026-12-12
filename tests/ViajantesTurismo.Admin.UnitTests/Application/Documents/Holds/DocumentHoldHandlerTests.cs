@@ -2,6 +2,8 @@ using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using ViajantesTurismo.Admin.Domain;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.UnitTests.Documents;
 
 namespace ViajantesTurismo.Admin.UnitTests.Application.Documents.Holds;
@@ -26,6 +28,60 @@ public sealed class DocumentHoldHandlerTests
         hold.PlacedBy.ShouldBe(DocumentHoldHarness.ActorId);
         hold.RestrainsAt(harness.Now).ShouldBeTrue();
         harness.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Place_gives_the_hold_the_identifier_of_the_command()
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var command = harness.CreatePlaceCommand();
+
+        // Act
+        var result = await harness.Place.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Value.Id.ShouldBe(command.HoldId);
+        harness.Store.Holds.ShouldHaveSingleItem().Id.ShouldBe(command.HoldId);
+    }
+
+    [Fact]
+    public async Task Place_sent_again_is_already_created_and_leaves_one_hold_and_a_rejection_to_audit()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var harness = DocumentHoldHarness.Create();
+        var command = harness.CreatePlaceCommand();
+        (await harness.Place.Handle(command, ct)).IsSuccess.ShouldBeTrue();
+
+        // Act
+        var repeated = await harness.Place.Handle(command, ct);
+
+        // Assert
+        repeated.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
+        harness.Store.Holds.ShouldHaveSingleItem();
+        var rejection = command.TakeRejectionAudit().ShouldNotBeNull();
+        rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+        rejection.DocumentId.ShouldBe(command.DocumentId);
+    }
+
+    [Fact]
+    public async Task Place_without_an_identifier_is_invalid_and_stores_nothing()
+    {
+        // Arrange
+        var harness = DocumentHoldHarness.Create();
+        var command = harness.CreatePlaceCommand() with
+        {
+            HoldId = Guid.Empty
+        };
+
+        // Act
+        var result = await harness.Place.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["id"]);
+        harness.Store.Holds.ShouldBeEmpty();
     }
 
     [Fact]

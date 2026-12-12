@@ -250,7 +250,9 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                 DocumentAuditOperation.Download => reasonCode is
                     DocumentAuditReasonCode.DocumentNotFound or DocumentAuditReasonCode.ArtifactUnavailable,
                 DocumentAuditOperation.PlaceHold => reasonCode is
-                    DocumentAuditReasonCode.DocumentNotFound or DocumentAuditReasonCode.ValidationRejected,
+                    DocumentAuditReasonCode.DocumentNotFound or
+                    DocumentAuditReasonCode.StateConflict or
+                    DocumentAuditReasonCode.ValidationRejected,
                 DocumentAuditOperation.ReleaseHold => reasonCode is
                     DocumentAuditReasonCode.DocumentNotFound or
                     DocumentAuditReasonCode.HoldNotFound or

@@ -344,7 +344,11 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
             return Failed<GetDocumentHoldDto>(failure);
         }
 
-        var hold = DocumentHoldTestData.Create(basis: dto.Basis, purposeCode: dto.PurposeCode, authorityReference: dto.AuthorityReference);
+        var hold = DocumentHoldTestData.Create(basis: dto.Basis, purposeCode: dto.PurposeCode, authorityReference: dto.AuthorityReference, reviewDueAt: dto.ReviewDueAt) with
+        {
+            Id = dto.Id,
+            ExpiresAt = dto.ExpiresAt
+        };
         Holds.Add(hold);
         return HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, hold);
     }

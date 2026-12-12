@@ -6,6 +6,7 @@ namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 
 /// <summary>Requests a disposition hold on the lineage of a document.</summary>
 /// <param name="DocumentId">Any revision of the lineage to hold.</param>
+/// <param name="HoldId">The identifier the caller chose for the new hold.</param>
 /// <param name="Basis">Why the hold exists.</param>
 /// <param name="PurposeCode">The opaque purpose code.</param>
 /// <param name="AuthorityReference">The opaque reference to the authorizing record.</param>
@@ -14,6 +15,7 @@ namespace ViajantesTurismo.Admin.Application.Documents.Holds;
 /// <param name="AuditContext">The trusted opaque actor and correlation ids; never taken from a request body.</param>
 public sealed record PlaceDocumentHoldCommand(
     Guid DocumentId,
+    Guid HoldId,
     HoldBasis Basis,
     string PurposeCode,
     string AuthorityReference,

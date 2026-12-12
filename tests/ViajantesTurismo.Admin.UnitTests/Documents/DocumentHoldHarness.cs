@@ -149,6 +149,7 @@ internal sealed class DocumentHoldHarness
     /// <summary>Creates a valid place command for the synthetic document.</summary>
     public PlaceDocumentHoldCommand CreatePlaceCommand(string purposeCode = "purpose.claim-001") => new(
         DocumentId,
+        Guid.CreateVersion7(),
         SharedKernel.DispositionHold.HoldBasis.LegalClaim,
         purposeCode,
         "authority:case-0001",

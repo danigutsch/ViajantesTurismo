@@ -13,6 +13,7 @@ public sealed class RepeatedCreatePostgreSqlTests(PostgreSqlTestServerFixture fi
     [InlineData(RepeatedCreateScenario.Customer)]
     [InlineData(RepeatedCreateScenario.StaffMember)]
     [InlineData(RepeatedCreateScenario.SubjectRequest)]
+    [InlineData(RepeatedCreateScenario.DocumentHold)]
     public async Task Of_two_racing_creates_with_one_identifier_one_succeeds_and_every_other_attempt_is_already_created(string record)
     {
         // Arrange

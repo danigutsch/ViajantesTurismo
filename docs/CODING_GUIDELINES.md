@@ -601,7 +601,7 @@ replays a command, so a repeat is always a new request from the caller, and the 
 - A repeated create fails with `409 Conflict` and the problem code `already_created`. The handler checks for the
     identifier first, and the primary key decides between two requests that run at the same time. The key of such a
     record has a unique rule, `entity.HasKey(...).HasUniqueRule(...)`. In Admin the rule is
-    `AdminUniqueRules.CallerSentId`.
+    `AdminUniqueRules.CallerSentId`. The key of a hold has its rule from SharedKernel, `DispositionHoldUniqueRules.HoldId`.
 - `AdminUniqueRules` maps each unique rule to the error that the handler returns when it finds the same conflict first,
     and `AdminUniqueViolationBehavior` answers with it after the rollback. Handlers do not catch a unique violation.
     Catalog stores save through `SaveChangesAsResult` or name the rule in their own exception.

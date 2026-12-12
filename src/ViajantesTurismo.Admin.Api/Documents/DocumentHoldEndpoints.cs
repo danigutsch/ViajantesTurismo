@@ -25,7 +25,8 @@ internal static class DocumentHoldEndpoints
             .Produces<GetDocumentHoldDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
-            .WithAdminMetadata("PlaceDocumentHold", "Places a disposition hold on the lineage of a document so purges skip it. The 201 Location is the created hold.", "Places a document hold.");
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .WithAdminMetadata("PlaceDocumentHold", "Places a disposition hold on the lineage of a document so purges skip it. The caller chooses the identifier of the hold; using it again is a conflict with the code already_created. The 201 Location is the created hold.", "Places a document hold.");
 
         documentsGroup.MapGet("/{id:guid}/holds", ListHolds)
             .RequireAuthorization(AdminAuthorization.DocumentHold)
@@ -90,7 +91,7 @@ internal static class DocumentHoldEndpoints
         }
 
         var result = await sender.Send(
-            new PlaceDocumentHoldCommand(id, basis, dto.PurposeCode, dto.AuthorityReference, dto.ReviewDueAt, dto.ExpiresAt, DocumentEndpoints.CreateAuditContext(httpContext)),
+            new PlaceDocumentHoldCommand(id, dto.Id, basis, dto.PurposeCode, dto.AuthorityReference, dto.ReviewDueAt, dto.ExpiresAt, DocumentEndpoints.CreateAuditContext(httpContext)),
             ct);
         return result.IsFailure
             ? ToError(result.ConvertError())

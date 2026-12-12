@@ -51,6 +51,44 @@ public sealed class RepeatedCreateApiClientTests
         outcome.Location.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task A_repeated_hold_placement_is_a_conflict_with_the_existing_hold()
+    {
+        // Arrange
+        using var httpClient = RepeatedCreateResponses.CreateClient(
+            ApiProblemCodes.AlreadyCreated,
+            () => RepeatedCreateResponses.Holds(RepeatedCreateResponses.WithdrawnHold));
+        var sut = new DocumentsApiClient(httpClient);
+        var documentId = Guid.CreateVersion7();
+
+        // Act
+        var outcome = await sut.PlaceHold(documentId, RepeatedCreateResponses.Placement(RepeatedCreateResponses.HoldId), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBe(new Uri($"/api/v1/documents/{documentId}/holds/{RepeatedCreateResponses.HoldId}", UriKind.Relative));
+        outcome.Value.ShouldNotBeNull().Id.ShouldBe(RepeatedCreateResponses.HoldId);
+    }
+
+    [Fact]
+    public async Task A_hold_identifier_that_another_document_uses_is_a_conflict_without_a_hold()
+    {
+        // Arrange
+        using var httpClient = RepeatedCreateResponses.CreateClient(
+            ApiProblemCodes.AlreadyCreated,
+            () => RepeatedCreateResponses.Holds(RepeatedCreateResponses.WithdrawnHold));
+        var sut = new DocumentsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.PlaceHold(
+            Guid.CreateVersion7(), RepeatedCreateResponses.Placement(Guid.CreateVersion7()), TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.Location.ShouldBeNull();
+        outcome.Value.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(RepeatedCreateResponses.ReleasedHold)]
     [InlineData(RepeatedCreateResponses.PendingHold)]

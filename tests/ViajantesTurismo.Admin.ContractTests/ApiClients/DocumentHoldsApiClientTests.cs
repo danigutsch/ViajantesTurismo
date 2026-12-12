@@ -39,6 +39,7 @@ public sealed class DocumentHoldsApiClientTests
         var documentId = Guid.CreateVersion7();
         var dto = new CreateDocumentHoldDto
         {
+            Id = Guid.CreateVersion7(),
             Basis = ContractConstants.DocumentHoldBasisLegalClaim,
             PurposeCode = "PURPOSE-1",
             AuthorityReference = "AUTH-1",
@@ -53,6 +54,7 @@ public sealed class DocumentHoldsApiClientTests
         outcome.Value!.Basis.ShouldBe("LegalClaim");
         captured!.Method.ShouldBe(HttpMethod.Post);
         captured.RequestUri!.PathAndQuery.ShouldBe($"/api/v1/documents/{documentId}/holds");
+        body!.ShouldContain($"\"id\":\"{dto.Id}\"", StringComparison.Ordinal);
         body!.ShouldContain("\"authorityReference\":\"AUTH-1\"", StringComparison.Ordinal);
     }
 

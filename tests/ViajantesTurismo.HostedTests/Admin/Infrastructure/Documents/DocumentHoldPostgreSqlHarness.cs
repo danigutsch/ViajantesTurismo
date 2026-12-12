@@ -130,7 +130,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     public async Task<Guid> Place(Guid documentId, CancellationToken ct)
     {
         var now = provider.GetRequiredService<TimeProvider>().GetUtcNow();
-        var command = new PlaceDocumentHoldCommand(documentId, HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(90), null, AuditContext("actor-0001"));
+        var command = new PlaceDocumentHoldCommand(documentId, Guid.CreateVersion7(), HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(90), null, AuditContext("actor-0001"));
         var result = await TryPlace(command, ct);
         result.IsSuccess.ShouldBeTrue();
         return result.Value.Id;

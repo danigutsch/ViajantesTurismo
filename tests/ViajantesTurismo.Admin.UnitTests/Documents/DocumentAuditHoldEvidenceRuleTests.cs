@@ -60,7 +60,7 @@ public sealed class DocumentAuditHoldEvidenceRuleTests
 
     [Theory]
     [InlineData(DocumentAuditReasonCode.ValidationRejected, true)]
-    [InlineData(DocumentAuditReasonCode.StateConflict, false)]
+    [InlineData(DocumentAuditReasonCode.StateConflict, true)]
     [InlineData(DocumentAuditReasonCode.HoldNotFound, false)]
     [InlineData(DocumentAuditReasonCode.ManualHoldPlacement, false)]
     public void Rejected_hold_placement_is_recorded_only_with_a_reason_a_placement_can_have(

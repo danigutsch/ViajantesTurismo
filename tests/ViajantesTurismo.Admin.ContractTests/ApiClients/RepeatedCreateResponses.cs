@@ -1,5 +1,6 @@
 using System.Net;
 using SharedKernel.Testing.Contracts;
+using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.ContractTests.ApiClients;
@@ -22,6 +23,16 @@ internal static class RepeatedCreateResponses
     /// <summary>Answers the hold list with another hold and the hold in the given state.</summary>
     public static HttpResponseMessage Holds(string state) =>
         ContractHttpClientTestHelper.JsonResponse($"[{Hold(Guid.CreateVersion7(), WithdrawnHold)},{Hold(HoldId, state)}]", HttpStatusCode.OK);
+
+    /// <summary>Returns a valid request for a hold with the identifier.</summary>
+    public static CreateDocumentHoldDto Placement(Guid id) => new()
+    {
+        Id = id,
+        Basis = ContractConstants.DocumentHoldBasisLegalClaim,
+        PurposeCode = "PURPOSE-1",
+        AuthorityReference = "AUTH-1",
+        ReviewDueAt = new DateTimeOffset(2027, 1, 1, 9, 0, 0, TimeSpan.Zero)
+    };
 
     /// <summary>Answers writes with a conflict that carries the code, and reads with the given response.</summary>
     /// <param name="code">The code of the conflict.</param>

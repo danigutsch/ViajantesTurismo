@@ -1,4 +1,6 @@
+using System.Net;
 using Microsoft.AspNetCore.Components;
+using SharedKernel.HttpClients;
 using ViajantesTurismo.Management.Web.Components.Pages.Documents;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Documents;
@@ -21,6 +23,35 @@ internal static class HoldPageActions
         await cut.Find("#hold-purpose").ChangeAsync(new ChangeEventArgs { Value = "PURPOSE-9" });
         await cut.Find("#hold-authority").ChangeAsync(new ChangeEventArgs { Value = "AUTH-9" });
         await cut.Find("#hold-review").ChangeAsync(new ChangeEventArgs { Value = "2030-01-02" });
+    }
+
+    /// <summary>Fills the place-hold form and confirms the placement.</summary>
+    public static async Task PlaceHold(IRenderedComponent<Details> cut)
+    {
+        await FillPlaceForm(cut);
+        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await cut.Find("button:contains('Confirm placement')").ClickAsync();
+    }
+
+    /// <summary>Confirms the filled form. The API stores the hold, its reply is lost, and it answers every repeat with the existing hold.</summary>
+    public static async Task LosePlacementReply(IRenderedComponent<Details> cut, FakeDocumentsApiClient documents, Guid documentId)
+    {
+        documents.PlaceHoldFailure = HttpOutcomeKind.TransportFailure;
+        await cut.Find("form[aria-labelledby='place-hold-title']").SubmitAsync();
+        await cut.Find("button:contains('Confirm placement')").ClickAsync();
+        var sent = documents.PlacedHolds[^1].Dto;
+        var stored = DocumentHoldTestData.Create(sent.Basis, sent.PurposeCode, sent.AuthorityReference, reviewDueAt: sent.ReviewDueAt) with
+        {
+            Id = sent.Id
+        };
+        documents.Holds.Add(stored);
+        documents.PlaceHoldHandler = _ => Task.FromResult(new HttpOutcome<GetDocumentHoldDto>
+        {
+            Kind = HttpOutcomeKind.Conflict,
+            StatusCode = HttpStatusCode.Conflict,
+            Location = new Uri($"/api/v1/documents/{documentId}/holds/{stored.Id}", UriKind.Relative),
+            Value = stored
+        });
     }
 
     /// <summary>Requests the release of a hold through the release dialog with a valid synthetic reason code.</summary>

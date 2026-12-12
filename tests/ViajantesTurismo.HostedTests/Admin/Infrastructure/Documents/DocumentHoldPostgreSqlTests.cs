@@ -57,6 +57,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
         var command = new PlaceDocumentHoldCommand(
             missingDocument ? Guid.CreateVersion7() : existingId,
+            Guid.CreateVersion7(),
             HoldBasis.LegalClaim,
             "unsafe purpose code",
             "authority:case-0001",
@@ -95,7 +96,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var document = lineage.Revisions.ShouldHaveSingleItem();
         var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
         var command = new PlaceDocumentHoldCommand(
-            document.Id, HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(30), null, auditContext);
+            document.Id, Guid.CreateVersion7(), HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(30), null, auditContext);
         await Scenario.Seed(lineage);
         await Scenario.InstallAuditInsertFailure(ct);
 

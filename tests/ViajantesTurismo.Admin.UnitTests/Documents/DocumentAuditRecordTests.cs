@@ -510,7 +510,6 @@ public sealed class DocumentAuditRecordTests
 
     [Theory]
     [InlineData(DocumentAuditOperation.PlaceHold, DocumentAuditReasonCode.HoldNotFound)]
-    [InlineData(DocumentAuditOperation.PlaceHold, DocumentAuditReasonCode.StateConflict)]
     [InlineData(DocumentAuditOperation.ReleaseHold, DocumentAuditReasonCode.ArtifactUnavailable)]
     public void Create_rejects_a_hold_rejection_with_an_unsupported_reason(DocumentAuditOperation operation, DocumentAuditReasonCode reasonCode)
     {

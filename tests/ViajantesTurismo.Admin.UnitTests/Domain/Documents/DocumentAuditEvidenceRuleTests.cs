@@ -41,7 +41,7 @@ public sealed class DocumentAuditEvidenceRuleTests
     [InlineData(DocumentAuditOperation.Void, DocumentAuditReasonCode.BookingNotFound)]
     [InlineData(DocumentAuditOperation.UpdateField, DocumentAuditReasonCode.BookingNotFound)]
     [InlineData(DocumentAuditOperation.Download, DocumentAuditReasonCode.StateConflict)]
-    [InlineData(DocumentAuditOperation.PlaceHold, DocumentAuditReasonCode.StateConflict)]
+    [InlineData(DocumentAuditOperation.PlaceHold, DocumentAuditReasonCode.BookingNotFound)]
     [InlineData(DocumentAuditOperation.ReleaseHold, DocumentAuditReasonCode.ArtifactUnavailable)]
     [InlineData(DocumentAuditOperation.WithdrawHoldRelease, DocumentAuditReasonCode.IndependentApprovalRequired)]
     [InlineData(DocumentAuditOperation.ExportDispositionHistory, DocumentAuditReasonCode.DocumentNotFound)]

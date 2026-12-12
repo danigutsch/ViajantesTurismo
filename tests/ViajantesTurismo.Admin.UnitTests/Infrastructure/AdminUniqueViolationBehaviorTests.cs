@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DispositionHold.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
@@ -21,6 +22,7 @@ public sealed class AdminUniqueViolationBehaviorTests
     public static TheoryData<string, ResultError?> MappedRules => new()
     {
         { AdminUniqueRules.CallerSentId, CreationErrors.AlreadyCreated().ErrorDetails },
+        { DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated().ErrorDetails },
         { CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists().ErrorDetails }
     };
 

@@ -3,6 +3,9 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Documents;
 /// <summary>Holds the values typed into the place-hold form: opaque codes and dates only.</summary>
 internal sealed class PlaceHoldFormModel
 {
+    /// <summary>Gets the identifier of the new hold. Every submit of this form sends it, so a repeat cannot place a second hold.</summary>
+    public Guid HoldId { get; } = Guid.CreateVersion7();
+
     /// <summary>Gets or sets the selected hold basis.</summary>
     public string Basis { get; set; } = string.Empty;
 

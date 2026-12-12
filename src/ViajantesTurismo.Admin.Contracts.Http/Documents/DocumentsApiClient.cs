@@ -134,7 +134,10 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
         {
             Content = JsonContent.Create(dto, Json.CreateDocumentHoldDto)
         };
-        return await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.Created, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+        var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.Created, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
+        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
+            ? await ReadExistingHold(outcome, documentId, hold => hold.Id == dto.Id, ct).ConfigureAwait(false)
+            : outcome;
     }
 
     /// <inheritdoc />
@@ -156,11 +159,16 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
             Content = JsonContent.Create(dto, Json.ReleaseDocumentHoldDto)
         };
         var outcome = await HttpOutcomeMapper.Send(httpClient, request, HttpStatusCode.OK, Json.GetDocumentHoldDto, Json.ContractValidationProblemDto, ct).ConfigureAwait(false);
-        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated ? await ReadReleasedHold(outcome, documentId, holdId, ct).ConfigureAwait(false) : outcome;
+
+        // Another staff member can withdraw the release request before the read. The hold then shows no release.
+        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
+            ? await ReadExistingHold(
+                outcome, documentId, hold => hold.Id == holdId && (hold.ReleasedAt is not null || hold.PendingRelease is not null), ct).ConfigureAwait(false)
+            : outcome;
     }
 
-    private async Task<HttpOutcome<GetDocumentHoldDto>> ReadReleasedHold(
-        HttpOutcome<GetDocumentHoldDto> repeated, Guid documentId, Guid holdId, CancellationToken ct)
+    private async Task<HttpOutcome<GetDocumentHoldDto>> ReadExistingHold(
+        HttpOutcome<GetDocumentHoldDto> repeated, Guid documentId, Func<GetDocumentHoldDto, bool> isExisting, CancellationToken ct)
     {
         var holds = await ListHolds(documentId, ct).ConfigureAwait(false);
         if (holds is not { Kind: HttpOutcomeKind.Succeeded, Value: { } current })
@@ -173,15 +181,13 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
             };
         }
 
-        // Another staff member can withdraw the release request before this read. The hold then shows no release.
-        var hold = current.FirstOrDefault(candidate => candidate.Id == holdId && (candidate.ReleasedAt is not null || candidate.PendingRelease is not null));
-        return hold is null
-            ? repeated
-            : repeated with
+        return current.FirstOrDefault(isExisting) is { } hold
+            ? repeated with
             {
-                Location = new Uri($"{RoutePrefix}/{documentId}/holds/{holdId}", UriKind.Relative),
+                Location = new Uri($"{RoutePrefix}/{documentId}/holds/{hold.Id}", UriKind.Relative),
                 Value = hold
-            };
+            }
+            : repeated;
     }
 
     /// <inheritdoc />

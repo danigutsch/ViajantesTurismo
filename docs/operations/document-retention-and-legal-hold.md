@@ -104,7 +104,8 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   [erasure rules](data-subject-requests.md#erasure-rules).
 - API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds`,
   `POST /api/v1/documents/{id}/holds/{holdId}/release`, `POST /api/v1/documents/{id}/holds/{holdId}/release/approve` and
-  `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`, where `{id}` is any revision of the lineage. A release of a
+  `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`, where `{id}` is any revision of the lineage. The caller chooses the identifier of a new hold and
+  of a release request, so a request sent again is `409 Conflict` with the code `already_created` and adds nothing. A release of a
   released hold, a second request while one is pending, and an approval or a withdrawal without a pending request are
   `409 Conflict`; a hold of another lineage is `404 Not Found`. A pending request is returned as `pendingRelease` on the
   hold.
@@ -118,8 +119,8 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
 - The row carries the opaque actor, correlation id, document id, hold id, hold basis name and a bounded audit reason code
   (`ManualHoldPlacement`, `ManualHoldReleaseProposal`, `ManualHoldReleaseWithdrawal`, `ManualHoldRelease`). It never carries
   the purpose code, authority reference, release reason code or any request text. `HoldBasis` accepts ASCII letters only, at most 64 characters.
-- A rejected request (unknown document, unknown or foreign hold, double release, invalid field) changes no hold and adds one
-  `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
+- A rejected request (unknown document, unknown or foreign hold, repeated placement, double release, invalid field) changes
+  no hold and adds one `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
   that needs a different active staff member, `IndependentApprovalRequired`. A rejected withdrawal is a `Rejected`
   `WithdrawHoldRelease` row with one of the first four codes. A request refused by
   authorization never reaches the handler and adds nothing, like every other document route.
