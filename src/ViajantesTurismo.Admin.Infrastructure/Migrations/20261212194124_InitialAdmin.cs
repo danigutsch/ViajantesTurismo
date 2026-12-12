@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212001542_InitialAdmin : Migration
+public partial class _20261212194124_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -63,6 +63,7 @@ public partial class _20261212001542_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 AnonymizedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
             },
             constraints: table =>
@@ -563,6 +564,7 @@ public partial class _20261212001542_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 Identifier = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 Name = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                 StartDate = table.Column<DateOnly>(type: "date", nullable: false),

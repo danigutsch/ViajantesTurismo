@@ -1,15 +1,15 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
+using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Generates protected financial snapshots through existing document lineage, branding and draft retention.</summary>
-public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdempotency executor, ITourCommandStore tours, IPaymentAccountStore accounts,
+public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdempotency executor, ITourStore tours, IPaymentAccountStore accounts,
     IDocumentStore documents, IPaymentInstructionStore instructions, DocumentBrandingSource branding, TimeProvider clock) : ICommandHandler<GeneratePaymentInstructionsCommand, Result<Guid>>
 {
     /// <summary>Creates an immutable draft; no generated financial field is staff-editable.</summary>
@@ -27,7 +27,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
         var fingerprint = PaymentCommandFingerprint.Create(command.BookingId, command.ReplacesDocumentId, command.ActorId, input, PaymentFinancialContractJsonContext.Default.GeneratePaymentInstructionsDto);
         return await executor.Execute(command.OperationScope, command.IdempotencyKey, fingerprint, async () =>
         {
-            var tour = await tours.GetByBookingIdForPaymentUpdate(command.BookingId, ct);
+            var tour = await tours.GetByBookingId(command.BookingId, ct);
             var booking = tour?.Bookings.SingleOrDefault(item => item.Id == command.BookingId);
             var account = await accounts.GetById(input.AccountId, ct);
             if (tour is null || booking is null || account is null)

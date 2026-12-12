@@ -10,7 +10,6 @@ using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
@@ -49,41 +48,15 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
         await dbContext.SaveEntities(ct);
     }
 
-    /// <summary>Loads a tour by ID under a row lock.</summary>
-    public async Task<Option<Tour>> GetById(Guid tourId, CancellationToken ct) =>
-        await ReadLockedTour(store => store.GetById(tourId, ct), ct);
+    /// <summary>Loads a tour by ID in a fresh context.</summary>
+    public async Task<Tour?> GetById(Guid tourId, CancellationToken ct) => await Read(store => store.GetById(tourId, ct));
 
-    /// <summary>Loads the locked tour containing the booking with <paramref name="bookingId" />.</summary>
-    public async Task<Option<Tour>> GetByBookingId(Guid bookingId, CancellationToken ct) =>
-        await ReadLockedTour(store => store.GetByBookingId(bookingId, ct), ct);
+    /// <summary>Loads the tour that contains the booking with <paramref name="bookingId" /> in a fresh context.</summary>
+    public async Task<Tour?> GetByBookingId(Guid bookingId, CancellationToken ct) => await Read(store => store.GetByBookingId(bookingId, ct));
 
-    /// <summary>Loads the tour of a booking under the tour and booking row locks taken for a payment update.</summary>
-    public async Task<Tour?> GetByBookingIdForPaymentUpdate(Guid bookingId, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
-        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
-        return await store.GetByBookingIdForPaymentUpdate(bookingId, ct);
-    }
-
-    /// <summary>Asks the command store whether a tour other than the excluded one uses the identifier.</summary>
-    public async Task<bool> IdentifierExistsExcluding(string identifier, Guid excludedTourId, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
-        return await store.IdentifierExistsExcluding(identifier, excludedTourId, ct);
-    }
-
-    /// <summary>Attempts a locking lookup with no active transaction.</summary>
-    public async Task<Option<Tour>> GetByIdWithoutTransaction(Guid tourId, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
-        return await store.GetById(tourId, ct);
-    }
+    /// <summary>Asks the store whether a tour other than the excluded one uses the identifier.</summary>
+    public async Task<bool> IdentifierExistsExcluding(string identifier, Guid excludedTourId, CancellationToken ct) =>
+        await Read(store => store.IdentifierExistsExcluding(identifier, excludedTourId, ct));
 
     /// <summary>Exercises the transaction behavior with a confirmation and a supplied outcome after the save.</summary>
     public async Task<Result> ConfirmWithOutcome(Guid bookingId, Func<Result> afterSave, CancellationToken ct)
@@ -95,7 +68,7 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
             dbContext,
             services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<AdminTransactionBehavior<ConfirmBookingCommand, Result>>.Instance);
-        var store = new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
+        var store = new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection));
         var handler = new ConfirmBookingCommandHandler(store, dbContext);
         var command = new ConfirmBookingCommand(bookingId);
 
@@ -109,12 +82,11 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
     /// <summary>Disposes the test database.</summary>
     public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
-    private async Task<Option<Tour>> ReadLockedTour(Func<ITourCommandStore, Task<Option<Tour>>> load, CancellationToken ct)
+    private async Task<T> Read<T>(Func<TourStore, Task<T>> read)
     {
         await using var dbContext = CreateDbContext();
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
         using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        return await load(new TourCommandStore(dbContext, new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection))));
+        return await read(new TourStore(dbContext, new PaymentHistoryStore(dbContext, protection)));
     }
 
     private AdminWriteDbContext CreateDbContext()

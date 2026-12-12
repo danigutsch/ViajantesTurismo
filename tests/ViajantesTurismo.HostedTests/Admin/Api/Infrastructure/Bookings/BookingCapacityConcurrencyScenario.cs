@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace ViajantesTurismo.HostedTests.Admin.Api.Infrastructure.Bookings;
 
-/// <summary>Holds row locks on two bookings so tests can observe concurrent confirmations queueing on the tour capacity lock.</summary>
+/// <summary>Holds row locks on two bookings so tests can let concurrent requests read the tour before any of them writes.</summary>
 internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
 {
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(30);
@@ -10,7 +10,6 @@ internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
     private readonly NpgsqlDataSource dataSource;
     private readonly Guid firstBookingId;
     private readonly Guid secondBookingId;
-    private readonly Guid tourId;
     private NpgsqlConnection? blockingConnection;
     private NpgsqlTransaction? blockingTransaction;
     private int? blockingProcessId;
@@ -18,13 +17,11 @@ internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
     private BookingCapacityConcurrencyScenario(
         NpgsqlDataSource dataSource,
         Guid firstBookingId,
-        Guid secondBookingId,
-        Guid tourId)
+        Guid secondBookingId)
     {
         this.dataSource = dataSource;
         this.firstBookingId = firstBookingId;
         this.secondBookingId = secondBookingId;
-        this.tourId = tourId;
     }
 
     /// <summary>Creates the scenario from a connection string, requiring both bookings to belong to one tour.</summary>
@@ -62,17 +59,12 @@ internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
                 """);
             command.Parameters.AddWithValue("firstBookingId", firstBookingId);
             command.Parameters.AddWithValue("secondBookingId", secondBookingId);
-            var tourIdValue = await command.ExecuteScalarAsync(ct);
-            var tourId = tourIdValue is Guid value
-                ? value
-                : throw new InvalidOperationException(
-                    "The capacity concurrency scenario requires two bookings on one Tour.");
+            if (await command.ExecuteScalarAsync(ct) is not Guid)
+            {
+                throw new InvalidOperationException("The capacity concurrency scenario requires two bookings on one Tour.");
+            }
 
-            return new BookingCapacityConcurrencyScenario(
-                dataSource,
-                firstBookingId,
-                secondBookingId,
-                tourId);
+            return new BookingCapacityConcurrencyScenario(dataSource, firstBookingId, secondBookingId);
         }
         catch
         {
@@ -124,13 +116,13 @@ internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
         }
     }
 
-    /// <summary>Waits until two other requests are blocked on the held writes or the tour capacity lock.</summary>
+    /// <summary>Waits until two other requests are blocked on the held writes.</summary>
     public async Task WaitForConcurrentRequests(CancellationToken ct)
     {
         await WaitForRequests(2, ct);
     }
 
-    /// <summary>Waits until one other request is blocked on the held writes or the tour capacity lock.</summary>
+    /// <summary>Waits until one other request is blocked on the held writes.</summary>
     public async Task WaitForBookingWrite(CancellationToken ct)
     {
         await WaitForRequests(1, ct);
@@ -186,34 +178,6 @@ internal sealed class BookingCapacityConcurrencyScenario : IAsyncDisposable
 
         ct.ThrowIfCancellationRequested();
         throw new TimeoutException("Concurrent booking confirmations did not reach the persistence barrier.");
-    }
-
-    /// <summary>Checks whether a separate session can immediately take the tour row lock.</summary>
-    public async Task<bool> CanLockTour(CancellationToken ct)
-    {
-        await using var command = dataSource.CreateCommand(
-            """
-            SELECT "Id"
-            FROM "Tours"
-            WHERE "Id" = @tourId
-            FOR UPDATE NOWAIT;
-            """);
-        command.Parameters.AddWithValue("tourId", tourId);
-
-        try
-        {
-            var lockedId = await command.ExecuteScalarAsync(ct);
-            if (lockedId is not Guid id || id != tourId)
-            {
-                throw new InvalidOperationException("The capacity concurrency scenario could not find the tour.");
-            }
-
-            return true;
-        }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
-        {
-            return false;
-        }
     }
 
     /// <summary>Rolls back the holding transaction and releases the booking rows.</summary>

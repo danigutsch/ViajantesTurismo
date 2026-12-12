@@ -134,8 +134,9 @@ identifier that the caller chose for this retirement.
 
 Admin rules:
 
-- Take the Tour row lock before any booking-level lock, and check retirement eligibility, new bookings, confirmation
-  and active tour edits after taking it, so a booking cannot slip in while the tour retires.
+- Retirement, new bookings, confirmation and tour edits all raise the version of the tour, so a booking cannot slip in
+  while the tour retires. The command that saves last fails with `409 Conflict` and the problem code
+  `concurrency_conflict`.
 - Retirement commits the marker, its UTC time, the audit record with the opaque actor and the `admin.tour.retired`
   outbox entry in one transaction. A repeat after commit finds the marker and fails as already created, without a
   second audit or outbox record. A rollback leaves the tour active and emits nothing.

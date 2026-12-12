@@ -1,3 +1,4 @@
+using SharedKernel.Mediator;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
@@ -140,7 +141,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Booking_creation_and_retirement_resolve_their_race_under_the_tour_lock(bool retirementFirst)
+    public async Task Booking_creation_and_retirement_do_not_both_commit_on_the_same_version(bool retirementFirst)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -157,7 +158,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         if (retirementFirst)
         {
             retired.IsSuccess.ShouldBeTrue();
-            booked.Status.ShouldBe(ResultStatus.Conflict);
+            booked.ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
             persisted.Status.ShouldNotBeNull();
             persisted.BookingIds.ShouldBeEmpty();
             persisted.Audits.ShouldHaveSingleItem();
@@ -166,7 +167,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         else
         {
             booked.IsSuccess.ShouldBeTrue();
-            retired.Status.ShouldBe(ResultStatus.Conflict);
+            retired.ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
             persisted.Status.ShouldBeNull();
             persisted.BookingIds.ShouldBe([booked.Value]);
             persisted.Audits.ShouldBeEmpty();

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Payments;
@@ -28,6 +30,11 @@ public sealed class PaymentConcurrencyBehavior<TRequest, TResponse> : IPipelineB
             var conflict = Result.Conflict(detail: "The payment record changed. Reload and confirm the current revision.").ErrorDetails;
             ArgumentNullException.ThrowIfNull(conflict);
             return TResponse.FromError(conflict);
+        }
+        catch (DocumentBookingEligibilityConflictException exception)
+        {
+            // The command read an eligible booking, so the booking was cancelled before the instructions were stored.
+            throw new ConcurrencyConflictException(exception);
         }
     }
 }

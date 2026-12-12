@@ -1,6 +1,5 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Bookings.CancelBooking;
@@ -9,7 +8,7 @@ namespace ViajantesTurismo.Admin.Application.Bookings.CancelBooking;
 /// Handles the cancellation of a booking.
 /// </summary>
 public sealed class CancelBookingCommandHandler(
-    ITourCommandStore tourStore,
+    ITourStore tourStore,
     IUnitOfWork unitOfWork) : ICommandHandler<CancelBookingCommand, Result>
 {
     /// <summary>
@@ -22,8 +21,8 @@ public sealed class CancelBookingCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var storedTour = await tourStore.GetByBookingId(command.BookingId, ct);
-        if (!storedTour.TryGetValue(out var tour))
+        var tour = await tourStore.GetByBookingId(command.BookingId, ct);
+        if (tour is null)
         {
             return BookingErrors.BookingNotFound();
         }

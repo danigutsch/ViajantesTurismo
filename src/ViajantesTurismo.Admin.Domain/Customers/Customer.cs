@@ -45,6 +45,10 @@ public sealed partial class Customer : IEntity<Guid>
         get; private init;
     }
 
+    /// <summary>Version of the customer, which every stored change of the customer or one of its parts raises.</summary>
+    /// <remarks>The save raises it, so a method of the customer never does.</remarks>
+    public long Version { get; private set; } = 1;
+
     /// <summary>Personal information.</summary>
     public PersonalInfo PersonalInfo { get; private set; } = default!;
 

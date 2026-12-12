@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261212001542_InitialAdmin")]
-partial class _20261212001542_InitialAdmin
+[Migration("20261212194124_InitialAdmin")]
+partial class _20261212194124_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -348,6 +348,10 @@ partial class _20261212001542_InitialAdmin
 
                 b.Property<DateTimeOffset?>("AnonymizedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
 
                 b.HasKey("Id");
 
@@ -1194,6 +1198,10 @@ partial class _20261212001542_InitialAdmin
 
                 b.Property<Guid?>("RetirementId")
                     .HasColumnType("uuid");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
 
                 b.Property<string[]>("_includedServices")
                     .IsRequired()

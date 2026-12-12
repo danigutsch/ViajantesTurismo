@@ -40,7 +40,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
         var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
         await using var blocker = scenario.Open();
-        await using var heldBooking = await blocker.HoldBooking(BookingId, ct);
+        await using var heldTour = await blocker.HoldTour(BookingId, ct);
 
         // Act
         var firstReceipt = first.Send(one, ct).AsTask();
@@ -48,7 +48,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         await scenario.WaitForPaymentContention(ct);
         var firstQueued = !firstReceipt.IsCompleted;
         var secondQueued = !secondReceipt.IsCompleted;
-        await heldBooking.RollbackAsync(ct);
+        await heldTour.RollbackAsync(ct);
         var results = await Task.WhenAll(firstReceipt, secondReceipt);
 
         // Assert

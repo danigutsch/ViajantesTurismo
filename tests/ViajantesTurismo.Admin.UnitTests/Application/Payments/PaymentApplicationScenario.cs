@@ -35,7 +35,7 @@ internal sealed class PaymentApplicationScenario
         Staffing = new StaffingReader(StaffDirectory, Clock);
         Calendar = new PaymentBusinessCalendar(Clock, TimeZoneInfo.Utc);
         Workflow = new PaymentInstructionWorkflow(
-            Sender, Idempotency, Instructions, Accounts, Documents, Queries, Tours, Tours, UnitOfWork, Clock, Staffing, DispositionHistory);
+            Sender, Idempotency, Instructions, Accounts, Documents, Queries, Tours, UnitOfWork, Clock, Staffing, DispositionHistory);
         Sender.Workflow = Workflow;
     }
 

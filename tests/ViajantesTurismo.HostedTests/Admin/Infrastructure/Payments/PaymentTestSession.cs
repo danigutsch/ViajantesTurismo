@@ -226,6 +226,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         var protector = _provider.GetRequiredService<PaymentProtection>().Ledgers;
         var key = bookingId.ToString("N");
+        await Context.Tours.Include(tour => tour.Bookings).Where(tour => tour.Bookings.Any(booking => booking.Id == bookingId)).LoadAsync(ct);
         var row = await Context.Set<PaymentHistoryRow>().SingleAsync(item => item.BookingId == bookingId, ct);
         var state = JsonSerializer.Deserialize(
             protector.Unprotect(key, row.ProtectedState), PaymentPersistenceJsonContext.Default.BookingFinancialState);
@@ -240,14 +241,18 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     public async ValueTask<Result<Guid>> Send(ICommand<Result<Guid>> command, CancellationToken ct) =>
         await _provider.GetRequiredService<ISender>().Send(command, ct);
 
-    /// <summary>Holds the booking row lock until the returned transaction is rolled back or disposed.</summary>
-    public async Task<IDbContextTransaction> HoldBooking(Guid bookingId, CancellationToken ct)
+    /// <summary>Dispatches a tour or booking command through the same mediator pipeline.</summary>
+    public async ValueTask<Result> Send(ICommand<Result> command, CancellationToken ct) =>
+        await _provider.GetRequiredService<ISender>().Send(command, ct);
+
+    /// <summary>Holds the row of the booking's tour until the returned transaction is rolled back or disposed.</summary>
+    public async Task<IDbContextTransaction> HoldTour(Guid bookingId, CancellationToken ct)
     {
         var transaction = await Context.Database.BeginTransactionAsync(ct);
         try
         {
             _ = await Context.Database.ExecuteSqlAsync($"""
-                SELECT 1 FROM "Booking" WHERE "Id" = {bookingId} FOR UPDATE
+                SELECT 1 FROM "Tours" WHERE "Id" = (SELECT "TourId" FROM "Booking" WHERE "Id" = {bookingId}) FOR UPDATE
                 """, ct);
             return transaction;
         }

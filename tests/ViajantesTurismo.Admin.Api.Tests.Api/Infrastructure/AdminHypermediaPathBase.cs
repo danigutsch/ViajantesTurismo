@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -32,7 +31,6 @@ internal sealed class AdminHypermediaPathBase : IStartupFilter
             services.AddSingleton<IStartupFilter, AdminHypermediaPathBase>();
             services.Replace(ServiceDescriptor.Singleton<ICustomerStore>(customers));
             services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
-            services.Replace(ServiceDescriptor.Singleton<ITourCommandStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(queries));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });

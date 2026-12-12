@@ -13,7 +13,6 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Application.Payments;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
@@ -75,7 +74,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
     {
         await using var scope = provider.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        var handler = new DeleteTourCommandHandler(services.GetRequiredService<ITourCommandStore>(),
+        var handler = new DeleteTourCommandHandler(services.GetRequiredService<ITourStore>(),
             services.GetRequiredService<IUnitOfWork>());
         return await Run(services, command, async () =>
         {
@@ -92,7 +91,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var services = scope.ServiceProvider;
         var command = new CreateBookingCommand(Guid.CreateVersion7(), tourId, customerId, BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
-        var handler = new CreateBookingCommandHandler(services.GetRequiredService<ITourCommandStore>(),
+        var handler = new CreateBookingCommandHandler(services.GetRequiredService<ITourStore>(),
             services.GetRequiredService<ICustomerStore>(), services.GetRequiredService<IUnitOfWork>(),
             services.GetRequiredService<TimeProvider>());
         return await Run(services, command, async () =>
@@ -230,7 +229,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         return (await retirement, await booking);
     }
 
-    /// <summary>Waits for a separate session in this test database to queue on the first command's Tour lock.</summary>
+    /// <summary>Waits for a separate session in this test database to queue on the first command's uncommitted change.</summary>
     private async Task WaitForBlockedSession(CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -245,8 +244,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
                 SELECT EXISTS (
                     SELECT 1 FROM pg_stat_activity
                     WHERE datname = current_database()
-                      AND wait_event_type = 'Lock'
-                      AND query LIKE '%FOR UPDATE%') AS "Value"
+                      AND wait_event_type = 'Lock') AS "Value"
                 """).SingleAsync(timeout.Token))
             {
                 return;
@@ -267,6 +265,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
             services.GetRequiredService<DbContext>(),
             services.GetRequiredService<IServiceScopeFactory>(),
             services.GetRequiredService<ILogger<AdminTransactionBehavior<TCommand, TResponse>>>());
-        return await behavior.Handle(command, () => next(), ct);
+        return await new AdminConcurrencyConflictBehavior<TCommand, TResponse>()
+            .Handle(command, () => behavior.Handle(command, () => next(), ct), ct);
     }
 }

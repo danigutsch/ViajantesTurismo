@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.Testing.Snapshots;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -67,7 +66,7 @@ internal static class TourRetirementReproductionScenario
         {
             services.AddSingleton<IStartupFilter>(trace);
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider(FixtureUtc)));
-            services.Replace(ServiceDescriptor.Singleton<ITourCommandStore>(tours));
+            services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, completedAt: null)));
         }))

@@ -22,13 +22,13 @@ underlying data instead of removing it.
   documents, audit records and holds. It performs no retention disposition.
 - A pending or confirmed booking blocks retirement with a conflict; the operation never cancels
   bookings automatically. Cancelled and completed bookings do not block it.
-- Retirement and new bookings serialize on the Tour row lock, and retirement commits its marker,
-  audit record and outbox event together.
+- Retirement and new bookings change the version of the tour, so only one of two concurrent commands
+  commits. Retirement commits its marker, audit record and outbox event together.
 - Catalog withdraws the public tour behind a durable fence and reports completion back to Admin.
   The endpoint returns `202 Accepted` until that completion arrives and `204 No Content` after.
 - Retirement has its own `tour.delete` permission, granted to the Admin role.
 
-The responses, locking order, repeated requests and Catalog fence are maintained in
+The responses, concurrent commands, repeated requests and Catalog fence are maintained in
 [Admin tour retirement](../bounded-contexts/Admin.md#tour-retirement).
 
 ## Consequences

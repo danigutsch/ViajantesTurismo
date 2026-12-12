@@ -1,7 +1,6 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -12,7 +11,7 @@ namespace ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails;
 /// document generated for the booking; the hold is checked only when the companion would change.
 /// </summary>
 public sealed class UpdateBookingDetailsCommandHandler(
-    ITourCommandStore tourStore,
+    ITourStore tourStore,
     ICustomerStore customerStore,
     BookingDocumentHolds documentHolds,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateBookingDetailsCommand, Result>
@@ -27,8 +26,8 @@ public sealed class UpdateBookingDetailsCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var storedTour = await tourStore.GetByBookingId(command.BookingId, ct);
-        if (!storedTour.TryGetValue(out var tour))
+        var tour = await tourStore.GetByBookingId(command.BookingId, ct);
+        if (tour is null)
         {
             return BookingErrors.BookingNotFound();
         }

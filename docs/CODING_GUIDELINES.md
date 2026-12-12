@@ -618,6 +618,19 @@ succeeded.
 Outbound HTTP clients retry only safe methods. See [API client boundaries](API_CLIENT_BOUNDARIES.md). Durable
 messaging keeps its own retries in the outbox and the transport, outside the command.
 
+### Record versions
+
+`Tour` and `Customer` have a `Version` that EF Core uses as a concurrency token. `AdminWriteDbContext` raises it in
+the save, for a change of any part of the aggregate: the record, its owned values, the bookings of a tour and their
+payment histories. Two commands that read the same version cannot both commit. The one that saves last fails with
+`409 Conflict` and the problem code `concurrency_conflict`, and the caller reads the record again.
+
+- A domain method does not raise the version, and a handler does not lock the row.
+- Change these records through the change tracker. `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the version.
+- Load the record before you change one of its parts. The save fails when a part changes and its record is not loaded.
+- A new entity with a foreign key to one of these records is either a part of it or a record of its own.
+  `AggregateVersionsTests` fails until you decide; for a part, add it to `AggregateVersions`.
+
 ### CreateSlimBuilder
 
 For AOT-optimized API applications, use `CreateSlimBuilder` instead of `CreateBuilder`:
