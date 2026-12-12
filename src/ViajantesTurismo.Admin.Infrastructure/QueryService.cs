@@ -390,7 +390,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
 
     private async Task<IReadOnlyList<GetBookingDto>> ReadBookingRows(IReadOnlyList<Booking> bookings, CancellationToken ct)
     {
-        await histories.Attach(bookings, ct);
+        await histories.Attach(bookings, QueryTrackingBehavior.NoTracking, ct);
         var tourIds = bookings.Select(b => b.TourId).Distinct().ToArray();
         var customerIds = bookings.Select(b => b.PrincipalCustomer.CustomerId)
             .Concat(bookings.Where(b => b.CompanionCustomer != null).Select(b => b.CompanionCustomer!.CustomerId))
@@ -490,7 +490,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             return (null, null);
         }
 
-        await histories.Attach([booking], ct);
+        await histories.Attach([booking], QueryTrackingBehavior.NoTracking, ct);
         var tour = await dbContext.Tours.FindAsync([booking.TourId], ct)
                    ?? throw new InvalidOperationException($"Tour {booking.TourId} not found for booking {booking.Id}");
         var customer = await dbContext.Customers.FindAsync([booking.PrincipalCustomer.CustomerId], ct);

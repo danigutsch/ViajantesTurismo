@@ -1,4 +1,3 @@
-using System.Data;
 using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +29,7 @@ namespace ViajantesTurismo.Admin.Infrastructure;
 internal sealed class AdminWriteDbContext(
     DbContextOptions<AdminWriteDbContext> options,
     IEnumerable<IDbContextConfiguration<AdminWriteDbContext>>? configurations = null)
-    : DbContext(options), IUnitOfWork, IReadCommittedTransaction
+    : DbContext(options), IUnitOfWork
 {
     private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
 
@@ -54,6 +53,8 @@ internal sealed class AdminWriteDbContext(
     public DbSet<DocumentDispositionEntry> DocumentDispositionEntries => Set<DocumentDispositionEntry>();
     /// <summary>Append-only completeness watermarks of the document disposition history.</summary>
     public DbSet<DocumentDispositionWatermark> DocumentDispositionWatermarks => Set<DocumentDispositionWatermark>();
+    /// <summary>The staff directory.</summary>
+    public DbSet<StaffDirectory> StaffDirectories => Set<StaffDirectory>();
     /// <summary>Staff directory members.</summary>
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     /// <summary>Staff directory audit evidence.</summary>
@@ -65,20 +66,9 @@ internal sealed class AdminWriteDbContext(
     /// <summary>Data-subject request audit evidence.</summary>
     public DbSet<SubjectRequestAuditRecord> SubjectRequestAuditRecords => Set<SubjectRequestAuditRecord>();
 
-    async Task<T> IReadCommittedTransaction.Execute<T>(Func<Task<T>> unit, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(unit);
-
-        ChangeTracker.Clear();
-        await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var result = await unit();
-        await transaction.CommitAsync(ct);
-        return result;
-    }
-
     /// <summary>
-    /// Saves tracked changes whichever store starts the save: raises the version of each changed tour and customer, and reports a lost
-    /// race for a version or for the initial staff member.
+    /// Saves tracked changes whichever store starts the save: raises the version of each changed versioned record, and reports a lost
+    /// race for a version.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -87,11 +77,7 @@ internal sealed class AdminWriteDbContext(
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
-        catch (DbUpdateException exception) when (AggregateVersions.IsLostRace(exception))
-        {
-            throw new ConcurrencyConflictException(exception);
-        }
-        catch (DbUpdateException exception) when (StaffSchema.IsInitialMemberRace(exception))
+        catch (DbUpdateException exception) when (LostRaces.IsLostRace(exception, Model))
         {
             throw new ConcurrencyConflictException(exception);
         }
@@ -112,10 +98,6 @@ internal sealed class AdminWriteDbContext(
         catch (DbUpdateException exception) when (DocumentDraftSchema.IsBookingEligibilityConflict(exception))
         {
             throw new DocumentBookingEligibilityConflictException(exception);
-        }
-        catch (DbUpdateException exception) when (DocumentDraftSchema.IsDuplicateArtifactConflict(exception))
-        {
-            throw new DocumentRevisionConflictException(exception);
         }
         catch (Npgsql.PostgresException exception) when (DocumentDraftSchema.IsActiveFinalizedLineageConflict(exception))
         {
@@ -164,6 +146,7 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new BrandingInboxConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryConfiguration());
         modelBuilder.ApplyConfiguration(new BrandingRecoveryAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new StaffDirectoryConfiguration());
         modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
         modelBuilder.ApplyConfiguration(new StaffDirectoryAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentHoldReleaseRequestConfiguration());

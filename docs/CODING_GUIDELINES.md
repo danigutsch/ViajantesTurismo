@@ -605,6 +605,8 @@ replays a command, so a repeat is always a new request from the caller, and the 
 - `AdminUniqueRules` maps each unique rule to the error that the handler returns when it finds the same conflict first,
     and `AdminUniqueViolationBehavior` answers with it after the rollback. Handlers do not catch a unique violation.
     Catalog stores save through `SaveChangesAsResult` or name the rule in their own exception.
+- A key or a unique index that only a lost race can violate, because the command looks for the other record first, has the
+    rule `AdminUniqueRules.LostRace`. The answer is then `concurrency_conflict`, as for a [record version](#record-versions).
 - Any other conflict, such as a key that another entry uses, has a different problem code. Clients decide by the code,
     never by the message. See [Repeated creates](API_CLIENT_BOUNDARIES.md#repeated-creates).
 - An operation that already carries an `Idempotency-Key` or a request identifier does not take a second one. The key
@@ -630,16 +632,36 @@ exception out: the transport delivers the message again after 1, 2, 4 and up to 
 
 ### Record versions
 
-`Tour` and `Customer` have a `Version` that EF Core uses as a concurrency token. `AdminWriteDbContext` raises it in
-the save, for a change of any part of the aggregate: the record, its owned values, the bookings of a tour and their
-payment histories. Two commands that read the same version cannot both commit. The one that saves last fails with
-`409 Conflict` and the problem code `concurrency_conflict`, and the caller reads the record again.
+The records that `AggregateVersions` lists have a `Version` that EF Core uses as a concurrency token.
+`AdminWriteDbContext` raises it in the save, for a change of any part of the record:
+
+| Record | Parts that raise its version |
+| --- | --- |
+| Tour | Its owned values, its bookings and their payment histories |
+| Customer | Its owned values |
+| Payment account | Its revisions and reviews, which are stored in its own row |
+| Document lineage | Its revisions, their fields and sealed artifacts, and the reviews of payment instructions |
+| Staff directory | Its members |
+| Data-subject request | Its own row |
+| Hold release request | Its own row |
+| Recovery of the Branding projection | Its own row |
+
+Two commands that read the same version cannot both commit. The one that saves last fails with `409 Conflict` and the
+problem code `concurrency_conflict`, and the caller reads the record again. `LostRaces` recognizes such a save.
 
 - A domain method does not raise the version, and a handler does not lock the row.
 - Change these records through the change tracker. `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the version.
+  The draft purge is the one exception: it raises the lineage versions itself, before it deletes the drafts.
 - Load the record before you change one of its parts. The save fails when a part changes and its record is not loaded.
 - A new entity with a foreign key to one of these records is either a part of it or a record of its own.
   `AggregateVersionsTests` fails until you decide; for a part, add it to `AggregateVersions`.
+- A decision that depends on a record it does not change calls `RequireUnchanged` on the store of that record. The save
+  then fails when the record changed, and the version stays the same. Approving a payment instruction needs this for the
+  tour and the payment account.
+- Do not protect an invariant with an advisory lock or a locking read. Give the record that owns the invariant a
+  version, or let a unique index decide.
+  The replay of the document disposition history is the one command that declares a transaction lock, because it compares
+  the stored history with a file and changes records of many kinds.
 
 ### CreateSlimBuilder
 

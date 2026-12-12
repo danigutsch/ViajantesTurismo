@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -196,8 +198,8 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
         await Scenario.SeedAudit(expired);
 
         // Act
-        var firstRemoved = await Scenario.PurgeExpiredAuditRecordsWithEvidence(now, ct);
-        var secondRemoved = await Scenario.PurgeExpiredAuditRecordsWithEvidence(now.AddYears(5), ct);
+        var firstRemoved = await Scenario.RunMaintenanceBatch(DocumentMaintenanceJob.Audit, now, ct);
+        var secondRemoved = await Scenario.RunMaintenanceBatch(DocumentMaintenanceJob.Audit, now.AddYears(5), ct);
 
         // Assert
         firstRemoved.ShouldBe(1);
@@ -207,27 +209,28 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
         evidence[0].PurgedCount.ShouldBe(1);
         evidence[0].RetentionCutoffUtc.ShouldBe(now);
         evidence[0].Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
-        evidence[0].ActorId.ShouldBe("system:test-purge");
+        evidence[0].ActorId.ShouldBe("system:admin-document-audit-retention");
         evidence[1].PurgedCount.ShouldBe(0);
     }
 
     [Fact]
-    public async Task Purge_keeps_expired_records_and_records_rejected_evidence_when_the_commit_fails()
+    public async Task Purge_keeps_expired_records_and_records_rejected_evidence_when_the_deletion_fails()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = new DateTime(2026, 7, 16, 12, 0, 0, DateTimeKind.Utc);
         var expired = DocumentAuditInfrastructureTestData.CreateRecord(now.AddMonths(-25));
-        var commitFailure = new InvalidOperationException("Commit failed.");
         await Scenario.SeedAudit(expired);
+        await Scenario.InstallAuditDeleteFailure(ct);
 
         // Act
-        var thrown = await Scenario.PurgeExpiredAuditRecordsWhenTheFirstCommitFails(now, commitFailure, ct);
+        Func<Task> purge = () => Scenario.RunMaintenanceBatch(DocumentMaintenanceJob.Audit, now, ct);
+        var thrown = await purge.ShouldThrow<DbUpdateException>();
         var record = await Scenario.GetAuditRecord(expired.Id, ct);
         var evidence = await Scenario.GetPurgeEvidence(ct);
 
         // Assert
-        thrown.ShouldBeSameAs(commitFailure);
+        thrown.GetBaseException().ShouldBeOfType<PostgresException>().MessageText.ShouldBe("Injected audit deletion failure.");
         record.ShouldNotBeNull();
         var rejected = evidence.ShouldHaveSingleItem();
         rejected.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);

@@ -4,7 +4,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 
-/// <summary>Retires the locked tour and saves its transition in the mediator transaction.</summary>
+/// <summary>Retires the tour and saves its transition in the mediator transaction.</summary>
 public sealed class DeleteTourCommandHandler(
     ITourStore tourStore,
     IUnitOfWork unitOfWork) : ICommandHandler<DeleteTourCommand, Result>

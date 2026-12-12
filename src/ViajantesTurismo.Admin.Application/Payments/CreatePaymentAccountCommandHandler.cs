@@ -26,15 +26,15 @@ public sealed class CreatePaymentAccountCommandHandler(IPaymentAccountStore stor
             return recipient.ConvertError<PaymentRecipientDetails, Guid>();
         }
         var fingerprint = ApplicationRequestFingerprint.Create(command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.CreatePaymentAccountDto));
-        return await executor.Execute(CreatePaymentAccountCommand.OperationScope, command.IdempotencyKey, fingerprint, async () =>
+        return await executor.Execute(CreatePaymentAccountCommand.OperationScope, command.IdempotencyKey, fingerprint, () =>
         {
             var account = PaymentAccount.Create(Guid.CreateVersion7(), input.Label, recipient.Value, command.ActorId, clock.GetUtcNow());
             if (account.IsFailure)
             {
-                return account.ConvertError<PaymentAccount, Guid>();
+                return Task.FromResult(account.ConvertError<PaymentAccount, Guid>());
             }
-            await store.Save(account.Value, ct);
-            return Result.Ok(account.Value.Id);
+            store.Add(account.Value);
+            return Task.FromResult(Result.Ok(account.Value.Id));
         }, ct);
     }
 }

@@ -18,7 +18,6 @@ public sealed class PaymentAccountStoredStateTests
     [InlineData("status", false)]
     [InlineData("revisions", false)]
     [InlineData("reviews", false)]
-    [InlineData("missing-version-events", false)]
     [InlineData("revision-id", false)]
     [InlineData("duplicate-revision", false)]
     [InlineData("revision-order", false)]
@@ -68,7 +67,6 @@ public sealed class PaymentAccountStoredStateTests
             "status" => state with { Status = (PaymentAccountStatus)999 },
             "revisions" => state with { Revisions = [] },
             "reviews" => state with { Reviews = default },
-            "missing-version-events" => state with { Version = 1 },
             "revision-id" => state with { Revisions = [first with { Id = Guid.Empty }, second] },
             "duplicate-revision" => state with { Revisions = [first, second with { Id = first.Id }] },
             "revision-order" => state with { Revisions = [first with { Number = 2 }, second] },

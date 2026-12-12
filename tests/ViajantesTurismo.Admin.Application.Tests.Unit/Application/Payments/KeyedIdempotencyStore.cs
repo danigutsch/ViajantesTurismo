@@ -7,7 +7,7 @@ internal sealed class KeyedIdempotencyStore : IIdempotencyStore
 {
     private readonly Dictionary<IdempotencyOperation, IdempotencyEntry> _entries = [];
 
-    /// <summary>Gets the number of operations whose completion was staged.</summary>
+    /// <summary>Gets the number of operations that completed.</summary>
     public int CompletedCount => _entries.Values.Count(entry => entry.State == IdempotencyEntryState.Completed);
 
     /// <inheritdoc />
@@ -28,12 +28,12 @@ internal sealed class KeyedIdempotencyStore : IIdempotencyStore
         return ValueTask.FromResult(IdempotencyStartResult.StartedNew());
     }
 
-    /// <summary>Always throws because payment commands stage completion for the caller-owned unit of work.</summary>
-    public ValueTask Complete(IdempotencyOperation operation, DateTimeOffset completedAt, string? resultFingerprint, CancellationToken ct) =>
-        throw new InvalidOperationException("Payment command completion must be staged for the caller-owned unit of work.");
+    /// <summary>Always throws because the runner completes an operation and never stages it.</summary>
+    public ValueTask StageCompletion(IdempotencyOperation operation, DateTimeOffset completedAt, string? resultFingerprint, CancellationToken ct) =>
+        throw new InvalidOperationException("The runner completes a payment operation itself.");
 
     /// <inheritdoc />
-    public ValueTask StageCompletion(IdempotencyOperation operation, DateTimeOffset completedAt, string? resultFingerprint, CancellationToken ct)
+    public ValueTask Complete(IdempotencyOperation operation, DateTimeOffset completedAt, string? resultFingerprint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var startedAt = _entries.TryGetValue(operation, out var existing) ? existing.StartedAt : completedAt;

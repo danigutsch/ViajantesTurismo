@@ -59,6 +59,9 @@ repeated, audited delivery.
 - **An erasure requested while two or more members were active** keeps that requirement until it is
   decided, even when the directory later has one active member. A second active member must be
   registered to approve it.
+- **Two decisions at the same time:** every change raises the version of the case, so only the first is
+  stored. The other is `409 Conflict` with the problem code `concurrency_conflict` and changes nothing.
+  Read the case, then decide again.
 
 ## Erasure rules
 
@@ -72,9 +75,9 @@ repeated, audited delivery.
 
   Tour-scoped documents that have no booking name no subject, record no traveller and are not reached.
 - **Disposition holds.** The erasure checks every linked document lineage for a hold once, inside the
-  approval transaction, after the case lock. If any lineage is held, nothing is erased and the case
-  closes as `Refused` with reason `DispositionHold`. A new case can be opened after the hold is
-  released. If hold state cannot be determined, the request fails and nothing changes.
+  approval transaction. If any lineage is held, nothing is erased and the case closes as `Refused`
+  with reason `DispositionHold`. A new case can be opened after the hold is released. If hold state
+  cannot be determined, the request fails and nothing changes.
 - **Unfinalized drafts** of the linked lineages are deleted, and lineages left empty are removed. A
   draft can be regenerated from its booking, so deleting it also removes the companion's copy of the
   same draft.

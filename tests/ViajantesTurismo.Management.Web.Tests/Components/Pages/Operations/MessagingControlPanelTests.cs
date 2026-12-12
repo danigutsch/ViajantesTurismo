@@ -147,6 +147,24 @@ public sealed class MessagingControlPanelTests : BunitContext
     }
 
     [Fact]
+    public async Task A_refused_control_keeps_the_typed_reason()
+    {
+        // Arrange
+        using var scenario = new MessagingControlScenario(this) { Status = HttpStatusCode.Conflict };
+        var panel = Render<MessagingControlPanel>(parameters => parameters
+            .Add(item => item.EventId, MessagingControlScenario.EventId)
+            .Add(item => item.Kind, MessagingControlKind.Requeue));
+
+        // Act
+        await panel.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = Reason });
+        await MessagingControlScenario.FindButton(panel, "Confirm").ClickAsync();
+
+        // Assert
+        panel.Find(ReasonSelector).GetAttribute("value").ShouldBe(Reason);
+        MessagingControlScenario.FindButton(panel, "Confirm").ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task An_unknown_outcome_resends_the_same_request_identifier()
     {
         // Arrange

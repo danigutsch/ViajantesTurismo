@@ -236,7 +236,22 @@
         else
         {
             _error = new HttpOutcomeMessages("The account action could not be completed. Reload before confirming again.").For(outcome.Kind);
-            if (outcome.Kind == HttpOutcomeKind.Conflict) { CancelAction(); CancelEdit(); await Load(); _error = "The account changed. Review its current revision before confirming again."; }
+            if (outcome.Kind == HttpOutcomeKind.Conflict)
+            {
+                CancelAction();
+                await Load();
+                await ReadEditedAccountAgain();
+                _error = _editing is null
+                    ? "The account changed. Review its current revision before confirming again."
+                    : "The account changed. Your entries are still in the form. Compare them with its current revision in the list, then save again.";
+            }
         }
+    }
+    /// <summary>Keeps the typed details and continues the edit from the current version, so the next save does not conflict with the same change again.</summary>
+    private async Task ReadEditedAccountAgain()
+    {
+        if (_editing is not { } editing) { return; }
+        var outcome = await AccountsApi.GetById(editing.Id, CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } current }) { _editing = current; }
     }
 }

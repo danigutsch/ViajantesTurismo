@@ -118,9 +118,11 @@ workflow, which is the only payment path. Booking dates, tour schedules, custome
 installments and receipt dates are calendar dates.
 
 Financial commands and generation require `Idempotency-Key`; retain the exact key and request after
-an unknown outcome. A changed payload cannot reuse the key. Resource locks, revision preconditions,
-immutable database records and atomic changes/audits prevent concurrent overallocations, overrefunds
-and recipient-retirement races. The UI retains pending submissions until their outcome is known.
+an unknown outcome. A changed payload cannot reuse the key, and of two requests that use one key at the same
+time only one runs. The versions of the tour, the payment account and the document lineage prevent concurrent
+overallocations, overrefunds and recipient-retirement races: the command that saves last fails with `409` and
+the problem code `concurrency_conflict` and stores nothing. Immutable database records and atomic
+changes/audits keep the evidence. The UI retains pending submissions until their outcome is known.
 
 The payment endpoints live under `/api/v1/payment-accounts`, `/api/v1/bookings/{id}/finances`, and
 payment instruction operations under `/api/v1/documents`. Collection reads are paged; an instruction

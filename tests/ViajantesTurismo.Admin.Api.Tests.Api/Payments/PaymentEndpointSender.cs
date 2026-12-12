@@ -27,7 +27,7 @@ internal sealed class PaymentEndpointSender : ISender
     /// <inheritdoc />
     public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct)
     {
-        if (request is not IPaymentCommand)
+        if (request.GetType().Namespace != typeof(AllocateBookingPaymentCommand).Namespace)
         {
             throw new InvalidOperationException("The payment endpoint sent an unexpected command.");
         }

@@ -4,7 +4,7 @@ using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Staff;
 
-/// <summary>Deactivates a member against the active staff read under the directory lock.</summary>
+/// <summary>Deactivates a member against the active staff that the directory holds when the change is saved.</summary>
 public sealed class DeactivateStaffMemberCommandHandler(
     IStaffDirectoryStore store,
     StaffingReader reader,

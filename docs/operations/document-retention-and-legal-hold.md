@@ -109,6 +109,9 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   the code `already_created` and adds nothing. A release of a released hold, a second request while one is pending,
   and an approval or a withdrawal without a pending request are `409 Conflict`; a hold of another lineage is
   `404 Not Found`. A pending request is returned as `pendingRelease` on the hold.
+- A hold has one release request at a time, and a request has a version. Of two decisions at the same time, for example an
+  approval and a withdrawal, only the first is stored. The other is `409 Conflict` with the problem code
+  `concurrency_conflict`. Read the hold, then decide again.
 
 ### Hold audit evidence
 
@@ -122,7 +125,8 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
 - A rejected request (unknown document, unknown or foreign hold, repeated placement, double release, invalid field) changes
   no hold and adds one `Rejected` row with `DocumentNotFound`, `HoldNotFound`, `StateConflict`, `ValidationRejected` or, for a release approval
   that needs a different active staff member, `IndependentApprovalRequired`. A rejected withdrawal is a `Rejected`
-  `WithdrawHoldRelease` row with one of the first four codes. A request refused by
+  `WithdrawHoldRelease` row with one of the first four codes. A decision that lost a race is a `Rejected` row with
+  `StateConflict`. A request refused by
   authorization never reaches the handler and adds nothing, like every other document route.
 - Hold placement and release run at read committed. Their rejection audits are written in a fresh scope after rollback.
   Placement and purge use the same scope lock when they operate on the lineage.
@@ -198,26 +202,31 @@ reviewer needs, expiry or release restrictions, and any travel-specific obligati
 | Expired idempotency entries | Command. The Admin idempotency retention job sends `PurgeExpiredDocumentIdempotencyEntriesCommand` through the scoped `ISender`. |
 | Branding settings projection | Worker projection. The Admin Integration Event Worker delivers the event to `BrandingSettingsChangedIntegrationHandler` and the projection applier through its inbox and event delivery pipeline. |
 
-The purge handlers return `DocumentPurgeCounts`. Their explicit disposition scopes own the read
-committed transaction, hold check, deletion and successful purge evidence. The generated mediator
-applies the automatic transaction behavior to commands with compatible Result responses.
+The purge handlers return a `Result` with `DocumentPurgeCounts`, so the Admin transaction behavior runs them like every
+other command: the hold check, the deletion and the evidence of the successful run share one read committed transaction.
+`DocumentMaintenanceDrain` sends the purges. When one fails, its transaction has rolled back, and the drain sends
+`RecordRefusedDocumentPurgeCommand` or `RecordFailedDocumentAuditPurgeCommand` to store the evidence.
 
 Draft generation and regeneration commit their five-minute idempotency claim in a fresh scope.
 Completion of the claim, the document changes, and success audit commit together. A retry within the
 same dispatch reuses its claim. If the mutation ultimately fails, the claim keeps other dispatches from
 taking ownership until the processing window expires.
 
-### Purge behavior and lock order
+### Purge behavior and the hold check
 
 - Every purge (draft, audit and idempotency) loads its candidates, calls `IDispositionHoldGuard.Check` once with all candidate
-  lineage scopes, and deletes inside the same explicit database transaction at read committed. The package refuses any other
+  lineage scopes, and deletes inside the transaction of its command at read committed. The package refuses any other
   isolation level and refuses to answer outside a transaction.
 - Held candidates are skipped and counted. Every purge records the count (`HeldCount`) in its evidence row; the draft and idempotency purges also log
   it. No data-subject identifier is logged.
 - If hold state cannot be determined (`DispositionHoldStateUnknownException`), the purge deletes nothing. Each purge records
-  `Refused` evidence and rethrows; the worker retries on its next run.
-- Lock order: take the locks a command declares first, hold locks last, one `Check` per purge, and no other advisory lock after
-  it. Release takes a command lock on the hold identifier before it reads the hold.
+  `Refused` evidence and fails; the worker retries on its next run. The audit purge also records `Rejected` evidence for any
+  other failure.
+- A purge takes no lock against other commands. It raises the version of each affected lineage before it deletes drafts, so a
+  command that read the lineage earlier fails with `concurrency_conflict`, and a revision that another command commits while
+  the purge runs is kept. A purge that loses a race removes nothing, and the next run retries.
+- `Check` and the placement of a hold take the same scope lock of the hold package, which orders a new hold against a purge of
+  the same lineage. Call `Check` once per purge, with all candidates, so the purge takes the scope locks in one order.
 - A SQL pre-filter leaves lineages with an effective hold out of the candidate query before the batch limit, so held rows cannot
   starve a batch. It is an optimization only; the guard check on the final candidates stays the authoritative decision.
 - Audit records store their lineage so a hold placed after a revision was purged still covers that revision's audit records.

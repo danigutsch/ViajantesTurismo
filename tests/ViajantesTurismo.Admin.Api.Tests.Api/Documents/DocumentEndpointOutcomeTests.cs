@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
@@ -153,19 +152,19 @@ public sealed class DocumentEndpointOutcomeTests
     }
 
     [Theory]
-    [InlineData("/review", DocumentAuditOperation.BeginReview, nameof(DbUpdateConcurrencyException))]
+    [InlineData("/review", DocumentAuditOperation.BeginReview, ResultErrorCodes.ConcurrencyConflict)]
     [InlineData("/review", DocumentAuditOperation.BeginReview, nameof(DocumentRevisionConflictException))]
     [InlineData("/review", DocumentAuditOperation.BeginReview, nameof(DocumentBookingEligibilityConflictException))]
-    [InlineData("/regenerate", DocumentAuditOperation.Regenerate, nameof(DbUpdateConcurrencyException))]
+    [InlineData("/regenerate", DocumentAuditOperation.Regenerate, ResultErrorCodes.ConcurrencyConflict)]
     [InlineData("/regenerate", DocumentAuditOperation.Regenerate, nameof(DocumentRevisionConflictException))]
     [InlineData("/regenerate", DocumentAuditOperation.Regenerate, nameof(DocumentBookingEligibilityConflictException))]
     public async Task A_command_that_raced_another_request_is_audited_against_the_known_document(
-        string suffix, DocumentAuditOperation expectedOperation, string exceptionFamily)
+        string suffix, DocumentAuditOperation expectedOperation, string lostRace)
     {
         // Arrange
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 3);
         var auditStore = new CapturingDocumentAuditStore();
-        var sender = new ScriptedSender(_ => throw DocumentRaceExceptions.Create(exceptionFamily));
+        var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
@@ -187,18 +186,18 @@ public sealed class DocumentEndpointOutcomeTests
     }
 
     [Theory]
-    [InlineData("/review", nameof(DbUpdateConcurrencyException))]
+    [InlineData("/review", ResultErrorCodes.ConcurrencyConflict)]
     [InlineData("/review", nameof(DocumentRevisionConflictException))]
     [InlineData("/review", nameof(DocumentBookingEligibilityConflictException))]
-    [InlineData("/regenerate", nameof(DbUpdateConcurrencyException))]
+    [InlineData("/regenerate", ResultErrorCodes.ConcurrencyConflict)]
     [InlineData("/regenerate", nameof(DocumentRevisionConflictException))]
     [InlineData("/regenerate", nameof(DocumentBookingEligibilityConflictException))]
-    public async Task A_raced_command_whose_rejection_cannot_be_audited_is_a_server_side_failure(string suffix, string exceptionFamily)
+    public async Task A_raced_command_whose_rejection_cannot_be_audited_is_a_server_side_failure(string suffix, string lostRace)
     {
         // Arrange
         var document = DocumentOutcomeTestData.Document(Guid.CreateVersion7(), revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
-        var sender = new ScriptedSender(_ => throw DocumentRaceExceptions.Create(exceptionFamily));
+        var sender = new ScriptedSender(request => DocumentLostRaces.Answer(request, lostRace));
         await using var factory = DocumentOutcomeTestData.CreateHost(document, sender, auditStore);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");

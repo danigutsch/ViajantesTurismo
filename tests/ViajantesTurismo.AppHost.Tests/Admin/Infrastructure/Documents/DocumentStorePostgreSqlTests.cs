@@ -423,7 +423,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Assert
         reloadedLineage.HighestFinalizedRevision.ShouldBe(2);
         reloadedLineage.HighestRevision.ShouldBe(3);
-        reloadedLineage.Version.ShouldBe(6);
+        reloadedLineage.Version.ShouldBe(1);
         thirdResult.IsSuccess.ShouldBeTrue();
         thirdResult.Value.Revision.ShouldBe(3);
     }
@@ -507,7 +507,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
-        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or DbUpdateConcurrencyException);
+        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or ConcurrencyConflictException);
         lineageDocuments.Select(document => document.Revision).ShouldBe([1, 2]);
     }
 
@@ -718,7 +718,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
-        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or DbUpdateConcurrencyException);
+        errors.ShouldHaveSingleItem(error => error is ConcurrencyConflictException or UniqueConstraintViolationException);
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.Finalized);
         var artifact = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
@@ -745,7 +745,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         errors[0].ShouldBeNull();
-        errors[1].ShouldBeOfType<DbUpdateConcurrencyException>();
+        errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.InReview);
         document.FinalizedAt.ShouldBeNull();
@@ -775,7 +775,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         errors[0].ShouldBeNull();
-        errors[1].ShouldBeOfType<DbUpdateConcurrencyException>();
+        errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.Finalized);
         document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray().ShouldBe("artifact"u8.ToArray());

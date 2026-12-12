@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -25,7 +26,7 @@ internal sealed class DocumentArtifactBodyConfiguration : IEntityTypeConfigurati
         entity.ToTable(TableName, table => table.HasCheckConstraint(
             ContentLengthConstraint,
             string.Create(CultureInfo.InvariantCulture, $"octet_length(\"{ContentColumn}\") BETWEEN 1 AND {DocumentLimits.MaxFinalizedArtifactBytes}")));
-        entity.HasKey(body => body.DocumentId);
+        entity.HasKey(body => body.DocumentId).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(body => body.DocumentId).ValueGeneratedNever();
         entity.Property<byte[]>(ContentField).HasColumnName(ContentColumn).IsRequired();
     }

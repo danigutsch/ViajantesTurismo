@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.DispositionHold;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -35,6 +37,91 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         var run = history.DraftRuns.ShouldHaveSingleItem();
         run.PurgedCount.ShouldBe(0);
         run.HeldCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_refused_draft_purge_deletes_nothing_and_persists_refused_evidence()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = TimeProvider.System.GetUtcNow();
+        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await scenario.Seed(lineage);
+        var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
+
+        // Act
+        Func<Task> purge = () => scenario.RunMaintenanceBatch(
+            DocumentMaintenanceJob.Drafts, now, ct, services => services.AddSingleton<IDispositionHoldGuard>(guard));
+
+        // Assert
+        await purge.ShouldThrow<DispositionHoldStateUnknownException>();
+        var allEvidence = await scenario.GetRetentionPurgeEvidence(ct);
+        var evidence = allEvidence.ShouldHaveSingleItem();
+        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.Drafts);
+        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
+        evidence.PurgedCount.ShouldBe(0);
+        evidence.HeldCount.ShouldBe(0);
+        var remaining = await scenario.GetDocuments(ct);
+        remaining.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_refused_idempotency_purge_deletes_nothing_and_persists_refused_evidence()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = TimeProvider.System.GetUtcNow();
+        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
+        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await scenario.Seed(lineage);
+        await scenario.SeedIdempotencyEntry(
+            $"admin.documents.regenerate-draft:{documentId:N}", "free-1", now.AddDays(-40), now.AddDays(-39), lineage.Id.ToString("N"), ct);
+        var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
+
+        // Act
+        Func<Task> purge = () => scenario.RunMaintenanceBatch(
+            DocumentMaintenanceJob.Idempotency, now, ct, services => services.AddSingleton<IDispositionHoldGuard>(guard));
+
+        // Assert
+        await purge.ShouldThrow<DispositionHoldStateUnknownException>();
+        var allEvidence = await scenario.GetRetentionPurgeEvidence(ct);
+        var evidence = allEvidence.ShouldHaveSingleItem();
+        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.IdempotencyEntries);
+        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
+        evidence.PurgedCount.ShouldBe(0);
+        evidence.HeldCount.ShouldBe(0);
+        var remaining = await scenario.GetIdempotencyKeys(ct);
+        remaining.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_refused_audit_purge_deletes_nothing_and_persists_refused_evidence()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = TimeProvider.System.GetUtcNow();
+        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
+        var expired = DocumentAuditInfrastructureTestData.CreateRecord(
+            now.UtcDateTime.AddMonths(-25), lineage.Revisions.ShouldHaveSingleItem().Id);
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
+        await scenario.Seed(lineage);
+        await scenario.SeedAudit(expired);
+        var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
+
+        // Act
+        Func<Task> purge = () => scenario.RunMaintenanceBatch(
+            DocumentMaintenanceJob.Audit, now, ct, services => services.AddSingleton<IDispositionHoldGuard>(guard));
+
+        // Assert
+        await purge.ShouldThrow<DispositionHoldStateUnknownException>();
+        var allEvidence = await scenario.GetPurgeEvidence(ct);
+        var evidence = allEvidence.ShouldHaveSingleItem();
+        evidence.Outcome.ShouldBe(DocumentAuditOutcome.Refused);
+        evidence.PurgedCount.ShouldBe(0);
+        var kept = await scenario.GetAuditRecord(expired.Id, ct);
+        kept.ShouldNotBeNull();
     }
 
     [Fact]

@@ -17,13 +17,13 @@ public sealed class PurgeExpiredDocumentIdempotencyEntriesCommandHandlerTests
         var store = new FakeDocumentIdempotencyRetentionStore { PurgedCount = 5 };
         var clock = new FakeTimeProvider(now);
         var gate = new DocumentHoldGate(new FakeDispositionHoldGuard(), new InMemoryDispositionHoldStore(), clock);
-        var handler = new PurgeExpiredDocumentIdempotencyEntriesCommandHandler(store, DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock), gate, clock);
+        var handler = new PurgeExpiredDocumentIdempotencyEntriesCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), gate, clock);
 
         // Act
         var counts = await handler.Handle(new PurgeExpiredDocumentIdempotencyEntriesCommand(), TestContext.Current.CancellationToken);
 
         // Assert
-        counts.Purged.ShouldBe(5);
+        counts.Value.Purged.ShouldBe(5);
         store.PurgeCutoff.ShouldBe(now - DocumentCommandIdempotency.ReplayWindow);
     }
 }

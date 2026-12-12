@@ -13,7 +13,11 @@ internal sealed class EmptyPaymentAccountStore : IPaymentAccountStore
     public Task<(IReadOnlyList<PaymentAccount> Items, PageWindow Window)> ListPage(int? page, int pageSize, bool verifiedOnly, CancellationToken ct) =>
         Task.FromResult<(IReadOnlyList<PaymentAccount>, PageWindow)>(([], PageWindow.Create(page, pageSize, 0)));
     /// <summary>Always throws because the HTTP boundary test must not persist.</summary>
-    public Task Save(PaymentAccount account, CancellationToken ct) => throw new InvalidOperationException("Unexpected persistence in HTTP boundary test.");
+    public void Add(PaymentAccount account) => throw new InvalidOperationException("Unexpected persistence in HTTP boundary test.");
+    /// <summary>Always throws because the HTTP boundary test must not persist.</summary>
+    public void Save(PaymentAccount account) => throw new InvalidOperationException("Unexpected persistence in HTTP boundary test.");
+    /// <summary>Always throws because the HTTP boundary test must not persist.</summary>
+    public void RequireUnchanged(PaymentAccount account) => throw new InvalidOperationException("Unexpected persistence in HTTP boundary test.");
     /// <summary>Always throws because the HTTP boundary test must not audit.</summary>
     public void AuditAccess(PaymentAccount account, string actorId, DateTimeOffset now) => throw new InvalidOperationException("Unexpected audit in HTTP boundary test.");
 }

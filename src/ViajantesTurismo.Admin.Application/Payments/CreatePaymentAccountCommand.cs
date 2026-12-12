@@ -8,11 +8,8 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Requests an unverified recipient draft; actor identity comes from the authenticated principal.</summary>
 public sealed record CreatePaymentAccountCommand(CreatePaymentAccountDto Input, string ActorId, IdempotencyKey IdempotencyKey)
-    : RedactedDisplayRecord, ICommand<Result<Guid>>, IPaymentCommand
+    : RedactedDisplayRecord, ICommand<Result<Guid>>
 {
     /// <summary>The durable idempotency scope for a new payment account.</summary>
     internal const string OperationScope = "payment-account:create";
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> TransactionLocks => PaymentCommandLocks.ForOperation(OperationScope, IdempotencyKey);
 }

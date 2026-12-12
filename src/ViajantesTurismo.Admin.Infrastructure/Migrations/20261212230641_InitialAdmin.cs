@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212194124_InitialAdmin : Migration
+public partial class _20261212230641_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -69,6 +69,19 @@ public partial class _20261212194124_InitialAdmin : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_Customers", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "directory",
+            schema: "staff",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_directory", x => x.Id);
             });
 
         migrationBuilder.CreateTable(
@@ -292,7 +305,8 @@ public partial class _20261212194124_InitialAdmin : Migration
                 EventId = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                 ActorId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                 Reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                OccurredAtUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                OccurredAtUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                ReleasedFailureAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
             },
             constraints: table =>
             {
@@ -376,6 +390,7 @@ public partial class _20261212194124_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 Status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 Reason = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
                 Since = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -442,6 +457,7 @@ public partial class _20261212194124_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 HoldId = table.Column<Guid>(type: "uuid", nullable: false),
                 DocumentLineageId = table.Column<Guid>(type: "uuid", nullable: false),
                 ProposedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -510,6 +526,7 @@ public partial class _20261212194124_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 Kind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 SubjectCustomerId = table.Column<Guid>(type: "uuid", nullable: false),
                 CaseReference = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
@@ -1094,6 +1111,13 @@ public partial class _20261212194124_InitialAdmin : Migration
             columns: new[] { "EventId", "OccurredAtUtc" });
 
         migrationBuilder.CreateIndex(
+            name: "IX_messaging_control_audit_EventId_ReleasedFailureAt",
+            schema: "operations",
+            table: "messaging_control_audit",
+            columns: new[] { "EventId", "ReleasedFailureAt" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
             name: "IX_outbox_messages_EventId",
             schema: "messaging",
             table: "outbox_messages",
@@ -1158,12 +1182,11 @@ public partial class _20261212194124_InitialAdmin : Migration
             column: "DocumentLineageId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_release_requests_HoldId_Pending",
+            name: "IX_release_requests_HoldId",
             schema: "disposition_hold",
             table: "release_requests",
             column: "HoldId",
-            unique: true,
-            filter: "\"ApprovedAt\" IS NULL");
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_subject_request_audit_CaseId_OccurredAtUtc",
@@ -1276,6 +1299,10 @@ public partial class _20261212194124_InitialAdmin : Migration
 
         migrationBuilder.DropTable(
             name: "CustomerPhysicalInfo");
+
+        migrationBuilder.DropTable(
+            name: "directory",
+            schema: "staff");
 
         migrationBuilder.DropTable(
             name: "directory_audit",

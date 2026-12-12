@@ -17,7 +17,6 @@ public sealed class DocumentLineageVoidRestoreTests
         var revision = lineage.Revisions.ShouldHaveSingleItem();
         DocumentFinalizationTestData.Finalize(lineage, revision.Id, DocumentFinalizationTestData.Artifact);
         var finalizedAt = revision.FinalizedAt;
-        var version = lineage.Version;
         var recorded = new DocumentVoidRecord(revision.Id, lineage.Id, DocumentVoidReason.ApprovalWithdrawn, VoidedAt);
 
         // Act
@@ -33,7 +32,6 @@ public sealed class DocumentLineageVoidRestoreTests
         revision.FinalizedAt.ShouldBe(finalizedAt);
         revision.HasAvailableFinalizedArtifact.ShouldBeFalse();
         lineage.HighestFinalizedRevision.ShouldBe(1);
-        lineage.Version.ShouldBe(version + 1);
         lineage.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -63,7 +61,6 @@ public sealed class DocumentLineageVoidRestoreTests
     {
         // Arrange
         var lineage = DocumentLineageTestData.Create();
-        var version = lineage.Version;
         var recorded = new DocumentVoidRecord(Guid.CreateVersion7(), lineage.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act
@@ -71,7 +68,6 @@ public sealed class DocumentLineageVoidRestoreTests
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
-        lineage.Version.ShouldBe(version);
     }
 
     [Fact]

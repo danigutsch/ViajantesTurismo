@@ -29,7 +29,7 @@ public sealed class PaymentAccountCommandHandlerTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var account = scenario.Accounts.Saved.ShouldHaveSingleItem();
+        var account = scenario.Accounts.Stored.ShouldHaveSingleItem();
         account.Id.ShouldBe(result.Value);
         account.Label.ShouldBe("EUR account");
         account.Status.ShouldBe(PaymentAccountStatus.Draft);
@@ -62,7 +62,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Assert
         replay.Value.ShouldBe(first.Value);
         changed.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Accounts.Saved.ShouldHaveSingleItem();
+        scenario.Accounts.Stored.ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
-        scenario.Accounts.Saved.ShouldBeEmpty();
+        scenario.Accounts.Stored.ShouldBeEmpty();
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class PaymentAccountCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
-        scenario.Accounts.Saved.ShouldBeEmpty();
+        scenario.Accounts.Stored.ShouldBeEmpty();
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class PaymentAccountCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.Accounts.Saved.ShouldBeEmpty();
+        scenario.Accounts.Stored.ShouldBeEmpty();
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 

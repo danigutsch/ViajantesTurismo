@@ -2,8 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
+using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
@@ -17,6 +21,20 @@ internal sealed class AggregateVersionScenario
 
     /// <summary>The parts of a customer that a change can touch.</summary>
     public static TheoryData<string> CustomerChanges { get; } = new(CustomerChangeSteps.Keys);
+
+    private static readonly Type[] VersionedRecords =
+    [
+        typeof(Tour),
+        typeof(Booking),
+        typeof(Customer),
+        typeof(PaymentAccountRow),
+        typeof(DocumentLineage),
+        typeof(DocumentDraft),
+        typeof(StaffDirectory),
+        typeof(SubjectRequestCase),
+        typeof(DocumentHoldReleaseRequest),
+        typeof(BrandingRecoveryRecord),
+    ];
 
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
@@ -85,6 +103,21 @@ internal sealed class AggregateVersionScenario
         await context.SaveEntities(ct);
     }
 
+    /// <summary>Saves a customer change that depends on the tour, after another command changed the tour or not.</summary>
+    public async Task ChangeCustomerWhileTheTourIsRequired(bool tourChanges, CancellationToken ct)
+    {
+        await using var context = new AdminWriteDbContext(options);
+        var required = await context.Tours.SingleAsync(ct);
+        CustomerChangeSteps["first name"](await context.Customers.SingleAsync(ct)).ShouldBeTrue();
+        if (tourChanges)
+        {
+            await ChangeTour(["name"], ct);
+        }
+
+        AggregateVersions.RequireUnchanged(context.Entry(required));
+        await context.SaveEntities(ct);
+    }
+
     /// <summary>Saves a payment history in a context that never loaded the tour.</summary>
     public async Task AddHistoryWithoutItsTour(CancellationToken ct)
     {
@@ -100,7 +133,7 @@ internal sealed class AggregateVersionScenario
         return (await context.Tours.Select(item => item.Version).SingleAsync(ct), await context.Customers.Select(item => item.Version).SingleAsync(ct));
     }
 
-    /// <summary>Names each foreign key that points into a tour or a customer from outside its own tables.</summary>
+    /// <summary>Names each foreign key that points into a versioned record from outside its own tables.</summary>
     public static IReadOnlyList<string> ReadRecordsThatReferenceAnAggregate()
     {
         using var context = new AdminWriteDbContext(new DbContextOptionsBuilder<AdminWriteDbContext>()
@@ -109,8 +142,7 @@ internal sealed class AggregateVersionScenario
             .Options);
         return [.. context.Model.GetEntityTypes()
             .SelectMany(type => type.GetForeignKeys())
-            .Where(key => !key.IsOwnership && (key.PrincipalEntityType.ClrType == typeof(Tour)
-                || key.PrincipalEntityType.ClrType == typeof(Booking) || key.PrincipalEntityType.ClrType == typeof(Customer)))
+            .Where(key => !key.IsOwnership && VersionedRecords.Contains(key.PrincipalEntityType.ClrType))
             .Select(key => $"{key.DeclaringEntityType.ClrType.Name} of {key.PrincipalEntityType.ClrType.Name}")
             .Order(StringComparer.Ordinal)];
     }

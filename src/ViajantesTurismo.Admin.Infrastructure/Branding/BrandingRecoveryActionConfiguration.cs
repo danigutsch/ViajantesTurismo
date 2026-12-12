@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Branding;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Branding;
@@ -13,7 +14,7 @@ internal sealed class BrandingRecoveryActionConfiguration : IEntityTypeConfigura
     public void Configure(EntityTypeBuilder<BrandingRecoveryActionRecord> entity)
     {
         entity.ToTable("recovery_actions", BrandingProjectionSchema.Name);
-        entity.HasKey(action => action.RequestId);
+        entity.HasKey(action => action.RequestId).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(action => action.RequestId).ValueGeneratedNever();
         entity.Property(action => action.Kind).HasConversion<string>().HasMaxLength(MaxKindLength).IsRequired();
         entity.Property(action => action.ActorId).HasMaxLength(BrandingRecoveryLimits.MaxActorIdLength).IsRequired();

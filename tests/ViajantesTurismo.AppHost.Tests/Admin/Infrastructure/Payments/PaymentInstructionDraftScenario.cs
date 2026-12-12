@@ -51,6 +51,12 @@ internal sealed class PaymentInstructionDraftScenario
         get;
     }
 
+    /// <summary>Gets the recipient account.</summary>
+    internal Guid AccountId => _account.Id;
+
+    /// <summary>Gets the version of the recipient account when it was stored.</summary>
+    internal long AccountVersion => _account.Version;
+
     /// <summary>Builds the booking, its approved schedule and its verified recipient at the given instant; nothing is stored yet.</summary>
     internal static PaymentInstructionDraftScenario Create(DateTimeOffset now, bool withCompanion)
     {
@@ -83,18 +89,22 @@ internal sealed class PaymentInstructionDraftScenario
     }
 
     /// <summary>Sends the generation of the payment instructions as <see cref="Owner" /> and returns its outcome.</summary>
-    internal async Task<SharedKernel.Results.Result<Guid>> TryGenerate(PaymentTestSession session, CancellationToken ct)
-    {
-        var booking = _tour.Bookings.Single(item => item.Id == BookingId);
-        return await session.Send(new GeneratePaymentInstructionsCommand(BookingId, null,
-            new GeneratePaymentInstructionsDto
-            {
-                ExpectedVersion = booking.FinancialHistory?.Version ?? 0,
-                AccountId = _account.Id,
-                ExpectedAccountVersion = _account.Version,
-                InstallmentIds = [_installment.Id]
-            }, Owner, IdempotencyKey.From("draft-scenario-generate")), ct);
-    }
+    internal async Task<SharedKernel.Results.Result<Guid>> TryGenerate(PaymentTestSession session, CancellationToken ct) =>
+        await session.Send(Generation("draft-scenario-generate"), ct);
+
+    /// <summary>The generation of the first payment instructions as <see cref="Owner" /> under an operation key.</summary>
+    internal GeneratePaymentInstructionsCommand Generation(string key) => new(
+        BookingId,
+        null,
+        new GeneratePaymentInstructionsDto
+        {
+            ExpectedVersion = _tour.Bookings.Single(item => item.Id == BookingId).FinancialHistory?.Version ?? 0,
+            AccountId = _account.Id,
+            ExpectedAccountVersion = _account.Version,
+            InstallmentIds = [_installment.Id]
+        },
+        Owner,
+        IdempotencyKey.From(key));
 
     /// <summary>
     /// Regenerates the payment instructions as <see cref="Owner" /> after <see cref="Reviewer" /> requested changes to the

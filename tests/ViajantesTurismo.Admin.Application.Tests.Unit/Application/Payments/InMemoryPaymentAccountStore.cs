@@ -9,10 +9,16 @@ internal sealed class InMemoryPaymentAccountStore : IPaymentAccountStore
 {
     private readonly List<PaymentAccount> _accounts = [];
 
+    /// <summary>Gets every account in the store.</summary>
+    public IReadOnlyList<PaymentAccount> Stored => _accounts;
+
     /// <summary>Gets the accounts passed to <c>Save</c>, in call order.</summary>
     public List<PaymentAccount> Saved { get; } = [];
 
-    /// <summary>Adds an account that already exists before the command under test runs.</summary>
+    /// <summary>Gets the accounts that must not change before the save, in call order.</summary>
+    public List<PaymentAccount> RequiredUnchanged { get; } = [];
+
+    /// <inheritdoc />
     public void Add(PaymentAccount account) => _accounts.Add(account);
 
     /// <inheritdoc />
@@ -27,17 +33,10 @@ internal sealed class InMemoryPaymentAccountStore : IPaymentAccountStore
     }
 
     /// <inheritdoc />
-    public Task Save(PaymentAccount account, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        Saved.Add(account);
-        if (!_accounts.Contains(account))
-        {
-            _accounts.Add(account);
-        }
+    public void Save(PaymentAccount account) => Saved.Add(account);
 
-        return Task.CompletedTask;
-    }
+    /// <inheritdoc />
+    public void RequireUnchanged(PaymentAccount account) => RequiredUnchanged.Add(account);
 
     /// <summary>Always throws because the command handlers under test never read sensitive account details.</summary>
     public void AuditAccess(PaymentAccount account, string actorId, DateTimeOffset now) =>

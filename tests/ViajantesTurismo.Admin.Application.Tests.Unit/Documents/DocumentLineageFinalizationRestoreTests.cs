@@ -18,7 +18,6 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var second = DocumentFinalizationTestData.AddRevision(lineage, first.Id);
         var artifact = DocumentFinalizationTestData.Artifact;
         var recorded = DocumentFinalizationTestData.Recorded(lineage, second.Id, artifact);
-        var version = lineage.Version;
 
         // Act
         var outcome = lineage.RestoreFinalization(recorded, artifact, "renderer-1");
@@ -33,7 +32,6 @@ public sealed class DocumentLineageFinalizationRestoreTests
         first.Status.ShouldBe(DocumentStatus.Superseded);
         lineage.HighestFinalizedRevision.ShouldBe(2);
         lineage.RequiresRegeneration.ShouldBeFalse();
-        lineage.Version.ShouldBe(version + 1);
         lineage.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -92,7 +90,6 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var lineage = DocumentLineageTestData.Create();
         var lostRevisionId = Guid.CreateVersion7();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lostRevisionId, DocumentFinalizationTestData.Artifact);
-        var version = lineage.Version;
 
         // Act
         var first = lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null);
@@ -103,7 +100,6 @@ public sealed class DocumentLineageFinalizationRestoreTests
         repeated.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         lineage.RegenerationRequiredRevisionId.ShouldBe(lostRevisionId);
         lineage.HighestFinalizedRevision.ShouldBe(lineage.HighestRevision);
-        lineage.Version.ShouldBe(version + 1);
     }
 
     [Fact]

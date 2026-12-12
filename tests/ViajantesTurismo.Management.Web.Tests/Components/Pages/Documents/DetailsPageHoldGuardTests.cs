@@ -139,8 +139,8 @@ public sealed class DetailsPageHoldGuardTests : BunitContext
         documentsApiClient.ApprovedReleases.Count.ShouldBe(approveFirst ? 1 : 0);
         documentsApiClient.WithdrawnReleases.Count.ShouldBe(approveFirst ? 0 : 1);
         cut.Find(".alert-danger").TextContent.ShouldBe(approveFirst
-            ? "A different active staff member must approve this release. The hold stays in effect."
-            : "This hold has no pending release request. Reload the page to see its current state.");
+            ? "The release was not approved. Someone else may have decided it, or a different active staff member must approve it. Reload the page to see its current state."
+            : "The release request was not withdrawn. Someone else may have approved or withdrawn it. Reload the page to see its current state.");
     }
 
     [Fact]

@@ -18,6 +18,10 @@ internal sealed class BrandingRecoveryRecord
         get; private init;
     }
 
+    /// <summary>Version of the row, which every stored change raises.</summary>
+    /// <remarks>The save raises it, so a method of the row never does.</remarks>
+    public long Version { get; private set; } = 1;
+
     /// <summary>Current projection status.</summary>
     public BrandingProjectionStatus Status
     {

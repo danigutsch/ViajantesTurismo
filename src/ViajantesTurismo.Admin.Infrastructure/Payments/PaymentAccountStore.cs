@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
@@ -35,19 +36,46 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
         return ([.. rows.Select(Decode)], window);
     }
 
-    /// <summary>Writes the account as a protected row and stages audit rows for its lifecycle events.</summary>
-    public async Task Save(PaymentAccount account, CancellationToken ct)
+    /// <inheritdoc />
+    public void Add(PaymentAccount account)
     {
-        var row = await context.Set<PaymentAccountRow>().SingleOrDefaultAsync(row => row.Id == account.Id, ct);
-        if (row is null)
-        {
-            row = new PaymentAccountRow { Id = account.Id };
-            context.Add(row);
-        }
-        row.Version = account.Version;
+        var row = new PaymentAccountRow { Id = account.Id };
+        Write(account, row, account.Version);
+        context.Add(row);
+    }
+
+    /// <inheritdoc />
+    public void Save(PaymentAccount account)
+    {
+        var entry = TrackAsRead(account);
+        Write(account, entry.Entity, account.Version + 1);
+        entry.State = EntityState.Modified;
+    }
+
+    /// <inheritdoc />
+    public void RequireUnchanged(PaymentAccount account) => AggregateVersions.RequireUnchanged(TrackAsRead(account));
+
+    // The account was read without tracking, so the save compares the stored version with the version of the account itself.
+    private EntityEntry<PaymentAccountRow> TrackAsRead(PaymentAccount account)
+    {
+        var entry = context.Set<PaymentAccountRow>().Local.FindEntry(account.Id) ?? context.Attach(new PaymentAccountRow { Id = account.Id });
+        var version = entry.Property(row => row.Version);
+        version.OriginalValue = account.Version;
+        version.CurrentValue = account.Version;
+        return entry;
+    }
+
+    // The protected state repeats the version of its row, so an older state copied into a newer row is refused when it is read.
+    private void Write(PaymentAccount account, PaymentAccountRow row, long version)
+    {
+        row.Version = version;
         row.Revision = account.Current.Number;
         row.Status = account.Status;
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(account.ExportState(), PaymentPersistenceJsonContext.Default.PaymentAccountState);
+        var state = account.ExportState() with
+        {
+            Version = version
+        };
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(state, PaymentPersistenceJsonContext.Default.PaymentAccountState);
         try
         {
             row.ProtectedState = protection.Accounts.Protect(account.Id.ToString("N"), plaintext);

@@ -4,7 +4,6 @@ using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
-using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Builders;
@@ -21,9 +20,6 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
 
     /// <inheritdoc cref="Tour" />
     public const string Customer = "customer";
-
-    /// <inheritdoc cref="Tour" />
-    public const string StaffMember = "staff-member";
 
     /// <inheritdoc cref="Tour" />
     public const string SubjectRequest = "subject-request";
@@ -60,7 +56,6 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     {
         Tour => (await session.Send(CreateTourCommand(id, "repeated-tour"), ct)).ErrorDetails,
         Customer => (await session.Send(CreateCustomerCommand(id), ct)).ErrorDetails,
-        StaffMember => (await session.Send(new RegisterStaffMemberCommand(id, "repeated-staff", "Repeated", "admin-1"), ct)).ErrorDetails,
         SubjectRequest => (await session.Send(new OpenSubjectRequestCommand(CreateSubjectRequest(id), "admin-1"), ct)).ErrorDetails,
         DocumentHold => (await session.Send(CreatePlaceHoldCommand(id), ct)).ErrorDetails,
         _ => throw new ArgumentOutOfRangeException(nameof(record), record, "Unknown record."),
@@ -70,7 +65,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     public async Task<ResultError?[]> RaceCreates(string record, Guid id, CancellationToken ct)
     {
         await using var inserts = await TableInsertLock.Take(
-            database.ConnectionString, """ "Tours", "Customers", staff.members, privacy.subject_requests, disposition_hold.holds """, ct);
+            database.ConnectionString, """ "Tours", "Customers", privacy.subject_requests, disposition_hold.holds """, ct);
         var first = CreateRecord(record, id, ct);
         var second = CreateRecord(record, id, ct);
         await inserts.WaitForWaiters(2, ct);

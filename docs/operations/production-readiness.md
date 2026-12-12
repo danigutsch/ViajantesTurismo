@@ -64,13 +64,16 @@ Controls use the mutation rate limit, and their responses aren't cached.
 - **Requeue** returns one terminal Catalog delivery to ordinary delivery with a fresh attempt
   budget. It uses the SharedKernel `IntegrationEventTransportPoison.ReleasePoisoned` operation. The
   API returns a conflict for a delivery that isn't terminal and not found for a processed delivery.
+  One failure is requeued once. Of two requeues at the same time, the other returns a conflict with the
+  problem code `concurrency_conflict`.
 - **Export metadata** downloads a JSON file for one event. It contains the retained outbox row and
   the unfinished Catalog delivery rows. It excludes bodies, stored errors and claim owners.
 
 The `operations.messaging_control_audit` table records each accepted control. Each record holds
-the request ID, action, event ID, actor subject, reason and time. It never holds the body or the
-stored error. Resending the same request returns the same result without a second audit record.
-A request ID reused for a different control is rejected.
+the request ID, action, event ID, actor subject, reason and time. A requeue also holds the time of the
+failure it released. The record never holds the body or the stored error. Resending the same request
+returns the same result without a second audit record. A request ID reused for a different control is
+rejected.
 
 Body reads use the SharedKernel `IntegrationEventPayloadReader`. The database compares the stored
 length with that bound, so an oversized body isn't read. Message resend and purge aren't offered,
@@ -146,7 +149,8 @@ worker. An execution whose lease expired can have an unrecorded outcome.
 An Admin can confirm pause, resume, queue, and retry actions. Users with
 `OperationsScheduleController` retain that capability. The audit records the actor, action, target,
 and reason. A queued manual run or retry waits while the schedule is paused. An active execution can
-finish.
+finish. Resending the same request changes nothing more. When two copies of one request arrive at the
+same time, the second returns a conflict with the problem code `concurrency_conflict`.
 
 ### Document maintenance scheduler rollout
 

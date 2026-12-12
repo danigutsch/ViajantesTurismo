@@ -1,4 +1,3 @@
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
@@ -115,10 +114,11 @@ public sealed class StaffDirectoryCommandHandlerTests
         var harness = new StaffDirectoryHarness();
         var ct = TestContext.Current.CancellationToken;
         _ = await harness.EnsureInitial.Handle(new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"), ct);
+        var initialId = harness.Store.Members.ShouldHaveSingleItem().Id;
 
         // Act
         var unknown = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId), ct);
-        var sole = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(StaffMember.InitialMemberId, StaffDirectoryHarness.AdminId), ct);
+        var sole = await harness.Deactivate.Handle(new DeactivateStaffMemberCommand(initialId, StaffDirectoryHarness.AdminId), ct);
 
         // Assert
         unknown.Status.ShouldBe(ResultStatus.NotFound);
@@ -174,23 +174,5 @@ public sealed class StaffDirectoryCommandHandlerTests
         // Assert
         exception.Message.ShouldContain("initial staff member", StringComparison.Ordinal);
         harness.Store.Members.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Every_staff_directory_change_serializes_on_the_one_directory_lock()
-    {
-        // Arrange
-        ITransactionLockDeclaration[] commands =
-        [
-            new EnsureInitialStaffMemberCommand(StaffDirectoryHarness.AdminId, "Ana"),
-            new RegisterStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.SecondStaffId, "Bruno", StaffDirectoryHarness.AdminId),
-            new DeactivateStaffMemberCommand(Guid.CreateVersion7(), StaffDirectoryHarness.AdminId),
-        ];
-
-        // Act
-        var locks = commands.Select(command => command.TransactionLocks.ShouldHaveSingleItem()).ToArray();
-
-        // Assert
-        locks.Distinct().ShouldHaveSingleItem().ShouldBe("admin:staff-directory");
     }
 }

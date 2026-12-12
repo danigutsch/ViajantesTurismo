@@ -1,13 +1,17 @@
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Application.Payments;
 
-/// <summary>Claims and completes a payment operation inside the mediator's transaction.</summary>
-public sealed class PaymentCommandIdempotency(IIdempotencyStore idempotency, IUnitOfWork unitOfWork, TimeProvider clock)
+/// <summary>Runs a payment change once per operation key and saves it with its answer in the command's transaction.</summary>
+/// <param name="runner">Claims the operation key and repeats the stored answer.</param>
+/// <param name="unitOfWork">Saves the change.</param>
+public sealed class PaymentCommandIdempotency(IdempotentCommandRunner runner, IUnitOfWork unitOfWork)
 {
-    /// <summary>Replays an identical completed operation or stages a new mutation and its result together.</summary>
+    /// <summary>Repeats the answer of an identical completed operation, or runs and saves the change.</summary>
     public async ValueTask<Result<Guid>> Execute(string scope, IdempotencyKey key, string fingerprint, Func<Task<Result<Guid>>> mutate, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mutate);
@@ -16,26 +20,36 @@ public sealed class PaymentCommandIdempotency(IIdempotencyStore idempotency, IUn
         {
             return Result.Invalid(detail: "A valid Idempotency-Key is required.", field: ContractConstants.IdempotencyKeyHeaderName, message: "A valid Idempotency-Key is required.").ConvertError<Guid>();
         }
+
         var operation = new IdempotencyOperation(IdempotencyScope.From(scope), key);
-        var start = await idempotency.TryStart(operation, clock.GetUtcNow(), TimeSpan.FromMinutes(5), ct);
-        if (!start.Started)
-        {
-            var stored = start.ExistingEntry;
-            if (stored is { State: IdempotencyEntryState.Completed, ResultFingerprint: { } value }
-                && value.Length == 97 && value.StartsWith(fingerprint + ":", StringComparison.Ordinal)
-                && Guid.TryParseExact(value.AsSpan(65), "N", out var replayId))
-            {
-                return Result.Ok(replayId);
-            }
-            return Result.Conflict(detail: "The idempotency key is already in use or its command inputs differ.").ConvertError<Guid>();
-        }
+        return await runner.Execute(operation, fingerprint, retentionOwner: null, _ => ChangeAndSave(mutate, ct), ct);
+    }
+
+    private async ValueTask<Result<Guid>> ChangeAndSave(Func<Task<Result<Guid>>> mutate, CancellationToken ct)
+    {
         var result = await mutate();
-        if (result.IsFailure)
+        if (result.IsSuccess)
         {
-            return result;
+            await Save(ct);
         }
-        await idempotency.StageCompletion(operation, clock.GetUtcNow(), fingerprint + ":" + result.Value.ToString("N"), ct);
-        await unitOfWork.SaveEntities(ct);
+
         return result;
+    }
+
+    // The change checked the booking and its documents before the save, so a refusal here means that they changed in between.
+    private async Task Save(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveEntities(ct);
+        }
+        catch (DocumentRevisionConflictException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+        catch (DocumentBookingEligibilityConflictException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 }

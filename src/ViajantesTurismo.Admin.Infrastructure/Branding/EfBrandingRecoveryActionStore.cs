@@ -22,6 +22,6 @@ internal sealed class EfBrandingRecoveryActionStore(AdminWriteDbContext dbContex
         ArgumentNullException.ThrowIfNull(action);
 
         dbContext.Set<BrandingRecoveryActionRecord>().Add(BrandingRecoveryActionRecord.From(action));
-        await dbContext.SaveChangesAsync(ct);
+        await dbContext.SaveEntities(ct);
     }
 }

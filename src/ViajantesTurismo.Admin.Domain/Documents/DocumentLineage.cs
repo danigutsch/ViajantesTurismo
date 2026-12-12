@@ -103,11 +103,9 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         get; private set;
     }
 
-    /// <summary>Gets the aggregate concurrency version.</summary>
-    public long Version
-    {
-        get; private set;
-    }
+    /// <summary>Gets the version of the lineage, which every stored change of the lineage or one of its revisions raises.</summary>
+    /// <remarks>The save raises it, so a method of the lineage never does.</remarks>
+    public long Version { get; private set; } = 1;
 
     /// <summary>Gets the revisions owned by this lineage.</summary>
     public IReadOnlyList<DocumentDraft> Revisions => _revisions.AsReadOnly();
@@ -272,7 +270,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         {
             _revisions.Add(revisionResult.Value);
             HighestRevision = revisionResult.Value.Revision;
-            Version++;
             AddSuccessfulAudit(revisionResult.Value, DocumentAuditOperation.Regenerate, auditContext);
         }
 
@@ -440,7 +437,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         if (recordResult.IsSuccess)
         {
             RegenerationRequiredRevisionId = null;
-            Version++;
             AddSuccessfulAudit(target, DocumentAuditOperation.Finalize, auditContext);
         }
 
@@ -506,7 +502,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
 
         HighestFinalizedRevision = revision.Revision;
         RegenerationRequiredRevisionId = null;
-        Version++;
         return DocumentReplayOutcome.Applied;
     }
 
@@ -573,7 +568,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
                 : DocumentReplayOutcome.Missing;
         }
 
-        Version++;
         return DocumentReplayOutcome.Applied;
     }
 
@@ -593,7 +587,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
 
             RegenerationRequiredRevisionId = finalization.RevisionId;
             HighestFinalizedRevision = Math.Max(HighestFinalizedRevision, lostRevision?.Revision ?? HighestRevision);
-            Version++;
         }
 
         return DocumentReplayOutcome.RegenerationRequired;
@@ -619,7 +612,6 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
         var result = operation(revision);
         if (result.IsSuccess)
         {
-            Version++;
             AddSuccessfulAudit(revision, auditOperation, auditContext);
         }
 

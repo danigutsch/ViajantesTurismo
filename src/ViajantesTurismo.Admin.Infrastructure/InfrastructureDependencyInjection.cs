@@ -123,7 +123,6 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         builder.Services.AddScoped<IDocumentRestoreReplayTarget, DocumentRestoreReplayTarget>();
-        builder.Services.AddScoped<IReadCommittedTransaction>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         builder.Services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         builder.Services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         builder.Services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();

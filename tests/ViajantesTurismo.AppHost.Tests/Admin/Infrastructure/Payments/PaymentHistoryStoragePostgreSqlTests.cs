@@ -14,7 +14,7 @@ public sealed class PaymentHistoryStoragePostgreSqlTests(PostgreSqlTestServerFix
     [Theory]
     [InlineData("""UPDATE "PaymentAudits" SET "ActorId" = 'changed';""", "Payment records and audit evidence are append-only.")]
     [InlineData("""DELETE FROM "PaymentAudits";""", "Payment records and audit evidence are append-only.")]
-    [InlineData("""UPDATE "PaymentAccounts" SET "Version" = "Version";""", "Payment record versions must advance.")]
+    [InlineData("""UPDATE "PaymentAccounts" SET "Revision" = "Revision" + 1;""", "Payment record versions must advance.")]
     public async Task Stored_payment_records_reject_a_rewrite_that_bypasses_the_domain(string change, string message)
     {
         // Arrange

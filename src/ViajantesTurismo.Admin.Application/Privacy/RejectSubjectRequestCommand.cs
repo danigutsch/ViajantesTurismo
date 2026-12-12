@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -10,10 +9,8 @@ namespace ViajantesTurismo.Admin.Application.Privacy;
 /// <param name="Input">The opaque reason code.</param>
 /// <param name="ActorId">The subject from the authenticated principal.</param>
 public sealed record RejectSubjectRequestCommand(Guid CaseId, RejectSubjectRequestDto Input, string ActorId)
-    : ICommand<Result>, ITransactionLockDeclaration
+    : ICommand<Result>
 {
-    IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks => [SubjectRequestLock.For(CaseId)];
-
     /// <inheritdoc />
     public override string ToString() => "RejectSubjectRequestCommand [redacted]";
 }

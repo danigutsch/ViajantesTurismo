@@ -5,8 +5,8 @@ using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
-/// <summary>Creates each booking and account payment command by name, with synthetic inputs, for lock and display tests.</summary>
-internal static class PaymentCommandLockExamples
+/// <summary>Creates each booking and account payment command by name, with synthetic inputs, for display tests.</summary>
+internal static class PaymentCommandExamples
 {
     /// <summary>A recipient name that must never appear in a command's display text.</summary>
     internal const string RecipientName = "Synthetic Payee";
@@ -15,7 +15,7 @@ internal static class PaymentCommandLockExamples
     internal const string Reference = "synthetic-reference";
 
     /// <summary>Creates the named command against the given booking or account.</summary>
-    internal static IPaymentCommand Create(string commandName, Guid resourceId, IdempotencyKey key)
+    internal static object Create(string commandName, Guid resourceId, IdempotencyKey key)
     {
         var target = Guid.CreateVersion7();
         var approval = PaymentApplicationInputs.Approval(1, FinancialReasonDto.InitialObligation);

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Domain.EntityFrameworkCore;
@@ -27,7 +28,6 @@ using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Infrastructure;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -58,20 +58,14 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         this.provider = provider;
     }
 
-    /// <summary>Creates the harness over the given database; the schema must already be migrated. A given failure replaces the real hold guard with one that always throws it. A given clock replaces the system clock.</summary>
-    public static DocumentHoldPostgreSqlHarness Create(
-        string connectionString, Exception? holdGuardFailure = null, TimeProvider? timeProvider = null)
+    /// <summary>Creates the harness over the given database; the schema must already be migrated. A given clock replaces the system clock.</summary>
+    public static DocumentHoldPostgreSqlHarness Create(string connectionString, TimeProvider? timeProvider = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(timeProvider ?? TimeProvider.System);
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
-        if (holdGuardFailure is not null)
-        {
-            services.AddSingleton<IDispositionHoldGuard>(new FakeDispositionHoldGuard { Failure = holdGuardFailure });
-        }
-
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
@@ -81,7 +75,6 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
-        services.AddScoped<IReadCommittedTransaction>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         services.AddScoped<DocumentHoldGate>();
         services.AddScoped<DocumentAuditWriter>();
         services.AddScoped<PlaceDocumentHoldCommandHandler>();
@@ -114,7 +107,6 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddScoped<IAfterRollback<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>, DocumentRejectionRollbackAudit<ExportDocumentDispositionHistoryCommand, Result<DocumentDispositionHistoryExportDto>>>();
         services.AddScoped<ReplayDocumentDispositionHistoryExportCommandHandler>();
         services.AddScoped<IAfterRollback<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>, DocumentRejectionRollbackAudit<ReplayDocumentDispositionHistoryExportCommand, Result<GetDocumentDispositionReplayDto>>>();
-        services.AddScoped<DocumentPurgeRunner>();
         services.AddScoped<PurgeExpiredDraftsCommandHandler>();
         services.AddScoped<PurgeExpiredDocumentIdempotencyEntriesCommandHandler>();
         services.AddScoped<PurgeExpiredDocumentAuditsCommandHandler>();
@@ -203,6 +195,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         var at = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        context.StaffDirectories.Add(new StaffDirectory());
         context.StaffMembers.Add(StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value);
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))
@@ -220,16 +213,6 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().DocumentHoldReleaseRequests.AsNoTracking()
             .CountAsync(request => request.HoldId == holdId, ct);
-    }
-
-    /// <summary>Attempts release through the transaction behavior while a transaction is already open.</summary>
-    public async Task<Result<Hold>> TryReleaseInsideTransaction(Guid documentId, Guid holdId, CancellationToken ct)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var command = new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.case-closed", AuditContext("actor-0003"));
-        return await RunRelease(scope.ServiceProvider, command, ct);
     }
 
     private async Task<Result<Hold>> TryRelease(ReleaseDocumentHoldCommand command, CancellationToken ct)
@@ -276,30 +259,22 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveEntities(ct);
     }
 
-    /// <summary>Runs the draft purge handler at the given time.</summary>
-    public async Task<DocumentPurgeCounts> PurgeDrafts(CancellationToken ct)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<PurgeExpiredDraftsCommandHandler>().Handle(new PurgeExpiredDraftsCommand(), ct);
-    }
+    /// <summary>Purges expired drafts through the Admin transaction.</summary>
+    public async Task<DocumentPurgeCounts> PurgeDrafts(CancellationToken ct) =>
+        (await RunResultCommand<PurgeExpiredDraftsCommand, DocumentPurgeCounts, PurgeExpiredDraftsCommandHandler>(
+            new PurgeExpiredDraftsCommand(), ct)).Value;
 
-    /// <summary>Runs the idempotency purge handler.</summary>
-    public async Task<DocumentPurgeCounts> PurgeIdempotencyEntries(CancellationToken ct)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<PurgeExpiredDocumentIdempotencyEntriesCommandHandler>()
-            .Handle(new PurgeExpiredDocumentIdempotencyEntriesCommand(), ct);
-    }
+    /// <summary>Purges expired idempotency entries through the Admin transaction.</summary>
+    public async Task<DocumentPurgeCounts> PurgeIdempotencyEntries(CancellationToken ct) =>
+        (await RunResultCommand<PurgeExpiredDocumentIdempotencyEntriesCommand, DocumentPurgeCounts, PurgeExpiredDocumentIdempotencyEntriesCommandHandler>(
+            new PurgeExpiredDocumentIdempotencyEntriesCommand(), ct)).Value;
 
-    /// <summary>Runs the audit purge handler.</summary>
-    public async Task<DocumentPurgeCounts> PurgeAudits(CancellationToken ct)
-    {
-        await using var scope = provider.CreateAsyncScope();
-        var context = DocumentAuditContext.Create("system:test-purge", Guid.CreateVersion7().ToString("N")).Value;
-        return await scope.ServiceProvider.GetRequiredService<PurgeExpiredDocumentAuditsCommandHandler>().Handle(new PurgeExpiredDocumentAuditsCommand(context), ct);
-    }
+    /// <summary>Purges expired audit records through the Admin transaction.</summary>
+    public async Task<DocumentPurgeCounts> PurgeAudits(CancellationToken ct) =>
+        (await RunResultCommand<PurgeExpiredDocumentAuditsCommand, DocumentPurgeCounts, PurgeExpiredDocumentAuditsCommandHandler>(
+            new PurgeExpiredDocumentAuditsCommand(AuditContext("system:test-purge")), ct)).Value;
 
-    /// <summary>Runs the idempotency purge in the disposition transaction with one hold check.</summary>
+    /// <summary>Runs the idempotency purge of the store in a transaction with one hold check.</summary>
     public async Task<DocumentPurgeCounts> PurgeIdempotency(DateTimeOffset cutoff, CancellationToken ct) =>
         await PurgeIdempotency(cutoff, heldLineages: null, ct);
 
@@ -309,8 +284,11 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         var guard = heldLineages ?? scope.ServiceProvider.GetRequiredService<DocumentHoldGate>().FindHeldLineages;
         var store = scope.ServiceProvider.GetRequiredService<IDocumentIdempotencyRetentionStore>();
-        return await scope.ServiceProvider.GetRequiredService<IReadCommittedTransaction>()
-            .Execute(() => store.PurgeExpiredEntries(cutoff, guard, ct), ct);
+        await using var transaction = await BeginTransaction(scope.ServiceProvider, ct);
+        var counts = await store.PurgeExpiredEntries(cutoff, guard, ct);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveEntities(ct);
+        await transaction.CommitAsync(ct);
+        return counts;
     }
 
     /// <summary>
@@ -355,13 +333,13 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         };
     }
 
-    /// <summary>Runs one guard check over the lineage inside the disposition transaction and returns the held lineages.</summary>
+    /// <summary>Runs one guard check over the lineage inside a transaction and returns the held lineages.</summary>
     public async Task<IReadOnlySet<Guid>> CheckInTransaction(Guid lineageId, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var gate = scope.ServiceProvider.GetRequiredService<DocumentHoldGate>();
-        return await scope.ServiceProvider.GetRequiredService<IReadCommittedTransaction>()
-            .Execute(() => gate.FindHeldLineages([lineageId], ct), ct);
+        await using var transaction = await BeginTransaction(scope.ServiceProvider, ct);
+        return await gate.FindHeldLineages([lineageId], ct);
     }
 
     /// <summary>Records a completeness watermark through the Admin transaction as a synthetic exporter.</summary>
@@ -448,6 +426,9 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
             .ToArrayAsync(ct);
         return [.. holds.Select(hold => (hold.Id, hold.Released))];
     }
+
+    private static async Task<IDbContextTransaction> BeginTransaction(IServiceProvider services, CancellationToken ct) =>
+        await services.GetRequiredService<AdminWriteDbContext>().Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
 
     private async Task<Result<T>> RunResultCommand<TCommand, T, THandler>(TCommand command, CancellationToken ct)
         where T : notnull

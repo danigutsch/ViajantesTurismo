@@ -1,5 +1,6 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
+using SharedKernel.Mediator;
 using System.Text;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -39,23 +40,18 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         };
         var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
         var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
-        await using var blocker = scenario.Open();
-        await using var heldTour = await blocker.HoldTour(BookingId, ct);
+        await using var writes = await TableInsertLock.Take(scenario.ConnectionString, "\"Tours\", \"BookingPaymentHistories\"", ct);
 
         // Act
         var firstReceipt = first.Send(one, ct).AsTask();
         var secondReceipt = second.Send(two, ct).AsTask();
-        await scenario.WaitForPaymentContention(ct);
-        var firstQueued = !firstReceipt.IsCompleted;
-        var secondQueued = !secondReceipt.IsCompleted;
-        await heldTour.RollbackAsync(ct);
+        await writes.WaitForWaiters(2, ct);
+        await writes.Commit(ct);
         var results = await Task.WhenAll(firstReceipt, secondReceipt);
 
         // Assert
-        firstQueued.ShouldBeTrue();
-        secondQueued.ShouldBeTrue();
         results.Count(result => result.IsSuccess).ShouldBe(1);
-        results.Count(result => result.IsFailure).ShouldBe(1);
+        results.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
         var current = await first.Financials.GetByBookingId(BookingId, ct);
         current.ShouldNotBeNull();
         current.Version.ShouldBe(history.Version + 1);
@@ -287,7 +283,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         current.SelfApproved.ShouldBeTrue();
     }
     [Fact]
-    public async Task Account_retirement_serializes_with_instruction_generation_and_blocks_further_approval()
+    public async Task Account_retirement_beside_instruction_generation_blocks_further_approval()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;

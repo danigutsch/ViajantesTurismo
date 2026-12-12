@@ -44,8 +44,9 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
 
     /// <summary>Builds a session over a migrated database.</summary>
     /// <param name="connectionString">The database connection string.</param>
+    /// <param name="configure">Adds or replaces services for one test, or <see langword="null" />.</param>
     /// <returns>The session.</returns>
-    public static SubjectRequestPostgreSqlSession Create(string connectionString)
+    public static SubjectRequestPostgreSqlSession Create(string connectionString, Action<IServiceCollection>? configure = null)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.AddApplication();
@@ -72,7 +73,6 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
             .EnableServiceProviderCaching(false));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AdminWriteDbContext>());
-        services.AddScoped<IReadCommittedTransaction>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         services.AddSingleton(new PaymentProtection(new EphemeralDataProtectionProvider()));
         services.AddScoped<PaymentHistoryStore>();
         services.AddScoped<IPaymentHistoryStore>(provider => provider.GetRequiredService<PaymentHistoryStore>());
@@ -86,10 +86,12 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddScoped<IDocumentStore, DocumentStore>();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
+        services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
         services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
         services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
         services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        configure?.Invoke(services);
         return new SubjectRequestPostgreSqlSession(services.BuildServiceProvider());
     }
 
@@ -339,6 +341,27 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         var entries = await context.DocumentDispositionEntries.OrderBy(entry => entry.OccurredAt).ThenBy(entry => entry.Id)
             .Select(entry => new { entry.Kind, entry.TargetId, entry.DocumentLineageId }).ToArrayAsync(ct);
         return [.. entries.Select(entry => (entry.Kind, entry.TargetId, entry.DocumentLineageId))];
+    }
+
+    /// <summary>Reads the staff members.</summary>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The members, active or not.</returns>
+    public async Task<StaffMember[]> ReadStaff(CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().StaffMembers.AsNoTracking().ToArrayAsync(ct);
+    }
+
+    /// <summary>Reads whether a hold is released and how many release requests it has.</summary>
+    /// <param name="holdId">The hold.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The release state.</returns>
+    public async Task<(bool Released, int Requests)> ReadHoldRelease(Guid holdId, CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
+        var released = await context.Set<Hold>().AnyAsync(hold => hold.Id == holdId && hold.ReleasedAt != null, ct);
+        return (released, await context.DocumentHoldReleaseRequests.CountAsync(request => request.HoldId == holdId, ct));
     }
 
     /// <inheritdoc />

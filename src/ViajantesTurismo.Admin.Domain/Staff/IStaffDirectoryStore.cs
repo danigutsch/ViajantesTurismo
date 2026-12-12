@@ -3,10 +3,10 @@ namespace ViajantesTurismo.Admin.Domain.Staff;
 /// <summary>Stores the staff directory that defines the company's active staff.</summary>
 public interface IStaffDirectoryStore
 {
-    /// <summary>Returns whether any member, active or not, was ever registered.</summary>
+    /// <summary>Loads the directory. Call it before any other read, so the next save fails when a member changed after the read.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
-    /// <returns><see langword="true" /> when the directory is not empty.</returns>
-    Task<bool> HasMembers(CancellationToken ct);
+    /// <returns>The directory, or <see langword="null" /> when no member was ever registered.</returns>
+    Task<StaffDirectory?> GetDirectory(CancellationToken ct);
 
     /// <summary>Returns the tenure of every member, active or not.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
@@ -24,6 +24,10 @@ public interface IStaffDirectoryStore
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>The member, or <see langword="null" /> when the subject is not registered.</returns>
     Task<StaffMember?> FindBySubject(string subjectId, CancellationToken ct);
+
+    /// <summary>Stages the directory together with its initial member.</summary>
+    /// <param name="directory">The directory to add.</param>
+    void Add(StaffDirectory directory);
 
     /// <summary>Stages a new member.</summary>
     /// <param name="member">The member to add.</param>

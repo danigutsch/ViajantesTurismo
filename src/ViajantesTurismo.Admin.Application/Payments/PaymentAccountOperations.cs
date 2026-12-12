@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 public sealed class PaymentAccountOperations(IPaymentAccountStore store, PaymentCommandIdempotency idempotency)
 {
     /// <summary>Applies one revision-preconditioned domain mutation inside the command's transaction.</summary>
-    public async ValueTask<Result<Guid>> Change(Guid id, string scope, IdempotencyKey key, string fingerprint, Func<PaymentAccount, Result> mutate, CancellationToken ct) =>
+    public async ValueTask<Result<Guid>> Change(Guid id, string scope, IdempotencyKey key, string fingerprint, Func<PaymentAccount, Task<Result>> mutate, CancellationToken ct) =>
         await idempotency.Execute(scope, key, fingerprint, async () =>
         {
             var account = await store.GetById(id, ct);
@@ -16,12 +16,12 @@ public sealed class PaymentAccountOperations(IPaymentAccountStore store, Payment
             {
                 return Result.NotFound(detail: "Payment account not found.").ConvertError<Guid>();
             }
-            var result = mutate(account);
+            var result = await mutate(account);
             if (result.IsFailure)
             {
                 return result.ConvertError<Guid>();
             }
-            await store.Save(account, ct);
+            store.Save(account);
             return Result.Ok(account.Id);
         }, ct);
 }

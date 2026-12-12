@@ -1,5 +1,4 @@
 using SharedKernel.DispositionHold;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -9,24 +8,6 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents.Ho
 
 public sealed class DocumentHoldReleaseApprovalRejectionTests
 {
-    [Fact]
-    public void An_approval_serializes_on_the_same_lock_as_the_release_request_of_its_hold()
-    {
-        // Arrange
-        var harness = DocumentHoldHarness.Create();
-        var holdId = Guid.CreateVersion7();
-
-        // Act
-        var approval = harness.CreateApproveReleaseCommand(holdId, DocumentHoldHarness.SecondActorId);
-        var request = harness.CreateReleaseCommand(holdId);
-
-        // Assert
-        approval.AuditOperation.ShouldBe(DocumentAuditOperation.ReleaseHold);
-        ((ITransactionLockDeclaration)approval).TransactionLocks
-            .ShouldBe(((ITransactionLockDeclaration)request).TransactionLocks);
-        ((ITransactionLockDeclaration)approval).TransactionLocks.ShouldHaveSingleItem().ShouldBe($"admin:document-hold-release:{holdId:N}");
-    }
-
     [Fact]
     public async Task Approving_without_an_audit_context_is_refused_before_any_read()
     {

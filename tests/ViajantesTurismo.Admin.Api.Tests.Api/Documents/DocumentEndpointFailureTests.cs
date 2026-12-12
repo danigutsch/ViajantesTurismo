@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
 using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Documents;
@@ -270,13 +270,13 @@ public sealed class DocumentEndpointFailureTests
     [InlineData(
         "/review",
         DocumentAuditOperation.BeginReview,
-        nameof(DbUpdateConcurrencyException),
-        "The document was changed by another request. Reload and retry.")]
+        nameof(ConcurrencyConflictException),
+        "The data was changed or removed by someone else. Reload it and try again.")]
     [InlineData(
         "/regenerate",
         DocumentAuditOperation.Regenerate,
-        nameof(DbUpdateConcurrencyException),
-        "The document was changed by another request. Reload and retry.")]
+        nameof(ConcurrencyConflictException),
+        "The data was changed or removed by someone else. Reload it and try again.")]
     [InlineData(
         "/review",
         DocumentAuditOperation.BeginReview,
@@ -307,7 +307,7 @@ public sealed class DocumentEndpointFailureTests
         var documentId = Guid.CreateVersion7();
         Exception exception = exceptionFamily switch
         {
-            nameof(DbUpdateConcurrencyException) => new DbUpdateConcurrencyException(),
+            nameof(ConcurrencyConflictException) => new ConcurrencyConflictException(new InvalidOperationException("The version changed.")),
             nameof(DocumentRevisionConflictException) => new DocumentRevisionConflictException(),
             nameof(DocumentBookingEligibilityConflictException) => new DocumentBookingEligibilityConflictException(),
             _ => throw new ArgumentOutOfRangeException(

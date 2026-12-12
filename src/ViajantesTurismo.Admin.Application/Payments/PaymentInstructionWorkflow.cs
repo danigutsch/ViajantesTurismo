@@ -43,7 +43,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         return await sender.Send(command, ct);
     }
 
-    /// <summary>Applies the validated lifecycle operation after the transaction acquires its advisory locks.</summary>
+    /// <summary>Applies the validated lifecycle operation inside the command's transaction.</summary>
     internal async ValueTask<Result<Guid>> ApplyChange(PaymentInstructionTarget target, string scope, UpdatePaymentInstructionsDto input,
         string actorId, IdempotencyKey key, PaymentInstructionAuditOperation operation, CancellationToken ct)
     {
@@ -67,7 +67,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
-            if (operation is PaymentInstructionAuditOperation.Approved or PaymentInstructionAuditOperation.Finalized && !await Eligible(current, tour, ct))
+            if (operation is PaymentInstructionAuditOperation.Approved or PaymentInstructionAuditOperation.Finalized && !await RequireEligible(current, tour, ct))
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
@@ -110,7 +110,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                     {
                         return FinancialErrors.Unavailable().ConvertError<Guid>();
                     }
-                    if (!await Eligible(current, tour, ct))
+                    if (!await RequireEligible(current, tour, ct))
                     {
                         return FinancialErrors.Changed().ConvertError<Guid>();
                     }
@@ -140,7 +140,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return result.ConvertError<Guid>();
             }
-            if (operation == PaymentInstructionAuditOperation.Finalized && !await Eligible(current, tour, ct))
+            if (operation == PaymentInstructionAuditOperation.Finalized && !await RequireEligible(current, tour, ct))
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
@@ -171,7 +171,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         return await sender.Send(new ReviewPaymentInstructionsCommand(TargetOf(initial), input, actorId, key), ct);
     }
 
-    /// <summary>Applies an independent review after the transaction acquires its advisory locks.</summary>
+    /// <summary>Applies an independent review inside the command's transaction.</summary>
     internal async ValueTask<Result<Guid>> ApplyReview(PaymentInstructionTarget target, string scope, ReviewPaymentInstructionsDto input,
         string actorId, IdempotencyKey key, CancellationToken ct)
     {
@@ -202,7 +202,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         }, ct);
     }
 
-    /// <summary>Rechecks eligibility under booking/account locks before releasing a protected artifact through the existing download proxy.</summary>
+    /// <summary>Rechecks eligibility before and after its audit is saved, then releases a protected artifact through the existing download proxy.</summary>
     public async Task<Result<FinalizedDocumentArtifact>> Download(Guid documentId, string? actorId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(actorId))
@@ -379,6 +379,21 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
 
     private async Task<bool> Eligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct) =>
         await Eligible(current.Snapshot, tour, ct);
+
+    // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer tour or account.
+    private async Task<bool> RequireEligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct)
+    {
+        var terms = current.Snapshot.Terms;
+        var account = await accounts.GetById(terms.AccountId, ct);
+        if (tour is null || account is null || !tour.CanDeliverBookingPaymentInstruction(terms, account, clock.GetUtcNow()))
+        {
+            return false;
+        }
+
+        tours.RequireUnchanged(tour);
+        accounts.RequireUnchanged(account);
+        return true;
+    }
 
     private async Task<bool> Eligible(PaymentInstructionSnapshot snapshot, Tour? tour, CancellationToken ct)
     {

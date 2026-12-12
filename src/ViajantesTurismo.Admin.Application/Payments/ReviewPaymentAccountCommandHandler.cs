@@ -21,6 +21,6 @@ public sealed class ReviewPaymentAccountCommandHandler(PaymentAccountOperations 
             return PaymentAccountErrors.Invalid("Outcome").ConvertError<Guid>();
         }
         var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.ReviewPaymentAccountDto));
-        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => account.Review(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Outcome)), ct);
+        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.Review(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Outcome))), ct);
     }
 }

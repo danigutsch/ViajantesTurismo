@@ -3,9 +3,11 @@ using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
+using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Api.Documents;
 
@@ -156,7 +158,8 @@ internal static class DocumentHoldEndpoints
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        var result = await sender.Send(new ReleaseDocumentHoldCommand(id, holdId, dto.Id, dto.ReasonCode, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        var command = new ReleaseDocumentHoldCommand(id, holdId, dto.Id, dto.ReasonCode, DocumentEndpoints.CreateAuditContext(httpContext));
+        var result = await AuditLostRace(await sender.Send(command, ct), command, id, holdId, httpContext.RequestServices, ct);
         if (result.IsFailure)
         {
             return ToError(result.ConvertError());
@@ -174,7 +177,8 @@ internal static class DocumentHoldEndpoints
         HttpContext httpContext,
         CancellationToken ct)
     {
-        var result = await sender.Send(new ApproveDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        var command = new ApproveDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext));
+        var result = await AuditLostRace(await sender.Send(command, ct), command, id, holdId, httpContext.RequestServices, ct);
         return result.IsFailure
             ? ToError(result.ConvertError())
             : TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow()));
@@ -188,10 +192,32 @@ internal static class DocumentHoldEndpoints
         HttpContext httpContext,
         CancellationToken ct)
     {
-        var result = await sender.Send(new WithdrawDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext)), ct);
+        var command = new WithdrawDocumentHoldReleaseCommand(id, holdId, DocumentEndpoints.CreateAuditContext(httpContext));
+        var result = await AuditLostRace(await sender.Send(command, ct), command, id, holdId, httpContext.RequestServices, ct);
         return result.IsFailure
             ? ToError(result.ConvertError())
             : TypedResults.Ok(DocumentHoldMapper.MapToGetDocumentHoldDto(result.Value, timeProvider.GetUtcNow()));
+    }
+
+    /// <summary>Records the rejection of a release decision that lost a race. Its own transaction rolled back, so a new scope stores the audit.</summary>
+    private static async Task<Result<Hold>> AuditLostRace(
+        Result<Hold> result,
+        DocumentRejectionAuditedCommand<Result<Hold>> command,
+        Guid documentId,
+        Guid holdId,
+        IServiceProvider services,
+        CancellationToken ct)
+    {
+        if (result.ErrorDetails?.Code != ResultErrorCodes.ConcurrencyConflict)
+        {
+            return result;
+        }
+
+        await using var scope = services.CreateAsyncScope();
+        var audit = await scope.ServiceProvider.GetRequiredService<DocumentAuditWriter>().AddHold(
+            command.AuditContext, command.AuditOperation, documentId, holdId, null, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.StateConflict, ct);
+        var recorded = DocumentEndpoints.Audited(scope.ServiceProvider, command.AuditOperation, audit, audit);
+        return recorded.IsFailure ? recorded.ConvertError<Hold>() : result;
     }
 
     private static IResult ToError(Result result) => result.Status switch
@@ -199,6 +225,7 @@ internal static class DocumentHoldEndpoints
         ResultStatus.NotFound => result.ToNotFound(),
         ResultStatus.Conflict => result.ToConflict(),
         ResultStatus.Invalid => result.ToValidationProblem(),
+        ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
         _ => TypedResults.Problem("The hold operation could not be completed.", statusCode: StatusCodes.Status500InternalServerError)
     };
 }

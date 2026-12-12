@@ -49,6 +49,6 @@ internal static class DocumentAuditTestData
     {
         var clock = new FakeTimeProvider(now);
         var gate = new DocumentHoldGate(guard ?? new FakeDispositionHoldGuard(), holds ?? new InMemoryDispositionHoldStore(), clock);
-        return new(auditStore, unitOfWork, new FakeReadCommittedTransaction(), gate, clock);
+        return new(auditStore, unitOfWork, gate, clock);
     }
 }

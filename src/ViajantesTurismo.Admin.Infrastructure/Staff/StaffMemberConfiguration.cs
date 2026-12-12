@@ -18,7 +18,7 @@ internal sealed class StaffMemberConfiguration : IEntityTypeConfiguration<StaffM
         entity.Property(member => member.DisplayName).HasMaxLength(StaffDirectoryLimits.MaxDisplayNameLength).IsRequired();
         entity.Property(member => member.IsActive).IsRequired();
         entity.Property(member => member.RegisteredAt).IsRequired();
-        entity.HasIndex(member => member.SubjectId).IsUnique();
+        entity.HasIndex(member => member.SubjectId).IsUnique().HasUniqueRule(AdminUniqueRules.LostRace);
         entity.HasIndex(member => member.IsActive);
     }
 }

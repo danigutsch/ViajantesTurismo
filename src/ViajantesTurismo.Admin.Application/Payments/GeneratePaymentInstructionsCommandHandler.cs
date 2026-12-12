@@ -54,52 +54,59 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
             {
                 return frozen.ConvertError<FrozenPaymentInstruction, Guid>();
             }
+            tours.RequireUnchanged(tour);
+            accounts.RequireUnchanged(account);
             var content = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
             if (content.IsFailure)
             {
                 return content.ConvertError<DocumentDraftContent, Guid>();
             }
-            DocumentDraft document;
-            if (command.ReplacesDocumentId is { } previousId)
+            var stored = await StoreDocument(command, input.ExpectedDocumentVersion, content.Value, now, audit.Value, ct);
+            if (stored.IsFailure)
             {
-                var lineage = await documents.GetByDocumentId(previousId, ct);
-                if (lineage is null || lineage.BookingId != command.BookingId || !lineage.RequiresPaymentInstructionWorkflow)
-                {
-                    return Result.NotFound(detail: "Payment instruction lineage not found.").ConvertError<Guid>();
-                }
-                if (input.ExpectedDocumentVersion != lineage.Version)
-                {
-                    return FinancialErrors.Changed().ConvertError<Guid>();
-                }
-                var next = lineage.CreateRevision(previousId, content.Value, now.UtcDateTime, audit.Value);
-                if (next.IsFailure)
-                {
-                    return next.ConvertError<DocumentDraft, Guid>();
-                }
-                document = next.Value;
+                return stored.ConvertError<DocumentDraft, Guid>();
             }
-            else
-            {
-                if ((await instructions.GetDocumentIds(command.BookingId, ct)).Count > 0)
-                {
-                    return Result.Conflict(detail: "Payment instructions already exist. Explicitly regenerate the current revision.").ConvertError<Guid>();
-                }
-                if (input.ExpectedDocumentVersion is not null)
-                {
-                    return FinancialErrors.Invalid("documentVersion").ConvertError<Guid>();
-                }
-                var created = DocumentLineage.Create(Guid.CreateVersion7(), command.BookingId, DocumentType.PaymentInstructions, DocumentAudience.Customer, content.Value, now.UtcDateTime, audit.Value);
-                if (created.IsFailure)
-                {
-                    return created.ConvertError<DocumentLineage, Guid>();
-                }
-                documents.Add(created.Value);
-                document = created.Value.Revisions.Single();
-            }
+            var document = stored.Value;
             await instructions.SaveSnapshot(document, frozen.Value, account, command.ActorId, now, ct);
             instructions.AddAudit(command.BookingId, new PaymentInstructionAuditMetadata(document.Id, document.Revision, command.ActorId, now,
                 PaymentInstructionAuditOperation.Generated, FinancialReason.InstructionGenerated, false));
             return Result.Ok(document.Id);
         }, ct);
+    }
+
+    private async Task<Result<DocumentDraft>> StoreDocument(
+        GeneratePaymentInstructionsCommand command,
+        long? expectedVersion,
+        DocumentDraftContent content,
+        DateTimeOffset now,
+        DocumentAuditContext audit,
+        CancellationToken ct)
+    {
+        if (command.ReplacesDocumentId is { } previousId)
+        {
+            var lineage = await documents.GetByDocumentId(previousId, ct);
+            if (lineage is null || lineage.BookingId != command.BookingId || !lineage.RequiresPaymentInstructionWorkflow)
+            {
+                return Result.NotFound(detail: "Payment instruction lineage not found.").ConvertError<DocumentDraft>();
+            }
+            return expectedVersion == lineage.Version
+                ? lineage.CreateRevision(previousId, content, now.UtcDateTime, audit)
+                : FinancialErrors.Changed().ConvertError<DocumentDraft>();
+        }
+        if ((await instructions.GetDocumentIds(command.BookingId, ct)).Count > 0)
+        {
+            return Result.Conflict(detail: "Payment instructions already exist. Explicitly regenerate the current revision.").ConvertError<DocumentDraft>();
+        }
+        if (expectedVersion is not null)
+        {
+            return FinancialErrors.Invalid("documentVersion").ConvertError<DocumentDraft>();
+        }
+        var created = DocumentLineage.Create(Guid.CreateVersion7(), command.BookingId, DocumentType.PaymentInstructions, DocumentAudience.Customer, content, now.UtcDateTime, audit);
+        if (created.IsFailure)
+        {
+            return created.ConvertError<DocumentLineage, DocumentDraft>();
+        }
+        documents.Add(created.Value);
+        return Result.Ok(created.Value.Revisions.Single());
     }
 }

@@ -1,4 +1,5 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -29,7 +30,7 @@ internal sealed class PaymentApplicationScenario
         Branding.Current = BrandingProjectionState.From(BrandingProjectionTestData.CreateEvent(revision: 1));
         Instructions = new InMemoryPaymentInstructionStore(Documents);
         Queries = new MappedDocumentQueryService(Documents);
-        Idempotency = new PaymentCommandIdempotency(IdempotencyStore, UnitOfWork, Clock);
+        Idempotency = new PaymentCommandIdempotency(new IdempotentCommandRunner(IdempotencyStore, Clock), UnitOfWork);
         BookingOperations = new BookingPaymentOperations(Tours, Histories, Idempotency);
         AccountOperations = new PaymentAccountOperations(Accounts, Idempotency);
         Staffing = new StaffingReader(StaffDirectory, Clock);

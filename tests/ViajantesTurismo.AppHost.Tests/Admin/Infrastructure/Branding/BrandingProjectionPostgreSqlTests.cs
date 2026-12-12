@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Testing.Builders;
@@ -33,7 +33,7 @@ public sealed class BrandingProjectionPostgreSqlTests(PostgreSqlTestServerFixtur
         var save = () => workerB.Save(ct);
 
         // Assert
-        await save.ShouldThrow<DbUpdateConcurrencyException>();
+        await save.ShouldThrow<ConcurrencyConflictException>();
         var projection = await scenario.Read(ct);
         projection.ShouldBe((2L, "From A", 2L));
     }

@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212194124_InitialAdmin";
+    public override string LastMigrationId => "20261212230641_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -372,7 +372,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bytea")
                     .HasColumnName("Content");
 
-                b.HasKey("DocumentId");
+                b.HasKey("DocumentId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("DocumentArtifactBodies", t =>
                     {
@@ -825,6 +826,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("RequestActiveStaffCount")
                     .HasColumnType("integer");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
@@ -832,8 +837,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("HoldId")
                     .IsUnique()
-                    .HasDatabaseName("IX_release_requests_HoldId_Pending")
-                    .HasFilter("\"ApprovedAt\" IS NULL");
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("release_requests", "disposition_hold");
             });
@@ -1070,6 +1074,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
@@ -1078,6 +1086,21 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SubjectCustomerId");
 
                 b.ToTable("subject_requests", "privacy");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffDirectory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("directory", "staff");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffDirectoryAuditRecord", b =>
@@ -1141,7 +1164,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IsActive");
 
                 b.HasIndex("SubjectId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("members", "staff");
             });
@@ -1284,7 +1308,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("SourceRevision")
                     .HasColumnType("bigint");
 
-                b.HasKey("EventId");
+                b.HasKey("EventId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("Outcome");
 
@@ -1356,7 +1381,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(7)
                     .HasColumnType("character varying(7)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("settings", "branding_projection");
             });
@@ -1403,7 +1429,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("TargetRevision")
                     .HasColumnType("bigint");
 
-                b.HasKey("RequestId");
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("recovery_actions", "branding_projection");
             });
@@ -1499,7 +1526,12 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
-                b.HasKey("Id");
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("recovery", "branding_projection");
             });
@@ -1532,7 +1564,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.HasKey("RequestId");
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("control_audit", "document_maintenance");
             });
@@ -1565,9 +1598,17 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
-                b.HasKey("RequestId");
+                b.Property<DateTimeOffset?>("ReleasedFailureAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("EventId", "OccurredAtUtc");
+
+                b.HasIndex("EventId", "ReleasedFailureAt")
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("messaging_control_audit", "operations");
             });
@@ -1666,7 +1707,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
 
-                b.HasKey("BookingId");
+                b.HasKey("BookingId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("BookingPaymentHistories");
             });

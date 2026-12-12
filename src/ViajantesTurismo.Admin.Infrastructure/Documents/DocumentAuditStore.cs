@@ -64,7 +64,4 @@ internal sealed class DocumentAuditStore(AdminWriteDbContext dbContext) : IDocum
     }
 
     private sealed record Candidate(DocumentAuditRecord Record, Guid? Lineage);
-
-    /// <summary>Clears the change tracker, dropping staged deletions and unsaved evidence.</summary>
-    public void DiscardPendingChanges() => dbContext.ChangeTracker.Clear();
 }

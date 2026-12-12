@@ -81,7 +81,7 @@ internal sealed class EfBrandingProjectionStore(AdminWriteDbContext dbContext) :
     /// fails this save on the projection revision token or the inbox key; the transport then redelivers and the
     /// inbox check makes the retry a no-op.
     /// </remarks>
-    public async Task Save(CancellationToken ct) => await dbContext.SaveChangesAsync(ct);
+    public async Task Save(CancellationToken ct) => await dbContext.SaveEntities(ct);
 
     private async Task<BrandingProjectionRecord?> Load(CancellationToken ct) =>
         await dbContext.Set<BrandingProjectionRecord>()

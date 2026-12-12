@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Branding;
 
@@ -20,7 +21,7 @@ internal sealed class BrandingProjectionConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<BrandingProjectionRecord> entity)
     {
         entity.ToTable("settings", BrandingProjectionSchema.Name);
-        entity.HasKey(projection => projection.Id);
+        entity.HasKey(projection => projection.Id).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(projection => projection.Id).ValueGeneratedNever();
         entity.Property(projection => projection.SourceEpoch).IsRequired();
         entity.Property(projection => projection.SourceRevision).IsRequired().IsConcurrencyToken();

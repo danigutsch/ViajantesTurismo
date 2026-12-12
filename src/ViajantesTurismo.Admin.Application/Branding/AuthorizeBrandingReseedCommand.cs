@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -10,10 +9,8 @@ namespace ViajantesTurismo.Admin.Application.Branding;
 /// <param name="ActorId">The subject from the authenticated principal.</param>
 public sealed record AuthorizeBrandingReseedCommand(
     CreateBrandingReseedAuthorizationDto Input,
-    string ActorId) : ICommand<Result>, ITransactionLockDeclaration
+    string ActorId) : ICommand<Result>
 {
-    IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks => [BrandingRecoveryTransactionLock.Name];
-
     /// <inheritdoc />
     public override string ToString() => "AuthorizeBrandingReseedCommand [redacted]";
 }

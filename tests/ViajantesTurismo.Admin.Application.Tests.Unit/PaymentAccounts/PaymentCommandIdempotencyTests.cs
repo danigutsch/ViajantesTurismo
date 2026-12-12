@@ -1,16 +1,16 @@
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Idempotency;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Fakes;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
-/// <summary>Protects durable payment replay and lock identity while operation keys remain typed.</summary>
+/// <summary>Protects durable payment replay while operation keys remain typed.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.PaymentsCapability)]
 public sealed class PaymentCommandIdempotencyTests
@@ -57,8 +57,8 @@ public sealed class PaymentCommandIdempotencyTests
     {
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var idempotency = new PaymentCommandIdempotency(store, unitOfWork, TimeProvider.System);
+        var store = new KeyedIdempotencyStore();
+        var idempotency = new PaymentCommandIdempotency(new IdempotentCommandRunner(store, TimeProvider.System), unitOfWork);
         var key = IdempotencyKey.From("  payment-key  ");
         var resourceId = Guid.CreateVersion7();
         var fingerprint = new string('A', 64);
@@ -75,18 +75,15 @@ public sealed class PaymentCommandIdempotencyTests
         replay.Value.ShouldBe(resourceId);
         changed.Status.ShouldBe(ResultStatus.Conflict);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
-        store.StageCompletionCallCount.ShouldBe(1);
-        store.WasCompletionStagedBeforeSave.ShouldBeTrue();
-        store.StartedOperation.ShouldNotBeNull().Key.ShouldBe(key);
-        store.StagedResultFingerprint.ShouldBe(fingerprint + ":" + resourceId.ToString("N"));
+        store.CompletedCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task An_uninitialized_key_is_rejected_before_locking_or_persistence()
+    public async Task An_uninitialized_key_is_rejected_before_persistence()
     {
         // Arrange
         var unitOfWork = new FakeUnitOfWork();
-        var idempotency = new PaymentCommandIdempotency(new UnusedIdempotencyStore(), unitOfWork, TimeProvider.System);
+        var idempotency = new PaymentCommandIdempotency(new IdempotentCommandRunner(new UnusedIdempotencyStore(), TimeProvider.System), unitOfWork);
 
         // Act
         var result = await idempotency.Execute("payment:test", default, new string('A', 64),
@@ -96,32 +93,5 @@ public sealed class PaymentCommandIdempotencyTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("Idempotency-Key").ShouldBeTrue();
-    }
-
-    [Fact]
-    public void Instruction_commands_declare_stable_operation_and_resource_lock_names()
-    {
-        // Arrange
-        var target = new PaymentInstructionTarget(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 1);
-        var input = new UpdatePaymentInstructionsDto { ExpectedDocumentVersion = 1, Reason = FinancialReasonDto.InstructionApproved, Confirmed = true };
-        var key = IdempotencyKey.From("  payment-key  ");
-        var command = new ApprovePaymentInstructionsCommand(target, input, "actor", key);
-        var scope = "payment-instruction:Approved:" + target.DocumentId.ToString("N");
-
-        // Act
-        var names = command.TransactionLocks;
-        var commandWithoutKey = command with
-        {
-            IdempotencyKey = default
-        };
-        var withoutKey = commandWithoutKey.TransactionLocks;
-
-        // Assert
-        names.ShouldBe([
-            "admin:booking-finance:" + target.BookingId.ToString("N"),
-            "admin:payment-account:" + target.AccountId.ToString("N"),
-            "admin:payment-operation:" + ApplicationRequestFingerprint.Create(scope, key.Value)
-        ]);
-        withoutKey.ShouldBeEmpty();
     }
 }

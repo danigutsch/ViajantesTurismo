@@ -21,7 +21,7 @@ internal sealed class TourStore(AdminWriteDbContext dbContext, PaymentHistorySto
             .FirstOrDefaultAsync(t => t.Id == id, ct);
         if (tour is not null)
         {
-            await histories.Attach(tour.Bookings, ct);
+            await histories.Attach(tour.Bookings, QueryTrackingBehavior.TrackAll, ct);
         }
         return tour;
     }
@@ -35,7 +35,7 @@ internal sealed class TourStore(AdminWriteDbContext dbContext, PaymentHistorySto
             .FirstOrDefaultAsync(t => t.Bookings.Any(b => b.Id == bookingId), ct);
         if (tour is not null)
         {
-            await histories.Attach(tour.Bookings, ct);
+            await histories.Attach(tour.Bookings, QueryTrackingBehavior.TrackAll, ct);
         }
         return tour;
     }
@@ -48,4 +48,6 @@ internal sealed class TourStore(AdminWriteDbContext dbContext, PaymentHistorySto
     public async Task<bool> IdentifierExistsExcluding(string identifier, Guid excludeTourId, CancellationToken ct) =>
         await dbContext.Tours.AnyAsync(t => t.Identifier == identifier && t.Id != excludeTourId, ct);
 
+    /// <inheritdoc />
+    public void RequireUnchanged(Tour tour) => AggregateVersions.RequireUnchanged(dbContext.Entry(tour));
 }

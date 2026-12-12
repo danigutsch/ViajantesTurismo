@@ -10,10 +10,5 @@ internal sealed class RecordingPaymentHistoryStore : IPaymentHistoryStore
     public List<Guid> SavedBookingIds { get; } = [];
 
     /// <inheritdoc />
-    public Task Save(Tour tour, Guid bookingId, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        SavedBookingIds.Add(bookingId);
-        return Task.CompletedTask;
-    }
+    public void Save(Tour tour, Guid bookingId) => SavedBookingIds.Add(bookingId);
 }

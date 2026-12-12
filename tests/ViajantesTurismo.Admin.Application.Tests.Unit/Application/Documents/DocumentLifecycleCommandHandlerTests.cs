@@ -499,11 +499,11 @@ public sealed class DocumentLifecycleCommandHandlerTests
         // Act
         var clock = new FakeTimeProvider(now);
         var gate = new DocumentHoldGate(new FakeDispositionHoldGuard(), new InMemoryDispositionHoldStore(), clock);
-        var counts = await new PurgeExpiredDraftsCommandHandler(store, DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock), gate, clock)
+        var counts = await new PurgeExpiredDraftsCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), gate, clock)
             .Handle(new PurgeExpiredDraftsCommand(), CancellationToken.None);
 
         // Assert
-        counts.Purged.ShouldBe(1);
+        counts.Value.Purged.ShouldBe(1);
         store.Documents.ContainsKey(expired.Id).ShouldBeFalse();
         store.Documents.ContainsKey(current.Id).ShouldBeTrue();
     }

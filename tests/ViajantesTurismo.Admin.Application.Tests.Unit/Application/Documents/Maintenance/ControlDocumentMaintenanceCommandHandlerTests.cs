@@ -1,4 +1,3 @@
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -259,7 +258,7 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
     }
 
     [Fact]
-    public void Command_locks_on_its_request_ID_and_redacts_its_text()
+    public void Command_and_its_input_redact_their_text()
     {
         // Arrange
         var command = DocumentMaintenanceControlTestData.Command(
@@ -270,13 +269,10 @@ public sealed class ControlDocumentMaintenanceCommandHandlerTests
             });
 
         // Act
-        var locks = ((ITransactionLockDeclaration)command).TransactionLocks;
         var text = command.ToString();
         var inputText = command.Input.ToString();
 
         // Assert
-        locks.ShouldHaveSingleItem().ShouldBe(
-            $"admin:document-maintenance-control:{DocumentMaintenanceControlTestData.RequestId:N}");
         text.ShouldBe("ControlDocumentMaintenanceCommand [redacted]");
         inputText.ShouldBe("CreateDocumentMaintenanceControlDto [redacted]");
     }

@@ -21,7 +21,7 @@ public sealed class BookingPaymentOperations(ITourStore tours, IPaymentHistorySt
             {
                 return result;
             }
-            await histories.Save(tour, bookingId, ct);
+            histories.Save(tour, bookingId);
             return result;
         }, ct);
 }

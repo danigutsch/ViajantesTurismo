@@ -15,6 +15,12 @@ namespace ViajantesTurismo.Admin.Infrastructure.Payments;
 /// <param name="protection">Provides the data protectors for snapshots and artifacts.</param>
 internal sealed class PaymentInstructionStore(AdminWriteDbContext context, PaymentProtection protection) : IPaymentInstructionStore
 {
+    private const string ReviewAccepted = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewAccepted);
+    private const string ReviewChangesRequested = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewChangesRequested);
+
+    /// <summary>Returns whether the row records an independent review, which counts as a part of the reviewed revision.</summary>
+    internal static bool IsReview(PaymentAuditRow row) => row.Operation is ReviewAccepted or ReviewChangesRequested;
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> GetDocumentIds(Guid bookingId, CancellationToken ct) => await context.Set<PaymentInstructionRow>().AsNoTracking()
         .Where(row => row.BookingId == bookingId).OrderByDescending(row => row.Revision).Select(row => row.DocumentId).ToArrayAsync(ct);
@@ -154,10 +160,8 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
             return null;
         }
 
-        const string accepted = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewAccepted);
-        const string changes = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewChangesRequested);
         var query = context.Set<PaymentAuditRow>().AsNoTracking()
-            .Where(row => row.TargetId == documentId && (row.Operation == accepted || row.Operation == changes));
+            .Where(row => row.TargetId == documentId && (row.Operation == ReviewAccepted || row.Operation == ReviewChangesRequested));
         var total = await query.CountAsync(ct);
         var window = PageWindow.Create(page, pageSize, total);
         var rows = await query.OrderBy(row => row.Sequence).Skip(window.Skip).Take(window.Take).ToArrayAsync(ct);

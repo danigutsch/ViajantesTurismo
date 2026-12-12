@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Scheduling;
@@ -6,7 +7,6 @@ using RecordingLoggerProvider = SharedKernel.Testing.Logging.RecordingLoggerProv
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -71,13 +71,12 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
         services.AddLogging();
         services.AddSingleton<IDocumentStore>(store);
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
-        services.AddSingleton<IReadCommittedTransaction>(new FakeReadCommittedTransaction());
+        services.AddScoped<DbContext>(_ => AdminReadDbContexts.Create());
         services.AddSingleton<IDispositionHoldGuard>(new FakeDispositionHoldGuard());
         services.AddSingleton<IDispositionHoldStore>(new InMemoryDispositionHoldStore());
         services.AddScoped<DocumentHoldGate>();
         services.AddSingleton<IDocumentPurgeEvidenceStore>(new FakeDocumentPurgeEvidenceStore());
         services.AddSingleton<IUnitOfWork>(new FakeUnitOfWork());
-        services.AddScoped<DocumentPurgeRunner>();
         services.AddMediator();
         var provider = services.BuildServiceProvider();
 

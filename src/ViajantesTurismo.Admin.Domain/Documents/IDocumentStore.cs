@@ -22,7 +22,7 @@ public interface IDocumentStore
     /// <returns>The sealed bytes, or <see langword="null" /> if the revision has no available artifact.</returns>
     Task<ReadOnlyMemory<byte>?> ReadFinalizedArtifactContent(Guid documentId, CancellationToken ct);
 
-    /// <summary>Atomically removes unfinalized expired document revisions, except those of a held lineage.</summary>
+    /// <summary>Removes unfinalized expired document revisions in the transaction of the caller, except those of a held lineage.</summary>
     /// <param name="now">The expiration cutoff.</param>
     /// <param name="heldLineages">Reports, once for all candidate lineages, which lineages a disposition hold restrains.</param>
     /// <param name="ct">A cancellation token.</param>

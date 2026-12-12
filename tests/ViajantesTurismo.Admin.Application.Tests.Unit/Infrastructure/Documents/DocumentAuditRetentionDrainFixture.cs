@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -38,19 +39,25 @@ internal sealed class DocumentAuditRetentionDrainFixture : IAsyncDisposable, IDi
     }
 
     /// <summary>
-    /// Creates a fixture whose fake store reports <paramref name="purgedCount"/> purged audits at <paramref name="now"/>.
+    /// Creates a fixture whose fake store reports <paramref name="purgedCount"/> purged audits at <paramref name="now"/>, or fails with
+    /// <paramref name="purgeFailure"/>, and whose saves fail with <paramref name="saveFailure"/> when it is given.
     /// </summary>
-    public static DocumentAuditRetentionDrainFixture Create(DateTimeOffset now, int purgedCount)
+    public static DocumentAuditRetentionDrainFixture Create(
+        DateTimeOffset now, int purgedCount, Exception? purgeFailure = null, Exception? saveFailure = null)
     {
-        var auditStore = new FakeDocumentAuditStore { PurgedCount = purgedCount };
+        var auditStore = new FakeDocumentAuditStore
+        {
+            PurgedCount = purgedCount,
+            PurgeFailure = purgeFailure,
+        };
         var services = new ServiceCollection();
         services.AddMetrics();
         services.AddLogging();
         services.AddSingleton<DocumentOperationTelemetry>();
         services.AddSingleton<IDocumentAuditStore>(auditStore);
-        services.AddSingleton<IUnitOfWork>(new FakeUnitOfWork());
+        services.AddSingleton<IUnitOfWork>(saveFailure is null ? new FakeUnitOfWork() : new ThrowingUnitOfWork(saveFailure));
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
-        services.AddSingleton<IReadCommittedTransaction>(new FakeReadCommittedTransaction());
+        services.AddScoped<DbContext>(_ => AdminReadDbContexts.Create());
         services.AddSingleton<IDispositionHoldGuard>(new FakeDispositionHoldGuard());
         services.AddSingleton<IDispositionHoldStore>(new InMemoryDispositionHoldStore());
         services.AddScoped<DocumentHoldGate>();
