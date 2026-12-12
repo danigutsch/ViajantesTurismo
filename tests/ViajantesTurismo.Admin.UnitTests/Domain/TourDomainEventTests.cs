@@ -43,6 +43,6 @@ public sealed class TourDomainEventTests
 
         // Assert
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors.ContainsKey("tourId").ShouldBeTrue();
+        errors.ContainsKey("id").ShouldBeTrue();
     }
 }

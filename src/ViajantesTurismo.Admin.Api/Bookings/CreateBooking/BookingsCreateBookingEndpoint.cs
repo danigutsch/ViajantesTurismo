@@ -40,6 +40,7 @@ internal static class BookingsCreateBookingEndpoint
         ArgumentNullException.ThrowIfNull(dto);
 
         var command = new CreateBookingCommand(
+            dto.Id,
             dto.TourId,
             dto.PrincipalCustomerId,
             dto.PrincipalBikeType,

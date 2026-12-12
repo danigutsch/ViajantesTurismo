@@ -18,6 +18,9 @@ internal sealed class DecidedReleaseStore(DocumentHoldReleaseRequest request) : 
         Task.FromResult(request.HoldId == holdId ? request : null);
 
     /// <inheritdoc />
+    public Task<bool> Exists(Guid requestId, CancellationToken ct) => Task.FromResult(request.Id == requestId);
+
+    /// <inheritdoc />
     public void Add(DocumentHoldReleaseRequest request) => throw new InvalidOperationException("The store accepts no new request.");
 
     /// <inheritdoc />

@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -10,11 +11,12 @@ namespace ViajantesTurismo.Admin.UnitTests.Application.Customers;
 public sealed class CustomerCommandRetryAndEmailTests
 {
     [Fact]
-    public async Task Retried_create_command_returns_the_customer_it_already_created_without_a_second_save()
+    public async Task A_repeated_create_is_an_already_created_conflict_before_the_email_check()
     {
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "retry.traveler@example.com");
         var command = new CreateCustomerCommand(
+            Guid.CreateVersion7(),
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -33,8 +35,7 @@ public sealed class CustomerCommandRetryAndEmailTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        retried.IsSuccess.ShouldBeTrue();
-        retried.Value.ShouldBe(command.CustomerId);
+        retried.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
         store.AllCustomers.ShouldHaveSingleItem().Id.ShouldBe(command.CustomerId);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }

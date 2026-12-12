@@ -14,6 +14,7 @@ public sealed class CreateCustomerCommandHandlerTests
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "traveler@example.com");
         var command = new CreateCustomerCommand(
+            Guid.CreateVersion7(),
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -41,6 +42,7 @@ public sealed class CreateCustomerCommandHandlerTests
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "traveler\uD800@example.com");
         var command = new CreateCustomerCommand(
+            Guid.CreateVersion7(),
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -66,6 +68,7 @@ public sealed class CreateCustomerCommandHandlerTests
         // Arrange
         var dto = DtoBuilders.BuildCreateCustomerDto(email: "invalid-details@example.com");
         var command = new CreateCustomerCommand(
+            Guid.CreateVersion7(),
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,

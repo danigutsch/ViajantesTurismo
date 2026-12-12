@@ -1,6 +1,7 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Mappings;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
@@ -36,13 +37,9 @@ public sealed class OpenSubjectRequestCommandHandler(
             return opened.ConvertError();
         }
 
-        var existing = await cases.GetById(input.Id, ct);
-        if (existing is not null)
+        if (await cases.GetById(input.Id, ct) is not null)
         {
-            return existing.Kind == kind && existing.SubjectCustomerId == input.SubjectCustomerId
-                && string.Equals(existing.CaseReference, input.CaseReference, StringComparison.Ordinal)
-                ? Result.Ok()
-                : SubjectRequestErrors.StateConflict();
+            return CreationErrors.AlreadyCreated();
         }
 
         if (await customers.GetById(input.SubjectCustomerId, ct) is null)

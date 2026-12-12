@@ -31,11 +31,6 @@ public sealed class CreateBookingCommandHandler(
             return TourErrors.TourNotFound().ConvertError<Guid>();
         }
 
-        if (tour.HasBooking(command.BookingId))
-        {
-            return Result.Ok(command.BookingId);
-        }
-
         var principalCustomer = await customerStore.GetById(command.PrincipalCustomerId, ct);
         if (principalCustomer is null)
         {

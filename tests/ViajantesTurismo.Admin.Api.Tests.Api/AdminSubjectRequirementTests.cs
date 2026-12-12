@@ -25,7 +25,7 @@ public sealed class AdminSubjectRequirementTests
     [InlineData("POST", "/api/v1/operations/branding-recovery/reseed-authorization")]
     [InlineData("POST", "/api/v1/operations/messaging/outbox/{id}/body")]
     [InlineData("POST", "/api/v1/operations/messaging/catalog-delivery/{id}/requeue")]
-    [InlineData("DELETE", "/api/v1/tours/{id}")]
+    [InlineData("DELETE", "/api/v1/tours/{id}?retirementId={id}")]
     public async Task A_caller_without_a_subject_is_unauthorized_and_nothing_is_dispatched(string method, string template)
     {
         // Arrange

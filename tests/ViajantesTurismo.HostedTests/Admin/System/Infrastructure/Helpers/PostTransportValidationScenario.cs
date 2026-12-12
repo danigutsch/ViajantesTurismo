@@ -119,22 +119,15 @@ internal sealed class PostTransportValidationScenario(
             : throw new InvalidOperationException($"Catalog tour '{tour.Id}' was not found after publication.");
     }
 
-    /// <summary>Waits for a retirement replay to confirm that Catalog has withdrawn the tour.</summary>
+    /// <summary>Waits for the retirement status to confirm that Catalog has withdrawn the tour.</summary>
     public async Task WaitForRetirement(Guid adminTourId, CancellationToken ct)
     {
-        var path = new Uri($"/api/v1/tours/{adminTourId:D}", UriKind.Relative);
+        var path = new Uri($"/api/v1/tours/{adminTourId:D}/retirement", UriKind.Relative);
         await Eventually.Until(
             async ct =>
             {
-                using var response = await adminApi.DeleteAsync(path, ct);
-                if (response.StatusCode is HttpStatusCode.Accepted)
-                {
-                    return null;
-                }
-
-                return response.StatusCode is HttpStatusCode.NoContent
-                    ? path
-                    : throw new HttpRequestException("Tour retirement replay failed.", null, response.StatusCode);
+                var retirement = await adminApi.GetFromJsonAsync<GetTourRetirementDto>(path, ct);
+                return retirement?.CompletedAt is null ? null : path;
             },
             ProjectionTimeout,
             ct);

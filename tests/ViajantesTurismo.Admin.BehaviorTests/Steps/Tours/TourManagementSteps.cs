@@ -30,6 +30,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     public async Task WhenIAttemptToCreateAnotherTourWithIdentifier(string identifier)
     {
         var command = new CreateTourCommand(
+            Guid.CreateVersion7(),
             identifier,
             "Another Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(2)),

@@ -43,7 +43,7 @@ public sealed class CustomerCreateTests
 
         // Assert
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
-        errors.ContainsKey("customerId").ShouldBeTrue();
+        errors.ContainsKey("id").ShouldBeTrue();
     }
 
     [Fact]

@@ -77,7 +77,7 @@ internal sealed class AdminWriteDbContext(
         return result;
     }
 
-    /// <summary>Saves tracked changes and reports a lost race for the initial staff member, whichever store starts the save.</summary>
+    /// <summary>Saves tracked changes and reports a lost race for an identifier, whichever store starts the save.</summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         try
@@ -87,6 +87,10 @@ internal sealed class AdminWriteDbContext(
         catch (DbUpdateException exception) when (StaffSchema.IsInitialMemberRace(exception))
         {
             throw new ConcurrencyConflictException(exception);
+        }
+        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
+        {
+            throw new UniqueConstraintViolationException(CallerSentIds.Rule, exception);
         }
     }
 

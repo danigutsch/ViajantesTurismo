@@ -79,7 +79,7 @@ internal static class TourRetirementReproductionScenario
                 throw new InvalidOperationException("The test client could not carry the attempt trace context.");
             }
 
-            using var deletion = await client.DeleteAsync(new Uri($"/api/v1/tours/{tour.Id}", UriKind.Relative), ct);
+            using var deletion = await client.DeleteAsync(new Uri($"/api/v1/tours/{tour.Id}?retirementId={Guid.CreateVersion7()}", UriKind.Relative), ct);
             using var status = await client.GetAsync(new Uri($"/api/v1/tours/{tour.Id}/retirement", UriKind.Relative), ct);
             retirementStatus = deletion.StatusCode;
             queryStatus = status.StatusCode;

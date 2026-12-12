@@ -78,7 +78,7 @@ public sealed class StaffDirectoryApiClientTests
     }
 
     [Fact]
-    public async Task Registering_a_member_posts_the_subject_and_display_name()
+    public async Task Registering_a_member_posts_the_identifier_subject_and_display_name()
     {
         // Arrange
         var request = string.Empty;
@@ -91,14 +91,16 @@ public sealed class StaffDirectoryApiClientTests
         });
         var sut = new StaffDirectoryApiClient(httpClient);
 
+        var memberId = Guid.CreateVersion7();
+
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { SubjectId = "subject-2", DisplayName = "Grace" },
+            new CreateStaffMemberDto { Id = memberId, SubjectId = "subject-2", DisplayName = "Grace" },
             TestContext.Current.CancellationToken);
 
         // Assert
         request.ShouldBe("POST /api/v1/staff");
-        body.ShouldBe("""{"subjectId":"subject-2","displayName":"Grace"}""");
+        body.ShouldBe($$"""{"id":"{{memberId}}","subjectId":"subject-2","displayName":"Grace"}""");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
     }
 
@@ -113,7 +115,7 @@ public sealed class StaffDirectoryApiClientTests
 
         // Act
         var outcome = await sut.Register(
-            new CreateStaffMemberDto { SubjectId = "subject-1", DisplayName = "Ada" },
+            new CreateStaffMemberDto { Id = Guid.CreateVersion7(), SubjectId = "subject-1", DisplayName = "Ada" },
             TestContext.Current.CancellationToken);
 
         // Assert

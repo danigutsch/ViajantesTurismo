@@ -53,6 +53,7 @@ public sealed class AdminEndpointDependencyCompositionTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         using var content = JsonContent.Create(new CreateTourDto
         {
+            Id = Guid.CreateVersion7(),
             Identifier = "composition-tour",
             Name = "Composition tour",
             StartDate = new DateOnly(2030, 1, 1),

@@ -23,6 +23,7 @@ public sealed class AdminApiSecurityBaselineTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var request = new CreateTourDto
         {
+            Id = Guid.CreateVersion7(),
             Identifier = "rate-limit-tour",
             Name = "Rate limit tour",
             StartDate = new DateOnly(2030, 1, 1),

@@ -31,10 +31,10 @@ internal static class ToursDeleteTourEndpoint
             .WithAdminMetadata("GetTourRetirement", "Retrieves the current tour retirement status.", "Retrieves tour retirement status.");
     }
 
-    private static async Task<Results<Accepted, NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> DeleteTour(
+    private static async Task<Results<Accepted, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> DeleteTour(
         [FromRoute] Guid id,
+        [FromQuery] Guid retirementId,
         [FromServices] ISender sender,
-        [FromServices] IQueryService queryService,
         [FromServices] TimeProvider timeProvider,
         HttpContext context,
         CancellationToken ct)
@@ -45,20 +45,17 @@ internal static class ToursDeleteTourEndpoint
             return TypedResults.Unauthorized();
         }
 
-        var result = await sender.Send(new DeleteTourCommand(id, actorId, timeProvider.GetUtcNow()), ct);
+        var result = await sender.Send(new DeleteTourCommand(id, retirementId, actorId, timeProvider.GetUtcNow()), ct);
         if (result.IsFailure)
         {
-            return AdminEndpointResults.MatchNotFoundConflictValidationFailure<Results<Accepted, NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>>(
+            return AdminEndpointResults.MatchNotFoundConflictValidationFailure<Results<Accepted, ValidationProblem, NotFound<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>>(
                 result,
                 () => result.ToNotFound(),
                 () => result.ToConflict(),
-                () => TypedResults.Unauthorized());
+                () => result.ToValidationProblem());
         }
 
-        var retirement = await queryService.GetTourRetirement(id, ct);
-        return retirement?.CompletedAt is not null
-            ? TypedResults.NoContent()
-            : TypedResults.Accepted(new Uri($"/api/v1/tours/{id}/retirement", UriKind.Relative));
+        return TypedResults.Accepted(new Uri($"/api/v1/tours/{id}/retirement", UriKind.Relative));
     }
 
     private static async Task<Results<Ok<GetTourRetirementDto>, NotFound<ProblemDetails>>> GetTourRetirement(

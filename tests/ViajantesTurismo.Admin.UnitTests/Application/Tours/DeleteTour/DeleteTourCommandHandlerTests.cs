@@ -24,7 +24,7 @@ public sealed class DeleteTourCommandHandlerTests
         var handler = new DeleteTourCommandHandler(store, new FakeUnitOfWork());
 
         // Act
-        var result = await handler.Handle(new DeleteTourCommand(tour.Id, "admin-subject", RequestedAt), ct);
+        var result = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -53,7 +53,7 @@ public sealed class DeleteTourCommandHandlerTests
         var handler = new DeleteTourCommandHandler(store, unitOfWork);
 
         // Act
-        var result = await handler.Handle(new DeleteTourCommand(tour.Id, "admin-subject", RequestedAt), ct);
+        var result = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "admin-subject", RequestedAt), ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -62,7 +62,7 @@ public sealed class DeleteTourCommandHandlerTests
     }
 
     [Fact]
-    public async Task Repeated_retirement_keeps_the_original_marker_and_saves_once()
+    public async Task A_second_retirement_conflicts_and_keeps_the_original_marker()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -73,13 +73,13 @@ public sealed class DeleteTourCommandHandlerTests
         var handler = new DeleteTourCommandHandler(store, unitOfWork);
 
         // Act
-        var first = await handler.Handle(new DeleteTourCommand(tour.Id, "original-actor", RequestedAt), ct);
+        var first = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "original-actor", RequestedAt), ct);
         var marker = tour.RetirementId;
-        var second = await handler.Handle(new DeleteTourCommand(tour.Id, "another-actor", RequestedAt.AddMinutes(1)), ct);
+        var second = await handler.Handle(new DeleteTourCommand(tour.Id, Guid.CreateVersion7(), "another-actor", RequestedAt.AddMinutes(1)), ct);
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        second.IsSuccess.ShouldBeTrue();
+        second.ShouldBe(TourErrors.TourIsRetired());
         tour.RetirementId.ShouldBe(marker);
         tour.RetiredAt.ShouldBe(RequestedAt);
         var retirement = tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem();

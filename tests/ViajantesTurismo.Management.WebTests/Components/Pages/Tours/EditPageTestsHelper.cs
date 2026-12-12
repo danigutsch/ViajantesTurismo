@@ -8,6 +8,7 @@ internal static class EditPageTestsHelper
     {
         var createDto = new CreateTourDto
         {
+            Id = Guid.CreateVersion7(),
             Identifier = "CUBA2024",
             Name = "Cuba Adventure",
             StartDate = DateOnly.FromDateTime(new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Unspecified)),

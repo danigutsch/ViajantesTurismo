@@ -77,7 +77,7 @@ internal static class StaffDirectoryEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var result = await sender.Send(new RegisterStaffMemberCommand(input.SubjectId ?? string.Empty, input.DisplayName ?? string.Empty, actorId), ct);
+        var result = await sender.Send(new RegisterStaffMemberCommand(input.Id, input.SubjectId ?? string.Empty, input.DisplayName ?? string.Empty, actorId), ct);
         return result.Status switch
         {
             ResultStatus.Ok => TypedResults.Created(new Uri($"/api/v1/staff/{result.Value}", UriKind.Relative)),

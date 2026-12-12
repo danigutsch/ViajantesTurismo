@@ -81,7 +81,7 @@ else
 }
 
 @code {
-    private readonly StaffMemberFormModel _form = new();
+    private StaffMemberFormModel _form = new();
     private GetStaffDirectoryDto? _directory;
     private bool _loading = true;
     private bool _busy;
@@ -128,12 +128,11 @@ else
         }
 
         _busy = true;
-        var outcome = await StaffApi.Register(new CreateStaffMemberDto { SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() }, CancellationToken.None);
+        var outcome = await StaffApi.Register(new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() }, CancellationToken.None);
         _busy = false;
         if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
-            _form.SubjectId = string.Empty;
-            _form.DisplayName = string.Empty;
+            _form = new StaffMemberFormModel();
             await Load();
             Report("The staff member was added.", failed: false);
             return;

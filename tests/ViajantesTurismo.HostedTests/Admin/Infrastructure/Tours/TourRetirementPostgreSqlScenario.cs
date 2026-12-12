@@ -90,7 +90,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
     {
         await using var scope = provider.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        var command = new CreateBookingCommand(tourId, customerId, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tourId, customerId, BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
         var handler = new CreateBookingCommandHandler(services.GetRequiredService<ITourCommandStore>(),
             services.GetRequiredService<ICustomerStore>(), services.GetRequiredService<IUnitOfWork>(),

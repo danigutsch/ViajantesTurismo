@@ -35,7 +35,7 @@ public sealed class TourCapacityAndCurrencyGuardTests
         var retired = tour.Retire(Guid.CreateVersion7(), "owner", new DateTimeOffset(2030, 1, 5, 14, 0, 0, TimeSpan.Zero));
 
         // Assert
-        retired.Value.ShouldBeTrue();
+        retired.IsSuccess.ShouldBeTrue();
         tour.RetiredAt.ShouldNotBeNull();
         tour.CatalogRetirementAppliedAt.ShouldBeNull();
     }

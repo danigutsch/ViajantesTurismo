@@ -48,7 +48,7 @@ public sealed class StaffDirectoryDisplayNameTests
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
-        using var input = new StringContent("""{"subjectId":null,"displayName":null}""", System.Text.Encoding.UTF8, "application/json");
+        using var input = new StringContent("""{"id":"01980000-0000-7000-8000-000000000001","subjectId":null,"displayName":null}""", System.Text.Encoding.UTF8, "application/json");
 
         // Act
         using var response = await client.PostAsync(new Uri("/api/v1/staff", UriKind.Relative), input, ct);

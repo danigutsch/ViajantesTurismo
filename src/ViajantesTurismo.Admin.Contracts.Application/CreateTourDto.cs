@@ -7,6 +7,13 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// </summary>
 public sealed record CreateTourDto : IValidatableObject
 {
+    /// <summary>Gets the identifier the caller chose for the new tour. Sending it again is a conflict, never a second tour.</summary>
+    [Required]
+    public required Guid Id
+    {
+        get; init;
+    }
+
     /// <summary>
     /// A unique identifier for the tour.
     /// </summary>

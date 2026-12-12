@@ -3,6 +3,7 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
@@ -164,7 +165,7 @@ public sealed class SubjectRequestHandlerTests
     }
 
     [Fact]
-    public async Task Resending_the_same_open_request_is_safe_and_reusing_its_identifier_for_another_request_conflicts()
+    public async Task Reusing_a_case_identifier_is_an_already_created_conflict_whatever_the_request_holds()
     {
         // Arrange
         var harness = new SubjectRequestHarness();
@@ -182,8 +183,8 @@ public sealed class SubjectRequestHandlerTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        repeat.IsSuccess.ShouldBeTrue();
-        reused.Status.ShouldBe(ResultStatus.Conflict);
+        repeat.ShouldBe(CreationErrors.AlreadyCreated());
+        reused.ShouldBe(CreationErrors.AlreadyCreated());
         harness.Cases.Cases.ShouldHaveSingleItem();
     }
 

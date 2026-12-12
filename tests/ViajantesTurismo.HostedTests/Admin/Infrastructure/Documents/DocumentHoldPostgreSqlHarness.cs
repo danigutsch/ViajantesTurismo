@@ -152,18 +152,18 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
     /// <summary>Releases a hold as a synthetic actor.</summary>
     public async Task Release(Guid documentId, Guid holdId, CancellationToken ct)
     {
-        var command = new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0002"));
+        var command = new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.case-closed", AuditContext("actor-0002"));
         var result = await TryRelease(command, ct);
         result.IsSuccess.ShouldBeTrue();
     }
 
     /// <summary>Releases a hold as a synthetic actor and returns the outcome without asserting success.</summary>
     public async Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, CancellationToken ct) =>
-        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0003")), ct);
+        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.case-closed", AuditContext("actor-0003")), ct);
 
     /// <summary>Requests a release as the given actor and returns the outcome without asserting success.</summary>
     public async Task<Result<Hold>> TryRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
-        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext(actorId)), ct);
+        await TryRelease(new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.case-closed", AuditContext(actorId)), ct);
 
     /// <summary>Withdraws the pending release request of a hold as the given actor through the Admin transaction and rollback hook.</summary>
     public async Task<Result<Hold>> TryWithdrawRelease(Guid documentId, Guid holdId, string actorId, CancellationToken ct) =>
@@ -227,7 +227,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var command = new ReleaseDocumentHoldCommand(documentId, holdId, "reason.case-closed", AuditContext("actor-0003"));
+        var command = new ReleaseDocumentHoldCommand(documentId, holdId, Guid.CreateVersion7(), "reason.case-closed", AuditContext("actor-0003"));
         return await RunRelease(scope.ServiceProvider, command, ct);
     }
 

@@ -16,7 +16,7 @@ public sealed class TourRetirementMappingTests
         // Arrange
         var tour = EntityBuilders.BuildTour();
         var retirementId = Guid.CreateVersion7();
-        tour.Retire(retirementId, "admin-subject", RetiredAt).Value.ShouldBeTrue();
+        tour.Retire(retirementId, "admin-subject", RetiredAt).IsSuccess.ShouldBeTrue();
         var retired = tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem();
 
         // Act
@@ -37,7 +37,7 @@ public sealed class TourRetirementMappingTests
         // Arrange
         var tour = EntityBuilders.BuildTour();
         var retirementId = Guid.CreateVersion7();
-        tour.Retire(retirementId, "admin-subject", RetiredAt).Value.ShouldBeTrue();
+        tour.Retire(retirementId, "admin-subject", RetiredAt).IsSuccess.ShouldBeTrue();
         var retired = tour.GetDomainEvents().OfType<TourRetiredDomainEvent>().ShouldHaveSingleItem();
         var occurredAt = RetiredAt.AddSeconds(2);
 

@@ -23,14 +23,10 @@ public sealed class DeleteTourCommandHandler(
         var retirement = tour.Retire(command.RetirementId, command.ActorId, command.RequestedAt);
         if (retirement.IsFailure)
         {
-            return retirement.ConvertError();
+            return retirement;
         }
 
-        if (retirement.Value)
-        {
-            await unitOfWork.SaveEntities(ct);
-        }
-
+        await unitOfWork.SaveEntities(ct);
         return Result.Ok();
     }
 }

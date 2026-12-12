@@ -3155,10 +3155,15 @@
       },
       "ReleaseDocumentHoldDto": {
         "required": [
+          "id",
           "reasonCode"
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "reasonCode": {
             "maxLength": 128,
             "minLength": 0,

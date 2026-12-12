@@ -135,6 +135,7 @@ public class BookingContractValidationTests
     {
         var dto = new CreateBookingDto
         {
+            Id = Guid.CreateVersion7(),
             TourId = Guid.CreateVersion7(),
             PrincipalCustomerId = Guid.CreateVersion7(),
             PrincipalBikeType = BikeTypeDto.Regular,

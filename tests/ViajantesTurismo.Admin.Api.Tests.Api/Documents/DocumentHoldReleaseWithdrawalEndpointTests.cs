@@ -31,7 +31,7 @@ public sealed class DocumentHoldReleaseWithdrawalEndpointTests
             System.Text.Encoding.UTF8, "application/json");
         using var placed = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, ct);
         var holdId = holds.Holds.ShouldHaveSingleItem().Id;
-        using var releaseContent = new StringContent("""{"reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
+        using var releaseContent = new StringContent($$"""{"id":"{{Guid.CreateVersion7()}}","reasonCode":"reason.case-closed"}""", System.Text.Encoding.UTF8, "application/json");
         using var release = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds/{holdId}/release", UriKind.Relative), releaseContent, ct);
         var withdrawUri = new Uri($"/api/v1/documents/{documentId}/holds/{holdId}/release/withdraw", UriKind.Relative);
 

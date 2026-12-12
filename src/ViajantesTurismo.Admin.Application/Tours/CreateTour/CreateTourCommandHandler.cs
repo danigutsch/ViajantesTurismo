@@ -1,6 +1,7 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Tours.CreateTour;
@@ -24,7 +25,7 @@ public sealed class CreateTourCommandHandler(
 
         if (await tourStore.GetById(command.TourId, ct) is not null)
         {
-            return Result.Ok(command.TourId);
+            return CreationErrors.AlreadyCreated().ConvertError<Guid>();
         }
 
         if (await tourStore.IdentifierExists(command.Identifier, ct))

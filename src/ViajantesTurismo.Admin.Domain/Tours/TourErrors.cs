@@ -10,7 +10,7 @@ public static class TourErrors
     /// <summary>Indicates that a supplied key cannot identify a tour.</summary>
     public static Result InvalidTourId() => Result.Invalid(
         detail: "The tour identifier must not be empty.",
-        field: "tourId",
+        field: "id",
         message: "A tour identifier is required.");
 
     /// <summary>
@@ -189,11 +189,17 @@ public static class TourErrors
     /// <summary>Indicates that an active operation was attempted on a retired tour.</summary>
     public static Result TourIsRetired() => Result.Conflict(detail: "The tour is retired.");
 
-    /// <summary>Indicates that retirement could not be attributed to an authenticated actor and operation.</summary>
-    public static Result InvalidRetirementIdentity() => Result.Invalid(
-        detail: "A valid retirement identifier and authenticated actor are required.",
-        field: "retirement",
-        message: "The retirement operation could not be attributed.");
+    /// <summary>Indicates that retirement could not be attributed to an authenticated actor.</summary>
+    public static Result InvalidRetirementActor() => Result.Invalid(
+        detail: "An authenticated actor is required.",
+        field: "actor",
+        message: "The retirement could not be attributed.");
+
+    /// <summary>Indicates that a supplied identifier cannot identify a retirement.</summary>
+    public static Result InvalidRetirementId() => Result.Invalid(
+        detail: "The retirement identifier must not be empty.",
+        field: "retirementId",
+        message: "A retirement identifier is required.");
 
     /// <summary>
     /// Indicates that maximum capacity cannot be reduced below the current number of confirmed bookings.

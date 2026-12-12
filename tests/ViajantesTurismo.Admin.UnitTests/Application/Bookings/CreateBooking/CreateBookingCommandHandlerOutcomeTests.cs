@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -17,7 +18,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             new FakeTourStore(), new FakeCustomerStore(), unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(Guid.CreateVersion7(), Guid.CreateVersion7(), BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
 
         // Act
@@ -38,7 +39,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             tours, new FakeCustomerStore(), unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(tour.Id, Guid.CreateVersion7(), BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, Guid.CreateVersion7(), BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
 
         // Act
@@ -63,7 +64,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             tours, customers, unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(tour.Id, principal.Id, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, principal.Id, BikeTypeDto.Regular,
             Guid.CreateVersion7(), BikeTypeDto.EBike, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
 
         // Act
@@ -90,7 +91,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             tours, customers, unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(tour.Id, principal.Id, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, principal.Id, BikeTypeDto.Regular,
             companion.Id, BikeTypeDto.EBike, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, "Anniversary trip");
 
         // Act
@@ -108,7 +109,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
     }
 
     [Fact]
-    public async Task Handle_returns_the_existing_booking_without_adding_or_persisting_when_the_command_is_retried()
+    public async Task Handle_reports_a_repeated_command_as_already_created_without_adding_or_persisting()
     {
         // Arrange
         var tour = EntityBuilders.BuildTour();
@@ -120,7 +121,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             tours, customers, unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(tour.Id, principal.Id, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, principal.Id, BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
         var first = await handler.Handle(command, TestContext.Current.CancellationToken);
 
@@ -129,8 +130,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
 
         // Assert
         first.IsSuccess.ShouldBeTrue();
-        retried.IsSuccess.ShouldBeTrue();
-        retried.Value.ShouldBe(command.BookingId);
+        retried.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
         tour.Bookings.ShouldHaveSingleItem();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
@@ -148,7 +148,7 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateBookingCommandHandler(
             tours, customers, unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var command = new CreateBookingCommand(tour.Id, principal.Id, BikeTypeDto.Regular,
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, principal.Id, BikeTypeDto.Regular,
             null, null, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.Percentage, 150m, "Too generous", null);
 
         // Act

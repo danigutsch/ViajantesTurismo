@@ -61,7 +61,7 @@ public sealed class TourEndpointOutcomeTests
     }
 
     [Fact]
-    public async Task A_retired_tour_without_a_recorded_retirement_is_accepted_with_its_status_location()
+    public async Task A_retired_tour_is_accepted_with_its_status_location()
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
@@ -72,7 +72,8 @@ public sealed class TourEndpointOutcomeTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.DeleteAsync(new Uri($"/api/v1/tours/{tourId}", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await client.DeleteAsync(
+            new Uri($"/api/v1/tours/{tourId}?retirementId={Guid.CreateVersion7()}", UriKind.Relative), TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);

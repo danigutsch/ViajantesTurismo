@@ -2,6 +2,7 @@ using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Staff;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -48,14 +49,10 @@ public sealed class ReleaseDocumentHoldCommandHandler(
             return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.HoldNotFound().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.HoldNotFound);
         }
 
-        if (hold.IsReleased)
+        var releasable = await CheckReleasable(command.RequestId, hold, ct);
+        if (releasable.IsFailure)
         {
-            return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.HoldAlreadyReleased().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.StateConflict, hold);
-        }
-
-        if (await releaseStore.FindPending(hold.Id, ct) is not null)
-        {
-            return DocumentHoldRelease.DeferRejection(DocumentHoldErrors.ReleaseAlreadyRequested().ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.StateConflict, hold);
+            return DocumentHoldRelease.DeferRejection(releasable.ConvertError<Hold>(), command, command.DocumentId, command.HoldId, lineageId, DocumentAuditReasonCode.StateConflict, hold);
         }
 
         var reason = DocumentHoldRelease.ValidateReasonCode(command.ReasonCode);
@@ -89,5 +86,20 @@ public sealed class ReleaseDocumentHoldCommandHandler(
         }
 
         return await DocumentHoldRelease.Complete(hold, request.Value, command.DocumentId, command.AuditContext, auditWriter, history, ct);
+    }
+
+    private async Task<Result> CheckReleasable(Guid requestId, Hold hold, CancellationToken ct)
+    {
+        if (await releaseStore.Exists(requestId, ct))
+        {
+            return CreationErrors.AlreadyCreated();
+        }
+
+        if (hold.IsReleased)
+        {
+            return DocumentHoldErrors.HoldAlreadyReleased();
+        }
+
+        return await releaseStore.FindPending(hold.Id, ct) is null ? Result.Ok() : DocumentHoldErrors.ReleaseAlreadyRequested();
     }
 }

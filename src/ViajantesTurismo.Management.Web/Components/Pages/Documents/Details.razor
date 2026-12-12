@@ -385,6 +385,7 @@
     private string? _holdStatusMessage;
     private string? _holdErrorMessage;
     private string? _releaseErrorMessage;
+    private Guid _releaseRequestId;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -600,6 +601,7 @@
         _holdStatusMessage = null;
         _holdErrorMessage = null;
         _releaseErrorMessage = null;
+        _releaseRequestId = Guid.CreateVersion7();
         _releasingHold = hold;
     }
 
@@ -625,7 +627,7 @@
         _releaseErrorMessage = null;
         try
         {
-            var outcome = await DocumentsApi.ReleaseHold(CurrentDocumentId, hold.Id, new ReleaseDocumentHoldDto { ReasonCode = reasonCode }, CancellationToken.None);
+            var outcome = await DocumentsApi.ReleaseHold(CurrentDocumentId, hold.Id, new ReleaseDocumentHoldDto { Id = _releaseRequestId, ReasonCode = reasonCode }, CancellationToken.None);
             if (visitVersion != _documentVisitVersion)
             {
                 return;

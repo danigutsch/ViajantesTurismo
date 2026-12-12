@@ -449,14 +449,6 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         return Result.Ok();
     }
 
-    /// <summary>Checks whether this tour owns a booking with the given identifier.</summary>
-    /// <param name="bookingId">The booking identifier to look up.</param>
-    /// <returns>Whether this tour contains the booking.</returns>
-    public bool HasBooking(Guid bookingId)
-    {
-        return FindBooking(bookingId).HasValue;
-    }
-
     /// <summary>
     /// Adds a new booking to this tour.
     /// Validates that BikeType.None is not used per US-11 requirement (None is a placeholder value, not a valid booking choice).
@@ -524,14 +516,14 @@ public sealed partial class Tour : IAggregateRoot<Guid>
 
     private Result EnsureAcceptsBooking(Guid bookingId)
     {
+        if (FindBooking(bookingId).HasValue)
+        {
+            return CreationErrors.AlreadyCreated();
+        }
+
         if (IsRetired)
         {
             return TourErrors.TourIsRetired();
-        }
-
-        if (HasBooking(bookingId))
-        {
-            return BookingErrors.IdentifierAlreadyExists();
         }
 
         return IsFullyBooked

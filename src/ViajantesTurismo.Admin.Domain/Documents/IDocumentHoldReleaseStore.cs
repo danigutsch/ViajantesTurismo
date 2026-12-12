@@ -9,6 +9,12 @@ public interface IDocumentHoldReleaseStore
     /// <returns>The pending request, or <see langword="null" /> when none is pending.</returns>
     Task<DocumentHoldReleaseRequest?> FindPending(Guid holdId, CancellationToken ct);
 
+    /// <summary>Returns whether a release request with the identifier is stored, decided or not.</summary>
+    /// <param name="requestId">The release request identifier.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>Whether the request exists.</returns>
+    Task<bool> Exists(Guid requestId, CancellationToken ct);
+
     /// <summary>Stages a new release request.</summary>
     /// <param name="request">The request to add.</param>
     void Add(DocumentHoldReleaseRequest request);

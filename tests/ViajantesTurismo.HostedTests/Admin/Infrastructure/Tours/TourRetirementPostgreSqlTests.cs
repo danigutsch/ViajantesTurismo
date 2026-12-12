@@ -20,7 +20,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         var (scenario, tourId, _) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
         var result = await scenario.Retire(command, ct);
@@ -65,7 +65,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         var (scenario, tourId, _) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
         var exception = await Record.ExceptionAsync(async () =>
@@ -107,7 +107,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         var beforeHold = await holds.Get(documentId, holdId, ct);
         var (beforeBooking, beforeFinancialVersion, beforePaymentAudits, beforeLineage, beforeArtifacts, beforeDocumentAudits) =
             await scenario.ReadHistory(bookingId, documentId, ct);
-        var command = new DeleteTourCommand(tourId, "opaque-admin", TimeProvider.System.GetUtcNow());
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", TimeProvider.System.GetUtcNow());
 
         // Act
         var retired = await scenario.Retire(command, ct);
@@ -147,7 +147,7 @@ public sealed class TourRetirementPostgreSqlTests(PostgreSqlTestServerFixture fi
         await using var database = await fixture.CreateDatabase(ct);
         var (scenario, tourId, customerId) = await TourRetirementPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var ownedScenario = scenario;
-        var command = new DeleteTourCommand(tourId, "opaque-admin", RequestedAt);
+        var command = new DeleteTourCommand(tourId, Guid.CreateVersion7(), "opaque-admin", RequestedAt);
 
         // Act
         var (retired, booked) = await scenario.RaceBookingAndRetirement(command, customerId, retirementFirst, ct);

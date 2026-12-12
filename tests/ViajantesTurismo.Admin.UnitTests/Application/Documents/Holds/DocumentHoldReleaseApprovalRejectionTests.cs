@@ -149,7 +149,7 @@ public sealed class DocumentHoldReleaseApprovalRejectionTests
         var ct = TestContext.Current.CancellationToken;
         harness.AddActiveStaff(DocumentHoldHarness.ActorId, DocumentHoldHarness.SecondActorId);
         var placed = await harness.Place.Handle(harness.CreatePlaceCommand(), ct);
-        var command = new ReleaseDocumentHoldCommand(harness.DocumentId, placed.Value.Id, "reason closed", DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
+        var command = new ReleaseDocumentHoldCommand(harness.DocumentId, placed.Value.Id, Guid.CreateVersion7(), "reason closed", DocumentHoldHarness.CreateAuditContext(DocumentHoldHarness.ActorId));
 
         // Act
         var result = await harness.Release.Handle(command, ct);

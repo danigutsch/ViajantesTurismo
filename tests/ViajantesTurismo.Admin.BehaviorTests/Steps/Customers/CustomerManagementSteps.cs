@@ -351,6 +351,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     private async Task CreateCustomerCommandForEmail(string email)
     {
         var command = new CreateCustomerCommand(
+            CustomerId: Guid.CreateVersion7(),
             PersonalInfo: new PersonalInfoDto
             {
                 FirstName = "Jane",
