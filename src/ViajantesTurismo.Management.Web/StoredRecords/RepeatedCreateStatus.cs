@@ -1,4 +1,4 @@
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Says whether the latest values of a create form are stored, when the API already has its record.</summary>
 public enum RepeatedCreateStatus

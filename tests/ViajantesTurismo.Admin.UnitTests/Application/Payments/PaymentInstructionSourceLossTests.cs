@@ -26,7 +26,7 @@ public sealed class PaymentInstructionSourceLossTests
         var tours = tourGone ? new FakeTourStore() : scenario.Tours;
         var accounts = accountGone ? new InMemoryPaymentAccountStore() : scenario.Accounts;
         var workflow = new PaymentInstructionWorkflow(
-            scenario.Sender, scenario.Idempotency, scenario.Instructions, accounts, scenario.Documents, scenario.Queries, tours, tours,
+            scenario.Sender, scenario.Idempotency, scenario.Instructions, accounts, scenario.Documents, scenario.Queries, tours,
             scenario.UnitOfWork, scenario.Clock, scenario.Staffing, scenario.DispositionHistory);
         var command = new ApprovePaymentInstructionsCommand(
             await scenario.Target(documentId, ct), scenario.Change(documentId, FinancialReasonDto.InstructionApproved), "owner", PaymentApplicationInputs.Key());

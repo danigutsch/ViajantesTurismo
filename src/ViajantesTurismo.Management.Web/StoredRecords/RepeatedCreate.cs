@@ -1,7 +1,7 @@
 using System.Net;
 using SharedKernel.HttpClients;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>
 /// Keeps what one create form sent, so that a form sent again after a lost reply never reports later edits as saved.
@@ -11,8 +11,9 @@ namespace ViajantesTurismo.Management.Web.RepeatedCreates;
 internal sealed class RepeatedCreate<TRequest>
     where TRequest : class
 {
-    private readonly List<TRequest> _sent = [];
+    private readonly RecordEdit<TRequest> _edit = new();
     private Uri? _location;
+    private bool _updated;
 
     /// <summary>Gets whether the latest values of the form are stored.</summary>
     public RepeatedCreateStatus Status
@@ -43,7 +44,7 @@ internal sealed class RepeatedCreate<TRequest>
     private async Task<HttpOutcome> Create(TRequest request, ICreatedRecord<TRequest> record, CancellationToken ct)
     {
         Status = RepeatedCreateStatus.None;
-        Remember(request, record);
+        _edit.Remember(request, record);
         var outcome = await record.Create(request, ct);
         if (!outcome.AlreadyExisted())
         {
@@ -51,7 +52,7 @@ internal sealed class RepeatedCreate<TRequest>
         }
 
         _location = outcome.Location;
-        if (_sent.Count == 1)
+        if (!_updated && _edit.OwnVersions == 1)
         {
             // Every attempt sent these values, so they are the stored ones.
             return Stored();
@@ -65,54 +66,39 @@ internal sealed class RepeatedCreate<TRequest>
             return outcome;
         }
 
-        return Compare(request, current, record) ?? outcome;
-    }
-
-    private async Task<HttpOutcome> SaveChanges(TRequest request, IUpdatableRecord<TRequest> record, CancellationToken ct)
-    {
-        Status = RepeatedCreateStatus.ChangesNotSaved;
-        var stored = await record.ReadStored(request, ct);
-        if (stored is not { Kind: HttpOutcomeKind.Succeeded, Value: { } current })
-        {
-            return new HttpOutcome
-            {
-                Kind = stored.Kind,
-                StatusCode = stored.StatusCode
-            };
-        }
-
-        if (Compare(request, current, record) is { } saved)
-        {
-            return saved;
-        }
-
-        if (Status == RepeatedCreateStatus.ChangedByOthers)
-        {
-            return new HttpOutcome
-            {
-                Kind = HttpOutcomeKind.Conflict,
-                StatusCode = HttpStatusCode.Conflict,
-                Location = _location
-            };
-        }
-
-        // The reply to the update can be lost too. The next read then finds these values, which nobody else wrote.
-        Remember(request, record);
-        var outcome = await record.Update(request, ct);
-        return outcome.Kind == HttpOutcomeKind.Succeeded ? Stored() : outcome;
-    }
-
-    private HttpOutcome? Compare(TRequest request, TRequest current, ICreatedRecord<TRequest> record)
-    {
         if (record.AreSame(current, request))
         {
             return Stored();
         }
 
-        Status = record is not IUpdatableRecord<TRequest> || WasSent(current, record)
+        Status = record is not IUpdatableRecord<TRequest> || _edit.IsOwn(current, record)
             ? RepeatedCreateStatus.ChangesNotSaved
             : RepeatedCreateStatus.ChangedByOthers;
-        return null;
+        return outcome;
+    }
+
+    private async Task<HttpOutcome> SaveChanges(TRequest request, IUpdatableRecord<TRequest> record, CancellationToken ct)
+    {
+        Status = RepeatedCreateStatus.ChangesNotSaved;
+        var outcome = await _edit.Save(request, record, ct);
+        if (outcome.Kind == HttpOutcomeKind.Succeeded)
+        {
+            _updated = true;
+            return Stored();
+        }
+
+        if (!_edit.ChangedByOthers)
+        {
+            return outcome;
+        }
+
+        Status = RepeatedCreateStatus.ChangedByOthers;
+        return new HttpOutcome
+        {
+            Kind = HttpOutcomeKind.Conflict,
+            StatusCode = HttpStatusCode.Conflict,
+            Location = _location
+        };
     }
 
     private HttpOutcome Stored()
@@ -120,14 +106,4 @@ internal sealed class RepeatedCreate<TRequest>
         Status = RepeatedCreateStatus.None;
         return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, _location);
     }
-
-    private void Remember(TRequest request, ICreatedRecord<TRequest> record)
-    {
-        if (!WasSent(request, record))
-        {
-            _sent.Add(request);
-        }
-    }
-
-    private bool WasSent(TRequest values, ICreatedRecord<TRequest> record) => _sent.Exists(sent => record.AreSame(sent, values));
 }

@@ -6,7 +6,7 @@ namespace ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 
 /// <summary>Retires the locked tour and saves its transition in the mediator transaction.</summary>
 public sealed class DeleteTourCommandHandler(
-    ITourCommandStore tourStore,
+    ITourStore tourStore,
     IUnitOfWork unitOfWork) : ICommandHandler<DeleteTourCommand, Result>
 {
     /// <inheritdoc />
@@ -14,8 +14,8 @@ public sealed class DeleteTourCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var storedTour = await tourStore.GetById(command.TourId, ct);
-        if (!storedTour.TryGetValue(out var tour))
+        var tour = await tourStore.GetById(command.TourId, ct);
+        if (tour is null)
         {
             return TourErrors.TourNotFound();
         }

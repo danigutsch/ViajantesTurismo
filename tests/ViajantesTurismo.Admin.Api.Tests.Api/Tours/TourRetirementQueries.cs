@@ -30,7 +30,7 @@ internal sealed class TourRetirementQueries(Tour tour, DateTimeOffset? completed
     /// <inheritdoc />
     public Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
     /// <inheritdoc />
-    public Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
     /// <inheritdoc />
     public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct) =>
         throw new NotSupportedException();
@@ -39,7 +39,7 @@ internal sealed class TourRetirementQueries(Tour tour, DateTimeOffset? completed
     public Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct) =>
         throw new NotSupportedException();
     /// <inheritdoc />
-    public Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) => throw new NotSupportedException();
     /// <inheritdoc />
     public Task<GetBookingPageDto> GetBookingPage(string? page, BookingPageSort sort, bool descending, CancellationToken ct) =>
         throw new NotSupportedException();

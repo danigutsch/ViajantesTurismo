@@ -94,6 +94,25 @@ public sealed class TourRepeatedCreateTests : BunitContext
     }
 
     [Fact]
+    public async Task Save_changes_does_not_overwrite_a_change_between_its_check_and_its_update()
+    {
+        // Arrange
+        using var api = new LostReplyAdminApi(this);
+        var cut = Render<Add>();
+        await TourRepeatedCreateActions.ReachNotSavedYet(cut, api);
+        api.BeforeNextUpdate = static record => record["price"] = 1750;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("[role='alert']").TextContent.ShouldContain(ChangedByOthers, StringComparison.Ordinal);
+        cut.Find("#name").GetAttribute("value").ShouldBe("Cuba by bicycle");
+        api.OnlyRecord()["price"].ShouldNotBeNull().GetValue<int>().ShouldBe(1750);
+        api.OnlyRecord()["name"].ShouldNotBeNull().GetValue<string>().ShouldBe("Cuba Adventure");
+    }
+
+    [Fact]
     public async Task Save_changes_shows_the_fields_that_the_API_refused_and_can_then_succeed()
     {
         // Arrange

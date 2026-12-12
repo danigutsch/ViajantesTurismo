@@ -45,6 +45,7 @@ public sealed class TourUpdateDetailsSteps(TourContext tourContext)
     {
         var command = new UpdateTourCommand(
             tourContext.Tour.Id,
+            static _ => true,
             identifier,
             name,
             tourContext.Tour.Schedule.StartDate,
@@ -73,6 +74,7 @@ public sealed class TourUpdateDetailsSteps(TourContext tourContext)
         var longIdentifier = new string('X', length);
         var command = new UpdateTourCommand(
             tourContext.Tour.Id,
+            static _ => true,
             longIdentifier,
             name,
             tourContext.Tour.Schedule.StartDate,
@@ -95,6 +97,7 @@ public sealed class TourUpdateDetailsSteps(TourContext tourContext)
         var longName = new string('X', length);
         var command = new UpdateTourCommand(
             tourContext.Tour.Id,
+            static _ => true,
             identifier,
             longName,
             tourContext.Tour.Schedule.StartDate,

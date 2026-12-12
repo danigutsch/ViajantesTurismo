@@ -8,7 +8,6 @@ using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -80,7 +79,6 @@ internal static class AdminInfrastructureModuleTestServices
         if (tourStore is not null)
         {
             builder.Services.AddScoped<ITourStore>(_ => tourStore);
-            builder.Services.AddScoped<ITourCommandStore>(_ => tourStore);
         }
 
         if (customerStore is not null)

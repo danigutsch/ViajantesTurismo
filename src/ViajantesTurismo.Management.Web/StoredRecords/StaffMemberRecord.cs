@@ -1,7 +1,7 @@
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the member of the add-staff-member form. No endpoint updates a member.</summary>
 internal sealed class StaffMemberRecord(IStaffDirectoryApiClient staff) : ICreatedRecord<CreateStaffMemberDto>

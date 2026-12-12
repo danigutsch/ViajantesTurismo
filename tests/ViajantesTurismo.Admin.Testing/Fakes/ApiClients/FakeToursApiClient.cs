@@ -105,7 +105,10 @@ public sealed class FakeToursApiClient : IToursApiClient
         var tour = _tours.FirstOrDefault(t => t.Id == id);
         return tour is null
             ? HttpOutcomeMapper.Status<GetTourDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, tour);
+            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, tour) with
+            {
+                ETag = "\"1\""
+            };
     }
 
     public Task<HttpOutcome> CreateTour(CreateTourDto dto, CancellationToken ct)
@@ -147,7 +150,7 @@ public sealed class FakeToursApiClient : IToursApiClient
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, new Uri($"/api/v1/tours/{newTour.Id}", UriKind.Relative)));
     }
 
-    public Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, CancellationToken ct)
+    public Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, string entityTag, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ct.ThrowIfCancellationRequested();

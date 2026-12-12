@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Outcomes;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Tours;
+using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -51,7 +51,7 @@ public sealed class TourRetirementEndpointTests
         tours.Add(tour);
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.Replace(ServiceDescriptor.Singleton<ITourCommandStore>(tours));
+            services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, null)));
         });
@@ -95,7 +95,7 @@ public sealed class TourRetirementEndpointTests
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.Replace(ServiceDescriptor.Singleton<ITourCommandStore>(tours));
+            services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
             services.Replace(ServiceDescriptor.Singleton<IQueryService>(new TourRetirementQueries(tour, null)));
         });
@@ -127,7 +127,7 @@ public sealed class TourRetirementEndpointTests
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.Replace(ServiceDescriptor.Singleton<ITourCommandStore>(tours));
+            services.Replace(ServiceDescriptor.Singleton<ITourStore>(tours));
             services.Replace(ServiceDescriptor.Singleton<IUnitOfWork>(unitOfWork));
         });
         using var client = factory.CreateClient();

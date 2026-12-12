@@ -41,6 +41,26 @@ public sealed class TourCapacityAndCurrencyGuardTests
     }
 
     [Fact]
+    public void Only_the_first_answer_to_the_accepted_retirement_completes_it()
+    {
+        // Arrange
+        var tour = EntityBuilders.BuildTour();
+        var retirementId = Guid.CreateVersion7();
+        var appliedAt = new DateTimeOffset(2030, 1, 5, 15, 0, 0, TimeSpan.FromHours(1));
+        tour.Retire(retirementId, "owner", appliedAt.AddHours(-1)).IsSuccess.ShouldBeTrue();
+
+        // Act
+        tour.RecordCatalogRetirement(Guid.CreateVersion7(), appliedAt);
+        var afterOtherRetirement = tour.CatalogRetirementAppliedAt;
+        tour.RecordCatalogRetirement(retirementId, appliedAt);
+        tour.RecordCatalogRetirement(retirementId, appliedAt.AddDays(1));
+
+        // Assert
+        afterOtherRetirement.ShouldBeNull();
+        tour.CatalogRetirementAppliedAt.ShouldBe(appliedAt.ToUniversalTime());
+    }
+
+    [Fact]
     public void A_discount_on_a_booking_with_a_companion_reprices_both_travelers()
     {
         // Arrange

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Forms;
 using SharedKernel.HttpClients;
-using ViajantesTurismo.Management.Web.RepeatedCreates;
+using ViajantesTurismo.Management.Web.StoredRecords;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Catalog;
 

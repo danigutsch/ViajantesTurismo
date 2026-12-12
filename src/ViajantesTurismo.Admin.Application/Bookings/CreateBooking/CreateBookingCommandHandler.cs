@@ -1,7 +1,6 @@
 using ViajantesTurismo.Admin.Domain.Customers;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
@@ -10,7 +9,7 @@ namespace ViajantesTurismo.Admin.Application.Bookings.CreateBooking;
 /// Handles the creation of a new booking with application-level validation.
 /// </summary>
 public sealed class CreateBookingCommandHandler(
-    ITourCommandStore tourStore,
+    ITourStore tourStore,
     ICustomerStore customerStore,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : ICommandHandler<CreateBookingCommand, Result<Guid>>
@@ -25,8 +24,8 @@ public sealed class CreateBookingCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var storedTour = await tourStore.GetById(command.TourId, ct);
-        if (!storedTour.TryGetValue(out var tour))
+        var tour = await tourStore.GetById(command.TourId, ct);
+        if (tour is null)
         {
             return TourErrors.TourNotFound().ConvertError<Guid>();
         }

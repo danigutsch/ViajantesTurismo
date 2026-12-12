@@ -1,9 +1,9 @@
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
-/// <summary>Is the customer of the create-customer wizard.</summary>
+/// <summary>Is the customer of the create-customer wizard and of the edit form.</summary>
 internal sealed class CustomerRecord(ICustomersApiClient customers) : IUpdatableRecord<CreateCustomerDto>
 {
     /// <inheritdoc />
@@ -17,7 +17,7 @@ internal sealed class CustomerRecord(ICustomersApiClient customers) : IUpdatable
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> Update(CreateCustomerDto request, CancellationToken ct) =>
+    public async Task<HttpOutcome> Update(CreateCustomerDto request, string entityTag, CancellationToken ct) =>
         await customers.UpdateCustomer(
             request.Id,
             new UpdateCustomerDto
@@ -31,6 +31,7 @@ internal sealed class CustomerRecord(ICustomersApiClient customers) : IUpdatable
                 EmergencyContact = request.EmergencyContact,
                 MedicalInfo = request.MedicalInfo
             },
+            entityTag,
             ct);
 
     /// <inheritdoc />
@@ -80,7 +81,9 @@ internal sealed class CustomerRecord(ICustomersApiClient customers) : IUpdatable
         }
     };
 
-    private static CreateCustomerDto ToRequest(CustomerDetailsDto stored) => new()
+    /// <summary>Returns the stored details as the values that a form sends.</summary>
+    /// <param name="stored">The stored record.</param>
+    public static CreateCustomerDto ToRequest(CustomerDetailsDto stored) => new()
     {
         Id = stored.Id,
         PersonalInfo = stored.PersonalInfo,

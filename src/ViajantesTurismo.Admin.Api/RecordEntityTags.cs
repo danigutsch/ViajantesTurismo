@@ -1,0 +1,56 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Net.Http.Headers;
+using SharedKernel.HttpCaching.AspNetCore;
+using SharedKernel.Results;
+using ViajantesTurismo.Resources;
+
+namespace ViajantesTurismo.Admin.Api;
+
+/// <summary>Carries the version of a tour or a customer in the <c>ETag</c> of a read and the <c>If-Match</c> of an edit.</summary>
+internal static class RecordEntityTags
+{
+    /// <summary>Formats the strong entity tag of a version.</summary>
+    /// <param name="version">The stored version of the record.</param>
+    public static string Format(long version) => string.Create(CultureInfo.InvariantCulture, $"\"{version}\"");
+
+    /// <summary>Reads which versions the caller accepts as the one it edited.</summary>
+    /// <param name="request">The edit request.</param>
+    /// <param name="isExpectedVersion">Returns whether the caller accepts a stored version.</param>
+    /// <param name="problem">The 428 without <c>If-Match</c>, or the 400 for an unusable one.</param>
+    public static bool TryReadIfMatch(
+        HttpRequest request,
+        [NotNullWhen(true)] out Func<long, bool>? isExpectedVersion,
+        [NotNullWhen(false)] out ProblemHttpResult? problem)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        isExpectedVersion = null;
+        problem = null;
+        if (!request.Headers.TryGetValue(HeaderNames.IfMatch, out var values))
+        {
+            problem = PreconditionProblems.Required(extensions: ProblemCode(ApiProblemCodes.PreconditionRequired));
+            return false;
+        }
+
+        if (!IfMatchCondition.TryParse(values, out var condition))
+        {
+            problem = PreconditionProblems.InvalidIfMatch(extensions: ProblemCode(ApiProblemCodes.InvalidIfMatch));
+            return false;
+        }
+
+        isExpectedVersion = version => condition.Matches(Format(version));
+        return true;
+    }
+
+    /// <summary>Returns whether an edit failed because the record is no longer the version that the caller edited.</summary>
+    /// <param name="result">The result of the edit command.</param>
+    public static bool IsStale(Result result) =>
+        string.Equals(result.ErrorDetails?.Code, ResultErrorCodes.ConcurrencyConflict, StringComparison.Ordinal);
+
+    /// <summary>Creates the 412 of an edit that is based on an earlier version.</summary>
+    public static ProblemHttpResult Stale() => PreconditionProblems.Failed(extensions: ProblemCode(ApiProblemCodes.PreconditionFailed));
+
+    private static KeyValuePair<string, object?>[] ProblemCode(string code) => [new(ApiProblemCodes.ExtensionName, code)];
+}

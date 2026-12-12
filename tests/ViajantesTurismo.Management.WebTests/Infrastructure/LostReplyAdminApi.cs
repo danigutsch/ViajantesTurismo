@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing.Http;
@@ -7,7 +10,10 @@ using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Infrastructure;
 
-/// <summary>Keeps records in memory behind the Admin API routes, and can lose a request or the reply to a request that it carried out.</summary>
+/// <summary>
+/// Keeps records and their entity tags in memory behind the Admin API routes, and can lose a request or the reply to a request that it
+/// carried out.
+/// </summary>
 internal sealed class LostReplyAdminApi : IDisposable
 {
     private readonly Dictionary<string, JsonObject> _records = new(StringComparer.Ordinal);
@@ -56,6 +62,12 @@ internal sealed class LostReplyAdminApi : IDisposable
         get; set;
     }
 
+    /// <summary>Gets or sets what someone else does to the only record right before the API handles the next update.</summary>
+    public Action<JsonObject>? BeforeNextUpdate
+    {
+        get; set;
+    }
+
     /// <summary>Gets the address that the page shows.</summary>
     public string PageAddress => _context.Services.GetRequiredService<BunitNavigationManager>().Uri;
 
@@ -66,6 +78,15 @@ internal sealed class LostReplyAdminApi : IDisposable
     /// <summary>Refuses a write as a validation problem of one field.</summary>
     public static HttpResponseMessage ValidationProblem(string field, string message) =>
         HttpResponseFactory.Json(new JsonObject { ["errors"] = new JsonObject { [field] = new JsonArray(message) } }.ToJsonString(), HttpStatusCode.BadRequest);
+
+    /// <summary>Changes the version of a record and none of its details, as a new booking on a tour does.</summary>
+    /// <param name="record">The stored record.</param>
+    public static void RaiseVersion(JsonObject record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        record["otherParts"] = Guid.CreateVersion7();
+    }
 
     /// <summary>Returns the only stored record.</summary>
     public JsonObject OnlyRecord() => _records.Values.Single();
@@ -83,6 +104,11 @@ internal sealed class LostReplyAdminApi : IDisposable
         if (request.Method == HttpMethod.Get)
         {
             return Answer(request.PathAndQuery);
+        }
+
+        if (request.PathAndQuery.EndsWith("/options/search", StringComparison.Ordinal))
+        {
+            return HttpResponseFactory.Json("""{"items":[],"total":0}""");
         }
 
         if (LosesNextRequest)
@@ -106,9 +132,14 @@ internal sealed class LostReplyAdminApi : IDisposable
     {
         if (_records.TryGetValue(path, out var record))
         {
-            return ReadFailure is { } failure
-                ? new HttpResponseMessage(failure)
-                : HttpResponseFactory.Json(AsRead(record).ToJsonString());
+            if (ReadFailure is { } failure)
+            {
+                return new HttpResponseMessage(failure);
+            }
+
+            var read = HttpResponseFactory.Json(AsRead(record).ToJsonString());
+            read.Headers.ETag = EntityTagOf(record);
+            return read;
         }
 
         var listed = _records.Where(entry => entry.Key.StartsWith($"{path}/", StringComparison.Ordinal)).Select(entry => AsRead(entry.Value)).ToArray<JsonNode?>();
@@ -144,7 +175,7 @@ internal sealed class LostReplyAdminApi : IDisposable
 
         if (request.Method == HttpMethod.Put)
         {
-            return Update(request.PathAndQuery, body);
+            return Update(request, body);
         }
 
         var path = $"{request.PathAndQuery}/{body["id"]}";
@@ -162,17 +193,34 @@ internal sealed class LostReplyAdminApi : IDisposable
         return new HttpResponseMessage(HttpStatusCode.Created) { Headers = { Location = new Uri(path, UriKind.Relative) } };
     }
 
-    private HttpResponseMessage Update(string path, JsonObject body)
+    private HttpResponseMessage Update(CapturedHttpRequest request, JsonObject body)
     {
+        var path = request.PathAndQuery;
+        var changeByOthers = BeforeNextUpdate;
+        BeforeNextUpdate = null;
+        changeByOthers?.Invoke(_records[path]);
         if (TakeRefusal() is { } refusal)
         {
             return refusal;
+        }
+
+        if (request.Message.Headers.IfMatch is not { Count: > 0 } ifMatch)
+        {
+            return new HttpResponseMessage(HttpStatusCode.PreconditionRequired);
+        }
+
+        if (!ifMatch.Contains(EntityTagHeaderValue.Any) && !ifMatch.Contains(EntityTagOf(_records[path])))
+        {
+            return new HttpResponseMessage(HttpStatusCode.PreconditionFailed);
         }
 
         body["id"] = _records[path]["id"]?.DeepClone();
         _records[path] = body;
         return new HttpResponseMessage(HttpStatusCode.NoContent);
     }
+
+    private static EntityTagHeaderValue EntityTagOf(JsonObject record) =>
+        new($"\"{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(record.ToJsonString())))}\"");
 
     private HttpResponseMessage? TakeRefusal()
     {

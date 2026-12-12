@@ -35,6 +35,8 @@ else
         </div>
     }
 
+    <ChangedRecordNotice Show="_edit?.ChangedByOthers == true" RecordName="customer" RecordHref="@($"/customers/{Id}")" />
+
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
         <div class="alert alert-danger" role="alert">
@@ -376,6 +378,7 @@ else
     public Guid Id { get; set; }
 
     private CustomerFormModel _model = new();
+    private RecordEdit<CreateCustomerDto>? _edit;
     private bool _loading = true;
     private bool _loadFailed;
     private bool _notFound;
@@ -411,6 +414,7 @@ else
             return;
         }
 
+        _edit = new RecordEdit<CreateCustomerDto>(CustomerRecord.ToRequest(customer), customerOutcome.ETag);
         _model = new CustomerFormModel
         {
             PersonalInfo = PersonalInfoFormModel.FromDto(customer.PersonalInfo),
@@ -429,6 +433,11 @@ else
 
     private async Task HandleSubmit()
     {
+        if (_edit is null)
+        {
+            return;
+        }
+
         _isSubmitting = true;
         _success = false;
         _errorMessage = null;
@@ -439,8 +448,9 @@ else
 
         try
         {
-            var customer = new UpdateCustomerDto
+            var customer = new CreateCustomerDto
             {
+                Id = Id,
                 PersonalInfo = _model.PersonalInfo.ToDto(),
                 IdentificationInfo = _model.IdentificationInfo.ToDto(),
                 ContactInfo = _model.ContactInfo.ToDto(),
@@ -451,10 +461,17 @@ else
                 MedicalInfo = _model.MedicalInfo.ToDto()
             };
 
-            var outcome = await CustomersApi.UpdateCustomer(Id, customer, CancellationToken.None);
+            var outcome = await _edit.Save(customer, new CustomerRecord(CustomersApi), CancellationToken.None);
+            if (_edit.ChangedByOthers)
+            {
+                return;
+            }
+
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the customer")).For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the customer"))
+                    .With(HttpOutcomeKind.NotFound, "This customer was removed after you opened it. Your changes are not saved.")
+                    .For(outcome.Kind);
                 return;
             }
 

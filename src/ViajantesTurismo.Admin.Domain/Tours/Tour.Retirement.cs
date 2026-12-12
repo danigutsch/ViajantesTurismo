@@ -58,4 +58,15 @@ public sealed partial class Tour
         _domainEvents.Add(new TourRetiredDomainEvent(Id, retirementId, actorId, retiredAtUtc));
         return Result.Ok();
     }
+
+    /// <summary>Records when Catalog applied the retirement; a repeat and the answer to another retirement change nothing.</summary>
+    /// <param name="retirementId">The retirement that Catalog applied.</param>
+    /// <param name="appliedAt">The instant when Catalog withdrew the tour.</param>
+    public void RecordCatalogRetirement(Guid retirementId, DateTimeOffset appliedAt)
+    {
+        if (RetirementId == retirementId)
+        {
+            CatalogRetirementAppliedAt ??= appliedAt.ToUniversalTime();
+        }
+    }
 }

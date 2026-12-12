@@ -2,7 +2,7 @@ using System.Net;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the release that the release-hold dialog requests. No endpoint updates its reason.</summary>
 internal sealed class HoldReleaseRecord(IDocumentsApiClient documents, Guid documentId, Guid holdId) : ICreatedRecord<ReleaseDocumentHoldDto>

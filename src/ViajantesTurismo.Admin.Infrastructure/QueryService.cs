@@ -9,6 +9,7 @@ using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -90,13 +91,13 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
 
     /// <inheritdoc />
     public async Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) =>
-        await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct);
+        (await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id), ct))?.Value;
 
     /// <inheritdoc />
-    public async Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) =>
+    public async Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) =>
         await ReadTourDetail(dbContext.Tours.Where(tour => tour.Id == id && tour.RetirementId == null), ct);
 
-    private static async Task<GetTourDto?> ReadTourDetail(IQueryable<Tour> tours, CancellationToken ct)
+    private static async Task<Versioned<GetTourDto>?> ReadTourDetail(IQueryable<Tour> tours, CancellationToken ct)
     {
         var row = await tours.Select(tour => new
         {
@@ -105,7 +106,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         }).SingleOrDefaultAsync(ct);
-        return row is null ? null : MapTour(row.Tour, row.CurrentCustomerCount);
+        return row is null ? null : new Versioned<GetTourDto>(MapTour(row.Tour, row.CurrentCustomerCount), row.Tour.Version);
     }
 
     /// <inheritdoc />
@@ -222,72 +223,69 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     }
 
     /// <inheritdoc />
-    public async Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct)
+    public async Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct)
     {
         var customer = await dbContext.Customers.FindAsync([id], ct);
-        if (customer is null)
-        {
-            return null;
-        }
-
-        return new CustomerDetailsDto
-        {
-            Id = customer.Id,
-            PersonalInfo = new PersonalInfoDto
-            {
-                FirstName = customer.PersonalInfo.FirstName,
-                LastName = customer.PersonalInfo.LastName,
-                BirthDate = customer.PersonalInfo.BirthDate.Value,
-                Gender = customer.PersonalInfo.Gender,
-                Nationality = customer.PersonalInfo.Nationality,
-                Occupation = customer.PersonalInfo.Occupation
-            },
-            IdentificationInfo = new IdentificationInfoDto
-            {
-                NationalId = customer.IdentificationInfo.NationalId,
-                IdNationality = customer.IdentificationInfo.IdNationality
-            },
-            ContactInfo = new ContactInfoDto
-            {
-                Email = customer.ContactInfo.Email.Value,
-                Mobile = customer.ContactInfo.Mobile.Value,
-                Instagram = customer.ContactInfo.Instagram,
-                Facebook = customer.ContactInfo.Facebook
-            },
-            Address = new AddressDto
-            {
-                Street = customer.Address.Street,
-                Complement = customer.Address.Complement,
-                Neighborhood = customer.Address.Neighborhood,
-                PostalCode = customer.Address.PostalCode,
-                City = customer.Address.City,
-                State = customer.Address.State,
-                Country = customer.Address.Country.Value
-            },
-            PhysicalInfo = new PhysicalInfoDto
-            {
-                WeightKg = customer.PhysicalInfo.WeightKg,
-                HeightCentimeters = customer.PhysicalInfo.HeightCentimeters,
-                BikeType = BookingMapper.MapToBikeTypeDto(customer.PhysicalInfo.BikeType)
-            },
-            AccommodationPreferences = new AccommodationPreferencesDto
-            {
-                RoomType = BookingMapper.MapToRoomTypeDto(customer.AccommodationPreferences.RoomType),
-                BedType = BookingMapper.MapToBedTypeDto(customer.AccommodationPreferences.BedType),
-                CompanionId = customer.AccommodationPreferences.CompanionId
-            },
-            EmergencyContact = new EmergencyContactDto
-            {
-                Name = customer.EmergencyContact.Name,
-                Mobile = customer.EmergencyContact.Mobile.Value
-            },
-            MedicalInfo = new MedicalInfoDto
-            {
-                Allergies = customer.MedicalInfo.Allergies,
-                AdditionalInfo = customer.MedicalInfo.AdditionalInfo
-            }
-        };
+        return customer is null ? null : new Versioned<CustomerDetailsDto>(MapCustomer(customer), customer.Version);
     }
+
+    private static CustomerDetailsDto MapCustomer(Customer customer) => new()
+    {
+        Id = customer.Id,
+        PersonalInfo = new PersonalInfoDto
+        {
+            FirstName = customer.PersonalInfo.FirstName,
+            LastName = customer.PersonalInfo.LastName,
+            BirthDate = customer.PersonalInfo.BirthDate.Value,
+            Gender = customer.PersonalInfo.Gender,
+            Nationality = customer.PersonalInfo.Nationality,
+            Occupation = customer.PersonalInfo.Occupation
+        },
+        IdentificationInfo = new IdentificationInfoDto
+        {
+            NationalId = customer.IdentificationInfo.NationalId,
+            IdNationality = customer.IdentificationInfo.IdNationality
+        },
+        ContactInfo = new ContactInfoDto
+        {
+            Email = customer.ContactInfo.Email.Value,
+            Mobile = customer.ContactInfo.Mobile.Value,
+            Instagram = customer.ContactInfo.Instagram,
+            Facebook = customer.ContactInfo.Facebook
+        },
+        Address = new AddressDto
+        {
+            Street = customer.Address.Street,
+            Complement = customer.Address.Complement,
+            Neighborhood = customer.Address.Neighborhood,
+            PostalCode = customer.Address.PostalCode,
+            City = customer.Address.City,
+            State = customer.Address.State,
+            Country = customer.Address.Country.Value
+        },
+        PhysicalInfo = new PhysicalInfoDto
+        {
+            WeightKg = customer.PhysicalInfo.WeightKg,
+            HeightCentimeters = customer.PhysicalInfo.HeightCentimeters,
+            BikeType = BookingMapper.MapToBikeTypeDto(customer.PhysicalInfo.BikeType)
+        },
+        AccommodationPreferences = new AccommodationPreferencesDto
+        {
+            RoomType = BookingMapper.MapToRoomTypeDto(customer.AccommodationPreferences.RoomType),
+            BedType = BookingMapper.MapToBedTypeDto(customer.AccommodationPreferences.BedType),
+            CompanionId = customer.AccommodationPreferences.CompanionId
+        },
+        EmergencyContact = new EmergencyContactDto
+        {
+            Name = customer.EmergencyContact.Name,
+            Mobile = customer.EmergencyContact.Mobile.Value
+        },
+        MedicalInfo = new MedicalInfoDto
+        {
+            Allergies = customer.MedicalInfo.Allergies,
+            AdditionalInfo = customer.MedicalInfo.AdditionalInfo
+        }
+    };
 
     /// <inheritdoc />
     public async Task<GetBookingPageDto> GetBookingPage(string? page, BookingPageSort sort, bool descending, CancellationToken ct)

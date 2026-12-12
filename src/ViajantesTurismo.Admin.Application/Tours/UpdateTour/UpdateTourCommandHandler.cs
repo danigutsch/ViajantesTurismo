@@ -9,7 +9,7 @@ namespace ViajantesTurismo.Admin.Application.Tours.UpdateTour;
 /// Handles the update of an existing tour with validation for uniqueness and business rules.
 /// </summary>
 public sealed class UpdateTourCommandHandler(
-    ITourCommandStore tourStore,
+    ITourStore tourStore,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateTourCommand, Result>
 {
     /// <summary>
@@ -22,10 +22,15 @@ public sealed class UpdateTourCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var storedTour = await tourStore.GetById(command.TourId, ct);
-        if (!storedTour.TryGetValue(out var tour))
+        var tour = await tourStore.GetById(command.TourId, ct);
+        if (tour is null)
         {
             return TourErrors.TourNotFound();
+        }
+
+        if (!command.IsExpectedVersion(tour.Version))
+        {
+            return ConcurrencyConflictResults.Stale();
         }
 
         if (await tourStore.IdentifierExistsExcluding(command.Identifier, command.TourId, ct))

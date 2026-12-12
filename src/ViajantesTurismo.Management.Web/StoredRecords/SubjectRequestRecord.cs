@@ -1,7 +1,7 @@
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the case of the open-request form. No endpoint updates what a case was opened with.</summary>
 internal sealed class SubjectRequestRecord(ISubjectRequestApiClient requests) : ICreatedRecord<CreateSubjectRequestDto>

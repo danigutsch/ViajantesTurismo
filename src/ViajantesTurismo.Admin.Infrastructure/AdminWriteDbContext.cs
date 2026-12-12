@@ -77,12 +77,20 @@ internal sealed class AdminWriteDbContext(
         return result;
     }
 
-    /// <summary>Saves tracked changes and reports a lost race for an identifier, whichever store starts the save.</summary>
+    /// <summary>
+    /// Saves tracked changes whichever store starts the save: raises the version of each changed tour and customer, and reports a lost
+    /// race for a version or an identifier.
+    /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        AggregateVersions.Raise(this);
         try
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (AggregateVersions.IsLostRace(exception))
+        {
+            throw new ConcurrencyConflictException(exception);
         }
         catch (DbUpdateException exception) when (StaffSchema.IsInitialMemberRace(exception))
         {

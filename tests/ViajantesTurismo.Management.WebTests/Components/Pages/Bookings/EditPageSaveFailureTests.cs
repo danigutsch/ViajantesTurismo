@@ -1,3 +1,5 @@
+using System.Net;
+using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -64,6 +66,28 @@ public sealed class EditPageSaveFailureTests : BunitContext
         fakeBookingsApi.UpdateBookingDiscountCallCount.ShouldBe(0);
         fakeBookingsApi.UpdateBookingNotesCallCount.ShouldBe(0);
         fakeBookingsApi.GetBookingByIdCallCount.ShouldBe(2);
+        cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
+        cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
+        failures.Reports.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Update_that_loses_to_another_change_keeps_the_typed_values_and_can_be_sent_again()
+    {
+        // Arrange
+        var booking = BuildBookingDto(notes: "Original notes");
+        fakeBookingsApi.AddBooking(booking);
+        fakeBookingsApi.SetUpdateBookingNotesOutcome(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
+        await cut.WaitForAssertionAsync(() => cut.Find("form"));
+        await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Attempted notes" });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(
+            "We couldn't update the booking, because the booking or its tour changed or does not allow it. Check the booking and try again.");
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
         failures.Reports.ShouldBeEmpty();

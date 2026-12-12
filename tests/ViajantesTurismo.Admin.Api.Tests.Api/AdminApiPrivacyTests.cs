@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -66,9 +66,10 @@ public sealed class AdminApiPrivacyTests
         var request = DtoBuilders.BuildUpdateCustomerDto(email: duplicateEmail);
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/customers/{targetCustomer.Id}", UriKind.Relative),
             request,
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
@@ -119,16 +120,17 @@ public sealed class AdminApiPrivacyTests
         tourStore.AddExistingTour(AdminApiPrivacyTestData.CreateTour(identifier));
         await using var factory = AdminApiTestHost.Create(services =>
         {
-            services.Replace(ServiceDescriptor.Scoped<ITourCommandStore>(_ => tourStore));
+            services.Replace(ServiceDescriptor.Scoped<ITourStore>(_ => tourStore));
             services.Replace(ServiceDescriptor.Scoped<IUnitOfWork, FakeUnitOfWork>());
         });
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/tours/{targetTour.Id}", UriKind.Relative),
             DtoBuilders.BuildUpdateTourDto(identifier: identifier),
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 

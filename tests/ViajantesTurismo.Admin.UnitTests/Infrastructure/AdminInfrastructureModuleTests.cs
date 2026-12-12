@@ -144,7 +144,6 @@ public sealed class AdminInfrastructureModuleTests
         var unitOfWork = services.UnitOfWork;
         var queryService = services.QueryService;
         var tourStore = services.TourStore;
-        var tourCommandStore = services.TourCommandStore;
         var customerStore = services.CustomerStore;
         var documentStore = services.DocumentStore;
         var outbox = services.Outbox;
@@ -157,7 +156,6 @@ public sealed class AdminInfrastructureModuleTests
         unitOfWork.ShouldBeOfType<AdminWriteDbContext>();
         queryService.ShouldBeOfType<QueryService>();
         tourStore.ShouldBeOfType<TourStore>();
-        tourCommandStore.ShouldBeOfType<TourCommandStore>();
         customerStore.ShouldBeOfType<CustomerStore>();
         documentStore.ShouldBeOfType<DocumentStore>();
         outbox.ShouldNotBeNull();
@@ -182,19 +180,17 @@ public sealed class AdminInfrastructureModuleTests
     }
 
     [Fact]
-    public void AddInfrastructure_preserves_supplied_tour_stores()
+    public void AddInfrastructure_preserves_a_supplied_tour_store()
     {
         // Arrange
         var suppliedStore = new FakeTourStore();
         using var services = AdminInfrastructureModuleTestServices.CreateWithInfrastructureModule(tourStore: suppliedStore);
 
         // Act
-        var aggregateStore = services.TourStore;
-        var commandStore = services.TourCommandStore;
+        var tourStore = services.TourStore;
 
         // Assert
-        aggregateStore.ShouldBeSameAs(suppliedStore);
-        commandStore.ShouldBeSameAs(suppliedStore);
+        tourStore.ShouldBeSameAs(suppliedStore);
     }
 
     [Fact]
@@ -216,10 +212,10 @@ public sealed class AdminInfrastructureModuleTests
     {
         // Arrange
         using var services = AdminInfrastructureModuleTestServices.CreateWithTourPersistenceOnly();
-        Action resolveCommandStore = () => _ = services.TourCommandStore;
+        Action resolveStore = () => _ = services.TourStore;
 
         // Act
-        var error = resolveCommandStore.ShouldThrow<InvalidOperationException>();
+        var error = resolveStore.ShouldThrow<InvalidOperationException>();
 
         // Assert
         error.Message.ShouldContain(nameof(AdminWriteDbContext), StringComparison.Ordinal);

@@ -27,7 +27,7 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
     }
 
     [Fact]
-    public async Task Finds_the_owning_tour_for_an_existing_booking_in_a_transaction()
+    public async Task Finds_the_owning_tour_for_an_existing_booking()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -42,13 +42,12 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
         var missing = await Scenario.GetByBookingId(Guid.CreateVersion7(), ct);
 
         // Assert
-        found.HasValue.ShouldBeTrue();
-        found.Value.ShouldNotBeNull().Id.ShouldBe(tour.Id);
-        missing.HasValue.ShouldBeFalse();
+        found.ShouldNotBeNull().Id.ShouldBe(tour.Id);
+        missing.ShouldBeNull();
     }
 
     [Fact]
-    public async Task Finds_the_tour_and_its_bookings_in_a_transaction()
+    public async Task Finds_the_tour_and_its_bookings()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -61,15 +60,14 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
         var missing = await Scenario.GetById(Guid.CreateVersion7(), ct);
 
         // Assert
-        found.HasValue.ShouldBeTrue();
-        var loadedTour = found.Value.ShouldNotBeNull();
+        var loadedTour = found.ShouldNotBeNull();
         loadedTour.Id.ShouldBe(tour.Id);
         loadedTour.Bookings.ShouldHaveSingleItem().Id.ShouldBe(booking.Id);
-        missing.HasValue.ShouldBeFalse();
+        missing.ShouldBeNull();
     }
 
     [Fact]
-    public async Task Command_lookup_requires_an_active_transaction()
+    public async Task An_identifier_is_taken_only_when_a_tour_other_than_the_excluded_one_uses_it()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -77,15 +75,18 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
         await Scenario.Seed(tour, ct);
 
         // Act
-        Func<Task> load = () => Scenario.GetByIdWithoutTransaction(tour.Id, ct);
-        var error = await load.ShouldThrow<InvalidOperationException>();
+        var whileEditingTheTour = await Scenario.IdentifierExistsExcluding(tour.Identifier, tour.Id, ct);
+        var whileEditingAnotherTour = await Scenario.IdentifierExistsExcluding(tour.Identifier, Guid.CreateVersion7(), ct);
+        var unusedIdentifier = await Scenario.IdentifierExistsExcluding(tour.Identifier + "-UNUSED", Guid.CreateVersion7(), ct);
 
         // Assert
-        error.Message.ShouldContain("requires an active transaction", StringComparison.Ordinal);
+        whileEditingTheTour.ShouldBeFalse();
+        whileEditingAnotherTour.ShouldBeTrue();
+        unusedIdentifier.ShouldBeFalse();
     }
 
     [Fact]
-    public async Task Failed_confirmation_result_aborts_the_save_and_releases_the_tour_row()
+    public async Task Failed_confirmation_result_rolls_the_confirmation_back()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -100,12 +101,11 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
 
         // Assert
         result.ShouldBe(failure);
-        reloaded.HasValue.ShouldBeTrue();
-        reloaded.Value.ShouldNotBeNull().Bookings.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
+        reloaded.ShouldNotBeNull().Bookings.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Thrown_confirmation_failure_aborts_the_save_and_releases_the_tour_row()
+    public async Task Thrown_confirmation_failure_rolls_the_confirmation_back()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -121,7 +121,6 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
 
         // Assert
         exception.ShouldBeSameAs(failure);
-        reloaded.HasValue.ShouldBeTrue();
-        reloaded.Value.ShouldNotBeNull().Bookings.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
+        reloaded.ShouldNotBeNull().Bookings.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
     }
 }

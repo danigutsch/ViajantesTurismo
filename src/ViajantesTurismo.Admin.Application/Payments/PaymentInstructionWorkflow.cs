@@ -5,7 +5,6 @@ using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
-using ViajantesTurismo.Admin.Application.Tours;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -16,7 +15,7 @@ namespace ViajantesTurismo.Admin.Application.Payments;
 
 /// <summary>Coordinates revision-preconditioned instruction approval, protected finalization and revalidated authenticated delivery.</summary>
 public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIdempotency commands, IPaymentInstructionStore instructions,
-    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, ITourCommandStore commandTours, IUnitOfWork unitOfWork, TimeProvider clock, StaffingReader staffing, IDocumentDispositionHistoryStore history)
+    IPaymentAccountStore accounts, IDocumentStore documents, IDocumentQueryService queries, ITourStore tours, IUnitOfWork unitOfWork, TimeProvider clock, StaffingReader staffing, IDocumentDispositionHistoryStore history)
 {
     /// <summary>Applies an explicit confirmed lifecycle action; independent review uses a separate operation.</summary>
     /// <remarks>Finalization rechecks eligibility after all preparation, so no expired quote or retired recipient may be finalized.</remarks>
@@ -57,7 +56,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         var fingerprint = PaymentCommandFingerprint.Create(target.BookingId, documentId, actorId, input, PaymentFinancialContractJsonContext.Default.UpdatePaymentInstructionsDto);
         return await commands.Execute(scope, key, fingerprint, async () =>
         {
-            var tour = await commandTours.GetByBookingIdForPaymentUpdate(target.BookingId, ct);
+            var tour = await tours.GetByBookingId(target.BookingId, ct);
             var loaded = await Load(target, ct);
             if (loaded.IsFailure)
             {
@@ -181,7 +180,6 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         var fingerprint = PaymentCommandFingerprint.Create(target.BookingId, documentId, actorId, input, PaymentFinancialContractJsonContext.Default.ReviewPaymentInstructionsDto);
         return await commands.Execute(scope, key, fingerprint, async () =>
         {
-            _ = await commandTours.GetByBookingIdForPaymentUpdate(target.BookingId, ct);
             var loaded = await Load(target, ct);
             if (loaded.IsFailure)
             {
@@ -226,7 +224,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         {
             return FinancialErrors.Invalid("actor").ConvertError<FinalizedDocumentArtifact>();
         }
-        var tour = await commandTours.GetByBookingIdForPaymentUpdate(target.BookingId, ct);
+        var tour = await tours.GetByBookingId(target.BookingId, ct);
         var loaded = await Load(target, ct);
         if (loaded.IsFailure)
         {

@@ -66,7 +66,7 @@ public sealed class AdminApiClientIntegrationTests(ApiFixture fixture) : IClassF
             .Href.ShouldBe(outcome.Location.OriginalString);
 
         var updateRequest = DtoBuilders.BuildUpdateTourDto(identifier: created.Identifier, name: "Updated Contract Client Tour");
-        var updateOutcome = await sut.UpdateTour(tourId, updateRequest, cancellationToken);
+        var updateOutcome = await sut.UpdateTour(tourId, updateRequest, createdOutcome.ETag.ShouldNotBeNull(), cancellationToken);
 
         var updatedOutcome = await sut.GetTourById(tourId, cancellationToken);
         updateOutcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);

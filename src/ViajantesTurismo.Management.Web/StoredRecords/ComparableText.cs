@@ -1,7 +1,7 @@
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InputNormalization;
 
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Writes typed text as the API stores it, so typed and stored values can be compared. It never changes what is sent.</summary>
 internal static class ComparableText

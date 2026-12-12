@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
@@ -111,9 +112,10 @@ public sealed class AdminMediatorDispatchEndpointTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/tours/{Guid.CreateVersion7()}", UriKind.Relative),
             DtoBuilders.BuildUpdateTourDto(),
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert

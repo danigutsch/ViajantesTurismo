@@ -55,6 +55,7 @@ public sealed class CustomerCommandRetryAndEmailTests
         var dto = DtoBuilders.BuildUpdateCustomerDto(email: "placeholder@example.com");
         var command = new UpdateCustomerCommand(
             existing.Id,
+            static _ => true,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo with

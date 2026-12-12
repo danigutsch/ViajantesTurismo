@@ -33,7 +33,7 @@ public interface ICustomersApiClient
     /// </summary>
     /// <param name="id">The unique identifier of the customer.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The materialized customer-details outcome.</returns>
+    /// <returns>The materialized customer-details outcome, with the entity tag that the next update names.</returns>
     Task<HttpOutcome<CustomerDetailsDto>> GetCustomerById(Guid id, CancellationToken ct);
 
     /// <summary>
@@ -45,13 +45,17 @@ public interface ICustomersApiClient
     Task<HttpOutcome> CreateCustomer(CreateCustomerDto dto, CancellationToken ct);
 
     /// <summary>
-    /// Updates an existing customer.
+    /// Updates an existing customer when <paramref name="entityTag"/> still identifies its stored version.
     /// </summary>
     /// <param name="id">The unique identifier of the customer to update.</param>
     /// <param name="dto">The updated customer data.</param>
+    /// <param name="entityTag">The entity tag from the read that the edit started from.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The update outcome returned by the API.</returns>
-    Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, CancellationToken ct);
+    /// <returns>
+    /// The update outcome. When the customer changed after that read, nothing is stored and the outcome is an unexpected status with
+    /// status 412; read the customer again.
+    /// </returns>
+    Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, string entityTag, CancellationToken ct);
 
     /// <summary>
     /// Imports customers from a CSV file.

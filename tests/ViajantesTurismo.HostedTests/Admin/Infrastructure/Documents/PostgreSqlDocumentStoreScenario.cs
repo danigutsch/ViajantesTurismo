@@ -1856,10 +1856,10 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 INSERT INTO "Tours" (
                     "Id", "Identifier", "Name", "StartDate", "EndDate", "Price",
                     "DoubleRoomSupplementPrice", "RegularBikePrice", "EBikePrice", "Currency",
-                    "MinCustomers", "MaxCustomers", "IncludedServices")
+                    "MinCustomers", "MaxCustomers", "IncludedServices", "Version")
                 VALUES (
                     {tourId}, {tourIdentifier}, {tourIdentifier}, {bookingDate.AddDays(30)},
-                    {bookingDate.AddDays(37)}, 0, 0, 0, 0, 'USD', 1, 1, ARRAY['Document']);
+                    {bookingDate.AddDays(37)}, 0, 0, 0, 0, 'USD', 1, 1, ARRAY['Document'], 1);
                 """,
                 ct);
 

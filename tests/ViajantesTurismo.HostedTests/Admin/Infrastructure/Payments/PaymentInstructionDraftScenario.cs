@@ -77,8 +77,16 @@ internal sealed class PaymentInstructionDraftScenario
     /// <summary>Generates the payment instructions of the booking as <see cref="Owner" /> and returns the document identifier.</summary>
     internal async Task<Guid> Generate(PaymentTestSession session, CancellationToken ct)
     {
+        var generated = await TryGenerate(session, ct);
+        generated.IsSuccess.ShouldBeTrue();
+        return generated.Value;
+    }
+
+    /// <summary>Sends the generation of the payment instructions as <see cref="Owner" /> and returns its outcome.</summary>
+    internal async Task<SharedKernel.Results.Result<Guid>> TryGenerate(PaymentTestSession session, CancellationToken ct)
+    {
         var booking = _tour.Bookings.Single(item => item.Id == BookingId);
-        var generated = await session.Send(new GeneratePaymentInstructionsCommand(BookingId, null,
+        return await session.Send(new GeneratePaymentInstructionsCommand(BookingId, null,
             new GeneratePaymentInstructionsDto
             {
                 ExpectedVersion = booking.FinancialHistory?.Version ?? 0,
@@ -86,8 +94,6 @@ internal sealed class PaymentInstructionDraftScenario
                 ExpectedAccountVersion = _account.Version,
                 InstallmentIds = [_installment.Id]
             }, Owner, IdempotencyKey.From("draft-scenario-generate")), ct);
-        generated.IsSuccess.ShouldBeTrue();
-        return generated.Value;
     }
 
     /// <summary>

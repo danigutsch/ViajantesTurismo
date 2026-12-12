@@ -1,4 +1,4 @@
-namespace ViajantesTurismo.Management.Web.RepeatedCreates;
+namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Holds the text that a person types for an uploaded image.</summary>
 /// <param name="AltText">The image description.</param>

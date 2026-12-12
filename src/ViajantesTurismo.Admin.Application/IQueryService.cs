@@ -40,8 +40,8 @@ public interface IQueryService
     /// <returns>The tour DTO or null if not found.</returns>
     Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct);
 
-    /// <summary>Retrieves an active tour by ID or null if the tour is missing or retired.</summary>
-    Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct);
+    /// <summary>Retrieves an active tour and its version by ID, or null if the tour is missing or retired.</summary>
+    Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct);
 
     /// <summary>Retrieves the accepted retirement for a tour or null if it has no retirement.</summary>
     Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct);
@@ -61,12 +61,12 @@ public interface IQueryService
     Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct);
 
     /// <summary>
-    /// Retrieves customer details by ID.
+    /// Retrieves customer details and the version of the customer by ID.
     /// </summary>
     /// <param name="id">The customer ID.</param>
     /// <param name="ct">Cancellation token to cancel the operation.</param>
-    /// <returns>The customer details DTO or null if not found.</returns>
-    Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct);
+    /// <returns>The customer details DTO with its version, or null if not found.</returns>
+    Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct);
 
     /// <summary>Retrieves a bounded page of summaries and overall booking counts.</summary>
     /// <param name="page">The optional one-based page number.</param>

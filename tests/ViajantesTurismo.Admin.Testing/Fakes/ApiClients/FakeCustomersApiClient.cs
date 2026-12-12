@@ -142,7 +142,10 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
         var customer = _customerDetails.FirstOrDefault(c => c.Id == id);
         return Task.FromResult(customer is null
             ? HttpOutcomeMapper.Status<CustomerDetailsDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, customer));
+            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, customer) with
+            {
+                ETag = "\"1\""
+            });
     }
 
     public async Task<HttpOutcome<Guid?[]>> FindCustomerImportConflictIds(string[] emails, CancellationToken ct)
@@ -184,7 +187,7 @@ public sealed class FakeCustomersApiClient : ICustomersApiClient
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.Created, new Uri($"/api/v1/customers/{dto.Id}", UriKind.Relative)));
     }
 
-    public Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, CancellationToken ct)
+    public Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, string entityTag, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ct.ThrowIfCancellationRequested();

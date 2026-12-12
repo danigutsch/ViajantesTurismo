@@ -3,7 +3,7 @@ using System.Text;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
-using ViajantesTurismo.Management.Web.RepeatedCreates;
+using ViajantesTurismo.Management.Web.StoredRecords;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
 using ViajantesTurismo.Resources;
 using TestContext = Xunit.TestContext;

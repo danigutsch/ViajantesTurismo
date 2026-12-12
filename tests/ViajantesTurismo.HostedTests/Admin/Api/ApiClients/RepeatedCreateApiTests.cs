@@ -6,7 +6,7 @@ using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Integration.Helpers;
 using ViajantesTurismo.HostedTests.Admin.Api.Infrastructure;
-using ViajantesTurismo.Management.Web.RepeatedCreates;
+using ViajantesTurismo.Management.Web.StoredRecords;
 
 namespace ViajantesTurismo.HostedTests.Admin.Api.ApiClients;
 
@@ -114,7 +114,8 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
         };
         await sut.Submit(typed, record, ct);
         await sut.Submit(changed, record, ct);
-        await record.Update(byOthers, ct);
+        var read = await record.ReadStored(typed, ct);
+        await record.Update(byOthers, read.ETag.ShouldNotBeNull(), ct);
 
         // Act
         var outcome = await sut.Submit(changed, record, ct);

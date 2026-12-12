@@ -95,14 +95,16 @@ public sealed partial class CustomersApiClient(HttpClient httpClient, ILogger<Cu
     }
 
     /// <inheritdoc />
-    public async Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, CancellationToken ct)
+    public async Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, string entityTag, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entityTag);
 
         var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{RoutePrefix}/{id}", UriKind.Relative))
         {
             Content = JsonContent.Create(dto, Json.UpdateCustomerDto)
         };
+        request.Headers.IfMatch.ParseAdd(entityTag);
         return await HttpOutcomeMapper.Send(
             httpClient,
             request,

@@ -31,7 +31,7 @@ internal sealed class AbsoluteLocationCustomersApiClient : ICustomersApiClient
         });
 
     /// <inheritdoc />
-    public Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, CancellationToken ct) => throw new NotImplementedException();
+    public Task<HttpOutcome> UpdateCustomer(Guid id, UpdateCustomerDto dto, string entityTag, CancellationToken ct) => throw new NotImplementedException();
 
     /// <inheritdoc />
     public Task<HttpOutcome<ImportResultDto>> ImportCustomers(ReadOnlyMemory<byte> fileContent, string fileName, IProgress<long>? progress, CancellationToken ct) => throw new NotImplementedException();

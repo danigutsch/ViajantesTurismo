@@ -181,6 +181,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     /// <summary>Sets every booking status to pending.</summary>
     public async Task ResetBaselineBookingsToPendingCheckpoint(CancellationToken ct)
     {
+        await DbContext.Tours.LoadAsync(ct);
         var bookings = await DbContext.Set<Booking>().ToArrayAsync(ct);
         foreach (var booking in bookings)
         {
@@ -247,6 +248,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     /// <summary>Raises the base price of the first booking by one.</summary>
     public async Task AlterPendingBookingBasePrice(CancellationToken ct)
     {
+        await DbContext.Tours.LoadAsync(ct);
         var booking = await DbContext.Set<Booking>().OrderBy(static item => item.Id).FirstAsync(ct);
         DbContext.Entry(booking)
             .Property(static item => item.BasePrice)

@@ -18,7 +18,6 @@ public sealed class AdminFeatureOwnershipTests
     [InlineData("src/ViajantesTurismo.Admin.Infrastructure/Tours/BookingConfiguration.cs")]
     [InlineData("src/ViajantesTurismo.Admin.Infrastructure/Tours/TourConfiguration.cs")]
     [InlineData("src/ViajantesTurismo.Admin.Infrastructure/Tours/TourStore.cs")]
-    [InlineData("src/ViajantesTurismo.Admin.Infrastructure/Tours/TourCommandStore.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Bookings/ConfirmBooking/ConfirmBookingCommandHandlerTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Bookings/CreateBooking/CreateBookingTimeTests.cs")]
     [InlineData("tests/ViajantesTurismo.Admin.UnitTests/Application/Bookings/DeleteBooking/DeleteBookingCommandHandlerTests.cs")]

@@ -59,6 +59,12 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Gets the version of the tour, which every stored change of the tour or one of its bookings raises.
+    /// </summary>
+    /// <remarks>The save raises it, so a method of the tour never does.</remarks>
+    public long Version { get; private set; } = 1;
+
+    /// <summary>
     /// Gets the unique business identifier for the tour.
     /// </summary>
     public string Identifier { get; private set; } = default!;

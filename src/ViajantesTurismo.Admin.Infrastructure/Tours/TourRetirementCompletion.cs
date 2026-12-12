@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Tours;
@@ -9,12 +8,8 @@ internal sealed class TourRetirementCompletion(AdminWriteDbContext dbContext) : 
     /// <inheritdoc />
     public async Task RecordApplied(Guid tourId, Guid retirementId, DateTimeOffset appliedAt, CancellationToken ct)
     {
-        await dbContext.Tours
-            .Where(tour => tour.Id == tourId
-                && tour.RetirementId == retirementId
-                && tour.CatalogRetirementAppliedAt == null)
-            .ExecuteUpdateAsync(update => update.SetProperty(
-                tour => tour.CatalogRetirementAppliedAt,
-                appliedAt.ToUniversalTime()), ct);
+        var tour = await dbContext.Tours.FindAsync([tourId], ct);
+        tour?.RecordCatalogRetirement(retirementId, appliedAt);
+        _ = await dbContext.SaveChangesAsync(ct);
     }
 }

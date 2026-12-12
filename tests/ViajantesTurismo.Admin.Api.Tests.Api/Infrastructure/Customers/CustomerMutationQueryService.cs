@@ -10,8 +10,10 @@ internal sealed class CustomerMutationQueryService(
     Func<Guid, CustomerDetailsDto>? projectCustomer) : IQueryService
 {
     /// <inheritdoc />
-    public Task<CustomerDetailsDto?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>
-        Task.FromResult(customers.AllCustomers.Any(customer => customer.Id == id) ? projectCustomer?.Invoke(id) : null);
+    public Task<Versioned<CustomerDetailsDto>?> GetCustomerDetailsById(Guid id, CancellationToken ct) =>
+        Task.FromResult(customers.AllCustomers.Any(customer => customer.Id == id) && projectCustomer is not null
+            ? new Versioned<CustomerDetailsDto>(projectCustomer(id), 1)
+            : null);
 
     /// <inheritdoc />
     public Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct) =>
@@ -32,7 +34,7 @@ internal sealed class CustomerMutationQueryService(
     public Task<GetTourDto?> GetTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<GetTourDto?> GetActiveTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<Versioned<GetTourDto>?> GetActiveTourById(Guid id, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task<GetTourRetirementDto?> GetTourRetirement(Guid id, CancellationToken ct) => throw new NotSupportedException();

@@ -3,6 +3,7 @@ using ViajantesTurismo.Admin.Api.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Api.Tours.UpdateTour;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -42,6 +43,7 @@ internal static class ToursEndpoints
 
         toursGroup.MapGet("/{id:guid}", GetTourById)
             .RequireAuthorization(AdminAuthorization.TourRead)
+            .WithEntityTagResponseHeader()
             .WithAdminMetadata(ItemEndpoint, "Retrieves a tour by its ID.", "Retrieves a tour by its ID.");
 
         toursGroup.MapUpdateTourEndpoint();
@@ -92,14 +94,16 @@ internal static class ToursEndpoints
         HttpContext context,
         CancellationToken ct)
     {
-        var tourDto = await queryService.GetActiveTourById(id, ct);
+        if (await queryService.GetActiveTourById(id, ct) is not { } tour)
+        {
+            return TourErrors.TourNotFound().ToNotFound();
+        }
 
-        return tourDto is null
-            ? TourErrors.TourNotFound().ToNotFound()
-            : TypedResults.Ok(tourDto with
-            {
-                Links = GetResourceLinks(context, linkGenerator).For(id).Links
-            });
+        context.Response.Headers.ETag = RecordEntityTags.Format(tour.Version);
+        return TypedResults.Ok(tour.Value with
+        {
+            Links = GetResourceLinks(context, linkGenerator).For(id).Links
+        });
     }
 
     /// <summary>Creates the link factory for tour representations.</summary>
