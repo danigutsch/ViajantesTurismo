@@ -118,6 +118,15 @@
           "PandaBear.SharedKernel.ApiVersioning": "0.1.0-alpha.1413.1"
         }
       },
+      "PandaBear.SharedKernel.Results.AspNet": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1413.1, )",
+        "resolved": "0.1.0-alpha.1413.1",
+        "contentHash": "uGsMrhrSe6vpfKGlzAej5ZvUUzuRNiuMTHtt8KTroA0zQpg84/p2RyuXNk2GJI7ztT/dHYmW7JRV6wKNu+thaA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1413.1"
+        }
+      },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1413.1, )",

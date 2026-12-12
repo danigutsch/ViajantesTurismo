@@ -7,6 +7,7 @@ using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Api.Documents;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;

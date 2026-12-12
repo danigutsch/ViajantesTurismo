@@ -608,6 +608,7 @@
           "PandaBear.SharedKernel.AspNetCore.Seo": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.HttpCaching.AspNetCore": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.1413.1, )",
+          "PandaBear.SharedKernel.Results.AspNet": "[0.1.0-alpha.1413.1, )",
           "ViajantesTurismo.Branding.AspNetCore": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Catalog.Application": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Catalog.Contracts.Application": "[0.1.0-alpha.0, )",
@@ -1214,6 +1215,15 @@
         "requested": "[0.1.0-alpha.1413.1, )",
         "resolved": "0.1.0-alpha.1413.1",
         "contentHash": "CcN58KRyAKIWfAd5nqMrgP+03ooM+mNjmA2HJL/h357OKSPf4Hd4o243Pq+adTExtXF6Z/xOwdoXpDDICyWbeg=="
+      },
+      "PandaBear.SharedKernel.Results.AspNet": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1413.1, )",
+        "resolved": "0.1.0-alpha.1413.1",
+        "contentHash": "uGsMrhrSe6vpfKGlzAej5ZvUUzuRNiuMTHtt8KTroA0zQpg84/p2RyuXNk2GJI7ztT/dHYmW7JRV6wKNu+thaA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1413.1"
+        }
       },
       "PandaBear.SharedKernel.Scheduling": {
         "type": "CentralTransitive",

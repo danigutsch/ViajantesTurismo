@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.Api.Errors;
 using ViajantesTurismo.Admin.Contracts.Http;
 
@@ -10,7 +9,7 @@ namespace ViajantesTurismo.Admin.UnitTests.Api;
 
 public sealed class ErrorDocumentationEndpointsTests
 {
-    private static readonly Type EndpointsType = typeof(ResultExtensions).Assembly
+    private static readonly Type EndpointsType = typeof(ErrorDocumentationCatalog).Assembly
         .GetType("ViajantesTurismo.Admin.Api.Errors.ErrorDocumentationEndpoints")
         ?? throw new InvalidOperationException("Could not locate ErrorDocumentationEndpoints type.");
 

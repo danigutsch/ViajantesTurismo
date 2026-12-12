@@ -43,6 +43,7 @@
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Authentication" />
         <PackageReference Include="PandaBear.SharedKernel.ApiVersioning.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.OpenApi" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.AspNet" />
     </ItemGroup>
 
     <ItemGroup>

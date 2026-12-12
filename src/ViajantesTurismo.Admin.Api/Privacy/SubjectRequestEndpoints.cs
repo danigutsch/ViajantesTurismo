@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
 

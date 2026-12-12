@@ -4,6 +4,7 @@ using ViajantesTurismo.Admin.Api.Tours.UpdateTour;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.OpenApi;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;

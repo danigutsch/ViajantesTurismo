@@ -8,6 +8,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.ObjectStorage;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
@@ -15,7 +16,6 @@ using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.ServiceDefaults;
-using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
 
 namespace ViajantesTurismo.Catalog.Api.Media;
 
@@ -317,8 +317,8 @@ internal static class CatalogMediaEndpoints
         return result.Status switch
         {
             ResultStatus.Ok => TypedResults.Created($"/catalog/media/images/{result.Value.Image.Id}", MapManagementMediaImage(result.Value.Image, routes, context)),
-            ResultStatus.Invalid => ToValidationProblem(result.ErrorDetails ?? throw new InvalidOperationException("Invalid upload results must include validation details.")),
-            ResultStatus.Conflict => CatalogConflictProblems.ToConflict(result.ErrorDetails ?? throw new InvalidOperationException("Upload conflicts must include error details.")),
+            ResultStatus.Invalid => result.ToValidationProblem(),
+            ResultStatus.Conflict => result.ToProblem(),
             ResultStatus.Unavailable => TypedResults.Problem("Media upload scanner is unavailable.", statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => TypedResults.Problem("Media upload could not be completed.")
         };
@@ -373,8 +373,8 @@ internal static class CatalogMediaEndpoints
         return result.Status switch
         {
             ResultStatus.NotFound => TypedResults.NotFound(),
-            ResultStatus.Invalid => ToValidationProblem(result.ErrorDetails),
-            ResultStatus.Conflict => CatalogConflictProblems.ToConflict(result.ErrorDetails),
+            ResultStatus.Invalid => result.ToValidationProblem(),
+            ResultStatus.Conflict => result.ToProblem(),
             ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => TypedResults.Problem(result.ErrorDetails.Detail)
         };
@@ -428,7 +428,7 @@ internal static class CatalogMediaEndpoints
             if (result.Status == ResultStatus.Invalid)
             {
                 MediaAccessibilityTelemetry.RecordReview(!request.IsDecorative && string.IsNullOrWhiteSpace(request.AltText) ? "missing_alt" : "rejected", language);
-                return ToValidationProblem(result.ErrorDetails ?? throw new InvalidOperationException("Invalid accessibility review results must include validation details."));
+                return result.ToValidationProblem();
             }
 
             await imageStore.Upsert(image, permission.Value, ct).ConfigureAwait(false);

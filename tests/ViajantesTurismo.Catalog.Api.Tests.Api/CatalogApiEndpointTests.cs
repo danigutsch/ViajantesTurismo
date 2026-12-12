@@ -1087,11 +1087,13 @@ public sealed class CatalogApiEndpointTests
                 ExpectedVersion = 3
             },
             TestContext.Current.CancellationToken);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 
         // Assert
         presentationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         publishResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        problem.GetProperty("code").GetString().ShouldBe("conflict");
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Mediator;
 using SharedKernel.OpenApi;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Contracts.Application;

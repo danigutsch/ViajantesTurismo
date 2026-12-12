@@ -3,11 +3,11 @@ using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
-using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
 
 namespace ViajantesTurismo.Catalog.Api.PublicContent;
 
@@ -119,8 +119,7 @@ internal static class CatalogPublicContentEndpoints
 
         if (content.IsFailure)
         {
-            var error = content.ErrorDetails ?? throw new InvalidOperationException("Failed public content results must include error details.");
-            return content.Status == ResultStatus.Conflict ? CatalogConflictProblems.ToConflict(error) : ToValidationProblem(error);
+            return content.Status == ResultStatus.Conflict ? content.ToProblem() : content.ToValidationProblem();
         }
 
         await cache.Invalidate();
