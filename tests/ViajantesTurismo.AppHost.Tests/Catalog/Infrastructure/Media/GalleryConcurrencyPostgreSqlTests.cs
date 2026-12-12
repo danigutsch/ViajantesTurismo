@@ -237,7 +237,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
 
         // Act
         Func<Task> process = async () => await new MediaImageOriginalStoredIntegrationHandler(objects, racing).Handle(stored, ct);
-        _ = await process.ShouldThrow<MediaGalleryPlacementConflictException>();
+        _ = await process.ShouldThrow<MediaImageChangedException>();
         var afterRace = await editor.Images.GetImage(photo.Id, ct);
         await new MediaImageOriginalStoredIntegrationHandler(objects, editor.Images).Handle(stored, ct);
         var afterNextDelivery = await editor.Images.GetImage(photo.Id, ct);

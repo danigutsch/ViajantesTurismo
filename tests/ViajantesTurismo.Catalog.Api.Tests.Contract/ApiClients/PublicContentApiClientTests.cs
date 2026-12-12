@@ -4,6 +4,7 @@ using SharedKernel.HttpClients;
 using CatalogToursApiClientTestsHelpers = SharedKernel.Testing.Contracts.ContractHttpClientTestHelper;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract.ApiClients;
 
@@ -90,11 +91,13 @@ public sealed class PublicContentApiClientTests
         var requestPath = string.Empty;
         var requestMethod = string.Empty;
         var requestBody = string.Empty;
+        var ifMatch = string.Empty;
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             requestMethod = request.Method.Method;
             requestBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
+            ifMatch = request.Headers.IfMatch.ToString();
             return CatalogToursApiClientTestsHelpers.JsonResponse("""
                 {
                   "id":"01980000-0000-7000-8000-000000000001",
@@ -115,14 +118,35 @@ public sealed class PublicContentApiClientTests
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco", RequiresHumanReview = true });
 
         // Act
-        var outcome = await sut.SaveContent("/home//hero/", request, TestContext.Current.CancellationToken);
+        var outcome = await sut.SaveContent("/home//hero/", request, "\"3\"", TestContext.Current.CancellationToken);
 
         // Assert
         requestMethod.ShouldBe("PUT");
         requestPath.ShouldBe("/api/v1/catalog/public-content/home/hero");
         requestBody.ShouldContain($"\"id\":\"{request.Id}\"", StringComparison.Ordinal);
+        ifMatch.ShouldBe("\"3\"");
         var saved = outcome.Value.ShouldNotBeNull();
         saved.PublicationState.ShouldBe("ReviewRequired");
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired, HttpOutcomeKind.Conflict, "/api/v1/catalog/public-content/home.hero")]
+    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed, HttpOutcomeKind.UnexpectedStatus, null)]
+    public async Task SaveContent_tells_a_stored_entry_from_a_changed_one(
+        string? entityTag, HttpStatusCode answer, string code, HttpOutcomeKind expectedKind, string? expectedLocation)
+    {
+        // Arrange
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(_ =>
+            CatalogToursApiClientTestsHelpers.JsonResponse($$"""{"{{ApiProblemCodes.ExtensionName}}":"{{code}}"}""", answer));
+        var sut = new PublicContentApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), entityTag, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Kind.ShouldBe(expectedKind);
+        outcome.StatusCode.ShouldBe(answer);
+        outcome.Location.ShouldBe(expectedLocation is null ? null : new Uri(expectedLocation, UriKind.Relative));
     }
 
     [Fact]
@@ -151,7 +175,7 @@ public sealed class PublicContentApiClientTests
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" });
 
         // Act
-        var outcome = await sut.SaveContent("home.hero", request, TestContext.Current.CancellationToken);
+        var outcome = await sut.SaveContent("home.hero", request, entityTag: null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);

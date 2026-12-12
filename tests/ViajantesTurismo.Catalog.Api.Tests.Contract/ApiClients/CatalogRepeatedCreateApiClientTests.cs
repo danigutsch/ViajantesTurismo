@@ -106,7 +106,7 @@ public sealed class CatalogRepeatedCreateApiClientTests
         var sut = new PublicContentApiClient(httpClient);
 
         // Act
-        var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), TestContext.Current.CancellationToken);
+        var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), entityTag: null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
@@ -122,7 +122,7 @@ public sealed class CatalogRepeatedCreateApiClientTests
         var sut = new PublicContentApiClient(httpClient);
 
         // Act
-        var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), TestContext.Current.CancellationToken);
+        var outcome = await sut.SaveContent("home.hero", CatalogConflictResponses.CreateContent(), entityTag: null, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);

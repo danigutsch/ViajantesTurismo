@@ -4,10 +4,11 @@ using SharedKernel.HttpClients;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Catalog;
 
-/// <summary>In-memory public content API client that records the last saved key and request.</summary>
+/// <summary>In-memory public content API client that guards stored entries with their version and records the last saved key and request.</summary>
 internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 {
     private readonly List<string?> pageRequests = [];
+    private readonly Dictionary<Guid, int> versions = [];
 
     /// <summary>Gets the requested overview pages in call order.</summary>
     public IReadOnlyList<string?> PageRequests => pageRequests;
@@ -35,6 +36,15 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 
     /// <summary>Identifiers sent by every save, in call order.</summary>
     public List<Guid> SentIds { get; } = [];
+
+    /// <summary>Entity tags sent by every save, in call order.</summary>
+    public List<string?> SentEntityTags { get; } = [];
+
+    /// <summary>When true, the next save stores its values and returns a transport failure.</summary>
+    public bool LoseNextReply
+    {
+        get; set;
+    }
 
     /// <summary>When set, a save answers with this conflict.</summary>
     public HttpOutcome<PublicContentDto>? SaveConflict
@@ -100,23 +110,55 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
     {
         ct.ThrowIfCancellationRequested();
 
-        var content = Content.FirstOrDefault(entry => string.Equals(entry.Key, key, StringComparison.Ordinal));
-        return Task.FromResult(content is null
-            ? HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, content));
+        return Task.FromResult(Find(key) is { } content
+            ? Succeeded(content)
+            : HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
     }
 
+    /// <summary>Changes a stored entry as another editor does.</summary>
+    /// <param name="key">The key of the entry.</param>
+    /// <param name="title">The new title in every language, or null to raise only the version.</param>
+    public void ChangeStored(string key, string? title)
+    {
+        var stored = Find(key) ?? throw new InvalidOperationException("The entry is not stored.");
+        var changed = CreateEntry(stored.Key, stored.Id, stored.SourceLanguage, stored.Variants.Select(variant => new PublicContentVariantDto
+        {
+            Language = variant.Language,
+            Title = title ?? variant.Title,
+            Body = variant.Body,
+            RequiresHumanReview = variant.RequiresHumanReview
+        }));
+        Store(changed);
+    }
+
+    private PublicContentDto? Find(string key) =>
+        Content.FirstOrDefault(entry => string.Equals(entry.Key.Trim(), key.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Store(PublicContentDto entry)
+    {
+        versions[entry.Id] = Find(entry.Key) is null ? 1 : versions.GetValueOrDefault(entry.Id, 1) + 1;
+        Content = [.. Content.Where(stored => stored.Id != entry.Id), entry];
+    }
+
+    private string EntityTagOf(PublicContentDto entry) => $"\"{versions.GetValueOrDefault(entry.Id, 1)}\"";
+
+    private HttpOutcome<PublicContentDto> Succeeded(PublicContentDto entry) => HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, entry) with
+    {
+        ETag = EntityTagOf(entry)
+    };
+
     /// <inheritdoc />
-    public async Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, CancellationToken ct)
+    public async Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, string? entityTag, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         await SaveGate.WaitAsync(ct);
-        return Save(key, request);
+        return Save(key, request, entityTag);
     }
 
-    private HttpOutcome<PublicContentDto> Save(string key, UpsertPublicContentRequest request)
+    private HttpOutcome<PublicContentDto> Save(string key, UpsertPublicContentRequest request, string? entityTag)
     {
         SentIds.Add(request.Id);
+        SentEntityTags.Add(entityTag);
         if (SaveConflict is { } conflict)
         {
             return conflict;
@@ -141,26 +183,53 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
             };
         }
 
+        var stored = Find(key);
+        if (stored is not null && stored.Id != request.Id)
+        {
+            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        }
+
+        if (stored is not null && entityTag is null)
+        {
+            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.PreconditionRequired) with
+            {
+                Location = new Uri($"/api/v1/catalog/public-content/{key}", UriKind.Relative)
+            };
+        }
+
+        if (entityTag is not null && (stored is null || EntityTagOf(stored) != entityTag))
+        {
+            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed);
+        }
+
         SavedKey = key;
         SavedRequest = request;
 
-        var saved = new PublicContentDto
+        var saved = CreateEntry(key, request.Id, request.SourceLanguage, request.Variants);
+        Store(saved);
+        if (LoseNextReply)
         {
-            Id = request.Id,
-            Key = key,
-            SourceLanguage = request.SourceLanguage,
-            PublicationState = request.Variants.Any(variant => variant.RequiresHumanReview)
-                ? "ReviewRequired"
-                : "Draft"
-        };
-
-        foreach (var variant in request.Variants)
-        {
-            saved.Variants.Add(variant);
+            LoseNextReply = false;
+            return new HttpOutcome<PublicContentDto>
+            {
+                Kind = HttpOutcomeKind.TransportFailure,
+                Message = "HTTP transport failed."
+            };
         }
 
-        Content = [saved];
+        return Succeeded(saved);
+    }
 
-        return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, saved);
+    private static PublicContentDto CreateEntry(string key, Guid id, string sourceLanguage, IEnumerable<PublicContentVariantDto> variants)
+    {
+        PublicContentVariantDto[] entryVariants = [.. variants];
+        return new PublicContentDto
+        {
+            Id = id,
+            Key = key,
+            SourceLanguage = sourceLanguage,
+            PublicationState = entryVariants.Any(variant => variant.RequiresHumanReview) ? "ReviewRequired" : "Draft",
+            Variants = [.. entryVariants]
+        };
     }
 }

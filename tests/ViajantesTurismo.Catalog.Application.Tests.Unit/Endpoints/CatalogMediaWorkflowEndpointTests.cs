@@ -143,6 +143,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString()
             .ShouldBe("The tour or its gallery changed during this upload, and nothing was saved. Retry the upload.");
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
         scenario.Images.CountByTour(scenario.TourId, ct).ShouldBe(0);
     }
 
@@ -166,8 +167,8 @@ public sealed class CatalogMediaWorkflowEndpointTests
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ct);
+        using var response = await client.PostIfMatch(
+            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
@@ -187,9 +188,10 @@ public sealed class CatalogMediaWorkflowEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest(),
+            ConditionalRequests.FirstVersion,
             ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
@@ -199,9 +201,9 @@ public sealed class CatalogMediaWorkflowEndpointTests
     }
 
     [Theory]
-    [InlineData("accessibility-draft", "The photo or its tour changed while the draft was generated, and the draft was not saved. Generate it again.")]
-    [InlineData("accessibility-review", "The photo or its tour changed during this review, and nothing was saved. Read the photo again before you repeat the review.")]
-    public async Task An_accessibility_edit_is_a_conflict_when_the_photo_or_its_tour_changed_before_the_save(string operation, string message)
+    [InlineData("accessibility-draft")]
+    [InlineData("accessibility-review")]
+    public async Task An_accessibility_edit_is_a_conflict_when_the_tour_of_the_photo_changed_before_the_save(string operation)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -215,13 +217,15 @@ public sealed class CatalogMediaWorkflowEndpointTests
 
         // Act
         using var response = operation == "accessibility-draft"
-            ? await client.PostAsJsonAsync(path, new PublicMediaImageAccessibilityDraftRequest(), ct)
-            : await client.PutAsJsonAsync(path, new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" }, ct);
+            ? await client.PostIfMatch(path, new PublicMediaImageAccessibilityDraftRequest(), ConditionalRequests.FirstVersion, ct)
+            : await client.PutIfMatch(path, new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" }, ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("detail").GetString().ShouldBe(message);
+        problem.GetProperty("detail").GetString()
+            .ShouldBe("The tour of this photo changed at the same moment, and nothing was saved. Send the same request again.");
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
     }
 
     [Fact]
@@ -234,9 +238,10 @@ public sealed class CatalogMediaWorkflowEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn", Caption = "Dawn" },
+            ConditionalRequests.FirstVersion,
             ct);
         var reviewed = await response.Content.ReadFromJsonAsync<CatalogMediaImageDto>(ct);
         var saved = await scenario.Images.GetImage(image.Id, ct);
@@ -259,21 +264,23 @@ public sealed class CatalogMediaWorkflowEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest
             {
                 Language = PublicContentLanguageTags.PortugueseBrazil,
                 AltText = "Ciclistas em um passo de montanha"
             },
+            ConditionalRequests.FirstVersion,
             ct);
         var reviewed = await response.Content.ReadFromJsonAsync<CatalogMediaImageDto>(ct);
+        var saved = await scenario.Images.GetImage(image.Id, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         reviewed.ShouldNotBeNull().AccessibilityTexts.Select(text => text.Language).Order(StringComparer.Ordinal).ToArray().ShouldBe(
             [PublicContentLanguageTags.EnglishUnitedStates, PublicContentLanguageTags.PortugueseBrazil]);
-        image.AltText.ShouldBe("Riders on a mountain pass");
+        saved.ShouldNotBeNull().AltText.ShouldBe("Riders on a mountain pass");
     }
 
     [Fact]
@@ -287,9 +294,10 @@ public sealed class CatalogMediaWorkflowEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn" },
+            ConditionalRequests.FirstVersion,
             ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 

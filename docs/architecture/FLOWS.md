@@ -295,12 +295,22 @@ sequenceDiagram
     participant Store as IPublicContentStore
     participant Db as PublicContent tables
 
-    Editor->>API: PUT /catalog/public-content/{**key}
+    Editor->>API: GET /catalog/public-content/{**key}
+    API-->>Editor: PublicContentDto + ETag
+    Editor->>API: PUT /catalog/public-content/{**key} + If-Match
     API->>Content: Create(key, sourceLanguage, variants)
     Content-->>API: Draft or ReviewRequired state
-    API->>Store: SaveContent(content)
-    Store->>Db: Upsert PublicContent + variants
-    API-->>Editor: PublicContentDto
+    API->>Store: GetContent(key)
+    alt no stored entry and no If-Match
+        API->>Store: AddContent(content)
+    else If-Match names the stored version
+        API->>Content: ReplaceWith(content)
+        API->>Store: UpdateContent(content)
+    else
+        API-->>Editor: 409, 412 or 428, nothing stored
+    end
+    Store->>Db: PublicContent + variants, guarded by the version
+    API-->>Editor: PublicContentDto + new ETag
 ```
 
 Current behavior:

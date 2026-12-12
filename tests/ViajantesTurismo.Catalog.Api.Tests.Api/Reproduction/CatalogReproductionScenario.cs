@@ -120,7 +120,7 @@ internal static class CatalogReproductionScenario
             LocalizedTitle, LocalizedBody, null, null, null, requiresHumanReview: false);
         var entry = EditablePublicContent.Create(Guid.CreateVersion7(), key, PublicContentCultures.EnglishUnitedStates, [source.Value, localized.Value]).Value;
         entry.Publish().IsSuccess.ShouldBeTrue();
-        await store.SaveContent(entry, ct);
+        await store.AddContent(entry, ct);
         return key;
     }
 

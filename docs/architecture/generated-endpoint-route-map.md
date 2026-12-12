@@ -60,6 +60,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `PATCH` | `/api/v1/bookings/{id:guid}/notes` | UpdateBookingNotes | management API | required | `ViajantesTurismo.Admin.Api/Bookings/UpdateBookingNotes/BookingsUpdateBookingNotesEndpoint.cs` |
 | `GET` | `/api/v1/branding/settings` | GetManagementBrandingSettings | management API | required | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
 | `PUT` | `/api/v1/branding/settings` | SaveBrandingSettings | management API | required | `ViajantesTurismo.Branding.AspNetCore/BrandingEndpoints.cs` |
+| `GET` | `/api/v1/catalog/media/images/{id:guid}` | GetMediaImage | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `POST` | `/api/v1/catalog/media/images/{id:guid}/accessibility-draft` | GenerateMediaImageAccessibilityDraft | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `PUT` | `/api/v1/catalog/media/images/{id:guid}/accessibility-review` | ReviewMediaImageAccessibility | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |
 | `GET` | `/api/v1/catalog/media/images/{id:guid}/preview/{width:int}/{format}` | GetManagementMediaPreview | management API | required | `ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs` |

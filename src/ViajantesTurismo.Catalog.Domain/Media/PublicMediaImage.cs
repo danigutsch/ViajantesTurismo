@@ -328,6 +328,17 @@ public sealed class PublicMediaImage
     }
 
     /// <summary>
+    /// Returns an independent copy with the version that the next save stores.
+    /// </summary>
+    /// <returns>The copied image.</returns>
+    public PublicMediaImage NextVersion()
+    {
+        var next = Copy();
+        next.Version = checked(Version + 1);
+        return next;
+    }
+
+    /// <summary>
     /// Returns whether this image belongs to a Catalog tour.
     /// </summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>
@@ -444,6 +455,8 @@ public sealed class PublicMediaImage
         if (processed.IsSuccess)
         {
             processed.Value.Version = Version;
+            processed.Value._accessibilityTexts.Clear();
+            processed.Value._accessibilityTexts.AddRange(_accessibilityTexts);
         }
 
         return processed;

@@ -23,7 +23,7 @@ internal sealed class ReviewOnImageReadStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct) => await inner.Upsert(image, permit, ct);
+    public async ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct) => await inner.Upsert(image, permit, ct);
 
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<PublicMediaImage>> ListByTour(Guid catalogTourId, CancellationToken ct) => await inner.ListByTour(catalogTourId, ct);

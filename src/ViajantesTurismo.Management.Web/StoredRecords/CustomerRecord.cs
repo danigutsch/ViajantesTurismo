@@ -4,7 +4,8 @@ using ViajantesTurismo.Admin.Contracts.Application;
 namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the customer of the create-customer wizard and of the edit form.</summary>
-internal sealed class CustomerRecord(ICustomersApiClient customers) : IUpdatableRecord<CreateCustomerDto>
+internal sealed class CustomerRecord(ICustomersApiClient customers)
+    : ICreatedRecord<CreateCustomerDto>, IUpdatableRecord<CreateCustomerDto>
 {
     /// <inheritdoc />
     public async Task<HttpOutcome> Create(CreateCustomerDto request, CancellationToken ct) => await customers.CreateCustomer(request, ct);

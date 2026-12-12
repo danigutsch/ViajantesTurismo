@@ -42,7 +42,7 @@ internal sealed class EfPublicMediaImageStore(
     {
         ArgumentNullException.ThrowIfNull(image);
 
-        AddImage(image.Copy(), fingerprint);
+        AddImage(image.NextVersion(), fingerprint);
         if (permit is not null)
         {
             await StageUploadPlacements(image, permit.CanPublish, ct).ConfigureAwait(false);
@@ -53,12 +53,12 @@ internal sealed class EfPublicMediaImageStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public async ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(permit);
 
-        var replacement = image.Copy();
+        var replacement = image.NextVersion();
         var existing = await dbContext.PublicMediaImages
             .Include(current => current.ResponsiveVariants)
             .Include(current => current.TourLinks)
@@ -69,14 +69,14 @@ internal sealed class EfPublicMediaImageStore(
         await RequireObservedPublications(permit, ct).ConfigureAwait(false);
         if (existing is null)
         {
-            if (replacement.Version > 0)
+            if (image.Version > 0)
             {
-                throw new MediaGalleryPlacementConflictException("The media image was deleted after it was read.");
+                throw new MediaImageChangedException("The media image was deleted after it was read.");
             }
 
             AddImage(replacement, fingerprint: null);
             await SaveChanges(ct).ConfigureAwait(false);
-            return;
+            return replacement.Copy();
         }
 
         var stored = dbContext.Entry(existing);
@@ -85,26 +85,16 @@ internal sealed class EfPublicMediaImageStore(
             : null;
 
         // The delete removes only the version that the caller read.
-        stored.Property(current => current.Version).OriginalValue = replacement.Version;
-
-        if (!dbContext.Database.IsRelational())
-        {
-            await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
-            return;
-        }
+        stored.Property(current => current.Version).OriginalValue = image.Version;
 
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using var ownedTransaction = transaction.ConfigureAwait(false);
-        await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
-        await transaction.CommitAsync(ct).ConfigureAwait(false);
-    }
-
-    private async Task Replace(PublicMediaImage existing, PublicMediaImage replacement, string? fingerprint, CancellationToken ct)
-    {
         dbContext.PublicMediaImages.Remove(existing);
         await SaveChanges(ct).ConfigureAwait(false);
         AddImage(replacement, fingerprint);
         await SaveChanges(ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return replacement.Copy();
     }
 
     /// <inheritdoc />
@@ -129,7 +119,6 @@ internal sealed class EfPublicMediaImageStore(
     {
         var added = dbContext.PublicMediaImages.Add(image);
         added.Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue = fingerprint;
-        added.Property(stored => stored.Version).CurrentValue = checked(image.Version + 1);
     }
 
     private static bool MatchesUploadOrigin(PublicMediaImage current, PublicMediaImage updated) =>
@@ -284,9 +273,18 @@ internal sealed class EfPublicMediaImageStore(
         {
             throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
         }
+        catch (ConcurrencyConflictException exception) when (IsImageConflict(exception))
+        {
+            throw new MediaImageChangedException("The media image changed after it was read.", exception);
+        }
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {
             throw new MediaGalleryPlacementConflictException("The gallery changed while the media image was being saved.", exception);
         }
     }
+
+    private static bool IsImageConflict(ConcurrencyConflictException exception) =>
+        exception.InnerException is DbUpdateConcurrencyException conflict
+        && conflict.Entries.Any(entry => entry.Entity
+            is PublicMediaImage or MediaImageResponsiveVariant or MediaImageTourLink or PublicMediaImageAccessibilityText);
 }

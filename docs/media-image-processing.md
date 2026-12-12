@@ -107,11 +107,13 @@ An upload, a processing run and a description review each save once. A save that
 | The place in the tour gallery, or an identical upload | The unique indexes on the photo order, the cover, the placement sequence and the fingerprint |
 | The publication of the tour, for an editor who cannot publish | The publication revision of the tour stream. See [Catalog](bounded-contexts/Catalog.md#gallery-permission-and-publication) |
 
-An upload, a draft or a review answers `409`, and the page keeps the typed text and asks the person to try again. The
-processing handler fails, and the next delivery of the message processes the image as it is then. The variants of a failed
-delivery stay in the object store, because their keys depend only on the image and the processing version and another
-delivery can already have published them. The next delivery writes them again, and `MediaObjectReconciliationHostedService`
-deletes the ones that no image refers to.
+An upload, a draft or a review answers `409`, and the page keeps the typed text and asks the person to try again. When
+the image itself changed, a draft or a review answers `412`. See [Changes by
+others](media-accessibility-review.md#changes-by-others). The processing handler fails, and the next delivery of the
+message processes the image as it is then. The variants of a failed delivery stay in the object store, because their
+keys depend only on the image and the processing version and another delivery can already have published them. The
+next delivery writes them again, and `MediaObjectReconciliationHostedService` deletes the ones that no image refers
+to.
 
 ## Animated images
 

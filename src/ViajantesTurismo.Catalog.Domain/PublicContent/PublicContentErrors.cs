@@ -27,6 +27,18 @@ public static class PublicContentErrors
         detail: "A public content entry keeps its key. Create a new entry for another key.",
         code: "content_key_cannot_change");
 
+    /// <summary>Indicates that a save of a stored entry does not name the version it is based on.</summary>
+    /// <returns>A conflict result.</returns>
+    public static Result VersionRequired() => Result.Conflict(
+        detail: "This public content entry is already stored. Load it before you change it.",
+        code: "precondition_required");
+
+    /// <summary>Indicates that the entry is no longer the version that the save is based on.</summary>
+    /// <returns>A conflict result with the code <see cref="ResultErrorCodes.ConcurrencyConflict"/>.</returns>
+    public static Result ChangedSinceRead() => Result.Conflict(
+        detail: "This public content entry was changed after it was loaded. Load it again before you change it.",
+        code: ResultErrorCodes.ConcurrencyConflict);
+
     /// <summary>
     /// Indicates that a content key is missing.
     /// </summary>

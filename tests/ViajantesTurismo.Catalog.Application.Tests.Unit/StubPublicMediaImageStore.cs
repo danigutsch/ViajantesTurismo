@@ -7,11 +7,11 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 internal sealed class StubPublicMediaImageStore : IPublicMediaImageStore
 {
     /// <summary>Accepts the image without storing it.</summary>
-    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
-        return ValueTask.CompletedTask;
+        return ValueTask.FromResult(image);
     }
 
     /// <summary>Always returns <see langword="null" />.</summary>

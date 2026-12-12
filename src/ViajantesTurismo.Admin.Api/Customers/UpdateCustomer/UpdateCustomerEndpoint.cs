@@ -6,6 +6,7 @@ using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Admin.Api.Customers.UpdateCustomer;
 
@@ -61,7 +62,7 @@ internal static class UpdateCustomerEndpoint
             return result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
-                ResultStatus.Conflict when RecordEntityTags.IsStale(result) => RecordEntityTags.Stale(),
+                ResultStatus.Conflict when RecordEntityTags.IsStale(result.ErrorDetails) => RecordEntityTags.Stale(),
                 ResultStatus.Conflict => result.ToConflict(),
                 _ => result.ToValidationProblem()
             };

@@ -2,98 +2,15 @@ using SharedKernel.Galleries;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Tours;
 
-/// <summary>Verifies direct, queued and bootstrapped gallery authoring through the Catalog tour authoring service.</summary>
+/// <summary>Verifies gallery authoring through the Catalog tour authoring service.</summary>
 [Trait(TestTraitNames.AreaName, TestAreas.Catalog)]
 public sealed class CatalogTourGalleryAuthoringTests
 {
     [Fact]
-    public async Task Changing_the_gallery_of_an_unknown_tour_is_not_found()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-
-        // Act
-        var result = await scenario.Service.ChangeGallery(Guid.CreateVersion7(), [], null, 1, canPublish: true, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.NotFound);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The Catalog tour was not found.");
-    }
-
-    [Fact]
-    public async Task Changing_the_gallery_stores_the_authored_order_and_cover_and_projects_them()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var first = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var cover = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
-
-        // Act
-        var result = await scenario.Service.ChangeGallery(tour.CatalogTourId, [cover, first], cover, 1, canPublish: false, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Ok);
-        result.Value.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([cover, first]);
-        result.Value.GalleryCoverId.ShouldBe(cover);
-        result.Value.StreamVersion.ShouldBe(2);
-        stream.Count.ShouldBe(2);
-        var stored = stream[1].Data.ShouldBeOfType<CatalogTourGalleryChanged>();
-        stored.PhotoIds.ShouldBe([cover, first]);
-        stored.CoverId.ShouldBe(cover);
-        stored.IntentSequence.ShouldBeNull();
-        stream[1].CausationEventId.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task A_caller_without_publish_permission_cannot_change_the_gallery_of_a_published_tour()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedPublished("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-
-        // Act
-        var result = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], null, 3, canPublish: false, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Forbidden);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The current tour does not permit gallery changes by this caller.");
-        stream.Count.ShouldBe(3);
-    }
-
-    [Fact]
-    public async Task A_direct_gallery_change_waits_while_an_accepted_placement_is_still_pending()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], null, 1, 0, canPublish: true, ct);
-
-        // Act
-        var result = await scenario.Service.ChangeGallery(tour.CatalogTourId, [], null, 1, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        queued.Status.ShouldBe(ResultStatus.Ok);
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Accepted gallery placement is still pending.");
-        stream.Count.ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task A_gallery_that_names_a_photo_outside_the_tour_is_invalid_and_stores_nothing()
+    public async Task Queueing_a_gallery_with_a_photo_of_another_tour_is_invalid_and_accepts_nothing()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -103,57 +20,37 @@ public sealed class CatalogTourGalleryAuthoringTests
         var foreign = await scenario.AddPhoto(other.CatalogTourId, 0, isCover: false, ct);
 
         // Act
-        var result = await scenario.Service.ChangeGallery(tour.CatalogTourId, [foreign], null, 1, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
+        var result = await scenario.Service.QueueGallery(tour.CatalogTourId, [foreign], null, 1, 0, canPublish: true, ct);
+        var accepted = await scenario.Intents.GetHighWatermark(tour.CatalogTourId, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ShouldContain(entry => entry.Key == AlbumFields.PhotoIds);
-        stream.Count.ShouldBe(1);
+        accepted.ShouldBe(0);
     }
 
     [Fact]
-    public async Task Repeating_the_projected_gallery_returns_it_without_storing_another_change()
+    public async Task The_next_gallery_waits_while_the_projection_of_an_applied_one_failed()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var first = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 1, canPublish: true, ct);
-
-        // Act
-        var repeated = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 2, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        first.Status.ShouldBe(ResultStatus.Ok);
-        repeated.Status.ShouldBe(ResultStatus.Ok);
-        repeated.Value.ShouldBe(first.Value);
-        stream.Count.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task A_gallery_change_whose_projection_failed_stays_pending_when_it_is_repeated()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], photo, 1, 0, canPublish: true, ct);
         scenario.ReadModel.FailNextGalleryProjection = true;
-        Func<Task> change = async () => _ = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 1, canPublish: true, ct);
-        Func<Task> repeat = async () => _ = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 2, canPublish: true, ct);
+        Func<Task> apply = async () => await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, queued.Value, ct);
 
         // Act
-        var committed = await change.ShouldThrow<CatalogTourProjectionPendingException>();
-        var repeated = await repeat.ShouldThrow<CatalogTourProjectionPendingException>();
+        var committed = await apply.ShouldThrow<CatalogTourProjectionPendingException>();
+        var next = await scenario.Service.QueueGallery(tour.CatalogTourId, [], null, 2, queued.Value, canPublish: true, ct);
         var stream = await scenario.Stream(tour, ct);
         var projected = await scenario.ReadModel.GetTour(tour.CatalogTourId, ct);
 
         // Assert
         committed.InnerException.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Simulated gallery projection failure.");
-        repeated.InnerException.ShouldBeNull();
+        next.Status.ShouldBe(ResultStatus.Conflict);
+        next.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Accepted gallery placement is still pending.");
         stream.Count.ShouldBe(2);
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBeEmpty();
     }

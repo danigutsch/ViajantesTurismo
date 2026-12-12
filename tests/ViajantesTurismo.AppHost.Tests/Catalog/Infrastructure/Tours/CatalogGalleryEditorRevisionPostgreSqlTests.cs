@@ -33,7 +33,6 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         var stale = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 0, canPublish: false, ct);
         var pending = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 1, canPublish: false, ct);
         var pendingState = await scenario.Writer.GetGalleryEditorState(tour.Id, placementSequence: null, canPublish: false, ct);
-        var direct = await scenario.Writer.ChangeGallery(tour.Id, [], null, 1, canPublish: false, ct);
         var through = await scenario.Intents.GetHighWatermark(tour.Id, ct);
         var outbox = await scenario.CountOutbox(ct);
         await scenario.Handler.Handle(wake, ct);
@@ -44,7 +43,6 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         accepted.Value.ShouldBe(1);
         stale.Status.ShouldBe(ResultStatus.Conflict);
         pending.Status.ShouldBe(ResultStatus.Conflict);
-        direct.Status.ShouldBe(ResultStatus.Conflict);
         through.ShouldBe(1);
         outbox.ShouldBe(1);
         afterDrain.Value.ShouldBe(2);

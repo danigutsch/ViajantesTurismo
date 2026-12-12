@@ -108,8 +108,12 @@ public sealed class CatalogPhotoCreditEndpointTests
         read.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task Publishing_a_credit_before_it_is_approved_is_a_conflict()
+    [Theory]
+    [InlineData(null, "publish", "photo_credit_not_approved", "Only an approved photo credit can be published.", CatalogPhotoCreditStatus.Recorded)]
+    [InlineData("approve", "approve", "photo_credit_not_awaiting_approval", "Only a recorded photo credit can be approved.", CatalogPhotoCreditStatus.Approved)]
+    [InlineData("withdraw", "withdraw", "photo_credit_withdrawn", "The photo credit is already withdrawn.", CatalogPhotoCreditStatus.Withdrawn)]
+    public async Task A_step_that_the_credit_does_not_allow_says_why_and_changes_nothing(
+        string? completed, string step, string expectedCode, string expectedDetail, CatalogPhotoCreditStatus expectedStatus)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -118,16 +122,23 @@ public sealed class CatalogPhotoCreditEndpointTests
         using var client = scenario.CreateClient();
         using var recorded = await client.PutAsJsonAsync(
             PhotoCreditEndpointTestData.Address(image.Id), PhotoCreditEndpointTestData.Credit(), ct);
+        if (completed is not null)
+        {
+            using var done = await client.PostAsync(PhotoCreditEndpointTestData.Address(image.Id, completed), content: null, ct);
+            done.EnsureSuccessStatusCode();
+        }
 
         // Act
-        using var response = await client.PostAsync(PhotoCreditEndpointTestData.Address(image.Id, "publish"), content: null, ct);
+        using var response = await client.PostAsync(PhotoCreditEndpointTestData.Address(image.Id, step), content: null, ct);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         using var read = await client.GetAsync(PhotoCreditEndpointTestData.Address(image.Id), ct);
         var review = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
 
         // Assert
-        recorded.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        review.ShouldNotBeNull().Status.ShouldBe(CatalogPhotoCreditStatus.Recorded);
+        problem.GetProperty("code").GetString().ShouldBe(expectedCode);
+        problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
+        review.ShouldNotBeNull().Status.ShouldBe(expectedStatus);
     }
 
     [Theory]

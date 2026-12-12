@@ -20,6 +20,9 @@
     <div class="alert alert-danger" role="alert">@_errorMessage</div>
 }
 
+<ChangedRecordNotice Show="_model.ChangedByOthers" RecordName="@RecordName" RecordHref="@EntryHref" />
+<RepeatedCreateNotice Status="_model.CreateStatus" RecordName="@RecordName" RecordHref="@EntryHref" CanSave="true" />
+
 @if (_successMessage is not null)
 {
     <div class="alert alert-success" role="status">@_successMessage</div>
@@ -114,9 +117,7 @@
         "Nothing was saved, because an earlier save stored this entry with another key, and an entry keeps its key. " +
         "Your text is still here. Use the earlier key again, or copy your text and select New entry to use another key.";
 
-    private const string MeetsEarlierSaveMessage =
-        "An earlier save of this form created the entry at the same moment, so this save was not applied. " +
-        "Your text is still here. Save again to store it.";
+    private const string RecordName = "public content entry";
 
     private IReadOnlyList<PublicContentOverviewItemDto> _content = [];
     private PageWindow _window;
@@ -128,6 +129,14 @@
 
     [SupplyParameterFromQuery(Name = "page")]
     private string? RequestedPage { get; set; }
+
+    /// <summary>The key of the entry that a link opens in the editor.</summary>
+    [SupplyParameterFromQuery(Name = "key")]
+    private string? RequestedKey { get; set; }
+
+    private string? _openedKey;
+
+    private string EntryHref => $"/catalog/content?key={Uri.EscapeDataString(_model.Key.Trim())}";
 
     private static readonly IReadOnlyList<KeyValuePair<string, string>> FieldIds =
     [
@@ -182,10 +191,24 @@
     private string? _successMessage;
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync() =>
-        _listRequest != 0 && string.Equals(_listedPage, RequestedPage, StringComparison.Ordinal)
-            ? Task.CompletedTask
-            : LoadContent();
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_listRequest == 0 || !string.Equals(_listedPage, RequestedPage, StringComparison.Ordinal))
+        {
+            await LoadContent();
+        }
+
+        if (string.Equals(_openedKey, RequestedKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _openedKey = RequestedKey;
+        if (RequestedKey is { } key)
+        {
+            await LoadEntry(key);
+        }
+    }
 
     private RenderFragment RenderVariant(string idPrefix, PublicContentVariantFormModel variant) => @<div>
         <div class="mb-3">
@@ -265,7 +288,7 @@
         var outcome = await PublicContentApi.GetContent(key, CancellationToken.None);
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } entry })
         {
-            _model = PublicContentFormModel.FromDto(entry);
+            _model = PublicContentFormModel.FromDto(entry, outcome.ETag);
             _summaryItems = [];
             return;
         }
@@ -341,10 +364,8 @@
 
         try
         {
-            var outcome = await PublicContentApi.SaveContent(
-                _model.Key,
-                _model.ToRequest(),
-                CancellationToken.None);
+            var record = new PublicContentRecord(PublicContentApi, _model.Key);
+            var outcome = await _model.Save(record, CancellationToken.None);
 
             if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
             {
@@ -356,26 +377,38 @@
                 return;
             }
 
-            if (outcome.Kind == HttpOutcomeKind.Conflict)
+            if (outcome.Kind == HttpOutcomeKind.Conflict || _model.ChangedByOthers)
             {
                 await LoadContent();
-                _errorMessage = outcome.ProblemCode switch
+                if (!_model.ChangedByOthers && _model.CreateStatus == RepeatedCreateStatus.None)
                 {
-                    ApiProblemCodes.AlreadyCreated => MeetsEarlierSaveMessage,
-                    ApiProblemCodes.ContentKeyInUse => KeyInUseMessage,
-                    ApiProblemCodes.ContentKeyCannotChange => StoredWithAnotherKeyMessage,
-                    _ => UserFacingErrorMessage.ForOperation("save public content")
-                };
+                    _errorMessage = outcome.ProblemCode switch
+                    {
+                        ApiProblemCodes.ContentKeyInUse => KeyInUseMessage,
+                        ApiProblemCodes.ContentKeyCannotChange => StoredWithAnotherKeyMessage,
+                        _ => UserFacingErrorMessage.ForOperation("save public content")
+                    };
+                }
+
                 return;
             }
 
-            if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } saved })
+            if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
                 _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save public content")).For(outcome.Kind);
                 return;
             }
 
-            _model = PublicContentFormModel.FromDto(saved);
+            if (record.Stored is { Value: { } saved } stored)
+            {
+                _model = PublicContentFormModel.FromDto(saved, stored.ETag);
+            }
+            else
+            {
+                // An earlier save of these values stored the entry, and only a read returns it.
+                await LoadEntry(_model.Key);
+            }
+
             _successMessage = "Public content saved.";
             await LoadContent();
         }
@@ -434,15 +467,18 @@
 
     private sealed class PublicContentFormModel : IValidatableObject
     {
-        private readonly Guid _newId = Guid.CreateVersion7();
-        private (Guid Id, string Key)? _loaded;
+        private (Guid Id, string Key, RecordEdit<UpsertPublicContentRequest> Edit)? _loaded;
+        private (Guid Id, string Key, RepeatedCreate<UpsertPublicContentRequest> Create)? _new;
 
         [Required]
         [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxDefaultLength)]
         public string Key { get; set; } = string.Empty;
 
-        /// <summary>The loaded entry's identifier while the form keeps its key, otherwise the one this form chose for a new entry.</summary>
-        public Guid Id => _loaded is { } loaded && string.Equals(loaded.Key, Key.Trim(), StringComparison.OrdinalIgnoreCase) ? loaded.Id : _newId;
+        /// <summary>Whether the last save stored nothing because someone else changed the loaded entry.</summary>
+        public bool ChangedByOthers => _loaded is { } loaded && HasKey(loaded.Key) && loaded.Edit.ChangedByOthers;
+
+        /// <summary>Whether the latest values of a new entry are stored, when an earlier save of this form created it.</summary>
+        public RepeatedCreateStatus CreateStatus => _new is { } added && HasKey(added.Key) ? added.Create.Status : RepeatedCreateStatus.None;
 
         public string SourceLanguage { get; set; } = PublicContentLanguageTags.EnglishUnitedStates;
 
@@ -462,13 +498,13 @@
         }
 
         /// <summary>Tolerates a payload whose variant list deserialized to null, leaving the empty form variants in place.</summary>
-        public static PublicContentFormModel FromDto(PublicContentDto content)
+        public static PublicContentFormModel FromDto(PublicContentDto content, string? entityTag)
         {
             var model = new PublicContentFormModel
             {
                 Key = content.Key,
                 SourceLanguage = content.SourceLanguage,
-                _loaded = (content.Id, content.Key)
+                _loaded = (content.Id, content.Key, new RecordEdit<UpsertPublicContentRequest>(PublicContentRecord.ToRequest(content), entityTag))
             };
 
             if (content.Variants is null)
@@ -488,11 +524,33 @@
             return model;
         }
 
-        public UpsertPublicContentRequest ToRequest()
+        /// <summary>
+        /// Updates the loaded entry while the form keeps its key, otherwise creates an entry. Each new key gets its own identifier,
+        /// and a repeated save sends the same one.
+        /// </summary>
+        public async Task<HttpOutcome> Save(PublicContentRecord record, CancellationToken ct)
+        {
+            if (_loaded is { } loaded && HasKey(loaded.Key))
+            {
+                return await loaded.Edit.Save(ToRequest(loaded.Id), record, ct);
+            }
+
+            if (_new is not { } added || !HasKey(added.Key))
+            {
+                added = (Guid.CreateVersion7(), Key, new RepeatedCreate<UpsertPublicContentRequest>());
+                _new = added;
+            }
+
+            return await added.Create.Submit(ToRequest(added.Id), record, ct);
+        }
+
+        private bool HasKey(string key) => string.Equals(key.Trim(), Key.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        private UpsertPublicContentRequest ToRequest(Guid id)
         {
             var request = new UpsertPublicContentRequest
             {
-                Id = Id,
+                Id = id,
                 SourceLanguage = SourceLanguage
             };
 

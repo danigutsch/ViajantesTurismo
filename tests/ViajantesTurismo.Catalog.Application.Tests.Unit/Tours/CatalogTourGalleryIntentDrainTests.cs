@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Tours;
@@ -164,16 +163,15 @@ public sealed class CatalogTourGalleryIntentDrainTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var authored = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var changed = await scenario.Service.ChangeGallery(tour.CatalogTourId, [authored], authored, 1, canPublish: true, ct);
+        scenario.Intents.Enqueue(tour.CatalogTourId, [authored], authored, canPublish: true);
         var uploaded = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
         scenario.Intents.EnqueueUpload(tour.CatalogTourId, uploaded, canPublish: true);
 
         // Act
-        await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 1, ct);
+        await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, 2, ct);
         var projected = await scenario.ReadModel.GetTour(tour.CatalogTourId, ct);
 
         // Assert
-        changed.Status.ShouldBe(ResultStatus.Ok);
         var tourProjection = projected.ShouldNotBeNull();
         tourProjection.GalleryPhotoIds.ShouldNotBeNull().ShouldBe([authored, uploaded]);
         tourProjection.GalleryCoverId.ShouldBe(authored);

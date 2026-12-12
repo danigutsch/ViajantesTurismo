@@ -1,6 +1,6 @@
-using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
+using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
 

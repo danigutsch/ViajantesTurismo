@@ -125,6 +125,8 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Trigger: `CatalogMediaEndpoints.ReviewMediaImageAccessibility`.
 - Code: `src/ViajantesTurismo.Catalog.Api/Media/CatalogMediaEndpoints.cs`.
 - Systems touched: Catalog media metadata and public response cache.
+- Concurrent reviewer boundary: the review and the draft require `If-Match` with the version of the image. A false condition
+  returns 412 and stores nothing.
 - Failure window: a metadata write can succeed while cache eviction fails.
 - Existing mitigation: cache invalidation is attempted after the write. The cache has a finite freshness interval.
 - Recommendation: no change.
@@ -135,7 +137,8 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Code: `src/ViajantesTurismo.Catalog.Api/PublicContent/CatalogPublicContentEndpoints.cs`.
 - Systems touched: Catalog database only.
 - Failure window: single durable store. The unique key index decides between two first saves of one key, and the
-  other save answers `409 Conflict`.
+  other save answers `409 Conflict`. The version of a stored entry decides between two changes of it, and the other
+  change answers `412 Precondition Failed`.
 - Recommendation: no multi-store pattern.
 
 ### Branding settings management

@@ -79,8 +79,8 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
 
         // Act
-        using var response = await client.PutAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-            new PublicMediaImageAccessibilityReviewRequest { Language = language, AltText = "Replacement public text", Caption = "Replacement caption" }, TestContext.Current.CancellationToken);
+        using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            new PublicMediaImageAccessibilityReviewRequest { Language = language, AltText = "Replacement public text", Caption = "Replacement caption" }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
         var saved = await images.GetImage(image.Id, TestContext.Current.CancellationToken);
 
         // Assert
@@ -110,8 +110,8 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
-            new PublicMediaImageAccessibilityDraftRequest { Language = language }, TestContext.Current.CancellationToken);
+        using var response = await client.PostIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
+            new PublicMediaImageAccessibilityDraftRequest { Language = language }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
         var saved = await images.GetImage(image.Id, TestContext.Current.CancellationToken);
 
         // Assert
@@ -154,8 +154,8 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
 
         // Act
-        using var response = await client.PutAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-            new PublicMediaImageAccessibilityReviewRequest { AltText = "Unapproved public replacement" }, TestContext.Current.CancellationToken);
+        using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            new PublicMediaImageAccessibilityReviewRequest { AltText = "Unapproved public replacement" }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -203,10 +203,10 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         using var response = operation switch
         {
             "upload" => await client.PostAsync(new Uri($"/api/v1/catalog/tours/{tourId}/images", UriKind.Relative), content, TestContext.Current.CancellationToken),
-            "review" => await client.PutAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-                new PublicMediaImageAccessibilityReviewRequest { AltText = "Unapproved public replacement" }, TestContext.Current.CancellationToken),
-            _ => await client.PostAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
-                new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates }, TestContext.Current.CancellationToken)
+            "review" => await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+                new PublicMediaImageAccessibilityReviewRequest { AltText = "Unapproved public replacement" }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken),
+            _ => await client.PostIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
+                new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken)
         };
         var saved = await images.ListByTour(tourId, TestContext.Current.CancellationToken);
 

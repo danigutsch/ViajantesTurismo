@@ -21,7 +21,7 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
     /// <summary>Gets the number of full per-tour image reads.</summary>
     public int ListByTourCallCount => Volatile.Read(ref listByTourCallCount);
 
-    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(image);
         ct.ThrowIfCancellationRequested();
@@ -31,8 +31,14 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
             throw UpsertException;
         }
 
-        imagesById[image.Id] = image;
-        return ValueTask.CompletedTask;
+        var stored = image.NextVersion();
+        if (imagesById.GetValueOrDefault(image.Id)?.Version is { } version && version != image.Version)
+        {
+            throw new MediaImageChangedException();
+        }
+
+        imagesById[image.Id] = stored;
+        return ValueTask.FromResult(stored.Copy());
     }
 
     public ValueTask<PublicMediaImage?> GetImage(Guid imageId, CancellationToken ct)
@@ -41,7 +47,7 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
         Interlocked.Increment(ref getImageCallCount);
         imagesById.TryGetValue(imageId, out var image);
 
-        return ValueTask.FromResult(image);
+        return ValueTask.FromResult(image?.Copy());
     }
 
     public ValueTask<IReadOnlyList<PublicMediaImage>> ListByTour(Guid catalogTourId, CancellationToken ct)

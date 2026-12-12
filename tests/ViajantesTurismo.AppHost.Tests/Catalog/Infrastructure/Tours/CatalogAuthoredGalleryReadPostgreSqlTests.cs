@@ -26,10 +26,9 @@ public sealed class CatalogAuthoredGalleryReadPostgreSqlTests(HostedTestFixture 
         await scenario.Runner.Project(ct);
         Guid[] photoIds = [.. photos.Skip(1).Reverse().Select(photo => photo.Id)];
         var cover = photoIds[^1];
-        var placement = await scenario.Writer.ChangeGallery(tour.Id, photoIds, cover, 3, canPublish: true, ct);
-        placement.IsSuccess.ShouldBeTrue();
+        await scenario.PlaceGallery(tour.Id, photoIds, cover, canPublish: true, ct);
         var waiting = await scenario.Writer.QueueGallery(
-            tour.Id, [photos[0].Id], photos[0].Id, 4, 0, canPublish: true, ct);
+            tour.Id, [photos[0].Id], photos[0].Id, 4, 1, canPublish: true, ct);
         waiting.IsSuccess.ShouldBeTrue();
 
         // Act

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SharedKernel.EventSourcing;
 using SharedKernel.EventSourcing.Npgsql;
+using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
@@ -55,12 +56,12 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
             """ALTER TABLE "CatalogTourReadModels" ADD CONSTRAINT "TestRejectGallery" CHECK (cardinality("GalleryPhotoIds") = 0)""", ct);
 
         // Act
-        var denied = await writer.ChangeGallery(tour.Id, [second.Id], second.Id, 3, canPublish: false, ct);
-        var outsideInventory = await writer.ChangeGallery(tour.Id, [Guid.CreateVersion7()], null, 3, canPublish: true, ct);
-        Func<Task> edit = async () => await writer.ChangeGallery(tour.Id, [second.Id], second.Id, 3, canPublish: true, ct);
-        await edit.ShouldThrow<CatalogTourProjectionPendingException>();
-        Func<Task> sameEditBeforeReplay = async () => await writer.ChangeGallery(tour.Id, [second.Id], second.Id, 4, canPublish: true, ct);
-        await sameEditBeforeReplay.ShouldThrow<CatalogTourProjectionPendingException>();
+        var denied = await writer.QueueGallery(tour.Id, [second.Id], second.Id, 3, 0, canPublish: false, ct);
+        var outsideInventory = await writer.QueueGallery(tour.Id, [Guid.CreateVersion7()], null, 3, 0, canPublish: true, ct);
+        var queued = await writer.QueueGallery(tour.Id, [second.Id], second.Id, 3, 0, canPublish: true, ct);
+        Func<Task> apply = async () => await writer.ApplyGalleryIntents(tour.Id, queued.Value, ct);
+        await apply.ShouldThrow<CatalogTourProjectionPendingException>();
+        var nextBeforeReplay = await writer.QueueGallery(tour.Id, [first.Id], first.Id, 4, queued.Value, canPublish: true, ct);
         var committed = await events.Load(stream, afterRevision: StreamRevision.From(3), ct);
         var afterFailure = await store.GetTour(tour.Id, ct);
         var beforeReplay = await new EfCatalogGalleryReadStore(context)
@@ -75,8 +76,12 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         var recoveredCount = await recovery.Project(ct);
         var repeatedCount = await recovery.Project(ct);
         var recovered = await recoveredStore.GetTour(tour.Id, ct);
-        var sameEditAfterReplay = await writer.ChangeGallery(tour.Id, [second.Id], second.Id, 4, canPublish: true, ct);
-        Func<Task> oldRevision = async () => await writer.ChangeGallery(tour.Id, [first.Id], first.Id, 3, canPublish: true, ct);
+        var recoveredWriter = new CatalogTourPresentationService(
+            events, recoveredStore, recoveredProjection, new EfPublicMediaImageStore(recoveredContext),
+            new EfCatalogGalleryPlacementIntentStore(recoveredContext, new TestIntegrationEventOutbox(), TimeProvider.System));
+        await recoveredWriter.ApplyGalleryIntents(tour.Id, queued.Value, ct);
+        var nextAfterReplay = await recoveredWriter.QueueGallery(tour.Id, [first.Id], first.Id, 4, queued.Value, canPublish: true, ct);
+        Func<Task> oldRevision = async () => await recoveredWriter.QueueGallery(tour.Id, [first.Id], first.Id, 3, queued.Value, canPublish: true, ct);
         await oldRevision.ShouldThrow<ExpectedStreamRevisionConflictException>();
         var afterRetry = await events.Load(stream, afterRevision: StreamRevision.From(3), ct);
         var appliedAlbum = await new EfCatalogGalleryReadStore(recoveredContext)
@@ -93,8 +98,8 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         afterFailure.GalleryPhotoIds.ShouldBeEmpty();
         recoveredCount.ShouldBe(1);
         repeatedCount.ShouldBe(0);
-        sameEditAfterReplay.IsSuccess.ShouldBeTrue();
-        sameEditAfterReplay.Value.StreamVersion.ShouldBe(4);
+        nextBeforeReplay.Status.ShouldBe(ResultStatus.Conflict);
+        nextAfterReplay.Value.ShouldBe(2);
         afterRetry.ShouldHaveSingleItem().EventId.ShouldBe(galleryEvent.EventId);
         var row = recovered.ShouldNotBeNull();
         row.StreamVersion.ShouldBe(4);

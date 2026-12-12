@@ -35,7 +35,7 @@ public sealed class PublicContentUpsertServiceTests
         });
 
         // Act
-        var result = await service.Upsert(" home.hero ", request, TestContext.Current.CancellationToken);
+        var result = await service.Upsert(" home.hero ", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var saved = await store.GetContent("HOME.HERO", TestContext.Current.CancellationToken);
 
         // Assert
@@ -66,7 +66,7 @@ public sealed class PublicContentUpsertServiceTests
         };
 
         // Act
-        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
@@ -76,7 +76,7 @@ public sealed class PublicContentUpsertServiceTests
     }
 
     [Fact]
-    public async Task Upsert_updates_the_entry_for_its_identifier_and_refuses_another_one_for_the_same_key()
+    public async Task Upsert_updates_only_the_expected_version_of_the_entry_with_its_identifier()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -103,14 +103,21 @@ public sealed class PublicContentUpsertServiceTests
         };
 
         // Act
-        var created = await service.Upsert("home.hero", request, ct);
-        var updated = await service.Upsert("home.hero", request, ct);
-        var refused = await service.Upsert("home.hero", other, ct);
+        var created = await service.Upsert("home.hero", request, isExpectedVersion: null, ct);
+        var unseen = await service.Upsert("home.hero", request, isExpectedVersion: null, ct);
+        var updated = await service.Upsert("home.hero", request, version => version == 1, ct);
+        var stale = await service.Upsert("home.hero", request, version => version == 1, ct);
+        var refused = await service.Upsert("home.hero", other, version => version == 2, ct);
+        var notStored = await service.Upsert("home.footer", request, version => version == 2, ct);
 
         // Assert
         created.IsSuccess.ShouldBeTrue();
+        unseen.ErrorDetails.ShouldBe(PublicContentErrors.VersionRequired().ErrorDetails);
         updated.IsSuccess.ShouldBeTrue();
         updated.Value.Id.ShouldBe(request.Id);
+        updated.Value.Version.ShouldBe(2);
+        stale.ErrorDetails.ShouldBe(PublicContentErrors.ChangedSinceRead().ErrorDetails);
+        notStored.ErrorDetails.ShouldBe(PublicContentErrors.ChangedSinceRead().ErrorDetails);
         refused.Status.ShouldBe(ResultStatus.Conflict);
         refused.ErrorDetails.ShouldBe(PublicContentErrors.KeyAlreadyUsed().ErrorDetails);
     }
@@ -129,7 +136,7 @@ public sealed class PublicContentUpsertServiceTests
         };
 
         // Act
-        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
@@ -159,7 +166,7 @@ public sealed class PublicContentUpsertServiceTests
         request.Variants.Add(null!);
 
         // Act
-        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
@@ -188,7 +195,7 @@ public sealed class PublicContentUpsertServiceTests
         });
 
         // Act
-        var result = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var result = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert
@@ -220,7 +227,7 @@ public sealed class PublicContentUpsertServiceTests
             Title = "Bem-vindo",
             Body = "Pedale conosco"
         });
-        var upserted = await service.Upsert("home.hero", request, TestContext.Current.CancellationToken);
+        var upserted = await service.Upsert("home.hero", request, isExpectedVersion: null, TestContext.Current.CancellationToken);
         var key = PublicContentKey.Create("home.hero").Value;
         var otherKey = PublicContentKey.Create("home.footer").Value;
 

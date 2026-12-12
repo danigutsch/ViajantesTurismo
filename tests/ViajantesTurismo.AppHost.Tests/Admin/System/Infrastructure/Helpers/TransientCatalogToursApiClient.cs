@@ -72,6 +72,7 @@ internal sealed class TransientCatalogToursApiClient(
     public Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(
         Guid id,
         PublicMediaImageAccessibilityDraftRequest request,
+        string entityTag,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -81,6 +82,14 @@ internal sealed class TransientCatalogToursApiClient(
 
     /// <summary>Always reports not found.</summary>
     public Task<HttpOutcome<CatalogMediaImageDto>> UploadTourImage(Guid id, CatalogTourImageUploadRequest request, IProgress<long>? progress, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        return Task.FromResult(NotFound<CatalogMediaImageDto>());
+    }
+
+    /// <summary>Always reports not found.</summary>
+    public Task<HttpOutcome<CatalogMediaImageDto>> GetMediaImage(Guid id, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -106,6 +115,7 @@ internal sealed class TransientCatalogToursApiClient(
     public Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(
         Guid id,
         PublicMediaImageAccessibilityReviewRequest request,
+        string entityTag,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

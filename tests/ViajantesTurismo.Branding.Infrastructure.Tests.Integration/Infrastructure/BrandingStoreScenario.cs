@@ -61,15 +61,6 @@ internal sealed class BrandingStoreScenario : IDisposable
         await scope.ServiceProvider.BootstrapBrandingRevisions(ct);
     }
 
-    /// <summary>Deletes every stored logo row, leaving the settings that reference them.</summary>
-    public async Task RemoveStoredLogos(CancellationToken ct)
-    {
-        using var scope = provider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<BrandingDbContext>();
-        dbContext.BrandingLogos.RemoveRange(dbContext.BrandingLogos);
-        _ = await dbContext.SaveChangesAsync(ct);
-    }
-
     /// <summary>Seeds a row with overridden stored values to exercise the verified read path.</summary>
     public async Task SeedStoredLogo(BrandingLogo logo, byte[] storedBytes, string storedContentType, CancellationToken ct)
     {

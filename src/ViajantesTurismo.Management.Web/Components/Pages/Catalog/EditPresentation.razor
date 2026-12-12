@@ -4,6 +4,7 @@
 @using ViajantesTurismo.Catalog.Contracts.Application
 @using SharedKernel.HttpClients
 @using ViajantesTurismo.Management.Web.Helpers
+@using ViajantesTurismo.Resources
 @inject ICatalogToursApiClient CatalogToursApi
 
 <PageTitle>Edit Catalog Tour Presentation</PageTitle>
@@ -230,7 +231,9 @@ else if (_errorMessage is not null)
 
             if (outcome.Kind == HttpOutcomeKind.Conflict)
             {
-                _errorMessage = "This tour changed after it was loaded. Reload it before saving again.";
+                _errorMessage = outcome.ProblemCode == ApiProblemCodes.TourSlugInUse
+                    ? "Nothing was saved, because another tour already uses this slug. Your text is still here. Choose another slug and save again."
+                    : "This tour changed after it was loaded. Reload it before saving again.";
                 return;
             }
 

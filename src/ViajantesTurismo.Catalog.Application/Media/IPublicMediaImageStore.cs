@@ -13,10 +13,12 @@ public interface IPublicMediaImageStore
     /// <param name="image">The public media image metadata.</param>
     /// <param name="permit">The permit to change the galleries of the image.</param>
     /// <param name="ct">The cancellation token.</param>
+    /// <returns>The stored image with its new version.</returns>
+    /// <exception cref="MediaImageChangedException">The stored image is no longer the version that the given one was read from.</exception>
     /// <exception cref="MediaGalleryPlacementConflictException">
-    /// The image, the gallery or the publication of a tour in the permit changed at the same time.
+    /// The gallery or the publication of a tour in the permit changed at the same time.
     /// </exception>
-    ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct);
+    ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct);
 
     /// <summary>
     /// Gets public media image metadata by stable identifier.

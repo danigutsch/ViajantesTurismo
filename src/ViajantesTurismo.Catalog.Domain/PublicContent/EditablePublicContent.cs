@@ -47,6 +47,9 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
         get; private init;
     }
 
+    /// <summary>Gets the version of the stored entry. Every replacement raises it, so that a save can name the version it is based on.</summary>
+    public long Version { get; private set; } = 1;
+
     /// <summary>
     /// Gets the stable content key, such as a page or section identifier.
     /// </summary>
@@ -205,12 +208,13 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
         }
 
         var replace = ReplaceVariants(replacement.SourceLanguage, replacement.Variants);
-        return replace.IsFailure switch
+        if (replace.IsFailure)
         {
-            true => replace,
-            false when replacement.IsPubliclyVisible => Publish(),
-            _ => Result.Ok(),
-        };
+            return replace;
+        }
+
+        Version = checked(Version + 1);
+        return replacement.IsPubliclyVisible ? Publish() : Result.Ok();
     }
 
     /// <summary>

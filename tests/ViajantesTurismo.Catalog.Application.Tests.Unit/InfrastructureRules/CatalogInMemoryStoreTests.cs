@@ -21,7 +21,7 @@ public sealed class CatalogInMemoryStoreTests
         // Arrange
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
-        await store.SaveContent(EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false), TestContext.Current.CancellationToken);
+        await store.AddContent(EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false), TestContext.Current.CancellationToken);
 
         // Act
         var content = await store.GetContent(key, TestContext.Current.CancellationToken);

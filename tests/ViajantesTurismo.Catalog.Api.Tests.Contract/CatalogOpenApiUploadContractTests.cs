@@ -103,9 +103,9 @@ public sealed class CatalogOpenApiUploadContractTests
             ("/api/v1/catalog/tours/{id}/publish", "post", "204", ["202", "204", "400", "401", "403", "404", "409"]),
             ("/api/v1/catalog/tours/{id}/unpublish", "post", "204", ["202", "204", "400", "401", "403", "404", "409"]),
             ("/api/v1/catalog/tours/{id}/images", "post", "201", ["201", "400", "401", "403", "409", "504"]),
-            ("/api/v1/catalog/media/images/{id}/accessibility-draft", "post", "200", ["200", "400", "401", "403", "409"]),
-            ("/api/v1/catalog/media/images/{id}/accessibility-review", "put", "200", ["200", "400", "401", "403", "409"]),
-            ("/api/v1/catalog/public-content/{key}", "put", "200", ["200", "400", "401", "403", "409"])
+            ("/api/v1/catalog/media/images/{id}/accessibility-draft", "post", "200", ["200", "400", "401", "403", "409", "412", "428"]),
+            ("/api/v1/catalog/media/images/{id}/accessibility-review", "put", "200", ["200", "400", "401", "403", "409", "412", "428"]),
+            ("/api/v1/catalog/public-content/{key}", "put", "200", ["200", "400", "401", "403", "409", "412", "428"])
         ];
 
         // Act
@@ -127,7 +127,9 @@ public sealed class CatalogOpenApiUploadContractTests
             var content = validationResponse["content"].ShouldNotBeNull().AsObject();
             var problem = content["application/problem+json"].ShouldNotBeNull().AsObject();
             var schema = problem["schema"].ShouldNotBeNull().AsObject();
-            schema["$ref"].ShouldNotBeNull().GetValue<string>().ShouldBe("#/components/schemas/HttpValidationProblemDetails");
+            var references = (schema["anyOf"]?.AsArray() ?? [schema.DeepClone()])
+                .Select(option => option.ShouldNotBeNull()["$ref"].ShouldNotBeNull().GetValue<string>());
+            references.ShouldContain("#/components/schemas/HttpValidationProblemDetails");
         }
     }
 }

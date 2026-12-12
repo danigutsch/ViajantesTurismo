@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Preconditions;
 using ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
+using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers;
 

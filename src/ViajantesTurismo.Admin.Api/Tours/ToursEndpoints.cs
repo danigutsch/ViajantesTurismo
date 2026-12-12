@@ -8,6 +8,7 @@ using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Admin.Api.Tours;
 

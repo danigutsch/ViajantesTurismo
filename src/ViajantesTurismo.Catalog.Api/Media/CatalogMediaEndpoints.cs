@@ -7,6 +7,7 @@ using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.ObjectStorage;
+using SharedKernel.OpenApi;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.Gallery;
@@ -74,9 +75,28 @@ internal static class CatalogMediaEndpoints
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .DisableAntiforgery()
             .RequireAuthorization(CatalogAuthorization.CatalogWrite);
+        managementCatalog.MapImageReviewEndpoints();
+
+        versionedApi.MapGet("/public/catalog/media/{id:guid}/{width:int}/{format}", GetPublicMedia)
+            .WithName("GetPublicMedia")
+            .Produces<Stream>(StatusCodes.Status200OK, MediaImageContentTypes[0], MediaImageContentTypes[1..])
+            .Produces(StatusCodes.Status404NotFound)
+            .RequireRateLimiting(CatalogSecurityBaseline.PublicReadRateLimitPolicy)
+            .AllowAnonymous();
+    }
+
+    private static void MapImageReviewEndpoints(this IEndpointRouteBuilder managementCatalog)
+    {
+        managementCatalog.MapGet("/media/images/{id:guid}", GetMediaImage)
+            .WithName(nameof(GetMediaImage))
+            .WithSummary("Gets one image with the entity tag that a change of its accessibility text names.")
+            .WithEntityTagResponseHeader()
+            .RequireAuthorization(CatalogAuthorization.CatalogRead);
         managementCatalog.MapPost("/media/images/{id:guid}/accessibility-draft", GenerateMediaImageAccessibilityDraft)
             .WithName("GenerateMediaImageAccessibilityDraft")
             .Produces(StatusCodes.Status200OK)
+            .WithEntityTagResponseHeader()
+            .WithIfMatchPrecondition()
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .RemoveInferredResponseMetadata(StatusCodes.Status404NotFound)
@@ -85,18 +105,13 @@ internal static class CatalogMediaEndpoints
         managementCatalog.MapPut("/media/images/{id:guid}/accessibility-review", ReviewMediaImageAccessibility)
             .WithName("ReviewMediaImageAccessibility")
             .Produces(StatusCodes.Status200OK)
+            .WithEntityTagResponseHeader()
+            .WithIfMatchPrecondition()
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .RemoveInferredResponseMetadata(StatusCodes.Status404NotFound)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(CatalogAuthorization.CatalogWrite);
-
-        versionedApi.MapGet("/public/catalog/media/{id:guid}/{width:int}/{format}", GetPublicMedia)
-            .WithName("GetPublicMedia")
-            .Produces<Stream>(StatusCodes.Status200OK, MediaImageContentTypes[0], MediaImageContentTypes[1..])
-            .Produces(StatusCodes.Status404NotFound)
-            .RequireRateLimiting(CatalogSecurityBaseline.PublicReadRateLimitPolicy)
-            .AllowAnonymous();
     }
 
     private static Task RequireUploadFields(OpenApiOperation operation)
@@ -222,6 +237,18 @@ internal static class CatalogMediaEndpoints
         return Results.Stream(media.Content, contentType, enableRangeProcessing: false);
     }
 
+    private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound>> GetMediaImage(
+        Guid id, IPublicMediaImageStore imageStore, LinkGenerator routes, HttpContext context, CancellationToken ct)
+    {
+        if (id == Guid.Empty)
+        {
+            return TypedResults.BadRequest();
+        }
+
+        var image = await imageStore.GetImage(id, ct).ConfigureAwait(false);
+        return image is null ? TypedResults.NotFound() : OkWithEntityTag(image, routes, context);
+    }
+
     private static async Task<IResult> ListTourImages(
         Guid id,
         ICatalogTourReadModelStore store,
@@ -324,13 +351,11 @@ internal static class CatalogMediaEndpoints
         };
     }
 
-    private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, ValidationProblem, NotFound, ProblemHttpResult, ForbidHttpResult>> GenerateMediaImageAccessibilityDraft(
+    private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> GenerateMediaImageAccessibilityDraft(
         Guid id,
         PublicMediaImageAccessibilityDraftRequest request,
         MediaImageAccessibilityDraftService service,
-        IPublicMediaImageStore imageStore,
-        CatalogGalleryMutationGuard galleryGuard,
-        IAuthorizationService authorization,
+        MediaImageEdits edits,
         LinkGenerator routes,
         HttpContext context,
         CancellationToken ct)
@@ -340,44 +365,25 @@ internal static class CatalogMediaEndpoints
             return TypedResults.BadRequest();
         }
 
+        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        {
+            return problem;
+        }
+
         var errors = ValidateAccessibilityDraftRequest(request);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var image = await imageStore.GetImage(id, ct).ConfigureAwait(false);
-        if (image is null)
+        var edit = await edits.Open(id, isExpectedVersion, context, ct).ConfigureAwait(false);
+        if (edit.IsFailure)
         {
-            return TypedResults.NotFound();
+            return ToFailedEdit(edit);
         }
 
-        var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-        var permission = await galleryGuard.Check([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
-        if (permission.IsFailure)
-        {
-            return TypedResults.Forbid();
-        }
-
-        var result = await service.GenerateDraft(
-            id,
-            ToDraftInput(request),
-            permission.Value,
-            ct);
-
-        if (result.IsSuccess)
-        {
-            return TypedResults.Ok(MapManagementMediaImage(result.Value, routes, context));
-        }
-
-        return result.Status switch
-        {
-            ResultStatus.NotFound => TypedResults.NotFound(),
-            ResultStatus.Invalid => result.ToValidationProblem(),
-            ResultStatus.Conflict => result.ToProblem(),
-            ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
-            _ => TypedResults.Problem(result.ErrorDetails.Detail)
-        };
+        var draft = await service.GenerateDraft(edit.Value, ToDraftInput(request), ct).ConfigureAwait(false);
+        return draft.IsSuccess ? OkWithEntityTag(draft.Value, routes, context) : ToFailedEdit(draft);
     }
 
     private static MediaImageAccessibilityDraftInput ToDraftInput(PublicMediaImageAccessibilityDraftRequest request) =>
@@ -392,9 +398,7 @@ internal static class CatalogMediaEndpoints
     private static async Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>> ReviewMediaImageAccessibility(
         Guid id,
         PublicMediaImageAccessibilityReviewRequest request,
-        IPublicMediaImageStore imageStore,
-        CatalogGalleryMutationGuard galleryGuard,
-        IAuthorizationService authorization,
+        MediaImageEdits edits,
         LinkGenerator routes,
         HttpContext context,
         TimeProvider timeProvider,
@@ -405,48 +409,65 @@ internal static class CatalogMediaEndpoints
             return TypedResults.BadRequest();
         }
 
+        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        {
+            return problem;
+        }
+
         var language = PublicContentCultures.Parse(request.Language);
         try
         {
-            var image = await imageStore.GetImage(id, ct).ConfigureAwait(false);
-            if (image is null)
+            var edit = await edits.Open(id, isExpectedVersion, context, ct).ConfigureAwait(false);
+            if (edit.IsFailure)
             {
-                return TypedResults.NotFound();
+                return ToFailedEdit(edit);
             }
 
-            var canPublish = (await authorization.AuthorizeAsync(context.User, CatalogAuthorization.CatalogPublish).ConfigureAwait(false)).Succeeded;
-            var permission = await galleryGuard.Check([.. image.TourLinks.Select(link => link.CatalogTourId)], canPublish, ct).ConfigureAwait(false);
-            if (permission.IsFailure)
-            {
-                return TypedResults.Forbid();
-            }
-
+            var image = edit.Value.Image;
             var previous = image.AccessibilityTexts.FirstOrDefault(text => text.Language == language);
             var queueAge = previous?.PendingDraftCreatedAt is { } pendingAt ? Math.Max(0, (timeProvider.GetUtcNow() - pendingAt).TotalSeconds) : (double?)null;
             var edited = previous is not null && (previous.AltText != request.AltText || previous.Caption != request.Caption || previous.IsDecorative != request.IsDecorative);
-            var result = image.SetReviewedAccessibilityText(language, request.AltText, request.Caption, request.IsDecorative);
-            if (result.Status == ResultStatus.Invalid)
+            var review = image.SetReviewedAccessibilityText(language, request.AltText, request.Caption, request.IsDecorative);
+            if (review.IsFailure)
             {
                 MediaAccessibilityTelemetry.RecordReview(!request.IsDecorative && string.IsNullOrWhiteSpace(request.AltText) ? "missing_alt" : "rejected", language);
-                return result.ToValidationProblem();
+                return ToFailedEdit(review);
             }
 
-            await imageStore.Upsert(image, permission.Value, ct).ConfigureAwait(false);
+            var saved = await edits.Save(edit.Value, ct).ConfigureAwait(false);
+            if (saved.IsFailure)
+            {
+                MediaAccessibilityTelemetry.RecordReview("failed", language);
+                return ToFailedEdit(saved);
+            }
+
             MediaAccessibilityTelemetry.RecordReview(edited ? "edited" : "approved", language, queueAge);
-            return TypedResults.Ok(MapManagementMediaImage(image, routes, context));
-        }
-        catch (MediaGalleryPlacementConflictException)
-        {
-            MediaAccessibilityTelemetry.RecordReview("failed", language);
-            return TypedResults.Problem(
-                "The photo or its tour changed during this review, and nothing was saved. Read the photo again before you repeat the review.",
-                statusCode: StatusCodes.Status409Conflict);
+            return OkWithEntityTag(saved.Value, routes, context);
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
             MediaAccessibilityTelemetry.RecordReview("failed", language);
             throw;
         }
+    }
+
+    private static Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult> ToFailedEdit<TResult>(
+        TResult result)
+        where TResult : struct, IResultLike<TResult> => result.Status switch
+        {
+            ResultStatus.NotFound => TypedResults.NotFound(),
+            ResultStatus.Forbidden => TypedResults.Forbid(),
+            ResultStatus.Invalid => result.ToValidationProblem(),
+            ResultStatus.Conflict when MediaImageEdit.IsChangedSinceRead(result.ErrorDetails) => RecordEntityTags.Stale(),
+            ResultStatus.Conflict => result.ToProblem(),
+            ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
+            _ => TypedResults.Problem(result.ErrorDetails?.Detail)
+        };
+
+    private static Ok<CatalogMediaImageDto> OkWithEntityTag(PublicMediaImage image, LinkGenerator routes, HttpContext context)
+    {
+        context.Response.Headers.ETag = RecordEntityTags.Format(image.Version);
+        return TypedResults.Ok(MapManagementMediaImage(image, routes, context));
     }
 
     /// <summary>Typed NotFound results infer a new 404 response; removing it retains the existing published OpenAPI response set.</summary>

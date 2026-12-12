@@ -2,9 +2,9 @@ using SharedKernel.HttpClients;
 
 namespace ViajantesTurismo.Management.Web.StoredRecords;
 
-/// <summary>Is a record whose update endpoint takes every value of its create form.</summary>
+/// <summary>Is a record whose update endpoint takes every value of its form.</summary>
 /// <typeparam name="TRequest">The values that the form sends.</typeparam>
-internal interface IUpdatableRecord<TRequest> : ICreatedRecord<TRequest>
+internal interface IUpdatableRecord<TRequest> : IStoredRecord<TRequest>
     where TRequest : class
 {
     /// <summary>Replaces the stored record with the values of the form when the entity tag still names its version.</summary>

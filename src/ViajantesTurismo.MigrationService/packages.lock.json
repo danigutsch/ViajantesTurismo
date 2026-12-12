@@ -880,7 +880,9 @@
           "OpenTelemetry.Instrumentation.GrpcNetClient": "[1.21.0-beta.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis": "[0.1.0-alpha.1413.1, )",
+          "PandaBear.SharedKernel.HttpCaching.AspNetCore": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.Observability": "[0.1.0-alpha.1413.1, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.ServiceDefaults": "[0.1.0-alpha.1413.1, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
@@ -1296,6 +1298,12 @@
         "dependencies": {
           "PandaBear.SharedKernel.BuildingBlocks": "0.1.0-alpha.1413.1"
         }
+      },
+      "PandaBear.SharedKernel.HttpCaching.AspNetCore": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1413.1, )",
+        "resolved": "0.1.0-alpha.1413.1",
+        "contentHash": "f3KG0WnIlZSC6/4QBXbrDW3HGijD35lydoOH8NbGIM0CwV+JGyMYTsiYJ6VUuvZWYxqGbM1aZQGTUcMdg9CPZw=="
       },
       "PandaBear.SharedKernel.HttpClients": {
         "type": "CentralTransitive",

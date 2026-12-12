@@ -1,4 +1,5 @@
 using ViajantesTurismo.Catalog.Domain.Media;
+using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 
@@ -72,5 +73,26 @@ public sealed class PublicMediaImageProcessingTransitionTests
         result.IsFailure.ShouldBeTrue();
         var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
         validationErrors.ContainsKey(nameof(PublicMediaImage.ProcessingStatus)).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_processing_result_keeps_the_text_of_every_language(bool processed)
+    {
+        // Arrange
+        var image = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 2048);
+        image.SetReviewedAccessibilityText(PublicContentCultures.EnglishUnitedStates, "A bay at dawn", "Dawn", isDecorative: false)
+            .IsSuccess.ShouldBeTrue();
+        image.SetAiDraftAccessibilityText(
+            PublicContentCultures.PortugueseBrazil, "Uma baía ao amanhecer", "Amanhecer", new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero))
+            .IsSuccess.ShouldBeTrue();
+        var variant = new MediaImageResponsiveVariant("media/processed/v1/640-jpeg.jpg", 640, 427, "image/jpeg", 1024);
+
+        // Act
+        var result = processed ? image.CompleteProcessing(image.Dimensions, [variant]) : image.FailProcessing();
+
+        // Assert
+        result.Value.AccessibilityTexts.ShouldBe(image.AccessibilityTexts);
     }
 }

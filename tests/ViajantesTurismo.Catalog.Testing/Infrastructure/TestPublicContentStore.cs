@@ -35,15 +35,20 @@ public sealed class TestPublicContentStore : IPublicContentStore
         return Task.FromResult(content);
     }
 
-    public Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct)
+    /// <inheritdoc />
+    public Task<Result> AddContent(EditablePublicContent content, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
         ct.ThrowIfCancellationRequested();
 
-        if (contentByKey.TryGetValue(content.ContentKey, out var stored) && stored.Id != content.Id)
-        {
-            return Task.FromResult(PublicContentErrors.KeyAlreadyUsed());
-        }
+        return Task.FromResult(contentByKey.TryAdd(content.ContentKey, content) ? Result.Ok() : PublicContentErrors.KeyAlreadyUsed());
+    }
+
+    /// <inheritdoc />
+    public Task<Result> UpdateContent(EditablePublicContent content, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ct.ThrowIfCancellationRequested();
 
         contentByKey[content.ContentKey] = content;
 

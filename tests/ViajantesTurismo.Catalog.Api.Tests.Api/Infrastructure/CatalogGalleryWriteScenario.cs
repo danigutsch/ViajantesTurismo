@@ -1,7 +1,6 @@
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 
@@ -33,18 +32,6 @@ internal sealed class CatalogGalleryWriteScenario(
     /// <summary>Creates the API host with the test's seeded tour and journal.</summary>
     public WebApplicationFactory<CatalogApiMarker> CreateHost() =>
         CatalogApiTestHost.CreateWithGalleryJournal(tours, images, journal, events);
-
-    /// <summary>Rejects the next in-request gallery projection after its event is committed.</summary>
-    public void FailNextGalleryProjection() => tours.FailNextGalleryProjection = true;
-
-    /// <summary>Replays the single committed gallery change through the ordinary tour projection.</summary>
-    public async Task ProjectCommittedGallery(CancellationToken ct)
-    {
-        var tour = await tours.GetTour(TourId, ct) ?? throw new InvalidOperationException("The seeded tour is missing.");
-        var stream = await events.Load(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), afterRevision: null, ct);
-        var gallery = stream.Single(envelope => envelope.Data is CatalogTourGalleryChanged);
-        await new CatalogTourReadModelProjection(tours).Apply(gallery, ct);
-    }
 
     /// <summary>Creates a draft or published tour with two existing photos on the actual Catalog API host.</summary>
     public static async Task<CatalogGalleryWriteScenario> Create(bool published, CancellationToken ct)

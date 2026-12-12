@@ -1,36 +1,11 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Tours;
 
 /// <summary>Verifies how tour changes answer when the tour projection lags behind or disappears from under them.</summary>
 public sealed class CatalogTourProjectionLagTests
 {
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Repeating_a_stored_gallery_stays_pending_while_the_projection_still_shows_another_selection(bool staleCover)
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = new CatalogTourAuthoringScenario();
-        var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var changed = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 1, canPublish: true, ct);
-        var projected = changed.Value;
-        var other = new CatalogTourGalleryChanged(tour.CatalogTourId, staleCover ? [photo] : [], null, null, null);
-        await scenario.ReadModel.UpdateGallery(other, projected.StreamVersion, projected.Position + 1, projected.UpdatedAt, ct);
-
-        // Act
-        Func<Task> repeat = async () => _ = await scenario.Service.ChangeGallery(tour.CatalogTourId, [photo], photo, 2, canPublish: true, ct);
-        var stream = await scenario.Stream(tour, ct);
-
-        // Assert
-        await repeat.ShouldThrow<CatalogTourProjectionPendingException>();
-        stream.Count.ShouldBe(2);
-    }
-
     [Fact]
     public async Task A_change_that_needs_no_event_is_not_found_when_the_projection_disappears_before_it_is_read_back()
     {

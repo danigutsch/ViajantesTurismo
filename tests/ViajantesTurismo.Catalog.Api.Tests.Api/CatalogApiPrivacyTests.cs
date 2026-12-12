@@ -107,7 +107,7 @@ public sealed class CatalogApiPrivacyTests
     {
         // Arrange
         var publicContentStore = new TestPublicContentStore();
-        await publicContentStore.SaveContent(
+        await publicContentStore.AddContent(
             CatalogApiCachingTestData.CreatePublishedContent("Welcome"),
             TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), publicContentStore);

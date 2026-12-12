@@ -33,8 +33,8 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
         get; set;
     }
 
-    /// <summary>When true, presentation updates return a conflict outcome.</summary>
-    public bool ThrowConflictOnUpdate
+    /// <summary>When set, presentation updates return a conflict with this problem code.</summary>
+    public string? UpdateConflictCode
     {
         get; set;
     }
@@ -299,9 +299,12 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.Accepted);
         }
 
-        if (ThrowConflictOnUpdate)
+        if (UpdateConflictCode is { } conflictCode)
         {
-            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+            return HttpOutcomeMapper.Status<CatalogTourDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict) with
+            {
+                ProblemCode = conflictCode
+            };
         }
 
         var tour = Tours.SingleOrDefault(tour => tour.Id == id);
@@ -339,19 +342,96 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     }
 
     /// <summary>Returns the configured accessibility draft task or image, or not found when none is set.</summary>
-    public Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(Guid id, PublicMediaImageAccessibilityDraftRequest request, CancellationToken ct)
+    public Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(Guid id, PublicMediaImageAccessibilityDraftRequest request, string entityTag, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        SentImageEntityTags.Add(entityTag);
 
         if (ImageChangedMeanwhile)
         {
             return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
         }
 
+        if (EntityTagOf(id) != entityTag)
+        {
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed));
+        }
+
         return AccessibilityDraftTask ?? Task.FromResult(Draft is null
             ? HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, Draft));
+            : StoreImage(Draft));
     }
+
+    /// <summary>Entity tags sent by every draft and every review, in call order.</summary>
+    public List<string> SentImageEntityTags { get; } = [];
+
+    /// <summary>When true, the next review stores its text and returns a transport failure.</summary>
+    public bool LoseNextReviewReply
+    {
+        get; set;
+    }
+
+    /// <summary>Gets the number of reads of one image.</summary>
+    public int GetMediaImageCallCount
+    {
+        get; private set;
+    }
+
+    /// <summary>Returns the configured image with the entity tag of its version, or not found.</summary>
+    public Task<HttpOutcome<CatalogMediaImageDto>> GetMediaImage(Guid id, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        GetMediaImageCallCount++;
+        return Task.FromResult(Images.FirstOrDefault(image => image.Id == id) is { } stored
+            ? Succeeded(stored)
+            : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
+    }
+
+    /// <summary>Stores an image with a new version, as a review, a draft or another change of it does.</summary>
+    /// <param name="image">The image to store.</param>
+    /// <returns>The outcome with the new entity tag.</returns>
+    public HttpOutcome<CatalogMediaImageDto> StoreImage(CatalogMediaImageDto image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+
+        imageVersions[image.Id] = imageVersions.GetValueOrDefault(image.Id, 1) + 1;
+        Images = [.. Images.Select(stored => stored.Id == image.Id ? image : stored)];
+        return Succeeded(image);
+    }
+
+    private readonly Dictionary<Guid, int> imageVersions = [];
+
+    private string EntityTagOf(Guid imageId) => $"\"{imageVersions.GetValueOrDefault(imageId, 1)}\"";
+
+    private HttpOutcome<CatalogMediaImageDto> Succeeded(CatalogMediaImageDto image) => HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, image) with
+    {
+        ETag = EntityTagOf(image.Id)
+    };
+
+    private static CatalogMediaImageDto Approve(CatalogMediaImageDto image, PublicMediaImageAccessibilityReviewRequest review) =>
+        review.Language == PublicContentLanguageTags.EnglishUnitedStates && image.AccessibilityTexts.Count == 0
+            ? image with
+            {
+                AltText = review.AltText ?? string.Empty,
+                Caption = review.Caption,
+                IsDecorative = review.IsDecorative,
+                RequiresHumanReview = false,
+                IsAiGenerated = false
+            }
+            : image with
+            {
+                AccessibilityTexts =
+                [
+                    .. image.AccessibilityTexts.Where(text => text.Language != review.Language),
+                    new PublicMediaAccessibilityTextDto
+                    {
+                        Language = review.Language,
+                        AltText = review.AltText,
+                        Caption = review.Caption,
+                        IsDecorative = review.IsDecorative
+                    }
+                ]
+            };
 
     /// <summary>Whether a save of an image loses to a simultaneous change of the image or its tour.</summary>
     public bool ImageChangedMeanwhile
@@ -454,9 +534,10 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
     }
 
     /// <summary>Records the review request and returns the reviewed image, replacing it in <see cref="Images"/>, or not found.</summary>
-    public Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(Guid id, PublicMediaImageAccessibilityReviewRequest request, CancellationToken ct)
+    public Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(Guid id, PublicMediaImageAccessibilityReviewRequest request, string entityTag, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        SentImageEntityTags.Add(entityTag);
 
         if (ValidationException is not null)
         {
@@ -474,15 +555,24 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
             return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
         }
 
-        var reviewed = AccessibilityReviewResult ?? Images.FirstOrDefault(image => image.Id == id);
-        if (reviewed is not null)
+        if (Images.FirstOrDefault(image => image.Id == id) is not { } stored)
         {
-            Images = [.. Images.Select(image => image.Id == id ? reviewed : image)];
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound));
         }
 
-        return Task.FromResult(reviewed is null
-            ? HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.NotFound, HttpStatusCode.NotFound)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, reviewed));
+        if (EntityTagOf(id) != entityTag)
+        {
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed));
+        }
+
+        var reviewed = StoreImage(AccessibilityReviewResult ?? Approve(stored, request));
+        if (LoseNextReviewReply)
+        {
+            LoseNextReviewReply = false;
+            return Task.FromResult(TransportFailure<CatalogMediaImageDto>());
+        }
+
+        return Task.FromResult(reviewed);
     }
 
     /// <summary>Records the preview parameters, throws when configured, otherwise returns <see cref="Media"/>.</summary>

@@ -226,8 +226,8 @@ public sealed class CatalogMediaEndpointTests
         };
 
         // Act
-        using var response = await client.PostAsJsonAsync(
-            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ct);
+        using var response = await client.PostIfMatch(
+            new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative), request, ConditionalRequests.FirstVersion, ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
@@ -245,9 +245,10 @@ public sealed class CatalogMediaEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest(),
+            ConditionalRequests.FirstVersion,
             ct);
 
         // Assert
@@ -266,17 +267,19 @@ public sealed class CatalogMediaEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest(),
+            ConditionalRequests.FirstVersion,
             ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var saved = await scenario.Images.GetImage(image.Id, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         problem.GetProperty("errors").EnumerateObject().ShouldNotBeEmpty();
-        image.AltText.ShouldBe("Riders on a mountain pass");
-        image.IsAiGenerated.ShouldBeFalse();
+        saved.ShouldNotBeNull().AltText.ShouldBe("Riders on a mountain pass");
+        saved.IsAiGenerated.ShouldBeFalse();
     }
 
     [Fact]
@@ -290,13 +293,14 @@ public sealed class CatalogMediaEndpointTests
         scenario.Replace<IImageTextGenerator>(new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", "Dawn")));
         using var client = scenario.CreateClient();
         var imagePath = $"/api/v1/catalog/media/images/{image.Id}";
-        using var drafted = await client.PostAsJsonAsync(
-            new Uri(imagePath + "/accessibility-draft", UriKind.Relative), new PublicMediaImageAccessibilityDraftRequest(), ct);
+        using var drafted = await client.PostIfMatch(
+            new Uri(imagePath + "/accessibility-draft", UriKind.Relative), new PublicMediaImageAccessibilityDraftRequest(), ConditionalRequests.FirstVersion, ct);
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri(imagePath + "/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest { AltText = "Riders at dawn", Caption = "Dawn" },
+            drafted.Headers.ETag?.ToString(),
             ct);
         var reviewed = await response.Content.ReadFromJsonAsync<CatalogMediaImageDto>(ct);
 
@@ -320,14 +324,16 @@ public sealed class CatalogMediaEndpointTests
         using var client = scenario.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(
+        using var response = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest { AltText = altText, IsDecorative = isDecorative },
+            ConditionalRequests.FirstVersion,
             ct);
+        var saved = await scenario.Images.GetImage(image.Id, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        image.AltText.ShouldBe("Riders on a mountain pass");
-        image.IsDecorative.ShouldBeFalse();
+        saved.ShouldNotBeNull().AltText.ShouldBe("Riders on a mountain pass");
+        saved.IsDecorative.ShouldBeFalse();
     }
 }

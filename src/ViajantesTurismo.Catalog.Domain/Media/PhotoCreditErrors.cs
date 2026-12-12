@@ -13,15 +13,21 @@ public static class PhotoCreditErrors
 
     /// <summary>Indicates that only a recorded credit can be approved.</summary>
     /// <returns>A conflict result.</returns>
-    public static Result NotAwaitingApproval() => Result.Conflict("Only a recorded photo credit can be approved.");
+    public static Result NotAwaitingApproval() => Result.Conflict(
+        detail: "Only a recorded photo credit can be approved.",
+        code: "photo_credit_not_awaiting_approval");
 
     /// <summary>Indicates that only an approved credit can be published.</summary>
     /// <returns>A conflict result.</returns>
-    public static Result NotApproved() => Result.Conflict("Only an approved photo credit can be published.");
+    public static Result NotApproved() => Result.Conflict(
+        detail: "Only an approved photo credit can be published.",
+        code: "photo_credit_not_approved");
 
     /// <summary>Indicates that the credit is already withdrawn.</summary>
     /// <returns>A conflict result.</returns>
-    public static Result AlreadyWithdrawn() => Result.Conflict("The photo credit is already withdrawn.");
+    public static Result AlreadyWithdrawn() => Result.Conflict(
+        detail: "The photo credit is already withdrawn.",
+        code: "photo_credit_withdrawn");
 
     /// <summary>Indicates that no credit is recorded for the image.</summary>
     /// <returns>A not-found result.</returns>

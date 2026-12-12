@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SharedKernel.AI;
 using SharedKernel.Testing.AI;
@@ -33,7 +34,7 @@ public sealed class CatalogApiEndpointTests
     [InlineData(typeof(CatalogTourEndpoints), "PublishTour", typeof(Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogTourEndpoints), "UnpublishTour", typeof(Task<Results<NoContent, Accepted, BadRequest, ValidationProblem, NotFound, ProblemHttpResult>>))]
     [InlineData(typeof(CatalogMediaEndpoints), "UploadTourImage", typeof(Task<Results<Created<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>>))]
-    [InlineData(typeof(CatalogMediaEndpoints), "GenerateMediaImageAccessibilityDraft", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, ValidationProblem, NotFound, ProblemHttpResult, ForbidHttpResult>>))]
+    [InlineData(typeof(CatalogMediaEndpoints), "GenerateMediaImageAccessibilityDraft", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>>))]
     [InlineData(typeof(CatalogMediaEndpoints), "ReviewMediaImageAccessibility", typeof(Task<Results<Ok<CatalogMediaImageDto>, BadRequest, NotFound, ValidationProblem, ProblemHttpResult, ForbidHttpResult>>))]
     public void Catalog_mutation_handlers_expose_explicit_typed_result_unions(Type endpointsType, string methodName, Type expectedReturnType)
     {
@@ -383,7 +384,7 @@ public sealed class CatalogApiEndpointTests
         content.IsSuccess.ShouldBeTrue();
         var publish = content.Value.Publish();
         publish.IsSuccess.ShouldBeTrue();
-        await publicContentStore.SaveContent(content.Value, TestContext.Current.CancellationToken);
+        await publicContentStore.AddContent(content.Value, TestContext.Current.CancellationToken);
 
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), publicContentStore);
         using var client = factory.CreateClient();
@@ -429,7 +430,7 @@ public sealed class CatalogApiEndpointTests
         content.IsSuccess.ShouldBeTrue();
         var publish = content.Value.Publish();
         publish.IsSuccess.ShouldBeTrue();
-        await publicContentStore.SaveContent(content.Value, TestContext.Current.CancellationToken);
+        await publicContentStore.AddContent(content.Value, TestContext.Current.CancellationToken);
 
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), publicContentStore);
         using var client = factory.CreateClient();
@@ -527,7 +528,7 @@ public sealed class CatalogApiEndpointTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
     }
 
     [Theory]
@@ -704,9 +705,10 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates, Context = "Hero image" },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -748,9 +750,10 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{imageId}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest { Language = string.Empty },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -770,9 +773,10 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{imageId}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates, Latitude = -23.55m },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -795,9 +799,10 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -819,9 +824,10 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(
+        using var response = await client.PostIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-draft", UriKind.Relative),
             new PublicMediaImageAccessibilityDraftRequest { Language = PublicContentLanguageTags.EnglishUnitedStates },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -1093,7 +1099,7 @@ public sealed class CatalogApiEndpointTests
         presentationResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         publishResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty("code").GetString().ShouldBe("conflict");
+        problem.GetProperty("code").GetString().ShouldBe("tour_published");
     }
 
     [Fact]
@@ -1174,10 +1180,12 @@ public sealed class CatalogApiEndpointTests
             new Uri($"/api/v1/catalog/tours/{tourId}/presentation", UriKind.Relative),
             request,
             TestContext.Current.CancellationToken);
+        var problem = await staleResponse.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         staleResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
     }
 
     [Fact]
@@ -1242,10 +1250,12 @@ public sealed class CatalogApiEndpointTests
                 Slug = "second-tour"
             },
             TestContext.Current.CancellationToken);
+        var problem = await duplicateResponse.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
 
         // Assert
         firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         duplicateResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        problem.GetProperty("code").GetString().ShouldBe("tour_slug_in_use");
         retryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -1886,13 +1896,14 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-            new PublicMediaImageAccessibilityReviewRequest { AltText = "Approved text" }, TestContext.Current.CancellationToken);
+        using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            new PublicMediaImageAccessibilityReviewRequest { AltText = "Approved text" }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
+        var saved = await store.GetImage(image.Id, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         ages.ShouldHaveSingleItem().ShouldBe(expectedAge);
-        image.AccessibilityTexts.ShouldHaveSingleItem(text => text.Language == PublicContentCultures.EnglishUnitedStates).PendingDraftCreatedAt.ShouldBeNull();
+        saved.ShouldNotBeNull().AccessibilityTexts.ShouldHaveSingleItem(text => text.Language == PublicContentCultures.EnglishUnitedStates).PendingDraftCreatedAt.ShouldBeNull();
     }
 
     [Fact]
@@ -1929,8 +1940,8 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var response = await client.PutAsJsonAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
-            new PublicMediaImageAccessibilityReviewRequest { AltText = "Approved text" }, TestContext.Current.CancellationToken);
+        using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
+            new PublicMediaImageAccessibilityReviewRequest { AltText = "Approved text" }, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
@@ -1950,13 +1961,13 @@ public sealed class CatalogApiEndpointTests
         await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(new TestCatalogTourReadModelStore(), mediaStore, MediaObjectStoreTestFactory.Create());
         using var client = factory.CreateClient();
-        using var content = new StringContent("""
+        var request = JsonNode.Parse("""
             {"language":"pt-BR","altText":"Ciclistas na montanha","isDecorative":false,
              "sourceObjectKey":"attacker","processingStatus":0,"responsiveVariants":[],"tourLinks":[]}
-            """, Encoding.UTF8, "application/json");
+            """);
 
         // Act
-        using var response = await client.PutAsync(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative), content, TestContext.Current.CancellationToken);
+        using var response = await client.PutIfMatch(new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative), request, ConditionalRequests.FirstVersion, TestContext.Current.CancellationToken);
         var result = await response.Content.ReadFromJsonAsync<CatalogMediaImageDto>(TestContext.Current.CancellationToken);
         var saved = await mediaStore.GetImage(image.Id, TestContext.Current.CancellationToken);
 
@@ -2012,7 +2023,7 @@ public sealed class CatalogApiEndpointTests
         using var beforeReview = await client.GetAsync(
             new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative),
             TestContext.Current.CancellationToken);
-        using var reviewResponse = await client.PutAsJsonAsync(
+        using var reviewResponse = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest
             {
@@ -2020,6 +2031,7 @@ public sealed class CatalogApiEndpointTests
                 AltText = "Cyclists riding through a mountain pass.",
                 IsDecorative = false
             },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         using var afterReview = await client.GetAsync(
             new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative),
@@ -2067,7 +2079,7 @@ public sealed class CatalogApiEndpointTests
         using var client = factory.CreateClient();
 
         // Act
-        using var reviewResponse = await client.PutAsJsonAsync(
+        using var reviewResponse = await client.PutIfMatch(
             new Uri($"/api/v1/catalog/media/images/{image.Id}/accessibility-review", UriKind.Relative),
             new PublicMediaImageAccessibilityReviewRequest
             {
@@ -2075,6 +2087,7 @@ public sealed class CatalogApiEndpointTests
                 AltText = string.Empty,
                 IsDecorative = false
             },
+            ConditionalRequests.FirstVersion,
             TestContext.Current.CancellationToken);
         using var publicResponse = await client.GetAsync(
             new Uri($"/api/v1/public/catalog/media/{image.Id}/640/jpg", UriKind.Relative),

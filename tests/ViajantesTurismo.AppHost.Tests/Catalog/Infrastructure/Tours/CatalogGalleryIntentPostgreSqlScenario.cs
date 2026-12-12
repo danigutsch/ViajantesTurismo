@@ -76,6 +76,13 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return tour.ShouldNotBeNull();
     }
 
+    /// <summary>Reads a stored image, which must exist.</summary>
+    public async Task<PublicMediaImage> ReadImage(Guid imageId, CancellationToken ct)
+    {
+        var image = await Images.GetImage(imageId, ct);
+        return image.ShouldNotBeNull();
+    }
+
     /// <summary>Searches the photo choices of a tour, which must exist.</summary>
     public async Task<CatalogGalleryPhotoOptionsDto> SearchPhotoOptions(Guid catalogTourId, string? query, CancellationToken ct)
     {
@@ -171,6 +178,15 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var sequence = (await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct)).Value;
         var intent = await Intents.GetIntent(tourId, sequence, ct);
         return (intent.ShouldNotBeNull().Id, sequence);
+    }
+
+    /// <summary>Queues a gallery for the current tour revision and applies it.</summary>
+    public async Task PlaceGallery(Guid tourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
+    {
+        var observed = (await Writer.GetGalleryEditorState(tourId, placementSequence: null, canPublish, ct)).Value;
+        var queued = await Writer.QueueGallery(
+            tourId, photoIds, coverId, observed.StreamVersion, observed.AcceptedPlacementSequence, canPublish, ct);
+        await Writer.ApplyGalleryIntents(tourId, queued.Value, ct);
     }
 
     /// <summary>Seeds the stream and projection of a tour ready to publish.</summary>

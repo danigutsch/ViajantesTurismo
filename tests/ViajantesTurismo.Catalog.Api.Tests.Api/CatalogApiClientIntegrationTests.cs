@@ -116,7 +116,7 @@ public sealed class CatalogApiClientIntegrationTests
         request.Variants.Add(new PublicContentVariantDto { Language = PublicContentLanguageTags.PortugueseBrazil, Title = "Bem-vindo", Body = "Pedale conosco" });
 
         // Act
-        var savedOutcome = await sut.SaveContent("home.hero", request, cancellationToken);
+        var savedOutcome = await sut.SaveContent("home.hero", request, entityTag: null, cancellationToken);
         var readOutcome = await sut.GetContent("home.hero", cancellationToken);
         var pageOutcome = await sut.GetContentPage(null, cancellationToken);
 

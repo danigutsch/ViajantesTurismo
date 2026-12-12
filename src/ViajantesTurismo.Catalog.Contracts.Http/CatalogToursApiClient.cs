@@ -81,9 +81,20 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     }
 
     /// <inheritdoc />
+    public async Task<HttpOutcome<CatalogMediaImageDto>> GetMediaImage(Guid id, CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(
+            httpClient,
+            new HttpRequestMessage(HttpMethod.Get, new Uri($"{RoutePrefix}/media/images/{id}", UriKind.Relative)),
+            HttpStatusCode.OK,
+            Json.CatalogMediaImageDto,
+            Json.ContractValidationProblemDto,
+            ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(
         Guid id,
         PublicMediaImageAccessibilityDraftRequest request,
+        string entityTag,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -94,6 +105,7 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         {
             Content = JsonContent.Create(request, Json.PublicMediaImageAccessibilityDraftRequest)
         };
+        httpRequest.Headers.IfMatch.ParseAdd(entityTag);
         return await HttpOutcomeMapper.Send(
             httpClient,
             httpRequest,
@@ -204,6 +216,7 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
     public async Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(
         Guid id,
         PublicMediaImageAccessibilityReviewRequest request,
+        string entityTag,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -214,6 +227,7 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         {
             Content = JsonContent.Create(request, Json.PublicMediaImageAccessibilityReviewRequest)
         };
+        httpRequest.Headers.IfMatch.ParseAdd(entityTag);
         return await HttpOutcomeMapper.Send(
             httpClient,
             httpRequest,
