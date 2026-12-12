@@ -31,7 +31,7 @@ public sealed class HostedTestFixtureSafetyTests
         var stack = HostedTestFixtureSource.Body(fixture, "private async Task<StackLaunch> PrepareLaunch(");
 
         // Assert
-        stack.ShouldContain("[\"HostedTests:SharedInfrastructure\"] = \"true\"", StringComparison.Ordinal);
+        stack.ShouldContain("[\"AppHost:External:RequireAll\"] = \"true\"", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -194,32 +194,14 @@ database's `messaging.transport_messages` broker. The Admin inbox records identi
 outcome only. Its projection checks the decoded logo against the 40 KiB budget and its content address.
 
 A deterministic 1024 × 512 noisy JPEG measured 364,843 bytes. Its first WebP candidate at 512 pixels and
-quality 90 measured 80,028 bytes. The 384 × 192 variant at quality 60 fit at 20,946 bytes. The 40 KiB cap
-and variant ladder are unchanged.
+quality 90 measured 80,028 bytes. The 384 × 192 variant at quality 60 fit at 20,946 bytes. The cap is 40 KiB.
 
-Apply the Catalog and Branding migrations before deploying the process that collects orphans. Apply the
-Branding migration while the old Catalog writers are stopped or drained so the collectors and writers use
-the same row-lock protocol. Before migrating an existing database, count out-of-bound logo and payload rows.
-If any exist, stop the migration and review those rows through the recovery process before correction.
-Current and historic revisions retain their logos. A cumulative retained-history limit requires a separate
-revision retention decision.
-
-```sql
-SELECT count(*) FROM branding."BrandingLogos"
-WHERE octet_length("Content") NOT BETWEEN 1 AND 40960;
-
-SELECT count(*) FROM branding.outbox_messages
-WHERE octet_length("Payload") > 65536;
-
-SELECT count(*) FROM messaging.transport_messages
-WHERE "ConsumerName" = 'admin'
-  AND "EventType" = 'branding.settings.changed'
-  AND octet_length("Payload") > 65536;
-```
+Every revision in the history retains its logo. A limit on the retained history requires a separate
+retention decision.
 
 ## Styling safety
 
-The migration must not introduce arbitrary user-editable CSS. Editors choose safe branding values;
+Branding has no arbitrary user-editable CSS. Editors choose safe branding values;
 the server stores normalized values; renderers project those values into fixed CSS variable names.
 
 ## Editable values and validation rules
@@ -231,7 +213,7 @@ Editable Branding settings are intentionally narrow:
 | Brand name | Yes | `SharedKernel.Branding` | Normalize and trim; require non-empty public display text within the contract maximum. |
 | Palette | Yes | `SharedKernel.Branding` | Accept only safe color tokens such as `#RRGGBB`; reject named colors, functions, variables, comments, and CSS fragments. |
 | Typography | Yes | `SharedKernel.Branding` | Accept only exact values from the approved font-family allow-list after normalization. |
-| Logo | Optional | Branding module | Upload only (still PNG, JPEG, WebP; animated images are rejected); see [Logo](#logo). `LogoUri` is `null` or the stored logo URL. |
+| Logo | Optional | Branding module | Upload only (PNG, JPEG, WebP; animated images are rejected); see [Logo](#logo). `LogoUri` is `null` or the stored logo URL. |
 | Icons | Deferred | Future brand-assets epic | Favicons, touch icons, app icons, social-preview images, and icon sets require asset metadata, dimensions, media-type checks, and public head-tag rendering before becoming editable. |
 
 Reject values that look like CSS or script payloads, including semicolons, braces, selectors, `url()`,

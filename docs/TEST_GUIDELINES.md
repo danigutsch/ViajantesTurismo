@@ -59,8 +59,7 @@ When tags or traits are used, keep them orthogonal:
 - `Capability`: repository-specific behaviors such as document generation or payment processing
 
 Declare `Scope` with `[TestScope(...)]` (assembly level for a homogeneous project, per class for a mixed one).
-`SKTEST018` enforces it. The taxonomy, tie-breaks, and project mapping are in `tests/README.md`. The legacy `Category`
-trait migrates to `Focus` and `Priority` when a test is touched.
+`SKTEST018` enforces it. The taxonomy, tie-breaks, and project mapping are in `tests/README.md`.
 
 Use constants instead of hardcoded trait strings when a constant exists:
 

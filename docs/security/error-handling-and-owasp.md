@@ -101,7 +101,7 @@ Current state:
   `SharedKernel.AspNetCore`, `SharedKernel.AspNetCore.Authentication` and `SharedKernel.AspNetCore.RateLimiting`
   meters. The Collector translates their unhandled exception, authentication event, and rate-limit counters for
   Prometheus.
-- Existing RFC 9457 error bodies and the error documentation links are unchanged; the handler only covers exceptions that no endpoint maps.
+- The handler covers only exceptions that no endpoint maps. Endpoints write their own RFC 9457 bodies and error documentation links.
 - Not adopted: Management.Web and Public.Web render an error page through `UseExceptionHandler("/Error")`, so they do not register the handler.
   Reporting from those hosts is tracked separately.
 - Exists today: structured logs with stable `EventId` values, the privacy processors, trace ids, and the local Prometheus, Loki, Tempo, and Grafana stack.

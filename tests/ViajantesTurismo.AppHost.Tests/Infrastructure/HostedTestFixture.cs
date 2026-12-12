@@ -294,7 +294,7 @@ public sealed class HostedTestFixture : IAsyncLifetime
         };
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["HostedTests:SharedInfrastructure"] = "true",
+            ["AppHost:External:RequireAll"] = "true",
             [$"ConnectionStrings:{ResourceNames.AdminDatabase}"] = stackPools.ApplyTo(leases[0].ConnectionString),
             [$"ConnectionStrings:{ResourceNames.CatalogDatabase}"] = stackPools.ApplyTo(leases[1].ConnectionString),
             [$"ConnectionStrings:{ResourceNames.SecurityDatabase}"] = stackPools.ApplyTo(leases[2].ConnectionString),

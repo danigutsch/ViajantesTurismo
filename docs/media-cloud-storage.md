@@ -264,16 +264,11 @@ protection, complete inventory failure, EXIF-stripped variants, private original
 filtering. Add failing tests before changing each production gap; provider mocks do not prove a
 real storage server's conditional-write behavior.
 
-### Migration and reconciliation sequence
+### Order of the open work
 
-1. Inventory existing database references and object headers read-only, with counts and sanitized
-   mismatch categories. Verify backups and processing jobs before changing keys or storage settings.
-2. Establish checksum algorithm/byte evidence and provider conformance for new writes. Existing
-   unverified checksum strings remain unverified; backfill only from trusted actual bytes.
-3. Introduce immutable keys for new outputs behind the existing application boundary. Migrate an
-   existing object by copy, verify, then atomically update its database references. Keep old bytes
-   during the recovery window; never overwrite the only copy.
-4. Run reconciliation in report mode, resolve missing/corrupt references, and implement concurrent
+1. Establish checksum algorithm/byte evidence and provider conformance for writes.
+2. Introduce immutable keys for outputs behind the existing application boundary.
+3. Run reconciliation in report mode, resolve missing/corrupt references, and implement concurrent
    claim/recheck protection. Enable deletion only after a separately approved dry-run and recovery
    evidence. A code rollback cannot undo deleted bytes.
 

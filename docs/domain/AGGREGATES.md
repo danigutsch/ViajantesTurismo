@@ -129,7 +129,6 @@ The Admin context manages tour operations, customer information, and booking lif
 - UpdateBookingNotes — Modify booking administrative notes
 - UpdateBookingDiscount — Change discount type, amount, and reason
 - UpdateBookingDetails — Modify room type, bike selections, companion
-- UpdateBookingPaymentStatus — Change payment status (deprecated — use RecordPayment)
 - RemoveBooking — Delete a booking (only if Pending)
 
 #### Commands (Payment via Tour → Booking)
