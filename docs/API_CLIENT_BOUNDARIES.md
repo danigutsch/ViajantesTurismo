@@ -123,10 +123,7 @@ with the problem code `already_created`.
 - Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.
 
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
-form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`. The public
-content editor is not such a form: a save under the same identifier updates the entry. Two saves that create one entry at
-the same moment give one success and one conflict, also when two editors chose the same key. The page then keeps the text
-and says whether to save again or to use another key.
+form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`.
 
 | What the API has | What the page does |
 | --- | --- |
@@ -142,6 +139,17 @@ and says whether to save again or to use another key.
 - The comparison applies the cleanup of the domain, such as trimmed text and rounded prices. `RepeatedCreateApiTests`
   checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, or
   `IUpdatableRecord<TRequest>` when an update endpoint takes every value of the form.
+
+The public content editor is not such a form: a save under the same identifier updates the entry. Two saves that create
+one entry at the same moment give one success and one conflict, also when two editors chose the same key. The page
+keeps the text, reads the list of entries again, and says what happened by the problem code:
+
+- `already_created`: an earlier save of the form created the entry at the same moment. Saving again stores the text.
+- `content_key_in_use`: another entry uses the key.
+- `content_key_cannot_change`: an earlier save stored the entry with another key, and an entry keeps its key.
+
+The booking pages also decide by the code. `concurrency_conflict` means that another change was stored first, so the person
+can send the same values again. Any other conflict of a booking is a rule that refuses it, so the page says what to check.
 
 ### Edits of tours and customers
 

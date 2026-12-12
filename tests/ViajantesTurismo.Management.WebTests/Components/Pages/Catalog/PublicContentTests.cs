@@ -2,6 +2,7 @@ using System.Net;
 using SharedKernel.Testing;
 using PublicContent = ViajantesTurismo.Management.Web.Components.Pages.Catalog.PublicContent;
 using SharedKernel.HttpClients;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Catalog;
 
@@ -564,11 +565,24 @@ public sealed class PublicContentTests : BunitContext
         publicContentApi.SentIds.Contains(loaded.Id).ShouldBe(sendsLoadedId);
     }
 
-    [Fact]
-    public void A_key_that_another_entry_uses_keeps_the_text_and_lists_the_other_entry()
+    [Theory]
+    [InlineData(
+        ApiProblemCodes.ContentKeyInUse,
+        "Nothing was saved, because another entry already uses this key. Your text is still here. " +
+        "Use another key, or copy your text before you open the other entry from the list.")]
+    [InlineData(
+        ApiProblemCodes.ContentKeyCannotChange,
+        "Nothing was saved, because an earlier save stored this entry with another key, and an entry keeps its key. " +
+        "Your text is still here. Use the earlier key again, or copy your text and select New entry to use another key.")]
+    [InlineData("conflict", "We couldn't save public content right now. Please try again.")]
+    public void A_refused_save_says_what_the_conflict_is_keeps_the_text_and_lists_the_stored_entry(string code, string expected)
     {
         // Arrange
-        publicContentApi.SaveConflict = HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        var conflict = HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
+        publicContentApi.SaveConflict = conflict with
+        {
+            ProblemCode = code
+        };
         var cut = Render<PublicContent>();
         cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
@@ -586,9 +600,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
-        cut.Find(".alert-danger").TextContent.ShouldBe(
-            "Nothing was saved, because another entry already uses this key. Your text is still here. " +
-            "Use another key, or copy your text before you open the other entry from the list.");
+        cut.Find(".alert-danger").TextContent.ShouldBe(expected);
         cut.Find("#en-us-body").GetAttribute("value").ShouldBe("Ride with us");
         cut.Find("#pt-br-title").GetAttribute("value").ShouldBe("Bem-vindo");
         cut.Find(".list-group-item").TextContent.ShouldContain("HOME.HERO", StringComparison.Ordinal);
@@ -602,7 +614,8 @@ public sealed class PublicContentTests : BunitContext
         var conflict = HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
         publicContentApi.SaveConflict = conflict with
         {
-            Location = new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative)
+            Location = new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative),
+            ProblemCode = ApiProblemCodes.AlreadyCreated
         };
         var cut = Render<PublicContent>();
         cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));

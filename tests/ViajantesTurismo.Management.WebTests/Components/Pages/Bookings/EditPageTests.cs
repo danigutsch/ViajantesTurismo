@@ -1,10 +1,9 @@
-using System.Net;
-using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using ViajantesTurismo.Management.Web.Components.Pages.Bookings;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Bookings;
 
@@ -1398,13 +1397,15 @@ public sealed class EditPageTests : BunitContext
         _failures.Reports.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task Status_action_that_loses_to_another_change_says_to_reload_the_page()
+    [Theory]
+    [InlineData(ApiProblemCodes.ConcurrencyConflict, "We couldn't confirm the booking, because the booking or its tour changed at the same time. Reload the page and try again.")]
+    [InlineData("conflict", "We couldn't confirm the booking, because its state does not allow it. The booking can have another status, or its tour can be full or retired. Reload the page to see the current booking.")]
+    public async Task A_conflict_of_a_status_action_says_whether_to_try_again_or_that_the_state_does_not_allow_it(string code, string expected)
     {
         // Arrange
         var booking = BuildBookingDto(status: BookingStatusDto.Pending);
         _fakeBookingsApi.AddBooking(booking);
-        _fakeBookingsApi.SetBookingActionOutcome(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        _fakeBookingsApi.SetBookingActionOutcome(ConflictOutcomes.Create(code));
         var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
         await cut.WaitForAssertionAsync(() => cut.Find(HeadingOrAlertSelector));
         var confirmButton = cut.FindAll(ButtonSelector).First(button => button.TextContent.Contains("Confirm Booking", StringComparison.Ordinal));
@@ -1413,8 +1414,7 @@ public sealed class EditPageTests : BunitContext
         await cut.InvokeAsync(() => confirmButton.Click());
 
         // Assert
-        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(
-            "We couldn't confirm the booking, because the booking or its tour changed or does not allow it. Reload the page and try again.",
+        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(expected,
             StringComparison.Ordinal));
         _failures.Reports.ShouldBeEmpty();
     }

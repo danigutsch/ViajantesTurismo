@@ -103,12 +103,12 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
   `409 Conflict` while any document lineage of the booking is held. See the
   [erasure rules](data-subject-requests.md#erasure-rules).
 - API (Admin, version 1): `POST /api/v1/documents/{id}/holds`, `GET /api/v1/documents/{id}/holds`,
-  `POST /api/v1/documents/{id}/holds/{holdId}/release`, `POST /api/v1/documents/{id}/holds/{holdId}/release/approve` and
-  `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`, where `{id}` is any revision of the lineage. The caller chooses the identifier of a new hold and
-  of a release request, so a request sent again is `409 Conflict` with the code `already_created` and adds nothing. A release of a
-  released hold, a second request while one is pending, and an approval or a withdrawal without a pending request are
-  `409 Conflict`; a hold of another lineage is `404 Not Found`. A pending request is returned as `pendingRelease` on the
-  hold.
+  `POST /api/v1/documents/{id}/holds/{holdId}/release`, `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`
+  and `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`, where `{id}` is any revision of the lineage. The
+  caller chooses the identifier of a new hold and of a release request, so a request sent again is `409 Conflict` with
+  the code `already_created` and adds nothing. A release of a released hold, a second request while one is pending,
+  and an approval or a withdrawal without a pending request are `409 Conflict`; a hold of another lineage is
+  `404 Not Found`. A pending request is returned as `pendingRelease` on the hold.
 
 ### Hold audit evidence
 

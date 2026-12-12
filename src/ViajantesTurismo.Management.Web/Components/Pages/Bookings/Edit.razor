@@ -655,7 +655,7 @@ else if (_booking is not null)
             var outcome = await action(CancellationToken.None);
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _toast?.ShowError(BookingFailureMessages.ForAction(outcome.Kind, operationDescription));
+                _toast?.ShowError(BookingFailureMessages.ForAction(outcome, operationDescription));
                 return;
             }
 
@@ -686,7 +686,7 @@ else if (_booking is not null)
             return true;
         }
 
-        _errorMessage = BookingFailureMessages.ForUpdate(outcome.Kind);
+        _errorMessage = BookingFailureMessages.ForUpdate(outcome);
         return false;
     }
 

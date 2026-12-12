@@ -1,30 +1,43 @@
 using SharedKernel.Blazor;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Management.Web.Helpers;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Bookings;
 
-/// <summary>Says why the API did not change a booking, and what to do next.</summary>
+/// <summary>Says why the API did not change a booking, and what to do next. A lost race can be sent again; a refused rule cannot.</summary>
 internal static class BookingFailureMessages
 {
     /// <summary>Returns the message for a booking that was not created. The form stays open with its values.</summary>
-    /// <param name="kind">The kind of the failed outcome.</param>
-    public static string ForCreate(HttpOutcomeKind kind) =>
-        new HttpOutcomeMessages("Failed to create booking. Please try again.")
-            .With(HttpOutcomeKind.Conflict, "We couldn't create the booking, because the tour changed or does not allow it. Check the tour and try again.")
-            .For(kind);
+    /// <param name="outcome">The failed outcome.</param>
+    public static string ForCreate(HttpOutcome outcome) => ForConflict(
+        outcome,
+        "Failed to create booking. Please try again.",
+        "We couldn't create the booking, because the tour changed at the same time. Nothing was saved. Try again.",
+        "We couldn't create the booking, because the tour does not accept it. The tour can be full or retired. " +
+        "Check the tour before you try again.");
 
     /// <summary>Returns the message for an edit that was not saved. The page has read the booking again and keeps the typed values.</summary>
-    /// <param name="kind">The kind of the failed outcome.</param>
-    public static string ForUpdate(HttpOutcomeKind kind) => ForChange(kind, "update the booking", "Check the booking and try again.");
+    /// <param name="outcome">The failed outcome.</param>
+    public static string ForUpdate(HttpOutcome outcome) => ForConflict(
+        outcome,
+        UserFacingErrorMessage.ForOperation("update the booking"),
+        "We couldn't update the booking, because the booking or its tour changed at the same time. Check the current booking and save again.",
+        "We couldn't update the booking, because its state does not allow it. The booking can be cancelled or completed, " +
+        "its tour can be full or retired, or a document hold can protect its travelers. Check the booking and its tour.");
 
     /// <summary>Returns the message for an action, such as a confirmation, that was not done.</summary>
-    /// <param name="kind">The kind of the failed outcome.</param>
+    /// <param name="outcome">The failed outcome.</param>
     /// <param name="action">The action, such as "confirm the booking".</param>
-    public static string ForAction(HttpOutcomeKind kind, string action) => ForChange(kind, action, "Reload the page and try again.");
+    public static string ForAction(HttpOutcome outcome, string action) => ForConflict(
+        outcome,
+        UserFacingErrorMessage.ForOperation(action),
+        $"We couldn't {action}, because the booking or its tour changed at the same time. Reload the page and try again.",
+        $"We couldn't {action}, because its state does not allow it. The booking can have another status, " +
+        "or its tour can be full or retired. Reload the page to see the current booking.");
 
-    private static string ForChange(HttpOutcomeKind kind, string action, string nextStep) =>
-        new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation(action))
-            .With(HttpOutcomeKind.Conflict, $"We couldn't {action}, because the booking or its tour changed or does not allow it. {nextStep}")
-            .For(kind);
+    private static string ForConflict(HttpOutcome outcome, string otherFailure, string lostRace, string refusedRule) =>
+        new HttpOutcomeMessages(otherFailure)
+            .With(HttpOutcomeKind.Conflict, outcome.ProblemCode == ApiProblemCodes.ConcurrencyConflict ? lostRace : refusedRule)
+            .For(outcome.Kind);
 }

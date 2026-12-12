@@ -5,6 +5,7 @@ using System.Net;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Management.Web.Components.Pages.Tours;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Tours;
 
@@ -261,17 +262,19 @@ public class DetailsPageTests : BunitContext
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(ApiProblemCodes.ConcurrencyConflict, "We couldn't create the booking, because the tour changed at the same time. Nothing was saved. Try again.")]
+    [InlineData("conflict", "We couldn't create the booking, because the tour does not accept it. The tour can be full or retired. Check the tour before you try again.")]
     [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
     [Trait(TestTraitNames.CategoryName, TestTraits.ComponentCategory)]
-    public async Task Create_booking_that_loses_to_another_change_says_to_check_the_tour_and_keeps_the_form()
+    public async Task A_conflict_of_a_new_booking_says_whether_to_try_again_or_to_check_the_tour_and_keeps_the_form(string code, string expected)
     {
         // Arrange
         var tour = BuildTourDto();
         var customer = BuildCustomerDto();
         TourDetailsPageTestsHelper.SetupSuccessfulTourLoad(_fakeToursApi, tour);
         _fakeCustomersApi.AddCustomer(customer);
-        _fakeBookingsApi.SetCreateBookingOutcome(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        _fakeBookingsApi.SetCreateBookingOutcome(ConflictOutcomes.Create(code));
 
         var cut = Render<Details>(parameters => parameters.Add(p => p.Id, tour.Id));
         await cut.WaitForAssertionAsync(() => cut.Find("button:contains('Add Booking')"));
@@ -288,7 +291,7 @@ public class DetailsPageTests : BunitContext
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            cut.Markup.ShouldContain("We couldn't create the booking, because the tour changed or does not allow it. Check the tour and try again.", StringComparison.Ordinal);
+            cut.Markup.ShouldContain(expected, StringComparison.Ordinal);
             cut.Markup.ShouldContain("Create New Booking", StringComparison.Ordinal);
         });
     }

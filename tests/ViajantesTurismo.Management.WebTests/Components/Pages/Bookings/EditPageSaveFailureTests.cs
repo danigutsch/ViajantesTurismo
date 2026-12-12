@@ -1,10 +1,9 @@
-using System.Net;
-using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using ViajantesTurismo.Management.Web.Components.Pages.Bookings;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.WebTests.Components.Pages.Bookings;
 
@@ -71,13 +70,15 @@ public sealed class EditPageSaveFailureTests : BunitContext
         failures.Reports.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task Update_that_loses_to_another_change_keeps_the_typed_values_and_can_be_sent_again()
+    [Theory]
+    [InlineData(ApiProblemCodes.ConcurrencyConflict, "We couldn't update the booking, because the booking or its tour changed at the same time. Check the current booking and save again.")]
+    [InlineData("conflict", "We couldn't update the booking, because its state does not allow it. The booking can be cancelled or completed, its tour can be full or retired, or a document hold can protect its travelers. Check the booking and its tour.")]
+    public async Task A_conflict_of_an_update_says_whether_to_save_again_or_to_check_the_booking_and_keeps_the_typed_values(string code, string expected)
     {
         // Arrange
         var booking = BuildBookingDto(notes: "Original notes");
         fakeBookingsApi.AddBooking(booking);
-        fakeBookingsApi.SetUpdateBookingNotesOutcome(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        fakeBookingsApi.SetUpdateBookingNotesOutcome(ConflictOutcomes.Create(code));
         var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
         await cut.WaitForAssertionAsync(() => cut.Find("form"));
         await cut.Find("#notes").ChangeAsync(new ChangeEventArgs { Value = "Attempted notes" });
@@ -86,8 +87,7 @@ public sealed class EditPageSaveFailureTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(
-            "We couldn't update the booking, because the booking or its tour changed or does not allow it. Check the booking and try again.");
+        cut.Find(".alert.alert-danger").TextContent.Trim().ShouldBe(expected);
         cut.Find("#notes").GetAttribute("value").ShouldBe("Attempted notes");
         cut.Find("button[type='submit']").HasAttribute("disabled").ShouldBeFalse();
         failures.Reports.ShouldBeEmpty();
