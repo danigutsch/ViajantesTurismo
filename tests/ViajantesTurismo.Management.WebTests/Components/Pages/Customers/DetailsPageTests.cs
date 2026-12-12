@@ -598,7 +598,7 @@ public sealed class DetailsPageTests : BunitContext
     [Fact]
     [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
     [Trait(TestTraitNames.CategoryName, TestTraits.ComponentCategory)]
-    public async Task Create_booking_non_success_outcome_shows_sanitized_error()
+    public async Task Create_booking_that_loses_to_another_change_says_to_check_the_tour_and_keeps_the_form()
     {
         // Arrange
         var customer = BuildCustomerDetailsDto();
@@ -624,7 +624,7 @@ public sealed class DetailsPageTests : BunitContext
         // Assert
         await cut.WaitForAssertionAsync(() =>
         {
-            cut.Markup.ShouldContain("Failed to create booking. Please try again.", StringComparison.Ordinal);
+            cut.Markup.ShouldContain("We couldn't create the booking, because the tour changed or does not allow it. Check the tour and try again.", StringComparison.Ordinal);
             cut.Markup.ShouldContain("Create New Booking", StringComparison.Ordinal);
         });
     }

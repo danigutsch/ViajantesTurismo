@@ -403,7 +403,7 @@ else if (_booking is not null)
                 };
                 mutationAttempted = true;
                 var outcome = await BookingsApi.UpdateBookingDetails(Id, detailsDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome, "update the booking"))
+                if (!EnsureSucceeded(outcome))
                 {
                     await ReconcileAfterFailedMutation();
                     return;
@@ -434,7 +434,7 @@ else if (_booking is not null)
                 };
                 mutationAttempted = true;
                 var outcome = await BookingsApi.UpdateBookingDiscount(Id, discountDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome, "update the booking"))
+                if (!EnsureSucceeded(outcome))
                 {
                     await ReconcileAfterFailedMutation();
                     return;
@@ -453,7 +453,7 @@ else if (_booking is not null)
                 var notesDto = new UpdateBookingNotesDto { Notes = _model.Notes };
                 mutationAttempted = true;
                 var outcome = await BookingsApi.UpdateBookingNotes(Id, notesDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome, "update the booking"))
+                if (!EnsureSucceeded(outcome))
                 {
                     await ReconcileAfterFailedMutation();
                     return;
@@ -655,7 +655,7 @@ else if (_booking is not null)
             var outcome = await action(CancellationToken.None);
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _toast?.ShowError(new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation(operationDescription)).For(outcome.Kind));
+                _toast?.ShowError(BookingFailureMessages.ForAction(outcome.Kind, operationDescription));
                 return;
             }
 
@@ -679,14 +679,14 @@ else if (_booking is not null)
         }
     }
 
-    private bool EnsureSucceeded(HttpOutcome outcome, string operationDescription)
+    private bool EnsureSucceeded(HttpOutcome outcome)
     {
         if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
             return true;
         }
 
-        _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation(operationDescription)).For(outcome.Kind);
+        _errorMessage = BookingFailureMessages.ForUpdate(outcome.Kind);
         return false;
     }
 

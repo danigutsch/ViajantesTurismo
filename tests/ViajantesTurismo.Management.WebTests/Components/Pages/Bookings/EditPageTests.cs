@@ -1,3 +1,5 @@
+using System.Net;
+using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
 using Microsoft.AspNetCore.Components;
@@ -1393,6 +1395,27 @@ public sealed class EditPageTests : BunitContext
             "We couldn't confirm the booking right now. Please try again.",
             StringComparison.Ordinal));
         cut.FindComponent<BookingStatusBadge>().Instance.Status.ShouldBe(BookingStatusDto.Pending);
+        _failures.Reports.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Status_action_that_loses_to_another_change_says_to_reload_the_page()
+    {
+        // Arrange
+        var booking = BuildBookingDto(status: BookingStatusDto.Pending);
+        _fakeBookingsApi.AddBooking(booking);
+        _fakeBookingsApi.SetBookingActionOutcome(HttpOutcomeMapper.Status(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict));
+        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, booking.Id));
+        await cut.WaitForAssertionAsync(() => cut.Find(HeadingOrAlertSelector));
+        var confirmButton = cut.FindAll(ButtonSelector).First(button => button.TextContent.Contains("Confirm Booking", StringComparison.Ordinal));
+
+        // Act
+        await cut.InvokeAsync(() => confirmButton.Click());
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".toast-body").TextContent.ShouldContain(
+            "We couldn't confirm the booking, because the booking or its tour changed or does not allow it. Reload the page and try again.",
+            StringComparison.Ordinal));
         _failures.Reports.ShouldBeEmpty();
     }
 

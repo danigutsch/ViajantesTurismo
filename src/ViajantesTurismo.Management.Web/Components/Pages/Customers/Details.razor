@@ -383,7 +383,7 @@ else if (_customer != null)
 
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _toast?.ShowError(new HttpOutcomeMessages("Failed to create booking. Please try again.").For(outcome.Kind));
+                _toast?.ShowError(BookingFailureMessages.ForCreate(outcome.Kind));
                 return;
             }
 
