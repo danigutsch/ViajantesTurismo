@@ -33,6 +33,8 @@
     </div>
 }
 
+<RepeatedCreateNotice Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" />
+
 <EditForm EditContext="@_editContext" OnValidSubmit="@HandleSubmit" FormName="addTour">
     <DataAnnotationsValidator/>
     <ValidationSummary/>
@@ -121,11 +123,11 @@ Bike rental"/>
         @if (_isSubmitting)
         {
             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-            <text>Creating...</text>
+            <text>@(_create.HasEarlierVersion ? "Saving..." : "Creating...")</text>
         }
         else
         {
-            <text>Create Tour</text>
+            <text>@(_create.HasEarlierVersion ? "Save changes" : "Create Tour")</text>
         }
     </button>
 </EditForm>
@@ -135,6 +137,7 @@ Bike rental"/>
 
     private TourFormModel _model = new();
     private Guid _tourId = Guid.CreateVersion7();
+    private RepeatedCreate<CreateTourDto> _create = new();
     private EditContext _editContext;
     private ServerValidationBinder _binder;
     private static readonly ServerValidationOptions ServerValidation = new(
@@ -171,6 +174,7 @@ Bike rental"/>
         _isSubmitting = true;
         _success = false;
         _errorMessage = null;
+        var operation = _create.HasEarlierVersion ? "save your changes" : "create the tour";
 
         try
         {
@@ -193,19 +197,24 @@ Bike rental"/>
                     MaxCustomers = _model.MaxCustomers
             };
 
-            var outcome = await ToursApi.CreateTour(tour, CancellationToken.None);
+            var outcome = await _create.Submit(tour, new TourRecord(ToursApi), CancellationToken.None);
+            if (outcome.AlreadyExisted())
+            {
+                return;
+            }
+
             if (outcome.Kind == HttpOutcomeKind.ValidationProblem && outcome.ValidationErrors is not null)
             {
                 var result = _binder.Apply(outcome);
                 _errorMessage = result is { HasUnplacedErrors: false, Issues.Count: > 0 }
                     ? "Please correct the highlighted fields."
-                    : UserFacingErrorMessage.ForOperation("create the tour");
+                    : UserFacingErrorMessage.ForOperation(operation);
                 return;
             }
 
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _errorMessage = UserFacingErrorMessage.ForOperation("create the tour");
+                _errorMessage = UserFacingErrorMessage.ForOperation(operation);
                 return;
             }
 
@@ -215,7 +224,7 @@ Bike rental"/>
         catch (Exception exception)
         {
             Failures.Report(exception, "tours.create");
-            _errorMessage = UserFacingErrorMessage.ForOperation("create the tour");
+            _errorMessage = UserFacingErrorMessage.ForOperation(operation);
         }
         finally
         {
@@ -227,6 +236,7 @@ Bike rental"/>
     {
         _model = new TourFormModel();
         _tourId = Guid.CreateVersion7();
+        _create = new RepeatedCreate<CreateTourDto>();
         SetDefaultSchedule();
         _binder.Dispose();
         _editContext = new EditContext(_model);

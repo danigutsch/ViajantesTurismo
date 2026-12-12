@@ -19,7 +19,7 @@ public interface IStaffDirectoryApiClient
     /// <summary>Registers a new active member.</summary>
     /// <param name="request">The member to register.</param>
     /// <param name="ct">Cancels the caller's request.</param>
-    /// <returns>The Admin API outcome. A repeat with the same identifier succeeds.</returns>
+    /// <returns>The Admin API outcome. When the API already has a member with this identifier, a conflict with its location; it can differ from the request.</returns>
     Task<HttpOutcome> Register(CreateStaffMemberDto request, CancellationToken ct);
 
     /// <summary>Deactivates a member.</summary>

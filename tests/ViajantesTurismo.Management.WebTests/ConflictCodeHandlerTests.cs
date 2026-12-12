@@ -3,6 +3,7 @@ using System.Text;
 using SharedKernel.HttpClients;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Http;
+using ViajantesTurismo.Management.Web.RepeatedCreates;
 using ViajantesTurismo.Management.WebTests.Infrastructure;
 using ViajantesTurismo.Resources;
 using TestContext = Xunit.TestContext;
@@ -16,9 +17,9 @@ namespace ViajantesTurismo.Management.WebTests;
 public sealed class ConflictCodeHandlerTests
 {
     [Theory]
-    [InlineData("""{"status":409,"code":"already_created"}""", HttpOutcomeKind.Succeeded)]
-    [InlineData("""{"status":409,"code":"conflict"}""", HttpOutcomeKind.Conflict)]
-    public async Task Every_client_of_the_host_tells_a_repeated_create_from_another_conflict(string problem, HttpOutcomeKind expected)
+    [InlineData("""{"status":409,"code":"already_created"}""", true)]
+    [InlineData("""{"status":409,"code":"conflict"}""", false)]
+    public async Task Every_client_of_the_host_tells_a_repeated_create_from_another_conflict(string problem, bool alreadyExisted)
     {
         // Arrange
         using var api = new RecordingHttpMessageHandler(_ => HttpResponseFactory.Json(problem, HttpStatusCode.Conflict));
@@ -30,7 +31,8 @@ public sealed class ConflictCodeHandlerTests
         var outcome = await sut.CreateTour(BuildCreateTourDto(), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(expected);
+        outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
+        outcome.AlreadyExisted().ShouldBe(alreadyExisted);
         api.Requests.ShouldHaveCount(1);
     }
 

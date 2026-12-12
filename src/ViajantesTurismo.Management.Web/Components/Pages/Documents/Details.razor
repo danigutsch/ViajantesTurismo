@@ -340,6 +340,7 @@
                        HoldId="releasing.Id"
                        Busy="_holdBusy"
                        ErrorMessage="@_releaseErrorMessage"
+                       RepeatStatus="_release.Status"
                        OnConfirm="ConfirmRelease"
                        OnCancel="CancelRelease" />
 }
@@ -386,6 +387,7 @@
     private string? _holdErrorMessage;
     private string? _releaseErrorMessage;
     private Guid _releaseRequestId;
+    private RepeatedCreate<ReleaseDocumentHoldDto> _release = new();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -602,13 +604,21 @@
         _holdErrorMessage = null;
         _releaseErrorMessage = null;
         _releaseRequestId = Guid.CreateVersion7();
+        _release = new RepeatedCreate<ReleaseDocumentHoldDto>();
         _releasingHold = hold;
     }
 
-    private void CancelRelease()
+    private async Task CancelRelease()
     {
         var hold = _releasingHold;
         _releasingHold = null;
+        if (_release.HasEarlierVersion)
+        {
+            // The hold changed while the dialog was open, so the list behind it is out of date.
+            await ReloadHoldsAndFocus(_documentVisitVersion);
+            return;
+        }
+
         if (hold is not null && _releaseButtons.TryGetValue(hold.Id, out var opener))
         {
             _pendingFocus = () => opener.FocusAsync().AsTask();
@@ -627,13 +637,15 @@
         _releaseErrorMessage = null;
         try
         {
-            var outcome = await DocumentsApi.ReleaseHold(CurrentDocumentId, hold.Id, new ReleaseDocumentHoldDto { Id = _releaseRequestId, ReasonCode = reasonCode }, CancellationToken.None);
-            if (visitVersion != _documentVisitVersion)
+            var record = new HoldReleaseRecord(DocumentsApi, CurrentDocumentId, hold.Id);
+            var request = new ReleaseDocumentHoldDto { Id = _releaseRequestId, ReasonCode = reasonCode };
+            var outcome = await _release.Submit(request, record, CancellationToken.None);
+            if (visitVersion != _documentVisitVersion || outcome.AlreadyExisted())
             {
                 return;
             }
 
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } released })
+            if (outcome.Kind == HttpOutcomeKind.Succeeded && record.Hold is { } released)
             {
                 _holdStatusMessage = released.PendingRelease is null
                     ? $"Hold {released.Id} released by {released.ReleasedBy} with reason {released.ReleaseReasonCode} and recorded in the audit trail."

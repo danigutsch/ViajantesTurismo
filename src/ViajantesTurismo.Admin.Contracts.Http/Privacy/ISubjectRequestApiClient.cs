@@ -11,10 +11,10 @@ public interface ISubjectRequestApiClient
     /// <returns>The Admin API outcome.</returns>
     Task<HttpOutcome<GetSubjectRequestsDto>> List(CancellationToken ct);
 
-    /// <summary>Opens a case. A repeat with the same identifier succeeds and opens no second case.</summary>
+    /// <summary>Opens a case. A repeat with the same identifier opens no second case.</summary>
     /// <param name="request">The case identifier, kind, subject, opaque reference and receipt date.</param>
     /// <param name="ct">Cancels the caller's request.</param>
-    /// <returns>The Admin API outcome.</returns>
+    /// <returns>The Admin API outcome. When the API already has a case with this identifier, a conflict with its location; it can differ from the request.</returns>
     Task<HttpOutcome> Open(CreateSubjectRequestDto request, CancellationToken ct);
 
     /// <summary>Records how the requester's identity was verified.</summary>

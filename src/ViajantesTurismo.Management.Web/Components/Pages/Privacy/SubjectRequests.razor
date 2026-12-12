@@ -25,6 +25,8 @@
     <p role="alert">@_actionError</p>
 }
 
+<RepeatedCreateNotice Status="_create.Status" RecordName="request" RecordHref="@($"/privacy/subject-requests#subject-request-{_requestId}")" OpensNewTab="false" />
+
 @if (!_denied)
 {
     <section aria-label="Open a request" class="mb-4">
@@ -79,7 +81,7 @@
             <tbody>
                 @foreach (var item in _cases)
                 {
-                    <tr>
+                    <tr id="subject-request-@item.Id" tabindex="-1">
                         <td>@Timestamp(item.OpenedAt)</td>
                         <td>@item.Kind</td>
                         <td>@item.SubjectCustomerId.ToString("D")</td>
@@ -221,7 +223,8 @@
     private string _method = ContractConstants.SubjectVerificationKnownContactChannel;
     private string _evidenceReference = string.Empty;
     private string _rejectionReason = string.Empty;
-    private CreateSubjectRequestDto? _pendingOpen;
+    private Guid _requestId = Guid.CreateVersion7();
+    private RepeatedCreate<CreateSubjectRequestDto> _create = new();
     private string? _feedback;
     private string? _actionError;
 
@@ -254,27 +257,24 @@
     private async Task Open()
     {
         ClearMessages();
-        if (_pendingOpen is null)
+        if (!Guid.TryParse(_customerId.Trim(), out var customerId) || customerId == Guid.Empty || !IsCode(_caseReference))
         {
-            if (!Guid.TryParse(_customerId.Trim(), out var customerId) || customerId == Guid.Empty || !IsCode(_caseReference))
-            {
-                _actionError = "Enter the customer ID and an opaque case reference.";
-                return;
-            }
-
-            _pendingOpen = new CreateSubjectRequestDto
-            {
-                Id = Guid.CreateVersion7(),
-                Kind = _kind,
-                SubjectCustomerId = customerId,
-                CaseReference = _caseReference.Trim(),
-                ReceivedAt = new DateTimeOffset(_receivedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-            };
+            _actionError = "Enter the customer ID and an opaque case reference.";
+            return;
         }
 
-        var request = _pendingOpen;
-        if (await Submit(ct => SubjectRequestApi.Open(request, ct), "The request was opened. Verify the requester's identity next."))
+        var request = new CreateSubjectRequestDto
         {
+            Id = _requestId,
+            Kind = _kind,
+            SubjectCustomerId = customerId,
+            CaseReference = _caseReference.Trim(),
+            ReceivedAt = new DateTimeOffset(_receivedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+        };
+        if (await Submit(ct => _create.Submit(request, new SubjectRequestRecord(SubjectRequestApi), ct), "The request was opened. Verify the requester's identity next."))
+        {
+            _requestId = Guid.CreateVersion7();
+            _create = new RepeatedCreate<CreateSubjectRequestDto>();
             _customerId = string.Empty;
             _caseReference = string.Empty;
         }
@@ -372,39 +372,41 @@
     private async Task<bool> Submit(Func<CancellationToken, Task<HttpOutcome>> send, string acceptedMessage)
     {
         _submitting = true;
-        HttpOutcomeKind result;
+        HttpOutcome outcome;
         try
         {
-            result = (await send(CancellationToken.None)).Kind;
+            outcome = await send(CancellationToken.None);
         }
         catch (UserTokenUnavailableException)
         {
-            result = HttpOutcomeKind.Unauthorized;
+            outcome = HttpOutcomeMapper.Status(HttpOutcomeKind.Unauthorized, System.Net.HttpStatusCode.Unauthorized);
         }
         finally
         {
             _submitting = false;
         }
 
-        switch (result)
+        if (outcome.AlreadyExisted())
+        {
+            await Load();
+            return false;
+        }
+
+        switch (outcome.Kind)
         {
             case HttpOutcomeKind.Succeeded:
-                _pendingOpen = null;
                 _feedback = acceptedMessage;
                 await Load();
                 return true;
             case HttpOutcomeKind.Unauthorized or HttpOutcomeKind.Forbidden:
-                _pendingOpen = null;
                 _denied = true;
                 _actionError = DeniedMessage;
                 return false;
             case HttpOutcomeKind.Conflict:
-                _pendingOpen = null;
                 _actionError = "The request does not allow this action now. With two or more active staff members, a different member approves an erasure.";
                 await Load();
                 return false;
             case HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
-                _pendingOpen = null;
                 _actionError = "The request was refused. Check the customer ID and the codes you entered.";
                 await Load();
                 return false;

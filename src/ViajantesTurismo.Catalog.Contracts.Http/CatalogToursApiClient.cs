@@ -164,7 +164,13 @@ public sealed class CatalogToursApiClient(HttpClient httpClient) : ICatalogTours
         }
 
         return Array.Find(stored, image => image.Id == imageId) is { } existing
-            ? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, existing)
+            ? new HttpOutcome<CatalogMediaImageDto>
+            {
+                Kind = HttpOutcomeKind.Conflict,
+                StatusCode = HttpStatusCode.Conflict,
+                Location = new Uri($"{RoutePrefix}/media/images/{imageId}", UriKind.Relative),
+                Value = existing
+            }
             : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict);
     }
 

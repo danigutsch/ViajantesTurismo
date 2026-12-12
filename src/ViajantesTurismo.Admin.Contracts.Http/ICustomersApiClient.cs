@@ -41,7 +41,7 @@ public interface ICustomersApiClient
     /// </summary>
     /// <param name="dto">The customer data to create.</param>
     /// <param name="ct">Cancellation token for the request.</param>
-    /// <returns>The outcome. A repeat with the same identifier succeeds with the location of the existing customer.</returns>
+    /// <returns>The outcome. When the API already has a customer with this identifier, a conflict with its location; it can differ from the request.</returns>
     Task<HttpOutcome> CreateCustomer(CreateCustomerDto dto, CancellationToken ct);
 
     /// <summary>

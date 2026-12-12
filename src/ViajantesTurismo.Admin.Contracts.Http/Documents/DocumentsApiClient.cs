@@ -176,7 +176,13 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
         var hold = current.FirstOrDefault(candidate => candidate.Id == holdId && (candidate.ReleasedAt is not null || candidate.PendingRelease is not null));
         return hold is null
             ? HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict)
-            : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, hold);
+            : new HttpOutcome<GetDocumentHoldDto>
+            {
+                Kind = HttpOutcomeKind.Conflict,
+                StatusCode = HttpStatusCode.Conflict,
+                Location = new Uri($"{RoutePrefix}/{documentId}/holds/{holdId}", UriKind.Relative),
+                Value = hold
+            };
     }
 
     /// <inheritdoc />
