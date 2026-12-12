@@ -7,7 +7,9 @@ Generic documentation and repository-configuration tooling belongs to SharedKern
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
 The app pins [`0.1.0-alpha.1366.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1366.1)
-from clean library revision `0c3dd87387dcca0f8359b1f392dde7dfdee94c62`.
+from clean library revision `0c3dd87387dcca0f8359b1f392dde7dfdee94c62`. The pin records Linux and Windows package
+consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48953723657)
 
 The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
 tag but cannot be staged again.
