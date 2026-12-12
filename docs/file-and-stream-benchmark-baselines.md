@@ -25,12 +25,12 @@ The benchmark host exposes three routes that share a base response shape (`files
 
 - `POST /upload/scan` (streaming, the default): reads the multipart body with `MultipartReader` and scans the
   request stream once without buffering. It measures only the Kestrel streaming floor and does not mirror production.
-- `POST /upload/scan-buffered` (buffered): mirrors the production intake shape. It binds `IFormFile`, copies into a
+- `POST /upload/scan-buffered` (buffered): the copy-based comparison. It binds `IFormFile`, copies into a
   presized `MemoryStream` with a bounded loop that counts received bytes against the limit, scans once, hashes once
   with SHA-256, and appends `;sha256=<hash>` to the response. It still has no decode, object store, real scanner, rate
   limiter, or authentication.
 
-- `POST /upload/scan-seekable` (seekable): mirrors the adopted production intake. It binds `IFormFile`, leases the content
+- `POST /upload/scan-seekable` (seekable): mirrors the production intake. It binds `IFormFile`, leases the content
   with `PandaBear.IO.SeekableContent` (one counting pass, then the buffered form stream is passed through uncopied), scans
   once, hashes once, and returns the same response as `buffered`.
 
@@ -38,7 +38,7 @@ The benchmark host exposes three routes that share a base response shape (`files
 delta around a k6 run.
 
 Select the route in the k6 scenario with `VT_UPLOAD_MODE=streaming|buffered|seekable`.
-Concurrency findings from a production-shaped scratch host are in
+Production pass counts and the copy-versus-lease comparison are in
 [the upload trace](API_IO_AND_STREAMING.md#upload-and-import-pass-trace).
 
 ## Benchmark matrix
@@ -105,12 +105,3 @@ Security defaults:
 - local k6 receives a minimal process environment plus explicit `-e` values only
 - remote k6 modules, external upload targets, custom outputs, `--http-debug`, and host environment
   forwarding require explicit review or opt-in
-
-## Recorded smoke result
-
-`dotnet loadtest run --scenario file-upload-scan` (smoke profile, 1 virtual user, 20 seconds, 256 KiB payload,
-local k6, loopback) on 2026-10-27: 7,844 requests at about 392 requests per second, about 103 MB/s sent, 0 failed
-requests and 15,687 of 15,687 checks passed. `http_req_duration` averaged 2.29 ms with a p95 of 2.81 ms and a
-maximum of 11.43 ms. This measures the isolated benchmark host streaming endpoint, not the production import or media
-flows, and records no memory. Pass counts for those flows are in
-[API endpoint I/O and streaming contracts](API_IO_AND_STREAMING.md#upload-and-import-pass-trace).

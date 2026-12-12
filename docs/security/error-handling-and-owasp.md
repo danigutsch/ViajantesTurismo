@@ -59,7 +59,7 @@ an unknown string must still fail in deserialization or be validated before it r
 
 ## Mapping to OWASP recommendations
 
-Status as of 2026-10-27, from a read-only audit. Runtime behavior was not exercised. Evidence lists repository paths only.
+Status from a read-only review of the code; runtime behavior is not exercised. Evidence lists repository paths only.
 
 | OWASP recommendation | Status | Evidence |
 | --- | --- | --- |

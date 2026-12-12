@@ -1,7 +1,7 @@
 # Test helper inventory
 
-Owner: repository maintainers. Scope: helper classes that SKTEST004 cleanup moved out of xUnit test
-classes, plus the shared test-support projects under `tests/`. Update this page when a helper gains
+Owner: repository maintainers. Scope: helper classes that live outside xUnit test classes (as SKTEST004
+requires), plus the shared test-support projects under `tests/`. Update this page when a helper gains
 or loses callers, or when a consolidation is accepted or rejected. Entries are curated; caller counts
 are the number of C# files under `tests/` that reference the type, checked with `grep -rlw`.
 
@@ -11,7 +11,7 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 
 - [Classification rules](#classification-rules)
 - [Inventory](#inventory)
-- [Consolidated in this change](#consolidated-in-this-change)
+- [Shared helper choices](#shared-helper-choices)
 - [Rejected consolidations](#rejected-consolidations)
 
 ## Classification rules
@@ -46,33 +46,27 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | `TestImageTextGenerator` | `PandaBear.SharedKernel.Testing.AI` | Catalog unit and API suites | Shared fixed-result and request-capture fake |
 | `GatedChunkContent`, `SlowUpload`, `RawHttpUpload` and related wire probes | `tests/ViajantesTurismo.UploadWire.Testing` | shared by upload wire tests | Project-level reusable. Upload wire behavior only |
 
-## Consolidated in this change
+## Shared helper choices
 
-- **`PostgreSqlTestServerFixture`.** The Admin and Management copies were identical
-  apart from namespace and doc wording. One definition now lives in
-  `tests/ViajantesTurismo.HostedTests/Infrastructure`, together with
-  `PostgreSqlTestServerFixtureTestQueries`. Both fixture test classes remain because their traits and
-  assertions differ.
-- **Catalog time providers.** `ControlledTimeProvider` and `FixedTimeProvider` were
-  single-purpose copies of a clock fake. They are removed in favor of the repository's custom
-  `FakeTimeProvider`, so there is one fake clock rather than three.
-- **Output cache store.** The local `RecordingOutputCacheStore` in the Catalog API service tests is removed in
-  favor of the SharedKernel `RecordingOutputCacheStore`.
-- **Cancellation and disposal test streams.** The local blocking, stalled, gated-chunk, chunked, throwing and
-  disposal-tracking read streams are replaced by the SharedKernel `BlockingReadStream`, `GatedChunkReadStream`,
-  `TrackingReadStream` (with `MaxBytesPerRead`), `ThrowingReadStream` and `DisposalTrackingStream`. The upload wire
-  tests use SharedKernel's `ReadObservingStream` for borrowed request bodies. The application-owned
-  lifetime probe records the read sizes, cancellation, and completion for the selected route.
-- **Logger captures.** The six local logger captures are replaced by the SharedKernel `RecordingLogger` and
-  `RecordingLoggerProvider`.
+- **`PostgreSqlTestServerFixture`.** One definition lives in `tests/ViajantesTurismo.HostedTests/Infrastructure`,
+  together with `PostgreSqlTestServerFixtureTestQueries`, for the Admin and Management suites. Both fixture test
+  classes stay because their traits and assertions differ.
+- **Clocks.** Catalog tests use the repository's `FakeTimeProvider`; there is one fake clock.
+- **Output cache store.** The Catalog API service tests use the SharedKernel `RecordingOutputCacheStore`.
+- **Cancellation and disposal test streams.** Tests use the SharedKernel `BlockingReadStream`,
+  `GatedChunkReadStream`, `TrackingReadStream` (with `MaxBytesPerRead`), `ThrowingReadStream` and
+  `DisposalTrackingStream`. The upload wire tests use SharedKernel's `ReadObservingStream` for borrowed request
+  bodies. The application-owned lifetime probe records the read sizes, cancellation, and completion for the
+  selected route.
+- **Logger captures.** Tests use the SharedKernel `RecordingLogger` and `RecordingLoggerProvider`.
 - **Upload malware scanner doubles.** The Catalog Branding and Admin import Kestrel tests use the
   SharedKernel `TestMalwareScanner` and `CallProxy`. Their local probes record application-specific
   facts about the spooled intake lease, request cancellation and when the client sent each chunk.
 - **Image text generator.** The Catalog API and unit suites use the shared `TestImageTextGenerator`.
   Catalog's tests supply their own accessibility-draft scenarios, sample text and failure cases.
-- **Browser files and distributed caches.** The local browser file and throwing distributed cache doubles are
-  replaced by the SharedKernel `FakeBrowserFile` and `ThrowingDistributedCache`. Stream form files and
-  blocking-first distributed caches stay local because the shared types do not cover them.
+- **Browser files and distributed caches.** Tests use the SharedKernel `FakeBrowserFile` and
+  `ThrowingDistributedCache`. Stream form files and blocking-first distributed caches stay local because the
+  shared types do not cover them.
 - **HTTP handler stubs.** The branding handlers use the SharedKernel `TestHttpMessageHandler` and
   `DelegateHttpMessageHandler`. The audience token handlers and the payment page handler stay local because they
   need unbounded, request-dependent or delegating behavior that a queued response cannot express.

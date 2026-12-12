@@ -14,7 +14,7 @@ The repository standardizes on:
 
 ## Decision
 
-Mutation testing is **adopted and gates CI** for the configured targets, by owner decision of December 2026, while the
+Mutation testing is **adopted and gates CI** for the configured targets, by owner decision, while the
 Stryker.NET MTP runner is still a preview upstream. The `Mutation Testing` workflow
 (`.github/workflows/mutation-testing.yml`) runs `dotnet ci run-mutation-tests` on pull requests that touch a mutated
 project, its unit tests or the mutation configuration, on every push to `main`, weekly, and on manual dispatch. A target
@@ -30,7 +30,7 @@ What the preview status means in practice:
   (`ReferencesNewerCompiler`). Mutants in code that depends on such a generator then show as compile errors and do not
   count toward the score.
 
-## Targets and measured scores
+## Targets and floors
 
 - configs: the `mutation.configFiles` of `.config/sharedkernel-ci.json`, run in order
 - Stryker.NET version: `mutation.strykerVersion` (`5.2.0`), installed on first use under
@@ -38,22 +38,21 @@ What the preview status means in practice:
 - runner: `mtp`
 - command: `dotnet ci run-mutation-tests`
 
-Measured with `dotnet-stryker` 5.2.0 in December 2026; the three targets together take under four minutes:
+The three targets together take under four minutes:
 
-| Config | Tests found | Score | `thresholds.break` |
-| --- | --- | --- | --- |
-| Catalog domain | 656 | 97.63% | 95 |
-| Catalog application | 656 | 88.89% | 85 |
-| Admin application | 2,128 | 91.74% | 90 |
+| Config | `thresholds.break` |
+| --- | --- |
+| Catalog domain (`tests/ViajantesTurismo.Catalog.UnitTests/stryker-domain-config.json`) | 95 |
+| Catalog application (`tests/ViajantesTurismo.Catalog.UnitTests/stryker-application-config.json`) | 85 |
+| Admin application (`tests/ViajantesTurismo.Admin.UnitTests/stryker-application-config.json`) | 90 |
 
-Every floor is at or above the aim of this document (at least 80 percent, 90 for domain code) and below the measured
-score. The Catalog application target mutates four files and only about 18 of its mutants are in scope, so one more
-survivor moves its score by about five points.
+Every floor is at or above the aim of this document (at least 80 percent, 90 for domain code) and just below the
+target's measured score. The Catalog application target mutates four files and only about 18 of its mutants are in
+scope, so one more survivor moves its score by about five points.
 
-Some mutants are reported as compile errors and do not count: 9 in the Catalog domain target, 5 in Catalog application and
-58 in Admin application. In this measurement they are ordinary invalid mutants, such as a removed block that leaves a
-method without a return value, a removed initializer of a required member, or `Count()` replaced by `Sum()`. No
-source generator was skipped.
+Mutants reported as compile errors do not count toward the score. They are ordinary invalid mutants, such as a removed
+block that leaves a method without a return value, a removed initializer of a required member, or `Count()` replaced by
+`Sum()`. Check the report for `ReferencesNewerCompiler` before trusting a compile-error count.
 
 Run all configured targets from the repository root:
 

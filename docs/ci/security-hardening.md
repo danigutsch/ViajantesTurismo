@@ -10,12 +10,12 @@ which ones remain deferred for a later implementation or tooling decision.
 
 - External GitHub Actions are SHA-pinned in `.github/workflows/**`.
 - Workflow jobs use least-privilege `permissions`. The declared write scopes are listed in the
-  [action provenance review](pin-update-review.md#current-action-provenance).
+  [action provenance review](pin-update-review.md#action-provenance).
 - The shared CI setup path restores NuGet packages in locked mode and restores repo-pinned
   `.NET` local tools through `.config/dotnet-tools.json`.
 - `actionlint` uses its release checksum file. `gitleaks` uses the checksum recorded in the
   pinned SharedKernel scanner action. Both are verified before extraction.
-- The shared devcontainer smoke path now uses a repo-owned installer that pins both Node.js
+- The shared devcontainer smoke path uses a repo-owned installer that pins both Node.js
   and `@devcontainers/cli`, verifies the Node archive against the published `SHASUMS256.txt`
   manifest, and verifies the CLI tarball against npm registry integrity metadata before use.
 
@@ -28,7 +28,7 @@ The CI baseline allows only these acquisition paths:
 - Repo-pinned `.NET` local tools restored through `dotnet tool restore`.
 - The Aspire CLI bundle (DCP and dashboard) for the AppHost, taken from the exact pinned `aspire.cli`
   version or its SDK-paired `dnx` fallback. Update both with `aspire update`; DCP and the dashboard are
-  no longer locked per package hash in `packages.lock.json`.
+  not locked per package hash in `packages.lock.json`.
 - Downloaded release binaries only when the workflow or helper script pins the exact version
   and verifies integrity before extraction or execution.
 - Playwright browser installation only from the generated `playwright.ps1` script emitted by

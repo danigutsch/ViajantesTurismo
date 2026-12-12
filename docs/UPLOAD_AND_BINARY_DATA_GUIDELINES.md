@@ -139,7 +139,7 @@ Format facts used by the animation check:
 - WebP (RIFF): animation is set by the `VP8X` animation flag and carried by `ANIM` and `ANMF` chunks; the chunk size excludes the
   header and padding, and odd payloads are padded ([WebP container](https://developers.google.com/speed/webp/docs/riff_container)).
 
-Earlier Branding animation checks returned HTTP 500 for PNG and WebP chunks with invalid lengths. The current
+PNG and WebP chunks with invalid lengths are validation errors, not server errors.
 `BrandingLogoIntake.CheckStructure` delegates container validation to SharedKernel `ImageSanitizer` and maps malformed
 structures to validation errors. [Branding intake tests][branding-intake-tests]
 
@@ -247,7 +247,7 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
 
 ## Sources
 
-All pages were read on 2026-10-31. Page summaries were produced with a small model, so quotations are paraphrase-grade;
+Page summaries are paraphrase-grade;
 recheck a page before relying on its exact wording.
 
 - <https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html>

@@ -26,7 +26,7 @@ current schedules and grouping rules.
 
 ## Documentation map
 
-- [Dependency/license evidence](dependency-license-evidence.md) — complete snapshots, package evidence, and native audit
+- [Dependency/license evidence](dependency-license-evidence.md) — license exceptions, package evidence, complete snapshots, and native provenance
 
 - [Test diagnostics](test-diagnostics.md) — per-attempt failure metadata, privacy, and proposed resource correlation
 - [Warning policy](warning-policy.md) — diagnostic classification, enforcement owners, and exception lifecycle
@@ -46,8 +46,6 @@ current schedules and grouping rules.
   checksum expectations, and low-trust execution rules
 - [Telemetry and generated guardrails](telemetry-generated-guardrails.md) — generated-output,
   package-consumption, and telemetry contract safety model
-- [Generated dispatching evaluation](../GENERATED_DISPATCHING_EVALUATION.md) — decision record for
-  preserved pre-mediator dispatching experiments
 - [Trust boundaries](trust-boundaries.md) — fork PR, same-repo branch, and privileged
   automation boundaries
 - [Supplemental workflows](supplemental-workflows.md) — dependency review, Actionlint,

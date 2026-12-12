@@ -13,12 +13,11 @@ Assembly fixtures are a sharing mechanism for expensive context. They are not th
 - expose generic host plumbing to every test
 - hide weak test boundaries
 - avoid designing named lifecycle operations
-- make a transitional host model look canonical
+- present one suite's host model as the default for every test
 
 ## Admin direction
 
-- Existing assembly fixtures may remain while the repository is in transition.
-- New test infrastructure should justify assembly-wide lifetime explicitly.
+- Test infrastructure justifies assembly-wide lifetime explicitly.
 - Even under Aspire-managed hosting, fixture scope should be chosen deliberately rather than inherited by habit.
 
 ## Provider-service direction
@@ -32,7 +31,7 @@ Assembly fixtures are a sharing mechanism for expensive context. They are not th
 - Do not use fixed persistent container names or fall back to developer or production endpoints.
 - Keep collection parallelism enabled; server sharing does not justify shared mutable test data.
 
-Current examples are `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`,
+Examples are `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests`,
 `SharedKernel.EntityFrameworkCore.Tests`, and the PostgreSQL seams of `ViajantesTurismo.HostedTests`. Each issues a
 GUID-owned database to each test instance and drops only fixture-owned databases with an independent cleanup
 timeout. Registries retain database names until a successful drop and retry any remaining cleanup during assembly

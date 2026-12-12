@@ -14,7 +14,7 @@ For the current implementation map and runtime diagrams, see
 - Sections: Context · Decision · Consequences · Alternatives (if applicable) · Status · Links
 - Each file must include a link back to this index in the **Links** section
 - When a decision is replaced, add a **Superseded by** link in the older ADR and a **Supersedes** link in the new one
-- Numbers are never reused. Numbers missing from the index belong to deleted ADRs; Git history keeps them.
+- Numbers are never reused, so the index is not contiguous.
 
 ## What needs an ADR
 

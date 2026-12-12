@@ -161,7 +161,7 @@ Room pricing follows the tour operator model:
 - A `SingleOccupancy` booking adds the tour's single room supplement (`TourPricing.SingleRoomSupplementPrice`). A
   single-occupancy booking cannot have a companion.
 - A companion shares the room and adds only their own bike price; the base price is not multiplied per traveler.
-- The supplement column keeps its earlier name, `DoubleRoomSupplementPrice`, in the Admin database.
+- The supplement column is named `DoubleRoomSupplementPrice` in the Admin database.
 
 Booking prices:
 

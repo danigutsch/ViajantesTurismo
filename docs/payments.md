@@ -114,9 +114,8 @@ Receipts exist only inside the protected financial history. They retain settleme
 gross, fees, net, creator and calendar payment date. Booking balances and status derive only from
 approved EUR obligations and unreversed allocations. Before approval there is no inferred debt from
 the booking price, and pending cash does not settle installments. Booking pages link to the financial
-workflow; the obsolete payment endpoint, DTOs, form, collection and storage model have been removed.
-The existing calendar-date behavior remains in place for booking dates, tour schedules, customer
-birth dates, installments and receipt dates.
+workflow, which is the only payment path. Booking dates, tour schedules, customer birth dates,
+installments and receipt dates are calendar dates.
 
 Financial commands and generation require `Idempotency-Key`; retain the exact key and request after
 an unknown outcome. A changed payload cannot reuse the key. Resource locks, revision preconditions,

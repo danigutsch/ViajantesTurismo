@@ -5,8 +5,8 @@ It separates local composition evidence, which the repository can produce, from 
 which needs the chosen hosting target. No production ingress addresses, networks, credentials, or
 hosting configuration are inferred here.
 
-The owner decisions of 29 November 2026 set the intended topology: production runs more than one
-replica of each web app, the stack already runs Redis, and the hosting target is not chosen yet.
+The owner decisions set the intended topology: production runs more than one replica of each web
+app, the stack runs Redis, and the hosting target is not chosen.
 Every control also has to work for one person with only the Admin role.
 
 ## Intended topology
@@ -75,7 +75,7 @@ own evidence; an application allowlist cannot establish whether a deployed proxy
 The ASP.NET Core rate limiter keeps its counters in each process, so N replicas allow N times the
 configured limit
 ([rate limiting with multiple app instances](https://learn.microsoft.com/aspnet/core/performance/rate-limit#rate-limiting-with-multiple-app-instances)).
-The two visitor partitions now count in Redis instead:
+The two visitor partitions therefore count in Redis:
 
 | Policy | Host | Allowance per resolved visitor | Store | When Redis does not answer |
 | --- | --- | --- | --- | --- |
@@ -123,8 +123,8 @@ logged once when it starts (`SharedKernel.AspNetCore.RateLimiting/4402`, with th
 type name) and once when Redis answers again (`SharedKernel.AspNetCore.RateLimiting/4403`). The
 [cache runbook](production-readiness.md#cache-unavailable) covers the operator steps.
 
-During an outage the effective limit is the configured one multiplied by the replica count, as before
-this change. A fail-closed choice was rejected: it would turn a Redis outage into a public site outage.
+During an outage the effective limit is the configured one multiplied by the replica count. The quotas
+do not fail closed, because that would turn a Redis outage into a public site outage.
 
 ## Local HTTP composition checks
 
@@ -191,24 +191,14 @@ concurrent increments are counted exactly once, a window starts again after it e
 under the `vt:rate-limit:` prefix with their window as expiry. Each store connects on its first decision
 and that connection counts toward the 250 ms budget, so the tests wait until both stores answer first.
 
-The stack does not use Aspire replicas. The pinned SharedKernel test application now stops a stack with
-`Aspire:Replicas:PublicWeb=2`, but the endpoint proxy chooses the replica of each connection, so the test
-could not send a request to a chosen replica. A run whose requests all reached one replica would still pass
-the shared allowance check, and two replicas on the shared `system` stack would run a second Public Web
-process for every System test. The in-process replica keeps both replicas addressable.
+The check does not use Aspire replicas. The endpoint proxy chooses the replica of each connection, so a
+test cannot send a request to a chosen replica, and a run whose requests all reached one replica would still
+pass the shared allowance check. Two Aspire replicas on the shared `system` stack would also run a second
+Public Web process for every System test. The in-process replica keeps both replicas addressable.
 
-Observed on 29 November 2026 with isolated Podman runs:
-
-| Run | 240 requests of one visitor | Spoofed `203.0.113.7, <visitor>` | Another visitor |
-| --- | --- | --- | --- |
-| Base `99d28c7b`, two Aspire replicas, process-local quotas | 239 admitted | Not reached | Not reached |
-| Shared Redis quotas, two Aspire replicas | 120 admitted, then 120 refused with 429 | 429 with `Retry-After` | Admitted on both replicas |
-| Shared Redis quotas, stack process and in-process replica | 120 admitted, then 120 refused with 429 | 429 with `Retry-After` | Admitted on both replicas |
-
-In the Aspire-replica runs the endpoint proxy balanced one TCP connection per request across the
-replicas; both runs reached their assertions and then hung in teardown as described above. The final
-run, with the committed test, passed its three cases (the replica check and both script checks) and
-stopped cleanly in 51 seconds.
+With shared Redis quotas, one visitor's 240 requests across both replicas admit 120 and refuse 120 with
+429, a spoofed `203.0.113.7, <visitor>` forwarding chain gets 429 with `Retry-After`, and another visitor
+is admitted on both replicas. Process-local quotas would admit 239 of the 240.
 
 Run the check with the isolated Podman instructions in the
 [Hosted tests README](../../tests/ViajantesTurismo.HostedTests/README.md#isolated-local-podman-validation)
@@ -245,12 +235,10 @@ actions.
 Catalog commits a public withdrawal marker and queues confirmation in the same transaction.
 Retirement-sensitive Catalog tour list and detail responses use `no-store`. Public Web also
 returns `no-store` on its home page, tour list and detail pages, gallery, sitemap, and
-visibility-checked rendition proxy. These routes cannot repopulate caches with earlier tour
-visibility. Catalog media lookup still requires a visible linked tour. A rendition shared with
-another live tour remains available, and independently versioned assets keep their existing
-immutable caching policy.
+visibility-checked rendition proxy. These routes cannot repopulate caches with stale tour
+visibility. Catalog media lookup requires a visible linked tour. A rendition shared with
+another live tour stays available, and independently versioned assets keep their immutable
+caching policy.
 
-For a future upgrade from the earlier cache policy, drain old Catalog API and Public Web replicas
-and their in-flight responses. Purge the corresponding route entries at reverse proxies and CDNs
-before enabling the retirement workflow. Confirm that intermediaries honor `no-store` and do not
-serve previously cached tours. The application cannot purge entries stored outside its hosts.
+Confirm that reverse proxies and CDNs honor `no-store` and do not serve cached retired tours. The
+application cannot purge entries stored outside its hosts.

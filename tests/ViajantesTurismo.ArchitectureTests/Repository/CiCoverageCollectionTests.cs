@@ -15,8 +15,7 @@ public sealed class CiCoverageCollectionTests
         var independentProjects = solution.Descendants("Project")
             .Select(static project => project.Attribute("Path")?.Value)
             .OfType<string>()
-            .Where(static path => path.StartsWith("benchmarks/", StringComparison.Ordinal)
-                || path.StartsWith("samples/", StringComparison.Ordinal))
+            .Where(static path => path.StartsWith("benchmarks/", StringComparison.Ordinal))
             .ToArray();
         var workflow = File.ReadAllText(Path.Combine(root, ".github/workflows/ci.yml"));
 

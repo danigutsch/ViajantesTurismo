@@ -218,7 +218,7 @@ in their application stores.
 
 Admin dispatches requests through the mediator. The pinned
 `PandaBear.SharedKernel.Mediator` package still defines the unused stream and notification
-signals. The notification panel has been removed. Reassess stream and notification dispatch
+signals. Reassess stream and notification dispatch
 when adopting a new mediator candidate, then remove any definitions still unused in a
 SharedKernel follow-up coordinated with its other consumers.
 

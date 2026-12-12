@@ -56,7 +56,6 @@
       ".gitignore",
       ".git-blame-ignore-revs",
       ".gitleaks.toml",
-      ".markdownlintignore",
       ".mcp.json",
       "aspire.config.json",
       "CODEOWNERS",

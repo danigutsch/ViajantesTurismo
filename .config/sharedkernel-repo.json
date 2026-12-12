@@ -71,7 +71,6 @@
       ".github/*.md",
       "benchmarks/*.md",
       "docs/*.md",
-      "samples/*.md",
       "src/*.md",
       "tests/*.md"
     ],
@@ -87,9 +86,7 @@
       "TestResults/*",
       "*/TestResults/*",
       ".github/ISSUE_TEMPLATE/*",
-      "docs/pull_request_template.md",
-      "docs/GENERATED*.md",
-      "tests/ISSUE-*.md"
+      "docs/pull_request_template.md"
     ]
   },
   "gherkin": {

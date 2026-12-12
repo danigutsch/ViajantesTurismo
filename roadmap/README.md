@@ -235,6 +235,6 @@ dotnet repo github import
 dotnet repo github import --force
 ```
 
-The first implementation avoids regular helper scripts and extra package
-dependencies. It verifies the roadmap folder structure, JSON config, roadmap
-items, scoring fields, ordering, blockers, and item dependencies.
+The tool needs no helper scripts or extra package dependencies. `verify` checks
+the roadmap folder structure, JSON config, roadmap items, scoring fields,
+ordering, blockers, and item dependencies.

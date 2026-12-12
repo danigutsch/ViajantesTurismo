@@ -14,6 +14,11 @@ The workflow-level concurrency policy cancels stale runs for non-`main` refs but
 in-flight `main` runs. This keeps pull request iteration responsive while ensuring the
 protected branch keeps its post-merge validation history intact.
 
+Selection, slice execution, OpenAPI generation, Playwright installation, symbol evidence,
+changed-code coverage, dependency-review planning, and PR title validation run through `dotnet ci`,
+built from the pinned SharedKernel source and configured by `.config/sharedkernel-ci.json`. GitHub
+Actions owns scheduling, permissions, caching, and artifact transport.
+
 All jobs use the repository `CI_UBUNTU_RUNNER` Actions variable.
 Set that variable to the current repository CI baseline runner.
 
@@ -87,10 +92,13 @@ that CI can combine `actions/setup-dotnet` built-in caching with locked-mode res
 keeps the dependency graph reproducible across pull requests and merge commits while giving
 the cache a stable key source.
 
-Documentation-only changes skip the entire test matrix, version calculation, and solution build.
-Required `Build and Test` and `Quality Gate` still report successful results from validated selection
-evidence. `Lint` validates Markdown, links, and line endings without running tests. Trigger-level
-`paths` or `paths-ignore` filters are not used for required checks.
+Documentation-only changes skip the entire test matrix, version calculation, and solution build on
+both pull requests and `main` pushes; selection builds only the CI tool. Required `Build and Test` and
+`Quality Gate` still report successful results from validated selection evidence. `Lint` validates
+Markdown, links, line endings, and metadata, and secret scanning still runs. Package READMEs, scripts,
+unknown extensions, build inputs, and failed comparisons keep their full validation. Do not use
+trigger-level `paths` or `paths-ignore` filters or commit-message skip annotations for required checks:
+they can leave merge gates pending.
 
 ### Detect Changes
 
@@ -224,7 +232,7 @@ Documentation-only and code changes run the same steps; the job does not wait fo
    comment on every `NoWarn`), and `verify` (roadmap structure, schema, and reciprocal blocker links).
 7. Run `dotnet docs verify` (generated-diagram drift) and `dotnet docs check` (documentation conformance).
 
-## Workflow evolution
+## Workflow principles
 
 Validation remains consolidated in one primary workflow: select changes, execute independent
 slices, aggregate coverage, and report required checks. Repository-owned SDK analysis and

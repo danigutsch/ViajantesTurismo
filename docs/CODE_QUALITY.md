@@ -199,8 +199,8 @@ When the durable GitHub issue or pull request rule fails, replace the reference 
 the document, link to an ADR or maintained doc, or move short-lived tracking details to an excluded
 template, changelog, or test fixture when that file type is the correct home.
 
-Current exclusions are narrow: generated Markdown, repository templates, and issue-specific test
-planning notes are not part of the maintained-docs link policy.
+The exclusions are narrow: repository issue templates and the pull request template are not part of
+the maintained-docs link policy.
 
 ## .NET Code Formatting and Analysis
 
@@ -261,6 +261,75 @@ SharedKernel analyzers and architecture checks remain enabled, and `CA1502` limi
 through `CodeMetricsConfig.txt`. The CI metrics gate checks cognitive and branch complexity, routine parameters and physical length.
 Reviewers assess duplication, coupling and shared-state cohesion.
 See [quality gates](ci/quality-gates.md) for the complexity limit, coverage policy, and branch protection.
+
+### Analyzer severity policy
+
+`.editorconfig` is the canonical severity matrix for C#, style, and SharedKernel analyzer policy.
+
+- `.editorconfig` owns ordinary diagnostic severity, generated-code exceptions, and file- or
+  path-scoped exceptions.
+- `Directory.Build.props` owns analyzer package references and build enforcement switches
+  (`TreatWarningsAsErrors`, `CodeAnalysisTreatWarningsAsErrors`, `EnforceCodeStyleInBuild`,
+  `AnalysisLevel=latest`, `AnalysisMode=All`), not diagnostic-specific suppressions.
+- Project and props files carry no `NoWarn` entries; `tests/Directory.Build.props` holds only the
+  test analyzer package references.
+- Generated files, migrations, code-generation fixtures, and analyzer test fixtures are configured
+  separately from hand-written source policy.
+- Repository-owned analyzer descriptors stay at `warning`; warnings-as-errors makes them blocking.
+
+The adopted high-value rules:
+
+| Area | Rule or family | Source | Severity | Exception policy |
+| --- | --- | --- | --- | --- |
+| Public guard clauses | `CA1062` | Built-in .NET analyzers | `error` in production | File-scoped exception only for EF migrations; reusable test helpers use real guards |
+| Async naming | `SKSTYLE001` no `Async` suffix | `SharedKernel.Style.Analyzers` | `warning` | Overrides and interface implementations allowed through config |
+| CancellationToken name | `SKSTYLE002` require `ct` | `SharedKernel.Style.Analyzers` | `warning` | None; the analyzer skips overrides, interface implementations, and lambda discards (`_`) |
+| CancellationToken defaults | `SKSTYLE003` forbid `CancellationToken ct = default` | `SharedKernel.Style.Analyzers` | `warning` | None; the analyzer skips overrides and interface implementations that inherit the default |
+| One top-level type per file | `SKSTYLE004` | `SharedKernel.Style.Analyzers` | `warning` | None |
+| Domain event suffix | `SKSTYLE008` | `SharedKernel.Style.Analyzers` | `warning` | Applies only to `IDomainEvent` implementations |
+| Integration event suffix | `SKSTYLE022` | `SharedKernel.Style.Analyzers` | `warning` | None |
+| Namespace matches folder | `IDE0130` | Built-in .NET analyzers | `warning` | `dotnet_style_namespace_match_folder = false` declares the flat namespaces of `*.Contracts.Application` and `*.Contracts.Http` |
+| Aspire image pins | `SKASPIRE001` require tag and verified digest together | `SharedKernel.Aspire.Analyzers` | `warning` | The code fix inserts uncompilable placeholders; replace them with registry-verified values before commit |
+| Test pragma suppressions | `SKTEST001` | `SharedKernel.Testing.Analyzers` | `warning` | Test-only |
+| Test naming | `SKTEST002` | `SharedKernel.Testing.Analyzers` | `warning` | Test-only |
+| Test trait constants | `SKTEST009` | `SharedKernel.Testing.Analyzers` | `warning` | Reports only when one safe replacement exists |
+| Domain encapsulation and naming | `SKDOM001`, `SKDOM002`, `SKDOM004` | `SharedKernel.Domain.Analyzers` and `.CodeFixes` | `warning` | Referenced only by domain projects; see the [DDD analyzer rule catalog](DDD_ANALYZER_RULE_CATALOG.md) |
+| Mediator cancellation and CQRS | `SKMED006`, `SKMED007`, `SKMED008`, `SKMED500` | `SharedKernel.Mediator.Analyzers` | `warning` | `.editorconfig`-tunable |
+| Built-in code style | selected `IDE*` rules such as `IDE0005`, `IDE0028` | Built-in Roslyn style analyzers | `.editorconfig`-owned | `.editorconfig`-owned |
+
+`IDE0008` and `IDE0058` stay off because they contradict the repository's `var` and fluent-call
+conventions.
+
+### Analyzer suppressions
+
+`ViajantesTurismo.ArchitectureTests` guards analyzer suppressions. It fails on:
+
+- any project or props `NoWarn` entry;
+- a `#pragma warning` suppression in hand-written source that is not an approved exact-site entry;
+- a `SuppressMessage` attribute outside the approved file allowlist;
+- an analyzer package, import, or `.editorconfig` analyzer setting outside the approved global
+  configuration surfaces.
+
+An allowlist addition needs an owner, a removal condition, and the narrowest scope. The guard
+excludes build outputs, package restore folders, local worktrees, and Reqnroll-generated
+`.feature.cs` files.
+
+When adopting or tightening a rule:
+
+1. Inventory current diagnostics and suppression surfaces, and check whether a built-in analyzer,
+   SharedKernel analyzer, or architecture test already covers the convention.
+2. Run `dotnet format analyzers` for the diagnostic when the SDK or an installed package can fix it,
+   and prefer existing Roslyn, IDE, or package code fixes before manual edits.
+3. For a recurring mechanical violation without a safe fixer, add the code fix in SharedKernel before
+   raising severity. Do not automate judgment-heavy refactors.
+4. Prefer file-scoped `.editorconfig` exceptions over project-wide `NoWarn` or broad suppression.
+5. Raise severity only after the existing baseline is fixed or explicitly scoped.
+
+Analyzer and code-fix packages belong to SharedKernel and are split by consumer capability:
+`SharedKernel.Style.*` for repository-wide style rules, `SharedKernel.Testing.*` for test-only rules,
+`SharedKernel.Mediator.*` for mediator contract and generated-dispatch rules, and optional technology
+families such as `SharedKernel.Aspire.*`. Test-only diagnostics never move into production analyzer
+packages, and style analyzers do not duplicate generator-owned mediator diagnostics.
 
 ### NuGet audit and restore policy
 

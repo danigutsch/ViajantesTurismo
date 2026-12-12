@@ -1,10 +1,10 @@
 # Generated travel documents
 
-This plan defines the generated travel document scope.
+This specification defines the generated travel document scope.
 
-Owner: Admin application maintainers. Manually maintained specification, reviewed October 20, 2026.
+Owner: Admin application maintainers. Manually maintained specification.
 [ADR-036](adr/20260710-generated-travel-document-format-and-workflow.md) owns the intermediate-format
-choice; this page owns use cases, boundaries, delivery requirements, and first-slice status.
+choice; this page owns use cases, boundaries, delivery requirements, and implementation status.
 
 ## Navigation
 
@@ -16,23 +16,22 @@ choice; this page owns use cases, boundaries, delivery requirements, and first-s
 - [Template registry](#template-registry)
 - [Legal contract text](#legal-contract-text)
 - [Document authority](#document-authority)
-- [First vertical slice](#first-vertical-slice)
-- [Current evidence and remaining gates](#current-evidence-and-remaining-gates)
+- [Contract draft scope](#contract-draft-scope)
+- [Implementation evidence and open gates](#implementation-evidence-and-open-gates)
 
-## Current evidence and remaining gates
+## Implementation evidence and open gates
 
-The first-slice plan and format decision are complete planning artifacts. They do not mean every
-production workflow or PDF accessibility requirement is implemented. Verify current behavior from
-these source/test owners before widening the slice:
+Not every production workflow or PDF accessibility requirement is implemented. Verify behavior from
+these source and test owners before widening the scope:
 
-| Boundary | Current evidence | Remaining delivery gate |
+| Boundary | Evidence | Open delivery gate |
 | --- | --- | --- |
 | Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
-| Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Do not close review/retention hardening from this plan alone; verify reviewer identity, reasons, stale-source behavior, and denied transitions against current tests |
+| Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
 | Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.UnitTests/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
-| Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` currently captures values via `IBrandingApiClient` and hashes them | ADR-040's Admin-local revisioned projection and recovery fence are planned, not implemented by this document |
-| Delivery | Admin document endpoints, contract-owned client, Management download proxy | Governed object storage and legal hold are separate work; see the retention policy |
+| Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` captures values from the Admin-local Branding projection; `Admin.Application/Branding/BrandingProjectionRecovery.cs` fences generation during recovery | None beyond [ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md) |
+| Delivery | Admin document endpoints, contract-owned client, Management download proxy | Storage and legal hold follow the [retention policy](operations/document-retention-and-legal-hold.md) |
 
 Paths in this table are relative to `src/ViajantesTurismo.` or `tests/ViajantesTurismo.` as
 appropriate. Keep business document rendering separate from repository documentation generation:
@@ -44,8 +43,8 @@ Generate travel documents from existing booking, customer, tour, pricing, paymen
 source data, allow staff to review and finalize the content, and produce accessible PDFs for
 customers and internal operations.
 
-The first implementation must stay small: one document type, one vertical slice, no new rendering
-framework until tests prove the required behavior.
+Add a document type only when tests prove its required behavior, and add no rendering framework
+until tests prove the need.
 
 ## Draft command retries
 
@@ -60,11 +59,11 @@ source document, preserving existing persisted operation identities. Reusing a k
 inputs replays the completed document identifier; reusing it with different inputs returns a
 conflict. Different keys represent distinct intended operations, even when their inputs match.
 
-Earlier alpha versions stored only the resulting document identifier for completed keys. Those
-entries cannot verify the original template inputs and now return a conflict, even when a caller
-retries with the same template. Existing documents and key records remain intact. Staff must inspect
-the existing document before deciding whether a new operation is needed; clients must not automatically
-retry these conflicts with a new key, which could create an unintended additional draft.
+A completed key that holds only the resulting document identifier cannot verify the original
+template inputs and returns a conflict, even when a caller retries with the same template. The
+document and key record remain intact. Staff inspect the existing document before deciding whether a
+new operation is needed; clients must not automatically retry these conflicts with a new key, which
+could create an unintended additional draft.
 
 Application command composition performs replay checks before mutable booking and document
 validation. Preparation validates source data before acquiring a durable processing claim; mutation
@@ -78,21 +77,20 @@ retains it after an unsuccessful attempt, and starts a new operation after succe
 
 ## Use cases
 
-The epic covers several generated travel document categories. The first implementation should prove
-one path without blocking later document types.
+Generated travel document categories and their status:
 
-| Document type | Audience | First-slice status | Notes |
+| Document type | Audience | Status | Notes |
 | --- | --- | --- | --- |
-| Customer-facing tour service contract draft | Customer | In first slice | Smallest customer-visible path that exercises structured draft, review, HTML rendering, storage, retention, branding snapshot, and regeneration. |
-| Travel summary | Customer | Later slice | Can reuse the confirmation workflow once itinerary and localization needs are proven. |
-| Itinerary | Customer or staff | Later slice | Needs richer day-by-day tour content and localization review before PDF rendering. |
+| Customer-facing tour service contract draft | Customer | Implemented | Smallest customer-visible path that exercises structured draft, review, HTML rendering, storage, retention, branding snapshot, and regeneration. |
+| Travel summary | Customer | Planned | Can reuse the confirmation workflow once itinerary and localization needs are proven. |
+| Itinerary | Customer or staff | Planned | Needs richer day-by-day tour content and localization review before PDF rendering. |
 | Partner briefing | Partner | Implemented | Booking operations data for a service partner, without customer personal data. See [Partner and tour-presentation documents](#partner-and-tour-presentation-documents). |
 | Tour presentation | Prospective client | Implemented | Belongs to a tour, not a booking: itinerary, inclusions, pricing and a call to action. |
-| Voucher | Customer or supplier | Later slice | Needs supplier-facing privacy rules and redemption/audit policy. |
+| Voucher | Customer or supplier | Planned | Needs supplier-facing privacy rules and redemption/audit policy. |
 | Approved legal contract template | Customer and staff | Placeholder only | The contract carries versioned, non-editable placeholder clauses. Production use needs counsel-approved Portuguese text and stronger retention rules. See [Legal contract text](#legal-contract-text). |
-| Proposal | Customer | Later slice | Needs expiration, pricing validity, and conversion-to-booking rules. |
-| Invoice or receipt | Customer and finance staff | Later slice | Needs accounting ownership, payment/tax policy, and retention confirmation. |
-| Internal operations packet | Staff | Later slice | Needs staff-only audience rules and stricter operational-data authorization. |
+| Proposal | Customer | Planned | Needs expiration, pricing validity, and conversion-to-booking rules. |
+| Invoice or receipt | Customer and finance staff | Planned | Needs accounting ownership, payment/tax policy, and retention confirmation. |
+| Internal operations packet | Staff | Planned | Needs staff-only audience rules and stricter operational-data authorization. |
 
 ### Customer-facing tour service contract draft
 
@@ -240,11 +238,10 @@ Minimum requirements:
 - automated tests for generated HTML or renderer input, plus at least one snapshot or approval test
   for the PDF-generation boundary when a renderer is selected
 
-The first slice currently emits a deterministic, semantic HTML artifact payload with an opaque `.html`
-object name. The renderer is isolated from draft state so a PDF renderer can replace this payload without
-changing review, finalization, retention, or revision behavior. No PDF library is bundled; selecting a renderer is a separate decision that must test its
-accessibility boundary. Add templates only after the first path proves storage, audit, review, and
-regeneration behavior.
+Finalization emits a deterministic, semantic HTML artifact payload with an opaque `.html` object name.
+The renderer is isolated from draft state so a PDF renderer can replace this payload without changing
+review, finalization, retention, or revision behavior. No PDF library is bundled; selecting a renderer is
+a separate decision that must test its accessibility boundary.
 
 ## Manual review and finalization workflow
 
@@ -590,11 +587,9 @@ carries no requirement, and finalizing it clears the mark. A sole Admin complete
 
 See also [Privacy classification and redaction](privacy-classification.md).
 
-## First vertical slice
+## Contract draft scope
 
-Implement one customer-facing tour service contract draft.
-
-Acceptance target:
+The customer-facing tour service contract draft meets these requirements:
 
 - staff can generate a draft from one booking
 - draft captures template version and source signals
@@ -606,7 +601,7 @@ Acceptance target:
 - audit records are emitted without document content or PII
 - logs and telemetry contain only operation names, outcomes, and opaque identifiers
 
-Recommended first slice boundaries:
+Contract draft boundaries:
 
 - Document type: customer-facing tour service contract draft.
 - Audience: customer.
@@ -622,103 +617,16 @@ Recommended first slice boundaries:
 - Locale: generation accepts an optional `locale` query value. When it is omitted, the template's
   declared locale (`en`) is used; an unavailable locale returns a validation result naming it and
   creates nothing. The locale comes from the selected registry entry, and no other locale is substituted.
-- Output: one finalized deterministic HTML artifact payload; PDF rendering follows renderer selection.
+- Output: one finalized deterministic HTML artifact payload; PDF rendering waits for renderer selection.
 
-## Implementation status and follow-up backlog
-
-The items below track implemented first-slice work and follow-ups beyond this slice.
-
-### 1. Define document draft model and privacy classification
-
-- Add a document draft model with document type, audience, template version, source references,
-  section fields, editable flags, review state, and revision number.
-- Classify every field as operational data, personal data, sensitive personal data, or secret.
-- Add tests that prevent unclassified fields from being rendered.
-
-Acceptance criteria:
-
-- Drafts cannot contain unclassified fields.
-- Editable and non-editable fields are explicit.
-- Source identifiers are opaque and do not include personal data.
-
-### 2. Generate tour service contract draft
-
-- Add a use case that builds a customer-facing tour service contract draft from one booking.
-- Record source version/hash signals and template version.
-- Exclude payment secrets and unnecessary personal data.
-
-Acceptance criteria:
-
-- Generated draft includes required customer-facing fields.
-- Draft generation fails safely when required source data is missing.
-- Draft generation fails closed while the Branding projection is `Recovering` and resumes only after
-  projection, inbox, watermark, and reseed audit commit atomically.
-- Logs contain no personal data.
-
-### 3. Add manual review and editable-field update path
-
-- Add review-state transitions and field-edit validation.
-- Permit edits only to the document type's approved editable fields.
-- Require reviewer identity and timestamp for approval.
-
-Acceptance criteria:
-
-- Non-editable field updates are rejected.
-- Approval cannot happen from an invalid state.
-- Audit events contain operation metadata only.
-
-### 4. Render accessible PDF artifact
-
-- Select the smallest renderer that can meet accessibility and deterministic-output requirements.
-- Render the finalized draft to PDF.
-- Add tests for renderer input and at least one stable boundary check for the artifact path.
-
-Acceptance criteria:
-
-- Output PDF is selectable text, not image-only.
-- Renderer metadata includes template and renderer version without PII.
-- File/object names contain no personal data.
-
-### 5. Store finalized artifact and enforce download authorization
-
-- Persist artifact metadata and binary storage reference.
-- Enforce role, audience, purpose, and booking/document-scope authorization for preview,
-  finalization, and download.
-- Use mediated downloads or signed short-TTL URLs instead of direct public storage URLs.
-
-Acceptance criteria:
-
-- Unauthorized users cannot access drafts or PDFs.
-- Finalized artifact is immutable.
-- Download/view events are audited without content.
-
-### 6. Implement regeneration and superseding
-
-- Compare stored source signals with current source signals.
-- Create a new draft revision for source or template changes.
-- Mark older finalized revisions as superseded only after a newer revision is finalized.
-
-Acceptance criteria:
-
-- Regeneration never mutates a finalized PDF.
-- Conflicting source changes require manual review.
-- Superseded and voided states remain auditable.
-
-### 7. Add retention and purge controls
-
-- Add retention metadata for drafts and finalized artifacts.
-- Add safe purge path for expired unfinalized drafts.
-- Add legal-hold support before deleting finalized artifacts.
-
-Acceptance criteria:
-
-- Expired drafts can be purged without removing source records.
-- Finalized artifacts are not deleted while under legal hold.
-- Purge audit events contain no document content.
+Generation fails closed while the Branding projection is `Recovering`, and resumes only after the
+projection, inbox, watermark, and reseed audit commit atomically. PDF output must be selectable text,
+carry template and renderer versions without PII, and use file and object names without personal data;
+see [PDF generation requirements](#pdf-generation-requirements).
 
 ## Open questions
 
 - Exact legal/accounting retention period for finalized travel documents.
 - Which staff roles may view internal operations packets versus customer-facing packets.
 - Whether final PDFs require PDF/A conformance in addition to tagged accessibility.
-- Whether document delivery will be download-only or also sent by email in a later epic.
+- Whether document delivery is download-only or also sent by email.

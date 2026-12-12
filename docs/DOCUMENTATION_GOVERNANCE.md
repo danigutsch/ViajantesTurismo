@@ -12,7 +12,7 @@ Contents
 - [Required sections by document type](#required-sections-by-document-type)
 - [Composable schema blocks](#composable-schema-blocks)
 - [Authorship, generation, and provenance](#authorship-generation-and-provenance)
-- [Composition and incremental adoption](#composition-and-incremental-adoption)
+- [Composition](#composition)
 - [Table of contents policy](#table-of-contents-policy)
 - [Validation and tooling](#validation-and-tooling)
 - [Generated output review and finalization](#generated-output-review-and-finalization)
@@ -27,13 +27,13 @@ Contents
 - Define small, reusable documentation blocks that describe durable repository guidance.
 - Keep metadata source-agnostic so documents do not depend on GitHub-specific fields or workflows.
 - Support different document types through composition instead of a global Markdown template.
-- Adopt the model incrementally as documents are created or substantively changed.
-- Keep future validation on the repository's .NET local-tool path.
+- Apply the model when a document is created or substantively changed.
+- Keep validation on the repository's .NET local-tool path.
 
 ### Non-goals
 
 - Do not require front matter, a table of contents, or every block for every Markdown file.
-- Do not rewrite existing documentation solely to fit this model.
+- Do not rewrite a document solely to fit this model.
 - Do not replace the established ADR, Markdown lint, link validation, or generated-diagram policies.
 - Do not add a shell, Python, npm, or transient helper solely for documentation schema validation.
 
@@ -154,7 +154,7 @@ The diagram verification command checks generated attribution and content togeth
 tests check the diagram configuration and Markdown refresh commands against the pinned tool manifest.
 The contract tests compare the generated JSON with the checked-in artifact, including its provenance.
 
-## Composition and incremental adoption
+## Composition
 
 New or substantively revised durable documents should select the smallest useful set of blocks.
 For example, an ADR composes durable decision and link policy; a runbook composes workflow and
@@ -162,10 +162,9 @@ link policy; an architecture map composes inventory and link policy.
 
 <!-- doc-content:small-doc-exemption:start -->
 
-Existing documents adopt the model incrementally. The classification above records the current
-path-level intent; authors do not need to add metadata or rewrite content until a document has a
-real maintenance need. An explicit exemption remains valid while the document stays short,
-generated, or narrowly scoped.
+A document adopts the model when it has a real maintenance need. The classification above records
+the path-level intent; authors do not add metadata or rewrite content otherwise. An explicit
+exemption applies while the document stays short, generated, or narrowly scoped.
 
 <!-- doc-content:small-doc-exemption:end -->
 
@@ -188,10 +187,10 @@ and refresh the block in the same change as its headings with
 The Lint job runs `verify` with the same config. Markdown and link checks continue to validate
 formatting, links, and anchors. Keep any authored TOC current until its document opts in.
 
-### Initial candidates
+### Candidates
 
-The following high-value reference documents meet the TOC threshold and should gain or retain a
-TOC when next substantively revised:
+These reference documents meet the TOC threshold and gain or keep a generated TOC when next
+substantively revised:
 
 - `docs/CODE_QUALITY.md`
 - `docs/CONFIGURATION.md`
@@ -199,23 +198,19 @@ TOC when next substantively revised:
 - `docs/DOMAIN_VALIDATION.md`
 - `docs/TEST_GUIDELINES.md`
 
-### Research decision
+### Tooling
 
-- **Extend the pinned documentation tool.** A heading-derived block can use the same anchors as
-  the repository link verifier. The existing `generate` and `verify` commands update or check only
-  the opted-in block, with the Markdown headings as the input.
-- **Use a repository-owned .NET checker and updater.** A small command could check a Markdown
-  heading list and rewrite its marked TOC using local dependencies. This would need its own
-  heading and anchor handling, invocation, fixtures, and CI maintenance.
+The pinned documentation tool owns TOC blocks. A heading-derived block uses the same anchors as the
+repository link verifier, and the `generate` and `verify` commands update or check only the opted-in
+block, with the Markdown headings as the input. A repository-owned checker would need its own heading
+and anchor handling, invocation, fixtures, and CI maintenance, so the repository does not keep one.
 
-The pinned documentation tool is the selected approach. Start with this page's level-two headings
-and opt in the reference documents above as they are revised. Put the TOC label outside the selected
-heading range to avoid a self-link. The generator and link check use the same anchor rules for
-duplicate headings, punctuation, and edits to heading names.
+Put the TOC label outside the selected heading range to avoid a self-link. The generator and link
+check use the same anchor rules for duplicate headings, punctuation, and edits to heading names.
 
 ## Validation and tooling
 
-The current repository checks remain authoritative for their distinct responsibilities:
+These repository checks are authoritative for their distinct responsibilities:
 
 - The CI Lint job checks maintained documentation quality with markdownlint and generated-document
   drift with `dotnet docs verify`.

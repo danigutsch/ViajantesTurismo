@@ -24,9 +24,9 @@ styles and scripts by default.
 The policy is the same in every environment, and the browser refresh of `dotnet watch` works under it. With the
 pinned .NET SDK 11.0.101 the refresh scripts load from `/_framework/` on the site and their WebSocket connects to
 `/_framework/dotnet-browser-tools/connect` on the site; Management Web forwards it to the watcher at the loopback
-address in `ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS`, which the browser never sees. That SDK no longer sets
-`ASPNETCORE_AUTO_RELOAD_WS_ENDPOINT`, the separate port an SDK 10 watcher asks the browser to open, so Development
-needs no extra connection source. A test keeps `connect-src` at `'self'` in Development, Staging and Production.
+address in `ASPNETCORE_AUTO_RELOAD_PROVIDER_ADDRESS`, which the browser never sees. That SDK does not set
+`ASPNETCORE_AUTO_RELOAD_WS_ENDPOINT`, a separate port for the browser to open, so Development needs no extra
+connection source. A test keeps `connect-src` at `'self'` in Development, Staging and Production.
 
 Browser tests prove the image and connection policies in Chromium on every run (`ContentSecurityPolicyBrowserTests`)
 and in Firefox and WebKit on request (`ContentSecurityPolicyOtherEngineTests`): the circuit connects and answers a
@@ -261,8 +261,7 @@ verify headers, CORS, rate limits, import validation, protected routes, and envi
 Dependency review and NuGet Audit retain their existing jobs and severity policy.
 
 The scan command additionally runs Gitleaks on current files and writes redacted SARIF. The shared installer
-pins Gitleaks `8.30.1` and verifies its archive against a committed SHA-256; this replaces the older `8.9.0`
-binary and is a reviewed supply-chain change. Repository rules exclude generated build, package, and worktree
+pins Gitleaks `8.30.1` and verifies its archive against a committed SHA-256. Repository rules exclude generated build, package, and worktree
 outputs while retaining source and tests. Git history scanning and Codex deep scans remain separate.
 
 Exit codes: `0` success, `1` baseline violations or secret findings, `2` configuration/usage failure, and `3`

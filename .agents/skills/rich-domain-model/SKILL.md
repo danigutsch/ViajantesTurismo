@@ -1,6 +1,6 @@
 ---
 name: rich-domain-model
-description: Audit and refactor ViajantesTurismo domain code toward a rich, encapsulated, persistence-ignorant model. Use for anemic entities, non-private setters, exposed mutable collections, child entities changed outside their aggregate root, handlers, endpoints, or Razor pages deciding from raw domain state, enum branching outside the domain, SKDOM001 or SKDOM002 diagnostics, DDD convention test failures, and refreshing the domain model audit. Not for glossary or ubiquitous-language work, or EF mapping-only changes.
+description: Audit and refactor ViajantesTurismo domain code toward a rich, encapsulated, persistence-ignorant model. Use for anemic entities, non-private setters, exposed mutable collections, child entities changed outside their aggregate root, handlers, endpoints, or Razor pages deciding from raw domain state, enum branching outside the domain, SKDOM001 or SKDOM002 diagnostics, DDD convention test failures, and refreshing the DDD audit checks and enum inventory. Not for glossary or ubiquitous-language work, or EF mapping-only changes.
 license: See repository LICENSE.txt
 ---
 
@@ -13,9 +13,9 @@ themselves live in `docs/domain/RICH_DOMAIN_MODEL.md`; this skill is the workflo
 
 1. `docs/domain/RICH_DOMAIN_MODEL.md`: purity, encapsulation, behavior placement (including what to defer), smells,
    and the review checklist.
-2. `docs/DDD_ANALYZER_RULE_CATALOG.md`: what the analyzers and architecture tests already enforce.
-3. `docs/domain/domain-model-audit.md`: known findings and their status.
-4. The nearest `AGENTS.md` for every file you touch.
+2. `docs/DDD_ANALYZER_RULE_CATALOG.md`: what the analyzers and architecture tests enforce, the audit checks, and the
+   domain enum inventory.
+3. The nearest `AGENTS.md` for every file you touch.
 
 ## Workflow
 
@@ -51,11 +51,13 @@ themselves live in `docs/domain/RICH_DOMAIN_MODEL.md`; this skill is the workflo
    duplicated checks. Keep EF mapping changes in Infrastructure and keep display facts public.
 6. **Verify** with the commands in the guide's refactoring workflow, including the architecture tests:
    `dotnet test --project tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj`.
-7. **Record** each finding's status in `docs/domain/domain-model-audit.md`.
+7. **Record** a new recurring check under `Audit checks` and a new or reclassified enum under `Domain enum inventory`
+   in `docs/DDD_ANALYZER_RULE_CATALOG.md`. The fix, its failing-first test, and the pull request describe the
+   individual finding.
 
 ## Guardrails
 
 - Do not add strategy objects, specifications, factories, or state hierarchies for a single simple switch.
 - Do not hide display, mapping, or filtering state that callers legitimately need.
 - Do not suppress `SKDOM001` or `SKDOM002`; follow the catalog's suppression policy if an exception is truly needed.
-- Cite roadmap IDs such as `RM-149` in documentation, never issue or pull request numbers.
+- Cite roadmap IDs (`RM-*`) in documentation when needed, never issue or pull request numbers.

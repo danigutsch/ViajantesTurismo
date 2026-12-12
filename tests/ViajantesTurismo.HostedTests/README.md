@@ -6,7 +6,6 @@ Run it with `dotnet test --project tests/ViajantesTurismo.HostedTests` or run th
 The assembly fixture owns six infrastructure containers: PostgreSQL, Redis, Keycloak, ClamAV,
 SeaweedFS and the OpenTelemetry Collector. It starts none of them up front: a container starts the
 first time a selected test needs it (see [Demand-driven infrastructure](#demand-driven-infrastructure)).
-Garage evaluation tests have been removed.
 At most three application stacks share those services (see [Shared application stacks](#shared-application-stacks)).
 Each stack starts on demand with its own databases, Keycloak realm and media bucket, and each test scenario owns its
 data. The assembly stops application instances before disposing database leases and infrastructure. No custom runner
@@ -26,9 +25,9 @@ described in the [security baseline](../../docs/security/security-baseline.md#br
 | Catalog/Media | Real malware scanning and SeaweedFS protocol behavior |
 | Management/Security | Real security persistence, protected tickets and token storage |
 
-Compiler isolation between these test groups is replaced by explicit namespaces and architecture
-checks. Keep test bodies at their intended entry points; database setup and fault injection remain
-in typed scenario helpers. Retain repository parallelism and create owned data instead of global resets.
+Explicit namespaces and architecture checks keep these test groups apart. Keep test bodies at their
+intended entry points; database setup and fault injection remain in typed scenario helpers. Retain
+repository parallelism and create owned data instead of global resets.
 The Admin browser guard checks calls to private fixture operations. The
 [exception list](../../.config/hosted-browser-state-exceptions.json) records the reviewed audit actor
 lookup for BFF conformance. Duplicate event delivery uses the nonbrowser System fixture with typed
@@ -82,8 +81,8 @@ stacks run at once.
 
 Stacks build one at a time. Before an AppHost run launches its project resources, Aspire builds them with a
 [coordinated .NET build](https://aspire.dev/integrations/frameworks/dotnet/dotnet-host/#coordinated-builds-and-restore)
-into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. When two
-stacks built together on stale outputs, both wrote the same `deps.json` and failed with `MSB4018`. Each stack start
+into the projects' shared `bin` and `obj` folders. Aspire orders the builds within one AppHost, not across two. Two
+stacks building together on stale outputs both write the same `deps.json` and fail with `MSB4018`. Each stack start
 therefore holds SharedKernel's `CoordinatedBuildGate.Shared` until its build resources end, and the rest of the starts
 run concurrently. The wait for the gate counts against the stack's start budget. The infrastructure application runs only
 containers, so it builds nothing and takes no gate.
@@ -92,9 +91,9 @@ containers, so it builds nothing and takes no gate.
 
 `ViajantesTurismo.HostedTests.xunit.runner.json` replaces the shared runner configuration for this assembly. It keeps
 the conservative algorithm and sets no thread cap, so xUnit runs one test per logical processor. A command-line
-`--max-threads` still overrides it. An earlier cap of 12 was removed in December 2026: on a 24-core host, fifteen full
-runs at 24 took 230 to 312 seconds and the run peaked at 6 GB. Memory follows the three stacks more than the thread
-count, and the tests mostly wait on HTTP and PostgreSQL. A test that waits for a timing condition needs a budget that
+`--max-threads` overrides it. On a 24-core host a full run at 24 threads takes about four to five minutes and peaks
+near 6 GB. Memory follows the three stacks more than the thread count, and the tests mostly wait on HTTP and
+PostgreSQL. A test that waits for a timing condition needs a budget that
 holds at this parallelism; the booking concurrency scenario waits up to 30 seconds for that reason.
 
 `HostedTestFixture` bounds every Npgsql pool with SharedKernel's `PostgreSqlConnectionPoolOptions`. A test-owned
@@ -229,8 +228,7 @@ explicit-start resources. Each container then starts once, when a test first ask
   taken by another process, such as a parallel run. That start fails like any other; run the tests again.
 - ClamAV runs with the definitions of its pinned image (`WithFreshClam(false)`), so a run downloads none. `clamd` answers a
   `PING` after about eight seconds either way.
-- No hosted container mounts a named volume, so a run leaves none behind. Earlier runs left `clamav-hosted-<id>-definitions` and
-  `seaweedfs-hosted-<id>-data`; remove only exact names you recognize with `podman volume rm <name>`.
+- No hosted container mounts a named volume, so a run leaves none behind.
 - The gates are SharedKernel's `OnDemandResource<T>`, and `Databases` is built with
   `new PostgreSqlTestDatabasePool(ct => postgres.Get(ct))`, which contacts no server until the first database is created.
 
@@ -243,17 +241,14 @@ pool and borrows the same assembly-owned server. The full Admin API and browser 
 existing application stacks and the same assembly owner.
 
 SharedKernel's lease releases the database even if the test token is cancelled. Startup and
-cleanup preserve the identity of the owned resource. The first orphan-container report lacked
-an owner identity and an Aspire trace, so the validation below measures the current lifecycle.
+cleanup preserve the identity of the owned resource: each container carries Aspire creator and
+resource labels. See the
 [SharedKernel fixture guide](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.IntegrationTesting/README.md).
 
-- The default-parallel focused run passed 44 tests covering database cancellation and isolation,
-  the Admin document store, Catalog gallery placement, and Management security persistence.
-- Thirty fresh browser test hosts also completed against the shared fixture without manual cleanup.
-- A controlled Linux interruption sent `SIGINT` while a test held an active PostgreSQL lease.
-  The probe identified the container by its mapped port and Aspire creator and resource labels.
-  The runner recorded cancellation, and that exact container was gone after 15.5 seconds.
-  Forceful process termination relies on the container runtime and can leave a resource behind.
+- Fresh browser test hosts run against the shared fixture without manual cleanup.
+- A Linux interruption (`SIGINT`) while a test holds a PostgreSQL lease records cancellation, and
+  the runner removes that exact container within seconds.
+- Forceful process termination relies on the container runtime and can leave a resource behind.
 
 For a cleanup failure, inspect the runner's Aspire logs and the container with the matching creator
 and resource labels. Compare the owner process and resource ID before acting on a container.

@@ -1,11 +1,10 @@
 # ADR-018: Test Parallelization with xUnit v3 Assembly Fixtures
 
-**Status**: Accepted — 2026-02-28; amended 2026-07-19, 2026-10-24, 2026-10-25, 2026-11-29, December 2026
+**Status**: Accepted — 2026-02-28
 
 ## Context
 
-Integration and browser tests once ran one after another, because collection definitions serialized them although
-most tests were safe to run in parallel. Every hosted test needs real infrastructure: PostgreSQL, Redis, Keycloak,
+Most integration and browser tests are safe to run in parallel, but every hosted test needs real infrastructure: PostgreSQL, Redis, Keycloak,
 ClamAV, SeaweedFS, the OpenTelemetry Collector, and one or more full AppHost runs. Each AppHost run starts its own DCP
 and application processes, so the number of stacks, not the number of tests, sets the memory and connection budget.
 
@@ -17,9 +16,8 @@ top of that pattern.
 ## Decision
 
 - **One hosted test assembly.** The six container-dependent test projects compile into
-  `ViajantesTurismo.HostedTests`. One assembly fixture owns one container per infrastructure service. The former
-  project names survive as namespaces, and architecture checks replace the project-level compiler boundary between
-  HTTP, persistence and browser seams. CI runs the assembly once, in the `hosted-tests` slice.
+  `ViajantesTurismo.HostedTests`. One assembly fixture owns one container per infrastructure service. Each test seam
+  is a namespace, and architecture checks keep the HTTP, persistence and browser seams apart. CI runs the assembly once, in the `hosted-tests` slice.
 - **Containers start on demand.** The fixture starts each container the first time a selected test needs it, behind a
   gate that starts it once, so a filtered run pays only for the services it uses.
 - **At most three shared application stacks.** `api` and `system` serve every test that owns its data and live until
@@ -35,10 +33,10 @@ top of that pattern.
 
 - A test must own its data and must not assert exact global counts; a test that needs app-wide state joins the
   isolated collection.
-- Project boundaries no longer stop one hosted seam from calling another; architecture checks carry that rule.
+- No project boundary stops one hosted seam from calling another; architecture checks carry that rule.
 - The non-durable server loses its data on a crash. That is acceptable only because every test database is created
-  for the run and thrown away. Before this change, `DROP DATABASE` checkpoints took 70–80% of the server's active
-  connection time; afterwards they took 18–27%.
+  for the run and thrown away. It keeps `DROP DATABASE` checkpoints from dominating the server's active connection
+  time.
 - Timing-sensitive tests need budgets that hold at full parallelism; the booking concurrency scenario waits up to
   30 seconds.
 - Measurements, stack membership and pool sizing are maintained in the
@@ -48,10 +46,10 @@ top of that pattern.
 
 1. **A collection or class fixture per test group.** Rejected: each group would start its own Aspire stack and
    databases, which is the cost the shared fixture removes.
-2. **One application stack per isolation need.** Tried and replaced: eight stacks held until the end of the run peaked
-   near 16 GB and exhausted PostgreSQL's 200 connections.
-3. **A fixed thread cap (4, then 12).** Replaced: on a 24-core host the cap cost wall time while memory followed the
-   number of stacks, not threads.
+2. **One application stack per isolation need.** Rejected: eight stacks held until the end of the run peak near
+   16 GB and exhaust PostgreSQL's 200 connections.
+3. **A fixed thread cap.** Rejected: on a 24-core host a cap costs wall time while memory follows the number of
+   stacks, not threads.
 4. **A lease gate that limits concurrent test database leases.** Rejected: a budget built from pool maxima admits
    about seven tests, fewer than ran safely; tests that hold one lease while taking another can deadlock below
    T × (k − 1) + 1 permits; and the SharedKernel lease has no release hook to wrap.

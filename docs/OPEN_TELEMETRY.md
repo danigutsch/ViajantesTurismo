@@ -89,7 +89,7 @@ Dashboard design rules:
 - alerts should be added separately from dashboard panels so alert policy can be reviewed on its own
 - JSON/config validation must be wired into local scripts before dashboard assets become required CI
 
-The Aspire AppHost now places a pinned OpenTelemetry Collector gateway in front of the built-in
+The Aspire AppHost places a pinned OpenTelemetry Collector gateway in front of the built-in
 dashboard for every supported hosted profile. Set `ASPIRE_ENABLE_OBSERVABILITY_STACK=1` before
 startup to add the optional Grafana, Loki, Tempo, and Prometheus resources behind the same gateway.
 Reusable resource wiring lives in `SharedKernel.Aspire.Hosting.Grafana`, an Aspire hosting library.
@@ -251,9 +251,7 @@ surface-owned tag contract.
 - `SharedKernel.EventSourcing.Npgsql` spans and metrics use `db.system.name=postgresql`
   and provider-owned attributes under `sharedkernel.event_sourcing.*`.
 
-Mediator and Event Store durations now use seconds. Their new Prometheus series begin at
-the candidate rollout. Compare earlier data in the previous series using their original
-milliseconds scale.
+Mediator and Event Store durations use seconds.
 
 Surfaces that do not define a stable repository tag contract should still follow the
 status and exception-event rules above without inventing extra tags.
@@ -390,12 +388,6 @@ least two production surfaces need the same lifecycle API and tag contract.
   `src/ViajantesTurismo.MigrationService/DatabaseInitializationWorker.cs`
 - Migration custom source registration: `src/ViajantesTurismo.MigrationService/Program.cs`
 - Architecture consumption flow: `docs/architecture/observability-consumption-flows.md`
-
-## Related package grouping guidance
-
-For the repository-wide review of what observability and runtime code looks reusable enough for
-future `SharedKernel.*` extraction, see
-`docs/SHAREDKERNEL_OBSERVABILITY_RUNTIME_GROUPING.md`.
 
 ## Research references
 

@@ -1,11 +1,11 @@
 # Rich Domain Model
 
-Owner: repository maintainers. Reviewed October 24, 2026.
+Owner: repository maintainers.
 Scope: tactical modeling rules for the `src/*.Domain` projects: purity, encapsulation, and where business decisions live.
 Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). The enforcement decision is
 [ADR-042](../adr/20261024-ddd-standards-enforcement.md); enforcement rules are cataloged in the
-[DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md); current findings are in the
-[domain model audit](domain-model-audit.md).
+[DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md), together with its
+[audit checks](../DDD_ANALYZER_RULE_CATALOG.md#audit-checks).
 
 ## Contents
 
@@ -110,7 +110,7 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). The en
 3. Make the smallest domain change. Keep EF mapping changes in Infrastructure and keep display facts public.
 4. Move callers to the new behavior and delete the duplicated checks.
 5. Run the domain, application, and architecture tests; run Infrastructure or integration tests when persistence shape changes.
-6. Record the outcome in the [domain model audit](domain-model-audit.md).
+6. Add a new recurring check or enum classification to the [DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md).
 
 The `rich-domain-model` agent skill in `.agents/skills/rich-domain-model/SKILL.md` follows this workflow.
 
@@ -123,7 +123,7 @@ The `rich-domain-model` agent skill in `.agents/skills/rich-domain-model/SKILL.m
 | Child entities change through their root | Architecture test | `DddConventionsTests` |
 | Purity | Architecture tests | `LayerDependencyTests` |
 | Entities and value objects sealed; value objects without public setters | Architecture tests | `DddConventionsTests` |
-| Repeated external decisions and enum branching | Review and skill-driven audit | This guide and the [audit](domain-model-audit.md) |
+| Repeated external decisions and enum branching | Review and skill-driven audit | This guide and the [audit checks](../DDD_ANALYZER_RULE_CATALOG.md#audit-checks) |
 
 See the [DDD analyzer rule catalog](../DDD_ANALYZER_RULE_CATALOG.md) for examples, exclusions, and suppression policy.
 

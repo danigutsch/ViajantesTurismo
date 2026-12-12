@@ -1,7 +1,7 @@
 # Configurable Model Source Generation
 
-This design note defines the option shape for configurable model generation and records the first
-repository audit.
+This design note defines the option shape for configurable model generation and lists where this
+repository can use it. `PandaBear.SharedKernel.Domain.SourceGenerator` implements the generator.
 
 ## Goals
 
@@ -125,25 +125,17 @@ Diagnostics should name the attribute option, the affected type, and the smalles
 - No generated persistence behavior should replace explicit domain invariants.
 - Tests should cover option precedence, diagnostics, and stable generated text.
 
-## Repository audit
+## Repository candidates
 
 ### High payoff, low risk
 
-1. Identity/equality boilerplate currently centralized by base classes:
-   - `src/SharedKernel/SharedKernel.Domain/AggregateRoot.cs`
-   - `src/SharedKernel/SharedKernel.Domain/Entity.cs`
+1. Identity/equality boilerplate centralized by base classes:
    - `src/ViajantesTurismo.Admin.Domain/Customers/Customer.cs`
    - `src/ViajantesTurismo.Admin.Domain/Tours/Tour.cs`
    - `src/ViajantesTurismo.Admin.Domain/Tours/Booking.cs`
-   - `src/ViajantesTurismo.Admin.Domain/Tours/Payment.cs`
    - `src/ViajantesTurismo.Catalog.Domain/PublicContent/EditablePublicContent.cs`
 
 2. Scalar and small value objects that repeat equality or factory shape:
-   - `src/SharedKernel/SharedKernel.EventSourcing/StreamId.cs`
-   - `src/SharedKernel/SharedKernel.EventSourcing/StreamRevision.cs`
-   - `src/SharedKernel/SharedKernel.EventSourcing/ExpectedStreamRevision.cs`
-   - `src/SharedKernel/SharedKernel.Idempotency/IdempotencyScope.cs`
-   - `src/SharedKernel/SharedKernel.Idempotency/IdempotencyOperation.cs`
    - `src/ViajantesTurismo.Admin.Domain/Tours/BookingRoom.cs`
    - `src/ViajantesTurismo.Catalog.Domain/Media/MediaImageDimensions.cs`
 
@@ -153,10 +145,9 @@ Diagnostics should name the attribute option, the affected type, and the smalles
 ### Medium payoff, higher risk
 
 1. EF Core mapping for repeated key and owned-value-object configuration:
-   - `src/ViajantesTurismo.Admin.Infrastructure/ModelConfigurations/CustomerConfiguration.cs`
-   - `src/ViajantesTurismo.Admin.Infrastructure/ModelConfigurations/TourConfiguration.cs`
-   - `src/ViajantesTurismo.Admin.Infrastructure/Bookings/BookingConfiguration.cs`
-   - `src/ViajantesTurismo.Admin.Infrastructure/Bookings/PaymentConfiguration.cs`
+   - `src/ViajantesTurismo.Admin.Infrastructure/Customers/CustomerConfiguration.cs`
+   - `src/ViajantesTurismo.Admin.Infrastructure/Tours/TourConfiguration.cs`
+   - `src/ViajantesTurismo.Admin.Infrastructure/Tours/BookingConfiguration.cs`
    - `src/ViajantesTurismo.Catalog.Infrastructure/PublicContent/EditablePublicContentConfiguration.cs`
    - `src/ViajantesTurismo.Catalog.Infrastructure/Media/PublicMediaImageConfiguration.cs`
 
@@ -165,7 +156,7 @@ Diagnostics should name the attribute option, the affected type, and the smalles
     - `src/ViajantesTurismo.Admin.Contracts.Application/UpdateTourDto.cs`
     - `src/ViajantesTurismo.Admin.Contracts.Application/Bookings/CreateBookingDto.cs`
 
-### Do not generate yet
+### Do not generate
 
 - Aggregate factory methods and state transitions.
 - Business validation rules in domain models.
@@ -185,9 +176,8 @@ Domain models implement `IEntity<TId>` or `IAggregateRoot<TId>`. Non-domain mode
 `IIdentified<TId>` when generated identity support is useful. Identity generation targets opted-in
 `IIdentified<TId>` implementations.
 
-## Recommended follow-up order
+## Implementation
 
-1. Implement identity interfaces and diagnostics.
-2. Implement Vogen-like scalar value objects for one SharedKernel candidate.
-3. Add explicit JSON generation after identity/value-object shape is stable.
-4. Add optional EF Core mapping generation last.
+`PandaBear.SharedKernel.Domain.SourceGenerator` emits identity support and scalar value objects, with
+optional JSON and EF Core generation when the consumer references those frameworks. Adopt a generator
+change through the pinned SharedKernel candidate workflow.

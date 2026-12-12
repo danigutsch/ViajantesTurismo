@@ -1,13 +1,13 @@
 # Action and container pin update review
 
-Owner: repository maintainers. Status: active manual review workflow. Reviewed October 20, 2026.
+Owner: repository maintainers. Status: active manual review workflow.
 Keep immutable Action SHAs and image tag-plus-digest pairs. This workflow adds no updater or
 write-capable service. Update this inventory when a new pin location is introduced.
 
 ## Contents
 
 - [Coverage inventory](#coverage-inventory)
-- [Current action provenance](#current-action-provenance)
+- [Action provenance](#action-provenance)
 - [Action update evidence](#action-update-evidence)
 - [Image update evidence](#image-update-evidence)
 - [SharedKernel pin bump](#sharedkernel-pin-bump)
@@ -41,19 +41,15 @@ Unverified digest-only Feature coverage is a recorded gap, not an exception gran
 pins. A bot configuration entry alone is not proof every
 reference in its ecosystem is updated.
 
-## Current action provenance
+## Action provenance
 
-The November 21, 2026 review used application revision
-`6c0b3ad36ea3b36cbb44d9a39987f44550918afd` and SharedKernel revision
-`d1a0676a24a8c0fbe876cf0986bf9db378c6377d`. The scanner, shared workflows, build composite
-and caller-supplied tool source refs all resolve to that SharedKernel commit. Its
-[action pin manifest](https://github.com/danigutsch/PandaBear.SharedKernel/blob/d1a0676a24a8c0fbe876cf0986bf9db378c6377d/.github/action-pins.json)
-holds the exact third-party SHAs and release labels.
+The scanner, shared workflows, build composite and caller-supplied tool source refs all resolve to
+the pinned SharedKernel revision. The SharedKernel `.github/action-pins.json` manifest at that
+revision holds the exact third-party SHAs and release labels.
 
-The application's nine workflows and two composites contain 40 third-party action declarations.
-The six consumed SharedKernel files add ten. Nine third-party repositories appear across both
-sets. Their upstream release tags resolved to the approved SHAs, including the annotated
-CodeQL and Markdownlint tags. All 22 checkout declarations disable persisted credentials.
+Every third-party action declaration in the application workflows and composites, and in the
+consumed SharedKernel files, uses a SHA that its upstream release tag resolves to, including the
+annotated CodeQL and Markdownlint tags. Every checkout declaration disables persisted credentials.
 
 | Application caller | SharedKernel entry point | Inherited actions and acquisition |
 | --- | --- | --- |
@@ -180,8 +176,8 @@ for the resource changed. Dev Container image/Feature changes require its smoke 
    candidate or package version that fixes the advisory. Do not add `NuGetAuditSuppress`, lower the
    audit level, or disable audit to finish a bump; without a fixed version, stop and record the
    advisory for a maintainer decision.
-7. Renew the preview license approval in `.config/sharedkernel-repo.json` as described in
-   [dependency license evidence](dependency-license-evidence.md).
+7. Renew the license exception approval values in `.config/sharedkernel-repo.json` as described in
+   [dependency license evidence](dependency-license-evidence.md#license-exception-enforcement).
 8. Build, run the full test suite (including `SharedKernelToolCallerTests`), Actionlint, and the
    Lint job checks in [artifacts and local reproduction](artifacts-and-local-reproduction.md#lint-job).
 9. Run `pwsh ./setup-dev.ps1` by hand on Windows. No CI job runs on Windows, so this manual run is the
@@ -205,7 +201,7 @@ No automatic commits, pushes, merges, or workflow permission changes are introdu
 
 ## Research sources
 
-Official documentation checked October 20, 2026; the inventory above describes repository state.
+The inventory above describes repository state.
 
 - [GitHub: secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use)
 - [GitHub: Dependabot ecosystem options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)

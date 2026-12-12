@@ -2,15 +2,12 @@
 
 **Status**: Accepted - 2026-07-19
 
-**Supersedes**: ADR-023, Separate Domain and Integration Event Dispatch (deleted; its separation of
-domain and integration events is kept in [Events and Messaging](../domain/EVENTS_AND_MESSAGING.md))
-
 ## Context
 
-The mediator, domain-event, and integration-event stacks accumulated adapters, registration objects,
-dictionaries, and service-provider lookup after closed generic types had already been known at compile
-time. That duplicated dispatch ownership and made composition order determine which
-`IDomainEventDispatcher` implementation won.
+Mediator, domain-event, and integration-event dispatch all bind closed generic types that are known at compile
+time. Runtime adapters, registration objects, dictionaries, and service-provider lookup would duplicate dispatch
+ownership and let composition order decide which `IDomainEventDispatcher` implementation wins. Domain and
+integration events stay separate, as [Events and Messaging](../domain/EVENTS_AND_MESSAGING.md) describes.
 
 A bounded comparison of Mediator 3.0.2, Immediate.Handlers 3.11.1, Foundatio.Mediator 1.3.3, and
 FastEndpoints showed that direct generated methods and exhaustive cases keep consumer glue smaller and
@@ -52,17 +49,15 @@ adoption of another mediator framework or generation of business logic.
 - Adding a contract requires explicit metadata and generated host composition.
 - Dynamic runtime registries are not retained without a demonstrated dynamic caller.
 - The repository owns the generators and their diagnostics instead of a third-party mediator.
-- The `SharedKernel.DomainEvents` packages were replaced by `SharedKernel.Domain` and
-  `SharedKernel.Domain.EntityFrameworkCore` without a forwarding package.
 
 ## Alternatives Considered
 
 - **Adopt a third-party mediator or endpoint framework.** Mediator 3.0.2, Immediate.Handlers 3.11.1,
   Foundatio.Mediator 1.3.3, and FastEndpoints were compared. Not chosen: direct generated methods with exhaustive
-  cases kept consumer glue smaller and more explicit than runtime type recovery, and the research supported
+  cases keep consumer glue smaller and more explicit than runtime type recovery, and the research supports
   generating mechanical binding, not adopting another framework or generating business logic.
 - **Keep runtime registries and service-provider lookup.** Rejected: the closed generic types are known at compile
-  time, and composition order decided which `IDomainEventDispatcher` won.
+  time, and composition order would decide which `IDomainEventDispatcher` wins.
 
 ## Links
 

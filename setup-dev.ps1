@@ -71,8 +71,7 @@ function Invoke-SharedKernelCandidateStaging {
             $isTopLevel = $LASTEXITCODE -eq 0 -and -not $cdup
             $promisor = git -C $sourceDir config --get remote.origin.promisor
             $sparse = (git -C $sourceDir sparse-checkout list) -join "`n"
-            $knownSparse = $sparse -ceq "src`ntools" -or $sparse -ceq "tools/Shared`ntools/SharedKernel.CI.Tool"
-            if (-not $isTopLevel -or $promisor -cne 'true' -or -not $knownSparse) {
+            if (-not $isTopLevel -or $promisor -cne 'true' -or $sparse -cne "src`ntools") {
                 Write-Error "$sourceDir is not the expected sparse SharedKernel clone; move it away and rerun"
                 exit 1
             }
@@ -86,8 +85,7 @@ function Invoke-SharedKernelCandidateStaging {
         if ($clone) {
             git clone --filter=blob:none --no-checkout https://github.com/danigutsch/PandaBear.SharedKernel.git $sourceDir
         }
-        # The src and tools cone holds every library the tool can reference. Setting it on each run also moves a clone
-        # made for the earlier tools/SharedKernel.CI.Tool and tools/Shared cone.
+        # The src and tools cone holds every library the tool can reference.
         git -C $sourceDir sparse-checkout set --cone src tools
         if ($fetch) {
             git -C $sourceDir fetch --filter=blob:none origin $revision

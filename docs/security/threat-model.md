@@ -137,21 +137,20 @@ The current AI flow drafts text from an image; it does not generate image binari
 
 ## Notes
 
-Baseline controls and validation are tracked by the canonical roadmap records for
-[web headers and CSP](../../roadmap/items/RM-104-github-815.json),
-[rate limiting](../../roadmap/items/RM-105-github-816.json),
-[CORS](../../roadmap/items/RM-106-github-817.json),
-[PII logging](../../roadmap/items/RM-107-github-818.json), and
-[customer import](../../roadmap/items/RM-108-github-819.json).
-These maintained records identify the control backlog and its external integration. Automated
-documentation checks do not establish that
-the runtime controls are effective. Current security tests and the separate deep-scan reports provide
-their own evidence.
+The [security baseline](security-baseline.md) defines the controls for
+[web headers and CSP](security-baseline.md#browser-security-headers),
+[rate limiting](security-baseline.md#rate-limiting),
+[CORS](security-baseline.md#cors),
+[sensitive data logging](security-baseline.md#sensitive-data-logging), and
+[customer import](security-baseline.md#customer-import). Automated documentation checks do not
+establish that the runtime controls are effective. Security tests and the separate deep-scan reports
+provide their own evidence.
 
-[Uploaded-file antivirus scanning](../../roadmap/items/RM-154-github-932.json) records the completed
-scanner integration. [Durable audit functionality](../../roadmap/items/RM-036-github-575.json) remains
-separate from the baseline. Direct-API rate-limit tests alone do not prove visitor isolation through
-Public Web; that boundary needs malicious and legitimate controls across frontend replicas.
+Uploaded files pass through the scanner described in the
+[upload and binary data guidelines](../UPLOAD_AND_BINARY_DATA_GUIDELINES.md).
+[Durable audit functionality](../../roadmap/items/RM-036-github-575.json) is separate from the baseline.
+Direct-API rate-limit tests alone do not prove visitor isolation through Public Web; that boundary needs
+malicious and legitimate controls across frontend replicas.
 
 Authorization provider and policy implementation are intentionally outside this epic and remain governed by
 the authentication/authorization epic. This baseline does not weaken existing validation, privacy, or data

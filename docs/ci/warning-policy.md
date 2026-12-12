@@ -1,6 +1,6 @@
 # CI warning policy
 
-Owner: repository maintainers. Status: active classification policy. Reviewed October 20, 2026.
+Owner: repository maintainers. Status: active classification policy.
 Workflow commands, `.editorconfig`, and `Directory.Build.props` determine current enforcement.
 This policy classifies findings; it does not silently change tool severities or add summary automation.
 
@@ -59,12 +59,11 @@ as findings are fixed. Do not regenerate a baseline to absorb new failures unnot
 
 For example, a generated-EF rule exception can name Infrastructure maintainers, the generated
 migration glob, the generator limitation, and a review at the next SDK/EF upgrade plus a calendar
-date. This is an example record shape, not a newly granted exception.
+date. This is an example record shape, not a granted exception.
 
-Existing suppressions with missing owner/date are legacy debt to inventory at the next touched-rule
-review. This policy does not claim that all existing suppressions already meet the new record
-requirements. Never convert confirmed secrets, known unsafe behavior, or missing security analysis
-into ordinary maintainability debt.
+A suppression without an owner or review date gets one at the next review of its rule. Never convert
+confirmed secrets, known unsafe behavior, or missing security analysis into ordinary maintainability
+debt.
 
 ## Review lifecycle
 
@@ -83,8 +82,8 @@ Changing a required check or hosted gate also follows the [governance runbook](g
 
 ## External telemetry source identity
 
-No `SKTEST010` exception remains. From candidate `0.1.0-alpha.1349.1`, the rule accepts a test activity
-listener that matches a source name owned by a referenced library exposing no `ActivitySource` instance. The
-three name-filtering privacy tests (ASP.NET Core and HTTP client instrumentation, Npgsql, and Scheduling) build
-without their former `.editorconfig` opt-outs. Retain name filtering and trace-scoped assertions so these tests
-still observe the actual external instrumentation. Application-owned sources use instance identity.
+`SKTEST010` has no exception. The rule accepts a test activity listener that matches a source name owned by a
+referenced library exposing no `ActivitySource` instance. The three name-filtering privacy tests (ASP.NET Core and
+HTTP client instrumentation, Npgsql, and Scheduling) use that form without `.editorconfig` opt-outs.
+Retain name filtering and trace-scoped assertions so these tests still observe the actual external
+instrumentation. Application-owned sources use instance identity.

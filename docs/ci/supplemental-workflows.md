@@ -22,6 +22,10 @@ A separate workflow (`.github/workflows/dependency-review.yml`) runs the
 (`merge_group`). It scans manifest and lock file changes for newly introduced
 vulnerabilities and fails the check when severity is `moderate` or higher.
 
+The workflow skips graph submission and review only when `dotnet ci select` reports
+`documentation_only=true`. It never skips source changes or reuses another revision's snapshot;
+unknown input and comparison failures keep the full review.
+
 This workflow is intentionally separate from the main CI workflow so that its required
 check status does not interfere with path-based optimizations in the CI workflow.
 
@@ -147,12 +151,12 @@ composite actions are covered by the weekly schedule.
 This workflow is intentionally supplemental rather than required. It is meant to catch
 environment drift in the repository's containerized developer path without running on every
 pull request or expanding the required merge gate for ordinary application changes.
-That trade-off means a devcontainer regression can now reach `main` before the scheduled,
+That trade-off means a devcontainer regression can reach `main` before the scheduled,
 manual, or post-merge smoke run catches it, and a candidate or package change that breaks only the
 container waits for the weekly run.
 
-Because the workflow now uses the same script contributors can run locally, failures are
-more reproducible and devcontainer changes only need to update one smoke-validation path.
+Because the workflow uses the same script contributors can run locally, failures are
+reproducible and devcontainer changes only need to update one smoke-validation path.
 The weekly cadence keeps the low-cost baseline fresh, while the monthly full run checks that
 the complete in-container test suite still works without paying that cost every week.
 The current optimization stance is intentionally conservative: the workflow keeps a pinned
