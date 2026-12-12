@@ -146,7 +146,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Seeds a distinct draft for a second tour in the same database.</summary>
     public async Task<CatalogTour> SeedDraft(string identifier, string title, CancellationToken ct)
     {
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), identifier, title, Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), identifier, title, Guid.CreateVersion7());
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         await Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         await Runner.Project(ct);

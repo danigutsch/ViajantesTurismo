@@ -12,6 +12,7 @@ public sealed class CatalogTourPresentationTests
         // Arrange
         var tour = CatalogTour.CreateDraft(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
             Guid.CreateVersion7());
@@ -56,6 +57,7 @@ public sealed class CatalogTourPresentationTests
         // Arrange
         var tour = CatalogTour.CreateDraft(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
             Guid.CreateVersion7());
@@ -78,6 +80,7 @@ public sealed class CatalogTourPresentationTests
     {
         // Arrange
         var tour = CatalogTour.CreateDraft(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
@@ -125,6 +128,7 @@ public sealed class CatalogTourPresentationTests
         // Arrange
         var tour = CatalogTour.CreateDraft(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
             Guid.CreateVersion7());
@@ -146,6 +150,7 @@ public sealed class CatalogTourPresentationTests
     {
         // Arrange
         var tour = CatalogTour.CreateDraft(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
@@ -173,6 +178,7 @@ public sealed class CatalogTourPresentationTests
         // Arrange
         var tour = CatalogTour.CreateDraft(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",
             Guid.CreateVersion7());
@@ -198,6 +204,7 @@ public sealed class CatalogTourPresentationTests
     {
         // Arrange
         var tour = CatalogTour.CreateDraft(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "TOUR-2026",
             "Draft Tour",

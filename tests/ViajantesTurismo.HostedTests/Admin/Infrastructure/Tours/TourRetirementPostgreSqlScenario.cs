@@ -127,7 +127,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var tour = await services.GetRequiredService<ITourStore>().GetById(tourId, ct);
         tour.ShouldNotBeNull();
         var request = TourBookingRequest.CreateSingle(customerId, BikeType.Regular, RoomType.DoubleOccupancy);
-        var booking = tour.AddBooking(request, now.UtcDateTime).Value;
+        var booking = tour.AddBooking(Guid.CreateVersion7(), request, now.UtcDateTime).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
         tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
         var installment = PaymentInstallment.Create(100m, DateOnly.FromDateTime(now.AddDays(10).UtcDateTime)).Value;

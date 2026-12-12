@@ -114,7 +114,7 @@ public sealed class PaymentProtectedStatePostgreSqlTests(PostgreSqlTestServerFix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban(
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
             "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
         await using (var writer = scenario.Open())
         {
@@ -173,6 +173,7 @@ public sealed class PaymentProtectedStatePostgreSqlTests(PostgreSqlTestServerFix
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         var account = PaymentAccount.Create(
+            Guid.CreateVersion7(),
             "Pix recipient", PaymentRecipientDetails.CreatePix("Recipient", keyType, key).Value, "owner", scenario.Clock.GetUtcNow()).Value;
         await using (var writer = scenario.Open())
         {

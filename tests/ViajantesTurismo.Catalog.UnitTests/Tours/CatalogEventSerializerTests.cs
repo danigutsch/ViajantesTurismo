@@ -175,7 +175,7 @@ public sealed class CatalogEventSerializerTests
     {
         // Arrange
         var serializer = new CatalogEventSerializer();
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var firstPhoto = Guid.CreateVersion7();
         var coverPhoto = Guid.CreateVersion7();
         var payload = JsonSerializer.Serialize(new

@@ -28,7 +28,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await using (var writer = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct))
         {
             var targetTour = await writer.SeedDraft(ct);
-            var otherTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
+            var otherTour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "coast", "Coast", Guid.CreateVersion7());
             var otherStream = CatalogTourStreamIds.FromAdminTourId(otherTour.AdminTourId);
             await writer.Events.Append(otherStream, ExpectedStreamRevision.NoStream, otherTour.GetUncommittedEvents(), ct);
             await writer.Runner.Project(ct);
@@ -106,7 +106,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
         tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
         tour.Publish().IsSuccess.ShouldBeTrue();
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
@@ -226,7 +226,7 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
         tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         await scenario.Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);

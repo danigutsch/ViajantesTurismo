@@ -26,8 +26,8 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixt
         await first.Migrate(ct);
         var now = scenario.Clock.GetUtcNow();
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var pausedAccount = PaymentAccount.Create("Paused", recipient, "creator", now).Value;
-        var racingAccount = PaymentAccount.Create("Racing", recipient, "creator", now).Value;
+        var pausedAccount = PaymentAccount.Create(Guid.CreateVersion7(), "Paused", recipient, "creator", now).Value;
+        var racingAccount = PaymentAccount.Create(Guid.CreateVersion7(), "Racing", recipient, "creator", now).Value;
         await first.SeedAccount(pausedAccount, ct);
         await first.SeedAccount(racingAccount, ct);
         var verification = new VerifyPaymentAccountDto

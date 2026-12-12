@@ -88,7 +88,7 @@ internal static class FinancialHistoryTestData
     public static PaymentAccount VerifiedEuroAccount()
     {
         var now = PaymentScenario.Now;
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return account;
     }
@@ -97,7 +97,7 @@ internal static class FinancialHistoryTestData
     public static PaymentAccount VerifiedPixAccount()
     {
         var now = PaymentScenario.Now;
-        var account = PaymentAccount.Create("Pix", PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.com").Value, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Pix", PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.com").Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return account;
     }

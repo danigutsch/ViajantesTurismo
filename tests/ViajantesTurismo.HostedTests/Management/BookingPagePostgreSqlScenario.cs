@@ -62,7 +62,7 @@ internal static class BookingPagePostgreSqlScenario
                     ? TourBookingRequest.CreateDouble(customers[index].Id, BikeType.Regular, customers[^1].Id,
                         BikeType.EBike, RoomType.DoubleOccupancy, discount)
                     : TourBookingRequest.CreateSingle(customers[index].Id, BikeType.Regular, RoomType.SingleOccupancy, discount);
-                var booking = tour.AddBooking(request, bookingDate.AddDays(index)).Value;
+                var booking = tour.AddBooking(Guid.CreateVersion7(), request, bookingDate.AddDays(index)).Value;
                 switch (index % 4)
                 {
                     case 0:

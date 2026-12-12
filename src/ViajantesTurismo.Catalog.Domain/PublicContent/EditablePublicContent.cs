@@ -95,11 +95,13 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
     /// <summary>
     /// Creates editable public website content with supported language variants.
     /// </summary>
+    /// <param name="id">The content identifier chosen by the caller.</param>
     /// <param name="key">The stable content key.</param>
     /// <param name="sourceLanguage">The source culture entered by the editor; it must be supported.</param>
     /// <param name="variants">The localized variants.</param>
     /// <returns>A result containing editable content when valid.</returns>
     public static Result<EditablePublicContent> Create(
+        Guid id,
         string key,
         ContentCulture? sourceLanguage,
         IEnumerable<PublicContentVariant> variants)
@@ -109,6 +111,11 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
         var contentKey = PublicContentKey.Create(key);
         var variantsArray = variants.ToArray();
         var errors = new ValidationErrors();
+
+        if (id == Guid.Empty)
+        {
+            errors.Add(PublicContentErrors.EmptyId());
+        }
 
         if (contentKey.IsFailure)
         {
@@ -121,7 +128,7 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
         return errors.HasErrors
             ? errors.ToResult<EditablePublicContent>()
             : Result.Ok(new EditablePublicContent(
-                Guid.CreateVersion7(),
+                id,
                 contentKey.Value,
                 sourceLanguage!,
                 variantsArray,

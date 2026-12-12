@@ -39,7 +39,7 @@ public sealed class TourDomainEventTests
             new TourCapacityDefinition(1, 8), ["Hotel"]);
 
         // Act
-        var result = Tour.Create(definition, Guid.Empty);
+        var result = Tour.Create(Guid.Empty, definition);
 
         // Assert
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();

@@ -55,7 +55,7 @@ internal static class TourGridSortPostgreSqlScenario
 
     private static Guid AddBooking(Tour tour, TourBookingRequest request, DateTime date)
     {
-        var outcome = tour.AddBooking(request, date);
+        var outcome = tour.AddBooking(Guid.CreateVersion7(), request, date);
         outcome.IsSuccess.ShouldBeTrue();
         return outcome.Value.Id;
     }

@@ -20,28 +20,24 @@ public sealed partial class Booking : IEntity<Guid>
     /// <summary>
     /// Initialises a new instance of the <see cref="Booking"/> class.
     /// </summary>
-    /// <param name="id">The identity assigned when the booking is created.</param>
-    /// <param name="tourId">The ID of the tour that was booked.</param>
+    /// <param name="registration">The identifiers and creation instant of the booking.</param>
     /// <param name="basePrice">The base price for double occupancy (not per person).</param>
     /// <param name="room">The room selection and associated room cost for the booking.</param>
     /// <param name="principalCustomer">The principal customer's booking details.</param>
     /// <param name="companionCustomer">The companion customer's booking details, if any.</param>
     /// <param name="discount">The discount applied to this booking.</param>
     /// <param name="notes">Optional notes about the booking.</param>
-    /// <param name="createdAt">The captured UTC booking creation instant.</param>
     private Booking(
-        Guid id,
-        Guid tourId,
+        BookingRegistration registration,
         decimal basePrice,
         BookingRoom room,
         BookingCustomer principalCustomer,
         BookingCustomer? companionCustomer,
         Discount discount,
-        string? notes,
-        DateTime createdAt)
+        string? notes)
     {
-        Id = id;
-        TourId = tourId;
+        Id = registration.BookingId;
+        TourId = registration.TourId;
         BasePrice = basePrice;
         RoomType = room.RoomType;
         RoomAdditionalCost = room.AdditionalCost;
@@ -49,7 +45,7 @@ public sealed partial class Booking : IEntity<Guid>
         CompanionCustomer = companionCustomer;
         Discount = discount;
         Notes = notes;
-        BookingDate = createdAt;
+        BookingDate = registration.CreatedAt;
     }
 
     /// <summary>
@@ -251,26 +247,22 @@ public sealed partial class Booking : IEntity<Guid>
     /// <summary>
     /// Creates a new booking with validation and sanitisation.
     /// </summary>
-    /// <param name="tourId">The ID of the tour that was booked.</param>
+    /// <param name="registration">The identifiers and creation instant of the booking.</param>
     /// <param name="basePrice">The base price for double occupancy (not per person).</param>
     /// <param name="room">The room selection and associated room cost for the booking.</param>
     /// <param name="principalCustomer">The principal customer's booking details.</param>
     /// <param name="companionCustomer">The companion customer's booking details, if any.</param>
     /// <param name="discount">The discount applied to this booking.</param>
     /// <param name="notes">Optional notes about the booking.</param>
-    /// <param name="createdAt">The captured UTC booking creation instant.</param>
-    /// <param name="bookingId">The identity assigned by the caller, or null to generate it here.</param>
     /// <returns>A Result containing the booking if successful, or validation errors.</returns>
     internal static Result<Booking> Create(
-        Guid tourId,
+        BookingRegistration registration,
         decimal basePrice,
         BookingRoom room,
         BookingCustomer principalCustomer,
         BookingCustomer? companionCustomer,
         Discount discount,
-        string? notes,
-        DateTime createdAt,
-        Guid? bookingId = null)
+        string? notes)
     {
         ArgumentNullException.ThrowIfNull(principalCustomer);
         ArgumentNullException.ThrowIfNull(discount);
@@ -282,7 +274,7 @@ public sealed partial class Booking : IEntity<Guid>
 
         var errors = new ValidationErrors();
 
-        if (bookingId == Guid.Empty)
+        if (registration.BookingId == Guid.Empty)
         {
             errors.Add(BookingErrors.InvalidIdentifier());
         }
@@ -319,8 +311,8 @@ public sealed partial class Booking : IEntity<Guid>
             return pricing.ConvertError<BookingPriceBreakdown, Booking>();
         }
 
-        return Result.Ok(new Booking(bookingId ?? Guid.CreateVersion7(), tourId, basePrice,
-            new BookingRoom(roomType, roomAdditionalCost), principalCustomer, companionCustomer, discount, notes, createdAt));
+        return Result.Ok(new Booking(registration, basePrice,
+            new BookingRoom(roomType, roomAdditionalCost), principalCustomer, companionCustomer, discount, notes));
     }
 
 

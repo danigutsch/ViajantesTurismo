@@ -44,6 +44,7 @@ public sealed class PublicContentUpsertService(IPublicContentStore store)
         }
 
         var content = EditablePublicContent.Create(
+            Guid.CreateVersion7(),
             key,
             PublicContentCultures.Parse(request.SourceLanguage),
             variantResults.Select(variantResult => variantResult.Value));

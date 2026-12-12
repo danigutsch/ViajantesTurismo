@@ -15,6 +15,7 @@ public sealed class DocumentLineageTests
         var current = lineage.Revisions.ShouldHaveSingleItem();
         var stale = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             DocumentLineageTestData.CreateContent("0"),
@@ -35,6 +36,7 @@ public sealed class DocumentLineageTests
 
         // Act
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             bookingId,
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -61,8 +63,8 @@ public sealed class DocumentLineageTests
         var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
 
         // Act
-        var result = DocumentLineage.Create(Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
-            DocumentLineageTestData.CreateContent(), now, DocumentAuditTestData.CreateContext(), lineageId);
+        var result = DocumentLineage.Create(lineageId, Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
+            DocumentLineageTestData.CreateContent(), now, DocumentAuditTestData.CreateContext());
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -78,8 +80,8 @@ public sealed class DocumentLineageTests
         var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
 
         // Act
-        var result = DocumentLineage.Create(bookingId, DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
-            DocumentLineageTestData.CreateContent(), now, DocumentAuditTestData.CreateContext(), Guid.Empty);
+        var result = DocumentLineage.Create(Guid.Empty, bookingId, DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
+            DocumentLineageTestData.CreateContent(), now, DocumentAuditTestData.CreateContext());
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -93,6 +95,7 @@ public sealed class DocumentLineageTests
 
         // Act
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -139,6 +142,7 @@ public sealed class DocumentLineageTests
         // Act
         var result = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             content,
@@ -161,6 +165,7 @@ public sealed class DocumentLineageTests
 
         // Act
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -185,6 +190,7 @@ public sealed class DocumentLineageTests
 
         // Act
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,

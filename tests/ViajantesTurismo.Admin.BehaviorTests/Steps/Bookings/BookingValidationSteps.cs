@@ -17,7 +17,7 @@ public sealed class BookingValidationSteps(
     [When("I try to add a booking to tour with invalid room type (.*)")]
     public void WhenITryToAddABookingToTourWithInvalidRoomType(int invalidRoomType)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             (RoomType)invalidRoomType,

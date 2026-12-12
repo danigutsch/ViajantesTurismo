@@ -205,7 +205,7 @@ public sealed class BookingFinancialHistoryTests
             AgreedFxQuote.Create(rate, "agreed", "manual-reference", now, now.AddHours(1), now).Value, false, "owner", now).Value;
         scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote,
             FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var account = PaymentAccount.Create("Pix", PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.com").Value, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Pix", PaymentRecipientDetails.CreatePix("Recipient", PixKeyType.Email, "payment@example.com").Value, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
         // Act

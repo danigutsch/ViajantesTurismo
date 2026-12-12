@@ -9,7 +9,7 @@ public sealed class TourUpdateBasePriceSteps(TourContext tourContext)
     [Given("a tour exists with base price (.*)")]
     public void GivenATourExistsWithBasePrice(decimal basePrice)
     {
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "TEST2024",
             "Test Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),

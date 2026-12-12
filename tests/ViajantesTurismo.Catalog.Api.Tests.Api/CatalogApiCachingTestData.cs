@@ -85,7 +85,7 @@ internal static class CatalogApiCachingTestData
             throw new InvalidOperationException(ptBr.ErrorDetails.Detail);
         }
 
-        var content = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
+        var content = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
         if (content.IsFailure)
         {
             throw new InvalidOperationException(content.ErrorDetails.Detail);

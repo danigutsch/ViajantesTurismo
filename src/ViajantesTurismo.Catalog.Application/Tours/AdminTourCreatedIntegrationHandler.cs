@@ -30,6 +30,7 @@ public sealed class AdminTourCreatedIntegrationHandler(
         {
             ct.ThrowIfCancellationRequested();
             var preferredTour = CatalogTour.CreateDraft(
+                Guid.CreateVersion7(),
                 notification.AdminTourId,
                 notification.Identifier,
                 notification.Name,

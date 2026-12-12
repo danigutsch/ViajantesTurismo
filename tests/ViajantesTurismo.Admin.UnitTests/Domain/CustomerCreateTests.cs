@@ -17,7 +17,7 @@ public sealed class CustomerCreateTests
         var customerId = Guid.CreateVersion7();
 
         // Act
-        var result = Customer.Create(definition, today, customerId);
+        var result = Customer.Create(customerId, definition, today);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -39,7 +39,7 @@ public sealed class CustomerCreateTests
         var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
 
         // Act
-        var result = Customer.Create(definition, today, Guid.Empty);
+        var result = Customer.Create(Guid.Empty, definition, today);
 
         // Assert
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
@@ -61,7 +61,7 @@ public sealed class CustomerCreateTests
         var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
 
         // Act
-        var result = Customer.Create(definition, today);
+        var result = Customer.Create(Guid.CreateVersion7(), definition, today);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -84,7 +84,7 @@ public sealed class CustomerCreateTests
         var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
 
         // Act
-        var result = Customer.Create(definition, today);
+        var result = Customer.Create(Guid.CreateVersion7(), definition, today);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -105,7 +105,7 @@ public sealed class CustomerCreateTests
         var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
 
         // Act
-        var result = Customer.Create(definition, today);
+        var result = Customer.Create(Guid.CreateVersion7(), definition, today);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

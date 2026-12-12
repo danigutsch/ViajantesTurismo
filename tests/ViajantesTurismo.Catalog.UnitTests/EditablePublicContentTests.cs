@@ -8,6 +8,24 @@ namespace ViajantesTurismo.Catalog.UnitTests;
 public sealed class EditablePublicContentTests
 {
     [Fact]
+    public void Content_keeps_the_identifier_its_caller_chose_and_rejects_an_empty_one()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
+        var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
+
+        // Act
+        var created = EditablePublicContent.Create(id, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var empty = EditablePublicContent.Create(Guid.Empty, "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+
+        // Assert
+        created.Value.Id.ShouldBe(id);
+        var errors = empty.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors.Keys.ShouldBe(["id"]);
+    }
+
+    [Fact]
     public void Create_stores_both_supported_language_variants()
     {
         // Arrange
@@ -15,7 +33,7 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
 
         // Act
-        var result = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -34,7 +52,7 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: true);
 
         // Act
-        var result = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -49,7 +67,7 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
 
         // Act
-        var result = EditablePublicContent.Create(" ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), " ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -63,7 +81,7 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
 
         // Act
-        var result = EditablePublicContent.Create("  Home.Hero  ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "  Home.Hero  ", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -78,7 +96,7 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
 
         // Act
-        var result = EditablePublicContent.Create("home.hero", null, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", null, [enUs, ptBr]);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -95,6 +113,7 @@ public sealed class EditablePublicContentTests
 
         // Act
         var result = EditablePublicContent.Create(
+            Guid.CreateVersion7(),
             "home.hero",
             PublicContentCultures.EnglishUnitedStates,
             [wrongLanguageVariant, ptBr]);
@@ -111,6 +130,7 @@ public sealed class EditablePublicContentTests
 
         // Act
         var result = EditablePublicContent.Create(
+            Guid.CreateVersion7(),
             "home.hero",
             PublicContentCultures.EnglishUnitedStates,
             [enUs]);
@@ -261,7 +281,7 @@ public sealed class EditablePublicContentTests
         // Arrange
         var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: true);
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
-        var result = EditablePublicContent.Create("home.hero", PublicContentCultures.PortugueseBrazil, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.PortugueseBrazil, [enUs, ptBr]);
         result.IsSuccess.ShouldBe(true);
 
         // Act
@@ -311,7 +331,7 @@ public sealed class EditablePublicContentTests
     [Fact]
     public void Create_rejects_missing_variants()
     {
-        Action create = () => EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, null!);
+        Action create = () => EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, null!);
 
         // Act
         var exception = create.ShouldThrow<ArgumentNullException>();
@@ -328,8 +348,8 @@ public sealed class EditablePublicContentTests
         var ptBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: false);
 
         // Act
-        var atLimit = EditablePublicContent.Create(new string('k', CatalogDomainLimits.MaxDefaultLength), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
-        var overLimit = EditablePublicContent.Create(new string('k', CatalogDomainLimits.MaxDefaultLength + 1), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var atLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var overLimit = EditablePublicContent.Create(Guid.CreateVersion7(), new string('k', CatalogDomainLimits.MaxDefaultLength + 1), PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         // Assert
         atLimit.IsSuccess.ShouldBeTrue();
@@ -347,7 +367,7 @@ public sealed class EditablePublicContentTests
         var otherPtBr = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview: true);
 
         // Act
-        var result = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr, otherPtBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs, ptBr, otherPtBr]);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -362,7 +382,7 @@ public sealed class EditablePublicContentTests
         var enUs = EditablePublicContentTestFactory.CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
 
         // Act
-        var result = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs]);
 
         // Assert
         var validationErrors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();

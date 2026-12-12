@@ -10,19 +10,13 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     private readonly List<IDomainEvent> _domainEvents = [];
     private readonly List<DocumentDraft> _revisions = [];
 
-    private DocumentLineage(
-        Guid id,
-        Guid? bookingId,
-        Guid? tourId,
-        DocumentType type,
-        DocumentAudience audience,
-        DocumentDraft initialRevision)
+    private DocumentLineage(DocumentDraft initialRevision)
     {
-        Id = id;
-        BookingId = bookingId;
-        TourId = tourId;
-        Type = type;
-        Audience = audience;
+        Id = initialRevision.DocumentLineageId;
+        BookingId = initialRevision.BookingId;
+        TourId = initialRevision.TourId;
+        Type = initialRevision.Type;
+        Audience = initialRevision.Audience;
         HighestRevision = 1;
         _revisions.Add(initialRevision);
     }
@@ -125,28 +119,33 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     public void ClearDomainEvents() => _domainEvents.Clear();
 
     /// <summary>Creates a lineage with its initial draft revision.</summary>
+    /// <param name="lineageId">The lineage identifier chosen by the caller.</param>
     /// <param name="bookingId">The source booking identifier.</param>
     /// <param name="type">The document type.</param>
     /// <param name="audience">The intended document audience.</param>
     /// <param name="content">The initial revision content.</param>
     /// <param name="createdAt">The creation time.</param>
     /// <param name="auditContext">The actor and correlation metadata.</param>
-    /// <param name="lineageId">An identifier supplied by the caller, or null to allocate a new identifier.</param>
     /// <returns>The created lineage or a validation failure.</returns>
     public static Result<DocumentLineage> Create(
+        Guid lineageId,
         Guid bookingId,
         DocumentType type,
         DocumentAudience audience,
         DocumentDraftContent content,
         DateTime createdAt,
-        DocumentAuditContext auditContext,
-        Guid? lineageId = null)
+        DocumentAuditContext auditContext)
     {
         ArgumentNullException.ThrowIfNull(content);
 
         if (auditContext is null)
         {
             return DocumentAuditErrors.AuditContextRequired().ConvertError<DocumentLineage>();
+        }
+
+        if (lineageId == Guid.Empty)
+        {
+            return DocumentLineageErrors.LineageIdRequired();
         }
 
         if (bookingId == Guid.Empty)
@@ -159,32 +158,37 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             return DocumentLineageErrors.InvalidDocumentType();
         }
 
-        return CreateScoped(bookingId, null, type, audience, content, createdAt, auditContext, lineageId);
+        return Start(DocumentDraft.CreateForLineage(lineageId, bookingId, null, type, audience, content, createdAt), auditContext);
     }
 
     /// <summary>Creates a lineage that belongs to a tour, such as a tour presentation, with its initial draft revision.</summary>
+    /// <param name="lineageId">The lineage identifier chosen by the caller.</param>
     /// <param name="tourId">The source tour identifier.</param>
     /// <param name="type">A document type that belongs to a tour.</param>
     /// <param name="audience">The intended document audience.</param>
     /// <param name="content">The initial revision content.</param>
     /// <param name="createdAt">The creation time.</param>
     /// <param name="auditContext">The actor and correlation metadata.</param>
-    /// <param name="lineageId">An identifier supplied by the caller, or null to allocate a new identifier.</param>
     /// <returns>The created lineage or a validation failure.</returns>
     public static Result<DocumentLineage> CreateForTour(
+        Guid lineageId,
         Guid tourId,
         DocumentType type,
         DocumentAudience audience,
         DocumentDraftContent content,
         DateTime createdAt,
-        DocumentAuditContext auditContext,
-        Guid? lineageId = null)
+        DocumentAuditContext auditContext)
     {
         ArgumentNullException.ThrowIfNull(content);
 
         if (auditContext is null)
         {
             return DocumentAuditErrors.AuditContextRequired().ConvertError<DocumentLineage>();
+        }
+
+        if (lineageId == Guid.Empty)
+        {
+            return DocumentLineageErrors.LineageIdRequired();
         }
 
         if (tourId == Guid.Empty)
@@ -197,46 +201,19 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             return DocumentLineageErrors.InvalidDocumentType();
         }
 
-        return CreateScoped(null, tourId, type, audience, content, createdAt, auditContext, lineageId);
+        return Start(DocumentDraft.CreateForLineage(lineageId, null, tourId, type, audience, content, createdAt), auditContext);
     }
 
-    private static Result<DocumentLineage> CreateScoped(
-        Guid? bookingId,
-        Guid? tourId,
-        DocumentType type,
-        DocumentAudience audience,
-        DocumentDraftContent content,
-        DateTime createdAt,
-        DocumentAuditContext auditContext,
-        Guid? lineageId)
+    private static Result<DocumentLineage> Start(Result<DocumentDraft> created, DocumentAuditContext auditContext)
     {
-        if (lineageId == Guid.Empty)
+        if (created.IsFailure)
         {
-            return DocumentLineageErrors.LineageIdRequired();
+            return created.ConvertError<DocumentDraft, DocumentLineage>();
         }
 
-        var id = lineageId ?? Guid.CreateVersion7();
-        var revisionResult = DocumentDraft.CreateForLineage(
-            id,
-            bookingId,
-            tourId,
-            type,
-            audience,
-            content,
-            createdAt);
-        if (revisionResult.IsFailure)
-        {
-            return revisionResult.ConvertError<DocumentDraft, DocumentLineage>();
-        }
-
-        var lineage = new DocumentLineage(
-            id,
-            bookingId,
-            tourId,
-            type,
-            audience,
-            revisionResult.Value);
-        lineage.AddSuccessfulAudit(revisionResult.Value, DocumentAuditOperation.Generate, auditContext);
+        var initial = created.Value;
+        var lineage = new DocumentLineage(initial);
+        lineage.AddSuccessfulAudit(initial, DocumentAuditOperation.Generate, auditContext);
         return Result.Ok(lineage);
     }
 
@@ -250,14 +227,7 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             throw new ArgumentException("At least one document revision is required.", nameof(revisions));
         }
 
-        var first = revisionList[0];
-        var lineage = new DocumentLineage(
-            first.DocumentLineageId,
-            first.BookingId,
-            first.TourId,
-            first.Type,
-            first.Audience,
-            first);
+        var lineage = new DocumentLineage(revisionList[0]);
         lineage._revisions.AddRange(revisionList.Skip(1));
         lineage.HighestRevision = revisionList.Max(revision => revision.Revision);
         lineage.HighestFinalizedRevision = revisionList

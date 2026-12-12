@@ -12,7 +12,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void A_gallery_intent_that_skips_a_sequence_is_refused_until_the_preceding_one_is_applied()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
         var photo = Guid.CreateVersion7();
 
@@ -34,7 +34,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void A_queued_intent_is_rejected_only_for_a_published_tour_when_publishing_is_not_allowed(bool canPublish, bool published)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         if (published)
         {
             tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
@@ -56,7 +56,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void Rejecting_a_draft_only_intent_on_a_published_tour_records_it_and_advances_the_sequence()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
         tour.Publish().IsSuccess.ShouldBeTrue();
         tour.ClearUncommittedEvents();
@@ -77,7 +77,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void A_new_tour_starts_with_an_empty_authored_gallery()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
 
         // Act
         var photos = tour.GalleryPhotoIds;
@@ -91,7 +91,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void The_first_upload_of_a_new_tour_starts_its_gallery()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
         var photo = Guid.CreateVersion7();
 
@@ -108,7 +108,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void An_upload_is_appended_once_and_keeps_the_chosen_cover()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var cover = Guid.CreateVersion7();
         var uploaded = Guid.CreateVersion7();
         var inventory = new TestGalleryPhotoInventory([cover, uploaded]);
@@ -133,7 +133,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void Gallery_placement_requires_the_photo_list_and_the_photo_inventory(bool missingPhotoIds)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
         Action change = missingPhotoIds
             ? () => tour.ChangeGallery(null!, null, new TestGalleryPhotoInventory([]))
@@ -151,7 +151,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void Replay_refuses_a_gallery_snapshot_of_another_tour()
     {
         // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var foreign = new CatalogTourGalleryChanged(Guid.CreateVersion7(), [], null);
         Action rehydrate = () => CatalogTour.Rehydrate([.. created.GetUncommittedEvents(), foreign]);
 
@@ -166,7 +166,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void Replay_refuses_a_rejected_intent_of_another_tour()
     {
         // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var foreign = new CatalogTourGalleryIntentRejected(Guid.CreateVersion7(), Guid.CreateVersion7(), 1);
         Action rehydrate = () => CatalogTour.Rehydrate([.. created.GetUncommittedEvents(), foreign]);
 
@@ -181,7 +181,7 @@ public sealed class CatalogTourGalleryIntentTests
     public void Replay_refuses_gallery_intents_out_of_order()
     {
         // Arrange
-        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var created = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var skipped = new CatalogTourGalleryChanged(created.Id, [], null, Guid.CreateVersion7(), intentSequence: 2);
         Action rehydrate = () => CatalogTour.Rehydrate([.. created.GetUncommittedEvents(), skipped]);
 

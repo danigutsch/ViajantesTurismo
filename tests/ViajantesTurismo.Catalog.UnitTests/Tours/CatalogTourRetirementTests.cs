@@ -14,7 +14,7 @@ public sealed class CatalogTourRetirementTests
     public void Retirement_requires_both_the_source_and_the_retirement_identifier(bool emptyAdminTourId, bool emptyRetirementId)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
         var adminTourId = emptyAdminTourId ? Guid.Empty : tour.AdminTourId;
         var retirementId = emptyRetirementId ? Guid.Empty : Guid.CreateVersion7();
@@ -33,7 +33,7 @@ public sealed class CatalogTourRetirementTests
     public void Retirement_must_name_the_source_tour_of_the_catalog_tour()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
         Action retire = () => tour.Retire(Guid.CreateVersion7(), Guid.CreateVersion7());
 
@@ -50,7 +50,7 @@ public sealed class CatalogTourRetirementTests
     public void A_retired_tour_accepts_the_same_retirement_again_and_refuses_a_different_one()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         var retirementId = Guid.CreateVersion7();
         tour.Retire(tour.AdminTourId, retirementId);
         tour.ClearUncommittedEvents();
@@ -70,7 +70,7 @@ public sealed class CatalogTourRetirementTests
     public void A_retired_tour_with_complete_public_content_cannot_be_published()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes-2026", "Andes 2026", Guid.CreateVersion7());
         tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
         tour.Retire(tour.AdminTourId, Guid.CreateVersion7());
         tour.ClearUncommittedEvents();

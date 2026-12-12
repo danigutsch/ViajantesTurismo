@@ -54,14 +54,14 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     private DateTimeOffset LastActionAt => new[] { Current.CreatedAt, Current.VerifiedAt ?? Current.CreatedAt, _reviews.Count == 0 ? Current.CreatedAt : _reviews[^1].ReviewedAt }.Max();
 
     /// <summary>Creates an unverified draft; creation never approves an account.</summary>
-    public static Result<PaymentAccount> Create(string label, PaymentRecipientDetails recipient, string actorId, DateTimeOffset now)
+    public static Result<PaymentAccount> Create(Guid id, string label, PaymentRecipientDetails recipient, string actorId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(recipient);
-        if (!ValidLabel(label) || !ValidActor(actorId) || !Utc(now))
+        if (id == Guid.Empty || !ValidLabel(label) || !ValidActor(actorId) || !Utc(now))
         {
             return PaymentAccountErrors.Invalid("account").ConvertError<PaymentAccount>();
         }
-        var account = new PaymentAccount(Guid.CreateVersion7(), label);
+        var account = new PaymentAccount(id, label);
         account.AddRevision(recipient, actorId, now);
         account.Record(actorId, now, PaymentAccountReason.DraftCreated);
         return Result.Ok(account);

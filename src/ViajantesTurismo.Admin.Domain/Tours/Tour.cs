@@ -125,10 +125,10 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     /// <summary>
     /// Creates a new instance of the <see cref="Tour"/> class with validation.
     /// </summary>
+    /// <param name="id">The tour identifier chosen by the caller.</param>
     /// <param name="definition">The values used to create the tour.</param>
-    /// <param name="tourId">The identity assigned by the caller, or null to generate it here.</param>
     /// <returns>A Result containing the Tour if validation succeeds, or an error if validation fails.</returns>
-    public static Result<Tour> Create(TourDefinition definition, Guid? tourId = null)
+    public static Result<Tour> Create(Guid id, TourDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -137,7 +137,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         var sanitizedServices = StringSanitizer.SanitizeCollection(definition.IncludedServices);
 
         var errors = new ValidationErrors();
-        if (tourId == Guid.Empty)
+        if (id == Guid.Empty)
         {
             errors.Add(TourErrors.InvalidTourId());
         }
@@ -178,7 +178,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         }
 
         return Result.Ok(new Tour(
-            tourId ?? Guid.CreateVersion7(),
+            id,
             identifier,
             name,
             scheduleResult.Value,
@@ -461,49 +461,24 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     /// Adds a new booking to this tour.
     /// Validates that BikeType.None is not used per US-11 requirement (None is a placeholder value, not a valid booking choice).
     /// </summary>
+    /// <param name="bookingId">The booking identifier chosen by the caller.</param>
     /// <param name="request">The booking details to validate and add.</param>
     /// <param name="createdAt">The captured UTC booking creation instant.</param>
-    /// <param name="bookingId">The identity assigned by the caller, or null to generate it in the domain.</param>
     /// <returns>A Result containing the created booking if successful, or validation errors.</returns>
-    public Result<Booking> AddBooking(TourBookingRequest request, DateTime createdAt, Guid? bookingId = null)
+    public Result<Booking> AddBooking(Guid bookingId, TourBookingRequest request, DateTime createdAt)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (IsRetired)
+        var acceptance = EnsureAcceptsBooking(bookingId);
+        if (acceptance.IsFailure)
         {
-            return TourErrors.TourIsRetired().ConvertError<Booking>();
+            return acceptance.ConvertError<Booking>();
         }
 
-        if (bookingId is { } existingId && HasBooking(existingId))
+        var choices = ValidateBookingChoices(request);
+        if (choices.IsFailure)
         {
-            return BookingErrors.IdentifierAlreadyExists().ConvertError<Booking>();
-        }
-
-        if (IsFullyBooked)
-        {
-            return TourErrors.TourFullyBooked(Capacity.MaxCustomers, CurrentCustomerCount).ConvertError<Booking>();
-        }
-
-        var principalValidation = ValidatePrincipalBikeType(request.Travelers.PrincipalBikeType);
-        if (principalValidation.IsFailure)
-        {
-            return principalValidation.ConvertError<Booking>();
-        }
-
-        var companionValidation = ValidateCompanionBikeType(request.Travelers.CompanionCustomerId, request.Travelers.CompanionBikeType);
-        if (companionValidation.IsFailure)
-        {
-            return companionValidation.ConvertError<Booking>();
-        }
-
-        if (!Enum.IsDefined(request.RoomType))
-        {
-            return BookingErrors.InvalidRoomType(request.RoomType).ConvertError<Booking>();
-        }
-
-        if (request is { RoomType: RoomType.SingleOccupancy, Travelers.CompanionCustomerId: not null })
-        {
-            return BookingErrors.SingleRoomCannotHaveCompanion().ConvertError<Booking>();
+            return choices.ConvertError<Booking>();
         }
 
         var principalBikePrice = GetBikePrice(request.Travelers.PrincipalBikeType);
@@ -531,22 +506,61 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         }
 
         var result = Booking.Create(
-            Id,
+            new BookingRegistration(bookingId, Id, createdAt),
             Pricing.BasePrice,
             new BookingRoom(request.RoomType, roomAdditionalCost),
             principalCustomerResult.Value,
             companionCustomer,
             discountResult.Value,
-            request.Notes, createdAt, bookingId);
+            request.Notes);
 
-        if (result.IsFailure)
+        if (result.IsSuccess)
         {
-            return result;
+            _bookings.Add(result.Value);
         }
 
-        var booking = result.Value;
-        _bookings.Add(booking);
-        return Result.Ok(booking);
+        return result;
+    }
+
+    private Result EnsureAcceptsBooking(Guid bookingId)
+    {
+        if (IsRetired)
+        {
+            return TourErrors.TourIsRetired();
+        }
+
+        if (HasBooking(bookingId))
+        {
+            return BookingErrors.IdentifierAlreadyExists();
+        }
+
+        return IsFullyBooked
+            ? TourErrors.TourFullyBooked(Capacity.MaxCustomers, CurrentCustomerCount)
+            : Result.Ok();
+    }
+
+    private static Result ValidateBookingChoices(TourBookingRequest request)
+    {
+        var principalValidation = ValidatePrincipalBikeType(request.Travelers.PrincipalBikeType);
+        if (principalValidation.IsFailure)
+        {
+            return principalValidation;
+        }
+
+        var companionValidation = ValidateCompanionBikeType(request.Travelers.CompanionCustomerId, request.Travelers.CompanionBikeType);
+        if (companionValidation.IsFailure)
+        {
+            return companionValidation;
+        }
+
+        if (!Enum.IsDefined(request.RoomType))
+        {
+            return BookingErrors.InvalidRoomType(request.RoomType);
+        }
+
+        return request is { RoomType: RoomType.SingleOccupancy, Travelers.CompanionCustomerId: not null }
+            ? BookingErrors.SingleRoomCannotHaveCompanion()
+            : Result.Ok();
     }
 
     private static Result ValidatePrincipalBikeType(BikeType principalBikeType)

@@ -26,9 +26,6 @@ public sealed record GenerateTourPresentationCommand(
     {
     }
 
-    /// <summary>Gets the lineage identifier shared by every execution attempt.</summary>
-    internal Guid LineageId { get; } = Guid.CreateVersion7();
-
     /// <summary>Gets the requested document locale, or <see langword="null"/> to use the template's declared locale.</summary>
     public string? Locale
     {

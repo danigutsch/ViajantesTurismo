@@ -39,6 +39,7 @@ public sealed class CreateCustomerCommandHandler(
         }
 
         var customerResult = Customer.Create(
+            command.CustomerId,
             new CustomerDefinition(
                 CustomerMapper.MapToPersonalInfoDefinition(command.PersonalInfo),
                 CustomerMapper.MapToIdentificationInfoDefinition(command.IdentificationInfo),
@@ -47,8 +48,7 @@ public sealed class CreateCustomerCommandHandler(
                 CustomerMapper.MapToPhysicalInfoDefinition(command.PhysicalInfo),
                 CustomerMapper.MapToAccommodationPreferencesDefinition(command.AccommodationPreferences),
                 CustomerMapper.MapToHealthDefinition(command.EmergencyContact, command.MedicalInfo)),
-            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime),
-            command.CustomerId);
+            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
         if (customerResult.IsFailure)
         {
             return customerResult.ConvertError<Customer, Guid>();

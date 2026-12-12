@@ -31,7 +31,7 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         await using var events = new PostgreSqlEventStore(dataSource, new CatalogEventSerializer());
         await using var checkpoints = new PostgreSqlProjectionCheckpointStore(dataSource);
 
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
         tour.ChangePresentation(tour.Title, tour.Slug, "Ride the Andes.", "", "", "", "").IsSuccess.ShouldBeTrue();
         tour.Publish().IsSuccess.ShouldBeTrue();
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);

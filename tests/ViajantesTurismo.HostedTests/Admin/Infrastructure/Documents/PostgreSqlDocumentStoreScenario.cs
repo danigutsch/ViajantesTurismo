@@ -314,6 +314,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         var customer = EntityBuilders.BuildCustomer(options: null);
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateSingle(customer.Id, BikeType.Regular, RoomType.DoubleOccupancy, BookingDiscountDefinition.None),
             createdAt).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
@@ -333,6 +334,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         var companion = EntityBuilders.BuildCustomer(new CustomerOptions(Email: "document-companion@example.test"));
         var tour = EntityBuilders.BuildTour();
         var booking = tour.AddBooking(
+            Guid.CreateVersion7(),
             TourBookingRequest.CreateDouble(principal.Id, BikeType.Regular, companion.Id, BikeType.Regular, RoomType.DoubleOccupancy),
             createdAt).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();

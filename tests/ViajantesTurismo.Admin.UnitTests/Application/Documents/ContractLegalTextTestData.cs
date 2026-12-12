@@ -33,7 +33,7 @@ internal static class ContractLegalTextTestData
     /// <summary>Creates an approved contract draft generated from the given template version, ready to finalize.</summary>
     public static DocumentDraft ApprovedDraft(DocumentTemplate template, DateTime now)
     {
-        var draft = DocumentDraft.Create(
+        var draft = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,

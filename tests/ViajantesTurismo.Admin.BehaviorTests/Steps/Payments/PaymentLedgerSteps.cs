@@ -21,7 +21,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
     public void GivenAnEurBookingWithoutApprovedTerms()
     {
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Eur)));
-        bookingContext.Booking = tourContext.Tour.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
+        bookingContext.Booking = tourContext.Tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
     }
 
     [When("the Admin drafts EUR payment terms")]

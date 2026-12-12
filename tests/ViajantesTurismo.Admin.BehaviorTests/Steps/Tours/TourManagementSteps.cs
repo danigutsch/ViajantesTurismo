@@ -9,7 +9,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     [Given(@"^a tour exists with identifier ""([^""]+)""$")]
     public void GivenATourExistsWithIdentifier(string identifier)
     {
-        var tour = Tour.Create(new TourDefinition(
+        var tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             identifier,
             "Existing Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
@@ -79,7 +79,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(servicesString);
         var services = servicesString.Split(", ");
-        tourContext.Tour = Tour.Create(new TourDefinition(
+        tourContext.Tour = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             "TEST2024",
             "Test Tour",
             DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddMonths(1)),
@@ -213,7 +213,7 @@ public sealed class TourManagementSteps(TourContext tourContext)
             ? tourContext.IncludedServices
             : ["Hotel", "Breakfast"];
 
-        var result = Tour.Create(new TourDefinition(
+        var result = Tour.Create(Guid.CreateVersion7(), new TourDefinition(
             tourContext.Identifier,
             tourContext.Name,
             DateOnly.FromDateTime(tourContext.StartDate),

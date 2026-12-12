@@ -18,54 +18,38 @@ public sealed class DocumentDraft : IEntity<Guid>
     private DocumentArtifactBody? _finalizedArtifact;
 
     private DocumentDraft(
-        Guid? bookingId,
+        Guid documentLineageId,
         DocumentType type,
         DocumentAudience audience,
-        string templateId,
-        string templateVersion,
         int revision,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        string brandingPrimaryColor,
-        string brandingAccentColor,
-        string brandingBackgroundColor,
-        string brandingTextColor,
-        string brandingHeadingFontFamily,
-        string brandingBodyFontFamily,
-        string brandingFooterText,
-        long brandingSourceRevision,
-        DateTime createdAt,
-        Guid? replacesDocumentId = null,
-        Guid? documentLineageId = null)
+        DocumentDraftContent content,
+        IEnumerable<DocumentField> ownedFields,
+        DateTime createdAt)
     {
         Id = Guid.CreateVersion7();
-        DocumentLineageId = documentLineageId ?? Guid.CreateVersion7();
-        BookingId = bookingId;
+        DocumentLineageId = documentLineageId;
         Type = type;
         Audience = audience;
-        TemplateId = templateId;
-        TemplateVersion = templateVersion;
         Revision = revision;
-        SourceVersion = sourceVersion;
-        _fields.AddRange(fields);
-        BrandingVersion = brandingVersion;
-        BrandingSourceRevision = brandingSourceRevision;
-        BrandingName = brandingName;
-        BrandingLogoUri = brandingLogoUri;
-        BrandingPrimaryColor = brandingPrimaryColor;
-        BrandingAccentColor = brandingAccentColor;
-        BrandingBackgroundColor = brandingBackgroundColor;
-        BrandingTextColor = brandingTextColor;
-        BrandingHeadingFontFamily = brandingHeadingFontFamily;
-        BrandingBodyFontFamily = brandingBodyFontFamily;
-        BrandingFooterText = brandingFooterText;
+        TemplateId = content.TemplateId;
+        TemplateVersion = content.TemplateVersion;
+        SourceVersion = content.SourceVersion;
+        _fields.AddRange(ownedFields);
+        BrandingVersion = content.BrandingVersion;
+        BrandingSourceRevision = content.BrandingSourceRevision;
+        BrandingName = content.BrandingName;
+        BrandingLogoUri = content.BrandingLogoUri;
+        BrandingPrimaryColor = content.BrandingPrimaryColor;
+        BrandingAccentColor = content.BrandingAccentColor;
+        BrandingBackgroundColor = content.BrandingBackgroundColor;
+        BrandingTextColor = content.BrandingTextColor;
+        BrandingHeadingFontFamily = content.BrandingHeadingFontFamily;
+        BrandingBodyFontFamily = content.BrandingBodyFontFamily;
+        BrandingFooterText = content.BrandingFooterText;
+        TravelerCustomerIds = [.. content.TravelerCustomerIds];
         CreatedAt = createdAt;
         UpdatedAt = createdAt;
         RetentionExpiresAt = createdAt.AddDays(DocumentLimits.DraftRetentionDays);
-        ReplacesDocumentId = replacesDocumentId;
     }
 
     /// <summary>
@@ -85,7 +69,7 @@ public sealed class DocumentDraft : IEntity<Guid>
     /// <summary>Gets the owning document lineage identifier.</summary>
     public Guid DocumentLineageId
     {
-        get; private set;
+        get; private init;
     }
 
     /// <summary>Gets the source booking identifier, or <see langword="null"/> for a document that belongs to a tour.</summary>
@@ -292,228 +276,6 @@ public sealed class DocumentDraft : IEntity<Guid>
     /// <summary>Gets an independent copy of the artifact bytes when the revision holds them in memory.</summary>
     public ReadOnlyMemory<byte>? CopyFinalizedArtifactContent() => _finalizedArtifact?.CopyContent();
 
-    /// <summary>Creates the initial document draft revision.</summary>
-    internal static Result<DocumentDraft> Create(
-        Guid bookingId,
-        DocumentType type,
-        DocumentAudience audience,
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        long brandingSourceRevision,
-        DateTime createdAt) => Create(
-            bookingId,
-            type,
-            audience,
-            templateId,
-            templateVersion,
-            sourceVersion,
-            fields,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            "#000000",
-            "#000000",
-            "#ffffff",
-            "#000000",
-            "system-ui, sans-serif",
-            "system-ui, sans-serif",
-            brandingName,
-            brandingSourceRevision,
-            createdAt);
-
-    /// <summary>Creates the initial document draft revision.</summary>
-    internal static Result<DocumentDraft> Create(
-        Guid? bookingId,
-        DocumentType type,
-        DocumentAudience audience,
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        string brandingPrimaryColor,
-        string brandingAccentColor,
-        string brandingBackgroundColor,
-        string brandingTextColor,
-        string brandingHeadingFontFamily,
-        string brandingBodyFontFamily,
-        string brandingFooterText,
-        long brandingSourceRevision,
-        DateTime createdAt,
-        Guid? tourId = null)
-    {
-        ArgumentNullException.ThrowIfNull(fields);
-
-        var fieldList = fields.ToList();
-        var validation = Validate(
-            bookingId,
-            tourId,
-            type,
-            audience,
-            templateId,
-            templateVersion,
-            sourceVersion,
-            fieldList,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            brandingPrimaryColor,
-            brandingAccentColor,
-            brandingBackgroundColor,
-            brandingTextColor,
-            brandingHeadingFontFamily,
-            brandingBodyFontFamily,
-            brandingFooterText,
-            brandingSourceRevision);
-        if (validation.IsFailure)
-        {
-            return validation.ConvertError<DocumentDraft>();
-        }
-
-        var ownedFields = fieldList
-            .Select((field, index) => field.CopyForOwnership(index))
-            .ToList();
-        return Result.Ok(new DocumentDraft(
-            bookingId,
-            type,
-            audience,
-            templateId,
-            templateVersion,
-            1,
-            sourceVersion,
-            ownedFields,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            brandingPrimaryColor,
-            brandingAccentColor,
-            brandingBackgroundColor,
-            brandingTextColor,
-            brandingHeadingFontFamily,
-            brandingBodyFontFamily,
-            brandingFooterText,
-            brandingSourceRevision,
-            createdAt)
-        {
-            TourId = tourId
-        });
-    }
-
-    /// <summary>Creates a replacement draft with refreshed source data.</summary>
-    internal Result<DocumentDraft> CreateRevision(
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        long brandingSourceRevision,
-        DateTime createdAt) => CreateRevision(
-            templateId,
-            templateVersion,
-            sourceVersion,
-            fields,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            "#000000",
-            "#000000",
-            "#ffffff",
-            "#000000",
-            "system-ui, sans-serif",
-            "system-ui, sans-serif",
-            brandingName,
-            brandingSourceRevision,
-            createdAt);
-
-    /// <summary>Creates a replacement draft with refreshed source data.</summary>
-    internal Result<DocumentDraft> CreateRevision(
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        IEnumerable<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        string brandingPrimaryColor,
-        string brandingAccentColor,
-        string brandingBackgroundColor,
-        string brandingTextColor,
-        string brandingHeadingFontFamily,
-        string brandingBodyFontFamily,
-        string brandingFooterText,
-        long brandingSourceRevision,
-        DateTime createdAt)
-    {
-        ArgumentNullException.ThrowIfNull(fields);
-
-        var fieldList = fields.ToList();
-        var validation = Validate(
-            BookingId,
-            TourId,
-            Type,
-            Audience,
-            templateId,
-            templateVersion,
-            sourceVersion,
-            fieldList,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            brandingPrimaryColor,
-            brandingAccentColor,
-            brandingBackgroundColor,
-            brandingTextColor,
-            brandingHeadingFontFamily,
-            brandingBodyFontFamily,
-            brandingFooterText,
-            brandingSourceRevision);
-        if (validation.IsFailure)
-        {
-            return validation.ConvertError<DocumentDraft>();
-        }
-
-        var ownedFields = fieldList
-            .Select((field, index) => field.CopyForOwnership(
-                index,
-                _fields.FirstOrDefault(previous => previous.FieldId == field.FieldId)))
-            .ToList();
-        return Result.Ok(new DocumentDraft(
-            BookingId,
-            Type,
-            Audience,
-            templateId,
-            templateVersion,
-            Revision + 1,
-            sourceVersion,
-            ownedFields,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            brandingPrimaryColor,
-            brandingAccentColor,
-            brandingBackgroundColor,
-            brandingTextColor,
-            brandingHeadingFontFamily,
-            brandingBodyFontFamily,
-            brandingFooterText,
-            brandingSourceRevision,
-            createdAt,
-            Id,
-            DocumentLineageId)
-        {
-            TourId = TourId
-        });
-    }
-
     /// <summary>Creates the first revision of a draft that belongs to an existing document lineage.</summary>
     internal static Result<DocumentDraft> CreateForLineage(
         Guid documentLineageId,
@@ -531,34 +293,18 @@ public sealed class DocumentDraft : IEntity<Guid>
             return travelers.ConvertError<DocumentDraft>();
         }
 
-        var result = Create(
-            bookingId,
-            type,
-            audience,
-            content.TemplateId,
-            content.TemplateVersion,
-            content.SourceVersion,
-            content.Fields,
-            content.BrandingVersion,
-            content.BrandingName,
-            content.BrandingLogoUri,
-            content.BrandingPrimaryColor,
-            content.BrandingAccentColor,
-            content.BrandingBackgroundColor,
-            content.BrandingTextColor,
-            content.BrandingHeadingFontFamily,
-            content.BrandingBodyFontFamily,
-            content.BrandingFooterText,
-            content.BrandingSourceRevision,
-            createdAt,
-            tourId);
-        if (result.IsSuccess)
+        var validation = Validate(bookingId, tourId, type, audience, content);
+        if (validation.IsFailure)
         {
-            result.Value.DocumentLineageId = documentLineageId;
-            result.Value.TravelerCustomerIds = [.. content.TravelerCustomerIds];
+            return validation.ConvertError<DocumentDraft>();
         }
 
-        return result;
+        var ownedFields = content.Fields.Select((field, index) => field.CopyForOwnership(index));
+        return Result.Ok(new DocumentDraft(documentLineageId, type, audience, 1, content, ownedFields, createdAt)
+        {
+            BookingId = bookingId,
+            TourId = tourId
+        });
     }
 
     /// <summary>Creates a validated replacement revision of this draft from new content.</summary>
@@ -574,64 +320,21 @@ public sealed class DocumentDraft : IEntity<Guid>
             return travelers.ConvertError<DocumentDraft>();
         }
 
-        var fieldList = content.Fields.ToList();
-        var validation = Validate(
-            BookingId,
-            TourId,
-            Type,
-            Audience,
-            content.TemplateId,
-            content.TemplateVersion,
-            content.SourceVersion,
-            fieldList,
-            content.BrandingVersion,
-            content.BrandingName,
-            content.BrandingLogoUri,
-            content.BrandingPrimaryColor,
-            content.BrandingAccentColor,
-            content.BrandingBackgroundColor,
-            content.BrandingTextColor,
-            content.BrandingHeadingFontFamily,
-            content.BrandingBodyFontFamily,
-            content.BrandingFooterText,
-            content.BrandingSourceRevision);
+        var validation = Validate(BookingId, TourId, Type, Audience, content);
         if (validation.IsFailure)
         {
             return validation.ConvertError<DocumentDraft>();
         }
 
-        var ownedFields = fieldList
-            .Select((field, index) => field.CopyForOwnership(
-                index,
-                _fields.FirstOrDefault(previous => previous.FieldId == field.FieldId)))
-            .ToList();
+        var ownedFields = content.Fields.Select((field, index) => field.CopyForOwnership(
+            index,
+            _fields.FirstOrDefault(previous => previous.FieldId == field.FieldId)));
         var manualReviewReasons = ClassifyManualReview(content);
-        return Result.Ok(new DocumentDraft(
-            BookingId,
-            Type,
-            Audience,
-            content.TemplateId,
-            content.TemplateVersion,
-            revision,
-            content.SourceVersion,
-            ownedFields,
-            content.BrandingVersion,
-            content.BrandingName,
-            content.BrandingLogoUri,
-            content.BrandingPrimaryColor,
-            content.BrandingAccentColor,
-            content.BrandingBackgroundColor,
-            content.BrandingTextColor,
-            content.BrandingHeadingFontFamily,
-            content.BrandingBodyFontFamily,
-            content.BrandingFooterText,
-            content.BrandingSourceRevision,
-            createdAt,
-            Id,
-            DocumentLineageId)
+        return Result.Ok(new DocumentDraft(DocumentLineageId, Type, Audience, revision, content, ownedFields, createdAt)
         {
+            BookingId = BookingId,
             TourId = TourId,
-            TravelerCustomerIds = [.. content.TravelerCustomerIds],
+            ReplacesDocumentId = Id,
             ManualReviewReasons = manualReviewReasons,
             RequiresManualReview = RequiresManualReview || manualReviewReasons != DocumentManualReviewReasons.None
         });
@@ -946,53 +649,34 @@ public sealed class DocumentDraft : IEntity<Guid>
         Guid? tourId,
         DocumentType type,
         DocumentAudience audience,
-        string templateId,
-        string templateVersion,
-        string sourceVersion,
-        List<DocumentField> fields,
-        string brandingVersion,
-        string brandingName,
-        Uri? brandingLogoUri,
-        string brandingPrimaryColor,
-        string brandingAccentColor,
-        string brandingBackgroundColor,
-        string brandingTextColor,
-        string brandingHeadingFontFamily,
-        string brandingBodyFontFamily,
-        string brandingFooterText,
-        long brandingSourceRevision)
+        DocumentDraftContent content)
     {
         var metadataValidation = ValidateDocumentMetadata(
             bookingId,
             tourId,
             type,
             audience,
-            templateId,
-            templateVersion,
-            sourceVersion,
-            brandingVersion,
-            brandingName,
-            brandingLogoUri,
-            brandingSourceRevision);
+            content.TemplateId,
+            content.TemplateVersion,
+            content.SourceVersion,
+            content.BrandingVersion,
+            content.BrandingName,
+            content.BrandingLogoUri,
+            content.BrandingSourceRevision);
         if (metadataValidation.IsFailure)
         {
             return metadataValidation;
         }
 
         var brandingTokenValidation = ValidateBrandingTokens(
-            brandingPrimaryColor,
-            brandingAccentColor,
-            brandingBackgroundColor,
-            brandingTextColor,
-            brandingHeadingFontFamily,
-            brandingBodyFontFamily,
-            brandingFooterText);
-        if (brandingTokenValidation.IsFailure)
-        {
-            return brandingTokenValidation;
-        }
-
-        return ValidateFields(fields);
+            content.BrandingPrimaryColor,
+            content.BrandingAccentColor,
+            content.BrandingBackgroundColor,
+            content.BrandingTextColor,
+            content.BrandingHeadingFontFamily,
+            content.BrandingBodyFontFamily,
+            content.BrandingFooterText);
+        return brandingTokenValidation.IsFailure ? brandingTokenValidation : ValidateFields(content.Fields);
     }
 
     private static Result ValidateDocumentMetadata(
@@ -1116,7 +800,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         return Result.Ok();
     }
 
-    private static Result ValidateFields(List<DocumentField> fields)
+    private static Result ValidateFields(IReadOnlyList<DocumentField> fields)
     {
         var duplicateField = fields
             .GroupBy(field => field.FieldId, StringComparer.Ordinal)

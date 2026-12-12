@@ -386,7 +386,7 @@ public sealed class CatalogApiEndpointTests
             requiresHumanReview: false);
         enUs.IsSuccess.ShouldBeTrue();
         ptBr.IsSuccess.ShouldBeTrue();
-        var content = EditablePublicContent.Create("home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
+        var content = EditablePublicContent.Create(Guid.CreateVersion7(), "home.hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
         content.IsSuccess.ShouldBeTrue();
         var publish = content.Value.Publish();
         publish.IsSuccess.ShouldBeTrue();
@@ -432,7 +432,7 @@ public sealed class CatalogApiEndpointTests
             requiresHumanReview: false);
         enUs.IsSuccess.ShouldBeTrue();
         ptBr.IsSuccess.ShouldBeTrue();
-        var content = EditablePublicContent.Create("home/hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
+        var content = EditablePublicContent.Create(Guid.CreateVersion7(), "home/hero", PublicContentCultures.EnglishUnitedStates, [enUs.Value, ptBr.Value]);
         content.IsSuccess.ShouldBeTrue();
         var publish = content.Value.Publish();
         publish.IsSuccess.ShouldBeTrue();

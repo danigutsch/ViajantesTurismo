@@ -20,7 +20,7 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         await using var seed = scenario.Open();
         await seed.Migrate(ct);
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban(
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban(
             "Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", scenario.Clock.GetUtcNow()).Value;
         await seed.SeedAccount(account, ct);
         var originalAudits = await seed.AuditCount(ct);
@@ -54,13 +54,13 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
         const string identifier = "DE89370400440532013000";
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", identifier, "COBADEFFXXX", Currency.Eur).Value;
         var now = scenario.Clock.GetUtcNow();
-        var draft = PaymentAccount.Create("Draft recipient", recipient, "owner", now).Value;
+        var draft = PaymentAccount.Create(Guid.CreateVersion7(), "Draft recipient", recipient, "owner", now).Value;
         await seed.SeedAccount(draft, ct);
         var ids = new List<Guid>();
         for (var index = 0; index <= ContractConstants.DefaultPaymentAccountPageSize; index++)
         {
             var label = FormattableString.Invariant($"Verified recipient {index}");
-            var account = PaymentAccount.Create(label, recipient, "owner", now).Value;
+            var account = PaymentAccount.Create(Guid.CreateVersion7(), label, recipient, "owner", now).Value;
             account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
             await seed.SeedAccount(account, ct);
             ids.Add(account.Id);

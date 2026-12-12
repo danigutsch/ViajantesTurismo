@@ -16,7 +16,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     public void GivenAPendingBookingExists()
     {
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -30,7 +30,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     public void GivenAConfirmedBookingExists()
     {
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -47,7 +47,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
         var principalCustomerId = Guid.CreateVersion7();
         var companionCustomerId = Guid.CreateVersion7();
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             principalCustomerId,
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -65,7 +65,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     public void GivenACancelledBookingExists()
     {
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var addResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -81,7 +81,7 @@ public sealed class BookingLifecycleSteps(BookingContext bookingContext, TourCon
     public void GivenACompletedBookingExists()
     {
         tourContext.Tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
-        var addResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,

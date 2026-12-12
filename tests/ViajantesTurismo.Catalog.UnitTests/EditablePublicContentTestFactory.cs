@@ -11,7 +11,7 @@ internal static class EditablePublicContentTestFactory
     {
         var enUs = CreateVariant(PublicContentCultures.EnglishUnitedStates, requiresHumanReview: false);
         var ptBr = CreateVariant(PublicContentCultures.PortugueseBrazil, requiresHumanReview);
-        var result = EditablePublicContent.Create(key, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
+        var result = EditablePublicContent.Create(Guid.CreateVersion7(), key, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]);
 
         result.IsSuccess.ShouldBeTrue();
         return result.Value;

@@ -118,7 +118,7 @@ public sealed class CatalogTourReadModelProjectionTests
         await using var context = CatalogDbContextTestFactory.Create();
         var store = new EfCatalogTourReadModelStore(context);
         var projection = new CatalogTourReadModelProjection(store);
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
         var start = CatalogTourDraftReadModel.FromDraftCreated(
             tour.GetUncommittedEvents().ShouldHaveSingleItem().ShouldBeOfType<CatalogTourDraftCreated>(), 3, TimeProvider.System.GetUtcNow());
         await store.UpsertDraft(start, ct);
@@ -148,7 +148,7 @@ public sealed class CatalogTourReadModelProjectionTests
         await using var context = CatalogDbContextTestFactory.Create();
         var store = new EfCatalogTourReadModelStore(context);
         var projection = new CatalogTourReadModelProjection(store);
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "andes", "Andes", Guid.CreateVersion7());
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var start = CatalogTourDraftReadModel.FromDraftCreated(
             tour.GetUncommittedEvents().ShouldHaveSingleItem().ShouldBeOfType<CatalogTourDraftCreated>(), 3, TimeProvider.System.GetUtcNow());

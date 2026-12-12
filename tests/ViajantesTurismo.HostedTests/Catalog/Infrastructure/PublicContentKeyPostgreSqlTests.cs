@@ -24,7 +24,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         await dbContext.Database.MigrateAsync(ct);
         var enUs = PublicContentVariant.Create(PublicContentCultures.EnglishUnitedStates, "Welcome", "Tour information", null, null, null, false).Value;
         var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
-        var content = EditablePublicContent.Create(input, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
+        var content = EditablePublicContent.Create(Guid.CreateVersion7(), input, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
         var store = new EfPublicContentStore(dbContext);
         await store.SaveContent(content, ct);
         dbContext.ChangeTracker.Clear();

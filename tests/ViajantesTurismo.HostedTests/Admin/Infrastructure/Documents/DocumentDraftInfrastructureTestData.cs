@@ -46,6 +46,7 @@ internal static class DocumentDraftInfrastructureTestData
     public static DocumentLineage CreateLineage(DateTime createdAt, Guid? bookingId = null, IReadOnlyList<Guid>? travelerCustomerIds = null)
     {
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             bookingId ?? Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -61,6 +62,7 @@ internal static class DocumentDraftInfrastructureTestData
     public static DocumentLineage CreateTourLineage(DateTime createdAt, Guid tourId)
     {
         var result = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             tourId,
             DocumentType.TourPresentation,
             DocumentAudience.Prospect,
@@ -111,7 +113,7 @@ internal static class DocumentDraftInfrastructureTestData
     /// <summary>Creates an unfinalized contract draft with a booking reference and a personal-data greeting field.</summary>
     public static DocumentDraft CreateDraft(DateTime createdAt, Guid? bookingId = null, string? sourceVersion = null)
     {
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             bookingId ?? Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,

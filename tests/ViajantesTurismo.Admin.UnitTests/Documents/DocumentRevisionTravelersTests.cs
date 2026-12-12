@@ -118,9 +118,11 @@ public sealed class DocumentRevisionTravelersTests
 
         // Act
         var created = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             tourId, DocumentType.TourPresentation, DocumentAudience.Prospect, DocumentLineageTestData.CreateTourContent(), Now,
             DocumentAuditTestData.CreateContext());
         var rejected = DocumentLineage.CreateForTour(
+            Guid.CreateVersion7(),
             tourId, DocumentType.TourPresentation, DocumentAudience.Prospect, DocumentLineageTestData.CreateContent(), Now,
             DocumentAuditTestData.CreateContext());
 

@@ -41,7 +41,7 @@ public sealed class PaymentStateCurrencyTests
         // Arrange
         var currency = Currency.Create(code).Value;
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", currency).Value;
-        var account = PaymentAccount.Create("Account", recipient, "owner", PaymentScenario.Now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Account", recipient, "owner", PaymentScenario.Now).Value;
 
         // Act
         var json = JsonSerializer.Serialize(account.ExportState(), PaymentPersistenceJsonContext.Default.PaymentAccountState);

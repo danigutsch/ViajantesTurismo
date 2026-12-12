@@ -12,8 +12,8 @@ public sealed class BookingPricingInvariantTests
         // Arrange
         var principal = BookingCustomer.Create(Guid.CreateVersion7(), BikeType.Regular, 20).Value;
         var discount = Discount.Create(DiscountType.Absolute, 160, "Seasonal booking offer").Value;
-        var booking = Booking.Create(Guid.CreateVersion7(), 100, new BookingRoom(RoomType.SingleOccupancy, 50), principal, null,
-            discount, null, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)).Value;
+        var booking = Booking.Create(new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)), 100, new BookingRoom(RoomType.SingleOccupancy, 50), principal, null,
+            discount, null).Value;
 
         // Act
         var result = booking.UpdateRoom(RoomType.DoubleOccupancy, 0, null);
@@ -32,8 +32,8 @@ public sealed class BookingPricingInvariantTests
         var principal = BookingCustomer.Create(Guid.CreateVersion7(), BikeType.Regular, 20).Value;
         var companion = BookingCustomer.Create(Guid.CreateVersion7(), BikeType.EBike, 30).Value;
         var discount = Discount.Create(DiscountType.Absolute, 140, "Seasonal booking offer").Value;
-        var booking = Booking.Create(Guid.CreateVersion7(), 100, new BookingRoom(RoomType.DoubleOccupancy, 0), principal, companion,
-            discount, null, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)).Value;
+        var booking = Booking.Create(new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)), 100, new BookingRoom(RoomType.DoubleOccupancy, 0), principal, companion,
+            discount, null).Value;
 
         // Act
         var result = booking.UpdateCompanion(null);
@@ -50,8 +50,8 @@ public sealed class BookingPricingInvariantTests
         // Arrange
         var principal = BookingCustomer.Create(Guid.CreateVersion7(), BikeType.Regular, 20).Value;
         var discount = Discount.Create(DiscountType.Absolute, 160, "Seasonal booking offer").Value;
-        var booking = Booking.Create(Guid.CreateVersion7(), 100, new BookingRoom(RoomType.SingleOccupancy, 50), principal, null,
-            discount, null, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)).Value;
+        var booking = Booking.Create(new BookingRegistration(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)), 100, new BookingRoom(RoomType.SingleOccupancy, 50), principal, null,
+            discount, null).Value;
 
         // Act
         var result = booking.UpdatePrincipalBike(BikeType.Regular, 0);

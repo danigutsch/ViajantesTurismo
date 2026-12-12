@@ -45,7 +45,7 @@ public sealed class GenerateContractDraftCommandHandler(
         await new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
             .Prepare(
                 command,
-                new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion, command.LineageId),
+                new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion),
                 ContractDocumentDraftFactory.Create,
                 commit,
                 ct);

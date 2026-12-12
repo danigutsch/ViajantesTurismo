@@ -87,6 +87,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
         var emergencyContact = context.EmergencyContactResult.Value;
         var medical = context.MedicalInfoResult.Value.Value;
         var customerResult = Customer.Create(
+            Guid.CreateVersion7(),
             new CustomerDefinition(
                 new PersonalInfoDefinition(personal.FirstName, personal.LastName, personal.Gender, personal.BirthDate.Value,
                     personal.Nationality, personal.Occupation),

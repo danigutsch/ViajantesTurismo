@@ -64,8 +64,13 @@ public sealed class DocumentCommandIdempotency(
     {
         ArgumentNullException.ThrowIfNull(command);
         return await ExecutePrepared(
-            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
-            null, command.BookingId, prepare, ct);
+            command,
+            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
+            {
+                BookingId = command.BookingId,
+            },
+            prepare,
+            ct);
     }
 
     /// <summary>Runs partner briefing generation preparation and its deferred durable mutation.</summary>
@@ -80,8 +85,13 @@ public sealed class DocumentCommandIdempotency(
     {
         ArgumentNullException.ThrowIfNull(command);
         return await ExecutePrepared(
-            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
-            null, command.BookingId, prepare, ct);
+            command,
+            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
+            {
+                BookingId = command.BookingId,
+            },
+            prepare,
+            ct);
     }
 
     /// <summary>Runs tour presentation generation preparation and its deferred durable mutation.</summary>
@@ -96,8 +106,13 @@ public sealed class DocumentCommandIdempotency(
     {
         ArgumentNullException.ThrowIfNull(command);
         return await ExecutePrepared(
-            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
-            null, null, prepare, ct, command.TourId);
+            command,
+            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
+            {
+                TourId = command.TourId,
+            },
+            prepare,
+            ct);
     }
 
     /// <summary>Runs regeneration preparation and its deferred durable mutation.</summary>
@@ -112,25 +127,24 @@ public sealed class DocumentCommandIdempotency(
     {
         ArgumentNullException.ThrowIfNull(command);
         return await ExecutePrepared(
-            command, command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion,
-            command.DocumentId, null, prepare, ct);
+            command,
+            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
+            {
+                DocumentId = command.DocumentId,
+            },
+            prepare,
+            ct);
     }
 
     private async Task<Result<Guid>> ExecutePrepared(
         DocumentRejectionAuditedCommand<Result<Guid>> command,
-        IdempotencyScope scope,
-        IdempotencyKey key,
-        string templateId,
-        string templateVersion,
-        Guid? documentId,
-        Guid? bookingId,
+        DocumentCommandOperation operation,
         DocumentCommandPreparation prepare,
-        CancellationToken ct,
-        Guid? tourId = null)
+        CancellationToken ct)
     {
         command.ClearRejectionAudit();
         ArgumentNullException.ThrowIfNull(prepare);
-        if (key == default)
+        if (operation.Key == default)
         {
             return RequiredKeyError().ConvertError<Guid>();
         }
@@ -140,9 +154,8 @@ public sealed class DocumentCommandIdempotency(
             return DocumentAuditErrors.AuditContextRequired().ConvertError<Guid>();
         }
 
-        var requestFingerprint = CreateRequestFingerprint(templateId, templateVersion);
-        var storedKey = DigestKey(key);
-        var operationKey = new IdempotencyOperation(scope, storedKey);
+        var requestFingerprint = CreateRequestFingerprint(operation.TemplateId, operation.TemplateVersion);
+        var operationKey = new IdempotencyOperation(operation.Scope, DigestKey(operation.Key));
         var entry = await idempotencyStore.Get(operationKey, ct);
         var existingResult = ResolveExistingResult(entry, requestFingerprint);
         if (existingResult is { IsSuccess: true } replayedResult)
@@ -152,16 +165,16 @@ public sealed class DocumentCommandIdempotency(
 
         if (existingResult is { } conflictResult)
         {
-            return DeferConflict(conflictResult, command, documentId, bookingId, null, null, tourId);
+            return DeferConflict(conflictResult, command, operation.DocumentId, operation.BookingId, null, null, operation.TourId);
         }
 
-        return await prepare(async (operation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
+        return await prepare(async (mutation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
         {
             var operationWasInvoked = false;
             var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, claimStore, async () =>
             {
                 operationWasInvoked = true;
-                return await operation();
+                return await mutation();
             }, ct);
             return result.IsFailure && !operationWasInvoked
                 ? DeferConflict(

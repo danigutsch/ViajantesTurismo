@@ -40,7 +40,7 @@ public sealed class CreateTourCommandHandler(
 
         var currency = currencyResult.Value;
 
-        var tourResult = Tour.Create(new TourDefinition(
+        var tourResult = Tour.Create(command.TourId, new TourDefinition(
             command.Identifier,
             command.Name,
             new TourScheduleDefinition(command.StartDate, command.EndDate),
@@ -51,7 +51,7 @@ public sealed class CreateTourCommandHandler(
                 command.EBikePrice,
                 currency),
             new TourCapacityDefinition(command.MinCustomers, command.MaxCustomers),
-            [.. command.IncludedServices]), command.TourId);
+            [.. command.IncludedServices]));
 
         if (!tourResult.IsSuccess)
         {

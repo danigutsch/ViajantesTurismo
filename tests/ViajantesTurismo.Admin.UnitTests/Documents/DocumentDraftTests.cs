@@ -367,16 +367,16 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var sourceVersionResult = DocumentDraft.Create(
+        var sourceVersionResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", new string('s', 65), fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
-        var brandingVersionResult = DocumentDraft.Create(
+        var brandingVersionResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", fields, new string('b', 65), "Viajantes Turismo", null, brandingSourceRevision: 1, now);
-        var brandingNameResult = DocumentDraft.Create(
+        var brandingNameResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", new string('n', 129), null, brandingSourceRevision: 1, now);
-        var brandingLogoResult = DocumentDraft.Create(
+        var brandingLogoResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo",
             new Uri($"data:image/webp;base64,{new string('A', DocumentLimits.MaxBrandingLogoUriLength)}", UriKind.Absolute), brandingSourceRevision: 1, now);
@@ -404,22 +404,22 @@ public sealed class DocumentDraftTests
         // Act
         var result = missingField switch
         {
-            "bookingId" => DocumentDraft.Create(
+            "bookingId" => DocumentDraftBuilder.Create(
                 Guid.Empty, DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 "tour-service-contract", "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now),
-            "templateId" => DocumentDraft.Create(
+            "templateId" => DocumentDraftBuilder.Create(
                 Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 " ", "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now),
-            "templateVersion" => DocumentDraft.Create(
+            "templateVersion" => DocumentDraftBuilder.Create(
                 Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 "tour-service-contract", " ", "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now),
-            "sourceVersion" => DocumentDraft.Create(
+            "sourceVersion" => DocumentDraftBuilder.Create(
                 Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 "tour-service-contract", "1", " ", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now),
-            "brandingVersion" => DocumentDraft.Create(
+            "brandingVersion" => DocumentDraftBuilder.Create(
                 Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 "tour-service-contract", "1", "SOURCE-VERSION", fields, " ", "Viajantes Turismo", null, brandingSourceRevision: 1, now),
-            _ => DocumentDraft.Create(
+            _ => DocumentDraftBuilder.Create(
                 Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
                 "tour-service-contract", "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", " ", null, brandingSourceRevision: 1, now),
         };
@@ -436,10 +436,10 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var templateIdResult = DocumentDraft.Create(
+        var templateIdResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             new string('t', DocumentLimits.MaxTemplateIdLength + 1), "1", "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
-        var templateVersionResult = DocumentDraft.Create(
+        var templateVersionResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", new string('v', DocumentLimits.MaxTemplateVersionLength + 1), "SOURCE-VERSION", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
 
@@ -470,7 +470,7 @@ public sealed class DocumentDraftTests
         var footerText = missingToken == "brandingFooterText" ? " " : "Legal footer";
 
         // Act
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -503,7 +503,7 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -535,7 +535,7 @@ public sealed class DocumentDraftTests
         var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
 
         // Act
-        var emptyFieldsResult = DocumentDraft.Create(
+        var emptyFieldsResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", [], "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
 
@@ -552,7 +552,7 @@ public sealed class DocumentDraftTests
         var logoUri = DocumentLogoTestData.DataUri;
 
         // Act
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -591,13 +591,13 @@ public sealed class DocumentDraftTests
         ];
 
         // Act
-        var invalidTypeResult = DocumentDraft.Create(
+        var invalidTypeResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), (DocumentType)99, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", duplicateFields.Take(1), "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
-        var invalidAudienceResult = DocumentDraft.Create(
+        var invalidAudienceResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, (DocumentAudience)99,
             "tour-service-contract", "1", "SOURCE-VERSION", duplicateFields.Take(1), "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
-        var duplicateFieldsResult = DocumentDraft.Create(
+        var duplicateFieldsResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(), DocumentType.BookingConfirmationContract, DocumentAudience.Customer,
             "tour-service-contract", "1", "SOURCE-VERSION", duplicateFields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
 
@@ -668,7 +668,7 @@ public sealed class DocumentDraftTests
         ];
 
         // Act
-        var revision = draft.CreateRevision("tour-service-contract", "2", "SOURCE-VERSION-2", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
+        var revision = DocumentDraftBuilder.Revise(draft, "tour-service-contract", "2", "SOURCE-VERSION-2", fields, "BRANDING-VERSION", "Viajantes Turismo", null, brandingSourceRevision: 1, now);
 
         // Assert
         update.IsSuccess.ShouldBeTrue();
@@ -689,7 +689,7 @@ public sealed class DocumentDraftTests
         ];
 
         // Act
-        var revision = draft.CreateRevision(
+        var revision = DocumentDraftBuilder.Revise(draft,
             "tour-service-contract",
             "2",
             "SOURCE-VERSION-2",
@@ -720,7 +720,7 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -747,7 +747,7 @@ public sealed class DocumentDraftTests
         DocumentField[] fields = [DocumentField.Create("greeting", "Greeting", "Dear customer", DocumentPrivacyClassification.PersonalData, true).Value];
 
         // Act
-        var result = draft.CreateRevision(
+        var result = DocumentDraftBuilder.Revise(draft,
             "tour-service-contract",
             "2",
             "SOURCE-VERSION-2",

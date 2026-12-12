@@ -8,6 +8,13 @@ namespace ViajantesTurismo.Catalog.Domain.PublicContent;
 /// </summary>
 public static class PublicContentErrors
 {
+    /// <summary>Indicates that the caller sent an empty content identifier.</summary>
+    /// <returns>A validation result.</returns>
+    public static Result EmptyId() => Result.Invalid(
+        detail: "Public content identifier must not be empty.",
+        field: "id",
+        message: "Id is required.");
+
     /// <summary>
     /// Indicates that a content key is missing.
     /// </summary>

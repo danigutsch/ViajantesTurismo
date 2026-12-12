@@ -126,6 +126,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
         var lineage = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             DocumentDraftInfrastructureTestData.CreateContent("2"),
@@ -302,7 +303,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
             DocumentField.Create("z-template-first", "Template first", "First value", DocumentPrivacyClassification.Public, false).Value,
             DocumentField.Create("a-template-second", "Template second", "Second value", DocumentPrivacyClassification.Operational, false).Value,
         ];
-        var documentResult = DocumentDraft.Create(
+        var documentResult = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
@@ -926,7 +927,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var bookingId = Guid.CreateVersion7();
         var now = new DateTime(2026, 7, 18, 0, 0, 0, DateTimeKind.Utc);
         var first = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now, bookingId);
-        var secondResult = first.CreateRevision(
+        var secondResult = DocumentDraftBuilder.Revise(first,
             "tour-service-contract",
             "2",
             Guid.CreateVersion7().ToString("N"),
@@ -939,6 +940,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         secondResult.IsSuccess.ShouldBeTrue();
         var second = secondResult.Value;
         second.BeginReview(now).IsSuccess.ShouldBeTrue();
+        second.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         second.Approve(now).IsSuccess.ShouldBeTrue();
         second.Finalize("second"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
 

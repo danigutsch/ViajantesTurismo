@@ -86,37 +86,21 @@ public sealed partial class Customer : IEntity<Guid>
     /// <summary>
     /// Creates a customer after validating every profile value.
     /// </summary>
+    /// <param name="id">The customer identifier chosen by the caller.</param>
     /// <param name="definition">The requested profile values.</param>
     /// <param name="today">The current business date, used to validate the birth date.</param>
-    /// <param name="customerId">The identity assigned by the caller, or null to generate it here.</param>
     /// <returns>A Result containing the new customer, or every validation failure.</returns>
-    public static Result<Customer> Create(CustomerDefinition definition, DateOnly today, Guid? customerId = null)
+    public static Result<Customer> Create(Guid id, CustomerDefinition definition, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        var personal = definition.PersonalInfo;
-        var personalInfoResult = PersonalInfo.Create(
-            personal.FirstName,
-            personal.LastName,
-            personal.Gender,
-            personal.BirthDate,
-            personal.Nationality,
-            personal.Occupation,
-            today);
+        var personalInfoResult = CreatePersonalInfo(definition.PersonalInfo, today);
         var identificationInfoResult = IdentificationInfo.Create(
             definition.IdentificationInfo.NationalId,
             definition.IdentificationInfo.IdNationality);
         var contact = definition.ContactInfo;
         var contactInfoResult = ContactInfo.Create(contact.Email, contact.Mobile, contact.Instagram, contact.Facebook);
-        var address = definition.Address;
-        var addressResult = Address.Create(
-            address.Street,
-            address.Complement,
-            address.Neighborhood,
-            address.PostalCode,
-            address.City,
-            address.State,
-            address.Country);
+        var addressResult = CreateAddress(definition.Address);
         var physical = definition.PhysicalInfo;
         var physicalInfoResult = PhysicalInfo.Create(physical.WeightKg, physical.HeightCentimeters, physical.BikeType);
         var health = definition.HealthInfo;
@@ -129,7 +113,7 @@ public sealed partial class Customer : IEntity<Guid>
             accommodation.CompanionId);
 
         var errors = new ValidationErrors();
-        if (customerId == Guid.Empty)
+        if (id == Guid.Empty)
         {
             errors.Add(CustomerErrors.InvalidCustomerId());
         }
@@ -149,7 +133,7 @@ public sealed partial class Customer : IEntity<Guid>
         }
 
         return Result.Ok(new Customer(
-            customerId ?? Guid.CreateVersion7(),
+            id,
             personalInfoResult.Value,
             identificationInfoResult.Value,
             contactInfoResult.Value,
@@ -158,6 +142,26 @@ public sealed partial class Customer : IEntity<Guid>
             accommodationPreferencesResult.Value,
             new CustomerHealthInfo(emergencyContactResult.Value, medicalInfoResult.Value)));
     }
+
+    private static Result<PersonalInfo> CreatePersonalInfo(PersonalInfoDefinition personal, DateOnly today) =>
+        PersonalInfo.Create(
+            personal.FirstName,
+            personal.LastName,
+            personal.Gender,
+            personal.BirthDate,
+            personal.Nationality,
+            personal.Occupation,
+            today);
+
+    private static Result<Address> CreateAddress(AddressDefinition address) =>
+        Address.Create(
+            address.Street,
+            address.Complement,
+            address.Neighborhood,
+            address.PostalCode,
+            address.City,
+            address.State,
+            address.Country);
 
     /// <summary>
     /// Revises the whole customer profile at once.
@@ -176,7 +180,7 @@ public sealed partial class Customer : IEntity<Guid>
             return CustomerErrors.AnonymizedCustomerCannotBeRevised();
         }
 
-        var revisedResult = Create(definition, today);
+        var revisedResult = Create(Id, definition, today);
         if (revisedResult.IsFailure)
         {
             return revisedResult.ConvertError();

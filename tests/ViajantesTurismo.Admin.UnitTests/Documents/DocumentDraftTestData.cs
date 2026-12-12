@@ -27,7 +27,7 @@ internal static class DocumentDraftTestData
         Guid? bookingId = null,
         string templateVersion = "1")
     {
-        var result = DocumentDraft.Create(
+        var result = DocumentDraftBuilder.Create(
             bookingId ?? Guid.CreateVersion7(),
             type,
             DocumentAudience.Customer,

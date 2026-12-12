@@ -243,7 +243,7 @@ internal sealed class PaymentApplicationScenario
 
     private PaymentAccount AddVerified(string label, PaymentRecipientDetails recipient)
     {
-        var account = PaymentAccount.Create(label, recipient, "owner", PaymentScenario.Now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), label, recipient, "owner", PaymentScenario.Now).Value;
         Require(StaffingAwareReviewTestData.Verify(account, "owner", TestStaffing.SoleAdmin).IsSuccess, "The account could not be verified.");
         Accounts.Add(account);
         return account;

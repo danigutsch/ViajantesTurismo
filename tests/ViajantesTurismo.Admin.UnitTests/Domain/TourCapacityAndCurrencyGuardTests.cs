@@ -61,7 +61,7 @@ public sealed class TourCapacityAndCurrencyGuardTests
     {
         // Arrange
         var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Usd)));
-        var booking = tour.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), PaymentScenario.Now.UtcDateTime).Value;
+        var booking = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), PaymentScenario.Now.UtcDateTime).Value;
 
         // Act
         var result = tour.CreateBookingPaymentInstruction(

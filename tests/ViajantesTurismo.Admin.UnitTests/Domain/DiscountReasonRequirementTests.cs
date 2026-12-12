@@ -85,7 +85,7 @@ public sealed class DiscountReasonRequirementTests
             discountAmount: 10m);
 
         // Act
-        var result = tour.AddBooking(request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var result = tour.AddBooking(Guid.CreateVersion7(), request, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);

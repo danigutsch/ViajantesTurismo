@@ -21,7 +21,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithAPendingBooking()
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -35,7 +35,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithAConfirmedBooking()
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var addResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -51,7 +51,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithACancelledBooking()
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var addResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -67,7 +67,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithACompletedBooking()
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var addResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var addResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -88,7 +88,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithABooking()
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -101,7 +101,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void GivenATourExistsWithABookingPricedAtAndNotes(decimal price, string notes)
     {
         tourContext.Tour = EntityBuilders.BuildTour();
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -115,7 +115,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     [When("I add a booking for the customer to the tour with price (.*)")]
     public void WhenIAddABookingForTheCustomerToTheTourWithPrice(decimal price)
     {
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -129,7 +129,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void WhenIAddABookingToTourWithBikeTypeAndNoCompanion(string bikeTypeString)
     {
         var bikeType = Enum.Parse<BikeType>(bikeTypeString);
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             bikeType,
             RoomType.DoubleOccupancy,
@@ -143,7 +143,7 @@ public sealed class TourBookingIntegrationSteps(BookingContext bookingContext, T
     public void WhenIAddABookingToTourWithRoomType(string roomTypeString)
     {
         var roomType = Enum.Parse<RoomType>(roomTypeString);
-        var result = tourContext.Tour.AddBooking(new TourBookingRequest(
+        var result = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             Guid.CreateVersion7(),
             BikeType.Regular,
             roomType,

@@ -90,7 +90,7 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_rejects_a_missing_value(int index, string parameterName)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         string?[] values = [.. PresentationValues];
         values[index] = null;
 
@@ -114,7 +114,7 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_with_unchanged_values_adds_no_event()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         tour.ChangePresentation(
             PresentationValues[0],
             PresentationValues[1],
@@ -151,7 +151,7 @@ public sealed class CatalogTourStateTests
     public void ChangePresentation_adds_an_event_when_only_one_value_changes(int index)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         tour.ChangePresentation(
             PresentationValues[0],
             PresentationValues[1],
@@ -278,7 +278,7 @@ public sealed class CatalogTourStateTests
         bool expected)
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         if (publishTour)
         {
             tour.ChangePresentation(
@@ -303,7 +303,7 @@ public sealed class CatalogTourStateTests
     public void Publish_is_idempotent_for_a_published_tour()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         tour.ChangePresentation(
             PresentationValues[0],
             PresentationValues[1],
@@ -327,7 +327,7 @@ public sealed class CatalogTourStateTests
     public void Unpublish_adds_no_event_for_an_unpublished_tour()
     {
         // Arrange
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), "TOUR-2026", "Draft Tour", Guid.CreateVersion7());
         tour.ClearUncommittedEvents();
 
         // Act

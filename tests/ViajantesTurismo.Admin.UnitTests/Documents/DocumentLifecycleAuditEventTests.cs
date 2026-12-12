@@ -20,6 +20,7 @@ public sealed class DocumentLifecycleAuditEventTests
         // Act
         var result = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             DocumentLineageTestData.CreateContent(),
@@ -59,6 +60,7 @@ public sealed class DocumentLifecycleAuditEventTests
         // Act
         var result = DocumentLineage.Create(
             Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
             DocumentLineageTestData.CreateContent(),
@@ -74,6 +76,7 @@ public sealed class DocumentLifecycleAuditEventTests
     {
         // Arrange
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,

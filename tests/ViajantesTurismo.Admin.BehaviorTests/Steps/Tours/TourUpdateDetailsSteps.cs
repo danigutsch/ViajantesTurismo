@@ -14,7 +14,7 @@ public sealed class TourUpdateDetailsSteps(TourContext tourContext)
         tourContext.TourStore.AddExistingTour(tourContext.Tour);
         for (var i = 0; i < bookingCount; i++)
         {
-            tourContext.Tour.AddBooking(new TourBookingRequest(
+            tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
                 Guid.CreateVersion7(),
                 BikeType.Regular,
                 RoomType.DoubleOccupancy,

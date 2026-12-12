@@ -17,6 +17,7 @@ public sealed class DocumentLineageGuardTests
 
         // Act
         var result = DocumentLineage.Create(
+            Guid.CreateVersion7(),
             Guid.Empty,
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,

@@ -24,7 +24,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
         var principalGuid = ContextHelpers.CustomerGuid(principalId);
         var companionGuid = ContextHelpers.CustomerGuid(companionId);
 
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             principalGuid,
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -36,7 +36,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [When(@"I add a booking with principal customer (\d+) on regular bike and companion customer (\d+) on e-bike in double room")]
     public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId)
     {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -48,7 +48,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [When(@"I add a booking with principal customer (\d+) on e-bike and companion customer (\d+) on e-bike in double room")]
     public void WhenIAddABookingWithPrincipalCustomerDOnEBikeAndCompanionCustomerDOnEBikeInDoubleRoom(int principalId, int companionId)
     {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalId),
             BikeType.EBike,
             RoomType.DoubleOccupancy,
@@ -60,7 +60,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [When(@"I add a booking with principal customer (\d+) on regular bike without companion in single room")]
     public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeWithoutCompanionInSingleRoom(int principalId)
     {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalId),
             BikeType.Regular,
             RoomType.SingleOccupancy,
@@ -70,7 +70,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [When(@"I add a booking with principal customer (\d+) on regular bike and companion customer (\d+) with no bike type in double room")]
     public void WhenIAddABookingWithPrincipalCustomerDOnRegularBikeAndCompanionCustomerDWithNoBikeTypeInDoubleRoom(int principalId, int companionId)
     {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalId),
             BikeType.Regular,
             RoomType.DoubleOccupancy,
@@ -81,7 +81,7 @@ public class CompanionBookingsSteps(TourContext tourContext, BookingContext book
     [When(@"I add a booking with principal customer (\d+) with no bike type without companion in single room")]
     public void WhenIAddABookingWithPrincipalCustomerDWithNoBikeTypeWithoutCompanionInSingleRoom(int principalId)
     {
-        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(new TourBookingRequest(
+        bookingContext.BookingCreationResult = tourContext.Tour.AddBooking(Guid.CreateVersion7(), new TourBookingRequest(
             ContextHelpers.CustomerGuid(principalId),
             BikeType.None,
             RoomType.SingleOccupancy,

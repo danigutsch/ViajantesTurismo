@@ -27,7 +27,7 @@ internal static class RetainedPaymentInstruction
         var tour = EntityBuilders.BuildTour(new TourOptions(
             Schedule: new TourScheduleOptions(new DateTime(2030, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2030, 2, 7, 0, 0, 0, DateTimeKind.Utc)),
             Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Eur)));
-        var booking = tour.AddBooking(TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
+        var booking = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
         var installment = PaymentInstallment.Create(100m, new DateOnly(2030, 1, 10)).Value;
         var draft = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", Now).Value;
         var approval = FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value;
@@ -37,7 +37,7 @@ internal static class RetainedPaymentInstruction
             throw new InvalidOperationException("The synthetic payment terms could not be approved.");
         }
 
-        var account = PaymentAccount.Create("EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", Now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "EUR", PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value, "owner", Now).Value;
         if (account.Verify(account.Version, "owner", Now, PaymentAccountVerificationMethod.BankStatement, Now, true, true, TestStaffing.SoleAdmin).IsFailure)
         {
             throw new InvalidOperationException("The synthetic recipient account could not be verified.");

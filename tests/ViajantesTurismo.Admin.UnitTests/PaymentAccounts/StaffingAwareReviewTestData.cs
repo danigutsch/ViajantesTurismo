@@ -13,7 +13,7 @@ internal static class StaffingAwareReviewTestData
     public static PaymentAccount DraftAccount()
     {
         var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        return PaymentAccount.Create("EUR account", recipient, "owner", PaymentScenario.Now).Value;
+        return PaymentAccount.Create(Guid.CreateVersion7(), "EUR account", recipient, "owner", PaymentScenario.Now).Value;
     }
 
     /// <summary>Verifies the current revision as the given actor with the given active staff.</summary>

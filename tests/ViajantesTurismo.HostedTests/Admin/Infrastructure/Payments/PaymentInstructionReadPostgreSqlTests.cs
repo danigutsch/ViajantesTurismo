@@ -31,7 +31,7 @@ public sealed class PaymentInstructionReadPostgreSqlTests(PostgreSqlTestServerFi
         tour.ApproveBookingPaymentSchedule(booking.Id, history.Version, schedule,
             FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var recipient = PaymentRecipientDetails.CreateIban("Synthetic recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
-        var account = PaymentAccount.Create("Verified recipient", recipient, "owner", now).Value;
+        var account = PaymentAccount.Create(Guid.CreateVersion7(), "Verified recipient", recipient, "owner", now).Value;
         account.Verify(account.Version, "owner", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var request = new GeneratePaymentInstructionsDto
         {

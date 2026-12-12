@@ -28,7 +28,7 @@ public sealed class CreatePaymentAccountCommandHandler(IPaymentAccountStore stor
         var fingerprint = ApplicationRequestFingerprint.Create(command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.CreatePaymentAccountDto));
         return await executor.Execute(CreatePaymentAccountCommand.OperationScope, command.IdempotencyKey, fingerprint, async () =>
         {
-            var account = PaymentAccount.Create(input.Label, recipient.Value, command.ActorId, clock.GetUtcNow());
+            var account = PaymentAccount.Create(Guid.CreateVersion7(), input.Label, recipient.Value, command.ActorId, clock.GetUtcNow());
             if (account.IsFailure)
             {
                 return account.ConvertError<PaymentAccount, Guid>();

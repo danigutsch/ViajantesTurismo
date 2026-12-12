@@ -14,9 +14,6 @@ public sealed record GenerateContractDraftCommand(
     DocumentAuditContext AuditContext,
     IdempotencyKey IdempotencyKey) : DocumentRejectionAuditedCommand<Result<Guid>>(AuditContext)
 {
-    /// <summary>Gets the lineage identifier shared by every execution attempt.</summary>
-    internal Guid LineageId { get; } = Guid.CreateVersion7();
-
     /// <summary>
     /// Gets the requested document locale, or <see langword="null"/> to use the template's declared locale.
     /// </summary>

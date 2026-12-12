@@ -9,7 +9,7 @@ internal static class DocumentFieldDraftTestData
     /// <summary>Creates an approved draft whose only field carries the given value and privacy classification.</summary>
     public static DocumentDraft CreateApproved(DateTime now, string value, DocumentPrivacyClassification classification)
     {
-        var document = DocumentDraft.Create(
+        var document = DocumentDraftBuilder.Create(
             Guid.CreateVersion7(),
             DocumentType.BookingConfirmationContract,
             DocumentAudience.Customer,
