@@ -376,18 +376,6 @@ Verify this grant set in the selected target by starting Management under the ru
 writing and retrieving protected session state, and checking that schema modification is denied.
 Record the rollback procedure for the matching database backup and certificate before promotion.
 
-### Changed session protection purposes
-
-SharedKernel `0.1.0-alpha.1406.1` renames the fixed Data Protection purposes of the session tickets and the cached
-tokens from `PandaBear.AspNetCore.Authentication.Bff.*` to `SharedKernel.AspNetCore.Authentication.Bff.*`. The key
-ring stays valid, but tickets and tokens stored before that change cannot be read.
-
-- Every signed-in Management user signs in again once after the first deployment that contains the change.
-- Each old ticket logs one unreadable-ticket failure and is then removed, so the `management-session-ticket-failures`
-  alert can fire shortly after the deployment. It clears on its own.
-- Replicas on either side of the change cannot read each other's tickets. Replace all Management replicas together;
-  otherwise users are sent to sign in until the last old replica stops. A rollback has the same effect.
-
 ## Branding co-hosting readiness
 
 [ADR-040](../adr/20260724-branding-module-co-hosting-and-state-distribution.md) makes

@@ -93,9 +93,7 @@ signal.
 **First checks.** Open Operation Health and check the operation. For `protect` and `unprotect`,
 verify access to the data protection key ring, certificate, and shared application identity on
 each replica. For `cache_get`, `cache_set`, and `cache_remove`, check cache availability and
-the Management Web database connection. A burst of `unprotect` failures right after a deployment can come
-from a [changed Data Protection purpose](operations/production-readiness.md#changed-session-protection-purposes);
-it needs no action.
+the Management Web database connection.
 
 **Recovery.** Restore the key ring, certificate access, or cache connection. Verify a synthetic
 sign-in and an authenticated request. The alert clears after ten minutes without that failure.
