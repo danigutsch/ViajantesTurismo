@@ -26,4 +26,8 @@
         <Using Include="ViajantesTurismo.Catalog.Contracts.Http" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="ViajantesTurismo.Public.WebTests" />
+    </ItemGroup>
+
 </Project>
