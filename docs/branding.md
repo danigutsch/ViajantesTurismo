@@ -110,10 +110,12 @@ universal outbox table.
 Catalog database, then applies through an Admin inbox to the local projection. Admin inbox,
 projection, and epoch/revision watermark commit atomically. A crash after that Admin commit but before
 transport acknowledgement redelivers after lease expiry; inbox identity and watermark comparison make
-recovery idempotent. The Admin Branding consumer has no attempt limit: the recovery fence keeps unauthorized
-events pending by failing their delivery, and a limit would poison them merely for waiting. Catalog consumers stop
-after 10 attempts and move the row to poison, and operators release poisoned rows with
-`IntegrationEventTransportPoison`.
+recovery idempotent. Admin and Catalog consumers stop after 10 failed attempts
+(`IntegrationEventConsumerLimits.MaxConsumeAttempts`) and move the row to poison, and operators release poisoned rows
+with `IntegrationEventTransportPoison`. The recovery fence does not count as a failure: the Admin Branding consumer
+defers a fenced event without using an attempt (`IntegrationEventOutboxRelayOptions.DeferConsumeWhen`, log event 2103
+`MessageHandlingDeferred`), so it stays pending until the authorized reseed. Each deferral waits twice as long as the
+one before, from one second up to five minutes, so an authorized reseed can take up to five minutes to be delivered.
 
 Projection reseed sets Admin state to `Recovering`, gates document generation, and pauses ordinary
 relay polling and claims. A persisted recovery authorization permits only its exact reseed outbox and

@@ -17,6 +17,8 @@ in Aspire orchestration.
 - **PublicWebApp**: Public Blazor web application (`"public-web-app"`)
 - **MigrationService**: Migration service (`"migration"`)
 - **AdminPerformanceSmoke**: Optional Admin k6 smoke resource (`"admin-performance-smoke"`)
+- **IntegrationEventConsumerLimits.MaxConsumeAttempts**: Failed attempts before a transport consumer poisons a
+  message (`10`), shared by the Admin and Catalog consumers
 
 ## Usage
 

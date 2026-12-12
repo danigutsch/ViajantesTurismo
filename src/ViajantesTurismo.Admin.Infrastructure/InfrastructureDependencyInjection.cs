@@ -231,9 +231,10 @@ public static class InfrastructureDependencyInjection
     /// and applies Branding revisions and Tour retirement completions in the Admin database.
     /// </summary>
     /// <remarks>
-    /// The consumer attempt limit is unbounded on purpose: while the projection is recovering, fenced events must stay
-    /// pending until the authorized reseed, not be poisoned by the fence itself. Old-epoch events are quarantined in
-    /// the inbox.
+    /// While the projection is recovering, a fenced event is deferred without using an attempt, so it stays pending until
+    /// the authorized reseed instead of being poisoned by the fence itself. Any other failure uses an attempt and is
+    /// poisoned at <see cref="IntegrationEventConsumerLimits.MaxConsumeAttempts" />, like the Catalog consumers. Old-epoch
+    /// events are quarantined in the inbox.
     /// </remarks>
     /// <param name="builder">The application builder to configure.</param>
     /// <typeparam name="TApplicationBuilder">The application builder type.</typeparam>
@@ -262,7 +263,12 @@ public static class InfrastructureDependencyInjection
                     builder.Environment.IsDevelopment());
             });
         builder.Services.AddPostgreSqlIntegrationEventTransportConsumer<AdminBrandingTransportDbContext>(
-            IntegrationEventConsumerNames.Admin);
+            IntegrationEventConsumerNames.Admin,
+            static options =>
+            {
+                options.MaxConsumeAttempts = IntegrationEventConsumerLimits.MaxConsumeAttempts;
+                options.DeferConsumeWhen = static exception => exception is BrandingProjectionRecoveringException;
+            });
 
         return builder;
     }

@@ -297,6 +297,9 @@ Scope notes:
 - does not automatically apply to test projects under `tests/`
 - any temporary production exception should be documented with rationale and a removal plan
 
+`SKSTYLE028` warns on a `Task.Delay` or `Thread.Sleep` that takes no `TimeProvider`. It treats a compilation that
+references a test framework as test code and skips it, so test-support projects without one count as production code.
+
 ### Commands
 
 **Format all .NET code:**

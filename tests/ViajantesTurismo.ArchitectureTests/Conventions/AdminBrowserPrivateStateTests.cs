@@ -73,7 +73,7 @@ public sealed class AdminBrowserPrivateStateTests
               "class": "BrowserTests",
               "test": "Checks_boundary",
               "operation": "GetRejectedDocumentReadAuditActor",
-              "review": "https://example.com/review/1",
+              "approved": "2026-11-01",
               "reason": "The audited subject is part of this conformance proof."
             }]
             """);

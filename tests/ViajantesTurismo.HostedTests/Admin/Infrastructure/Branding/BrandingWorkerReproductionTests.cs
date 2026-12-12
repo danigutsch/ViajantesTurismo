@@ -19,10 +19,9 @@ public sealed class BrandingWorkerReproductionTests(PostgreSqlTestServerFixture 
         var outcome = BrandingWorkerReproductionScenario.Replayed;
         var resultsDirectory = ReproductionFixtureEnvironment.GetLocalResultsDirectory() ?? scratch.Path;
         var ct = TestContext.Current.CancellationToken;
-        var expectedRetry = new BrandingWorkerDelivery(false, 1,
-            BrandingWorkerReproductionScenario.InitialTime.AddSeconds(1),
-            typeof(BrandingProjectionRecoveringException).FullName, false, false);
-        var expectedSettlement = new BrandingWorkerDelivery(true, 1, null, null, false, false);
+        var expectedRetry = new BrandingWorkerDelivery(false, 0,
+            BrandingWorkerReproductionScenario.InitialTime.AddSeconds(1), null, false, false);
+        var expectedSettlement = new BrandingWorkerDelivery(true, 0, null, null, false, false);
 
         // Act
         var first = await BrandingWorkerReproductionScenario.Run(fixture, ct);

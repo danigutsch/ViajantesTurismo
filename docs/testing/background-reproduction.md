@@ -15,7 +15,7 @@ dotnet test --project tests/ViajantesTurismo.HostedTests -c Release -- \
 ```
 
 The fixture queues one revision from the current lineage and one from a new lineage. It waits
-for the worker to persist the recovery fence and a retry with the original projection intact.
+for the worker to defer the fenced revision without using an attempt, with the original projection intact.
 It authorizes a synthetic reseed through the application service and advances the fixture clock
 to the persisted retry date. The worker applies the event on retry and records it once in the
 inbox. The fixture reopens that settled transport row to model a lost acknowledgement and verifies
@@ -23,7 +23,7 @@ that repeat delivery leaves the stored revision and inbox count unchanged. Each 
 45-second cancellation boundary and uses its own database pair.
 
 The fixture repeats the same outcome twice. It reads the trace ID from the worker's existing
-retry log and writes only the verified `reproduced` and `replayed` outcome, the known worker
+deferral log and writes only the verified `reproduced` and `replayed` outcome, the known worker
 state, source revision, attempt timing and trace correlation. Synthetic event identifiers,
 message content, the recovery operator and exception text stay outside the manifest.
 

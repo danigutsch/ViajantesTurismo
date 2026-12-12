@@ -98,11 +98,19 @@ internal sealed class BrandingStoreScenario : IDisposable
                 .MakeGenericMethod(outboxType)
                 .Invoke(dbContext, null)!)
             .AsEnumerable()
-            .Cast<EventEnvelope>()
+            .Select(ReadEnvelope)
             .ToArray();
 
         return new BrandingStoreSnapshot(current, revisions, outbox);
     }
+
+    // The SharedKernel outbox row type is internal; it exposes the saved envelope through its Envelope property.
+    private static EventEnvelope ReadEnvelope(object row) =>
+        row.GetType().GetProperty("Envelope")
+            .ShouldNotBeNull("The outbox row exposes no Envelope property.")
+            .GetValue(row)
+            .ShouldBeAssignableTo<EventEnvelope>()
+            .ShouldNotBeNull();
 
     /// <summary>Disposes all store scopes and the service provider.</summary>
     public void Dispose()

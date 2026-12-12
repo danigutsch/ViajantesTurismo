@@ -6,19 +6,19 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1349.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1349.1)
-from clean library revision `f0f3a36f2d7419e6a163be8610904394186d1dc6`. Its release carries `candidate-packages.tar`, one
-archive of every package: `stage-candidate` downloads it first and falls back to single packages. Its action pin
-manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The candidate
-keeps SDK 11.0.101, the action pin manifest and the third-party package versions of `0.1.0-alpha.1314.1`. It adds the
-analyzer rules `SKSTYLE023` to `SKSTYLE027`, `SKTEST025` and `SKTEST026` as warnings, none of which reports here, and
-`SKTEST010` now accepts a listener that matches a source name owned by a referenced library without an
-`ActivitySource` instance, so this repository's three `SKTEST010` opt-outs are removed. The OpenApi package sets the
-`OpenApiGenerationEnvironment` MSBuild property to `OpenApiGeneration`, and `dotnet ci openapi` no longer sets the
-host environment; the generated Admin, Catalog and Branding documents are unchanged. The Lint job runs the new
-`dotnet repo verify-msbuild-overrides` check. The pin records Linux and Windows package consumption and NativeAOT for
-`net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48795668530)
+The app pins [`0.1.0-alpha.1359.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1359.1)
+from clean library revision `8efb27090422214947df957b848c348e034187e3`. It keeps SDK 11.0.101, the action pin
+manifest and the third-party package versions of `0.1.0-alpha.1349.1`. It adds the package
+`PandaBear.SharedKernel.CodeAnalysis`, which has no dependencies and holds `[RuleExemption]`; `Testing`,
+`IntegrationTesting` and `AspNetCore.Authentication.Bff` depend on it. The analyzer rules `SKSTYLE028` (a `Task.Delay` or
+`Thread.Sleep` without a `TimeProvider` outside test compilations) and `SKSTYLE029` (an exemption without a real reason)
+warn, and neither reports here. Outbox and transport rows no longer derive from `EventEnvelope`; they expose it through
+`Envelope`, so the test helpers that read saved rows read that property. The new
+`IntegrationEventOutboxRelayOptions.DeferConsumeWhen` lets the Admin Branding consumer defer a fenced event without
+using an attempt, so it now shares the Catalog consumers' attempt limit. Schema, wire format and public API are
+unchanged. The pin records Linux and Windows package consumption and NativeAOT for `net11.0` as `passed`, merged with
+`dotnet release merge-evidence`.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48893720762)
 
 ## Compatible dependency updates
 
@@ -66,6 +66,20 @@ The named HTTP clients now use `SharedKernel.AspNetCore.Authentication.Bff.Ident
 log and HTTP client identifiers.
 
 ## Earlier candidates
+
+Candidate [`0.1.0-alpha.1349.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1349.1)
+came from library revision `f0f3a36f2d7419e6a163be8610904394186d1dc6`. Its release carries `candidate-packages.tar`, one
+archive of every package: `stage-candidate` downloads it first and falls back to single packages. Its action pin
+manifest approves `actions/cache`, which the CI setup action uses to keep the staged feed between jobs. The candidate
+keeps SDK 11.0.101, the action pin manifest and the third-party package versions of `0.1.0-alpha.1314.1`. It adds the
+analyzer rules `SKSTYLE023` to `SKSTYLE027`, `SKTEST025` and `SKTEST026` as warnings, none of which reports here, and
+`SKTEST010` now accepts a listener that matches a source name owned by a referenced library without an
+`ActivitySource` instance, so this repository's three `SKTEST010` opt-outs are removed. The OpenApi package sets the
+`OpenApiGenerationEnvironment` MSBuild property to `OpenApiGeneration`, and `dotnet ci openapi` no longer sets the
+host environment; the generated Admin, Catalog and Branding documents are unchanged. The Lint job runs the new
+`dotnet repo verify-msbuild-overrides` check. It recorded Linux and Windows package consumption and NativeAOT for
+`net11.0` as `passed`.
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/48795668530)
 
 Candidate [`0.1.0-alpha.1314.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1314.1)
 made its authentication and ASP.NET Core testing packages depend directly on `Microsoft.Bcl.Cryptography` 11.0.1, the

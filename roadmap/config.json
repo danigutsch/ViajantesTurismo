@@ -58,6 +58,6 @@
     }
   },
   "automation": {
-    "pullRequestBody": "Refs #1160"
+    "pullRequestBody": "Roadmap reconciliation from the roadmap source files, opened for review by the roadmap automation."
   }
 }
