@@ -261,7 +261,7 @@ public sealed class LayerDependencyTests
             .ToArray();
 
         // Assert
-        mediatorReferences.ShouldBe(["SharedKernel.Mediator.Abstractions", "SharedKernel.Mediator.EntityFrameworkCore"]);
+        mediatorReferences.ShouldBe(["SharedKernel.Mediator", "SharedKernel.Mediator.Abstractions", "SharedKernel.Mediator.EntityFrameworkCore"]);
         flows.ShouldContain("SharedKernel.Mediator.EntityFrameworkCore", StringComparison.Ordinal);
         flows.ShouldNotContain("ServiceProviderIntegrationEventDispatcher", StringComparison.Ordinal);
         eventsAndMessaging.ShouldNotContain(
