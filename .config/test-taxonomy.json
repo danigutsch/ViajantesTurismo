@@ -42,18 +42,18 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Admin.BehaviorTests/ViajantesTurismo.Admin.BehaviorTests.csproj",
+      "path": "tests/ViajantesTurismo.Admin.Application.Tests/ViajantesTurismo.Admin.Application.Tests.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one Reqnroll assembly runs the Admin feature files. A scenario crosses the Domain and Application seams through shared step definitions, so the suite is named for the scenario family and not for one SUT.",
+      "sharedExecutableReason": "One Reqnroll assembly runs the Admin feature files, and a scenario crosses the Domain and Application seams through shared step definitions.",
       "seams": [
-        {"sut":"src/ViajantesTurismo.Admin.Domain/ViajantesTurismo.Admin.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["booking","customer","tour-rules"],"lane":"fast-validation-2"},
-        {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Component","dependency":"in-process-fakes","capabilities":["booking-and-tour-workflows","payments"],"lane":"fast-validation-2"}
+        {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Component","dependency":"in-process-fakes","capabilities":["booking-and-tour-workflows","payments"],"lane":"fast-validation-2"},
+        {"sut":"src/ViajantesTurismo.Admin.Domain/ViajantesTurismo.Admin.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["booking","customer","tour-rules"],"lane":"fast-validation-2"}
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj",
+      "path": "tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one executable verifies the published Admin boundary: OpenAPI, application and HTTP contracts, integration events, the generated AsyncAPI document and localized resources. The suite is named for the Admin boundary because no single contract project owns it.",
+      "sharedExecutableReason": "One executable verifies the published Admin boundary: OpenAPI, application and HTTP contracts, integration events, the generated AsyncAPI document and localized resources.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Admin.Api/ViajantesTurismo.Admin.Api.csproj","type":"Contract","dependency":"generated-artifacts","capabilities":["openapi"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Admin.Contracts.Application/ViajantesTurismo.Admin.Contracts.Application.csproj","type":"Contract","dependency":"in-process","capabilities":["application-contracts"],"lane":"fast-validation-1"},
@@ -64,9 +64,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj",
+      "path": "tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one in-memory executable owns the unit seams of the Admin projects and of the Management security and migration services. Each seam is declared here; the suite is named for the Admin family and is not split per project.",
+      "sharedExecutableReason": "One in-memory executable owns the unit seams of the Admin projects and of the Management security and migration services, which share their test data.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["command-and-query-handlers"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Admin.Domain/ViajantesTurismo.Admin.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["aggregates","validation"],"lane":"fast-validation-1"},
@@ -77,9 +77,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj",
+      "path": "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: structural rules apply to the whole solution and repository, so one executable checks every project boundary and has no single SUT to be named after.",
+      "sharedExecutableReason": "Structural rules apply to the whole solution and repository, so one executable checks every project boundary.",
       "seams": [
         {"sut":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","type":"Architecture","dependency":"repository-and-compiled-assemblies","capabilities":["resource-topology","solution-boundaries"],"lane":"fast-validation-2"},
         {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Architecture","dependency":"compiled-assemblies","capabilities":["application-boundaries"],"lane":"fast-validation-2"},
@@ -88,9 +88,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj",
+      "path": "tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one executable verifies the published Branding boundary, which spans the HTTP and integration-event contract projects. The suite is named for the Branding boundary because neither project owns it alone.",
+      "sharedExecutableReason": "One executable verifies the published Branding boundary, which spans the HTTP and integration-event contract projects.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Branding.Contracts.Http/ViajantesTurismo.Branding.Contracts.Http.csproj","type":"Contract","dependency":"generated-artifacts","capabilities":["openapi","http-contracts"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj","type":"Contract","dependency":"in-process","capabilities":["integration-events"],"lane":"fast-validation-1"}
@@ -106,25 +106,25 @@
     {
       "path": "tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: the Branding ASP.NET Core endpoints have no host of their own and are served by the Catalog API, so their HTTP cases run in the Catalog API suite and both seams are declared here.",
+      "sharedExecutableReason": "The Branding ASP.NET Core endpoints have no host of their own and are served by the Catalog API, so their HTTP cases run in the Catalog API suite and both seams are declared here.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","type":"Api","dependency":"test-server-and-loopback-kestrel","capabilities":["http-endpoints","multipart-wire","branding-routes"],"lane":"fast-validation-2"},
         {"sut":"src/ViajantesTurismo.Branding.AspNetCore/ViajantesTurismo.Branding.AspNetCore.csproj","type":"Api","dependency":"test-server-and-loopback-kestrel","capabilities":["logo-upload","logo-serving"],"lane":"fast-validation-2"}
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Catalog.BehaviorTests/ViajantesTurismo.Catalog.BehaviorTests.csproj",
+      "path": "tests/ViajantesTurismo.Catalog.Application.Tests/ViajantesTurismo.Catalog.Application.Tests.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one Reqnroll assembly runs the Catalog feature files. Scenarios reach the Application seam in process and the API seam through a test server, so the suite is named for the scenario family and not for one SUT.",
+      "sharedExecutableReason": "One Reqnroll assembly runs the Catalog feature files. Scenarios reach the Application seam in process and the API seam through a test server.",
       "seams": [
-        {"sut":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","type":"Api","dependency":"test-server","capabilities":["catalog-tour-workflows","public-content"],"lane":"fast-validation-2"},
-        {"sut":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","type":"Component","dependency":"in-process-fakes","capabilities":["duplicate-event-delivery"],"lane":"fast-validation-2"}
+        {"sut":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","type":"Component","dependency":"in-process-fakes","capabilities":["duplicate-event-delivery"],"lane":"fast-validation-2"},
+        {"sut":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","type":"Api","dependency":"test-server","capabilities":["catalog-tour-workflows","public-content"],"lane":"fast-validation-2"}
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj",
+      "path": "tests/ViajantesTurismo.Catalog.Api.Tests.Contract/ViajantesTurismo.Catalog.Api.Tests.Contract.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one executable verifies the published Catalog boundary: OpenAPI, application and HTTP contracts and integration events. The suite is named for the Catalog boundary because no single contract project owns it.",
+      "sharedExecutableReason": "One executable verifies the published Catalog boundary: OpenAPI, application and HTTP contracts and integration events.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","type":"Contract","dependency":"generated-artifacts","capabilities":["openapi"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Catalog.Contracts.Application/ViajantesTurismo.Catalog.Contracts.Application.csproj","type":"Contract","dependency":"in-process","capabilities":["application-contracts"],"lane":"fast-validation-1"},
@@ -133,9 +133,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Catalog.UnitTests/ViajantesTurismo.Catalog.UnitTests.csproj",
+      "path": "tests/ViajantesTurismo.Catalog.Application.Tests.Unit/ViajantesTurismo.Catalog.Application.Tests.Unit.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one in-memory executable owns the unit seams of the Catalog projects. Each seam is declared here; the suite is named for the Catalog family and is not split per project.",
+      "sharedExecutableReason": "One in-memory executable owns the unit seams of the Catalog projects, which share their test data.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Catalog.Application/ViajantesTurismo.Catalog.Application.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["command-and-query-handlers"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Catalog.Domain/ViajantesTurismo.Catalog.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["aggregates","validation"],"lane":"fast-validation-1"},
@@ -151,14 +151,14 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj",
-      "register": "tests/ViajantesTurismo.HostedTests/README.md",
-      "migrationException": "Permanent exception: one xUnit assembly fixture owns the Aspire-managed services and application stacks, which start on demand and are shared by the integration and system cases of every hosted SUT. Splitting the suite would start those stacks once per project.",
+      "path": "tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj",
+      "register": "tests/ViajantesTurismo.AppHost.Tests/README.md",
+      "sharedExecutableReason": "One xUnit assembly fixture owns the Aspire-managed services and application stacks, which start on demand and are shared by the integration and system cases of every hosted SUT. Splitting the suite would start those stacks once per project.",
       "seams": [
+        {"sut":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["hosted-application-composition"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Admin.Api/ViajantesTurismo.Admin.Api.csproj","type":"Integration","dependency":"aspire-services","capabilities":["http-and-postgresql"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Admin.Infrastructure/ViajantesTurismo.Admin.Infrastructure.csproj","type":"Integration","dependency":"postgresql","capabilities":["migrations","locking","persistence"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Admin.IntegrationEventWorker/ViajantesTurismo.Admin.IntegrationEventWorker.csproj","type":"Integration","dependency":"postgresql","capabilities":["branding-projection","event-replay"],"lane":"hosted-tests"},
-        {"sut":"src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["hosted-application-composition"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Catalog.Api/ViajantesTurismo.Catalog.Api.csproj","type":"System","dependency":"aspire-services","capabilities":["cross-context-tour-delivery"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Catalog.Infrastructure/ViajantesTurismo.Catalog.Infrastructure.csproj","type":"Integration","dependency":"postgresql-and-object-storage","capabilities":["persistence","catalog-media"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Catalog.IntegrationEventWorker/ViajantesTurismo.Catalog.IntegrationEventWorker.csproj","type":"System","dependency":"aspire-services","capabilities":["admin-tour-projection"],"lane":"hosted-tests"},
@@ -170,9 +170,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj",
+      "path": "tests/ViajantesTurismo.Management.Web.Tests/ViajantesTurismo.Management.Web.Tests.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one executable covers the unit, bUnit component and TestServer integration cases of Management.Web. Each class declares its own Scope, so the name carries no single type.",
+      "sharedExecutableReason": "One executable covers the unit, bUnit component and TestServer integration cases of Management.Web. Each class declares its own Scope.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["page-support"],"lane":"fast-validation-2"},
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"Component","dependency":"bunit","capabilities":["component-rendering"],"lane":"fast-validation-2"},
@@ -180,9 +180,9 @@
       ]
     },
     {
-      "path": "tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj",
+      "path": "tests/ViajantesTurismo.Public.Web.Tests/ViajantesTurismo.Public.Web.Tests.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "migrationException": "Permanent exception: one executable covers the unit, bUnit component and TestServer integration cases of Public.Web. Each class declares its own Scope, so the name carries no single type.",
+      "sharedExecutableReason": "One executable covers the unit, bUnit component and TestServer integration cases of Public.Web. Each class declares its own Scope.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["page-support"],"lane":"fast-validation-2"},
         {"sut":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","type":"Component","dependency":"bunit","capabilities":["component-rendering"],"lane":"fast-validation-2"},

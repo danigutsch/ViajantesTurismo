@@ -174,8 +174,8 @@ dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTuri
     ViajantesTurismo.Catalog.Api.Tests.Api.CatalogApiSecurityBaselineTests
 dotnet test --project tests/ViajantesTurismo.ServiceDefaults.Tests.Integration/ViajantesTurismo.ServiceDefaults.Tests.Integration.csproj \
     --filter-namespace ViajantesTurismo.ServiceDefaults.Tests.Integration.RateLimiting
-dotnet test --project tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj \
-    --filter-class ViajantesTurismo.Public.WebTests.ForwardedHeadersHostTests
+dotnet test --project tests/ViajantesTurismo.Public.Web.Tests/ViajantesTurismo.Public.Web.Tests.csproj \
+    --filter-class ViajantesTurismo.Public.Web.Tests.ForwardedHeadersHostTests
 ```
 
 ## Hosted two-replica check
@@ -201,7 +201,7 @@ With shared Redis quotas, one visitor's 240 requests across both replicas admit 
 is admitted on both replicas. Process-local quotas would admit 239 of the 240.
 
 Run the check with the isolated Podman instructions in the
-[Hosted tests README](../../tests/ViajantesTurismo.HostedTests/README.md#isolated-local-podman-validation)
+[Hosted tests README](../../tests/ViajantesTurismo.AppHost.Tests/README.md#isolated-local-podman-validation)
 and `--filter-class '*PublicVisitorReplicaQuotaTests' --filter-class '*SharedRateLimitStoreRedisTests'`.
 
 This is local composition evidence. Both replicas run on one machine, the client stands in for the

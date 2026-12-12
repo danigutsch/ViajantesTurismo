@@ -17,7 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Branding.ContractTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Branding.Contracts.Http.Tests.Contract" />
     </ItemGroup>
 
     <ItemGroup>

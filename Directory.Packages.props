@@ -31,7 +31,7 @@
     <PackageVersion Include="Microsoft.Build.Framework" Version="18.12.2" />
     <!--
       SharedKernel Aspire packages request StringTools 18.9.6, which an unpinned restore
-      selects in AppHost, ArchitectureTests and HostedTests. Recheck after updating
+      selects in AppHost, AppHost.Tests.Architecture and AppHost.Tests. Recheck after updating
       SharedKernel. Remove the pin when those projects resolve the selected MSBuild
       version on their own.
     -->
@@ -54,12 +54,12 @@
     -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
     <!--
-      An unpinned HostedTests restore follows Playwright.TestAdapter's ObjectModel
+      An unpinned AppHost.Tests restore follows Playwright.TestAdapter's ObjectModel
       17.3.0 minimum and adds NuGet.Frameworks 5.11.0. ObjectModel 17.3.0 declares
       Microsoft .NET Library terms.
       The pinned version declares MIT.
       Recheck after a TestAdapter upgrade. Remove the pin when the unpinned
-      HostedTests graph passes Dependency Review.
+      AppHost.Tests graph passes Dependency Review.
     -->
     <PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.12.0" />
     <!-- PostgreSQL caching and EF Core provider -->

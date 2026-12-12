@@ -182,7 +182,7 @@ function Test-PowerShellAndPlaywrightPrerequisites {
     $pwshCommand = Get-Command pwsh -ErrorAction SilentlyContinue
     if ($pwshCommand) {
         Write-Host "   ✅ pwsh (PowerShell 7+) installed: $($pwshCommand.Source)" -ForegroundColor Green
-        Write-Host "   💡 After dotnet build, install Playwright browsers with: dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj --browser chromium" -ForegroundColor Cyan
+        Write-Host "   💡 After dotnet build, install Playwright browsers with: dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium" -ForegroundColor Cyan
     }
     else {
         Write-Host "   ⚠️ pwsh (PowerShell 7+) not available - PowerShell script linting and Playwright browser installation will be skipped" -ForegroundColor Yellow
@@ -227,7 +227,7 @@ function Write-SetupSummary {
     Write-Host "  1. Run the application: dotnet tool run aspire run" -ForegroundColor White
     Write-Host "  2. Generate OpenAPI artifacts (once per clone or worktree, needed by contract tests): dotnet ci openapi generate" -ForegroundColor White
     Write-Host "  3. Run tests: dotnet test" -ForegroundColor White
-    Write-Host "  4. Install Playwright browsers after build: dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj --browser chromium" -ForegroundColor White
+    Write-Host "  4. Install Playwright browsers after build: dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium" -ForegroundColor White
     Write-Host "  5. Optional performance smoke run: `$env:VT_API_BASE_URL = '<admin-api-url>'; dotnet loadtest run --scenario admin-smoke" -ForegroundColor White
     Write-Host "  6. Validate a commit message: dotnet ci verify-commit-message --file /path/to/message.txt" -ForegroundColor White
     Write-Host "     (If Aspire CLI is installed globally or via the official install script, 'aspire run' also works.)" -ForegroundColor DarkGray

@@ -24,7 +24,7 @@ not reference `ViajantesTurismo.Management.Web` or operator-only UI dependencies
 
 ## Feature ownership
 
-| Area | Source | Tests in `ViajantesTurismo.Public.WebTests` |
+| Area | Source | Tests in `ViajantesTurismo.Public.Web.Tests` |
 | --- | --- | --- |
 | Home | `Components/Pages/Home` owns the localized landing page, published content fallback, and featured tours | `Components/Pages/Home` |
 | Gallery | `Components/Pages/Gallery` owns published photo groups, captions, and empty or unavailable states | `Components/Pages/Gallery` |

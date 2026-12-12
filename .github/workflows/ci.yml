@@ -335,7 +335,7 @@ jobs:
         run: dotnet build ViajantesTurismo.slnx -c Release --no-restore
       - name: Verify governed constant ownership
         run: >-
-          dotnet test --project tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj
+          dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj
           -c Release --no-build --no-restore -- --filter-class '*GovernedConstantTests' --explicit only
       - name: Write build warning report
         if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}

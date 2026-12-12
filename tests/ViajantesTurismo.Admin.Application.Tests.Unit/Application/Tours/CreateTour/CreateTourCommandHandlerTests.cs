@@ -1,0 +1,39 @@
+using ViajantesTurismo.Admin.Application.Tours.CreateTour;
+using ViajantesTurismo.Admin.Testing.Fakes;
+
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Tours.CreateTour;
+
+public sealed class CreateTourCommandHandlerTests
+{
+    [Fact]
+    public async Task Handle_persists_the_created_tour()
+    {
+        var tourStore = new FakeTourStore();
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreateTourCommandHandler(tourStore, unitOfWork);
+        var command = new CreateTourCommand(
+            Guid.CreateVersion7(),
+            "andes-2026",
+            "Andes 2026",
+            new DateOnly(2026, 3, 10),
+            new DateOnly(2026, 3, 20),
+            1_500m,
+            250m,
+            100m,
+            180m,
+            "EUR",
+            ["Guide"],
+            4,
+            12);
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        var actualValue = await tourStore.GetById(result.Value, CancellationToken.None);
+        var storedTour = actualValue.ShouldNotBeNull();
+        storedTour.Id.ShouldBe(result.Value);
+        storedTour.Identifier.ShouldBe(command.Identifier);
+        storedTour.Name.ShouldBe(command.Name);
+    }
+}

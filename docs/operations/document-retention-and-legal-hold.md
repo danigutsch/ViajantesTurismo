@@ -704,14 +704,14 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 
 - Draft limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentLimits.cs`.
 - Audit limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentAuditLimits.cs`.
-- Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs`.
-- Hold, purge and release tests: `tests/ViajantesTurismo.Admin.UnitTests/Application/Documents/Holds/`.
-- Disposition history and replay tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentRestoreReplayPlanTests.cs` and
-  `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
-- Export file and operator surface tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentDispositionHistoryExportTests.cs`,
+- Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentLineageLifecycleTests.cs`.
+- Hold, purge and release tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Application/Documents/Holds/`.
+- Disposition history and replay tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentRestoreReplayPlanTests.cs` and
+  `tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
+- Export file and operator surface tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentDispositionHistoryExportTests.cs`,
   `tests/ViajantesTurismo.Admin.Api.Tests.Api/Operations/DispositionHistoryEndpointTests.cs` and
-  `tests/ViajantesTurismo.HostedTests/Admin/Infrastructure/Documents/DocumentDispositionExportReplayPostgreSqlTests.cs`.
-- Regeneration review tests: `tests/ViajantesTurismo.Admin.UnitTests/Documents/DocumentManualReviewTests.cs`.
+  `tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Documents/DocumentDispositionExportReplayPostgreSqlTests.cs`.
+- Regeneration review tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).
 - [Generated document workflow ADR](../adr/20260710-generated-travel-document-format-and-workflow.md).
 - [Privacy classification and redaction](../privacy-classification.md).

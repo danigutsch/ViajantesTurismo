@@ -1,0 +1,31 @@
+using ViajantesTurismo.Admin.Testing;
+using Npgsql;
+using SharedKernel.Testing;
+
+namespace ViajantesTurismo.AppHost.Tests.Admin.Api.Infrastructure.Documents;
+
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
+[TestScope(TestScope.Integration)]
+public sealed class BookingCancellationAtDocumentPersistenceScenarioTests(ApiFixture fixture) : IClassFixture<ApiFixture>
+{
+    [Fact]
+    public async Task Create_disposes_data_source_when_booking_lookup_throws()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await fixture.CreateIsolatedPostgreSqlDatabase(cancellationToken);
+        await using var dataSource = database.CreateDataSource("booking-cancellation-create-failure");
+
+        // Act
+        var lookupFailure = await BookingCancellationAtDocumentPersistenceScenarioTestHelpers.CaptureCreateFailure(
+            dataSource,
+            cancellationToken);
+        var openFailure = await BookingCancellationAtDocumentPersistenceScenarioTestHelpers.CaptureOpenFailure(
+            dataSource,
+            cancellationToken);
+
+        // Assert
+        lookupFailure.ShouldNotBeNull().SqlState.ShouldBe(PostgresErrorCodes.UndefinedTable);
+        openFailure.ShouldNotBeNull();
+    }
+}

@@ -21,12 +21,12 @@ slice with seven-day retention. `dotnet ci run` writes `phase-timings.tsv`, `man
 `TestResults/selection/execution-<slice>/`, whether the run passes, fails, or is canceled, and a failed
 slice prints `dotnet --info`.
 
-The [hosted-test assembly fixture](../../tests/ViajantesTurismo.HostedTests/Infrastructure/HostedTestFixture.cs) starts each
+The [hosted-test assembly fixture](../../tests/ViajantesTurismo.AppHost.Tests/Infrastructure/HostedTestFixture.cs) starts each
 container on first demand. The
-[System class fixture](../../tests/ViajantesTurismo.HostedTests/Admin/System/Infrastructure/Fixtures/AspireSystemTestFixture.cs)
+[System class fixture](../../tests/ViajantesTurismo.AppHost.Tests/Admin/System/Infrastructure/Fixtures/AspireSystemTestFixture.cs)
 borrows the `system` stack that the assembly fixture starts on demand, authenticates resource clients, and warms
 the web surfaces. Its
-[Playwright base](../../tests/ViajantesTurismo.HostedTests/Admin/System/Infrastructure/Bases/AspireSystemTestBase.cs)
+[Playwright base](../../tests/ViajantesTurismo.AppHost.Tests/Admin/System/Infrastructure/Bases/AspireSystemTestBase.cs)
 provides pages and navigation.
 
 ## Failed test attempts
@@ -99,7 +99,7 @@ and slice phase log. Choose a known failing method without sensitive theory argu
 ```bash
 DIAGNOSTICS_DIR="$(mktemp -d)"
 VT_TEST_ATTEMPT_DIAGNOSTICS_DIR="$DIAGNOSTICS_DIR" \
-    dotnet test --project tests/ViajantesTurismo.HostedTests -- \
+    dotnet test --project tests/ViajantesTurismo.AppHost.Tests -- \
     --filter-method '<fully-qualified-method>'
 ```
 

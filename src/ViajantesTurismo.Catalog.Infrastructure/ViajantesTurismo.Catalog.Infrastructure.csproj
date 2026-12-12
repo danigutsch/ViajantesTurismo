@@ -7,9 +7,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Admin.UnitTests" />
-        <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
-        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.UnitTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Admin.Application.Tests.Unit" />
+        <InternalsVisibleTo Include="ViajantesTurismo.AppHost.Tests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.Application.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

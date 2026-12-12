@@ -69,7 +69,7 @@
       "tests/performance/*"
     ],
     "alwaysSelected": [
-      "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj"
+      "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj"
     ],
     "requireCoveringTests": true,
     "testPaths": [
@@ -78,9 +78,9 @@
           "docs/architecture/generated-diagrams.json"
         ],
         "tests": [
-          "tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj",
-          "tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj",
-          "tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj"
+          "tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj",
+          "tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj",
+          "tests/ViajantesTurismo.Catalog.Api.Tests.Contract/ViajantesTurismo.Catalog.Api.Tests.Contract.csproj"
         ]
       },
       {
@@ -90,7 +90,7 @@
           "roadmap/reconciliation/*"
         ],
         "tests": [
-          "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj"
+          "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj"
         ]
       },
       {
@@ -98,7 +98,7 @@
           "docs/OBSERVABILITY_*.md"
         ],
         "tests": [
-          "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj"
+          "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj"
         ]
       },
       {
@@ -106,8 +106,8 @@
           "observability/*"
         ],
         "tests": [
-          "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj",
-          "tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj"
+          "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj",
+          "tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj"
         ]
       },
       {
@@ -115,7 +115,7 @@
           "tests/fixtures/media-accessibility/*"
         ],
         "tests": [
-          "tests/ViajantesTurismo.Catalog.UnitTests/ViajantesTurismo.Catalog.UnitTests.csproj"
+          "tests/ViajantesTurismo.Catalog.Application.Tests.Unit/ViajantesTurismo.Catalog.Application.Tests.Unit.csproj"
         ]
       }
     ]
@@ -124,13 +124,13 @@
     {
       "name": "fast-validation-1",
       "projects": [
-        "tests/ViajantesTurismo.Catalog.UnitTests/ViajantesTurismo.Catalog.UnitTests.csproj",
+        "tests/ViajantesTurismo.Catalog.Application.Tests.Unit/ViajantesTurismo.Catalog.Application.Tests.Unit.csproj",
         "tests/ViajantesTurismo.Admin.Api.Tests.Api/ViajantesTurismo.Admin.Api.Tests.Api.csproj",
         "tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/ViajantesTurismo.Branding.Infrastructure.Tests.Integration.csproj",
-        "tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj",
-        "tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj",
-        "tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj",
-        "tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj",
+        "tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj",
+        "tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj",
+        "tests/ViajantesTurismo.Catalog.Api.Tests.Contract/ViajantesTurismo.Catalog.Api.Tests.Contract.csproj",
+        "tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj",
         "tests/ViajantesTurismo.ServiceDefaults.Tests.Integration/ViajantesTurismo.ServiceDefaults.Tests.Integration.csproj",
         "tests/ViajantesTurismo.DatabaseObservability.Tests.Component/ViajantesTurismo.DatabaseObservability.Tests.Component.csproj"
       ],
@@ -143,21 +143,21 @@
     {
       "name": "fast-validation-2",
       "projects": [
-        "tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj",
-        "tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj",
-        "tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj",
+        "tests/ViajantesTurismo.Management.Web.Tests/ViajantesTurismo.Management.Web.Tests.csproj",
+        "tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj",
+        "tests/ViajantesTurismo.Public.Web.Tests/ViajantesTurismo.Public.Web.Tests.csproj",
         "tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj",
-        "tests/ViajantesTurismo.Admin.BehaviorTests/ViajantesTurismo.Admin.BehaviorTests.csproj",
-        "tests/ViajantesTurismo.Catalog.BehaviorTests/ViajantesTurismo.Catalog.BehaviorTests.csproj"
+        "tests/ViajantesTurismo.Admin.Application.Tests/ViajantesTurismo.Admin.Application.Tests.csproj",
+        "tests/ViajantesTurismo.Catalog.Application.Tests/ViajantesTurismo.Catalog.Application.Tests.csproj"
       ]
     },
     {
       "name": "hosted-tests",
       "projects": [
-        "tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj"
+        "tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj"
       ],
       "playwright": {
-        "project": "tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj",
+        "project": "tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj",
         "browsers": [
           "chromium"
         ],
@@ -225,7 +225,7 @@
     "ownership": {
       "owners": [
         {
-          "tests": "ViajantesTurismo.Admin.UnitTests",
+          "tests": "ViajantesTurismo.Admin.Application.Tests.Unit",
           "covers": [
             "src/ViajantesTurismo.Admin.Api/*",
             "src/ViajantesTurismo.Admin.Application/*",
@@ -238,14 +238,14 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.Admin.BehaviorTests",
+          "tests": "ViajantesTurismo.Admin.Application.Tests",
           "covers": [
             "src/ViajantesTurismo.Admin.Application/*",
             "src/ViajantesTurismo.Admin.Domain/*"
           ]
         },
         {
-          "tests": "ViajantesTurismo.Admin.ContractTests",
+          "tests": "ViajantesTurismo.Admin.Api.Tests.Contract",
           "covers": [
             "src/ViajantesTurismo.Admin.Api/AdminOpenApiDocuments.cs",
             "src/ViajantesTurismo.Admin.Contracts.Application/*",
@@ -256,13 +256,13 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.ArchitectureTests",
+          "tests": "ViajantesTurismo.AppHost.Tests.Architecture",
           "covers": [
             "src/ViajantesTurismo.RepositoryDocumentation/Architecture/*"
           ]
         },
         {
-          "tests": "ViajantesTurismo.Branding.ContractTests",
+          "tests": "ViajantesTurismo.Branding.Contracts.Http.Tests.Contract",
           "covers": [
             "src/ViajantesTurismo.Branding.Contracts.Http/*",
             "src/ViajantesTurismo.Branding.Contracts.IntegrationEvents/*"
@@ -275,13 +275,13 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.Catalog.BehaviorTests",
+          "tests": "ViajantesTurismo.Catalog.Application.Tests",
           "covers": [
             "src/ViajantesTurismo.Catalog.Application/*"
           ]
         },
         {
-          "tests": "ViajantesTurismo.Catalog.ContractTests",
+          "tests": "ViajantesTurismo.Catalog.Api.Tests.Contract",
           "covers": [
             "src/ViajantesTurismo.Catalog.Contracts.Application/*",
             "src/ViajantesTurismo.Catalog.Contracts.Http/*",
@@ -289,7 +289,7 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.Catalog.UnitTests",
+          "tests": "ViajantesTurismo.Catalog.Application.Tests.Unit",
           "covers": [
             "src/ViajantesTurismo.Catalog.Api/*",
             "src/ViajantesTurismo.Catalog.Application/*",
@@ -301,7 +301,7 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.HostedTests",
+          "tests": "ViajantesTurismo.AppHost.Tests",
           "covers": [
             "src/ViajantesTurismo.Admin.Infrastructure/*",
             "src/ViajantesTurismo.Branding.Infrastructure/*",
@@ -311,13 +311,13 @@
           ]
         },
         {
-          "tests": "ViajantesTurismo.Management.WebTests",
+          "tests": "ViajantesTurismo.Management.Web.Tests",
           "covers": [
             "src/ViajantesTurismo.Management.Web/*"
           ]
         },
         {
-          "tests": "ViajantesTurismo.Public.WebTests",
+          "tests": "ViajantesTurismo.Public.Web.Tests",
           "covers": [
             "src/ViajantesTurismo.Public.Web/*"
           ]
@@ -328,9 +328,9 @@
   "mutation": {
     "strykerVersion": "5.2.0",
     "configFiles": [
-      "tests/ViajantesTurismo.Catalog.UnitTests/stryker-domain-config.json",
-      "tests/ViajantesTurismo.Catalog.UnitTests/stryker-application-config.json",
-      "tests/ViajantesTurismo.Admin.UnitTests/stryker-application-config.json"
+      "tests/ViajantesTurismo.Catalog.Application.Tests.Unit/stryker-domain-config.json",
+      "tests/ViajantesTurismo.Catalog.Application.Tests.Unit/stryker-application-config.json",
+      "tests/ViajantesTurismo.Admin.Application.Tests.Unit/stryker-application-config.json"
     ]
   }
 }

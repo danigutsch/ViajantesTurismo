@@ -1,0 +1,66 @@
+using SharedKernel.BuildingBlocks;
+using SharedKernel.Idempotency;
+using SharedKernel.Results;
+using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Application.Payments;
+using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Testing;
+
+namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
+
+/// <summary>Proves that of two decisions racing to create the initial staff member one fails, and that sending it again succeeds.</summary>
+[Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
+[TestScope(TestScope.Integration)]
+public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
+{
+    [Fact]
+    public async Task The_loser_of_two_first_decisions_on_an_empty_staff_directory_conflicts_and_succeeds_when_sent_again()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        await using var first = scenario.Open();
+        await using var second = scenario.Open();
+        await first.Migrate(ct);
+        var now = scenario.Clock.GetUtcNow();
+        var recipient = PaymentRecipientDetails.CreateIban("Recipient", "DE89370400440532013000", "COBADEFFXXX", Currency.Eur).Value;
+        var pausedAccount = PaymentAccount.Create(Guid.CreateVersion7(), "Paused", recipient, "creator", now).Value;
+        var racingAccount = PaymentAccount.Create(Guid.CreateVersion7(), "Racing", recipient, "creator", now).Value;
+        await first.SeedAccount(pausedAccount, ct);
+        await first.SeedAccount(racingAccount, ct);
+        var verification = new VerifyPaymentAccountDto
+        {
+            ExpectedVersion = pausedAccount.Version,
+            Confirmed = true,
+            IndependentCheckAttested = true,
+            Method = PaymentAccountVerificationMethodDto.BankStatement,
+            CheckedAt = now
+        };
+        var pausedCommand = new VerifyPaymentAccountCommand(pausedAccount.Id, verification, "alpha", IdempotencyKey.From("verify-alpha"));
+        var racingCommand = new VerifyPaymentAccountCommand(racingAccount.Id, verification, "beta", IdempotencyKey.From("verify-beta"));
+        await using var inserts = await scenario.HoldStaffMemberInserts(ct);
+
+        // Act
+        var paused = first.Send(pausedCommand, ct).AsTask();
+        await inserts.WaitForWaiters(1, ct);
+        var racing = second.Send(racingCommand, ct).AsTask();
+        await inserts.WaitForWaiters(2, ct);
+        await inserts.Commit(ct);
+        Result<Guid>[] results = [await paused, await racing];
+        var resent = results[0].IsFailure ? await first.Send(pausedCommand, ct) : await second.Send(racingCommand, ct);
+
+        // Assert
+        results.Count(result => result.IsSuccess).ShouldBe(1);
+        var conflict = results.Where(result => result.IsFailure).ShouldHaveSingleItem();
+        conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        resent.IsSuccess.ShouldBeTrue();
+        var members = await scenario.ReadStaffMemberSubjects(ct);
+        members.ShouldHaveSingleItem().ShouldBeOneOf("alpha", "beta");
+        var pausedVerification = await first.Accounts.GetById(pausedAccount.Id, ct);
+        pausedVerification.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
+        var racingVerification = await first.Accounts.GetById(racingAccount.Id, ct);
+        racingVerification.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
+    }
+}

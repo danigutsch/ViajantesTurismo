@@ -181,7 +181,7 @@ dotnet tool restore
 dotnet build ViajantesTurismo.slnx --no-restore
 
 # 5. Install Playwright browsers (requires pwsh on Linux/macOS; add --with-dependencies on supported Ubuntu)
-dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj --browser chromium
+dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium
 
 # 6. Install PowerShell linting (optional, when working on PowerShell scripts)
 Install-Module -Name PSScriptAnalyzer -Scope CurrentUser
@@ -300,7 +300,7 @@ dotnet format
 dotnet test --solution ViajantesTurismo.slnx
 
 # Single project (recommended when iterating)
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj
 ```
 
 **Measure local validation timing:**

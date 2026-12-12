@@ -37,13 +37,13 @@ This guide covers **ViajantesTurismo-specific** BDD patterns, tagging convention
 
 ```powershell
 # All behavior tests
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests
 
 # By aggregate (Reqnroll maps @tags to xUnit "Category" trait)
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Booking"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Booking"
 
 # By ADR
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:047"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=ADR:047"
 ```
 
 See [Test Guidelines](../docs/TEST_GUIDELINES.md) for general testing patterns.
@@ -98,13 +98,13 @@ Reqnroll maps Gherkin `@tags` to xUnit traits with a `Category` key. Use
 
 ```powershell
 # Single tag
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Booking"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Booking"
 
 # Multiple tags (OR) — pass multiple values to one switch
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=smoke" "Category=critical"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=smoke" "Category=critical"
 
 # Exclude tags
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-not-trait "Category=wip"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-not-trait "Category=wip"
 ```
 
 > **Note:** The legacy VSTest `--filter "TestCategory=..."` syntax does **not** work with MTP.
@@ -207,10 +207,10 @@ Track domain coverage by aggregate:
 
 ```powershell
 # List all Tour tests
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Tour" --list-tests
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Tour" --list-tests
 
 # Verify ADR coverage
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=ADR:047" --list-tests
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=ADR:047" --list-tests
 ```
 
 See [Reqnroll: Reporting][reporting] for advanced reporting options.
@@ -245,7 +245,7 @@ The CI Lint job runs the same command:
 dotnet repo verify-gherkin --root .
 
 # Validate one directory or file
-dotnet repo verify-gherkin tests/ViajantesTurismo.Admin.BehaviorTests --root .
+dotnet repo verify-gherkin tests/ViajantesTurismo.Admin.Application.Tests --root .
 ```
 
 **Configuration:** The allowed tag patterns, forbidden tags, and name lengths are the `gherkin`

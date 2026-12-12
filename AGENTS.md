@@ -77,7 +77,7 @@ Use nested `AGENTS.md` files for scoped rules.
 
 ## Common CI traps
 
-- `tests/ViajantesTurismo.ArchitectureTests/Repository/DocumentationCiTests.cs` runs the `Quality Gate` script from
+- `tests/ViajantesTurismo.AppHost.Tests.Architecture/Repository/DocumentationCiTests.cs` runs the `Quality Gate` script from
     `.github/workflows/ci.yml`; changing that script (for example adding a required job result) needs the test updated.
 - After changing `ci.yml`, refresh the generated diagrams:
     `dotnet docs generate --config docs/architecture/generated-diagrams.json`.

@@ -9,7 +9,7 @@ Run the fixture from the repository root with the SDK and
 [pinned packages](../sharedkernel/development.md) staged.
 
 ```sh
-dotnet test --project tests/ViajantesTurismo.Catalog.UnitTests -c Release -- \
+dotnet test --project tests/ViajantesTurismo.Catalog.Application.Tests.Unit -c Release -- \
   --filter-class '*CatalogProjectionRunnerReproductionTests'
 ```
 

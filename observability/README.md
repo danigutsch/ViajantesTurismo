@@ -57,7 +57,7 @@ be empty on a healthy system.
 Static contract (CI, `ObservabilityAssetsTests` in the architecture tests):
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.ArchitectureTests -- --filter-class "*ObservabilityAssetsTests"
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture -- --filter-class "*ObservabilityAssetsTests"
 ```
 
 Live check against a running stack:

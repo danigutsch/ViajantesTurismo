@@ -27,7 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Public.WebTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Public.Web.Tests" />
     </ItemGroup>
 
 </Project>

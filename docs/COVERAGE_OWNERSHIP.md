@@ -62,22 +62,22 @@ count. Two rules decide ownership:
 
 | Test project | Owns |
 | --- | --- |
-| `Admin.UnitTests` | Admin API, application, application contracts, domain, infrastructure and event worker; `Management.Security`; `MigrationService` |
-| `Admin.BehaviorTests` | Admin application and domain |
-| `Admin.ContractTests` | Admin HTTP, application and integration-event contracts; `Resources`; the OpenAPI and AsyncAPI document sources |
-| `Catalog.UnitTests` | Catalog API, application, application and integration-event contracts, domain, infrastructure and event worker |
-| `Catalog.BehaviorTests` | Catalog application |
-| `Catalog.ContractTests` | Catalog HTTP, application and integration-event contracts |
+| `Admin.Application.Tests.Unit` | Admin API, application, application contracts, domain, infrastructure and event worker; `Management.Security`; `MigrationService` |
+| `Admin.Application.Tests` | Admin application and domain |
+| `Admin.Api.Tests.Contract` | Admin HTTP, application and integration-event contracts; `Resources`; the OpenAPI and AsyncAPI document sources |
+| `Catalog.Application.Tests.Unit` | Catalog API, application, application and integration-event contracts, domain, infrastructure and event worker |
+| `Catalog.Application.Tests` | Catalog application |
+| `Catalog.Api.Tests.Contract` | Catalog HTTP, application and integration-event contracts |
 | `Catalog.Api.Tests.Api` | `Branding.AspNetCore`, whose endpoints only the Catalog API hosts |
-| `Branding.ContractTests` | Branding HTTP and integration-event contracts |
-| `ArchitectureTests` | The architecture sources of `RepositoryDocumentation` |
-| `HostedTests` | Admin, Branding and Catalog infrastructure, `Management.Security` and `MigrationService` |
-| `Management.WebTests` | `Management.Web` |
-| `Public.WebTests` | `Public.Web` |
+| `Branding.Contracts.Http.Tests.Contract` | Branding HTTP and integration-event contracts |
+| `AppHost.Tests.Architecture` | The architecture sources of `RepositoryDocumentation` |
+| `AppHost.Tests` | Admin, Branding and Catalog infrastructure, `Management.Security` and `MigrationService` |
+| `Management.Web.Tests` | `Management.Web` |
+| `Public.Web.Tests` | `Public.Web` |
 
-`HostedTests` owns only the persistence projects and the migration service: their relational, object-storage and
+`AppHost.Tests` owns only the persistence projects and the migration service: their relational, object-storage and
 migration paths run nowhere else. Branding infrastructure keeps its conventional owner, which runs on the EF Core
-in-memory provider; `HostedTests` adds the PostgreSQL-only logo storage, reclamation and deployment bootstrap paths. It
+in-memory provider; `AppHost.Tests` adds the PostgreSQL-only logo storage, reclamation and deployment bootstrap paths. It
 owns no application, API or web code, so a handler or an HTTP client that only a
 hosted journey reaches needs a test in its own project.
 

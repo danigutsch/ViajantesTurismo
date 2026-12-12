@@ -190,9 +190,9 @@ Changing a booking in place keeps its identifier and payment history, instead of
 
 #### Related
 
-- Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/Tour*.feature`
-- Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/Booking*.feature`
-- Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/Payment*.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Tour*.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Booking*.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Payment*.feature`
 - Guidelines: [Domain validation](../DOMAIN_VALIDATION.md)
 
 ### Customer
@@ -283,8 +283,8 @@ All value objects validated on creation and update.
 
 #### Related
 
-- Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/Customer*.feature`
-- Features: `tests/ViajantesTurismo.Admin.BehaviorTests/specs/*Validation.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Customer*.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/*Validation.feature`
 - Guidelines: [Domain validation](../DOMAIN_VALIDATION.md)
 
 ---

@@ -1,8 +1,13 @@
 # Media accessibility evaluation
 
-Run `dotnet test --project tests/ViajantesTurismo.Catalog.UnitTests -- --filter-class ViajantesTurismo.Catalog.UnitTests.MediaAccessibilityEvaluationTests`
-for the deterministic reference baseline and rubric regression checks. These synthetic reference
-answers test the gate; they are not human evaluation evidence and do not prove a deployed model passes.
+Run the deterministic reference baseline and rubric regression checks:
+
+```bash
+dotnet test --project tests/ViajantesTurismo.Catalog.Application.Tests.Unit -- --filter-class "*.MediaAccessibilityEvaluationTests"
+```
+
+These synthetic reference answers test the gate; they are not human evaluation evidence and do not prove a
+deployed model passes.
 
 Copy the baseline score sheet outside source control for a candidate run. Generate text for every
 versioned image/context/language case through the configured `PandaBear.AI.IImageTextGenerator`.

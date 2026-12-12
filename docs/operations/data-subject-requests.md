@@ -172,8 +172,8 @@ Find the restricted case record by the case ID and keep the receipt there.
 
 - Domain rules: `src/ViajantesTurismo.Admin.Domain/Privacy/` and `Customer.Anonymize`.
 - Handlers: `src/ViajantesTurismo.Admin.Application/Privacy/`.
-- Tests: `tests/ViajantesTurismo.Admin.UnitTests/Domain/Privacy/`,
-  `tests/ViajantesTurismo.Admin.UnitTests/Application/Privacy/` and
+- Tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Domain/Privacy/`,
+  `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Application/Privacy/` and
   `tests/ViajantesTurismo.Admin.Api.Tests.Api/Privacy/`.
 - [Privacy classification and redaction](../privacy-classification.md).
 - [EU guidance on requests from individuals][eu-requests].

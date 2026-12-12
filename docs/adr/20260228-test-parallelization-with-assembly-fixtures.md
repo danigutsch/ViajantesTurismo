@@ -16,7 +16,7 @@ top of that pattern.
 ## Decision
 
 - **One hosted test assembly.** The six container-dependent test projects compile into
-  `ViajantesTurismo.HostedTests`. One assembly fixture owns one container per infrastructure service. Each test seam
+  `ViajantesTurismo.AppHost.Tests`. One assembly fixture owns one container per infrastructure service. Each test seam
   is a namespace, and architecture checks keep the HTTP, persistence and browser seams apart. CI runs the assembly once, in the `hosted-tests` slice.
 - **Containers start on demand.** The fixture starts each container the first time a selected test needs it, behind a
   gate that starts it once, so a filtered run pays only for the services it uses.
@@ -40,7 +40,7 @@ top of that pattern.
 - Timing-sensitive tests need budgets that hold at full parallelism; the booking concurrency scenario waits up to
   30 seconds.
 - Measurements, stack membership and pool sizing are maintained in the
-  [HostedTests README](../../tests/ViajantesTurismo.HostedTests/README.md#shared-application-stacks).
+  [AppHost.Tests README](../../tests/ViajantesTurismo.AppHost.Tests/README.md#shared-application-stacks).
 
 ## Alternatives Considered
 
@@ -58,7 +58,7 @@ top of that pattern.
 ## Links
 
 - [Architecture Decisions Index](../ARCHITECTURE_DECISIONS.md)
-- [HostedTests README](../../tests/ViajantesTurismo.HostedTests/README.md)
+- [AppHost.Tests README](../../tests/ViajantesTurismo.AppHost.Tests/README.md)
 - [Assembly fixture guidance](../../tests/ASSEMBLY_FIXTURE_GUIDANCE.md)
 - [xUnit v3 shared context](https://xunit.net/docs/shared-context)
 - [Aspire: manage the AppHost in tests](https://aspire.dev/testing/manage-app-host/)

@@ -14,39 +14,38 @@ Use it together with `docs/TEST_GUIDELINES.md`:
 
 ## Target Taxonomy
 
-### Canonical project families
+### Test types
 
-The repository uses the following permanent test families:
+The last part of a test project name is its type. A project that covers several types ends in `.Tests`.
 
-| Family | Meaning |
+| Type | Meaning |
 | --- | --- |
-| `UnitTests` | isolated logic |
-| `BehaviorTests` | stakeholder-readable business scenarios |
-| `WebTests` | stack-specific lower-cost UI tests |
-| `UiIntegrationTests` | hosted UI composition below full browser workflow depth |
-| `IntegrationTests` | real non-UI boundary collaboration, especially APIs and infrastructure |
-| `SystemTests` | full running system through an external entrypoint |
-| `ContractTests` | explicit public or external boundary compatibility |
-| `ArchitectureTests` | structural rules |
+| `Unit` | isolated logic |
+| `Component` | one component with its collaborators in process, such as a bUnit page or a Gherkin scenario |
+| `Api` | HTTP behavior of one API below full-host depth |
+| `Integration` | real non-UI boundary collaboration, especially APIs and infrastructure |
+| `System` | full running system through an external entrypoint |
+| `Contract` | explicit public or external boundary compatibility |
+| `Architecture` | structural rules |
 | `Performance` | workload-driven non-functional validation |
 
-Execution intent does not define a project family by default.
+Execution intent does not define a test type.
 Use categories such as `smoke`, `regression`, `load`, `stress`, `spike`, and
 `soak` as tags or scenario groupings unless a separate project becomes clearly
 justified.
 
 | Project | System under test | Allowed primary entrypoints | Host / runtime model | Real infra | Prohibited reach-through | Aspire fit |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ViajantesTurismo.Admin.UnitTests` | Domain and application-facing logic that can run fully in memory | Direct type construction, factory methods, value objects, domain methods, small in-memory handlers | No external host | No | HTTP, browser, `IServiceProvider`, database, distributed app bootstrapping | Not applicable |
-| `ViajantesTurismo.Admin.BehaviorTests` | Business rules and workflows expressed in Gherkin | Reqnroll step definitions calling domain/application seams through focused test context | In-process scenario execution with Reqnroll/xUnit fixtures | No | Browser/UI automation, raw HTTP API calls, shared static scenario state | Not primary target |
+| `ViajantesTurismo.Admin.Application.Tests.Unit` | Domain and application-facing logic that can run fully in memory | Direct type construction, factory methods, value objects, domain methods, small in-memory handlers | No external host | No | HTTP, browser, `IServiceProvider`, database, distributed app bootstrapping | Not applicable |
+| `ViajantesTurismo.Admin.Application.Tests` | Business rules and workflows expressed in Gherkin | Reqnroll step definitions calling domain/application seams through focused test context | In-process scenario execution with Reqnroll/xUnit fixtures | No | Browser/UI automation, raw HTTP API calls, shared static scenario state | Not primary target |
 | Web UI test projects | Project-specific UI behavior below full browser workflow depth | The web application's UI surface for that project | Entry points appropriate to that web stack, such as component rendering, hosted route checks, or app-visible UI composition seams | Depends on project and layer | Cross-project assumptions about UI stack, host model, or test tooling | Project-specific |
-| `ViajantesTurismo.Admin.ContractTests` | Public Admin API compatibility at a boundary that matters independently | Boundary artifacts such as generated OpenAPI documents, serialized payload shapes, and schema compatibility checks | Prefer no real host; if hosting is required, keep it focused on the published contract artifact rather than business behavior | No by default | Database-backed behavior assertions, browser flows, generic DI reach-through, duplicating broad integration coverage | Prefer the cheapest artifact-focused path |
-| `ViajantesTurismo.HostedTests` — `Admin/Api` | Admin API request/response behavior and persistence interactions | `HttpClient` against the Admin API, JSON contracts, deterministic database lifecycle methods | Aspire-managed host ownership for full-host execution | PostgreSQL, real API pipeline | Generic `IServiceProvider` escape hatches from test bodies, direct controller/endpoint invocation, browser assertions | Canonical |
-| `ViajantesTurismo.HostedTests` — `Admin/System` | End-user Admin flows through the real UI | Playwright page navigation, semantic UI assertions, helper pages/workflows, narrow API-assisted owned-data setup | Browser-driven tests against Aspire-managed running services | PostgreSQL, Redis, API, Blazor UI | Direct assertions on private service state, generic container access, non-deterministic list scanning | Canonical |
+| `ViajantesTurismo.Admin.Api.Tests.Contract` | Public Admin API compatibility at a boundary that matters independently | Boundary artifacts such as generated OpenAPI documents, serialized payload shapes, and schema compatibility checks | Prefer no real host; if hosting is required, keep it focused on the published contract artifact rather than business behavior | No by default | Database-backed behavior assertions, browser flows, generic DI reach-through, duplicating broad integration coverage | Prefer the cheapest artifact-focused path |
+| `ViajantesTurismo.AppHost.Tests` — `Admin/Api` | Admin API request/response behavior and persistence interactions | `HttpClient` against the Admin API, JSON contracts, deterministic database lifecycle methods | Aspire-managed host ownership for full-host execution | PostgreSQL, real API pipeline | Generic `IServiceProvider` escape hatches from test bodies, direct controller/endpoint invocation, browser assertions | Canonical |
+| `ViajantesTurismo.AppHost.Tests` — `Admin/System` | End-user Admin flows through the real UI | Playwright page navigation, semantic UI assertions, helper pages/workflows, narrow API-assisted owned-data setup | Browser-driven tests against Aspire-managed running services | PostgreSQL, Redis, API, Blazor UI | Direct assertions on private service state, generic container access, non-deterministic list scanning | Canonical |
 | `ViajantesTurismo.Admin.Testing` | Shared test-only contracts, traits, and helper abstractions | Reusable helper types consumed by test projects | No standalone host | No | Business logic ownership, app runtime ownership, test-project-specific orchestration | Should stay host-agnostic |
 
 Hosted tests use folder-derived namespaces and keep their traits inside one assembly, and their containers start on demand. See
-[ViajantesTurismo.HostedTests](ViajantesTurismo.HostedTests/README.md) for fixture ownership and filtering.
+[ViajantesTurismo.AppHost.Tests](ViajantesTurismo.AppHost.Tests/README.md) for fixture ownership and filtering.
 
 ## Boundary Rules
 
@@ -143,17 +142,16 @@ fixture contract as a repository-wide test abstraction.
 
 The [test taxonomy inventory](../.config/test-taxonomy.json) declares which tracked production projects, test suites,
 and test-support projects exist. The entries carry the direct project owner, the existing seam and its dependency,
-capabilities, CI lane, and any reviewed naming or ownership exception. Behavior describes scenario intent.
+capabilities and CI lane. Behavior describes scenario intent.
 In-process rules can stay in unit or component suites. Provider-backed scenarios belong to integration, while
 cross-deployable scenarios belong to system. The typed test attributes still govern runtime selection.
 
-A suite with one SUT and one type is named `<SUT>.Tests.<Type>` and carries no exception. A suite that covers several
-SUTs or types stays combined only with a reviewed, permanent reason. The inventory records that reason in the
-`migrationException` field, which is the only exception field the validator reads; the name does not mean that a
-migration is pending.
+The validator derives the project name from the inventory: the SUT of the first seam, then `.Tests`, then the type when
+every seam has the same one. A suite that covers several SUTs or types needs a `sharedExecutableReason`, which says why its
+seams belong in one executable. A suite with one seam has none.
 
 The checked-in inventory is the only source of the taxonomy: it describes the actual projects, their owners, current
-seams and exceptions. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
+seams. Planned coverage is tracked as issues; the GitHub Project carries no taxonomy fields. An empty
 `requiredTypes` list says that the local inventory has no established test type for that SUT yet.
 
 The pinned repository tool provides the verifier. The CI Lint job runs this command as a required check: any
@@ -219,20 +217,20 @@ Tie-breaks:
 
 | Project or folder | `Scope` | Tagged at |
 | --- | --- | --- |
-| `*.UnitTests` | `unit` | assembly |
-| `*.BehaviorTests` | `behavior` | assembly |
-| `*.ContractTests` | `contract` | assembly |
-| `ArchitectureTests` | `architecture` | assembly |
+| `*.Tests.Unit` | `unit` | assembly |
+| `*.Application.Tests` | `behavior` | assembly |
+| `*.Tests.Contract` | `contract` | assembly |
+| `AppHost.Tests.Architecture` | `architecture` | assembly |
 | `ServiceDefaults.Tests.Integration` | `integration` | assembly |
 | `*.Api.Tests.Api` | `integration` | assembly |
 | `Branding.Infrastructure.Tests.Integration` | `integration` | assembly |
-| `Management.WebTests` bUnit classes under `Components/` | `component` | class |
-| `Management.WebTests` non-bUnit classes under `Components/`, `Services/`, `Infrastructure/` and plain handler or store classes | `unit` | class |
-| `Management.WebTests` classes that start a `TestServer` or `ManagementWebEndpointTestHost` | `integration` | class |
-| `Public.WebTests` bUnit classes | `component` | class |
-| `Public.WebTests` endpoint, caching, header, and startup classes | `integration` | class |
-| `HostedTests` `Admin/Api`, `*/Infrastructure`, `Catalog/Media`, `Management/Security` | `integration` | folder base class or class |
-| `HostedTests` `Admin/System`, `Management/Browser` | `system` | folder base class or class |
+| `Management.Web.Tests` bUnit classes under `Components/` | `component` | class |
+| `Management.Web.Tests` non-bUnit classes under `Components/`, `Services/`, `Infrastructure/` and plain handler or store classes | `unit` | class |
+| `Management.Web.Tests` classes that start a `TestServer` or `ManagementWebEndpointTestHost` | `integration` | class |
+| `Public.Web.Tests` bUnit classes | `component` | class |
+| `Public.Web.Tests` endpoint, caching, header, and startup classes | `integration` | class |
+| `AppHost.Tests` `Admin/Api`, `*/Infrastructure`, `Catalog/Media`, `Management/Security` | `integration` | folder base class or class |
+| `AppHost.Tests` `Admin/System`, `Management/Browser` | `system` | folder base class or class |
 
 Mixed projects are tagged per class using the rows above; a class that spans two seams is split.
 

@@ -105,7 +105,7 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). The en
 ## Refactoring workflow
 
 1. Read the touched flow and the nearest `AGENTS.md`.
-2. Prove the gap with a failing test before changing production code: a unit test in the context's `UnitTests` project, a
+2. Prove the gap with a failing test before changing production code: a unit test in the context's `.Tests.Unit` project, a
    behavior specification, or an architecture test. Root `AGENTS.md` requires this for audit findings.
 3. Make the smallest domain change. Keep EF mapping changes in Infrastructure and keep display facts public.
 4. Move callers to the new behavior and delete the duplicated checks.

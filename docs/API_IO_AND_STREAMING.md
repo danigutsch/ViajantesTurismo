@@ -71,7 +71,7 @@ arrays at duplicate resolution. Transient parser, encoder and transport allocati
 own lifetimes.
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj \
+dotnet test --project tests/ViajantesTurismo.Management.Web.Tests/ViajantesTurismo.Management.Web.Tests.csproj \
   -c Release --filter-class '*ImportCustomersBufferRetentionTests' --report-xunit-xml
 ```
 

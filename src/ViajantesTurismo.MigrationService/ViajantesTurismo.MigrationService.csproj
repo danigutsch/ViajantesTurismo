@@ -29,6 +29,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Admin.UnitTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Admin.Application.Tests.Unit" />
     </ItemGroup>
 </Project>

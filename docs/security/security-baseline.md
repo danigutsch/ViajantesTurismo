@@ -36,10 +36,10 @@ headless shell, so each Firefox or WebKit case is skipped unless `VT_BROWSER_ENG
 pinned builds after a build, then select the engines:
 
 ```bash
-dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
   --browser firefox --browser webkit
 VT_BROWSER_ENGINES=firefox,webkit dotnet test \
-  --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+  --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
   --filter-class '*ContentSecurityPolicyOtherEngineTests'
 ```
 

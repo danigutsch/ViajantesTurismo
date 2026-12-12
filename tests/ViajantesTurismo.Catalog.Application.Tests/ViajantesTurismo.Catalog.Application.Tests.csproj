@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>ViajantesTurismo.Catalog.Application.Tests</RootNamespace>
+        <ReqnrollDeleteObsoleteCodeBehindFilesOnClean>true</ReqnrollDeleteObsoleteCodeBehindFilesOnClean>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="System.Net" />
+        <Using Include="Microsoft.AspNetCore.Hosting" />
+        <Using Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <Using Include="Microsoft.Extensions.DependencyInjection" />
+        <Using Include="Microsoft.Extensions.DependencyInjection.Extensions" />
+        <Using Include="Reqnroll" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Reqnroll.xunit.v3" />
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
+        <PackageReference Include="PandaBear.SharedKernel.Testing.Assertions" />
+        <ProjectReference Include="..\..\src\ViajantesTurismo.Catalog.Api\ViajantesTurismo.Catalog.Api.csproj" />
+        <ProjectReference Include="..\ViajantesTurismo.Catalog.Testing\ViajantesTurismo.Catalog.Testing.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="specs\**\*.feature">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="specs/**/*.feature" />
+        <ReqnrollFeatureFile Remove="@(ReqnrollFeatureFile)" />
+        <ReqnrollFeatureFile Include="specs/**/*.feature" />
+    </ItemGroup>
+
+</Project>

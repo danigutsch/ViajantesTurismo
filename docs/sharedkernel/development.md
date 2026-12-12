@@ -128,7 +128,7 @@ the solution. OpenAPI generation runs in the verification clone.
 When adopting a candidate that adds or updates the isolated Podman runner, run the full solution
 and focused Hosted storage checks in two sequential private engines from the same verified clone.
 The Linux recipe binds the caller's image store, runtime parent, and separate retained output
-directories. [Isolated consumer validation](../../tests/ViajantesTurismo.HostedTests/README.md#verify-a-consumer-candidate-with-podman)
+directories. [Isolated consumer validation](../../tests/ViajantesTurismo.AppHost.Tests/README.md#verify-a-consumer-candidate-with-podman)
 
 Compatibility records both committed repository revisions and package hashes in
 `TestResults/consumer-compatibility.json` as `passed`, `failed`, or `pending` (uncommitted changes run
@@ -168,7 +168,7 @@ systemd-run --user --scope \
 ```
 
 For the Linux Podman recipe, pass the recipe path and the same caller inputs shown in the
-[isolated validation instructions](../../tests/ViajantesTurismo.HostedTests/README.md#verify-a-consumer-candidate-with-podman).
+[isolated validation instructions](../../tests/ViajantesTurismo.AppHost.Tests/README.md#verify-a-consumer-candidate-with-podman).
 The guard stops its observed owned child process tree when a limit is crossed. Podman may put
 containers in separate scopes. Keep the host OOM, swap and shared-memory monitor active and
 check each private engine and its cleanup through the isolated runner.
