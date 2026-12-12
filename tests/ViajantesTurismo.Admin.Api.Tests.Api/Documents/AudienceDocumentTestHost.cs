@@ -12,7 +12,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 internal static class AudienceDocumentTestHost
 {
     /// <summary>Creates the host with the given audit store, unit of work and idempotency store.</summary>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> Create(
+    public static WebApplicationFactory<ApiMarker> Create(
         CapturingDocumentAuditStore auditStore, FakeUnitOfWork unitOfWork, IIdempotencyStore idempotencyStore)
     {
         var missingDocuments = new MissingDocumentServices();

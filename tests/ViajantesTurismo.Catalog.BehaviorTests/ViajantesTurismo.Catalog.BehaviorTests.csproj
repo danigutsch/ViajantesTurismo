@@ -15,7 +15,6 @@
         <Using Include="Reqnroll" />
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure" />
-        <Using Include="ViajantesTurismo.Catalog.Testing.Infrastructure.CatalogApiTestHost&lt;ViajantesTurismo.Catalog.Api.CatalogApiHostEntryPoint&gt;" Alias="CatalogApiTestHost" />
         <Using Include="Xunit" />
     </ItemGroup>
 

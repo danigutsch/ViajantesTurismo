@@ -19,7 +19,7 @@ public sealed class CatalogAssemblyMarkerTests
         var application = CatalogApplicationMarker.Assembly;
         var infrastructure = CatalogInfrastructureMarker.Assembly;
         var contracts = CatalogContractsMarker.Assembly;
-        var api = new CatalogApiEntryPoint().Assembly;
+        var api = CatalogApiMarker.Assembly;
 
         // Assert
         domain.ShouldBe(typeof(CatalogTour).Assembly);

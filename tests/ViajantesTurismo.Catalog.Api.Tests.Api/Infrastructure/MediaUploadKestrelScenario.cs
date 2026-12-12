@@ -15,12 +15,12 @@ internal sealed class MediaUploadKestrelScenario : IAsyncDisposable
     /// <summary>A valid 2 by 2 PNG image.</summary>
     public static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC");
 
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> root;
-    private readonly KestrelTestHost<CatalogApiHostEntryPoint> host;
+    private readonly WebApplicationFactory<CatalogApiMarker> root;
+    private readonly KestrelTestHost<CatalogApiMarker> host;
 
     private MediaUploadKestrelScenario(
-        WebApplicationFactory<CatalogApiHostEntryPoint> root,
-        KestrelTestHost<CatalogApiHostEntryPoint> host,
+        WebApplicationFactory<CatalogApiMarker> root,
+        KestrelTestHost<CatalogApiMarker> host,
         Guid tourId,
         RequestLifetimeProbe probe,
         ScanRecorder scans,

@@ -14,7 +14,7 @@ internal sealed class PublicGalleryPlacementScenario(
     Guid coverId)
 {
     /// <summary>Creates a host for the public Catalog endpoints.</summary>
-    public WebApplicationFactory<CatalogApiHostEntryPoint> CreateHost() => CatalogApiTestHost.Create(tours, media, objects);
+    public WebApplicationFactory<CatalogApiMarker> CreateHost() => CatalogApiTestHost.Create(tours, media, objects);
 
     /// <summary>Gets the still-linked photo omitted from the first tour's authored gallery.</summary>
     public Guid OmittedId => omittedId;

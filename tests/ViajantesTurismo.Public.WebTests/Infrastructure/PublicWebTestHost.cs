@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
 using System.Diagnostics;
+using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Public.WebTests.Infrastructure;
 
@@ -12,7 +13,7 @@ namespace ViajantesTurismo.Public.WebTests.Infrastructure;
 internal static class PublicWebTestHost
 {
     /// <summary>Creates a test host with the catalog and branding clients replaced by fakes unless supplied, optionally setting environment, canonical sitemap origin and extra configuration. Outside Development it allows the <c>localhost</c> host and states that clients connect directly, unless the configuration supplies <c>AllowedHosts</c> or <c>Security:ForwardedHeaders:DirectClientConnections</c>. A supplied logger provider receives the application's logs.</summary>
-    public static WebApplicationFactory<IPublicWebAssemblyMarker> CreateFactory(
+    public static WebApplicationFactory<App> CreateFactory(
             IPublicCatalogApiClient? catalogApiClient = null,
             IBrandingApiClient? brandingApiClient = null,
             string? environment = null,
@@ -36,7 +37,7 @@ internal static class PublicWebTestHost
             settings.TryAdd("Security:ForwardedHeaders:DirectClientConnections", bool.TrueString);
         }
 
-        return WebApplicationTestHost.Create<IPublicWebAssemblyMarker>(
+        return WebApplicationTestHost.Create<App>(
             environment,
             services =>
             {
@@ -53,7 +54,7 @@ internal static class PublicWebTestHost
     }
 
     /// <summary>Starts the host on first use and reads the schemes a service name may resolve to: whether every scheme is allowed, and the listed ones.</summary>
-    public static (bool AllowAllSchemes, string[] AllowedSchemes) ReadServiceSchemes(WebApplicationFactory<IPublicWebAssemblyMarker> factory)
+    public static (bool AllowAllSchemes, string[] AllowedSchemes) ReadServiceSchemes(WebApplicationFactory<App> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
 
@@ -71,7 +72,7 @@ internal static class PublicWebTestHost
             RedirectStandardError = true,
             UseShellExecute = false
         };
-        startInfo.ArgumentList.Add(typeof(IPublicWebAssemblyMarker).Assembly.Location);
+        startInfo.ArgumentList.Add(typeof(App).Assembly.Location);
         startInfo.ArgumentList.Add("--environment=Production");
         startInfo.ArgumentList.Add("--urls=http://127.0.0.1:0");
         startInfo.ArgumentList.Add("--AllowedHosts=public.example.test");

@@ -30,7 +30,7 @@ internal sealed class CatalogGalleryWriteScenario(
     public Uri EditorPath => new($"/api/v1/catalog/tours/{tourId}/gallery-editor", UriKind.Relative);
 
     /// <summary>Creates the API host with the test's seeded tour and journal.</summary>
-    public WebApplicationFactory<CatalogApiHostEntryPoint> CreateHost() =>
+    public WebApplicationFactory<CatalogApiMarker> CreateHost() =>
         CatalogApiTestHost.CreateWithGalleryJournal(tours, images, journal, events);
 
     /// <summary>Rejects the next in-request gallery projection after its event is committed.</summary>

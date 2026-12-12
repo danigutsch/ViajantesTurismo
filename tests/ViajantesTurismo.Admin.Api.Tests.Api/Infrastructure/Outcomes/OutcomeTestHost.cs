@@ -12,7 +12,7 @@ internal static class OutcomeTestHost
     /// <param name="sender">The sender every endpoint dispatches to.</param>
     /// <param name="rewriteSubject">Whether the subject of each caller is replaced.</param>
     /// <param name="subject">The replacement subject, or null to leave callers without one.</param>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> Create(ISender sender, bool rewriteSubject = false, string? subject = null) =>
+    public static WebApplicationFactory<ApiMarker> Create(ISender sender, bool rewriteSubject = false, string? subject = null) =>
         AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<ISender>();
@@ -24,7 +24,7 @@ internal static class OutcomeTestHost
         });
 
     /// <summary>Creates a host that dispatches to the sender and reads tours, customers and bookings from the probe.</summary>
-    public static (WebApplicationFactory<AdminApiHostEntryPoint> Factory, AdminHypermediaQueryProbe Queries) CreateWithReads(ISender sender)
+    public static (WebApplicationFactory<ApiMarker> Factory, AdminHypermediaQueryProbe Queries) CreateWithReads(ISender sender)
     {
         var queries = new AdminHypermediaQueryProbe(new FakeCustomerStore(), new FakeTourStore());
         var factory = AdminApiTestHost.Create(services =>

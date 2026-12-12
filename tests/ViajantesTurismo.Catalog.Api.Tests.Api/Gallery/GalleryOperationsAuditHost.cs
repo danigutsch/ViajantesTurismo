@@ -6,11 +6,11 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Gallery;
 /// <summary>Hosts the Catalog API with a stub Gallery query and a recording audit for an authenticated Admin.</summary>
 internal sealed class GalleryOperationsAuditHost : IAsyncDisposable
 {
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> _baseline;
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> _factory;
+    private readonly WebApplicationFactory<CatalogApiMarker> _baseline;
+    private readonly WebApplicationFactory<CatalogApiMarker> _factory;
 
     private GalleryOperationsAuditHost(
-        WebApplicationFactory<CatalogApiHostEntryPoint> baseline, WebApplicationFactory<CatalogApiHostEntryPoint> factory)
+        WebApplicationFactory<CatalogApiMarker> baseline, WebApplicationFactory<CatalogApiMarker> factory)
     {
         _baseline = baseline;
         _factory = factory;

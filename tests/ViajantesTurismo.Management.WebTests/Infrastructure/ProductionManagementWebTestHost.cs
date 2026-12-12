@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.ServiceDiscovery;
-using ViajantesTurismo.Management.Web.Components.Pages.Customers.Create;
+using ViajantesTurismo.Management.Web.Components;
 
 namespace ViajantesTurismo.Management.WebTests.Infrastructure;
 
@@ -13,7 +13,7 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
 {
     private const string CertificatePassword = "test-only";
     private readonly string _directory = Directory.CreateTempSubdirectory("vt-management-web-").FullName;
-    private readonly WebApplicationFactory<CustomerCreationState> _factory;
+    private readonly WebApplicationFactory<App> _factory;
 
     /// <summary>
     /// Creates the host with the given <c>AllowedHosts</c> value. It states that clients connect directly, as test clients do, unless
@@ -43,7 +43,7 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
             configuration[key] = value;
         }
 
-        _factory = WebApplicationTestHost.Create<CustomerCreationState>(
+        _factory = WebApplicationTestHost.Create<App>(
             environment: Environments.Production,
             configureTestServices: services =>
             {

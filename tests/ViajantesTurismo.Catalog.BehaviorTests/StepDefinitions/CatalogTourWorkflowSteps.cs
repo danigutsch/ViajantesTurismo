@@ -10,7 +10,7 @@ public sealed class CatalogTourWorkflowSteps
 {
     private readonly TestCatalogTourReadModelStore tourStore = new();
     private readonly TestPublicContentStore publicContentStore = new();
-    private WebApplicationFactory<CatalogApiHostEntryPoint>? factory;
+    private WebApplicationFactory<CatalogApiMarker>? factory;
     private HttpClient? client;
     private Guid catalogTourId;
     private HttpResponseMessage? response;

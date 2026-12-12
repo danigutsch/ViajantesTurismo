@@ -11,7 +11,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api;
 internal static class AdminMediatorDispatchEndpointTestsHelpers
 {
     /// <summary>Creates an in-memory admin API host whose tour store and unit of work are the given fakes.</summary>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> CreateHost(FakeTourStore tourStore, FakeUnitOfWork unitOfWork) =>
+    public static WebApplicationFactory<ApiMarker> CreateHost(FakeTourStore tourStore, FakeUnitOfWork unitOfWork) =>
         AdminApiTestHost.Create(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<ITourStore>(tourStore));

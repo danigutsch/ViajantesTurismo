@@ -16,9 +16,9 @@ namespace ViajantesTurismo.Catalog.UnitTests;
 internal static class CatalogEndpointTestsHelpers
 {
     /// <summary>Creates a test-server factory using the given read-model store, a stub media image store, JWT auth, and malware scanning disabled.</summary>
-    public static WebApplicationFactory<ICatalogApiAssemblyMarker> CreateFactory(ICatalogTourReadModelStore store)
+    public static WebApplicationFactory<CatalogApiMarker> CreateFactory(ICatalogTourReadModelStore store)
     {
-        return WebApplicationTestHost.Create<ICatalogApiAssemblyMarker>(
+        return WebApplicationTestHost.Create<CatalogApiMarker>(
             environment: Environments.Development,
             configureTestServices: services =>
             {

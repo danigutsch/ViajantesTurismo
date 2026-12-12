@@ -13,14 +13,14 @@ internal sealed class BrandingLogoKestrelScenario : IAsyncDisposable
 {
     private const string PngType = "image/png";
     private const string IfMatch = "*";
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> root;
-    private readonly KestrelTestHost<CatalogApiHostEntryPoint> host;
+    private readonly WebApplicationFactory<CatalogApiMarker> root;
+    private readonly KestrelTestHost<CatalogApiMarker> host;
     private readonly Uri baseUri;
     private readonly HttpClient client;
 
     private BrandingLogoKestrelScenario(
-        WebApplicationFactory<CatalogApiHostEntryPoint> root,
-        KestrelTestHost<CatalogApiHostEntryPoint> host,
+        WebApplicationFactory<CatalogApiMarker> root,
+        KestrelTestHost<CatalogApiMarker> host,
         RequestLifetimeProbe probe,
         TestBrandingSettingsStore store)
     {

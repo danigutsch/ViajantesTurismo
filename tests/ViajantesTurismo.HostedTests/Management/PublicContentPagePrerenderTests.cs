@@ -3,6 +3,7 @@ using SharedKernel.Testing;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
+using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.HostedTests.Management;
 

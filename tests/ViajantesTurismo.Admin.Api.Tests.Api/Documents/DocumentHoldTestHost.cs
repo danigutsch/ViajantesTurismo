@@ -13,7 +13,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 internal static class DocumentHoldTestHost
 {
     /// <summary>Creates the host so <paramref name="documentId" /> resolves to a lineage and holds live in <paramref name="holds" />.; staff decisions read <paramref name="staff" />, empty by default.</summary>
-    public static WebApplicationFactory<AdminApiHostEntryPoint> Create(
+    public static WebApplicationFactory<ApiMarker> Create(
         Guid documentId,
         InMemoryDispositionHoldStore holds,
         CapturingDocumentAuditStore? auditStore = null,

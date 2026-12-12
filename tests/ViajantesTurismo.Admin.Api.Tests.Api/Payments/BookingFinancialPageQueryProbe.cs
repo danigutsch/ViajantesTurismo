@@ -14,7 +14,7 @@ internal sealed class BookingFinancialPageQueryProbe : IPaymentFinancialQuerySer
     }
 
     /// <summary>Creates an endpoint test host with the requested workflow feature flag.</summary>
-    public WebApplicationFactory<AdminApiHostEntryPoint> CreateHost(bool enabled) =>
+    public WebApplicationFactory<ApiMarker> CreateHost(bool enabled) =>
         AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IPaymentFinancialQueryService>();

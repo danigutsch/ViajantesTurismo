@@ -18,8 +18,8 @@ namespace ViajantesTurismo.HostedTests.Catalog.Infrastructure.Tours;
 internal static class CatalogPublicTourBrowsingTestHost
 {
     /// <summary>Uses the production EF tour, gallery and media readers for the configured test host.</summary>
-    public static WebApplicationFactory<CatalogApiHostEntryPoint> Connect(
-        WebApplicationFactory<CatalogApiHostEntryPoint> host, string connectionString,
+    public static WebApplicationFactory<CatalogApiMarker> Connect(
+        WebApplicationFactory<CatalogApiMarker> host, string connectionString,
         DbCommandInterceptor? queryInterceptor = null) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {

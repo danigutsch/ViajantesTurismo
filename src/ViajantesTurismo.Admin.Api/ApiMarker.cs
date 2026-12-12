@@ -1,9 +1,9 @@
 namespace ViajantesTurismo.Admin.Api;
 
 /// <summary>
-/// Serves as an assembly marker for the API project.
+/// Identifies the Admin API assembly, for architecture tests and as the entry point type of test hosts.
 /// </summary>
-public static class ApiMarker
+public sealed class ApiMarker
 {
     /// <summary>
     /// Gets the API assembly.

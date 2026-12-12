@@ -15,10 +15,10 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
     private readonly TestPublicMediaImageStore media = new();
     private readonly InMemoryObjectStore objects = MediaObjectStoreTestFactory.Create();
     private readonly TestPhotoCreditStore credits = new();
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalogRoot;
-    private readonly WebApplicationFactory<CatalogApiHostEntryPoint> catalog;
+    private readonly WebApplicationFactory<CatalogApiMarker> catalogRoot;
+    private readonly WebApplicationFactory<CatalogApiMarker> catalog;
     private readonly List<WebApplicationFactory<App>> frontends = [];
-    private readonly List<WebApplicationFactory<CatalogApiHostEntryPoint>> catalogReplicas = [];
+    private readonly List<WebApplicationFactory<CatalogApiMarker>> catalogReplicas = [];
     private readonly bool sensitiveCircuitBreaker;
     private readonly IReadOnlyDictionary<string, string?>? frontendConfiguration;
     private readonly ISharedFixedWindowStore? sharedQuota;
@@ -205,7 +205,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
 
     private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress) => CreateCatalogHandler(peerAddress, catalog);
 
-    private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress, WebApplicationFactory<CatalogApiHostEntryPoint> replica)
+    private HttpMessageHandler CreateCatalogHandler(IPAddress peerAddress, WebApplicationFactory<CatalogApiMarker> replica)
     {
         return replica.Server.CreateHandler(context =>
         {
