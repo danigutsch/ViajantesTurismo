@@ -469,7 +469,9 @@ else
 
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the customer")).For(outcome.Kind);
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the customer"))
+                    .With(HttpOutcomeKind.NotFound, "This customer was removed after you opened it. Your changes are not saved.")
+                    .For(outcome.Kind);
                 return;
             }
 

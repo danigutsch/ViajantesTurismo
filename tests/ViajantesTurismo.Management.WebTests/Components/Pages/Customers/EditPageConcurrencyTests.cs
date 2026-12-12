@@ -70,4 +70,22 @@ public sealed class EditPageConcurrencyTests : BunitContext
         cut.Find("#firstName").GetAttribute("value").ShouldBe("Beatriz");
         EditPageActions.StoredFirstName(api).ShouldBe("Ana");
     }
+
+    [Fact]
+    public async Task A_customer_removed_after_the_page_opened_it_is_named_as_the_reason()
+    {
+        // Arrange
+        using var api = new LostReplyAdminApi(this);
+        var cut = await EditPageActions.Open(this, Xunit.TestContext.Current.CancellationToken);
+        LostReplyAdminApi.RaiseVersion(api.OnlyRecord());
+        api.ReadFailure = HttpStatusCode.NotFound;
+
+        // Act
+        await cut.Find("#firstName").ChangeAsync("Beatriz");
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("[role='alert']").TextContent.Trim().ShouldBe("This customer was removed after you opened it. Your changes are not saved.");
+        cut.Find("#firstName").GetAttribute("value").ShouldBe("Beatriz");
+    }
 }
