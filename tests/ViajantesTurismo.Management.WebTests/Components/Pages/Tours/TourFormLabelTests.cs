@@ -37,7 +37,7 @@ public class TourFormLabelTests : BunitContext
         // Act
         var createPage = Render<Add>();
         var editPage = Render<Edit>(parameters => parameters.Add(page => page.Id, tour.Id));
-        await editPage.WaitForStateAsync(() => editPage.FindAll("input#identifier").Count > 0, TimeSpan.FromSeconds(2));
+        await editPage.WaitForStateAsync(() => editPage.FindAll("input#identifier").Count > 0);
 
         // Assert
         var controlSelector = $"{controlTag}#{fieldId}";

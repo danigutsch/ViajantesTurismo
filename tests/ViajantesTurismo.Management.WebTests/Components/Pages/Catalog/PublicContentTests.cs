@@ -23,11 +23,11 @@ public sealed class PublicContentTests : BunitContext
 
         // Act
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
         cut.Find("button.list-group-item").Click();
 
         // Assert
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero");
         cut.Markup.ShouldContain("ReviewRequired", StringComparison.Ordinal);
         cut.Markup.ShouldContain("Review-required text", StringComparison.Ordinal);
     }
@@ -62,7 +62,7 @@ public sealed class PublicContentTests : BunitContext
 
         // Act
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("couldn't load public content", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("couldn't load public content", StringComparison.Ordinal));
 
         // Assert
         var alert = cut.Find(".alert-danger");
@@ -74,7 +74,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#en-us-title").Change("Welcome");
@@ -93,7 +93,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#source-language").Change(PublicContentLanguageTags.PortugueseBrazil);
@@ -115,9 +115,9 @@ public sealed class PublicContentTests : BunitContext
         content.SourceLanguage = string.Empty;
         publicContentApi.Content = [content];
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
         cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero");
 
         // Act
         cut.Find("button.btn-outline-primary").Click();
@@ -132,7 +132,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#en-us-title").Change("Welcome");
@@ -151,7 +151,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Assert
         string[] inputIds =
@@ -183,7 +183,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -194,7 +194,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
         publicContentApi.SavedKey.ShouldBe("home.hero");
         publicContentApi.SavedRequest.ShouldNotBeNull();
         publicContentApi.SavedRequest.Variants.ShouldContain(variant => variant.Language == PublicContentLanguageTags.EnglishUnitedStates && variant.Title == "Welcome");
@@ -208,7 +208,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -217,7 +217,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
         publicContentApi.SavedRequest.ShouldNotBeNull();
         var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
         portugueseVariant.RequiresHumanReview.ShouldBeTrue();
@@ -230,7 +230,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -246,7 +246,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#en-us-title").Change("Welcome");
@@ -267,16 +267,16 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.Content = [PublicContentTestsHelpers.CreateContent("home.hero")];
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
         cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.hero");
 
         // Act
         cut.Find("#pt-br-review").Change(false);
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
         cut.Markup.ShouldNotContain("Confirm human review", StringComparison.Ordinal);
         publicContentApi.SavedRequest.ShouldNotBeNull();
         var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
@@ -288,7 +288,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -300,7 +300,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
         publicContentApi.SavedRequest.ShouldNotBeNull();
         var portugueseVariant = publicContentApi.SavedRequest.Variants.ShouldHaveSingleItem(variant => variant.Language == PublicContentLanguageTags.PortugueseBrazil);
         portugueseVariant.RequiresHumanReview.ShouldBeFalse();
@@ -315,7 +315,7 @@ public sealed class PublicContentTests : BunitContext
             "Validation failed",
             new Dictionary<string, string[]> { [nameof(PublicContentVariantDto.Title)] = [hostile] });
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -326,7 +326,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save public content", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
@@ -340,7 +340,7 @@ public sealed class PublicContentTests : BunitContext
             "Validation failed",
             new Dictionary<string, string[]> { ["key"] = ["Key is already used."] });
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -349,7 +349,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("#pt-br-title").Change("Bem-vindo");
         cut.Find("#pt-br-body").Change("Pedale conosco");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
         // Assert
         var fieldGroup = cut.Find("#content-key").ParentElement.ShouldNotBeNull();
@@ -369,14 +369,14 @@ public sealed class PublicContentTests : BunitContext
             "Validation failed",
             new Dictionary<string, string[]> { ["key"] = ["Key is already used."] });
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change("Welcome");
         cut.Find("#en-us-body").Change("Ride with us");
         cut.Find("#pt-br-title").Change("Bem-vindo");
         cut.Find("#pt-br-body").Change("Pedale conosco");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
         // Act
         var newEntryButtons = cut.FindAll("button").Where(button => button.TextContent.Trim() == "New entry").ToList();
@@ -395,7 +395,7 @@ public sealed class PublicContentTests : BunitContext
             "Validation failed",
             new Dictionary<string, string[]> { ["Key"] = [hostile] });
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -404,7 +404,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("#pt-br-title").Change("Bem-vindo");
         cut.Find("#pt-br-body").Change("Pedale conosco");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
         // Assert
         cut.FindAll("script").ShouldBeEmpty();
@@ -419,7 +419,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.ValidationException = new ContractValidationException("Validation problem response body was malformed.");
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("#content-key").Change("home.hero");
@@ -430,7 +430,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.Markup.Contains("couldn't save public content", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("couldn't save public content", StringComparison.Ordinal));
         cut.Find(".alert-danger").TextContent.ShouldContain("couldn't save public content", StringComparison.Ordinal);
     }
 
@@ -439,7 +439,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
 
         // Act
         cut.Find("form").Submit();
@@ -458,7 +458,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.Content = [PublicContentTestsHelpers.CreateContent("home.hero")];
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("home.hero", StringComparison.Ordinal));
         publicContentApi.Content = [];
 
         // Act
@@ -474,7 +474,7 @@ public sealed class PublicContentTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change("Welcome");
         cut.Find("#en-us-body").Change("Ride with us");
@@ -494,7 +494,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.ThrowOnSaveContent = true;
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change("Welcome");
         cut.Find("#en-us-body").Change("Ride with us");
@@ -505,7 +505,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldBe("We couldn't save public content right now. Please try again.");
         cut.Markup.ShouldNotContain("HTTP transport failed", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
@@ -518,7 +518,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.ThrowOnSaveContent = true;
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change("Welcome");
         cut.Find("#en-us-body").Change("Ride with us");
@@ -527,10 +527,10 @@ public sealed class PublicContentTests : BunitContext
 
         // Act
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         publicContentApi.ThrowOnSaveContent = false;
         cut.Find("form").Submit();
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
 
         // Assert
         publicContentApi.SentIds.ShouldHaveCount(2);
@@ -548,14 +548,14 @@ public sealed class PublicContentTests : BunitContext
         var loaded = PublicContentTestsHelpers.CreateContent("HOME.HERO");
         publicContentApi.Content = [loaded];
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("HOME.HERO", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("HOME.HERO", StringComparison.Ordinal));
         cut.Find("button.list-group-item").Click();
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "HOME.HERO", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "HOME.HERO");
 
         // Act
         cut.Find("#content-key").Change(key);
         cut.Find("form").Submit();
-        cut.WaitForState(() => publicContentApi.SavedRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => publicContentApi.SavedRequest is not null);
 
         // Assert
         publicContentApi.SentIds.ShouldHaveCount(1);
@@ -569,7 +569,7 @@ public sealed class PublicContentTests : BunitContext
         // Arrange
         publicContentApi.ConflictOnSaveContent = true;
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change("Welcome");
         cut.Find("#en-us-body").Change("Ride with us");
@@ -580,7 +580,7 @@ public sealed class PublicContentTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldBe("Another entry already uses this key. Open it from the list to change it.");
         cut.Markup.ShouldNotContain("Public content saved", StringComparison.Ordinal);
     }

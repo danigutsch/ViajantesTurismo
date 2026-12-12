@@ -24,7 +24,7 @@ public sealed class PublicContentValidationTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change(new string('t', titleLength));
         cut.Find("#en-us-body").Change("Ride with us");
@@ -56,13 +56,13 @@ public sealed class PublicContentValidationTests : BunitContext
             }
         ];
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("home.legacy", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("home.legacy", StringComparison.Ordinal));
 
         // Act
         cut.Find("button.list-group-item").Click();
 
         // Assert
-        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.legacy", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#content-key").GetAttribute("value") == "home.legacy");
         cut.Find("#source-language").GetAttribute("value").ShouldBe(PublicContentLanguageTags.PortugueseBrazil);
         string.IsNullOrEmpty(cut.Find("#en-us-title").GetAttribute("value")).ShouldBeTrue();
         string.IsNullOrEmpty(cut.Find("#pt-br-title").GetAttribute("value")).ShouldBeTrue();

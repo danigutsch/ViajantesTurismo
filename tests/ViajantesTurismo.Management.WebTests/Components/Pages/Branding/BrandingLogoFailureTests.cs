@@ -26,7 +26,7 @@ public sealed class BrandingLogoFailureTests : BunitContext
         // Arrange
         brandingApi.ReturnEmptyGetResponse = true;
         var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Markup.Contains("couldn't load branding", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("couldn't load branding", StringComparison.Ordinal));
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
@@ -42,14 +42,14 @@ public sealed class BrandingLogoFailureTests : BunitContext
     {
         // Arrange
         var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
         var oversized = new byte[(1024 * 1024) + 1];
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(oversized, "logo.png", contentType: "image/png"));
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
         cut.Find("#branding-logo-error").TextContent.ShouldBe("The logo is larger than 1 MiB. Choose a smaller image.");
         brandingApi.UploadedContent.ShouldBeNull();
     }
@@ -62,13 +62,13 @@ public sealed class BrandingLogoFailureTests : BunitContext
         // Arrange
         brandingApi.UploadFailureStatus = status;
         var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
 
         // Act
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary([1, 2, 3], "logo.png", contentType: "image/png"));
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
         cut.Find("#branding-logo-error").TextContent.ShouldBe(expected);
         cut.Find("#branding-logo-status").TextContent.ShouldBe("No logo is set.");
     }
@@ -78,7 +78,7 @@ public sealed class BrandingLogoFailureTests : BunitContext
     {
         // Arrange
         var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
         brandingApi.ReturnEmptyGetResponse = true;
 
         // Act
@@ -96,14 +96,14 @@ public sealed class BrandingLogoFailureTests : BunitContext
         // Arrange
         brandingApi.Branding.LogoUri = GeneratedLogoUri;
         var cut = Render<BrandingPage>();
-        cut.WaitForState(() => cut.Find("#branding-logo-status").TextContent == "A logo is set.", TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Find("#branding-logo-status").TextContent == "A logo is set.");
         brandingApi.UploadFailureStatus = HttpStatusCode.ServiceUnavailable;
 
         // Act
         cut.Find("button:contains('Remove logo')").Click();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
         cut.Find("#branding-logo-error").TextContent.ShouldBe("The logo scanner is unavailable. Try again later.");
         cut.Find("#branding-logo-status").TextContent.ShouldBe("A logo is set.");
         cut.Markup.ShouldNotContain("Logo removed.", StringComparison.Ordinal);

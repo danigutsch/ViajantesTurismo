@@ -53,7 +53,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Total: 3", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Total: 3", StringComparison.Ordinal));
 
         // Assert
         var badges = cut.FindAll("span.badge.bg-secondary");
@@ -70,7 +70,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Pending: 2", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Pending: 2", StringComparison.Ordinal));
 
         // Assert
         var badges = cut.FindAll("span.badge.bg-warning");
@@ -87,7 +87,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Confirmed: 2", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Confirmed: 2", StringComparison.Ordinal));
 
         // Assert
         var badges = cut.FindAll("span.badge.bg-success");
@@ -100,7 +100,7 @@ public class IndexPageTests : BunitContext
         // Arrange
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll(".card-header").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".card-header").Count > 0);
 
         // Assert
         cut.Markup.ShouldContain("Total: 0", StringComparison.Ordinal);
@@ -120,7 +120,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Pending: 1", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Pending: 1", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Pending: 1", StringComparison.Ordinal);
@@ -137,7 +137,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Confirmed: 1", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Confirmed: 1", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Confirmed: 1", StringComparison.Ordinal);
@@ -157,7 +157,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("Total: 7", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Total: 7", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Total: 7", StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.FindAll(".card-header").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".card-header").Count > 0);
 
         // Assert
         cut.Markup.ShouldContain("Completed: 2", StringComparison.Ordinal);
@@ -217,11 +217,11 @@ public class IndexPageTests : BunitContext
 
         // Act
         var cut = Render<Index>();
-        cut.WaitForState(() => cut.Markup.Contains("BOOKING-010", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("BOOKING-010", StringComparison.Ordinal));
         var firstPage = cut.Markup;
         var paginator = cut.FindComponent<Paginator>();
         await cut.InvokeAsync(() => paginator.Instance.State.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => cut.Markup.Contains("BOOKING-020", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("BOOKING-020", StringComparison.Ordinal));
         ColumnBase<GetBookingDto> sortColumn = sort == BookingPageSort.BookingDate
             ? cut.FindComponent<PropertyColumn<GetBookingDto, DateTime>>().Instance
             : cut.FindComponents<TemplateColumn<GetBookingDto>>().ShouldHaveSingleItem(column => column.Instance.Title == title).Instance;

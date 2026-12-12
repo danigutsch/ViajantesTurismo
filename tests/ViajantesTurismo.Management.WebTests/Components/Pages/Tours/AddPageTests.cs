@@ -109,7 +109,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => form.Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".validation-message").Count > 0 || cut.FindAll("ul.validation-errors").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".validation-message").Count > 0 || cut.FindAll("ul.validation-errors").Count > 0);
 
         var validationErrors = cut.FindAll("ul.validation-errors, .validation-message");
         validationErrors.ShouldNotBeEmpty();
@@ -136,7 +136,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => form.Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var successAlert = cut.Find(".alert-success");
         successAlert.TextContent.ShouldContain("Tour created successfully!", StringComparison.Ordinal);
@@ -162,7 +162,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var successAlert = cut.Find(".alert-success");
         var buttons = successAlert.QuerySelectorAll("button, a.btn");
@@ -203,7 +203,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var detailsLink = cut.FindAll("a.btn")
             .First(link => link.TextContent.Contains("View Tour Details", StringComparison.Ordinal));
@@ -228,13 +228,13 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("input#maxCustomers").Change("15"));
 
         await cut.InvokeAsync(() => cut.Find("form").Submit());
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var createAnotherButton = cut.FindAll("button").First(b => b.TextContent.Contains("Create Another Tour", StringComparison.Ordinal));
         await cut.InvokeAsync(() => createAnotherButton.Click());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count == 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count == 0);
         cut.FindAll(".alert-success").ShouldBeEmpty();
     }
 
@@ -262,8 +262,7 @@ public class AddPageTests : BunitContext
         var isCreating = cut.Find("button[type='submit']").TextContent.Contains("Creating...", StringComparison.Ordinal)
                 || cut.FindAll(".alert-success").Count > 0;
         await cut.WaitForAssertionAsync(() =>
-            isCreating.ShouldBeTrue(),
-            TimeSpan.FromSeconds(2));
+            isCreating.ShouldBeTrue());
     }
 
     [Fact]
@@ -287,7 +286,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count > 0);
 
         var errorAlert = cut.Find(".alert-danger");
         errorAlert.TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
@@ -322,7 +321,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Tour name already exists.", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Tour name already exists.", StringComparison.Ordinal));
 
         var errorAlert = cut.Find(".alert-danger");
         errorAlert.TextContent.ShouldContain("Please correct the highlighted fields.", StringComparison.Ordinal);
@@ -354,7 +353,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
@@ -380,7 +379,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldContain("We couldn't create the tour right now. Please try again.", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("secret connection string", StringComparison.Ordinal);
         _failures.Reports.ShouldBe([(nameof(InvalidOperationException), "tours.create")]);
@@ -452,7 +451,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var outcome = await _fakeToursApi.GetTourPage(1, TourPageSort.Default, descending: false, Xunit.TestContext.Current.CancellationToken);
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
@@ -485,7 +484,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0, TimeSpan.FromSeconds(2));
+        await cut.WaitForStateAsync(() => cut.FindAll(".alert-success").Count > 0);
 
         var ct = Xunit.TestContext.Current.CancellationToken;
         var outcome = await _fakeToursApi.GetTourPage(1, TourPageSort.Default, descending: false, ct);

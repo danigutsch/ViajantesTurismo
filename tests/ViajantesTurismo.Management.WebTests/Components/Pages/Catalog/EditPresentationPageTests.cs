@@ -26,7 +26,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("#title").Change("Published Tour");
         cut.Find("#slug").Change("published-tour");
         cut.Find("#summary").Change("A concise tour summary.");
@@ -35,7 +35,7 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.Find("#seoTitle").Change("Published Tour SEO");
         cut.Find("#seoDescription").Change("Search description for Published Tour.");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.Markup.Contains("Catalog presentation updated", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog presentation updated", StringComparison.Ordinal));
 
         // Assert
         var updated = catalogApi.Tours.ShouldHaveSingleItem();
@@ -61,9 +61,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
         cut.Find("#publish").Click();
-        cut.WaitForState(() => cut.Markup.Contains("Catalog tour published", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog tour published", StringComparison.Ordinal));
 
         // Assert
         cut.Find("#publication-status").TextContent.ShouldContain("Published", StringComparison.Ordinal);
@@ -83,7 +83,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
         cut.Find("#summary").Change("An unsaved summary change.");
 
         // Assert
@@ -103,9 +103,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal));
         cut.Find("#unpublish").Click();
-        cut.WaitForState(() => cut.Markup.Contains("Catalog tour unpublished", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog tour unpublished", StringComparison.Ordinal));
 
         // Assert
         cut.Find("#publication-status").TextContent.ShouldContain("Draft", StringComparison.Ordinal);
@@ -125,7 +125,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Published", StringComparison.Ordinal));
 
         // Assert
         cut.Find("#title").HasAttribute("disabled").ShouldBeTrue();
@@ -143,7 +143,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.Markup.Contains("Catalog tour not found", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog tour not found", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Catalog tour not found", StringComparison.Ordinal);
@@ -156,14 +156,14 @@ public sealed class EditPresentationPageTests : BunitContext
         var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
         catalogApi.Tours = [tour];
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         catalogApi.Tours = [];
 
         // Act
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.Markup.Contains("Catalog tour not found", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog tour not found", StringComparison.Ordinal));
         cut.FindAll("form").ShouldBeEmpty();
     }
 
@@ -175,7 +175,7 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.Markup.Contains("could not be loaded", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("could not be loaded", StringComparison.Ordinal));
 
         // Assert
         cut.Markup.ShouldContain("Catalog tour presentation could not be loaded", StringComparison.Ordinal);
@@ -194,9 +194,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
@@ -216,9 +216,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
         // Assert
         var fieldGroup = cut.Find("#slug").ParentElement.ShouldNotBeNull();
@@ -239,9 +239,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".validation-message").Count > 0);
 
         // Assert
         cut.FindAll("script").ShouldBeEmpty();
@@ -263,9 +263,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
@@ -284,9 +284,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#error-summary").Count == 1);
 
         // Assert
         var summary = cut.Find("#error-summary");
@@ -313,9 +313,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
         cut.Find("#publish").Click();
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour publication could not be changed", StringComparison.Ordinal);
@@ -333,9 +333,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.Markup.Contains("Catalog tour presentation could not be saved", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Catalog tour presentation could not be saved", StringComparison.Ordinal));
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
@@ -351,11 +351,11 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("#title").Change("My unsaved title");
         cut.Find("#summary").Change("My unsaved summary");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.Markup.Contains("reload", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("reload", StringComparison.OrdinalIgnoreCase));
 
         // Assert
         cut.Find(".alert-danger").TextContent.ShouldContain("reload", StringComparison.OrdinalIgnoreCase);
@@ -374,10 +374,10 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("#title").Change("Pending title");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase));
 
         // Assert
         cut.Find(".alert-success").TextContent.ShouldContain("reload", StringComparison.OrdinalIgnoreCase);
@@ -394,9 +394,9 @@ public sealed class EditPresentationPageTests : BunitContext
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
         cut.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Contains("Publish", StringComparison.Ordinal)).Click();
-        cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("accepted", StringComparison.OrdinalIgnoreCase));
 
         // Assert
         cut.Markup.ShouldContain("Status: Draft", StringComparison.Ordinal);
@@ -412,7 +412,7 @@ public sealed class EditPresentationPageTests : BunitContext
         var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
         catalogApi.Tours = [tour];
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
         cut.Find("#title").Change(string.Empty);
 
         // Act
@@ -434,13 +434,13 @@ public sealed class EditPresentationPageTests : BunitContext
         catalogApi.Tours = [tour];
         catalogApi.FailTransportOnUpdate = true;
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Draft Tour", StringComparison.Ordinal));
 
         // Act
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldBe("Catalog tour presentation could not be saved. Try again later.");
         cut.Markup.ShouldNotContain("HTTP transport failed", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Catalog presentation updated", StringComparison.Ordinal);
@@ -454,13 +454,13 @@ public sealed class EditPresentationPageTests : BunitContext
         catalogApi.Tours = [tour];
         catalogApi.FailTransportOnPublication = true;
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
-        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Status: Draft", StringComparison.Ordinal));
 
         // Act
         cut.Find("#publish").Click();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
         cut.Find(".alert-danger").TextContent.ShouldBe("Catalog tour publication could not be changed. Reload the tour and try again.");
         cut.Markup.ShouldNotContain("HTTP transport failed", StringComparison.Ordinal);
         cut.Markup.ShouldContain("Status: Draft", StringComparison.Ordinal);

@@ -22,7 +22,7 @@ public sealed class PublicContentVariantErrorSummaryTests : BunitContext
     {
         // Arrange
         var cut = Render<PublicContent>();
-        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("No public content entries yet", StringComparison.Ordinal));
         cut.Find("#content-key").Change("home.hero");
         cut.Find("#en-us-title").Change(new string('t', CatalogContractConstants.MaxNameLength + 1));
         cut.Find("#en-us-body").Change("Ride with us");

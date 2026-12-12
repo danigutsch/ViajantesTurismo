@@ -117,12 +117,12 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.Markup.Contains("Editor-provided", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Editor-provided", StringComparison.Ordinal));
         var previewPath = cut.Find("img").GetAttribute("src");
         cut.Find("button.btn-outline-primary").Click();
-        cut.WaitForState(() => cut.Markup.Contains("A cyclist riding through a mountain pass.", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("A cyclist riding through a mountain pass.", StringComparison.Ordinal));
         cut.Find("button.btn-primary").Click();
-        cut.WaitForState(() => catalogApi.LastAccessibilityReviewRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => catalogApi.LastAccessibilityReviewRequest is not null);
 
         // Assert
         var request = catalogApi.LastAccessibilityReviewRequest.ShouldNotBeNull();
@@ -159,11 +159,10 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(
-            () => cut.Markup.Contains("Accessibility text approved for publication.", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2));
+            () => cut.Markup.Contains("Accessibility text approved for publication.", StringComparison.Ordinal));
 
         // Assert
         cut.FindAll("[role='status']").Select(element => element.TextContent)
@@ -198,8 +197,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
         cut.WaitForState(
-            () => cut.Markup.Contains("No images require accessibility review.", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2));
+            () => cut.Markup.Contains("No images require accessibility review.", StringComparison.Ordinal));
 
         // Assert
         cut.Find("[role='status']").TextContent.ShouldBe("No images require accessibility review.");
@@ -231,9 +229,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
         cut.Find("button.btn-primary").Click();
-        cut.WaitForState(() => catalogApi.LastAccessibilityReviewRequest is not null, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => catalogApi.LastAccessibilityReviewRequest is not null);
 
         // Assert
         var request = catalogApi.LastAccessibilityReviewRequest.ShouldNotBeNull();
@@ -266,11 +264,10 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
         cut.Find("button.btn-primary").Click();
         cut.WaitForState(
-            () => cut.Markup.Contains("The next image could not be loaded.", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2));
+            () => cut.Markup.Contains("The next image could not be loaded.", StringComparison.Ordinal));
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("The next image could not be loaded. Refresh the page and try again.");
@@ -287,8 +284,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
         cut.WaitForState(
-            () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2));
+            () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal));
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Images could not be loaded. Try again later.");
@@ -307,8 +303,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
         cut.WaitForState(
-            () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(2));
+            () => cut.Markup.Contains("Images could not be loaded.", StringComparison.Ordinal));
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Images could not be loaded. Try again later.");
@@ -334,9 +329,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
         cut.Find("button.btn-primary").Click();
-        cut.WaitForState(() => cut.Markup.Contains("Image was not found.", StringComparison.Ordinal), TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.Markup.Contains("Image was not found.", StringComparison.Ordinal));
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Image was not found.");
@@ -366,9 +361,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
 
         // Act
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-primary").Count == 1);
         cut.Find("button.btn-primary").Click();
-        cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1);
 
         // Assert
         cut.Find("[role='alert']").TextContent.ShouldBe("Accessibility text could not be saved. Try again later.");
@@ -392,13 +387,13 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         ];
         catalogApi.Draft = null;
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
-        cut.WaitForState(() => cut.FindAll("button.btn-outline-primary").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("button.btn-outline-primary").Count == 1);
 
         // Act
         cut.Find("button.btn-outline-primary").Click();
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("[role='alert']").Count == 1);
         cut.Find("[role='alert']").TextContent.ShouldBe("Image was not found.");
         cut.Find("#altText").GetAttribute("value").ShouldBe("Cyclists crossing a mountain pass.");
     }
@@ -424,7 +419,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("img").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("img").Count == 1);
         cut.Find("img").GetAttribute("src").ShouldBe($"/catalog/media/images/{image.Id}/preview/320/{expectedFormat}");
     }
 
@@ -447,7 +442,7 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
         var cut = Render<ReviewImageAccessibility>(parameters => parameters.Add(component => component.Id, Guid.CreateVersion7()));
 
         // Assert
-        cut.WaitForState(() => cut.FindAll("#altText").Count == 1, TimeSpan.FromSeconds(2));
+        cut.WaitForState(() => cut.FindAll("#altText").Count == 1);
         cut.FindAll("img").ShouldBeEmpty();
     }
 }
