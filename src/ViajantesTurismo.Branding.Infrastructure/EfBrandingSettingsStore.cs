@@ -146,10 +146,19 @@ internal sealed class EfBrandingSettingsStore(
     {
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using var _ = transaction.ConfigureAwait(false);
-        await PostgreSqlBrandingLogos.InsertOrReuse(dbContext, logo, timeProvider.GetUtcNow(), ct).ConfigureAwait(false);
-        current.ApplyLogoRevision(settings, logo.Sha256);
-        await CommitRevision(current, ct).ConfigureAwait(false);
-        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await PostgreSqlBrandingLogos.InsertOrReuse(dbContext, logo, timeProvider.GetUtcNow(), ct).ConfigureAwait(false);
+            current.ApplyLogoRevision(settings, logo.Sha256);
+            await CommitRevision(current, ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The revision was not stored, so a later read through this store must not return the tracked copy of it.
+            dbContext.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     /// <inheritdoc />
