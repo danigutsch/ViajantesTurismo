@@ -1,9 +1,11 @@
+using System.Net;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Testing;
 
@@ -90,5 +92,46 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixt
         results.Count(result => result.IsSuccess).ShouldBe(1);
         var conflict = results.Where(result => result.IsFailure).ShouldHaveSingleItem();
         conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+    }
+
+    [Fact]
+    public async Task Of_four_first_schedule_approvals_sent_at_once_one_creates_the_staff_directory_and_the_others_conflict()
+    {
+        // Arrange
+        // The pool of a test database has five connections, and the held lock uses one of them.
+        const int simultaneous = 4;
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        await using var setup = scenario.Open();
+        await setup.Migrate(ct);
+        var approvals = new List<ApproveBookingPaymentScheduleCommand>();
+        for (var index = 0; index < simultaneous; index++)
+        {
+            approvals.Add(await setup.DraftSchedule($"first-{index}", ct));
+        }
+
+        await using var api = scenario.StartAdminApi();
+        using var admin = api.CreateClient();
+        PostgreSqlPaymentScenario.Authenticate(admin, "Admin");
+        var client = new BookingPaymentsApiClient(admin);
+        await using var inserts = await scenario.HoldStaffMemberInserts(ct);
+
+        // Act
+        var running = approvals.Select(approval =>
+            client.ApproveSchedule(approval.BookingId, approval.ScheduleId, approval.Input, approval.IdempotencyKey.Value, ct)).ToArray();
+        await inserts.WaitForWaiters(simultaneous, ct);
+        await inserts.Commit(ct);
+        var responses = await Task.WhenAll(running);
+
+        // Assert
+        responses.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        var refused = responses.Where(response => response.StatusCode != HttpStatusCode.OK).ToArray();
+        refused.Length.ShouldBe(simultaneous - 1);
+        refused.ShouldAllSatisfy(response => response.StatusCode.ShouldBe(HttpStatusCode.Conflict));
+        refused.ShouldAllSatisfy(response => response.ProblemCode.ShouldBe(ResultErrorCodes.ConcurrencyConflict));
+        var members = await scenario.ReadStaffMemberSubjects(ct);
+        members.ShouldHaveSingleItem();
+        var directories = await scenario.CountStaffDirectories(ct);
+        directories.ShouldBe(1L);
     }
 }

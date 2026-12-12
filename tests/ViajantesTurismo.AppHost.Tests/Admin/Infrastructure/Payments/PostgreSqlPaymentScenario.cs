@@ -80,6 +80,14 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         return subjects;
     }
 
+    /// <summary>Counts the stored staff directories.</summary>
+    public async Task<long> CountStaffDirectories(CancellationToken ct)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await using var command = dataSource.CreateCommand("SELECT count(*) FROM staff.directory;");
+        return (long)(await command.ExecuteScalarAsync(ct) ?? 0L);
+    }
+
     /// <summary>Seeds a tour with an approved schedule and a 120 euro receipt against a 100 euro installment, leaving 20 euro of customer credit, and returns the booking, receipt and installment ids.</summary>
     public async Task<(Guid BookingId, Guid ReceiptId, Guid InstallmentId)> SeedCustomerCredit(CancellationToken ct)
     {
