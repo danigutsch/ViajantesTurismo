@@ -15,7 +15,7 @@ internal sealed class EditablePublicContentConfiguration : IEntityTypeConfigurat
     {
         entity.ToTable("PublicContent");
 
-        entity.HasKey(content => content.Id);
+        entity.HasKey(content => content.Id).HasUniqueRule(EfPublicContentStore.IdRule);
         entity.Property(content => content.Id).ValueGeneratedNever();
 
         entity.Ignore(content => content.Key);

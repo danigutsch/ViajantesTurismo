@@ -180,6 +180,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         services.AddScoped<CustomerImportConflictDetector>();
         services.AddScoped<CustomerImportWorkflowService>();
         services.AddMediator();
+        services.AddUniqueViolationHandling(AdminUniqueRules.Map);
         return services.BuildServiceProvider();
     }
 

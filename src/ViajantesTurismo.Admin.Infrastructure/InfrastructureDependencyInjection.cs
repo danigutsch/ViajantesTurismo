@@ -12,6 +12,7 @@ using ViajantesTurismo.Admin.Application.Documents.Holds;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
+using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
@@ -106,6 +107,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<ICatalogDeliveryQuery, CatalogDeliveryQuery>();
         builder.Services.AddScoped<IOutboxDeliveryQuery, OutboxDeliveryQuery>();
         builder.Services.AddScoped<IDocumentQueryService, DocumentQueryService>();
+        builder.Services.AddUniqueViolationHandling(AdminUniqueRules.Map);
         builder.Services.AddTourPersistence();
         builder.Services.TryAddScoped<ICustomerStore, CustomerStore>();
         builder.Services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();

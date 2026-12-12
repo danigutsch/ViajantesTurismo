@@ -51,6 +51,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         builder.AddApplication();
         var services = builder.Services;
         services.AddMediator();
+        services.AddUniqueViolationHandling(AdminUniqueRules.Map);
         services.AddSingleton<ViajantesTurismo.Admin.Application.Branding.IBrandingProjectionStore, PaymentTestBrandingProjection>();
         services.AddSingleton(TimeProvider.System);
         services.AddDomainEventDispatch<AdminWriteDbContext>();

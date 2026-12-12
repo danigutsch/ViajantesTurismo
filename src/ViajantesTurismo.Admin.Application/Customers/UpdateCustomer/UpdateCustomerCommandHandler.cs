@@ -59,14 +59,7 @@ public sealed class UpdateCustomerCommandHandler(
             return revisionResult;
         }
 
-        try
-        {
-            await unitOfWork.SaveEntities(ct);
-        }
-        catch (CustomerEmailConflictException)
-        {
-            return CustomerErrors.EmailAlreadyExists();
-        }
+        await unitOfWork.SaveEntities(ct);
 
         return Result.Ok();
     }

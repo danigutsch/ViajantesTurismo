@@ -2,7 +2,6 @@ using SharedKernel.BuildingBlocks;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Customers;
 
 namespace ViajantesTurismo.HostedTests.Admin.Infrastructure.Customers;
 
@@ -56,9 +55,9 @@ public sealed class CustomerEmailPostgreSqlTests(PostgreSqlTestServerFixture fix
         var foundAsciiI = await Scenario.GetByEmail("indigo@example.com", ct);
         var foundAccentedCase = await Scenario.GetByEmail("émile@example.com", ct);
         Func<Task> duplicateInsert = () => Scenario.AddCustomer("TRAVELER@example.com", ct);
-        var exception = await duplicateInsert.ShouldThrow<CustomerEmailConflictException>();
+        var exception = await duplicateInsert.ShouldThrow<UniqueConstraintViolationException>();
         Func<Task> duplicateAsciiI = () => Scenario.AddCustomer("indigo@example.com", ct);
-        _ = await duplicateAsciiI.ShouldThrow<CustomerEmailConflictException>();
+        _ = await duplicateAsciiI.ShouldThrow<UniqueConstraintViolationException>();
         var count = await Scenario.CountCustomers(ct);
 
         // Assert
@@ -69,7 +68,7 @@ public sealed class CustomerEmailPostgreSqlTests(PostgreSqlTestServerFixture fix
         assertedAsciiI.ContactInfo.Email.Value.ShouldBe("indigo@example.com");
         var assertedAccentedCase = foundAccentedCase.ShouldNotBeNull();
         assertedAccentedCase.ContactInfo.Email.Value.ShouldBe("émile@example.com");
-        var dbUpdateException = exception.InnerException.ShouldBeOfType<UniqueConstraintViolationException>().InnerException.ShouldBeOfType<DbUpdateException>();
+        var dbUpdateException = exception.InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = dbUpdateException.InnerException.ShouldBeOfType<PostgresException>();
         postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
         postgresException.ConstraintName.ShouldBe("UX_CustomerContactInfo_Email");

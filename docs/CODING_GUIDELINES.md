@@ -599,8 +599,12 @@ replays a command, so a repeat is always a new request from the caller, and the 
     to generate a `Guid` on add. `ClientGeneratedKeyConventionTests` fails when a non-owned entity of the Admin,
     Branding or Catalog model has a key generated on add.
 - A repeated create fails with `409 Conflict` and the problem code `already_created`. The handler checks for the
-    identifier first, and the primary key decides between two requests that run at the same time. `CallerSentIds` lists
-    the records whose primary-key violation means a repeat; add a new record to it.
+    identifier first, and the primary key decides between two requests that run at the same time. The key of such a
+    record has a unique rule, `entity.HasKey(...).HasUniqueRule(...)`. In Admin the rule is
+    `AdminUniqueRules.CallerSentId`.
+- `AdminUniqueRules` maps each unique rule to the error that the handler returns when it finds the same conflict first,
+    and `AdminUniqueViolationBehavior` answers with it after the rollback. Handlers do not catch a unique violation.
+    Catalog stores save through `SaveChangesAsResult` or name the rule in their own exception.
 - Any other conflict, such as a key that another entry uses, has a different problem code. Clients decide by the code,
     never by the message. See [Repeated creates](API_CLIENT_BOUNDARIES.md#repeated-creates).
 - An operation that already carries an `Idempotency-Key` or a request identifier does not take a second one. The key

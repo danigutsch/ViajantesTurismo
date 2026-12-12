@@ -50,7 +50,7 @@ public sealed class CustomerImportWorkflowEdgeTests
         var store = new ScriptedCustomerStore(inner, call => call == 1);
         var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(inner, "other@example.com");
         var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(handler.Handle), TimeProvider.System);
+        var sut = new CustomerImportWorkflowService(store, new CustomerImportConflictDetector(store), new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
         var csv = CustomerImportWorkflowScenario.Csv(CustomerImportWorkflowCsvRows.Build("Ana", "Silva", "ana@example.com"));
 
         // Act

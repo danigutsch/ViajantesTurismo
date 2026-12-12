@@ -129,7 +129,7 @@ public sealed class CustomerImportWorkflowServiceTests
         var conflictDetector = new CustomerImportConflictDetector(store);
         var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(store, email);
         var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(handler.Handle), TimeProvider.System);
+        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
 
         // Act
         var result = await sut.Import(csv, TestContext.Current.CancellationToken);
@@ -152,7 +152,7 @@ public sealed class CustomerImportWorkflowServiceTests
         var conflictDetector = new CustomerImportConflictDetector(store);
         var unitOfWork = new ConcurrentCustomerEmailConflictUnitOfWork(store, email);
         var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(handler.Handle), TimeProvider.System);
+        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
 
         // Act
         var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);
@@ -175,7 +175,7 @@ public sealed class CustomerImportWorkflowServiceTests
         var conflictDetector = new CustomerImportConflictDetector(store);
         var unitOfWork = new RolledBackCustomerEmailConflictUnitOfWork(store);
         var handler = new CustomerImportCommandHandler(store, unitOfWork, TimeProvider.System);
-        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(handler.Handle), TimeProvider.System);
+        var sut = new CustomerImportWorkflowService(store, conflictDetector, new CustomerImportTestSender(CustomerImportPipeline.Around(handler)), TimeProvider.System);
 
         // Act
         var result = await sut.Commit(csv, new Dictionary<string, string>(), TestContext.Current.CancellationToken);

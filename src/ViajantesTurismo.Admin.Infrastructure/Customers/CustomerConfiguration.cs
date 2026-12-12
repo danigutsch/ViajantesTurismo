@@ -12,7 +12,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     /// <summary>Configures the customer key, owned tables and unique email index.</summary>
     public void Configure(EntityTypeBuilder<Customer> entity)
     {
-        entity.HasKey(customer => customer.Id);
+        entity.HasKey(customer => customer.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(customer => customer.Id).ValueGeneratedNever();
         entity.Property(customer => customer.Version).IsConcurrencyToken();
 

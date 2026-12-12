@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Privacy;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Privacy;
@@ -11,7 +12,7 @@ internal sealed class SubjectRequestCaseConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<SubjectRequestCase> entity)
     {
         entity.ToTable(PrivacySchema.SubjectRequestsTable, PrivacySchema.Name);
-        entity.HasKey(subjectCase => subjectCase.Id);
+        entity.HasKey(subjectCase => subjectCase.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(subjectCase => subjectCase.Id).ValueGeneratedNever();
         entity.Property(subjectCase => subjectCase.Kind).HasConversion<string>().HasMaxLength(SubjectRequestLimits.MaxEnumNameLength).IsRequired();
         entity.Property(subjectCase => subjectCase.Status).HasConversion<string>().HasMaxLength(SubjectRequestLimits.MaxEnumNameLength).IsRequired();

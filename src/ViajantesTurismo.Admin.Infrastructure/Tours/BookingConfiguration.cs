@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain;
 
@@ -11,7 +12,7 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
     /// <summary>Maps keys, required columns, enum conversions, ignored computed properties and owned types.</summary>
     public void Configure(EntityTypeBuilder<Booking> entity)
     {
-        entity.HasKey(booking => booking.Id);
+        entity.HasKey(booking => booking.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(booking => booking.Id).ValueGeneratedNever();
 
         entity.Property(booking => booking.TourId).IsRequired();

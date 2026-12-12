@@ -57,14 +57,7 @@ public sealed class CreateCustomerCommandHandler(
 
         var customer = customerResult.Value;
         customerStore.Add(customer);
-        try
-        {
-            await unitOfWork.SaveEntities(ct);
-        }
-        catch (CustomerEmailConflictException)
-        {
-            return CustomerErrors.EmailAlreadyExists().ConvertError<Guid>();
-        }
+        await unitOfWork.SaveEntities(ct);
 
         return Result.Ok(customer.Id);
     }
