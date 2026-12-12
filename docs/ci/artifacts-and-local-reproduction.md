@@ -80,6 +80,7 @@ dotnet repo verify-text-encoding --root .
 dotnet repo verify-line-endings --root .
 dotnet repo verify-json --root .
 dotnet repo verify-links --root .
+dotnet repo verify-references --root .
 dotnet repo verify-gherkin --root .
 dotnet repo verify-msbuild-overrides --root .
 dotnet repo verify --root .

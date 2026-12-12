@@ -589,7 +589,7 @@ jobs:
         uses: ./.github/actions/build-sharedkernel-tool
         with:
           tool: SharedKernel.RepoConfig.Tool
-          revision: 8efb27090422214947df957b848c348e034187e3
+          revision: 0c3dd87387dcca0f8359b1f392dde7dfdee94c62
           sparse-extra: .github
 
       - name: Verify action pins
@@ -619,6 +619,7 @@ jobs:
           dotnet repo verify-line-endings --root .
           dotnet repo verify-json --root .
           dotnet repo verify-links --root .
+          dotnet repo verify-references --root .
           dotnet repo verify-gherkin --root .
           dotnet repo verify-dependabot --root .
           dotnet repo verify-msbuild-overrides --root .

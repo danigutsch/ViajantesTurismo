@@ -216,6 +216,8 @@ These repository checks are authoritative for their distinct responsibilities:
   drift with `dotnet docs verify`.
 - `dotnet repo verify-links` validates local links and durable external-reference policy for the
   files that the `links` section of `.config/sharedkernel-repo.json` selects.
+- `dotnet repo verify-references` rejects issue and pull request references in every tracked text file
+  that the `references` section selects.
 - `dotnet docs` owns its configured generated-document outputs.
 
 `dotnet docs check` validates the small set of machine-readable governance and

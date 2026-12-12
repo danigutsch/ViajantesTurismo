@@ -27,6 +27,6 @@ jobs:
     name: Actionlint
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/actionlint-reusable.yml@8efb27090422214947df957b848c348e034187e3
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/actionlint-reusable.yml@0c3dd87387dcca0f8359b1f392dde7dfdee94c62
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}

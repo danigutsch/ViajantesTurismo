@@ -47,8 +47,8 @@
     "approval": {
       "file": ".config/sharedkernel-candidate.json",
       "values": {
-        "packageVersion": "0.1.0-alpha.1359.1",
-        "libraryRevision": "8efb27090422214947df957b848c348e034187e3",
+        "packageVersion": "0.1.0-alpha.1366.1",
+        "libraryRevision": "0c3dd87387dcca0f8359b1f392dde7dfdee94c62",
         "libraryDirty": false
       }
     },
@@ -87,6 +87,23 @@
       "*/TestResults/*",
       ".github/ISSUE_TEMPLATE/*",
       "docs/pull_request_template.md"
+    ]
+  },
+  "references": {
+    "include": ["*"],
+    "exclude": [
+      {
+        "path": "roadmap/items/*.json",
+        "reason": "Roadmap items map to GitHub issues for the roadmap sync, which reads and writes their numbers."
+      },
+      {
+        "path": "roadmap/reconciliation/*",
+        "reason": "Reconciliation manifests that record the GitHub issues each roadmap item maps to."
+      },
+      {
+        "path": "src/*/wwwroot/lib/*",
+        "reason": "Vendored third-party files keep their upstream text."
+      }
     ]
   },
   "gherkin": {
