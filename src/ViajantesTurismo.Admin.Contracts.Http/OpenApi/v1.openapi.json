@@ -7912,7 +7912,7 @@
           "Privacy"
         ],
         "summary": "Opens a data-subject request.",
-        "description": "Opens an audited data-subject request case for an Admin customer. Resending the same request is safe.",
+        "description": "Opens an audited data-subject request case for an Admin customer under the identifier that the caller chose. A repeat is a conflict and opens no second case.",
         "operationId": "OpenSubjectRequest",
         "requestBody": {
           "content": {

@@ -80,7 +80,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     }
 
     /// <summary>Registers a new active member.</summary>
-    /// <param name="id">The client-generated member identifier, reused across transaction attempts.</param>
+    /// <param name="id">The identifier that the caller chose for the member.</param>
     /// <param name="subjectId">The authenticated subject of the new member.</param>
     /// <param name="displayName">The display name.</param>
     /// <param name="actorId">The Admin who registers the member.</param>

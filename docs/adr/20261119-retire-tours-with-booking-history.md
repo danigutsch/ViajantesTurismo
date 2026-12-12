@@ -28,7 +28,7 @@ underlying data instead of removing it.
   The endpoint returns `202 Accepted` until that completion arrives and `204 No Content` after.
 - Retirement has its own `tour.delete` permission, granted to the Admin role.
 
-The responses, locking order, replay behavior and Catalog fence are maintained in
+The responses, locking order, repeated requests and Catalog fence are maintained in
 [Admin tour retirement](../bounded-contexts/Admin.md#tour-retirement).
 
 ## Consequences
@@ -37,7 +37,7 @@ The responses, locking order, replay behavior and Catalog fence are maintained i
 - Two durable cross-context events, `admin.tour.retired` and `catalog.tour.retirement-applied`,
   must stay compatible, and the Catalog fence cannot be dropped once a retirement has committed.
 - Catalog and Public Web tour reads give up response caching so that the fence takes effect at once.
-- Proof needs real PostgreSQL concurrency between booking creation and retirement, replay after
+- Proof needs real PostgreSQL concurrency between booking creation and retirement, a repeat after
   commit, and reordered or duplicated Catalog deliveries.
 
 ## Alternatives

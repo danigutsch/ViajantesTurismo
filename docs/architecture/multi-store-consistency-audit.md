@@ -64,8 +64,9 @@ The Admin write path therefore uses this rule:
 - Persist aggregate changes and outbox rows in the same `SaveChanges` call.
 - Clear aggregate domain events only after `SavedChanges` confirms success.
 - Do not clear domain events in `SaveChangesFailed`; discard the DbContext and rebuild state from the
-  database before retrying. Retrying the same tracked unit of work can re-dispatch events while
+  database in a new request. Saving the same tracked unit of work again can re-dispatch events while
   previously-added outbox entities are still tracked.
+- A command runs once. The caller sends it again after a failure, with the same identifier.
 - Do not publish integration events directly from `SavingChanges`; external publication happens later
   from durable outbox rows.
 

@@ -9,8 +9,8 @@ using ViajantesTurismo.Admin.Domain.Privacy;
 namespace ViajantesTurismo.Admin.Application.Privacy;
 
 /// <summary>
-/// Opens a case for a known customer and records the opening in the disposition history; resending the same request
-/// succeeds without a second case.
+/// Opens a case for a known customer and records the opening in the disposition history; a case identifier that is
+/// already used is a conflict.
 /// </summary>
 public sealed class OpenSubjectRequestCommandHandler(
     ISubjectRequestCaseStore cases,

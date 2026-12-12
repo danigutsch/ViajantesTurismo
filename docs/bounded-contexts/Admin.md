@@ -117,14 +117,16 @@ and capacity.
 
 `DELETE /api/v1/tours/{id:guid}` retires a tour instead of removing its row, as
 [ADR-047](../adr/20261119-retire-tours-with-booking-history.md) decides. It requires the `tour.delete` policy, which
-defaults to the Admin role, and uses the mutation rate limit.
+defaults to the Admin role, and uses the mutation rate limit. The required query parameter `retirementId` is the
+identifier that the caller chose for this retirement.
 
 | Status | Meaning |
 | --- | --- |
 | `202 Accepted` | Admin committed the retirement and Catalog is still withdrawing the tour. `Location` points to `/api/v1/tours/{id:guid}/retirement`. |
 | `204 No Content` | The retirement and the Catalog withdrawal are both complete. |
 | `404 Not Found` | No tour matches the identifier. |
-| `409 Conflict` | A pending or confirmed booking must be resolved first. |
+| `400 Bad Request` | `retirementId` is missing or empty. |
+| `409 Conflict` | A pending or confirmed booking must be resolved first, or another retirement already retired the tour. With the problem code `already_created`, this retirement is already committed; read its state from the status route. |
 | `401`, `403`, `429` | The usual authentication, authorization and rate-limit outcomes. |
 
 `GET /api/v1/tours/{id:guid}/retirement` uses the same policy, returns the pending or completed state with
@@ -135,8 +137,8 @@ Admin rules:
 - Take the Tour row lock before any booking-level lock, and check retirement eligibility, new bookings, confirmation
   and active tour edits after taking it, so a booking cannot slip in while the tour retires.
 - Retirement commits the marker, its UTC time, the audit record with the opaque actor and the `admin.tour.retired`
-  outbox entry in one transaction. A replay after commit finds the marker and returns success without a second audit
-  or outbox record. A rollback leaves the tour active and emits nothing.
+  outbox entry in one transaction. A repeat after commit finds the marker and fails as already created, without a
+  second audit or outbox record. A rollback leaves the tour active and emits nothing.
 - Active tour reads exclude retired tours. Historical booking, payment and document reads, including the document
   source reader, still resolve them. Identifier and name uniqueness still include retired tours.
 - Bookings, payment history, document lineages, artifacts, audit rows and holds are kept, and refunds and hold actions

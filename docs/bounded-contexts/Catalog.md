@@ -186,6 +186,8 @@ Current implementation:
 - `PublicContent` and `PublicContentVariants` are persisted by Catalog infrastructure.
 - `GET /catalog/public-content-overview` (paged), `GET /catalog/public-content/{**key}`, and
   `PUT /catalog/public-content/{**key}` are implemented as management-facing routes.
+- The `PUT` carries the required `id` of the entry. The `id` of the stored entry updates it. Another `id` for a used
+  key, or a used `id` for another key, is a `409`, so one editor cannot overwrite an entry that another editor created.
 - `GET /public/catalog/content/{**key}` is implemented as a published-only public route with approved
   language-variant selection.
 - Explicit review approval and manual publication endpoints are still planned/evolving.
@@ -202,7 +204,7 @@ Current implementation:
   cover-image data.
 - `CatalogTourDto.Images` is populated on management and public tour responses.
 - `POST /catalog/tours/{id}/images` accepts validated multipart uploads and creates Catalog-owned image
-  metadata and tour associations; `GET /catalog/tours/{id}/images` returns management metadata without
+  metadata and tour associations under the required `imageId` that the caller chose; `GET /catalog/tours/{id}/images` returns management metadata without
   storage keys or storage URIs.
 - `POST /catalog/media/images/{id}/accessibility-draft` uses the SharedKernel LiteLLM-compatible image
   text generator to create review-required alt text/caption drafts from stored image bytes plus optional
@@ -288,7 +290,7 @@ Planned/evolving domain events:
   transaction. Wake-ups drain the per-tour journal in order. The gallery event stores the intent
   sequence and identity for safe replay after a committed append. Each newly accepted Catalog
   upload also records one photo append and a placement wake-up in its upload transaction.
-  Repeated uploads reuse the existing image. Upload appends preserve an authored cover.
+  An upload with the content of an existing image reuses it, and a repeat with the same image ID is a conflict. Upload appends preserve an authored cover.
 - Editor snapshot admission checks both the event stream revision and the latest accepted journal
   sequence under the same mutation lease. It waits for earlier accepted placement to apply before
   another snapshot can be submitted. A draft-only change blocked by actual publication records

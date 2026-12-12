@@ -25,8 +25,8 @@ the same workflow under `/api/v1/privacy/subject-requests`.
 
 1. **Open.** An Admin opens a case with the kind (`Access` or `Erasure`), the Admin customer ID of the
    subject, an opaque case reference and the date the request arrived. An unknown customer is
-   `404 Not Found`. Resending the same request with the same case ID succeeds without a second case;
-   reusing the ID for a different request is `409 Conflict`.
+   `404 Not Found`. The caller chooses the case ID. A second request with the same ID is `409 Conflict`
+   with the problem code `already_created` and opens no second case; the page then shows the existing one.
 2. **Verify identity.** An Admin records the method (`KnownContactChannel`, `IdentityDocumentSighted`
    or `RepresentativeAuthority`) and an opaque reference to the evidence. Nothing is exported or erased
    before the identity is verified.

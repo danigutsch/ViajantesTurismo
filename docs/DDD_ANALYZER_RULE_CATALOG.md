@@ -187,9 +187,9 @@ failing test before the production change.
   recomputing them from raw status.
 - **Lifecycle questions are domain predicates.** Document workflows ask `CanBeginReview`, `IsFinalized`, `IsRetired`,
   or `WithdrawApproval` instead of comparing `DocumentStatus` values.
-- **Creation is idempotent per command.** A create command supplies one identifier across its transaction attempts and
-  returns that identifier on replay; the aggregate rejects a second child with the same identifier, and factories reject
-  an empty one.
+- **The caller identifies what it creates.** A create command carries the identifier that the caller chose. Factories
+  require it and reject an empty one. A second create with the same identifier is a conflict, and the aggregate rejects a
+  second child with the same identifier.
 - **Value objects compare structurally.** `ContactInfo`, `Address`, and `Discount` derive from the SharedKernel
   `ValueObject` base. `BookingPriceBreakdown` owns component price limits and the positive discounted-total invariant,
   and `Tour.UpdateBookingDetails` validates the complete candidate selection before applying it.

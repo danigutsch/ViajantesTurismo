@@ -172,7 +172,7 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
             };
         }
 
-        // A release request can be withdrawn before the repeat arrives. The hold then shows no release.
+        // Another staff member can withdraw the release request before this read. The hold then shows no release.
         var hold = current.FirstOrDefault(candidate => candidate.Id == holdId && (candidate.ReleasedAt is not null || candidate.PendingRelease is not null));
         return hold is null
             ? HttpOutcomeMapper.Status<GetDocumentHoldDto>(HttpOutcomeKind.Conflict, HttpStatusCode.Conflict)
