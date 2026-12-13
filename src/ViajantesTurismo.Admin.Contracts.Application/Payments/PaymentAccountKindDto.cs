@@ -11,4 +11,6 @@ public enum PaymentAccountKindDto
     BrazilianBank = 2,
     /// <summary>An explicitly typed Pix recipient.</summary>
     Pix = 3,
+    /// <summary>A US bank account that receives ACH or wire transfers in US dollars.</summary>
+    UsBank = 4,
 }

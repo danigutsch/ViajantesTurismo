@@ -1,6 +1,8 @@
 using TestTraits = ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.TestTraits;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
@@ -76,6 +78,7 @@ public sealed class PaymentRecipientContractTests
     [InlineData("mixed-number")]
     [InlineData("mixed-account-type")]
     [InlineData("mixed-pix-type")]
+    [InlineData("mixed-us-bank")]
     [InlineData("undefined-rail")]
     [InlineData("currency-malformed")]
     [InlineData("currency-unknown")]
@@ -106,6 +109,7 @@ public sealed class PaymentRecipientContractTests
             "mixed-branch" => input with { Branch = "0001" },
             "mixed-number" => input with { AccountNumber = "123456" },
             "mixed-account-type" => input with { AccountType = BrazilianAccountTypeDto.Checking },
+            "mixed-us-bank" => input with { UsBankAccount = PaymentApplicationInputs.UsBankAccount },
             "mixed-pix-type" => input with { PixKeyType = PixKeyTypeDto.Email },
             "undefined-rail" => input with { Kind = PaymentAccountKindDto.None },
             _ => throw new ArgumentOutOfRangeException(nameof(field))
@@ -172,6 +176,104 @@ public sealed class PaymentRecipientContractTests
         // Assert
         recipient.IsFailure.ShouldBeTrue();
         recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+    }
+
+    [Theory]
+    [InlineData(UsAccountTypeDto.Checking, UsAccountType.Checking)]
+    [InlineData(UsAccountTypeDto.Savings, UsAccountType.Savings)]
+    public void Us_bank_inputs_reach_the_domain_and_return_unchanged(UsAccountTypeDto type, UsAccountType expected)
+    {
+        // Arrange
+        var usBank = PaymentApplicationInputs.UsBankAccount with
+        {
+            AccountType = type
+        };
+        var input = PaymentApplicationInputs.UsBankRecipient with
+        {
+            UsBankAccount = usBank
+        };
+
+        // Act
+        var recipient = PaymentAccountMappings.ToRecipient(input);
+
+        // Assert
+        recipient.IsSuccess.ShouldBeTrue();
+        var account = recipient.Value.UsBank.ShouldNotBeNull();
+        account.AccountType.ShouldBe(expected);
+        PaymentAccountMappings.ToDto(account.ExportState()).ShouldBe(usBank);
+    }
+
+    [Theory]
+    [InlineData("in-euro")]
+    [InlineData("without-an-account")]
+    [InlineData("with-an-iban")]
+    [InlineData("with-a-bic-of-another-rail")]
+    [InlineData("with-a-pix-key")]
+    [InlineData("with-a-pix-type")]
+    [InlineData("with-a-brazilian-bank-field")]
+    [InlineData("undefined-account-type")]
+    public void Us_bank_recipients_reject_another_currency_and_fields_from_another_rail(string field)
+    {
+        // Arrange
+        var bank = PaymentApplicationInputs.UsBankRecipient;
+        var input = field switch
+        {
+            "in-euro" => bank with { SettlementCurrency = "EUR" },
+            "without-an-account" => bank with { UsBankAccount = null },
+            "with-an-iban" => bank with { Iban = "DE89370400440532013000" },
+            "with-a-bic-of-another-rail" => bank with { Bic = "COBADEFFXXX" },
+            "with-a-pix-key" => bank with { PixKey = "52998224725" },
+            "with-a-pix-type" => bank with { PixKeyType = PixKeyTypeDto.Cpf },
+            "with-a-brazilian-bank-field" => bank with { AccountNumber = "123456" },
+            "undefined-account-type" => bank with { UsBankAccount = PaymentApplicationInputs.UsBankAccount with { AccountType = (UsAccountTypeDto)999 } },
+            _ => throw new ArgumentOutOfRangeException(nameof(field))
+        };
+
+        // Act
+        var recipient = PaymentAccountMappings.ToRecipient(input);
+
+        // Assert
+        recipient.IsFailure.ShouldBeTrue();
+        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["recipient"]);
+    }
+
+    [Fact]
+    public void A_us_bank_account_without_addresses_is_invalid_instead_of_failing_the_request()
+    {
+        // Arrange
+        var input = PaymentApplicationInputs.UsBankRecipient with
+        {
+            UsBankAccount = PaymentApplicationInputs.UsBankAccount with
+            {
+                BankAddress = null!,
+                RecipientAddress = null!
+            }
+        };
+
+        // Act
+        var recipient = PaymentAccountMappings.ToRecipient(input);
+
+        // Assert
+        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["bankAddress", "recipientAddress"]);
+    }
+
+    [Fact]
+    public void A_mistyped_routing_number_is_reported_under_its_own_field()
+    {
+        // Arrange
+        var input = PaymentApplicationInputs.UsBankRecipient with
+        {
+            UsBankAccount = PaymentApplicationInputs.UsBankAccount with
+            {
+                WireRoutingNumber = "026009539"
+            }
+        };
+
+        // Act
+        var recipient = PaymentAccountMappings.ToRecipient(input);
+
+        // Assert
+        recipient.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["wireRoutingNumber"]);
     }
 
     [Fact]

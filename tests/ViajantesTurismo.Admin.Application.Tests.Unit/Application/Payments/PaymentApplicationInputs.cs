@@ -54,6 +54,28 @@ internal static class PaymentApplicationInputs
         Bic = "COBADEFFXXX"
     };
 
+    /// <summary>Gets a US checking account whose ACH and wire routing numbers differ.</summary>
+    public static UsBankAccountDto UsBankAccount => new()
+    {
+        AccountNumber = "000123456789",
+        AccountType = UsAccountTypeDto.Checking,
+        AchRoutingNumber = "021000021",
+        WireRoutingNumber = "026009593",
+        Bic = "CHASUS33",
+        BankName = "Example Bank",
+        BankAddress = new PaymentAddressDto { Street = "270 Park Avenue", City = "New York", State = "NY", PostalCode = "10017", Country = "US" },
+        RecipientAddress = new PaymentAddressDto { Street = "Rua Augusta 100", City = "Lisboa", PostalCode = "1100-053", Country = "PT" }
+    };
+
+    /// <summary>Gets a valid USD recipient with the US bank account.</summary>
+    public static PaymentRecipientDto UsBankRecipient => new()
+    {
+        SettlementCurrency = "USD",
+        Kind = PaymentAccountKindDto.UsBank,
+        RecipientName = "Recipient",
+        UsBankAccount = UsBankAccount
+    };
+
     /// <summary>Builds a EUR bank-transfer receipt settled at the given instant.</summary>
     public static CreateBookingReceiptDto Receipt(
         long expectedVersion, decimal gross, string reference, DateTimeOffset settledAt, IReadOnlyList<InstallmentAllocationDto> proposedAllocations) => new()

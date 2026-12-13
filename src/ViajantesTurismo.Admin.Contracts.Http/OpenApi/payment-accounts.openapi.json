@@ -989,6 +989,45 @@
       "PaymentAccountVerificationMethodDto": {
         "type": "integer"
       },
+      "PaymentAddressDto": {
+        "required": [
+          "street",
+          "city",
+          "postalCode",
+          "country"
+        ],
+        "type": "object",
+        "properties": {
+          "street": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": "string"
+          },
+          "country": {
+            "maxLength": 2,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
       "PaymentRecipientDto": {
         "required": [
           "settlementCurrency",
@@ -1069,6 +1108,16 @@
           },
           "accountType": {
             "$ref": "#/components/schemas/BrazilianAccountTypeDto"
+          },
+          "usBankAccount": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UsBankAccountDto"
+              }
+            ]
           }
         }
       },
@@ -1186,6 +1235,64 @@
           },
           "recipient": {
             "$ref": "#/components/schemas/PaymentRecipientDto"
+          }
+        }
+      },
+      "UsAccountTypeDto": {
+        "type": "integer"
+      },
+      "UsBankAccountDto": {
+        "required": [
+          "accountNumber",
+          "accountType",
+          "bankName",
+          "bankAddress",
+          "recipientAddress"
+        ],
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "maxLength": 17,
+            "minLength": 0,
+            "type": "string"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/UsAccountTypeDto"
+          },
+          "achRoutingNumber": {
+            "maxLength": 9,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wireRoutingNumber": {
+            "maxLength": 9,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bic": {
+            "maxLength": 11,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bankName": {
+            "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          },
+          "bankAddress": {
+            "$ref": "#/components/schemas/PaymentAddressDto"
+          },
+          "recipientAddress": {
+            "$ref": "#/components/schemas/PaymentAddressDto"
           }
         }
       },

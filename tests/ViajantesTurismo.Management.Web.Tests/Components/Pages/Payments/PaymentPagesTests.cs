@@ -843,9 +843,11 @@ public sealed class PaymentPagesTests : BunitContext
     [InlineData("Iban", false)]
     [InlineData("Pix", false)]
     [InlineData("BrazilianBank", false)]
+    [InlineData("UsBank", false)]
     [InlineData("Iban", true)]
     [InlineData("Pix", true)]
     [InlineData("BrazilianBank", true)]
+    [InlineData("UsBank", true)]
     public void Recipient_drafts_submit_only_selected_rail_fields_and_edits_use_a_revision_precondition(string kind, bool edit)
     {
         // Arrange
@@ -870,6 +872,12 @@ public sealed class PaymentPagesTests : BunitContext
         {
             page.Find("#pix-key").Change("recipient@example.test");
         }
+        else if (kind == "UsBank")
+        {
+            page.Find("#us-account-number").Change("000123456789");
+            page.Find("#us-ach-routing").Change("021000021");
+            page.Find("#us-bank-name").Change("Example Bank");
+        }
         else
         {
             page.Find("#bank-ispb").Change("00000000");
@@ -885,7 +893,12 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
         var recipient = payload.RootElement.GetProperty("recipient");
-        recipient.GetProperty("settlementCurrency").GetString().ShouldBe(kind == "Iban" ? "EUR" : "BRL");
+        recipient.GetProperty("settlementCurrency").GetString().ShouldBe(kind switch
+        {
+            "Iban" => "EUR",
+            "UsBank" => "USD",
+            _ => "BRL"
+        });
         if (edit)
         {
             payload.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(7);
@@ -895,6 +908,65 @@ public sealed class PaymentPagesTests : BunitContext
         {
             Handler.Payloads[0].ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void Every_us_bank_field_has_one_label_and_the_bank_address_starts_in_the_united_states()
+    {
+        // Arrange
+        var page = Render<Accounts>();
+
+        // Act
+        page.Find("#account-kind").Change("UsBank");
+
+        // Assert
+        var inputs = page.FindAll("input[id^='us-'],select[id^='us-']");
+        inputs.Count.ShouldBe(16);
+        foreach (var input in inputs)
+        {
+            page.FindAll($"label[for='{input.Id}']").Count.ShouldBe(1);
+        }
+        page.Find("#us-bank-country").GetAttribute("value").ShouldBe("US");
+        page.Markup.ShouldContain("Settlement currency: USD", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_mistyped_routing_number_is_marked_on_its_field_and_the_entries_stay_in_the_form()
+    {
+        // Arrange
+        Handler.SubmissionStatus = HttpStatusCode.BadRequest;
+        Handler.SubmissionProblem = """{"title":"Invalid","status":400,"errors":{"wireRoutingNumber":["Check the nine digits of the wire routing number."]}}""";
+        var page = Render<Accounts>();
+        page.Find("#account-label").Change("Dollar account");
+        page.Find("#recipient-name").Change("Checked recipient");
+        page.Find("#account-kind").Change("UsBank");
+        page.Find("#us-wire-routing").Change("026009539");
+
+        // Act
+        page.Find("form").Submit();
+
+        // Assert
+        page.WaitForAssertion(() => page.Find("#us-wire-routing-error").TextContent.ShouldBe("Check the nine digits of the wire routing number."));
+        page.Find("#us-wire-routing").GetAttribute("aria-invalid").ShouldBe("true");
+        page.Find("#us-wire-routing").GetAttribute("value").ShouldBe("026009539");
+        page.Find("[role=alert]").TextContent.ShouldBe("Some recipient details are not valid. Correct the marked fields and save again.");
+    }
+
+    [Fact]
+    public void A_rejection_that_names_no_field_of_the_form_is_still_announced()
+    {
+        // Arrange
+        Handler.SubmissionStatus = HttpStatusCode.BadRequest;
+        Handler.SubmissionProblem = """{"title":"Invalid","status":400,"errors":{"recipient":["Review the payment account information."]}}""";
+        var page = Render<Accounts>();
+        page.Find("#account-label").Change("Euro account");
+        page.Find("#recipient-name").Change("Checked recipient");
+
+        // Act
+        page.Find("form").Submit();
+
+        // Assert
+        page.WaitForAssertion(() => page.Find("[role=alert]").TextContent.ShouldContain("The account action could not be completed", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -13,6 +13,7 @@ using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Branding;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Application.Tests.Unit.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
@@ -162,10 +163,18 @@ internal sealed class PaymentApplicationScenario
     public PaymentAccount AddVerifiedBrazilianBankAccount(string? branch) =>
         AddVerified("Bank", PaymentRecipientDetails.CreateBrazilian("Recipient", "12345678", branch, "123456", BrazilianAccountType.Checking, "11122233396").Value);
 
-    /// <summary>Drafts and approves an FX quote of 5 BRL per EUR that expires at the given instant.</summary>
-    public Guid ApproveQuote(DateTimeOffset expiresAt)
+    /// <summary>Stores a USD account at a US bank, with or without a wire routing number and BIC, verified by <c>owner</c> as the sole Admin.</summary>
+    public PaymentAccount AddVerifiedUsBankAccount(string? wireRoutingNumber, string? bic) =>
+        AddVerified("US bank", PaymentRecipientDetails.CreateUsBank("Recipient", UsBankAccountData.Account with
+        {
+            WireRoutingNumber = wireRoutingNumber,
+            Bic = bic
+        }).Value);
+
+    /// <summary>Drafts and approves an FX quote of 5 BRL, or 5 of another currency, per EUR that expires at the given instant.</summary>
+    public Guid ApproveQuote(DateTimeOffset expiresAt, Currency? settlementCurrency = null)
     {
-        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "quote-1", PaymentScenario.Now, expiresAt, PaymentScenario.Now).Value;
+        var terms = AgreedFxQuote.Create(settlementCurrency ?? Currency.Brl, 5m, "bank", "quote-1", PaymentScenario.Now, expiresAt, PaymentScenario.Now).Value;
         var quote = Payments.Tour.DraftBookingPaymentQuote(BookingId, HistoryVersion, terms, false, "owner", PaymentScenario.Now).Value;
         var approval = FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.QuoteAgreed, true).Value;
         Require(Payments.Tour.ApproveBookingPaymentQuote(BookingId, HistoryVersion, quote, approval, TestStaffing.SoleAdmin).IsSuccess, "The quote could not be approved.");

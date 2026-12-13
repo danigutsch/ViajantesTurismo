@@ -57,8 +57,9 @@ sensitive history API routes retain their existing response shapes.
 1. Open **Payment accounts**, save a recipient draft, independently check it against a bank or
    recipient source, then explicitly attest the method and check time. Identifier validation proves
    format, not ownership. IBAN/BIC, Brazilian bank details and typed Pix identifiers use reusable
-   SharedKernel value objects. Pix and Brazilian bank accounts settle in BRL; an IBAN account settles in the
-   currency the bank holds it in. US routing numbers are not supported.
+   SharedKernel value objects. Pix and Brazilian bank accounts settle in BRL, and a US bank account settles
+   in USD; an IBAN account settles in the currency the bank holds it in. See
+   [US bank accounts](#us-bank-accounts) for what a dollar account needs.
 2. Open a booking's **Finances** page. Save ordered installments with calendar due dates and exact
    cents, in the tour's currency, that sum to the obligation; approve the summary separately. Approved terms are immutable.
    Price or installment changes need a replacement revision. Existing allocations remain historical
@@ -99,6 +100,29 @@ Account replacement, retirement, withdrawal, stale terms, cancellation, quote ex
 and voiding block further affected instruction delivery. Every finalization and download rechecks
 eligibility. Regeneration creates an immutable revision and starts only from the current revision.
 Files already downloaded cannot be revoked.
+
+### US bank accounts
+
+A US bank account has no IBAN. It receives dollars by ACH, by domestic wire or, from abroad, by SWIFT wire, and each way
+needs different details. The recipient therefore carries:
+
+| Detail | Rule | Used for |
+| --- | --- | --- |
+| Account number | 1 to 17 digits or capital letters, the length of the ACH account field | Every transfer |
+| Account type | Checking or savings | Every transfer |
+| ACH routing number | Nine digits with a valid prefix and check digit | ACH transfers |
+| Wire routing number | Nine digits with a valid prefix and check digit | Domestic wires |
+| BIC | Optional; 8 or 11 characters | Wires from outside the United States |
+| Bank name and address | Required; the state too for an address in the United States | Wires |
+| Recipient address | Required; the state too for an address in the United States | Wires |
+
+At least one routing number is required. The two are separate because a bank may use different numbers for ACH and for
+wires, and a transfer with the wrong one can fail. Enter the same number twice when the bank uses one for both. The payment
+instructions name the use of each number and say **Not provided** for a missing one, so a payer does not guess.
+
+Addresses are stored in parts, not as free text, because the ISO 20022 wire formats ask for at least the town and the
+country on their own. The check digit finds typing mistakes. It does not prove that a bank uses the number or
+that the account exists, so the independent check in step 1 still applies. A rejected detail is reported on its own field.
 
 ## Persistence and operation
 

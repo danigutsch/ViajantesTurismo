@@ -15,6 +15,7 @@ public sealed class PaymentContractMappingTests
     [InlineData(PaymentAccountKind.Iban, PaymentAccountKindDto.Iban)]
     [InlineData(PaymentAccountKind.BrazilianBank, PaymentAccountKindDto.BrazilianBank)]
     [InlineData(PaymentAccountKind.Pix, PaymentAccountKindDto.Pix)]
+    [InlineData(PaymentAccountKind.UsBank, PaymentAccountKindDto.UsBank)]
     public void Payment_account_kind_labels_preserve_the_contract_and_domain_meaning(PaymentAccountKind domain, PaymentAccountKindDto contract)
     {
         // Act
@@ -110,6 +111,35 @@ public sealed class PaymentContractMappingTests
         var projectError = project.ShouldThrow<ArgumentOutOfRangeException>();
         projectError.ParamName.ShouldBe("value");
         projectError.Message.ShouldStartWith("Unknown payment account label.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(UsAccountType.None, UsAccountTypeDto.None)]
+    [InlineData(UsAccountType.Checking, UsAccountTypeDto.Checking)]
+    [InlineData(UsAccountType.Savings, UsAccountTypeDto.Savings)]
+    public void Us_account_type_labels_preserve_the_contract_and_domain_meaning(UsAccountType domain, UsAccountTypeDto contract)
+    {
+        // Act
+        var projected = PaymentAccountMappings.Map(domain);
+        var parsed = PaymentAccountMappings.Map(contract);
+
+        // Assert
+        projected.ShouldBe(contract);
+        parsed.ShouldBe(domain);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(999)]
+    public void Undefined_us_account_type_labels_are_rejected_in_both_directions(int value)
+    {
+        // Act
+        Action parse = () => PaymentAccountMappings.Map((UsAccountTypeDto)value);
+        Action project = () => PaymentAccountMappings.Map((UsAccountType)value);
+
+        // Assert
+        parse.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
+        project.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("value");
     }
 
     [Theory]

@@ -36,6 +36,11 @@ internal sealed class PaymentPageHttpScenario : IDisposable
     public string Instructions { get; set; } = "[]";
     /// <summary>Status code returned for non-GET submissions.</summary>
     public HttpStatusCode SubmissionStatus { get; set; } = HttpStatusCode.OK;
+    /// <summary>JSON body returned for the next submissions instead of the changed record, such as a validation problem.</summary>
+    public string? SubmissionProblem
+    {
+        get; set;
+    }
     /// <summary>Status code returned for GET reads.</summary>
     public HttpStatusCode ReadStatus { get; set; } = HttpStatusCode.OK;
     /// <summary>Supplies a separate revision to the next installment choices to simulate a concurrent update.</summary>
@@ -85,9 +90,9 @@ internal sealed class PaymentPageHttpScenario : IDisposable
                 FailNextSubmission = false;
                 throw new HttpRequestException("Private bank data must never reach the UI");
             }
-            var response = path.Contains("payment-accounts", StringComparison.Ordinal) ? PaymentPageData.Account
+            var response = SubmissionProblem ?? (path.Contains("payment-accounts", StringComparison.Ordinal) ? PaymentPageData.Account
                 : path.Contains("payment-instructions", StringComparison.Ordinal) ? PaymentPageData.Instruction
-                : "{\"bookingId\":\"11111111-1111-1111-1111-111111111111\",\"resourceId\":\"22222222-2222-2222-2222-222222222222\"}";
+                : "{\"bookingId\":\"11111111-1111-1111-1111-111111111111\",\"resourceId\":\"22222222-2222-2222-2222-222222222222\"}");
             return HttpResponseFactory.Json(response, SubmissionStatus);
         }
         if (string.Equals(path, "/api/v1/staff", StringComparison.Ordinal))

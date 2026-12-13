@@ -60,7 +60,7 @@
 }
 <AuthorizeView Roles="Admin" Context="adminContext">
     <p>Format validation does not prove ownership. You may enter and verify an account yourself after an independent bank or recipient check.</p>
-    <EditForm Context="form" Model="_model" OnValidSubmit="SaveDraft" FormName="payment-account">
+    <EditForm Context="form" EditContext="_editContext" OnValidSubmit="SaveDraft" FormName="payment-account">
         <DataAnnotationsValidator /><ValidationSummary />
         <fieldset disabled="@(_submission.HasPending || _submission.IsBusy)">
             <legend>@(_editing is null ? "New recipient draft" : "New unverified recipient revision")</legend>
@@ -71,7 +71,7 @@
                 <InputText id="recipient-name" class="form-control" autocomplete="off" @bind-Value="_model.RecipientName" @attributes="context" />
             </FormField>
             <FormField Label="Recipient format" InputId="account-kind" For="() => _model.Kind">
-                <InputSelect id="account-kind" class="form-select" @bind-Value="_model.Kind" @attributes="context"><option value="@PaymentAccountKindDto.Iban">IBAN/BIC</option><option value="@PaymentAccountKindDto.BrazilianBank">Brazilian bank</option><option value="@PaymentAccountKindDto.Pix">Pix</option></InputSelect>
+                <InputSelect id="account-kind" class="form-select" @bind-Value="_model.Kind" @attributes="context"><option value="@PaymentAccountKindDto.Iban">IBAN/BIC</option><option value="@PaymentAccountKindDto.UsBank">US bank (ACH or wire)</option><option value="@PaymentAccountKindDto.BrazilianBank">Brazilian bank</option><option value="@PaymentAccountKindDto.Pix">Pix</option></InputSelect>
             </FormField>
             @if (_model.Kind == PaymentAccountKindDto.Iban)
             {
@@ -94,6 +94,10 @@
                 <FormField Label="Canonical Pix key" InputId="pix-key" For="() => _model.PixKey">
                     <InputText id="pix-key" class="form-control" autocomplete="off" @bind-Value="_model.PixKey" @attributes="context" />
                 </FormField>
+            }
+            else if (_model.Kind == PaymentAccountKindDto.UsBank)
+            {
+                <UsBankAccountFields Model="_model" />
             }
             else
             {
@@ -150,6 +154,29 @@
 </AuthorizeView>
 
 @code {
+    private static readonly ServerValidationOptions ServerValidation = new(
+        [
+            nameof(PaymentAccountFormModel.RecipientName),
+            nameof(PaymentAccountFormModel.AccountNumber),
+            nameof(PaymentAccountFormModel.AchRoutingNumber),
+            nameof(PaymentAccountFormModel.WireRoutingNumber),
+            nameof(PaymentAccountFormModel.Bic),
+            nameof(PaymentAccountFormModel.BankName),
+            nameof(PaymentAccountFormModel.BankStreet),
+            nameof(PaymentAccountFormModel.BankCity),
+            nameof(PaymentAccountFormModel.BankState),
+            nameof(PaymentAccountFormModel.BankPostalCode),
+            nameof(PaymentAccountFormModel.BankCountry),
+            nameof(PaymentAccountFormModel.RecipientStreet),
+            nameof(PaymentAccountFormModel.RecipientCity),
+            nameof(PaymentAccountFormModel.RecipientState),
+            nameof(PaymentAccountFormModel.RecipientPostalCode),
+            nameof(PaymentAccountFormModel.RecipientCountry)
+        ],
+        UserFacingErrorMessage.InvalidFieldValue);
+
+    private EditContext? _editContext;
+    private ServerValidationBinder? _binder;
     private GetPaymentAccountPageDto? _accountPage;
     private PaymentAccountFormModel _model = new();
     private GetPaymentAccountDto? _editing;
@@ -168,7 +195,11 @@
     private PaymentAccountReviewOutcomeDto _reviewOutcome = PaymentAccountReviewOutcomeDto.Approved;
     private readonly IdempotentSubmission<GetPaymentAccountDto> _submission = new();
 
-    public void Dispose() => Authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    public void Dispose()
+    {
+        Authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+        _binder?.Dispose();
+    }
 
     private async void OnAuthenticationStateChanged(Task<AuthenticationState> state)
     {
@@ -178,6 +209,17 @@
             _actorId = actorId;
             StateHasChanged();
         });
+    }
+
+    protected override void OnInitialized() => OpenForm(new PaymentAccountFormModel());
+
+    /// <summary>Shows the model in the form, with a new validation state so that no message of the previous model stays.</summary>
+    private void OpenForm(PaymentAccountFormModel model)
+    {
+        _binder?.Dispose();
+        _model = model;
+        _editContext = new EditContext(model);
+        _binder = new ServerValidationBinder(_editContext, ServerValidation);
     }
 
     protected override async Task OnInitializedAsync()
@@ -205,10 +247,18 @@
     {
         _error = null;
         var outcome = await AccountsApi.GetSensitiveDetails(account.Id, CancellationToken.None);
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } details }) { _editing = details.Account; _model = PaymentAccountFormModel.From(details); }
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } details }) 
+        {
+            _editing = details.Account;
+            OpenForm(PaymentAccountFormModel.From(details));
+        }
         else { _error = new HttpOutcomeMessages("Recipient details could not be loaded.").For(outcome.Kind); }
     }
-    private void CancelEdit() { _model = new(); _editing = null; }
+    private void CancelEdit()
+    {
+        OpenForm(new PaymentAccountFormModel());
+        _editing = null;
+    }
     private void Select(GetPaymentAccountDto account, string action) { _selected = account; _action = action; _confirmed = false; _attested = false; }
     private void CancelAction() { _selected = null; _confirmed = false; _attested = false; }
     private async Task SaveDraft()
@@ -259,6 +309,10 @@
     {
         if (outcome is null) { return; }
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: not null }) { CancelEdit(); CancelAction(); await Load(); }
+        else if (outcome.Kind == HttpOutcomeKind.ValidationProblem && _binder!.Apply(outcome.ValidationErrors) is { HasUnplacedErrors: false, Issues.Count: > 0 })
+        {
+            _error = "Some recipient details are not valid. Correct the marked fields and save again.";
+        }
         else
         {
             _error = new HttpOutcomeMessages("The account action could not be completed. Reload before confirming again.").For(outcome.Kind);

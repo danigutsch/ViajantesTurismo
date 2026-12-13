@@ -64,7 +64,8 @@ internal sealed class PaymentAccountQueryService(IPaymentAccountStore store, IUn
             Branch = state.Branch,
             AccountNumber = state.AccountNumber,
             AccountType = PaymentAccountMappings.Map(state.AccountType),
-            TaxId = state.TaxId
+            TaxId = state.TaxId,
+            UsBankAccount = state.UsBank is { } usBank ? PaymentAccountMappings.ToDto(usBank) : null
         };
         store.AuditAccess(account, actorId, clock.GetUtcNow());
         await unitOfWork.SaveEntities(ct);
