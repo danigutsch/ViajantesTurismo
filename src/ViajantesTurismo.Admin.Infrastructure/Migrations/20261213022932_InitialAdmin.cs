@@ -888,6 +888,7 @@ public partial class _20261213022932_InitialAdmin : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 TourId = table.Column<Guid>(type: "uuid", nullable: false),
                 BasePrice = table.Column<decimal>(type: "numeric", nullable: false),
                 RoomType = table.Column<string>(type: "text", nullable: false),

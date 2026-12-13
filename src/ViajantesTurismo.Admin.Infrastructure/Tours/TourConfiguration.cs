@@ -55,10 +55,12 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
             .HasColumnName("IncludedServices")
             .IsRequired();
 
+        // The capacity, the dates and the currency of a tour depend on its bookings, so a change of a booking changes the tour too.
         entity.HasMany(tour => tour.Bookings)
             .WithOne()
             .HasForeignKey(booking => booking.TourId)
             .OnDelete(DeleteBehavior.Cascade)
+            .RaisesRecordVersion()
             .Metadata.PrincipalToDependent!.SetField("_bookings");
     }
 }

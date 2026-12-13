@@ -34,7 +34,8 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     /// <summary>Gets the connection string of the scenario database.</summary>
     public string ConnectionString => _database.ConnectionString;
     /// <summary>Opens a payment test session against the scenario database.</summary>
-    public PaymentTestSession Open() => PaymentTestSession.Create(_database.ConnectionString, _protection, Clock);
+    public PaymentTestSession Open(params IInterceptor[] interceptors) =>
+        PaymentTestSession.Create(_database.ConnectionString, _protection, Clock, interceptors);
 
     /// <summary>Starts the actual Admin API using the scenario's verified instruction snapshots.</summary>
     public WebApplicationFactory<ApiMarker> StartAdminApi(params IInterceptor[] interceptors) =>

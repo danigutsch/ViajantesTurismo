@@ -65,6 +65,12 @@ public sealed partial class Booking : IEntity<Guid>
     }
 
     /// <summary>
+    /// Gets the version of the booking, which every stored change of the booking or its payment history raises.
+    /// </summary>
+    /// <remarks>The save raises it, so a method of the booking never does.</remarks>
+    public long Version { get; private set; } = 1;
+
+    /// <summary>
     /// The ID of the tour that was booked.
     /// </summary>
     public Guid TourId

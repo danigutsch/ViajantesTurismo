@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -15,8 +16,9 @@ internal sealed class PaymentHistoryStore(AdminWriteDbContext context, PaymentPr
     /// <summary>Writes the booking financial history as a protected row and stages audit rows for its events.</summary>
     public void Save(Tour tour, Guid bookingId)
     {
-        var history = tour.Bookings.Single(booking => booking.Id == bookingId).FinancialHistory
-            ?? throw new InvalidOperationException("Financial history is required.");
+        var booking = tour.Bookings.Single(booking => booking.Id == bookingId);
+        var history = booking.FinancialHistory ?? throw new InvalidOperationException("Financial history is required.");
+        context.Entry(booking).MarkRecordChanged();
         var row = context.Set<PaymentHistoryRow>().Local.FindEntry(bookingId)?.Entity;
         if (row is null)
         {

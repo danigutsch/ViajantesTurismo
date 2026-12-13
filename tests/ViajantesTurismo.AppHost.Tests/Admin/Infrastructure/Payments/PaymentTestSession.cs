@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,8 +44,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     private AdminWriteDbContext Context => _provider.GetRequiredService<AdminWriteDbContext>();
     private PaymentTestSession(ServiceProvider provider) => _provider = provider;
 
-    /// <summary>Builds a session whose services use <paramref name="connectionString" />, <paramref name="protection" /> and <paramref name="clock" />.</summary>
-    internal static PaymentTestSession Create(string connectionString, PaymentProtection protection, TimeProvider clock)
+    /// <summary>Builds a session whose services use <paramref name="connectionString" />, <paramref name="protection" />, <paramref name="clock" /> and <paramref name="interceptors" />.</summary>
+    internal static PaymentTestSession Create(string connectionString, PaymentProtection protection, TimeProvider clock, params IInterceptor[] interceptors)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
         builder.AddApplication();
@@ -61,7 +62,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
-        services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString).UseRecordVersions());
+        services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString).AddInterceptors(interceptors).UseRecordVersions());
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         // This fixture omits messaging mappings. Keep its model out of EF's shared provider cache.
         services.AddDbContext<AdminReadDbContext>(options => options

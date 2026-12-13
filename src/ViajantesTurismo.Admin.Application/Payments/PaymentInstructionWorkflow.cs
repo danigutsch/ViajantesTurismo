@@ -380,7 +380,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     private async Task<bool> Eligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct) =>
         await Eligible(current.Snapshot, tour, ct);
 
-    // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer tour or account.
+    // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer booking or account.
     private async Task<bool> RequireEligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct)
     {
         var terms = current.Snapshot.Terms;
@@ -390,7 +390,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             return false;
         }
 
-        tours.RequireUnchanged(tour);
+        tours.RequireUnchanged(tour.Bookings.Single(booking => booking.Id == terms.BookingId));
         accounts.RequireUnchanged(account);
         return true;
     }

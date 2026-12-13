@@ -59,7 +59,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Gets the version of the tour, which every stored change of the tour or one of its bookings raises.
+    /// Gets the version of the tour, which every stored change of the tour or one of its bookings raises. A payment changes neither.
     /// </summary>
     /// <remarks>The save raises it, so a method of the tour never does.</remarks>
     public long Version { get; private set; } = 1;

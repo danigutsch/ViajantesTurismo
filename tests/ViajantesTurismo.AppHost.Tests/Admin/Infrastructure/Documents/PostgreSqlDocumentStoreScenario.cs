@@ -1867,10 +1867,10 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 INSERT INTO "Booking" (
                     "Id", "TourId", "BasePrice", "RoomType", "RoomAdditionalCost",
                     "PrincipalCustomer_CustomerId", "PrincipalCustomer_BikeType", "PrincipalCustomer_BikePrice",
-                    "Discount_Type", "Discount_Amount", "BookingDate", "Status")
+                    "Discount_Type", "Discount_Amount", "BookingDate", "Status", "Version")
                 VALUES (
                     {bookingId}, {tourId}, 0, 'DoubleOccupancy', 0, {customer.Id}, 'Regular', 0, 'None', 0,
-                    {bookingDate}, {bookingStatus.ToString()});
+                    {bookingDate}, {bookingStatus.ToString()}, 1);
                 """,
                 ct);
         }

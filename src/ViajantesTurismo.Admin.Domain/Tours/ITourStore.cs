@@ -45,8 +45,8 @@ public interface ITourStore
     Task<bool> IdentifierExistsExcluding(string identifier, Guid excludeTourId, CancellationToken ct);
 
     /// <summary>
-    /// Makes the save fail when the tour changed after it was read, for a decision that depends on the tour and does not change it.
+    /// Makes the save fail when the booking changed after it was read, for a decision that depends on the booking and does not change it.
     /// </summary>
-    /// <param name="tour">The tour the decision read.</param>
-    void RequireUnchanged(Tour tour);
+    /// <param name="booking">The booking the decision read.</param>
+    void RequireUnchanged(Booking booking);
 }
