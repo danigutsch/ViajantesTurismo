@@ -1,0 +1,338 @@
+@implements IDisposable
+@using System.ComponentModel.DataAnnotations
+@using ViajantesTurismo.Catalog.Contracts.Application
+@using SharedKernel.HttpClients
+@using ViajantesTurismo.Management.Web.Helpers
+@using ViajantesTurismo.Resources
+@inject ICatalogToursApiClient CatalogToursApi
+
+<h1>Edit Catalog Tour Presentation</h1>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (_notFound)
+{
+    <div class="alert alert-danger" role="alert">Catalog tour not found.</div>
+    <NavLink href="/catalog/tours" class="btn btn-secondary">Back to Catalog Tours</NavLink>
+}
+else if (_editContext is not null)
+{
+    @if (_successMessage is not null)
+    {
+        <div class="alert alert-success" role="status" aria-live="polite">@_successMessage</div>
+    }
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@_errorMessage</div>
+    }
+
+    @if (_isPublished)
+    {
+        <div class="alert alert-info" role="status">Unpublish this tour before editing its public presentation.</div>
+    }
+
+    <EditForm Context="form" EditContext="@_editContext" OnValidSubmit="@HandleSubmit" OnInvalidSubmit="@ShowSummary" FormName="editCatalogPresentation">
+        <DataAnnotationsValidator />
+        <ErrorSummary Title="There is a problem" Items="_summaryItems" id="error-summary" class="border border-danger rounded p-3 mb-3" />
+
+        <div class="mb-3">
+            <FormField Label="Public title" InputId="title" For="() => _model.Title">
+                <InputText id="title" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Title" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Public slug" InputId="slug" For="() => _model.Slug">
+                <InputText id="slug" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Slug" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Summary" InputId="summary" For="() => _model.Summary">
+                <InputText id="summary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Summary" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Description" InputId="description" For="() => _model.Description">
+                <InputTextArea id="description" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Description" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Itinerary" InputId="itinerary" For="() => _model.Itinerary">
+                <InputTextArea id="itinerary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Itinerary" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="SEO title" InputId="seoTitle" For="() => _model.SeoTitle">
+                <InputText id="seoTitle" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoTitle" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="SEO description" InputId="seoDescription" For="() => _model.SeoDescription">
+                <InputTextArea id="seoDescription" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoDescription" @attributes="context" />
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <p id="publication-status" role="status" aria-live="polite">Status: @(_isPublished ? "Published" : "Draft")</p>
+            @if (_isPublished)
+            {
+                <button id="unpublish" type="button" class="btn btn-warning" disabled="@_saving" aria-describedby="publication-status" @onclick="Unpublish">
+                    Unpublish
+                </button>
+            }
+            else
+            {
+                <button id="publish" type="button" class="btn btn-success" disabled="@(_saving || _editContext?.IsModified() == true)" aria-describedby="@(_editContext?.IsModified() == true ? "publication-status publish-requirement" : "publication-status")" @onclick="Publish">
+                    Publish
+                </button>
+                @if (_editContext?.IsModified() == true)
+                {
+                    <span id="publish-requirement" class="form-text">Save presentation changes before publishing.</span>
+                }
+            }
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@(_saving || _isPublished)">
+                @(_saving ? "Saving..." : "Save presentation")
+            </button>
+            <NavLink href="/catalog/tours" class="btn btn-secondary">Cancel</NavLink>
+        </div>
+    </EditForm>
+}
+else if (_errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private IReadOnlyList<ErrorSummaryItem> _summaryItems = [];
+    private ServerValidationBinder? _binder;
+
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> FieldIds =
+    [
+        new("Title", "title"),
+        new("Slug", "slug"),
+        new("Summary", "summary"),
+        new("Description", "description"),
+        new("Itinerary", "itinerary"),
+        new("SeoTitle", "seoTitle"),
+        new("SeoDescription", "seoDescription")
+    ];
+
+    private static readonly string[] FieldNames = [.. FieldIds.Select(field => field.Key)];
+
+    private static readonly ServerValidationOptions ServerValidation = new(FieldNames, UserFacingErrorMessage.InvalidFieldValue);
+
+    private void ShowSummary() => _summaryItems =
+        EditContextErrorSummary.Build(_editContext!, FieldIds.Select(field => (_editContext!.Field(field.Key), field.Value)));
+
+    /// <inheritdoc />
+    public void Dispose() => _binder?.Dispose();
+
+    private CatalogTourPresentationFormModel _model = new();
+    private EditContext? _editContext;
+    private bool _isPublished;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _notFound;
+    private string? _successMessage;
+    private string? _errorMessage;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _errorMessage = null;
+
+        var outcome = await CatalogToursApi.GetTour(Id, CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
+        {
+            _model = new CatalogTourPresentationFormModel
+            {
+                Title = tour.Title,
+                Slug = tour.Slug,
+                Summary = tour.Summary,
+                Description = tour.Description,
+                Itinerary = tour.Itinerary,
+                SeoTitle = tour.SeoTitle,
+                SeoDescription = tour.SeoDescription,
+                ExpectedVersion = tour.Version
+            };
+            _editContext = new EditContext(_model);
+            _binder = new ServerValidationBinder(_editContext, ServerValidation);
+            _isPublished = tour.IsPublished;
+        }
+        else if (outcome.Kind == HttpOutcomeKind.NotFound)
+        {
+            _notFound = true;
+        }
+        else
+        {
+            _errorMessage = new HttpOutcomeMessages("Catalog tour presentation could not be loaded. Try again later.").For(outcome.Kind);
+        }
+
+        _loading = false;
+    }
+
+    private async Task HandleSubmit()
+    {
+        _summaryItems = [];
+        _saving = true;
+        _successMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var outcome = await CatalogToursApi.UpdatePresentation(
+                Id,
+                new UpsertCatalogTourPresentationRequest
+                {
+                    Title = _model.Title,
+                    Slug = _model.Slug,
+                    Summary = _model.Summary,
+                    Description = _model.Description,
+                    Itinerary = _model.Itinerary,
+                    SeoTitle = _model.SeoTitle,
+                    SeoDescription = _model.SeoDescription,
+                    ExpectedVersion = _model.ExpectedVersion
+                },
+                CancellationToken.None);
+
+            if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
+            {
+                var result = _binder!.Apply(outcome.ValidationErrors);
+                ShowSummary();
+                if (result is not { HasUnplacedErrors: false, Issues.Count: > 0 })
+                {
+                    _errorMessage = "Catalog tour presentation could not be saved. Try again later.";
+                }
+
+                return;
+            }
+
+            if (outcome.Kind == HttpOutcomeKind.NotFound)
+            {
+                _notFound = true;
+                return;
+            }
+
+            if (outcome.Kind == HttpOutcomeKind.Conflict)
+            {
+                _errorMessage = outcome.ProblemCode == ApiProblemCodes.TourSlugInUse
+                    ? "Nothing was saved, because another tour already uses this slug. Your text is still here. Choose another slug and save again."
+                    : "This tour changed after it was loaded. Reload it before saving again.";
+                return;
+            }
+
+            if (outcome.StatusCode == System.Net.HttpStatusCode.Accepted)
+            {
+                _successMessage = "Catalog presentation update accepted. Reload shortly to see the projected change.";
+                return;
+            }
+
+            if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } updated })
+            {
+                _errorMessage = new HttpOutcomeMessages("Catalog tour presentation could not be saved. Try again later.").For(outcome.Kind);
+                return;
+            }
+
+            _model.Title = updated.Title;
+            _model.Slug = updated.Slug;
+            _model.Summary = updated.Summary;
+            _model.Description = updated.Description;
+            _model.Itinerary = updated.Itinerary;
+            _model.SeoTitle = updated.SeoTitle;
+            _model.SeoDescription = updated.SeoDescription;
+            _model.ExpectedVersion = updated.Version;
+            _editContext?.MarkAsUnmodified();
+            _isPublished = updated.IsPublished;
+            _successMessage = "Catalog presentation updated.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task Publish() => ChangePublication(publish: true);
+
+    private Task Unpublish() => ChangePublication(publish: false);
+
+    private async Task ChangePublication(bool publish)
+    {
+        _saving = true;
+        _successMessage = null;
+        _errorMessage = null;
+
+        try
+        {
+            var request = new CatalogTourPublicationRequest { ExpectedVersion = _model.ExpectedVersion };
+            var outcome = publish
+                ? await CatalogToursApi.Publish(Id, request, CancellationToken.None)
+                : await CatalogToursApi.Unpublish(Id, request, CancellationToken.None);
+
+            if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
+            {
+                _errorMessage = "Catalog tour publication could not be changed. Try again later.";
+                return;
+            }
+
+            if (outcome.StatusCode == System.Net.HttpStatusCode.Accepted)
+            {
+                _successMessage = "Catalog publication change accepted. Reload shortly to see the projected status.";
+                return;
+            }
+
+            if (outcome.Kind != HttpOutcomeKind.Succeeded)
+            {
+                _errorMessage = new HttpOutcomeMessages("Catalog tour publication could not be changed. Reload the tour and try again.").For(outcome.Kind);
+                return;
+            }
+
+            _isPublished = publish;
+            _model.ExpectedVersion++;
+            _successMessage = publish ? "Catalog tour published." : "Catalog tour unpublished.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class CatalogTourPresentationFormModel
+    {
+        [Required, StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxNameLength, MinimumLength = 1)]
+        public string Title { get; set; } = string.Empty;
+
+        [Required, StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxSlugLength, MinimumLength = 1)]
+        public string Slug { get; set; } = string.Empty;
+
+        [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxBodyLength)]
+        public string Summary { get; set; } = string.Empty;
+
+        [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxBodyLength)]
+        public string Description { get; set; } = string.Empty;
+
+        [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxBodyLength)]
+        public string Itinerary { get; set; } = string.Empty;
+
+        [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxNameLength)]
+        public string SeoTitle { get; set; } = string.Empty;
+
+        [StringLength(ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxBodyLength)]
+        public string SeoDescription { get; set; } = string.Empty;
+
+        public long ExpectedVersion { get; set; }
+    }
+}

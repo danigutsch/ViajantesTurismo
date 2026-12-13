@@ -127,8 +127,16 @@ else if (_trace is { } trace)
     [SupplyParameterFromQuery(Name = "workflowId")]
     private string? RequestedWorkflowId { get; set; }
 
-    protected override Task OnInitializedAsync()
+    private string? _openedWorkflowId;
+
+    protected override Task OnParametersSetAsync()
     {
+        if (string.Equals(_openedWorkflowId, RequestedWorkflowId, StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        _openedWorkflowId = RequestedWorkflowId;
         if (string.IsNullOrWhiteSpace(RequestedWorkflowId))
         {
             return Task.CompletedTask;
