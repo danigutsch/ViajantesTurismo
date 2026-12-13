@@ -70,4 +70,33 @@ public sealed class PhotoCreditsPageStateTests : BunitContext
         cut.Find(".alert-danger").TextContent.ShouldBe(expected);
         cut.FindAll(".alert-success").ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task A_photo_whose_credit_cannot_be_loaded_never_takes_the_credit_of_the_previous_photo()
+    {
+        // Arrange
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+        catalogApi.Images =
+        [
+            new CatalogMediaImageDto { Id = first, AltText = "Riders on the ridge", ResponsiveVariants = [] },
+            new CatalogMediaImageDto { Id = second, AltText = "Village square", ResponsiveVariants = [] }
+        ];
+        creditsApi.Store(first, CatalogPhotoCreditStatus.Published, new CatalogPhotoCreditDto { CreatorName = "Ana Silva", WorkTitle = "The ridge" });
+        var cut = Render<PhotoCredits>(parameters => parameters.Add(page => page.Id, Guid.CreateVersion7()));
+        await cut.FindAll("li button")[0].ClickAsync(new MouseEventArgs());
+        var firstName = cut.Find("#creatorName").GetAttribute("value");
+        creditsApi.FailReadsWith = HttpOutcomeKind.TransportFailure;
+
+        // Act
+        await cut.FindAll("li button")[1].ClickAsync(new MouseEventArgs());
+
+        // Assert
+        firstName.ShouldBe("Ana Silva");
+        cut.Find("#credit-heading").TextContent.ShouldBe("Credit for Village square");
+        cut.Find("#creatorName").GetAttribute("value").ShouldBe(string.Empty);
+        cut.Find("#workTitle").GetAttribute("value").ShouldBeNull();
+        cut.Find("#record-credit").HasAttribute("disabled").ShouldBeTrue();
+        cut.FindAll("#withdraw-credit").ShouldBeEmpty();
+    }
 }
