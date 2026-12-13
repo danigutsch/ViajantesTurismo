@@ -4,7 +4,7 @@
 
 <div class="position-relative" @onkeydown="HandleKeyDown">
     <button type="button" id="@Id" class="form-select text-start d-flex align-items-center"
-            aria-expanded="@(_isOpen ? "true" : "false")" aria-describedby="@CurrentSelectionId"
+            aria-expanded="@(_isOpen ? "true" : "false")" aria-describedby="@DescribedBy"
             @ref="_toggleButton" @onclick="ToggleDropdown">
         @if (!string.IsNullOrEmpty(Value) && _selectedCountry != null)
         {
@@ -68,6 +68,10 @@
     private ElementReference _toggleButton;
 
     private string? CurrentSelectionId => Id is not null && _selectedCountry is not null ? $"{Id}-selection" : null;
+
+    // The field passes the IDs of its messages here. A button has no aria-invalid or aria-required, so the rest of its attributes are not used.
+    private string? DescribedBy =>
+        string.Join(' ', new[] { CurrentSelectionId, AdditionalAttributes?.GetValueOrDefault("aria-describedby") as string }.OfType<string>()) is { Length: > 0 } ids ? ids : null;
 
     private IEnumerable<CountryInfo> FilteredCountries =>
         (Countries ?? [])

@@ -60,33 +60,59 @@
 }
 <AuthorizeView Roles="Admin" Context="adminContext">
     <p>Format validation does not prove ownership. You may enter and verify an account yourself after an independent bank or recipient check.</p>
-    <EditForm Model="_model" OnValidSubmit="SaveDraft" FormName="payment-account">
+    <EditForm Context="form" Model="_model" OnValidSubmit="SaveDraft" FormName="payment-account">
         <DataAnnotationsValidator /><ValidationSummary />
         <fieldset disabled="@(_submission.HasPending || _submission.IsBusy)">
             <legend>@(_editing is null ? "New recipient draft" : "New unverified recipient revision")</legend>
-            <label for="account-label">Staff label</label><InputText id="account-label" class="form-control" @bind-Value="_model.Label" />
-            <label for="recipient-name">Bank-recorded recipient name</label><InputText id="recipient-name" class="form-control" autocomplete="off" @bind-Value="_model.RecipientName" />
-            <label for="account-kind">Recipient format</label><InputSelect id="account-kind" class="form-select" @bind-Value="_model.Kind"><option value="@PaymentAccountKindDto.Iban">IBAN/BIC</option><option value="@PaymentAccountKindDto.BrazilianBank">Brazilian bank</option><option value="@PaymentAccountKindDto.Pix">Pix</option></InputSelect>
+            <FormField Label="Staff label" InputId="account-label" For="() => _model.Label">
+                <InputText id="account-label" class="form-control" @bind-Value="_model.Label" @attributes="context" />
+            </FormField>
+            <FormField Label="Bank-recorded recipient name" InputId="recipient-name" For="() => _model.RecipientName">
+                <InputText id="recipient-name" class="form-control" autocomplete="off" @bind-Value="_model.RecipientName" @attributes="context" />
+            </FormField>
+            <FormField Label="Recipient format" InputId="account-kind" For="() => _model.Kind">
+                <InputSelect id="account-kind" class="form-select" @bind-Value="_model.Kind" @attributes="context"><option value="@PaymentAccountKindDto.Iban">IBAN/BIC</option><option value="@PaymentAccountKindDto.BrazilianBank">Brazilian bank</option><option value="@PaymentAccountKindDto.Pix">Pix</option></InputSelect>
+            </FormField>
             @if (_model.Kind == PaymentAccountKindDto.Iban)
             {
-                <label for="account-currency">Bank-checked settlement currency</label><InputSelect id="account-currency" class="form-select" @bind-Value="_model.SettlementCurrency">@foreach (var isoCode in CurrencyChoices.Settlement.Select(currency => currency.Code)) { <option value="@isoCode">@isoCode</option> }</InputSelect>
-                <label for="account-iban">IBAN (uppercase, no spaces)</label><InputText id="account-iban" class="form-control" autocomplete="off" @bind-Value="_model.Iban" />
-                <label for="account-bic">BIC (uppercase)</label><InputText id="account-bic" class="form-control" autocomplete="off" @bind-Value="_model.Bic" />
+                <FormField Label="Bank-checked settlement currency" InputId="account-currency" For="() => _model.SettlementCurrency">
+                    <InputSelect id="account-currency" class="form-select" @bind-Value="_model.SettlementCurrency" @attributes="context">@foreach (var isoCode in CurrencyChoices.Settlement.Select(currency => currency.Code)) { <option value="@isoCode">@isoCode</option> }</InputSelect>
+                </FormField>
+                <FormField Label="IBAN (uppercase, no spaces)" InputId="account-iban" For="() => _model.Iban">
+                    <InputText id="account-iban" class="form-control" autocomplete="off" @bind-Value="_model.Iban" @attributes="context" />
+                </FormField>
+                <FormField Label="BIC (uppercase)" InputId="account-bic" For="() => _model.Bic">
+                    <InputText id="account-bic" class="form-control" autocomplete="off" @bind-Value="_model.Bic" @attributes="context" />
+                </FormField>
             }
             else if (_model.Kind == PaymentAccountKindDto.Pix)
             {
                 <p>Pix settlement currency: BRL.</p>
-                <label for="pix-type">Pix key type</label><InputSelect id="pix-type" class="form-select" @bind-Value="_model.PixKeyType">@foreach (var type in Enum.GetValues<PixKeyTypeDto>().Where(type => type != PixKeyTypeDto.None)) { <option value="@type">@type</option> }</InputSelect>
-                <label for="pix-key">Canonical Pix key</label><InputText id="pix-key" class="form-control" autocomplete="off" @bind-Value="_model.PixKey" />
+                <FormField Label="Pix key type" InputId="pix-type" For="() => _model.PixKeyType">
+                    <InputSelect id="pix-type" class="form-select" @bind-Value="_model.PixKeyType" @attributes="context">@foreach (var type in Enum.GetValues<PixKeyTypeDto>().Where(type => type != PixKeyTypeDto.None)) { <option value="@type">@type</option> }</InputSelect>
+                </FormField>
+                <FormField Label="Canonical Pix key" InputId="pix-key" For="() => _model.PixKey">
+                    <InputText id="pix-key" class="form-control" autocomplete="off" @bind-Value="_model.PixKey" @attributes="context" />
+                </FormField>
             }
             else
             {
                 <p>Bank settlement currency: BRL. Use canonical bank details; independent checking is still required.</p>
-                <label for="bank-ispb">ISPB (8 characters)</label><InputText id="bank-ispb" class="form-control" autocomplete="off" @bind-Value="_model.Ispb" />
-                <label for="bank-branch">Branch (without verifier, when required)</label><InputText id="bank-branch" class="form-control" autocomplete="off" @bind-Value="_model.Branch" />
-                <label for="bank-number">Account including verifier (replace a letter verifier with 0 under BCB format)</label><InputText id="bank-number" class="form-control" autocomplete="off" @bind-Value="_model.AccountNumber" />
-                <label for="bank-type">Account type</label><InputSelect id="bank-type" class="form-select" @bind-Value="_model.AccountType">@foreach (var type in Enum.GetValues<BrazilianAccountTypeDto>().Where(type => type != BrazilianAccountTypeDto.None)) { <option value="@type">@type</option> }</InputSelect>
-                <label for="holder-tax">Holder CPF or CNPJ (canonical)</label><InputText id="holder-tax" class="form-control" autocomplete="off" @bind-Value="_model.TaxId" />
+                <FormField Label="ISPB (8 characters)" InputId="bank-ispb" For="() => _model.Ispb">
+                    <InputText id="bank-ispb" class="form-control" autocomplete="off" @bind-Value="_model.Ispb" @attributes="context" />
+                </FormField>
+                <FormField Label="Branch (without verifier, when required)" InputId="bank-branch" For="() => _model.Branch">
+                    <InputText id="bank-branch" class="form-control" autocomplete="off" @bind-Value="_model.Branch" @attributes="context" />
+                </FormField>
+                <FormField Label="Account including verifier (replace a letter verifier with 0 under BCB format)" InputId="bank-number" For="() => _model.AccountNumber">
+                    <InputText id="bank-number" class="form-control" autocomplete="off" @bind-Value="_model.AccountNumber" @attributes="context" />
+                </FormField>
+                <FormField Label="Account type" InputId="bank-type" For="() => _model.AccountType">
+                    <InputSelect id="bank-type" class="form-select" @bind-Value="_model.AccountType" @attributes="context">@foreach (var type in Enum.GetValues<BrazilianAccountTypeDto>().Where(type => type != BrazilianAccountTypeDto.None)) { <option value="@type">@type</option> }</InputSelect>
+                </FormField>
+                <FormField Label="Holder CPF or CNPJ (canonical)" InputId="holder-tax" For="() => _model.TaxId">
+                    <InputText id="holder-tax" class="form-control" autocomplete="off" @bind-Value="_model.TaxId" @attributes="context" />
+                </FormField>
             }
             <button type="submit" class="btn btn-primary">Save unverified draft</button>
             @if (_editing is not null) { <button type="button" class="btn btn-secondary" @onclick="CancelEdit">Cancel edit</button> }

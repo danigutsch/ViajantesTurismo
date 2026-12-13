@@ -37,50 +37,50 @@ else if (_editContext is not null)
         <div class="alert alert-info" role="status">Unpublish this tour before editing its public presentation.</div>
     }
 
-    <EditForm EditContext="@_editContext" OnValidSubmit="@HandleSubmit" OnInvalidSubmit="@ShowSummary" FormName="editCatalogPresentation">
+    <EditForm Context="form" EditContext="@_editContext" OnValidSubmit="@HandleSubmit" OnInvalidSubmit="@ShowSummary" FormName="editCatalogPresentation">
         <DataAnnotationsValidator />
         <ErrorSummary Title="There is a problem" Items="_summaryItems" id="error-summary" class="border border-danger rounded p-3 mb-3" />
 
         <div class="mb-3">
-            <label for="title" class="form-label">Public title</label>
-            <InputText id="title" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Title" />
-            <ValidationMessage For="() => _model.Title" />
+            <FormField Label="Public title" InputId="title" For="() => _model.Title">
+                <InputText id="title" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Title" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="slug" class="form-label">Public slug</label>
-            <InputText id="slug" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Slug" />
-            <ValidationMessage For="() => _model.Slug" />
+            <FormField Label="Public slug" InputId="slug" For="() => _model.Slug">
+                <InputText id="slug" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Slug" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="summary" class="form-label">Summary</label>
-            <InputText id="summary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Summary" />
-            <ValidationMessage For="() => _model.Summary" />
+            <FormField Label="Summary" InputId="summary" For="() => _model.Summary">
+                <InputText id="summary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Summary" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
-            <InputTextArea id="description" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Description" />
-            <ValidationMessage For="() => _model.Description" />
+            <FormField Label="Description" InputId="description" For="() => _model.Description">
+                <InputTextArea id="description" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Description" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="itinerary" class="form-label">Itinerary</label>
-            <InputTextArea id="itinerary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Itinerary" />
-            <ValidationMessage For="() => _model.Itinerary" />
+            <FormField Label="Itinerary" InputId="itinerary" For="() => _model.Itinerary">
+                <InputTextArea id="itinerary" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.Itinerary" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="seoTitle" class="form-label">SEO title</label>
-            <InputText id="seoTitle" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoTitle" />
-            <ValidationMessage For="() => _model.SeoTitle" />
+            <FormField Label="SEO title" InputId="seoTitle" For="() => _model.SeoTitle">
+                <InputText id="seoTitle" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoTitle" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">
-            <label for="seoDescription" class="form-label">SEO description</label>
-            <InputTextArea id="seoDescription" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoDescription" />
-            <ValidationMessage For="() => _model.SeoDescription" />
+            <FormField Label="SEO description" InputId="seoDescription" For="() => _model.SeoDescription">
+                <InputTextArea id="seoDescription" class="form-control" disabled="@(_saving || _isPublished)" @bind-Value="_model.SeoDescription" @attributes="context" />
+            </FormField>
         </div>
 
         <div class="mb-3">

@@ -16,67 +16,65 @@
             <h2 class="h4">Step 4 of 8: Address</h2>
         </div>
         <div class="card-body">
-            <EditForm Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerAddress">
+            <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerAddress">
                 <DataAnnotationsValidator/>
 
                 <div class="row">
                     <div class="col-md-8 mb-3">
-                        <label for="street" class="form-label">Street <span class="text-danger">*</span></label>
-                        <InputText id="street" @bind-Value="_model.Street" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.Street)"/>
+                        <FormField Label="Street" InputId="street" For="() => _model.Street" Required>
+                            <InputText id="street" @bind-Value="_model.Street" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label for="complement" class="form-label">Complement</label>
-                        <InputText id="complement" @bind-Value="_model.Complement" class="form-control"
-                                   placeholder="Apt, Suite, etc."/>
-                        <ValidationMessage For="@(() => _model.Complement)"/>
+                        <FormField Label="Complement" InputId="complement" For="() => _model.Complement">
+                            <InputText id="complement" @bind-Value="_model.Complement" class="form-control"
+                                       placeholder="Apt, Suite, etc." @attributes="context"/>
+                        </FormField>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="neighborhood" class="form-label">Neighborhood <span
-                                class="text-danger">*</span></label>
-                        <InputText id="neighborhood" @bind-Value="_model.Neighborhood" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.Neighborhood)"/>
+                        <FormField Label="Neighborhood" InputId="neighborhood" For="() => _model.Neighborhood" Required>
+                            <InputText id="neighborhood" @bind-Value="_model.Neighborhood" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="postalCode" class="form-label">Postal Code <span
-                                class="text-danger">*</span></label>
-                        <InputText id="postalCode" @bind-Value="_model.PostalCode" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.PostalCode)"/>
+                        <FormField Label="Postal Code" InputId="postalCode" For="() => _model.PostalCode" Required>
+                            <InputText id="postalCode" @bind-Value="_model.PostalCode" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-4 mb-3">
-                        <label for="city" class="form-label">City <span class="text-danger">*</span></label>
-                        <InputText id="city" @bind-Value="_model.City" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.City)"/>
+                        <FormField Label="City" InputId="city" For="() => _model.City" Required>
+                            <InputText id="city" @bind-Value="_model.City" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label for="state" class="form-label">State <span class="text-danger">*</span></label>
-                        <InputText id="state" @bind-Value="_model.State" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.State)"/>
+                        <FormField Label="State" InputId="state" For="() => _model.State" Required>
+                            <InputText id="state" @bind-Value="_model.State" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label for="country" class="form-label">Country <span class="text-danger">*</span></label>
-                        @if (_countries is null)
-                        {
-                            <div class="form-control" role="status" aria-live="polite" aria-busy="true">
-                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                Loading countries...
-                            </div>
-                        }
-                        else
-                        {
-                            <CountrySelector id="country" @bind-Value="_model.Country" Countries="_countries" BindCode="true"/>
-                        }
-                        <ValidationMessage For="@(() => _model.Country)"/>
+                        <FormField Label="Country" InputId="country" For="() => _model.Country" Required>
+                            @if (_countries is null)
+                            {
+                                <div class="form-control" role="status" aria-live="polite" aria-busy="true">
+                                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                    Loading countries...
+                                </div>
+                            }
+                            else
+                            {
+                                <CountrySelector id="country" @bind-Value="_model.Country" Countries="_countries" BindCode="true" @attributes="context"/>
+                            }
+                        </FormField>
                     </div>
                 </div>
 

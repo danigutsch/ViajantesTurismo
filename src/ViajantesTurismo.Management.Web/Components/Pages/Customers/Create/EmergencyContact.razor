@@ -14,21 +14,21 @@
             <h2 class="h4">Step 7 of 8: Emergency Contact</h2>
         </div>
         <div class="card-body">
-            <EditForm Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerEmergencyContact">
+            <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerEmergencyContact">
                 <DataAnnotationsValidator/>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="name" class="form-label">Contact Name <span class="text-danger">*</span></label>
-                        <InputText id="name" @bind-Value="_model.Name" class="form-control"/>
-                        <ValidationMessage For="@(() => _model.Name)"/>
+                        <FormField Label="Contact Name" InputId="name" For="() => _model.Name" Required>
+                            <InputText id="name" @bind-Value="_model.Name" class="form-control" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="mobile" class="form-label">Contact Mobile <span class="text-danger">*</span></label>
-                        <InputText id="mobile" @bind-Value="_model.Mobile" class="form-control"
-                                   placeholder="+55 11 98888-7777"/>
-                        <ValidationMessage For="@(() => _model.Mobile)"/>
+                        <FormField Label="Contact Mobile" InputId="mobile" For="() => _model.Mobile" Required>
+                            <InputText id="mobile" @bind-Value="_model.Mobile" class="form-control"
+                                       placeholder="+55 11 98888-7777" @attributes="context"/>
+                        </FormField>
                     </div>
                 </div>
 

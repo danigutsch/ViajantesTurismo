@@ -39,6 +39,22 @@ public sealed class PersonalInfoPageTests : BunitContext
         validationSummaries.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("firstName")]
+    [InlineData("nationality")]
+    public async Task An_invalid_control_is_described_by_its_error(string inputId)
+    {
+        // Arrange
+        var cut = Render<PersonalInfo>();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find($"#{inputId}").GetAttribute("aria-describedby").ShouldBe($"{inputId}-error");
+        cut.Find($"#{inputId}-error").TextContent.Trim().ShouldNotBeEmpty();
+    }
+
     [Fact]
     public async Task Renders_all_required_personal_info_controls()
     {

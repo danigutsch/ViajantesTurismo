@@ -94,7 +94,7 @@ else if (_booking is not null)
         </div>
     </div>
 
-    <EditForm Model="@_model" OnValidSubmit="@HandleSubmit" FormName="editBooking">
+    <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleSubmit" FormName="editBooking">
         <DataAnnotationsValidator/>
         <ValidationSummary/>
 
@@ -112,25 +112,25 @@ else if (_booking is not null)
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="roomType" class="form-label">Room Type <span class="text-danger">*</span></label>
-                        <InputSelect id="roomType" class="form-select" @bind-Value="_model.RoomType"
-                                     @bind-Value:after="OnRoomTypeChanged" disabled="@AreEditControlsDisabled">
-                            <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
-                            <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
-                        </InputSelect>
-                        <ValidationMessage For="@(() => _model.RoomType)"/>
+                        <FormField Label="Room Type" InputId="roomType" For="() => _model.RoomType" Required>
+                            <InputSelect id="roomType" class="form-select" @bind-Value="_model.RoomType"
+                                         @bind-Value:after="OnRoomTypeChanged" disabled="@AreEditControlsDisabled" @attributes="context">
+                                <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
+                                <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
+                            </InputSelect>
+                        </FormField>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="principalBikeType" class="form-label">Principal Bike <span class="text-danger">*</span></label>
-                        <InputSelect id="principalBikeType" class="form-select" @bind-Value="_model.PrincipalBikeType" disabled="@AreEditControlsDisabled">
-                            <option value="@BikeTypeDto.None">-- Select Bike Type --</option>
-                            <option value="@BikeTypeDto.Regular">Regular Bike</option>
-                            <option value="@BikeTypeDto.EBike">E-Bike</option>
-                        </InputSelect>
-                        <ValidationMessage For="@(() => _model.PrincipalBikeType)"/>
+                        <FormField Label="Principal Bike" InputId="principalBikeType" For="() => _model.PrincipalBikeType" Required>
+                            <InputSelect id="principalBikeType" class="form-select" @bind-Value="_model.PrincipalBikeType" disabled="@AreEditControlsDisabled" @attributes="context">
+                                <option value="@BikeTypeDto.None">-- Select Bike Type --</option>
+                                <option value="@BikeTypeDto.Regular">Regular Bike</option>
+                                <option value="@BikeTypeDto.EBike">E-Bike</option>
+                            </InputSelect>
+                        </FormField>
                     </div>
 
                     @if (_model.RoomType == RoomTypeDto.DoubleOccupancy)
@@ -152,21 +152,21 @@ else if (_booking is not null)
                 @if (_model is { RoomType: RoomTypeDto.DoubleOccupancy, CompanionId: not null })
                 {
                     <div class="mb-3">
-                        <label for="companionBikeType" class="form-label">Companion Bike <span class="text-danger">*</span></label>
-                        <InputSelect id="companionBikeType" class="form-select" @bind-Value="_model.CompanionBikeType" disabled="@AreEditControlsDisabled">
-                            <option value="">-- Select Bike Type --</option>
-                            <option value="@BikeTypeDto.Regular">Regular Bike</option>
-                            <option value="@BikeTypeDto.EBike">E-Bike</option>
-                        </InputSelect>
-                        <ValidationMessage For="@(() => _model.CompanionBikeType)"/>
+                        <FormField Label="Companion Bike" InputId="companionBikeType" For="() => _model.CompanionBikeType" Required>
+                            <InputSelect id="companionBikeType" class="form-select" @bind-Value="_model.CompanionBikeType" disabled="@AreEditControlsDisabled" @attributes="context">
+                                <option value="">-- Select Bike Type --</option>
+                                <option value="@BikeTypeDto.Regular">Regular Bike</option>
+                                <option value="@BikeTypeDto.EBike">E-Bike</option>
+                            </InputSelect>
+                        </FormField>
                     </div>
                 }
 
                 <div class="mb-3">
-                    <label for="notes" class="form-label">Notes</label>
-                    <InputTextArea id="notes" class="form-control" @bind-Value="_model.Notes" rows="4" placeholder="Additional notes or comments..."
-                                   disabled="@AreMutationsBlocked"/>
-                    <ValidationMessage For="@(() => _model.Notes)"/>
+                    <FormField Label="Notes" InputId="notes" For="() => _model.Notes">
+                        <InputTextArea id="notes" class="form-control" @bind-Value="_model.Notes" rows="4" placeholder="Additional notes or comments..."
+                                       disabled="@AreMutationsBlocked" @attributes="context"/>
+                    </FormField>
                 </div>
 
                 <div class="card mb-3">
@@ -175,33 +175,24 @@ else if (_booking is not null)
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="discountType" class="form-label">Discount Type</label>
-                            <InputSelect id="discountType" class="form-select" @bind-Value="_model.DiscountType"
-                                         disabled="@AreEditControlsDisabled">
-                                <option value="@DiscountTypeDto.None">No Discount</option>
-                                <option value="@DiscountTypeDto.Percentage">Percentage (0-100%)</option>
-                                <option value="@DiscountTypeDto.Absolute">Absolute Amount</option>
-                            </InputSelect>
-                            <ValidationMessage For="@(() => _model.DiscountType)"/>
+                            <FormField Label="Discount Type" InputId="discountType" For="() => _model.DiscountType">
+                                <InputSelect id="discountType" class="form-select" @bind-Value="_model.DiscountType"
+                                             disabled="@AreEditControlsDisabled" @attributes="context">
+                                    <option value="@DiscountTypeDto.None">No Discount</option>
+                                    <option value="@DiscountTypeDto.Percentage">Percentage (0-100%)</option>
+                                    <option value="@DiscountTypeDto.Absolute">Absolute Amount</option>
+                                </InputSelect>
+                            </FormField>
                         </div>
 
                         @if (_model.DiscountType != DiscountTypeDto.None)
                         {
                             <div class="mb-3">
-                                <label for="discountAmount" class="form-label">
-                                    @if (_model.DiscountType == DiscountTypeDto.Percentage)
-                                    {
-                                        <text>Discount Percentage <span class="text-danger">*</span></text>
-                                    }
-                                    else
-                                    {
-                                        <text>Discount Amount (@_booking.Currency) <span class="text-danger">*</span></text>
-                                    }
-                                </label>
-                                <InputNumber id="discountAmount" class="form-control" @bind-Value="_model.DiscountAmount"
-                                             step="0.01"
-                                             disabled="@AreEditControlsDisabled"/>
-                                <ValidationMessage For="@(() => _model.DiscountAmount)"/>
+                                <FormField Label="@(_model.DiscountType == DiscountTypeDto.Percentage ? "Discount Percentage" : $"Discount Amount ({_booking.Currency})")" InputId="discountAmount" For="() => _model.DiscountAmount" Required>
+                                    <InputNumber id="discountAmount" class="form-control" @bind-Value="_model.DiscountAmount"
+                                                 step="0.01"
+                                                 disabled="@AreEditControlsDisabled" @attributes="context"/>
+                                </FormField>
                                 @if (_model.DiscountType == DiscountTypeDto.Percentage)
                                 {
                                     <div class="form-text">Enter a value between 0 and 100</div>
@@ -209,12 +200,12 @@ else if (_booking is not null)
                             </div>
 
                             <div class="mb-3">
-                                <label for="discountReason" class="form-label">Discount Reason <span class="text-danger">*</span></label>
-                                <InputTextArea id="discountReason" class="form-control" @bind-Value="_model.DiscountReason"
-                                               rows="2" placeholder="e.g., Early bird discount, Loyalty customer, Group discount"
-                                               disabled="@AreEditControlsDisabled"/>
-                                <ValidationMessage For="@(() => _model.DiscountReason)"/>
-                                <div class="form-text">Required for audit purposes (10-500 characters)</div>
+                                <FormField Label="Discount Reason" InputId="discountReason" For="() => _model.DiscountReason" DescribedBy="discountReason-help" Required>
+                                    <InputTextArea id="discountReason" class="form-control" @bind-Value="_model.DiscountReason"
+                                                   rows="2" placeholder="e.g., Early bird discount, Loyalty customer, Group discount"
+                                                   disabled="@AreEditControlsDisabled" @attributes="context"/>
+                                    <div id="discountReason-help" class="form-text">Required for audit purposes (10-500 characters)</div>
+                                </FormField>
                             </div>
                         }
                     </div>

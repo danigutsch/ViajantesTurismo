@@ -41,7 +41,7 @@ public class TourFormLabelTests : BunitContext
 
         // Assert
         var controlSelector = $"{controlTag}#{fieldId}";
-        var labelSelector = $"label.form-label[for='{fieldId}']";
+        var labelSelector = $"label[for='{fieldId}']";
         createPage.FindAll(controlSelector).ShouldHaveSingleItem();
         editPage.FindAll(controlSelector).ShouldHaveSingleItem();
         createPage.FindAll(labelSelector).ShouldHaveSingleItem().TextContent.ShouldBe(caption);
