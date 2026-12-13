@@ -11,8 +11,8 @@ public sealed record CreatePaymentQuoteDto
     {
         get; init;
     }
-    /// <summary>Gets BrlPerEuro.</summary>
-    public required decimal BrlPerEuro
+    /// <summary>Gets Rate.</summary>
+    public required decimal Rate
     {
         get; init;
     }

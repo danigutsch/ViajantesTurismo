@@ -53,13 +53,13 @@ public sealed class BookingFinancialHistoryTests
         tour.ApproveBookingReceiptReconciliation(booking.Id, scenario.History.Version, reconciliation,
             FinancialApproval.Create("owner", now, FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         booking.RemainingBalance.ShouldBe(0);
-        scenario.History.UnallocatedEuroCredit.ShouldBe(20m);
+        scenario.History.UnallocatedCredit.ShouldBe(20m);
         var refund = tour.DraftBookingPaymentRefund(booking.Id, scenario.History.Version, receipt, 20m, 20m, 20m, null, [], "excess-return", now, "owner", now).Value;
-        scenario.History.UnallocatedEuroCredit.ShouldBe(20m);
+        scenario.History.UnallocatedCredit.ShouldBe(20m);
         tour.ApproveBookingPaymentRefund(booking.Id, scenario.History.Version, refund,
             FinancialApproval.Create("owner", now, FinancialReason.RefundPerformed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         booking.RemainingBalance.ShouldBe(0);
-        scenario.History.UnallocatedEuroCredit.ShouldBe(0);
+        scenario.History.UnallocatedCredit.ShouldBe(0);
         tour.ReverseBookingReceipt(booking.Id, scenario.History.Version, receipt,
             FinancialApproval.Create("owner", now, FinancialReason.ReceiptError, true).Value).IsFailure.ShouldBeTrue();
         tour.CorrectBookingPaymentRefund(booking.Id, scenario.History.Version, refund,
@@ -109,7 +109,7 @@ public sealed class BookingFinancialHistoryTests
         scenario.Tour.AllocateBookingPayment(booking.Id, scenario.History.Version, receipt, [InstallmentAllocation.Create(replacement.Id, 80m).Value],
             FinancialApproval.Create("first", now, FinancialReason.AllocationSelected, true).Value).IsSuccess.ShouldBeTrue();
         booking.RemainingBalance.ShouldBe(0);
-        scenario.History.UnallocatedEuroCredit.ShouldBe(20m);
+        scenario.History.UnallocatedCredit.ShouldBe(20m);
         BookingFinancialHistory.Restore(scenario.History.ExportState()).IsSuccess.ShouldBeTrue();
     }
 

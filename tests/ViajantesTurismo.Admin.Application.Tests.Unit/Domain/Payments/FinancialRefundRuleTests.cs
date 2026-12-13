@@ -247,7 +247,7 @@ public sealed class FinancialRefundRuleTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.History.GetAllocationActiveEuro(allocation).ShouldBe(70m);
+        scenario.History.GetAllocationActiveCredit(allocation).ShouldBe(70m);
         scenario.History.GetReceiptRefundableCash(receipt).ShouldBe(70m);
         scenario.Booking.RemainingBalance.ShouldBe(30m);
         var recorded = scenario.History.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<FinancialLifecycleDomainEvent>();

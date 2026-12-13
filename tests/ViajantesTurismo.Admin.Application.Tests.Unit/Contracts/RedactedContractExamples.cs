@@ -10,7 +10,7 @@ internal static class RedactedContractExamples
     /// <summary>Gets one populated instance of each redacted contract with the text it must print.</summary>
     public static TheoryData<object, string> All()
     {
-        var allocation = new InstallmentAllocationDto { TargetId = Guid.CreateVersion7(), EuroAmount = 125m };
+        var allocation = new InstallmentAllocationDto { TargetId = Guid.CreateVersion7(), Amount = 125m };
         var recipient = new PaymentRecipientDto
         {
             SettlementCurrency = "EUR",
@@ -105,7 +105,7 @@ internal static class RedactedContractExamples
                 new CreatePaymentQuoteDto
                 {
                     ExpectedVersion = 1,
-                    BrlPerEuro = 6.05m,
+                    Rate = 6.05m,
                     Source = "Bank desk",
                     Reference = "PRIVATE-REFERENCE",
                     AgreedAt = RecordedAt,
@@ -120,8 +120,8 @@ internal static class RedactedContractExamples
                     ExpectedVersion = 1,
                     ActualSettlement = 125m,
                     OriginalCashBasis = 125m,
-                    EuroCreditReversed = 125m,
-                    EuroCashPayable = 125m,
+                    CreditReversed = 125m,
+                    AmountPayable = 125m,
                     ReversedAllocations = [allocation],
                     Reference = "PRIVATE-REFERENCE",
                     PerformedAt = RecordedAt,
@@ -132,14 +132,14 @@ internal static class RedactedContractExamples
                 new CreatePaymentScheduleDto
                 {
                     ExpectedVersion = 1,
-                    ObligationEuro = 125m,
-                    Installments = [new PaymentInstallmentDto { EuroAmount = 125m, DueDate = new DateOnly(2030, 4, 1) }],
+                    Obligation = 125m,
+                    Installments = [new PaymentInstallmentDto { Amount = 125m, DueDate = new DateOnly(2030, 4, 1) }],
                 },
                 "CreatePaymentScheduleDto [redacted]"
             },
-            { new PaymentInstallmentDto { EuroAmount = 125m, DueDate = new DateOnly(2030, 4, 1) }, "PaymentInstallmentDto [redacted]" },
+            { new PaymentInstallmentDto { Amount = 125m, DueDate = new DateOnly(2030, 4, 1) }, "PaymentInstallmentDto [redacted]" },
             {
-                new CreateReceiptReconciliationDto { ExpectedVersion = 1, EuroCredit = 125m, Allocations = [allocation] },
+                new CreateReceiptReconciliationDto { ExpectedVersion = 1, Credit = 125m, Allocations = [allocation] },
                 "CreateReceiptReconciliationDto [redacted]"
             },
             {

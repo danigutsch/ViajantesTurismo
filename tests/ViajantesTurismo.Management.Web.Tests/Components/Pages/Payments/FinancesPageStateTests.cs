@@ -102,7 +102,7 @@ public sealed class FinancesPageStateTests : BunitContext
         Handler.Paths[0].ShouldEndWith("/schedules", StringComparison.Ordinal);
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
         var installment = payload.RootElement.GetProperty("installments").EnumerateArray().ToArray().ShouldHaveSingleItem();
-        installment.GetProperty("euroAmount").GetDecimal().ShouldBe(250m);
+        installment.GetProperty("amount").GetDecimal().ShouldBe(250m);
         installment.GetProperty("dueDate").GetString().ShouldBe("2030-03-04");
     }
 }

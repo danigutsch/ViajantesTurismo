@@ -177,20 +177,20 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
                     SettledAt = now,
                     Method = PaymentMethodDto.BankTransfer,
                     Reference = current.PaymentReference,
-                    ProposedAllocations = [new InstallmentAllocationDto { TargetId = installment.Id, EuroAmount = 100m }]
+                    ProposedAllocations = [new InstallmentAllocationDto { TargetId = installment.Id, Amount = 100m }]
                 }, "owner", IdempotencyKey.From("brl-receipt")), ct);
             receipt.IsSuccess.ShouldBeTrue();
             var beforeReconciliation = await restarted.Financials.GetByBookingId(booking.Id, ct);
             beforeReconciliation.ShouldNotBeNull();
-            beforeReconciliation.OutstandingEuro.ShouldBe(100m);
+            beforeReconciliation.Outstanding.ShouldBe(100m);
             var reconciliation = await restarted.Send(new DraftBookingReceiptReconciliationCommand(booking.Id, receipt.Value,
                 new CreateReceiptReconciliationDto
                 {
                     ExpectedVersion = beforeReconciliation.Version,
-                    EuroCredit = 100m,
+                    Credit = 100m,
                     QuoteId = quoteId,
                     InstructionId = documentId,
-                    Allocations = [new InstallmentAllocationDto { TargetId = installment.Id, EuroAmount = 100m }]
+                    Allocations = [new InstallmentAllocationDto { TargetId = installment.Id, Amount = 100m }]
                 }, "owner", IdempotencyKey.From("brl-reconciliation")), ct);
             reconciliation.IsSuccess.ShouldBeTrue();
             var beforeApproval = await restarted.Financials.GetByBookingId(booking.Id, ct);
@@ -200,13 +200,13 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
             exact.IsSuccess.ShouldBeTrue();
             var paid = await restarted.Financials.GetByBookingId(booking.Id, ct);
             paid.ShouldNotBeNull();
-            paid.OutstandingEuro.ShouldBe(0m);
+            paid.Outstanding.ShouldBe(0m);
             var refundAgreedAt = scenario.Clock.GetUtcNow();
             var refundQuote = await restarted.Send(new DraftBookingPaymentQuoteCommand(booking.Id,
                 new CreatePaymentQuoteDto
                 {
                     ExpectedVersion = paid.Version,
-                    BrlPerEuro = 6m,
+                    Rate = 6m,
                     Source = "recipient",
                     Reference = "new refund agreement",
                     ForRefund = true,
@@ -226,13 +226,13 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
                 {
                     ExpectedVersion = beforeRefund.Version,
                     OriginalCashBasis = 555.56m,
-                    EuroCreditReversed = 100m,
-                    EuroCashPayable = 100m,
+                    CreditReversed = 100m,
+                    AmountPayable = 100m,
                     ActualSettlement = 600m,
                     RefundQuoteId = refundQuote.Value,
                     Reference = "already performed refund",
                     PerformedAt = refundAgreedAt,
-                    ReversedAllocations = [new InstallmentAllocationDto { TargetId = beforeRefund.Allocations.ShouldHaveSingleItem().Id, EuroAmount = 100m }]
+                    ReversedAllocations = [new InstallmentAllocationDto { TargetId = beforeRefund.Allocations.ShouldHaveSingleItem().Id, Amount = 100m }]
                 }, "owner", IdempotencyKey.From("brl-refund")), ct);
             refund.IsSuccess.ShouldBeTrue();
             var beforeRefundApproval = await restarted.Financials.GetByBookingId(booking.Id, ct);
@@ -242,7 +242,7 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
             refundApproved.IsSuccess.ShouldBeTrue();
             var refunded = await restarted.Financials.GetByBookingId(booking.Id, ct);
             refunded.ShouldNotBeNull();
-            refunded.OutstandingEuro.ShouldBe(100m);
+            refunded.Outstanding.ShouldBe(100m);
             refunded.Refunds.ShouldHaveSingleItem().ActualSettlement.ShouldBe(600m);
             refunded.Refunds.ShouldHaveSingleItem().FxDifference.ShouldBe(44.44m);
         }
@@ -262,7 +262,7 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
                     SettledAt = scenario.Clock.GetUtcNow(),
                     Method = PaymentMethodDto.BankTransfer,
                     Reference = current.PaymentReference,
-                    ProposedAllocations = [new InstallmentAllocationDto { TargetId = installment.Id, EuroAmount = 100m }]
+                    ProposedAllocations = [new InstallmentAllocationDto { TargetId = installment.Id, Amount = 100m }]
                 }, "owner", IdempotencyKey.From("late-receipt")), ct);
             receipt.IsSuccess.ShouldBeTrue();
             var beforeReconciliation = await restarted.Financials.GetByBookingId(booking.Id, ct);
@@ -271,10 +271,10 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
                 new CreateReceiptReconciliationDto
                 {
                     ExpectedVersion = beforeReconciliation.Version,
-                    EuroCredit = 100m,
+                    Credit = 100m,
                     QuoteId = null,
                     InstructionId = documentId,
-                    Allocations = [new InstallmentAllocationDto { TargetId = installment.Id, EuroAmount = 100m }]
+                    Allocations = [new InstallmentAllocationDto { TargetId = installment.Id, Amount = 100m }]
                 }, "owner", IdempotencyKey.From("late-reconciliation")), ct);
             reconciliation.IsSuccess.ShouldBeTrue();
             var beforeApproval = await restarted.Financials.GetByBookingId(booking.Id, ct);

@@ -36,7 +36,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     /// <summary>Drafts a reconciliation that converts a receipt into EUR credit.</summary>
-    internal Result<Guid> DraftReconciliation(long expectedVersion, Guid receiptId, decimal euroCredit, Guid? quoteId,
+    internal Result<Guid> DraftReconciliation(long expectedVersion, Guid receiptId, decimal credit, Guid? quoteId,
         IReadOnlyList<InstallmentAllocation> allocations, string actorId, DateTimeOffset now, Guid? instructionId = null)
     {
         ArgumentNullException.ThrowIfNull(allocations);
@@ -46,15 +46,15 @@ public sealed partial class BookingFinancialHistory
             return check.ConvertError<Guid>();
         }
         var receipt = _state.Receipts.SingleOrDefault(item => item.Id == receiptId);
-        if (receipt is null || Reversed(receiptId) || !ExactEuro(euroCredit) || !ValidSelections(allocations)
-            || !SelectionsFit(allocations, euroCredit) || Reconciliation(receiptId) is { } original && original.QuoteId != quoteId
+        if (receipt is null || Reversed(receiptId) || !ExactCents(credit) || !ValidSelections(allocations)
+            || !SelectionsFit(allocations, credit) || Reconciliation(receiptId) is { } original && original.QuoteId != quoteId
             || receipt.Currency == Currency.Brl && (quoteId is null || !_state.Quotes.Any(item => item.Id == quoteId && !item.ForRefund && item.Approval is not null))
             || receipt.Currency == Currency.Eur && quoteId is not null
-            || quoteId is { } selectedQuote && QuoteTerms(_state.Quotes.Single(item => item.Id == selectedQuote)).Settle(euroCredit).IsFailure)
+            || quoteId is { } selectedQuote && QuoteTerms(_state.Quotes.Single(item => item.Id == selectedQuote)).Settle(credit).IsFailure)
         {
             return FinancialErrors.Invalid("reconciliation").ConvertError<Guid>();
         }
-        var prospective = new ReceiptReconciliationState(Guid.CreateVersion7(), receiptId, euroCredit, quoteId, instructionId,
+        var prospective = new ReceiptReconciliationState(Guid.CreateVersion7(), receiptId, credit, quoteId, instructionId,
             [.. allocations.Select(item => item.ExportState())], actorId, now, null);
         if (!CreditFits(receipt, prospective))
         {
@@ -63,7 +63,7 @@ public sealed partial class BookingFinancialHistory
         var id = prospective.Id;
         _state = _state with
         {
-            Reconciliations = [.. _state.Reconciliations, new ReceiptReconciliationState(id, receiptId, euroCredit, quoteId, instructionId,
+            Reconciliations = [.. _state.Reconciliations, new ReceiptReconciliationState(id, receiptId, credit, quoteId, instructionId,
             [.. allocations.Select(item => item.ExportState())], actorId, now, null)]
         };
         Changed(id, actorId, now, "ReconciliationDrafted", FinancialReason.DraftSaved, false);
@@ -82,12 +82,12 @@ public sealed partial class BookingFinancialHistory
         var receipt = _state.Receipts.SingleOrDefault(item => item.Id == draft?.ReceiptId);
         if (draft is null || receipt is null || draft.Approval is not null || _state.Reconciliations.Last(item => item.ReceiptId == receipt.Id).Id != draft.Id || Reversed(receipt.Id) || !CreditFits(receipt, draft)
             || approval.Reason is not (FinancialReason.ExactReceipt or FinancialReason.LateReceipt or FinancialReason.ShortReceipt or FinancialReason.ExcessReceipt or FinancialReason.FeeDifference or FinancialReason.MismatchedReceipt)
-            || approval.Reason == FinancialReason.ExactReceipt && (Reconciliation(receipt.Id) is not null || draft.InstructionId is null || frozenTerms is null || settlementBusinessDate is not { } businessDate || !frozenTerms.IsTimelySettlement(businessDate) || !frozenTerms.MatchesAllocations(draft.Allocations) || !frozenTerms.MatchesReceipt(BookingId, receipt.Currency, receipt.Gross, receipt.Fees, receipt.PaymentDate, receipt.SettledAt, receipt.Reference, draft.EuroCredit, draft.QuoteId)))
+            || approval.Reason == FinancialReason.ExactReceipt && (Reconciliation(receipt.Id) is not null || draft.InstructionId is null || frozenTerms is null || settlementBusinessDate is not { } businessDate || !frozenTerms.IsTimelySettlement(businessDate) || !frozenTerms.MatchesAllocations(draft.Allocations) || !frozenTerms.MatchesReceipt(BookingId, receipt.Currency, receipt.Gross, receipt.Fees, receipt.PaymentDate, receipt.SettledAt, receipt.Reference, draft.Credit, draft.QuoteId)))
         {
             return FinancialErrors.Unavailable().ConvertError<Guid>();
         }
-        var selected = draft.Allocations.Select(item => InstallmentAllocation.Create(item.TargetId, item.EuroAmount).Value).ToArray();
-        if (!SelectionsFit(selected, draft.EuroCredit))
+        var selected = draft.Allocations.Select(item => InstallmentAllocation.Create(item.TargetId, item.Amount).Value).ToArray();
+        if (!SelectionsFit(selected, draft.Credit))
         {
             return FinancialErrors.Changed().ConvertError<Guid>();
         }
@@ -104,7 +104,7 @@ public sealed partial class BookingFinancialHistory
         {
             _state = _state with
             {
-                Allocations = [.. _state.Allocations, new PaymentAllocationState(Guid.CreateVersion7(), receipt.Id, item.TargetId, item.EuroAmount, approval.ActorId, approval.ApprovedAt)]
+                Allocations = [.. _state.Allocations, new PaymentAllocationState(Guid.CreateVersion7(), receipt.Id, item.TargetId, item.Amount, approval.ActorId, approval.ApprovedAt)]
             };
         }
         Changed(reconciliationId, approval.ActorId, approval.ApprovedAt, "ReconciliationApproved", approval.Reason, draft.CreatedBy == approval.ActorId, staffing.Count);
@@ -129,7 +129,7 @@ public sealed partial class BookingFinancialHistory
         {
             _state = _state with
             {
-                Allocations = [.. _state.Allocations, new PaymentAllocationState(Guid.CreateVersion7(), receiptId, item.TargetId, item.EuroAmount, approval.ActorId, approval.ApprovedAt)]
+                Allocations = [.. _state.Allocations, new PaymentAllocationState(Guid.CreateVersion7(), receiptId, item.TargetId, item.Amount, approval.ActorId, approval.ApprovedAt)]
             };
         }
         Changed(receiptId, approval.ActorId, approval.ApprovedAt, "CreditAllocated", approval.Reason, false);
@@ -146,7 +146,7 @@ public sealed partial class BookingFinancialHistory
             return check.ConvertError<Guid>();
         }
         if (approval.Reason != FinancialReason.AllocationSelected || releases.Count == 0 || !ValidSelections(releases)
-            || releases.Any(item => _state.Allocations.SingleOrDefault(allocation => allocation.Id == item.TargetId) is not { } allocation || item.EuroAmount > NetAllocation(allocation)))
+            || releases.Any(item => _state.Allocations.SingleOrDefault(allocation => allocation.Id == item.TargetId) is not { } allocation || item.Amount > NetAllocation(allocation)))
         {
             return FinancialErrors.Invalid("releasedAllocations").ConvertError<Guid>();
         }
@@ -154,7 +154,7 @@ public sealed partial class BookingFinancialHistory
         {
             _state = _state with
             {
-                Releases = [.. _state.Releases, new PaymentAllocationReleaseState(Guid.CreateVersion7(), item.TargetId, item.EuroAmount, Stamp(approval))]
+                Releases = [.. _state.Releases, new PaymentAllocationReleaseState(Guid.CreateVersion7(), item.TargetId, item.Amount, Stamp(approval))]
             };
         }
         Changed(BookingId, approval.ActorId, approval.ApprovedAt, "AllocationsReleased", approval.Reason, false);
@@ -195,13 +195,13 @@ public sealed partial class BookingFinancialHistory
         return Math.Max(0, UncreditedRefundableCash(receiptId) - receipt.Fees);
     }
 
-    private decimal UncreditedRefundableCash(Guid receiptId) => Math.Max(0, _state.Receipts.Single(item => item.Id == receiptId).Gross - NominalCash(receiptId, ApprovedEuro(receiptId)))
-        - ActiveRefunds().Where(item => item.ReceiptId == receiptId).Sum(item => Math.Max(0, item.OriginalCashBasis - NominalCash(receiptId, item.EuroCreditReversed)));
+    private decimal UncreditedRefundableCash(Guid receiptId) => Math.Max(0, _state.Receipts.Single(item => item.Id == receiptId).Gross - NominalCash(receiptId, ApprovedCredit(receiptId)))
+        - ActiveRefunds().Where(item => item.ReceiptId == receiptId).Sum(item => Math.Max(0, item.OriginalCashBasis - NominalCash(receiptId, item.CreditReversed)));
 
-    private decimal NominalCash(Guid receiptId, decimal euroCredit)
+    private decimal NominalCash(Guid receiptId, decimal credit)
     {
         var quoteId = Reconciliation(receiptId)?.QuoteId;
-        return quoteId is { } id ? QuoteTerms(_state.Quotes.Single(item => item.Id == id)).Settle(euroCredit).Value.Amount : euroCredit;
+        return quoteId is { } id ? QuoteTerms(_state.Quotes.Single(item => item.Id == id)).Settle(credit).Value.Amount : credit;
     }
 
     /// <summary>Gets evidenced bank settlement time for the receipt linked to a reconciliation.</summary>
@@ -209,23 +209,23 @@ public sealed partial class BookingFinancialHistory
     /// <summary>Gets an immutable reconciliation's pinned instruction identifier for validated frozen-term lookup.</summary>
     public Guid? GetReconciliationInstructionId(Guid id) => _state.Reconciliations.SingleOrDefault(item => item.Id == id)?.InstructionId;
     /// <summary>Gets the approved EUR credit, before selected refund credit reversals.</summary>
-    public decimal GetReceiptApprovedEuro(Guid receiptId) => ApprovedEuro(receiptId);
+    public decimal GetReceiptApprovedCredit(Guid receiptId) => ApprovedCredit(receiptId);
     /// <summary>Gets approved EUR credit still awaiting allocation or refund.</summary>
-    public decimal GetReceiptUnallocatedEuro(Guid receiptId) => AvailableCredit(receiptId);
+    public decimal GetReceiptUnallocatedCredit(Guid receiptId) => AvailableCredit(receiptId);
     /// <summary>Gets a receipt's remaining refundable cash in its original settlement currency.</summary>
     public decimal GetReceiptRefundableCash(Guid receiptId) => Reversed(receiptId) ? 0 : _state.Receipts.Single(item => item.Id == receiptId).Gross
         - ActiveRefunds().Where(item => item.ReceiptId == receiptId).Sum(item => item.OriginalCashBasis);
     /// <summary>Gets the exact nominal settlement difference; fees and net are projected separately.</summary>
     public decimal GetReceiptSettlementDifference(Guid receiptId) => _state.Receipts.Single(item => item.Id == receiptId).Gross
-        - _state.Receipts.Single(item => item.Id == receiptId).Fees - NominalCash(receiptId, ApprovedEuro(receiptId));
+        - _state.Receipts.Single(item => item.Id == receiptId).Fees - NominalCash(receiptId, ApprovedCredit(receiptId));
     /// <summary>Gets whether a receipt has a linked full reversal.</summary>
     public bool IsReceiptReversed(Guid receiptId) => Reversed(receiptId);
     /// <summary>Gets whether a receipt still awaits explicit reconciliation.</summary>
     public bool IsReceiptPending(Guid receiptId) => !Reversed(receiptId) && Reconciliation(receiptId) is null;
     /// <summary>Gets the remaining credit of one immutable allocation after releases, refunds and full reversals.</summary>
-    public decimal GetAllocationActiveEuro(Guid allocationId) => _state.Allocations.SingleOrDefault(item => item.Id == allocationId) is { } allocation ? NetAllocation(allocation) : 0;
+    public decimal GetAllocationActiveCredit(Guid allocationId) => _state.Allocations.SingleOrDefault(item => item.Id == allocationId) is { } allocation ? NetAllocation(allocation) : 0;
     /// <summary>Gets active credit against any historical installment, retaining allocation lineage after amendments.</summary>
-    public decimal GetInstallmentAllocatedEuro(Guid installmentId) => PaidToInstallment(installmentId);
+    public decimal GetInstallmentAllocatedCredit(Guid installmentId) => PaidToInstallment(installmentId);
     /// <summary>Gets whether an explicit append-only correction invalidated a refund record.</summary>
     public bool IsRefundCorrected(Guid refundId) => _state.RefundCorrections.Any(item => item.RefundId == refundId);
     /// <summary>Gets whether a financial approval was explicitly withdrawn.</summary>
@@ -233,11 +233,11 @@ public sealed partial class BookingFinancialHistory
 
     private ReceiptReconciliationState? Reconciliation(Guid receiptId) => _state.Reconciliations.FirstOrDefault(item => item.ReceiptId == receiptId && item.Approval is not null);
     /// <summary>One receipt retains its originally agreed conversion basis. Later explicit credit tranches consume only its residual cash.</summary>
-    private decimal ApprovedEuro(Guid receiptId) => _state.Reconciliations.Where(item => item.ReceiptId == receiptId && item.Approval is not null).Sum(item => item.EuroCredit);
+    private decimal ApprovedCredit(Guid receiptId) => _state.Reconciliations.Where(item => item.ReceiptId == receiptId && item.Approval is not null).Sum(item => item.Credit);
     private bool CreditFits(PaymentReceiptState receipt, ReceiptReconciliationState draft)
     {
-        var prior = ApprovedEuro(receipt.Id);
-        if (draft.EuroCredit > decimal.MaxValue - prior || draft.EuroCredit > decimal.MaxValue - _state.Reconciliations.Where(item => item.Approval is not null).Sum(item => item.EuroCredit))
+        var prior = ApprovedCredit(receipt.Id);
+        if (draft.Credit > decimal.MaxValue - prior || draft.Credit > decimal.MaxValue - _state.Reconciliations.Where(item => item.Approval is not null).Sum(item => item.Credit))
         {
             return false;
         }
@@ -246,38 +246,38 @@ public sealed partial class BookingFinancialHistory
         {
             return false;
         }
-        var converted = quote is null ? PaymentMoney.Create(prior + draft.EuroCredit, Currency.Eur) : QuoteTerms(quote).Settle(prior + draft.EuroCredit);
+        var converted = quote is null ? PaymentMoney.Create(prior + draft.Credit, Currency.Eur) : QuoteTerms(quote).Settle(prior + draft.Credit);
         if (converted.IsFailure)
         {
             return false;
         }
-        var cashRefunded = ActiveRefunds().Where(item => item.ReceiptId == receipt.Id).Sum(item => Math.Max(0, item.OriginalCashBasis - NominalCash(receipt.Id, item.EuroCreditReversed)));
+        var cashRefunded = ActiveRefunds().Where(item => item.ReceiptId == receipt.Id).Sum(item => Math.Max(0, item.OriginalCashBasis - NominalCash(receipt.Id, item.CreditReversed)));
         var cashLimit = Reconciliation(receipt.Id) is null && cashRefunded == 0 ? receipt.Gross : receipt.Gross - receipt.Fees - cashRefunded;
         return converted.Value.Amount <= cashLimit
             && (Reconciliation(receipt.Id) is null || Reconciliation(receipt.Id)?.QuoteId == draft.QuoteId);
     }
     private bool Reversed(Guid receiptId) => _state.Reversals.Any(item => item.ReceiptId == receiptId);
-    private decimal NetAllocation(PaymentAllocationState allocation) => Reversed(allocation.ReceiptId) ? 0 : allocation.EuroAmount
-        - _state.Releases.Where(item => item.AllocationId == allocation.Id).Sum(item => item.EuroAmount)
-        - ActiveRefunds().SelectMany(item => item.ReversedAllocations).Where(item => item.TargetId == allocation.Id).Sum(item => item.EuroAmount);
+    private decimal NetAllocation(PaymentAllocationState allocation) => Reversed(allocation.ReceiptId) ? 0 : allocation.Amount
+        - _state.Releases.Where(item => item.AllocationId == allocation.Id).Sum(item => item.Amount)
+        - ActiveRefunds().SelectMany(item => item.ReversedAllocations).Where(item => item.TargetId == allocation.Id).Sum(item => item.Amount);
     private decimal PaidToInstallment(Guid installmentId) => _state.Allocations.Where(item => item.InstallmentId == installmentId).Sum(NetAllocation);
-    private decimal AvailableCredit(Guid receiptId) => Reversed(receiptId) ? 0 : ApprovedEuro(receiptId)
-        - ActiveRefunds().Where(item => item.ReceiptId == receiptId).Sum(item => item.EuroCreditReversed)
+    private decimal AvailableCredit(Guid receiptId) => Reversed(receiptId) ? 0 : ApprovedCredit(receiptId)
+        - ActiveRefunds().Where(item => item.ReceiptId == receiptId).Sum(item => item.CreditReversed)
         - _state.Allocations.Where(item => item.ReceiptId == receiptId).Sum(NetAllocation);
     private bool SelectionsFit(IReadOnlyList<InstallmentAllocation> allocations, decimal available)
     {
         decimal total = 0;
         foreach (var item in allocations)
         {
-            if (item.EuroAmount > available - total || item.EuroAmount > OutstandingFor(item.TargetId))
+            if (item.Amount > available - total || item.Amount > OutstandingFor(item.TargetId))
             {
                 return false;
             }
-            total += item.EuroAmount;
+            total += item.Amount;
         }
         return true;
     }
-    private static bool ExactEuro(decimal amount) => amount >= 0 && decimal.Round(amount, 2) == amount;
+    private static bool ExactCents(decimal amount) => amount >= 0 && decimal.Round(amount, 2) == amount;
     private static bool ValidReference(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128 && value == value.Trim() && !value.Any(char.IsControl);
     private static bool ValidSelections(IReadOnlyList<InstallmentAllocation> selections) => selections.All(item => item is not null)
         && selections.Select(item => item.TargetId).Distinct().Count() == selections.Count;

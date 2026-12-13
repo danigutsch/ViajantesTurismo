@@ -36,7 +36,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
             SettledAt = scenario.Clock.GetUtcNow(),
             Method = PaymentMethodDto.BankTransfer,
             Reference = "receipt-race",
-            ProposedAllocations = [new InstallmentAllocationDto { TargetId = InstallmentId, EuroAmount = 100m }]
+            ProposedAllocations = [new InstallmentAllocationDto { TargetId = InstallmentId, Amount = 100m }]
         };
         var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
         var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
@@ -56,7 +56,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         current.ShouldNotBeNull();
         current.Version.ShouldBe(history.Version + 1);
         current.Receipts.Count.ShouldBe(history.Receipts.Count + 1);
-        current.OutstandingEuro.ShouldBe(history.OutstandingEuro);
+        current.Outstanding.ShouldBe(history.Outstanding);
         var rejected = results[0].IsFailure ? one : two;
 
         // Act
@@ -177,7 +177,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
             ExpectedVersion = history.Version,
             Confirmed = true,
             Reason = FinancialReasonDto.AllocationSelected,
-            Allocations = [new InstallmentAllocationDto { TargetId = InstallmentId, EuroAmount = 100m }]
+            Allocations = [new InstallmentAllocationDto { TargetId = InstallmentId, Amount = 100m }]
         };
         var one = new AllocateBookingPaymentCommand(BookingId, ReceiptId, input, "first", IdempotencyKey.From("allocate-first"));
         var two = new AllocateBookingPaymentCommand(BookingId, ReceiptId, input, "second", IdempotencyKey.From("allocate-second"));
@@ -190,9 +190,9 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         results.Count(result => result.IsFailure).ShouldBe(1);
         var current = await first.Financials.GetByBookingId(BookingId, ct);
         current.ShouldNotBeNull();
-        current.OutstandingEuro.ShouldBe(0m);
-        current.Allocations.Sum(item => item.ActiveEuroCredit).ShouldBe(100m);
-        current.UnallocatedEuroCredit.ShouldBe(20m);
+        current.Outstanding.ShouldBe(0m);
+        current.Allocations.Sum(item => item.ActiveCredit).ShouldBe(100m);
+        current.UnallocatedCredit.ShouldBe(20m);
     }
 
     [Fact]
@@ -210,8 +210,8 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         {
             ExpectedVersion = history.Version,
             OriginalCashBasis = 120m,
-            EuroCreditReversed = 120m,
-            EuroCashPayable = 120m,
+            CreditReversed = 120m,
+            AmountPayable = 120m,
             ActualSettlement = 120m,
             Reference = "already-performed",
             PerformedAt = scenario.Clock.GetUtcNow(),
@@ -243,7 +243,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         current.ShouldNotBeNull();
         current.Refunds.Count(item => item.Approval.ApprovedAt is not null).ShouldBe(1);
         current.Receipts.ShouldHaveSingleItem().RefundableCashBasis.ShouldBe(0m);
-        current.UnallocatedEuroCredit.ShouldBe(0m);
+        current.UnallocatedCredit.ShouldBe(0m);
     }
     [Fact]
     public async Task Rejected_mutation_rolls_back_idempotency_ownership_and_creates_no_audit()

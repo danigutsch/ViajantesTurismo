@@ -131,7 +131,7 @@ public sealed class BookingPaymentApprovalCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var approved = scenario.Payments.History.ApprovedQuote(quote).ShouldNotBeNull();
-        approved.BrlPerEuro.ShouldBe(6m);
+        approved.Rate.ShouldBe(6m);
         scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
     }
 

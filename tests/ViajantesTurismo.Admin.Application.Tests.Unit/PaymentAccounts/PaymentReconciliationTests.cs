@@ -28,8 +28,8 @@ public sealed class PaymentReconciliationTests
         later.IsSuccess.ShouldBeTrue();
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, later.Value,
             FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        scenario.History.GetReceiptApprovedEuro(receipt).ShouldBe(120m);
-        scenario.History.GetReceiptUnallocatedEuro(receipt).ShouldBe(20m);
+        scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(120m);
+        scenario.History.GetReceiptUnallocatedCredit(receipt).ShouldBe(20m);
         scenario.History.UnallocatedCashCredit(receipt).ShouldBe(0m);
         scenario.Booking.RemainingBalance.ShouldBe(0m);
         BookingFinancialHistory.Restore(scenario.History.ExportState()).IsSuccess.ShouldBeTrue();

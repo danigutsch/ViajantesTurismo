@@ -11,8 +11,8 @@ public sealed record CreatePaymentScheduleDto
     {
         get; init;
     }
-    /// <summary>Gets ObligationEuro.</summary>
-    public required decimal ObligationEuro
+    /// <summary>Gets Obligation.</summary>
+    public required decimal Obligation
     {
         get; init;
     }

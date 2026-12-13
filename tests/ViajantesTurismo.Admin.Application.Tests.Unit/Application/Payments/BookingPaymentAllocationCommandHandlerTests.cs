@@ -28,7 +28,7 @@ public sealed class BookingPaymentAllocationCommandHandlerTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Payments.History.GetReceiptUnallocatedEuro(replaced.ReceiptId).ShouldBe(100m);
+        scenario.Payments.History.GetReceiptUnallocatedCredit(replaced.ReceiptId).ShouldBe(100m);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(80m);
         scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
     }
@@ -53,7 +53,7 @@ public sealed class BookingPaymentAllocationCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe([expectedField]);
-        scenario.Payments.History.GetReceiptUnallocatedEuro(replaced.ReceiptId).ShouldBe(0m);
+        scenario.Payments.History.GetReceiptUnallocatedCredit(replaced.ReceiptId).ShouldBe(0m);
         scenario.Histories.SavedBookingIds.ShouldBeEmpty();
     }
 
@@ -75,7 +75,7 @@ public sealed class BookingPaymentAllocationCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         scenario.Payments.Booking.RemainingBalance.ShouldBe(0m);
-        scenario.Payments.History.UnallocatedEuroCredit.ShouldBe(20m);
+        scenario.Payments.History.UnallocatedCredit.ShouldBe(20m);
         scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
     }
 

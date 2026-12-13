@@ -12,14 +12,14 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <param name="QuoteId">Identifier of the approved quote; null for EUR settlement.</param>
 /// <param name="Quote">Frozen copy of the quote; null for EUR settlement.</param>
 /// <param name="Installments">Selected installments with settlement amounts.</param>
-/// <param name="EuroAmount">Total EUR amount covered.</param>
+/// <param name="ObligationAmount">Total EUR amount covered.</param>
 /// <param name="SettlementAmount">Total settlement-currency amount payable.</param>
 /// <param name="Reference">Payment reference.</param>
 /// <param name="CreatedAt">UTC creation instant.</param>
 public sealed record PaymentInstructionTermsState(
     Guid BookingId, Guid ScheduleId, Guid AccountId, Guid AccountRevisionId, Currency Currency,
     Guid? QuoteId, BookingQuoteState? Quote, ImmutableArray<PaymentInstructionInstallmentState> Installments,
-    decimal EuroAmount, decimal SettlementAmount, string Reference, DateTimeOffset CreatedAt)
+    decimal ObligationAmount, decimal SettlementAmount, string Reference, DateTimeOffset CreatedAt)
 {
     /// <inheritdoc />
     public override string ToString() => "PaymentInstructionTermsState [redacted]";

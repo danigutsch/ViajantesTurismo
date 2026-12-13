@@ -62,7 +62,7 @@ internal sealed class PaymentPageHttpScenario : IDisposable
     /// <summary>JSON body returned for booking financial history reads.</summary>
     public string FinancialHistory { get; set; } = """
         {"bookingId":"11111111-1111-1111-1111-111111111111","version":0,"obligationCurrency":"EUR","termsStale":true,
-        "approvedObligationEuro":0,"outstandingEuro":0,"unallocatedEuroCredit":0,"businessDate":"2030-01-05","overdue":false,
+        "approvedObligation":0,"outstanding":0,"unallocatedCredit":0,"businessDate":"2030-01-05","overdue":false,
         "schedules":[],"quotes":[],"receipts":[],"reconciliations":[],"allocations":[],"refunds":[],"reversals":[],"reviews":[]}
         """;
     /// <summary>Unmasked receipt reference returned only on explicit evidence requests.</summary>
@@ -168,9 +168,9 @@ internal sealed class PaymentPageHttpScenario : IDisposable
             SettlementQuoteChoices = Window(settlementSection, history.Quotes.Where(quote => !quote.ForRefund &&
                 (!instructionQuotes || (quote.Approval.ApprovedAt is not null && !quote.ApprovalWithdrawn))).ToArray()),
             RefundQuoteChoices = Window(BookingFinancialSection.RefundQuoteChoices, history.Quotes.Where(quote => quote.ForRefund).ToArray()),
-            ApprovedInstallmentChoices = Window(installmentSection, instructionInstallments ? [.. installments.Where(item => item.OutstandingEuro > 0)] : installments),
+            ApprovedInstallmentChoices = Window(installmentSection, instructionInstallments ? [.. installments.Where(item => item.Outstanding > 0)] : installments),
             ProposedInstallmentChoices = Window(BookingFinancialSection.ProposedInstallmentChoices, history.Schedules.Count > 0 ? history.Schedules[^1].Installments : []),
-            ActiveAllocationChoices = Window(BookingFinancialSection.ActiveAllocationChoices, history.Allocations.Where(item => item.ActiveEuroCredit > 0).ToArray())
+            ActiveAllocationChoices = Window(BookingFinancialSection.ActiveAllocationChoices, history.Allocations.Where(item => item.ActiveCredit > 0).ToArray())
         };
         return JsonSerializer.Serialize(result, json.GetBookingFinancialPageDto);
 

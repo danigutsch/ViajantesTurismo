@@ -20,7 +20,7 @@ internal static class BookingPaymentsApiClientTestsHelpers
         BookingPaymentsApiClient sut, string command, string key, CancellationToken ct)
     {
         var approve = new ApproveFinancialRecordDto { ExpectedVersion = 7, Reason = FinancialReasonDto.TermsChanged, Confirmed = true };
-        InstallmentAllocationDto[] allocations = [new() { TargetId = RecordId, EuroAmount = 400m }];
+        InstallmentAllocationDto[] allocations = [new() { TargetId = RecordId, Amount = 400m }];
         var allocate = new AllocatePaymentCreditDto
         {
             ExpectedVersion = 7,
@@ -33,14 +33,14 @@ internal static class BookingPaymentsApiClientTestsHelpers
             "DraftSchedule" => await sut.DraftSchedule(BookingId, new CreatePaymentScheduleDto
             {
                 ExpectedVersion = 7,
-                ObligationEuro = 1200m,
-                Installments = [new PaymentInstallmentDto { EuroAmount = 1200m, DueDate = new DateOnly(2027, 1, 15) }],
+                Obligation = 1200m,
+                Installments = [new PaymentInstallmentDto { Amount = 1200m, DueDate = new DateOnly(2027, 1, 15) }],
             }, key, ct),
             "ApproveSchedule" => await sut.ApproveSchedule(BookingId, RecordId, approve, key, ct),
             "DraftQuote" => await sut.DraftQuote(BookingId, new CreatePaymentQuoteDto
             {
                 ExpectedVersion = 7,
-                BrlPerEuro = 6.1m,
+                Rate = 6.1m,
                 Source = "Bank desk",
                 Reference = "QUOTE-1",
                 AgreedAt = new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero),
@@ -62,7 +62,7 @@ internal static class BookingPaymentsApiClientTestsHelpers
             "DraftReconciliation" => await sut.DraftReconciliation(BookingId, RecordId, new CreateReceiptReconciliationDto
             {
                 ExpectedVersion = 7,
-                EuroCredit = 400m,
+                Credit = 400m,
                 Allocations = allocations,
             }, key, ct),
             "ApproveReconciliation" => await sut.ApproveReconciliation(BookingId, RecordId, approve, key, ct),
@@ -74,8 +74,8 @@ internal static class BookingPaymentsApiClientTestsHelpers
                 ExpectedVersion = 7,
                 ActualSettlement = 400m,
                 OriginalCashBasis = 400m,
-                EuroCreditReversed = 400m,
-                EuroCashPayable = 400m,
+                CreditReversed = 400m,
+                AmountPayable = 400m,
                 ReversedAllocations = allocations,
                 Reference = "REFUND-1",
                 PerformedAt = new DateTimeOffset(2026, 12, 9, 11, 0, 0, TimeSpan.Zero),

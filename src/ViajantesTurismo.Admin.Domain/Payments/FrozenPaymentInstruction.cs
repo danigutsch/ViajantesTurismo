@@ -20,7 +20,7 @@ public sealed class FrozenPaymentInstruction
     /// <summary>Gets the verified recipient revision.</summary>
     public Guid AccountRevisionId => _state.AccountRevisionId;
     /// <summary>Gets the frozen EUR amount.</summary>
-    public decimal EuroAmount => _state.EuroAmount;
+    public decimal ObligationAmount => _state.ObligationAmount;
     /// <summary>Gets the frozen settlement total.</summary>
     public decimal SettlementAmount => _state.SettlementAmount;
     /// <summary>Gets the explicit settlement currency.</summary>
@@ -30,7 +30,7 @@ public sealed class FrozenPaymentInstruction
     /// <summary>Gets immutable selected installments, including every explicit rounding adjustment.</summary>
     public IReadOnlyList<FrozenPaymentInstallment> Installments => Array.AsReadOnly(_state.Installments.Select(FrozenPaymentInstallment.FromState).ToArray());
     /// <summary>Gets the frozen agreed quote, independently of current public rates or quote expiry.</summary>
-    public AgreedFxQuote? Quote => _state.Quote is { } quote ? AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value : null;
+    public AgreedFxQuote? Quote => _state.Quote is { } quote ? AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value : null;
     /// <summary>Gets the frozen quote's exclusive expiry, if applicable.</summary>
     public DateTimeOffset? QuoteExpiresAt => _state.Quote?.ExpiresAt;
 
@@ -62,20 +62,20 @@ public sealed class FrozenPaymentInstruction
             return FinancialErrors.Unavailable().ConvertError<FrozenPaymentInstruction>();
         }
         var parts = new List<PaymentInstructionInstallmentState>();
-        decimal cumulativeEuro = 0;
+        decimal cumulativeObligation = 0;
         decimal cumulativeSettlement = 0;
         foreach (var item in selected)
         {
-            var euro = history.OutstandingFor(item.Id);
-            cumulativeEuro += euro;
-            var current = currency == Currency.Eur ? PaymentMoney.Create(cumulativeEuro, currency) : quote!.Settle(cumulativeEuro);
-            var individuallyRounded = currency == Currency.Eur ? PaymentMoney.Create(euro, currency) : quote!.Settle(euro);
+            var outstanding = history.OutstandingFor(item.Id);
+            cumulativeObligation += outstanding;
+            var current = currency == Currency.Eur ? PaymentMoney.Create(cumulativeObligation, currency) : quote!.Settle(cumulativeObligation);
+            var individuallyRounded = currency == Currency.Eur ? PaymentMoney.Create(outstanding, currency) : quote!.Settle(outstanding);
             if (current.IsFailure || individuallyRounded.IsFailure)
             {
                 return FinancialErrors.Invalid("settlement").ConvertError<FrozenPaymentInstruction>();
             }
             var amount = current.Value.Amount - cumulativeSettlement;
-            parts.Add(new PaymentInstructionInstallmentState(item.Id, item.DueDate, euro, amount, amount - individuallyRounded.Value.Amount));
+            parts.Add(new PaymentInstructionInstallmentState(item.Id, item.DueDate, outstanding, amount, amount - individuallyRounded.Value.Amount));
             cumulativeSettlement = current.Value.Amount;
         }
         if (cumulativeSettlement <= 0)
@@ -83,7 +83,7 @@ public sealed class FrozenPaymentInstruction
             return FinancialErrors.Invalid("settlement").ConvertError<FrozenPaymentInstruction>();
         }
         return Result.Ok(new FrozenPaymentInstruction(new PaymentInstructionTermsState(history.BookingId, schedule.Id, account.Id, account.Current.Id,
-            currency, quoteId, quoteState, [.. parts], cumulativeEuro, cumulativeSettlement, reference, now)));
+            currency, quoteId, quoteState, [.. parts], cumulativeObligation, cumulativeSettlement, reference, now)));
     }
 
     /// <summary>Checks that the frozen terms are still current for delivery at the given instant.</summary>
@@ -92,19 +92,19 @@ public sealed class FrozenPaymentInstruction
         && history.BookingId == BookingId && account.Id == AccountId && account.CanDeliver(AccountRevisionId)
         && account.Current.Recipient.SettlementCurrency == Currency && history.CanInstruct(bookingPrice, status) && history.ApprovedSchedule?.Id == ScheduleId
         && (Currency == Currency.Eur || _state.QuoteId is { } quoteId && history.ApprovedQuote(quoteId)?.IsTimely(now) == true)
-        && _state.Installments.All(item => history.OutstandingFor(item.InstallmentId) == item.EuroAmount);
+        && _state.Installments.All(item => history.OutstandingFor(item.InstallmentId) == item.ObligationAmount);
 
     /// <summary>Checks that a payment made on the business date is on or before the earliest due date.</summary>
     internal bool IsTimelySettlement(DateOnly businessDate) => businessDate != default && businessDate <= _state.Installments.Min(item => item.DueDate);
 
     /// <summary>Checks that a receipt matches the frozen settlement terms.</summary>
-    internal bool MatchesReceipt(Guid bookingId, Currency currency, decimal gross, decimal fees, DateOnly paymentDate, DateTimeOffset? settledAt, string reference, decimal euroCredit, Guid? quoteId) =>
-        bookingId == BookingId && currency == Currency && gross == SettlementAmount && fees == 0 && reference == Reference && euroCredit == EuroAmount
+    internal bool MatchesReceipt(Guid bookingId, Currency currency, decimal gross, decimal fees, DateOnly paymentDate, DateTimeOffset? settledAt, string reference, decimal credit, Guid? quoteId) =>
+        bookingId == BookingId && currency == Currency && gross == SettlementAmount && fees == 0 && reference == Reference && credit == ObligationAmount
         && paymentDate <= _state.Installments.Min(item => item.DueDate) && quoteId == _state.QuoteId && settledAt is { } instant && instant >= _state.CreatedAt
         && (_state.Quote is null || instant >= _state.Quote.AgreedAt && instant < _state.Quote.ExpiresAt);
     /// <summary>Checks that allocations match exactly the frozen installments and EUR amounts.</summary>
     internal bool MatchesAllocations(ImmutableArray<PaymentSelectionState> allocations) => allocations.Length == _state.Installments.Length
-        && allocations.All(item => _state.Installments.Any(installment => installment.InstallmentId == item.TargetId && installment.EuroAmount == item.EuroAmount));
+        && allocations.All(item => _state.Installments.Any(installment => installment.InstallmentId == item.TargetId && installment.ObligationAmount == item.Amount));
 
     /// <summary>Exports the immutable snapshot that persistence stores. It holds financial amounts: protect it and do not log it.</summary>
     public PaymentInstructionTermsState ExportState() => _state;
@@ -122,31 +122,31 @@ public sealed class FrozenPaymentInstruction
         if (state is null || state.BookingId == Guid.Empty || state.ScheduleId == Guid.Empty || state.AccountId == Guid.Empty || state.AccountRevisionId == Guid.Empty
             || !FinancialCurrencies.IsSupported(state.Currency) || state.CreatedAt == default || state.CreatedAt.Offset != TimeSpan.Zero
             || string.IsNullOrWhiteSpace(state.Reference) || state.Reference.Length > 128 || state.Reference.Any(char.IsControl)
-            || state.Installments.IsDefaultOrEmpty || state.Installments.Any(item => item is null || item.InstallmentId == Guid.Empty || item.EuroAmount <= 0
-                || decimal.Round(item.EuroAmount, 2) != item.EuroAmount || item.DueDate == default || item.SettlementAmount < 0 || decimal.Round(item.SettlementAmount, 2) != item.SettlementAmount)
+            || state.Installments.IsDefaultOrEmpty || state.Installments.Any(item => item is null || item.InstallmentId == Guid.Empty || item.ObligationAmount <= 0
+                || decimal.Round(item.ObligationAmount, 2) != item.ObligationAmount || item.DueDate == default || item.SettlementAmount < 0 || decimal.Round(item.SettlementAmount, 2) != item.SettlementAmount)
             || state.Installments.Select(item => item.InstallmentId).Distinct().Count() != state.Installments.Length
-            || state.EuroAmount != state.Installments.Sum(item => item.EuroAmount) || state.SettlementAmount <= 0 || state.SettlementAmount != state.Installments.Sum(item => item.SettlementAmount)
-            || state.Currency == Currency.Eur && (state.Quote is not null || state.QuoteId is not null || state.EuroAmount != state.SettlementAmount)
+            || state.ObligationAmount != state.Installments.Sum(item => item.ObligationAmount) || state.SettlementAmount <= 0 || state.SettlementAmount != state.Installments.Sum(item => item.SettlementAmount)
+            || state.Currency == Currency.Eur && (state.Quote is not null || state.QuoteId is not null || state.ObligationAmount != state.SettlementAmount)
             || state.Currency == Currency.Brl && (state.Quote is not { Approval: not null, ForRefund: false } || state.Quote.Id != state.QuoteId))
         {
             return FinancialErrors.Invalid("storedInstruction").ConvertError<FrozenPaymentInstruction>();
         }
         if (state.Quote is { } quote)
         {
-            var terms = AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt);
-            if (terms.IsFailure || quote.Approval is null || quote.Approval.ApprovedAt > state.CreatedAt || !terms.Value.IsTimely(state.CreatedAt) || terms.Value.Settle(state.EuroAmount).IsFailure || terms.Value.Settle(state.EuroAmount).Value.Amount != state.SettlementAmount)
+            var terms = AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt);
+            if (terms.IsFailure || quote.Approval is null || quote.Approval.ApprovedAt > state.CreatedAt || !terms.Value.IsTimely(state.CreatedAt) || terms.Value.Settle(state.ObligationAmount).IsFailure || terms.Value.Settle(state.ObligationAmount).Value.Amount != state.SettlementAmount)
             {
                 return FinancialErrors.Invalid("storedQuote").ConvertError<FrozenPaymentInstruction>();
             }
         }
-        decimal euroTotal = 0;
+        decimal obligationTotal = 0;
         decimal settlementTotal = 0;
         DateOnly? previousDueDate = null;
         foreach (var item in state.Installments)
         {
-            euroTotal += item.EuroAmount;
-            var cumulative = state.Quote is { } agreed ? QuoteAmount(agreed, euroTotal) : PaymentMoney.Create(euroTotal, Currency.Eur);
-            var individual = state.Quote is { } rate ? QuoteAmount(rate, item.EuroAmount) : PaymentMoney.Create(item.EuroAmount, Currency.Eur);
+            obligationTotal += item.ObligationAmount;
+            var cumulative = state.Quote is { } agreed ? QuoteAmount(agreed, obligationTotal) : PaymentMoney.Create(obligationTotal, Currency.Eur);
+            var individual = state.Quote is { } rate ? QuoteAmount(rate, item.ObligationAmount) : PaymentMoney.Create(item.ObligationAmount, Currency.Eur);
             if (cumulative.IsFailure || individual.IsFailure || item.SettlementAmount != cumulative.Value.Amount - settlementTotal
                 || item.RoundingAdjustment != item.SettlementAmount - individual.Value.Amount || previousDueDate is { } due && item.DueDate < due)
             {
@@ -157,8 +157,8 @@ public sealed class FrozenPaymentInstruction
         }
         return Result.Ok(new FrozenPaymentInstruction(state));
     }
-    private static Result<PaymentMoney> QuoteAmount(BookingQuoteState quote, decimal euro) =>
-        AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value.Settle(euro);
+    private static Result<PaymentMoney> QuoteAmount(BookingQuoteState quote, decimal outstanding) =>
+        AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value.Settle(outstanding);
     /// <inheritdoc />
     public override string ToString() => "FrozenPaymentInstruction [redacted]";
 }

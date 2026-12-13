@@ -141,8 +141,8 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
         new CreatePaymentScheduleDto
         {
             ExpectedVersion = 0,
-            ObligationEuro = 100m,
-            Installments = [new PaymentInstallmentDto { EuroAmount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
+            Obligation = 100m,
+            Installments = [new PaymentInstallmentDto { Amount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
         },
         PaymentInstructionDraftScenario.Owner,
         IdempotencyKey.From("race-draft-" + key));

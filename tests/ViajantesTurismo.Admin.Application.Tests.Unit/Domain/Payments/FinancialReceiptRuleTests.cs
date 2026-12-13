@@ -209,7 +209,7 @@ public sealed class FinancialReceiptRuleTests
         var reconciliation = FinancialHistoryTestData.Reconcile(scenario, receipt, 100m, quote, FinancialHistoryTestData.Select(installment.Id, 100m));
 
         // Assert
-        scenario.History.GetReceiptApprovedEuro(receipt).ShouldBe(100m);
+        scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(100m);
         scenario.History.GetReceiptSettlementDifference(receipt).ShouldBe(20m);
         scenario.History.UnallocatedCashCredit(receipt).ShouldBe(20m);
         scenario.History.GetReconciliationSettlementInstant(reconciliation).ShouldBe(PaymentScenario.Now);
@@ -237,7 +237,7 @@ public sealed class FinancialReceiptRuleTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["reconciliation"]);
-        scenario.History.GetReceiptApprovedEuro(receipt).ShouldBe(50m);
+        scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(50m);
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public sealed class FinancialReceiptRuleTests
         excessive.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
         unrepresentable.Status.ShouldBe(ResultStatus.Invalid);
         unrepresentable.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["remainingCashCredit"]);
-        scenario.History.GetReceiptApprovedEuro(receipt).ShouldBe(60m);
+        scenario.History.GetReceiptApprovedCredit(receipt).ShouldBe(60m);
         scenario.History.Version.ShouldBe(version);
     }
 
@@ -446,9 +446,9 @@ public sealed class FinancialReceiptRuleTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         scenario.History.ExportState().Reversals.ShouldHaveSingleItem().AllocationIds.ShouldBe([allocation.Id]);
-        scenario.History.GetAllocationActiveEuro(allocation.Id).ShouldBe(0m);
-        scenario.History.GetInstallmentAllocatedEuro(installment.Id).ShouldBe(0m);
-        scenario.History.GetReceiptUnallocatedEuro(receipt).ShouldBe(0m);
+        scenario.History.GetAllocationActiveCredit(allocation.Id).ShouldBe(0m);
+        scenario.History.GetInstallmentAllocatedCredit(installment.Id).ShouldBe(0m);
+        scenario.History.GetReceiptUnallocatedCredit(receipt).ShouldBe(0m);
         scenario.Booking.RemainingBalance.ShouldBe(100m);
         BookingFinancialHistory.Restore(scenario.History.ExportState()).IsSuccess.ShouldBeTrue();
     }
@@ -463,7 +463,7 @@ public sealed class FinancialReceiptRuleTests
 
         // Act
         var cashCredit = scenario.History.UnallocatedCashCredit(unknown);
-        var activeAllocation = scenario.History.GetAllocationActiveEuro(unknown);
+        var activeAllocation = scenario.History.GetAllocationActiveCredit(unknown);
         var settledAt = scenario.History.GetReconciliationSettlementInstant(unknown);
         var instruction = scenario.History.GetReconciliationInstructionId(unknown);
 

@@ -15,8 +15,8 @@ public sealed class FinancialMappingsTests
         // Act
         var result = FinancialMappings.Allocations(
         [
-            new InstallmentAllocationDto { TargetId = first, EuroAmount = 10m },
-            new InstallmentAllocationDto { TargetId = second, EuroAmount = 20m },
+            new InstallmentAllocationDto { TargetId = first, Amount = 10m },
+            new InstallmentAllocationDto { TargetId = second, Amount = 20m },
         ]);
 
         // Assert
@@ -30,8 +30,8 @@ public sealed class FinancialMappingsTests
         // Act
         var result = FinancialMappings.Installments(
         [
-            new PaymentInstallmentDto { EuroAmount = 10m, DueDate = new DateOnly(2030, 1, 5) },
-            new PaymentInstallmentDto { EuroAmount = 20m, DueDate = new DateOnly(2030, 2, 5) },
+            new PaymentInstallmentDto { Amount = 10m, DueDate = new DateOnly(2030, 1, 5) },
+            new PaymentInstallmentDto { Amount = 20m, DueDate = new DateOnly(2030, 2, 5) },
         ]);
 
         // Assert
@@ -43,8 +43,8 @@ public sealed class FinancialMappingsTests
     public void One_missing_entry_among_valid_ones_rejects_the_whole_list()
     {
         // Act
-        var allocations = FinancialMappings.Allocations([new InstallmentAllocationDto { TargetId = Guid.CreateVersion7(), EuroAmount = 10m }, null!]);
-        var installments = FinancialMappings.Installments([new PaymentInstallmentDto { EuroAmount = 10m, DueDate = new DateOnly(2030, 1, 5) }, null!]);
+        var allocations = FinancialMappings.Allocations([new InstallmentAllocationDto { TargetId = Guid.CreateVersion7(), Amount = 10m }, null!]);
+        var installments = FinancialMappings.Installments([new PaymentInstallmentDto { Amount = 10m, DueDate = new DateOnly(2030, 1, 5) }, null!]);
 
         // Assert
         allocations.IsFailure.ShouldBeTrue();

@@ -7,7 +7,7 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 public sealed partial class BookingFinancialHistory
 {
     /// <summary>Drafts a refund of a receipt.</summary>
-    internal Result<Guid> DraftRefund(long expectedVersion, Guid receiptId, decimal originalCashBasis, decimal euroCreditReversed, decimal euroCashPayable,
+    internal Result<Guid> DraftRefund(long expectedVersion, Guid receiptId, decimal originalCashBasis, decimal creditReversed, decimal amountPayable,
         Guid? refundQuoteId, IReadOnlyList<InstallmentAllocation> reversedAllocations, string reference, DateTimeOffset performedAt, string actorId, DateTimeOffset now, decimal? actualSettlement = null)
     {
         ArgumentNullException.ThrowIfNull(reversedAllocations);
@@ -17,8 +17,8 @@ public sealed partial class BookingFinancialHistory
             return check.ConvertError<Guid>();
         }
         var receipt = _state.Receipts.SingleOrDefault(item => item.Id == receiptId);
-        if (receipt is null || Reversed(receiptId) || !ExactEuro(originalCashBasis) || originalCashBasis <= 0 || !ExactEuro(euroCreditReversed)
-            || !ExactEuro(euroCashPayable) || euroCashPayable <= 0 || !ValidSelections(reversedAllocations) || !ValidReference(reference)
+        if (receipt is null || Reversed(receiptId) || !ExactCents(originalCashBasis) || originalCashBasis <= 0 || !ExactCents(creditReversed)
+            || !ExactCents(amountPayable) || amountPayable <= 0 || !ValidSelections(reversedAllocations) || !ValidReference(reference)
             || performedAt == default || performedAt.Offset != TimeSpan.Zero || performedAt > now || receipt.SettledAt is { } settledAt && performedAt < settledAt)
         {
             return FinancialErrors.Invalid("refund").ConvertError<Guid>();
@@ -26,7 +26,7 @@ public sealed partial class BookingFinancialHistory
         decimal actual;
         if (receipt.Currency == Currency.Eur)
         {
-            if (refundQuoteId is not null || euroCashPayable != originalCashBasis)
+            if (refundQuoteId is not null || amountPayable != originalCashBasis)
             {
                 return FinancialErrors.Invalid("refundSettlement").ConvertError<Guid>();
             }
@@ -40,7 +40,7 @@ public sealed partial class BookingFinancialHistory
             {
                 return FinancialErrors.Invalid("refundQuote").ConvertError<Guid>();
             }
-            var settlement = QuoteTerms(quote).Settle(euroCashPayable);
+            var settlement = QuoteTerms(quote).Settle(amountPayable);
             if (settlement.IsFailure || settlement.Value.Amount <= 0)
             {
                 return FinancialErrors.Invalid("refundSettlement").ConvertError<Guid>();
@@ -51,7 +51,7 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Invalid("actualRefundSettlement").ConvertError<Guid>();
         }
-        var draft = new PaymentRefundState(Guid.CreateVersion7(), receiptId, originalCashBasis, euroCreditReversed, euroCashPayable, actual,
+        var draft = new PaymentRefundState(Guid.CreateVersion7(), receiptId, originalCashBasis, creditReversed, amountPayable, actual,
             actual - originalCashBasis, refundQuoteId, [.. reversedAllocations.Select(item => item.ExportState())], reference, performedAt, actorId, now, null);
         if (!RefundFits(draft))
         {
@@ -112,7 +112,7 @@ public sealed partial class BookingFinancialHistory
         foreach (var restored in refund.ReversedAllocations.GroupBy(item => _state.Allocations.Single(allocation => allocation.Id == item.TargetId).InstallmentId))
         {
             var installment = _state.Schedules.SelectMany(item => item.Installments).Single(item => item.Id == restored.Key);
-            if (restored.Sum(item => item.EuroAmount) > installment.Amount - PaidToInstallment(installment.Id))
+            if (restored.Sum(item => item.Amount) > installment.Amount - PaidToInstallment(installment.Id))
             {
                 return FinancialErrors.Invalid("releaseConflictingAllocationsBeforeRefundCorrection").ConvertError<Guid>();
             }
@@ -136,24 +136,24 @@ public sealed partial class BookingFinancialHistory
         }
         var active = ActiveRefunds().Where(item => item.ReceiptId == receipt.Id).ToArray();
         if (refund.OriginalCashBasis > receipt.Gross - active.Sum(item => item.OriginalCashBasis)
-            || refund.EuroCreditReversed > ApprovedEuro(receipt.Id) - active.Sum(item => item.EuroCreditReversed))
+            || refund.CreditReversed > ApprovedCredit(receipt.Id) - active.Sum(item => item.CreditReversed))
         {
             return false;
         }
-        var extraCash = Math.Max(0, refund.OriginalCashBasis - NominalCash(receipt.Id, refund.EuroCreditReversed));
+        var extraCash = Math.Max(0, refund.OriginalCashBasis - NominalCash(receipt.Id, refund.CreditReversed));
         var rateId = Reconciliation(receipt.Id)?.QuoteId ?? refund.QuoteId;
-        var rate = rateId is { } id ? _state.Quotes.Single(item => item.Id == id).BrlPerEuro : 1m;
+        var rate = rateId is { } id ? _state.Quotes.Single(item => item.Id == id).Rate : 1m;
         if (rate < 1 && extraCash > decimal.MaxValue * rate)
         {
             return false;
         }
-        var extraEuroLimit = decimal.Round(extraCash / rate, 2, MidpointRounding.AwayFromZero);
-        if (refund.EuroCashPayable - refund.EuroCreditReversed > extraEuroLimit)
+        var extraCreditLimit = decimal.Round(extraCash / rate, 2, MidpointRounding.AwayFromZero);
+        if (refund.AmountPayable - refund.CreditReversed > extraCreditLimit)
         {
             return false;
         }
-        if (refund.EuroCashPayable < refund.EuroCreditReversed
-            || Math.Max(0, refund.OriginalCashBasis - NominalCash(receipt.Id, refund.EuroCreditReversed)) > UncreditedRefundableCash(receipt.Id))
+        if (refund.AmountPayable < refund.CreditReversed
+            || Math.Max(0, refund.OriginalCashBasis - NominalCash(receipt.Id, refund.CreditReversed)) > UncreditedRefundableCash(receipt.Id))
         {
             return false;
         }
@@ -161,13 +161,13 @@ public sealed partial class BookingFinancialHistory
         foreach (var item in refund.ReversedAllocations)
         {
             var allocation = _state.Allocations.SingleOrDefault(allocation => allocation.Id == item.TargetId && allocation.ReceiptId == receipt.Id);
-            if (allocation is null || item.EuroAmount > NetAllocation(allocation) || item.EuroAmount > refund.EuroCreditReversed - selected)
+            if (allocation is null || item.Amount > NetAllocation(allocation) || item.Amount > refund.CreditReversed - selected)
             {
                 return false;
             }
-            selected += item.EuroAmount;
+            selected += item.Amount;
         }
-        var reversesOnlyUnappliedExcess = refund.EuroCreditReversed - selected <= AvailableCredit(receipt.Id);
+        var reversesOnlyUnappliedExcess = refund.CreditReversed - selected <= AvailableCredit(receipt.Id);
         return reversesOnlyUnappliedExcess;
     }
 }

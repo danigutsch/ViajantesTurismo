@@ -40,7 +40,7 @@ public sealed partial class BookingFinancialHistory
         {
             return InvalidState();
         }
-        _ = history.UnallocatedEuroCredit;
+        _ = history.UnallocatedCredit;
         return Result.Ok(history);
     }
 
@@ -86,7 +86,7 @@ public sealed partial class BookingFinancialHistory
         foreach (var quote in state.Quotes)
         {
             if (!Creator(quote.CreatedBy, quote.CreatedAt, state.LastChangedAt)
-                || AgreedFxQuote.Create(quote.BrlPerEuro, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).IsFailure
+                || AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).IsFailure
                 || quote.Approval is { } approval && (!ValidApproval(approval, quote.CreatedAt) || approval.Reason != FinancialReason.QuoteAgreed || !ConsistentStaffing(state, quote.Id, 1, quote.CreatedBy, approval)))
             {
                 return false;
@@ -115,8 +115,8 @@ public sealed partial class BookingFinancialHistory
         foreach (var reconciliation in state.Reconciliations)
         {
             var receipt = state.Receipts.SingleOrDefault(item => item.Id == reconciliation.ReceiptId);
-            if (receipt is null || !ExactEuro(reconciliation.EuroCredit) || !Creator(reconciliation.CreatedBy, reconciliation.CreatedAt, state.LastChangedAt)
-                || !ValidStoredSelections(reconciliation.Allocations) || reconciliation.Allocations.Sum(item => item.EuroAmount) > reconciliation.EuroCredit
+            if (receipt is null || !ExactCents(reconciliation.Credit) || !Creator(reconciliation.CreatedBy, reconciliation.CreatedAt, state.LastChangedAt)
+                || !ValidStoredSelections(reconciliation.Allocations) || reconciliation.Allocations.Sum(item => item.Amount) > reconciliation.Credit
                 || reconciliation.Allocations.Any(item => !state.Schedules.SelectMany(schedule => schedule.Installments).Any(installment => installment.Id == item.TargetId))
                 || receipt.Currency == Currency.Eur && reconciliation.QuoteId is not null
                 || receipt.Currency == Currency.Brl && !state.Quotes.Any(item => item.Id == reconciliation.QuoteId && !item.ForRefund && item.Approval is not null)
@@ -133,7 +133,7 @@ public sealed partial class BookingFinancialHistory
     {
         foreach (var allocation in state.Allocations)
         {
-            if (!ExactEuro(allocation.EuroAmount) || allocation.EuroAmount <= 0 || !Creator(allocation.CreatedBy, allocation.CreatedAt, state.LastChangedAt)
+            if (!ExactCents(allocation.Amount) || allocation.Amount <= 0 || !Creator(allocation.CreatedBy, allocation.CreatedAt, state.LastChangedAt)
                 || history.Reconciliation(allocation.ReceiptId) is null || !state.Schedules.SelectMany(item => item.Installments).Any(item => item.Id == allocation.InstallmentId))
             {
                 return false;
@@ -147,7 +147,7 @@ public sealed partial class BookingFinancialHistory
         foreach (var release in state.Releases)
         {
             var allocation = state.Allocations.SingleOrDefault(item => item.Id == release.AllocationId);
-            if (allocation is null || !ExactEuro(release.EuroAmount) || release.EuroAmount <= 0
+            if (allocation is null || !ExactCents(release.Amount) || release.Amount <= 0
                 || !ValidApproval(release.Approval, allocation.CreatedAt) || release.Approval.Reason != FinancialReason.AllocationSelected)
             {
                 return false;
@@ -165,7 +165,7 @@ public sealed partial class BookingFinancialHistory
             {
                 return false;
             }
-            if (receipt.Currency == Currency.Eur && (refund.QuoteId is not null || refund.EuroCashPayable != refund.OriginalCashBasis || refund.ActualSettlement != refund.OriginalCashBasis))
+            if (receipt.Currency == Currency.Eur && (refund.QuoteId is not null || refund.AmountPayable != refund.OriginalCashBasis || refund.ActualSettlement != refund.OriginalCashBasis))
             {
                 return false;
             }
@@ -179,19 +179,19 @@ public sealed partial class BookingFinancialHistory
 
     private static bool ValidRefundShape(BookingFinancialState state, PaymentRefundState refund, PaymentReceiptState receipt) =>
         Creator(refund.CreatedBy, refund.CreatedAt, state.LastChangedAt) && ValidStoredSelections(refund.ReversedAllocations)
-        && ExactEuro(refund.OriginalCashBasis) && refund.OriginalCashBasis > 0 && ExactEuro(refund.EuroCreditReversed) && ExactEuro(refund.EuroCashPayable)
-        && refund.EuroCashPayable > 0 && refund.EuroCashPayable >= refund.EuroCreditReversed && ExactEuro(refund.ActualSettlement) && refund.ActualSettlement > 0
+        && ExactCents(refund.OriginalCashBasis) && refund.OriginalCashBasis > 0 && ExactCents(refund.CreditReversed) && ExactCents(refund.AmountPayable)
+        && refund.AmountPayable > 0 && refund.AmountPayable >= refund.CreditReversed && ExactCents(refund.ActualSettlement) && refund.ActualSettlement > 0
         && refund.FxDifference == refund.ActualSettlement - refund.OriginalCashBasis && ValidReference(refund.Reference)
         && Utc(refund.PerformedAt) && refund.PerformedAt <= refund.CreatedAt && !(receipt.SettledAt is { } instant && refund.PerformedAt < instant)
         && !refund.ReversedAllocations.Any(item => !state.Allocations.Any(allocation => allocation.Id == item.TargetId && allocation.ReceiptId == receipt.Id))
-        && refund.ReversedAllocations.Sum(item => item.EuroAmount) <= refund.EuroCreditReversed
+        && refund.ReversedAllocations.Sum(item => item.Amount) <= refund.CreditReversed
         && !(refund.Approval is { } approval && (!ValidApproval(approval, refund.CreatedAt) || approval.Reason != FinancialReason.RefundPerformed || !ConsistentStaffing(state, refund.Id, 1, refund.CreatedBy, approval)));
 
     private static bool ValidRealRefundQuote(BookingFinancialState state, PaymentRefundState refund)
     {
         var quote = state.Quotes.SingleOrDefault(item => item.Id == refund.QuoteId);
         return quote is { Approval: not null, ForRefund: true } && QuoteTerms(quote).IsTimely(refund.PerformedAt)
-            && QuoteTerms(quote).Settle(refund.EuroCashPayable).IsSuccess && QuoteTerms(quote).Settle(refund.EuroCashPayable).Value.Amount == refund.ActualSettlement;
+            && QuoteTerms(quote).Settle(refund.AmountPayable).IsSuccess && QuoteTerms(quote).Settle(refund.AmountPayable).Value.Amount == refund.ActualSettlement;
     }
 
     private static bool ValidRefundCorrections(BookingFinancialState state, BookingFinancialHistory history)
@@ -256,7 +256,7 @@ public sealed partial class BookingFinancialHistory
         foreach (var receipt in state.Receipts)
         {
             var refunds = history.ActiveRefunds().Where(item => item.ReceiptId == receipt.Id).ToArray();
-            if (refunds.Sum(item => item.OriginalCashBasis) > receipt.Gross || refunds.Sum(item => item.EuroCreditReversed) > history.ApprovedEuro(receipt.Id)
+            if (refunds.Sum(item => item.OriginalCashBasis) > receipt.Gross || refunds.Sum(item => item.CreditReversed) > history.ApprovedCredit(receipt.Id)
                 || history.AvailableCredit(receipt.Id) < 0 || history.UncreditedRefundableCash(receipt.Id) < 0)
             {
                 return false;
@@ -268,7 +268,7 @@ public sealed partial class BookingFinancialHistory
     private static bool ValidBalances(BookingFinancialState state, BookingFinancialHistory history) =>
         !state.Allocations.Any(allocation => history.NetAllocation(allocation) < 0)
         && !state.Schedules.SelectMany(item => item.Installments).Any(item => history.PaidToInstallment(item.Id) > item.Amount)
-        && history.OutstandingEuro >= 0;
+        && history.Outstanding >= 0;
 
     private static bool Utc(DateTimeOffset value) => value != default && value.Offset == TimeSpan.Zero;
     private static bool Creator(string? actorId, DateTimeOffset at, DateTimeOffset latest) => FinancialApproval.ValidActor(actorId) && Utc(at) && at <= latest;
@@ -279,7 +279,7 @@ public sealed partial class BookingFinancialHistory
             state.Reviews.LastOrDefault(item => item.TargetId == targetId && item.TargetRevision == revision && item.ReviewedAt <= approval.ApprovedAt) is { ChangesRequested: false } review
                 ? review.ReviewerId : null);
     private static bool ValidStoredSelections(ImmutableArray<PaymentSelectionState> selections) => !selections.IsDefault
-        && selections.All(item => item is not null && item.TargetId != Guid.Empty && item.EuroAmount > 0 && ExactEuro(item.EuroAmount))
+        && selections.All(item => item is not null && item.TargetId != Guid.Empty && item.Amount > 0 && ExactCents(item.Amount))
         && selections.Select(item => item.TargetId).Distinct().Count() == selections.Length;
     private static Result<BookingFinancialHistory> InvalidState() => FinancialErrors.Invalid("storedFinancialHistory").ConvertError<BookingFinancialHistory>();
 }

@@ -4,7 +4,7 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 internal sealed class PaymentInstallmentFormRow
 {
     /// <summary>Installment amount in euros.</summary>
-    public decimal EuroAmount
+    public decimal Amount
     {
         get; set;
     }

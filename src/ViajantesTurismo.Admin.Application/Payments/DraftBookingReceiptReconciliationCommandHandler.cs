@@ -27,7 +27,7 @@ public sealed class DraftBookingReceiptReconciliationCommandHandler(BookingPayme
         return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
-            return Task.FromResult(tour.DraftBookingReceiptReconciliation(command.BookingId, input.ExpectedVersion, command.ReceiptId, input.EuroCredit, input.QuoteId, allocations.Value, command.ActorId, now, input.InstructionId));
+            return Task.FromResult(tour.DraftBookingReceiptReconciliation(command.BookingId, input.ExpectedVersion, command.ReceiptId, input.Credit, input.QuoteId, allocations.Value, command.ActorId, now, input.InstructionId));
         }, ct);
     }
 }

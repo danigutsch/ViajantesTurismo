@@ -23,18 +23,18 @@ public sealed record GetBookingFinancialHistoryDto
     {
         get; init;
     }
-    /// <summary>Gets ApprovedObligationEuro.</summary>
-    public required decimal ApprovedObligationEuro
+    /// <summary>Gets ApprovedObligation.</summary>
+    public required decimal ApprovedObligation
     {
         get; init;
     }
-    /// <summary>Gets OutstandingEuro.</summary>
-    public required decimal OutstandingEuro
+    /// <summary>Gets Outstanding.</summary>
+    public required decimal Outstanding
     {
         get; init;
     }
-    /// <summary>Gets UnallocatedEuroCredit.</summary>
-    public required decimal UnallocatedEuroCredit
+    /// <summary>Gets UnallocatedCredit.</summary>
+    public required decimal UnallocatedCredit
     {
         get; init;
     }

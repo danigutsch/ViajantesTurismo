@@ -29,8 +29,8 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
             new CreatePaymentScheduleDto
             {
                 ExpectedVersion = 0,
-                ObligationEuro = 100m,
-                Installments = [new PaymentInstallmentDto { EuroAmount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
+                Obligation = 100m,
+                Installments = [new PaymentInstallmentDto { Amount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
             }, "owner", IdempotencyKey.From("schedule-draft")), ct);
         draft.IsSuccess.ShouldBeTrue();
         var drafted = await session.Financials.GetByBookingId(booking.Id, ct);
@@ -50,7 +50,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
         await using var reloaded = scenario.Open();
         var current = await reloaded.Financials.GetByBookingId(booking.Id, ct);
         current.ShouldNotBeNull();
-        current.ApprovedObligationEuro.ShouldBe(100m);
+        current.ApprovedObligation.ShouldBe(100m);
         current.Version.ShouldBe(drafted.Version + 1);
     }
 
@@ -70,7 +70,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
             ExpectedVersion = original.Version,
             Confirmed = true,
             Reason = FinancialReasonDto.AllocationSelected,
-            Allocations = [new InstallmentAllocationDto { TargetId = installmentId, EuroAmount = 100m }]
+            Allocations = [new InstallmentAllocationDto { TargetId = installmentId, Amount = 100m }]
         };
         var allocated = await session.Send(new AllocateBookingPaymentCommand(bookingId, receiptId, allocationRequest,
             "owner", IdempotencyKey.From("credit-allocation")), ct);
@@ -86,7 +86,7 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
         var released = await session.Send(new ReleaseBookingPaymentAllocationsCommand(bookingId, allocationRequest with
         {
             ExpectedVersion = afterAllocation.Version + 1,
-            Allocations = [new InstallmentAllocationDto { TargetId = allocation.Id, EuroAmount = 100m }]
+            Allocations = [new InstallmentAllocationDto { TargetId = allocation.Id, Amount = 100m }]
         }, "owner", IdempotencyKey.From("credit-release")), ct);
         var reversed = await session.Send(new ReverseBookingReceiptCommand(bookingId, receiptId,
             new ApproveFinancialRecordDto { ExpectedVersion = afterAllocation.Version + 2, Confirmed = true, Reason = FinancialReasonDto.ReceiptError },
@@ -101,10 +101,10 @@ public sealed class PaymentLifecycleDispatchPostgreSqlTests(PostgreSqlTestServer
         current.ShouldNotBeNull();
         current.Version.ShouldBe(original.Version + 4);
         current.Reviews.ShouldHaveSingleItem().TargetId.ShouldBe(reconciliation.Id);
-        current.Allocations.ShouldHaveSingleItem().ActiveEuroCredit.ShouldBe(0m);
+        current.Allocations.ShouldHaveSingleItem().ActiveCredit.ShouldBe(0m);
         current.Reversals.Select(item => item.Reason).ShouldBe([FinancialReasonDto.ReceiptError, FinancialReasonDto.AllocationSelected]);
-        current.UnallocatedEuroCredit.ShouldBe(0m);
-        current.OutstandingEuro.ShouldBe(original.OutstandingEuro);
+        current.UnallocatedCredit.ShouldBe(0m);
+        current.Outstanding.ShouldBe(original.Outstanding);
     }
 
     [Fact]

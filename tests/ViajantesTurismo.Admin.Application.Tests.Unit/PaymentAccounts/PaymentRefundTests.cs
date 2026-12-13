@@ -96,7 +96,7 @@ public sealed class PaymentRefundTests
         scenario.Tour.CorrectBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, refund,
             FinancialApproval.Create("owner", now, FinancialReason.RefundRecordError, true).Value).IsSuccess.ShouldBeTrue();
         scenario.Booking.RemainingBalance.ShouldBe(0m);
-        scenario.History.UnallocatedEuroCredit.ShouldBe(50m);
+        scenario.History.UnallocatedCredit.ShouldBe(50m);
         BookingFinancialHistory.Restore(scenario.History.ExportState()).IsSuccess.ShouldBeTrue();
     }
 }

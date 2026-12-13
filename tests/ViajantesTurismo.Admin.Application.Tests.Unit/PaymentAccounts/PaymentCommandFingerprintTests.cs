@@ -13,15 +13,15 @@ public sealed class PaymentCommandFingerprintTests
     {
         // Arrange
         var bookingId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        var input = new CreatePaymentScheduleDto { ExpectedVersion = 0, ObligationEuro = 100.00m, Installments = [] };
+        var input = new CreatePaymentScheduleDto { ExpectedVersion = 0, Obligation = 100.00m, Installments = [] };
         var expected = ApplicationRequestFingerprint.Create(bookingId.ToString("N"), string.Empty, "owner",
-            """{"expectedVersion":0,"installments":[],"obligationEuro":100}""");
+            """{"expectedVersion":0,"installments":[],"obligation":100}""");
 
         // Act
         var actual = PaymentCommandFingerprint.Create(bookingId, null, "owner", input, PaymentFinancialContractJsonContext.Default.CreatePaymentScheduleDto);
         var equivalent = PaymentCommandFingerprint.Create(bookingId, null, "owner", input with
         {
-            ObligationEuro = 100m
+            Obligation = 100m
         }, PaymentFinancialContractJsonContext.Default.CreatePaymentScheduleDto);
 
         // Assert

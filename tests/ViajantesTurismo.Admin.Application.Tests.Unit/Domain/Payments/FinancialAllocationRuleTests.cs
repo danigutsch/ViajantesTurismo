@@ -56,8 +56,8 @@ public sealed class FinancialAllocationRuleTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["allocations"]);
-        scenario.History.GetInstallmentAllocatedEuro(open.Id).ShouldBe(0m);
-        scenario.History.GetReceiptUnallocatedEuro(reconciled).ShouldBe(20m);
+        scenario.History.GetInstallmentAllocatedCredit(open.Id).ShouldBe(0m);
+        scenario.History.GetReceiptUnallocatedCredit(reconciled).ShouldBe(20m);
         scenario.History.Version.ShouldBe(version);
     }
 
@@ -77,9 +77,9 @@ public sealed class FinancialAllocationRuleTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.History.GetInstallmentAllocatedEuro(installments[1].Id).ShouldBe(20m);
+        scenario.History.GetInstallmentAllocatedCredit(installments[1].Id).ShouldBe(20m);
         scenario.History.OutstandingFor(installments[1].Id).ShouldBe(20m);
-        scenario.History.GetReceiptUnallocatedEuro(receipt).ShouldBe(0m);
+        scenario.History.GetReceiptUnallocatedCredit(receipt).ShouldBe(0m);
         scenario.Booking.RemainingBalance.ShouldBe(20m);
         var recorded = scenario.History.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<FinancialLifecycleDomainEvent>();
         recorded.Operation.ShouldBe("CreditAllocated");
@@ -118,7 +118,7 @@ public sealed class FinancialAllocationRuleTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["releasedAllocations"]);
-        scenario.History.GetAllocationActiveEuro(allocation).ShouldBe(60m);
+        scenario.History.GetAllocationActiveCredit(allocation).ShouldBe(60m);
         scenario.History.ExportState().Releases.ShouldBeEmpty();
         scenario.History.Version.ShouldBe(version);
     }
@@ -144,8 +144,8 @@ public sealed class FinancialAllocationRuleTests
         released.IsSuccess.ShouldBeTrue();
         released.Value.ShouldBe(scenario.Booking.Id);
         beyondRemainder.Status.ShouldBe(ResultStatus.Invalid);
-        scenario.History.GetAllocationActiveEuro(allocation).ShouldBe(35m);
-        scenario.History.GetReceiptUnallocatedEuro(receipt).ShouldBe(65m);
+        scenario.History.GetAllocationActiveCredit(allocation).ShouldBe(35m);
+        scenario.History.GetReceiptUnallocatedCredit(receipt).ShouldBe(65m);
         scenario.Booking.RemainingBalance.ShouldBe(65m);
         var recorded = scenario.History.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<FinancialLifecycleDomainEvent>();
         recorded.Operation.ShouldBe("AllocationsReleased");

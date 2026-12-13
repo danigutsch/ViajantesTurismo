@@ -39,7 +39,7 @@ public sealed class PaymentInstructionQuoteExpiryTests
         var instruction = await scenario.Workflow.GetById(documentId, ct);
         var projected = instruction.ShouldNotBeNull();
         projected.SettlementCurrency.ShouldBe("BRL");
-        projected.EuroAmount.ShouldBe(100m);
+        projected.ObligationAmount.ShouldBe(100m);
         projected.SettlementAmount.ShouldBe(500m);
         projected.QuoteExpiresAt.ShouldBe(expiresAt);
         projected.Eligible.ShouldBeTrue();

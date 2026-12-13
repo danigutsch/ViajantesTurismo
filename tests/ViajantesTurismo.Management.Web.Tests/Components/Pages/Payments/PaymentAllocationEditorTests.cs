@@ -13,7 +13,7 @@ public sealed class PaymentAllocationEditorTests : BunitContext
         // Arrange
         var first = new PaymentTargetChoice(Guid.NewGuid(), "First installment");
         var second = new PaymentTargetChoice(Guid.NewGuid(), "Second installment");
-        List<PaymentAllocationFormRow> rows = [new() { TargetId = second.Id, EuroAmount = 50m }];
+        List<PaymentAllocationFormRow> rows = [new() { TargetId = second.Id, Amount = 50m }];
 
         // Act
         var cut = Render<PaymentAllocationEditor>(parameters => parameters
@@ -72,7 +72,7 @@ public sealed class PaymentAllocationEditorTests : BunitContext
         // Assert
         var row = rows.ShouldHaveSingleItem();
         row.TargetId.ShouldBe(choice.Id);
-        row.EuroAmount.ShouldBe(12.5m);
+        row.Amount.ShouldBe(12.5m);
     }
 
     [Fact]

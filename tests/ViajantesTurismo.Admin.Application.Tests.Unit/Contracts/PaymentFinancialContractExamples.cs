@@ -23,10 +23,10 @@ internal static class PaymentFinancialContractExamples
     public static GetPaymentInstallmentDto Installment() => new()
     {
         Id = new Guid("0198f2a0-0000-7000-8000-0000000000a1"),
-        EuroAmount = 500m,
+        Amount = 500m,
         DueDate = new DateOnly(2030, 4, 1),
-        AllocatedEuro = 250m,
-        OutstandingEuro = 250m,
+        Allocated = 250m,
+        Outstanding = 250m,
     };
 
     /// <summary>Builds a settled bank-transfer receipt.</summary>
@@ -45,8 +45,8 @@ internal static class PaymentFinancialContractExamples
         Method = PaymentMethodDto.BankTransfer,
         Reversed = false,
         PendingReconciliation = true,
-        ApprovedEuroCredit = 250m,
-        UnallocatedEuroCredit = 10m,
+        ApprovedCredit = 250m,
+        UnallocatedCredit = 10m,
         UnallocatedCashCredit = 60m,
         RefundableCashBasis = 1487.5m,
         SettlementDifference = -2.5m,
@@ -56,7 +56,7 @@ internal static class PaymentFinancialContractExamples
     public static GetPaymentQuoteDto Quote() => new()
     {
         Id = new Guid("0198f2a0-0000-7000-8000-0000000000c1"),
-        BrlPerEuro = 6.05m,
+        Rate = 6.05m,
         Source = "Bank desk",
         Reference = "QUOTE-9",
         AgreedAt = RecordedAt,
@@ -72,8 +72,8 @@ internal static class PaymentFinancialContractExamples
         Id = new Guid("0198f2a0-0000-7000-8000-0000000000d1"),
         ReceiptId = Receipt().Id,
         InstallmentId = Installment().Id,
-        OriginalEuroCredit = 250m,
-        ActiveEuroCredit = 200m,
+        OriginalCredit = 250m,
+        ActiveCredit = 200m,
     };
 
     /// <summary>Builds a review that requests changes.</summary>
@@ -93,9 +93,9 @@ internal static class PaymentFinancialContractExamples
         Version = 7,
         ObligationCurrency = "EUR",
         TermsStale = true,
-        ApprovedObligationEuro = 1000m,
-        OutstandingEuro = 750m,
-        UnallocatedEuroCredit = 10m,
+        ApprovedObligation = 1000m,
+        Outstanding = 750m,
+        UnallocatedCredit = 10m,
         BusinessDate = new DateOnly(2030, 3, 4),
         Overdue = true,
         Schedules =
@@ -104,8 +104,8 @@ internal static class PaymentFinancialContractExamples
             {
                 Id = new Guid("0198f2a0-0000-7000-8000-0000000000f1"),
                 Revision = 2,
-                ObligationEuro = 1000m,
-                BookingPriceEuro = 1000m,
+                Obligation = 1000m,
+                BookingPrice = 1000m,
                 Status = PaymentScheduleStatusDto.Approved,
                 ApprovalWithdrawn = false,
                 Approval = Approval(),
@@ -120,10 +120,10 @@ internal static class PaymentFinancialContractExamples
             {
                 Id = new Guid("0198f2a0-0000-7000-8000-000000000101"),
                 ReceiptId = Receipt().Id,
-                EuroCredit = 250m,
+                Credit = 250m,
                 QuoteId = Quote().Id,
                 InstructionId = new Guid("0198f2a0-0000-7000-8000-000000000102"),
-                Allocations = [new InstallmentAllocationDto { TargetId = Installment().Id, EuroAmount = 250m }],
+                Allocations = [new InstallmentAllocationDto { TargetId = Installment().Id, Amount = 250m }],
                 Approval = Approval(),
             },
         ],
@@ -135,15 +135,15 @@ internal static class PaymentFinancialContractExamples
                 Id = new Guid("0198f2a0-0000-7000-8000-000000000111"),
                 ReceiptId = Receipt().Id,
                 OriginalCashBasis = 300m,
-                EuroCreditReversed = 50m,
-                EuroCashPayable = 50m,
+                CreditReversed = 50m,
+                AmountPayable = 50m,
                 ActualSettlement = 310m,
                 FxDifference = 10m,
                 QuoteId = Quote().Id,
                 Reference = "REFUND-4",
                 PerformedAt = RecordedAt,
                 Corrected = true,
-                ReversedAllocations = [new InstallmentAllocationDto { TargetId = Allocation().Id, EuroAmount = 50m }],
+                ReversedAllocations = [new InstallmentAllocationDto { TargetId = Allocation().Id, Amount = 50m }],
                 Approval = Approval(),
             },
         ],
@@ -152,7 +152,7 @@ internal static class PaymentFinancialContractExamples
             new GetFinancialReversalDto
             {
                 AllocationIds = [Allocation().Id],
-                EuroAmount = 50m,
+                Amount = 50m,
                 Id = new Guid("0198f2a0-0000-7000-8000-000000000121"),
                 TargetId = Receipt().Id,
                 Operation = "receipt",
@@ -174,7 +174,7 @@ internal static class PaymentFinancialContractExamples
         SettlementQuoteChoices = [Quote()],
         RefundQuoteChoices = [Quote() with { ForRefund = true }],
         ApprovedInstallmentChoices = [Installment()],
-        ProposedInstallmentChoices = [Installment() with { AllocatedEuro = 0m, OutstandingEuro = 500m }],
+        ProposedInstallmentChoices = [Installment() with { Allocated = 0m, Outstanding = 500m }],
         ActiveAllocationChoices = [Allocation()],
     };
 }

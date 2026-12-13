@@ -16,12 +16,12 @@ internal sealed class PaymentRefundFormModel
         get; set;
     }
     /// <summary>Euro credit reversed by the refund.</summary>
-    public decimal EuroCreditReversed
+    public decimal CreditReversed
     {
         get; set;
     }
     /// <summary>Euro cash amount payable back to the payer.</summary>
-    public decimal EuroCashPayable
+    public decimal AmountPayable
     {
         get; set;
     }

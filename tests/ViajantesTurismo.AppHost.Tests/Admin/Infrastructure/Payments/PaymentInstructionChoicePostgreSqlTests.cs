@@ -47,7 +47,7 @@ public sealed class PaymentInstructionChoicePostgreSqlTests(PostgreSqlTestServer
         window.TotalCount.ShouldBe(choiceCount);
         installmentPage.ApprovedInstallmentChoices.Count.ShouldBe(3);
         installmentPage.ApprovedInstallmentChoices[^1].Id.ShouldBe(choices.LastInstallment);
-        installmentPage.ApprovedInstallmentChoices.ShouldAllSatisfy(installment => installment.OutstandingEuro.ShouldBeGreaterThan(0m));
+        installmentPage.ApprovedInstallmentChoices.ShouldAllSatisfy(installment => installment.Outstanding.ShouldBeGreaterThan(0m));
         html.ShouldContain("Approved quote pages", StringComparison.Ordinal);
         html.ShouldContain(choices.FirstQuote.ToString("D"), StringComparison.Ordinal);
         html.ShouldContain(choices.FirstInstallment.ToString("D"), StringComparison.Ordinal);

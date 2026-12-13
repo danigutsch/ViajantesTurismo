@@ -13,13 +13,13 @@ public sealed record GetPaymentScheduleDto
     {
         get; init;
     }
-    /// <summary>Gets ObligationEuro.</summary>
-    public required decimal ObligationEuro
+    /// <summary>Gets Obligation.</summary>
+    public required decimal Obligation
     {
         get; init;
     }
-    /// <summary>Gets BookingPriceEuro.</summary>
-    public required decimal BookingPriceEuro
+    /// <summary>Gets BookingPrice.</summary>
+    public required decimal BookingPrice
     {
         get; init;
     }

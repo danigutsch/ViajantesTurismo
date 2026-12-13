@@ -31,7 +31,7 @@ public sealed class PaymentInstructionsApiClientTests
           "accountRevisionId":"55555555-5555-5555-5555-555555555555",
           "maskedRecipient":"**** 1234",
           "eligible":true,
-          "euroAmount":400,
+          "obligationAmount":400,
           "settlementAmount":400,
           "settlementCurrency":"EUR",
           "paymentReference":"VT-0001",

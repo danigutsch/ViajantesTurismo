@@ -4,7 +4,7 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 internal sealed class PaymentQuoteFormModel
 {
     /// <summary>Agreed exchange rate in Brazilian reais per euro.</summary>
-    public decimal BrlPerEuro
+    public decimal Rate
     {
         get; set;
     }

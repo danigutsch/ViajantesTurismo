@@ -77,7 +77,7 @@ public static class FinancialMappings
         var result = new List<InstallmentAllocation>();
         foreach (var input in inputs)
         {
-            var selected = InstallmentAllocation.Create(input.TargetId, input.EuroAmount);
+            var selected = InstallmentAllocation.Create(input.TargetId, input.Amount);
             if (selected.IsFailure)
             {
                 return selected.ConvertError<InstallmentAllocation, IReadOnlyList<InstallmentAllocation>>();
@@ -97,7 +97,7 @@ public static class FinancialMappings
         var result = new List<PaymentInstallment>();
         foreach (var input in inputs)
         {
-            var installment = PaymentInstallment.Create(input.EuroAmount, input.DueDate);
+            var installment = PaymentInstallment.Create(input.Amount, input.DueDate);
             if (installment.IsFailure)
             {
                 return installment.ConvertError<PaymentInstallment, IReadOnlyList<PaymentInstallment>>();

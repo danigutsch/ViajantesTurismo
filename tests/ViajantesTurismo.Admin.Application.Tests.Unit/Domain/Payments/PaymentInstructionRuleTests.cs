@@ -33,7 +33,7 @@ public sealed class PaymentInstructionRuleTests
         instruction.AccountId.ShouldBe(account.Id);
         instruction.AccountRevisionId.ShouldBe(account.Current.Id);
         instruction.Currency.ShouldBe(Currency.Eur);
-        instruction.EuroAmount.ShouldBe(100m);
+        instruction.ObligationAmount.ShouldBe(100m);
         instruction.SettlementAmount.ShouldBe(100m);
         instruction.Reference.ShouldBe("reference");
         instruction.Quote.ShouldBeNull();
@@ -42,7 +42,7 @@ public sealed class PaymentInstructionRuleTests
         var second = instruction.Installments[1];
         second.InstallmentId.ShouldBe(installments[1].Id);
         second.DueDate.ShouldBe(installments[1].DueDate);
-        second.EuroAmount.ShouldBe(40m);
+        second.ObligationAmount.ShouldBe(40m);
         second.SettlementAmount.ShouldBe(40m);
         second.RoundingAdjustment.ShouldBe(0m);
     }
@@ -62,9 +62,9 @@ public sealed class PaymentInstructionRuleTests
         // Assert
         var instruction = result.Value;
         instruction.Currency.ShouldBe(Currency.Brl);
-        instruction.EuroAmount.ShouldBe(100m);
+        instruction.ObligationAmount.ShouldBe(100m);
         instruction.SettlementAmount.ShouldBe(550m);
-        instruction.Quote.ShouldNotBeNull().BrlPerEuro.ShouldBe(5.5m);
+        instruction.Quote.ShouldNotBeNull().Rate.ShouldBe(5.5m);
         instruction.QuoteExpiresAt.ShouldBe(PaymentScenario.Now.AddHours(1));
         FrozenPaymentInstruction.Restore(instruction.ExportState()).IsSuccess.ShouldBeTrue();
     }
@@ -196,7 +196,7 @@ public sealed class PaymentInstructionRuleTests
         paid.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
         unknown.Status.ShouldBe(ResultStatus.Invalid);
         unknown.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
-        open.Value.EuroAmount.ShouldBe(40m);
+        open.Value.ObligationAmount.ShouldBe(40m);
     }
 
     [Theory]

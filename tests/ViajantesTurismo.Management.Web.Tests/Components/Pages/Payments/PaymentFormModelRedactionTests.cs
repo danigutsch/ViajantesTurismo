@@ -9,12 +9,12 @@ public sealed class PaymentFormModelRedactionTests
 {
     public static TheoryData<object, string> FormModels => new()
     {
-        { new PaymentAllocationFormRow { TargetId = Guid.NewGuid(), EuroAmount = 123.45m }, "PaymentAllocationFormRow [redacted]" },
-        { new PaymentInstallmentFormRow { EuroAmount = 123.45m, DueDate = new DateOnly(2030, 1, 2) }, "PaymentInstallmentFormRow [redacted]" },
-        { new PaymentScheduleFormModel { ObligationEuro = 123.45m, Installments = [new PaymentInstallmentFormRow { EuroAmount = 123.45m }] }, "PaymentScheduleFormModel [redacted]" },
-        { new PaymentQuoteFormModel { BrlPerEuro = 6.1m, Source = "secret-source", Reference = "secret-quote-ref" }, "PaymentQuoteFormModel [redacted]" },
+        { new PaymentAllocationFormRow { TargetId = Guid.NewGuid(), Amount = 123.45m }, "PaymentAllocationFormRow [redacted]" },
+        { new PaymentInstallmentFormRow { Amount = 123.45m, DueDate = new DateOnly(2030, 1, 2) }, "PaymentInstallmentFormRow [redacted]" },
+        { new PaymentScheduleFormModel { Obligation = 123.45m, Installments = [new PaymentInstallmentFormRow { Amount = 123.45m }] }, "PaymentScheduleFormModel [redacted]" },
+        { new PaymentQuoteFormModel { Rate = 6.1m, Source = "secret-source", Reference = "secret-quote-ref" }, "PaymentQuoteFormModel [redacted]" },
         { new PaymentReceiptFormModel { Gross = 123.45m, Fees = 1m, Reference = "secret-receipt-ref" }, "PaymentReceiptFormModel [redacted]" },
-        { new PaymentReconciliationFormModel { ReceiptId = Guid.NewGuid(), EuroCredit = 123.45m, QuoteId = Guid.NewGuid(), InstructionId = Guid.NewGuid() }, "PaymentReconciliationFormModel [redacted]" },
+        { new PaymentReconciliationFormModel { ReceiptId = Guid.NewGuid(), Credit = 123.45m, QuoteId = Guid.NewGuid(), InstructionId = Guid.NewGuid() }, "PaymentReconciliationFormModel [redacted]" },
         { new PaymentRefundFormModel { ActualSettlement = 123.45m, Reference = "secret-refund-ref" }, "PaymentRefundFormModel [redacted]" },
         { new PaymentAccountFormModel { Label = "secret-label", RecipientName = "Secret Person", Iban = "DE89370400440532013000", PixKey = "secret@example.test", TaxId = "12345678900" }, "PaymentAccountFormModel [redacted]" },
     };

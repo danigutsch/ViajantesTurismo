@@ -308,7 +308,7 @@ public sealed class FinancialTermsRuleTests
 
         // Assert
         drafted.ShouldBeNull();
-        approved.ShouldNotBeNull().BrlPerEuro.ShouldBe(5.25m);
+        approved.ShouldNotBeNull().Rate.ShouldBe(5.25m);
         withdrawal.IsSuccess.ShouldBeTrue();
         withdrawn.ShouldBeNull();
         scenario.History.IsApprovalWithdrawn(quote).ShouldBeTrue();

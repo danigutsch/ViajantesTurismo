@@ -6,7 +6,7 @@ internal sealed class PaymentReconciliationFormModel
     /// <summary>Identifier of the receipt being reconciled.</summary>
     public Guid ReceiptId { get; set; } = Guid.Empty;
     /// <summary>Euro credit the receipt provides.</summary>
-    public decimal EuroCredit
+    public decimal Credit
     {
         get; set;
     }

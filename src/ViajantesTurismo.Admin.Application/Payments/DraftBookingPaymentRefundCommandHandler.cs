@@ -27,7 +27,7 @@ public sealed class DraftBookingPaymentRefundCommandHandler(BookingPaymentOperat
         return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
-            return Task.FromResult(tour.DraftBookingPaymentRefund(command.BookingId, input.ExpectedVersion, command.ReceiptId, input.OriginalCashBasis, input.EuroCreditReversed, input.EuroCashPayable, input.RefundQuoteId, allocations.Value, input.Reference, input.PerformedAt, command.ActorId, now, input.ActualSettlement));
+            return Task.FromResult(tour.DraftBookingPaymentRefund(command.BookingId, input.ExpectedVersion, command.ReceiptId, input.OriginalCashBasis, input.CreditReversed, input.AmountPayable, input.RefundQuoteId, allocations.Value, input.Reference, input.PerformedAt, command.ActorId, now, input.ActualSettlement));
         }, ct);
     }
 }
