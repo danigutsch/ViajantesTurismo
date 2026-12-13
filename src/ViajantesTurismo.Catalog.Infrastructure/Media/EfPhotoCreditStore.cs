@@ -15,7 +15,7 @@ internal sealed class EfPhotoCreditStore(CatalogDbContext dbContext) : IPhotoCre
     /// <summary>The unique rule of the primary key, reported when two requests record the first credit of one image.</summary>
     internal const string ImageRule = "catalog.photo-credit-image";
 
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <inheritdoc />
     public async ValueTask<PhotoCredit?> GetCredit(Guid imageId, CancellationToken ct) =>
@@ -35,7 +35,7 @@ internal sealed class EfPhotoCreditStore(CatalogDbContext dbContext) : IPhotoCre
         dbContext.PhotoCreditAuditRecords.Add(auditRecord);
         try
         {
-            await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+            await dbContext.SaveChangesTranslatingConflicts(ViolationParser, ct).ConfigureAwait(false);
             return Result.Ok();
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == ImageRule)

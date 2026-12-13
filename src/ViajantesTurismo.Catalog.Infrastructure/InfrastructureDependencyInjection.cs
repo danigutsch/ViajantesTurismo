@@ -126,6 +126,7 @@ public static class InfrastructureDependencyInjection
         {
             options.UseNpgsql(serviceProvider.GetRequiredService<NpgsqlDataSource>());
             ConfigureDevelopmentDatabaseOptions<CatalogDbContext, TApplicationBuilder>(builder, options);
+            options.UseRecordVersions();
         });
 
         return builder;

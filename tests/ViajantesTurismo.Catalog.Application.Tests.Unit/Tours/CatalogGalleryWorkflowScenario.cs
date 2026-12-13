@@ -33,6 +33,7 @@ internal sealed class CatalogGalleryWorkflowScenario : IAsyncDisposable
         {
             options.UseInMemoryDatabase(name, root).EnableServiceProviderCaching(false);
             services.ApplyDbContextOptionConfigurations<CatalogDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=catalog-unit"));
         services.AddScoped<CatalogGalleryProcessStatusReader>();

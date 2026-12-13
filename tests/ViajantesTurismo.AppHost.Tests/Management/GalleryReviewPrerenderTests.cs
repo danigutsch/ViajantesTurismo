@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Testing;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -67,6 +68,7 @@ public sealed class GalleryReviewPrerenderTests(HostedTestFixture fixture)
         var readOptions = new DbContextOptionsBuilder<CatalogDbContext>()
             .UseNpgsql(database.ConnectionString)
             .AddInterceptors(probe)
+            .UseRecordVersions()
             .Options;
         await using var baseApi = CatalogApiTestHost.Create(tours, new TestPublicContentStore());
         await using var catalogApi = baseApi.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

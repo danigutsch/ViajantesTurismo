@@ -34,7 +34,7 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         var app = await shared.Databases.Create(ct);
         var connectionString = app.ConnectionString;
         var services = new ServiceCollection();
-        services.AddDbContext<CatalogDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<CatalogDbContext>(options => options.UseNpgsql(connectionString).UseRecordVersions());
         services.AddCatalogApplication();
         services.AddIntegrationEvents<CatalogDbContext>()
             .WithOutbox()
@@ -53,6 +53,7 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
     {
         var options = new DbContextOptionsBuilder<CatalogDbContext>()
             .UseNpgsql(connectionString)
+            .UseRecordVersions()
             .Options;
 
         var configurations = serviceProvider.GetServices<IDbContextConfiguration<CatalogDbContext>>().ToArray();

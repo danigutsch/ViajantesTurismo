@@ -40,7 +40,12 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
             return ValueTask.FromResult(refusal);
         }
 
-        creditsByImage[credit.ImageId] = credit;
+        if (!creditsByImage.TryAdd(credit.ImageId, credit))
+        {
+            creditsByImage[credit.ImageId] = credit;
+            StoredVersion.Raise(credit);
+        }
+
         audit.Enqueue(auditRecord);
         return ValueTask.FromResult(Result.Ok());
     }

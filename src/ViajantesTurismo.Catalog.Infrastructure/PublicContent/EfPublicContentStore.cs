@@ -22,7 +22,7 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
     /// <summary>The unique rule of the content key.</summary>
     internal const string KeyRule = "catalog.public-content-key";
 
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <inheritdoc />
     public async Task<PublicContentOverviewPageDto> ListOverviewPage(string? page, CancellationToken ct)
@@ -74,7 +74,7 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
 
         dbContext.PublicContent.Add(content);
         return await dbContext.SaveChangesAsResult(
-            UniqueViolationParser,
+            ViolationParser,
             static rule => rule == IdRule ? CreationErrors.AlreadyCreated() : PublicContentErrors.KeyAlreadyUsed(),
             ct).ConfigureAwait(false);
     }
@@ -86,7 +86,7 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
 
         try
         {
-            await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+            await dbContext.SaveChangesTranslatingConflicts(ViolationParser, ct).ConfigureAwait(false);
             return Result.Ok();
         }
         catch (ConcurrencyConflictException)

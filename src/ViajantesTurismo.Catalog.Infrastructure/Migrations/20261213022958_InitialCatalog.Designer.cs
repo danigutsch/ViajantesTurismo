@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261213000749_InitialCatalog")]
-partial class _20261213000749_InitialCatalog
+[Migration("20261213022958_InitialCatalog")]
+partial class _20261213022958_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -349,7 +349,8 @@ partial class _20261213000749_InitialCatalog
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.Property<string>("WorkTitle")
                     .HasMaxLength(256)
@@ -444,7 +445,7 @@ partial class _20261213000749_InitialCatalog
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
 
-                b.Property<List<string>>("_tags")
+                b.PrimitiveCollection<List<string>>("_tags")
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("Tags");
@@ -481,7 +482,8 @@ partial class _20261213000749_InitialCatalog
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "catalog.public-content-id");

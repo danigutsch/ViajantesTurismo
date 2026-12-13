@@ -39,6 +39,30 @@ public sealed class EfPhotoCreditStoreTests
     }
 
     [Fact]
+    public async Task Each_stored_change_of_a_credit_gives_it_the_next_version()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var context = CatalogDbContextTestFactory.Create();
+        var store = new EfPhotoCreditStore(context);
+        var credit = PhotoCredit.Record(Guid.CreateVersion7(), PhotoCreditTestData.Fields()).Value;
+        await store.Save(credit, PhotoCreditTestData.Audit(credit, PhotoCreditOperation.Record, Now), ct);
+        var recorded = credit.Version;
+
+        // Act
+        credit.Approve();
+        await store.Save(credit, PhotoCreditTestData.Audit(credit, PhotoCreditOperation.Approve, Now.AddMinutes(1)), ct);
+        var approved = credit.Version;
+        credit.Revise(PhotoCreditTestData.Fields(creatorName: "Bruno Costa"));
+        await store.Save(credit, PhotoCreditTestData.Audit(credit, PhotoCreditOperation.Record, Now.AddMinutes(2)), ct);
+
+        // Assert
+        recorded.ShouldBe(1);
+        approved.ShouldBe(2);
+        credit.Version.ShouldBe(3);
+    }
+
+    [Fact]
     public async Task Only_published_credits_of_the_requested_images_are_listed()
     {
         // Arrange

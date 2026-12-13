@@ -43,28 +43,6 @@ public sealed class PhotoCreditTests
     }
 
     [Fact]
-    public void Each_change_of_a_credit_gives_it_a_new_version_and_a_refused_change_does_not()
-    {
-        // Arrange
-        var credit = PhotoCredit.Record(Guid.CreateVersion7(), PhotoCreditTestData.Fields()).Value;
-        var recorded = credit.Version;
-
-        // Act
-        var refused = credit.Publish();
-        var afterRefusal = credit.Version;
-        credit.Approve();
-        credit.Publish();
-        credit.Revise(PhotoCreditTestData.Fields(creatorName: "Bruno Costa"));
-        credit.Withdraw();
-
-        // Assert
-        recorded.ShouldBe(1);
-        refused.IsFailure.ShouldBeTrue();
-        afterRefusal.ShouldBe(1);
-        credit.Version.ShouldBe(5);
-    }
-
-    [Fact]
     public void A_published_credit_exposes_only_the_approved_public_fields()
     {
         // Arrange

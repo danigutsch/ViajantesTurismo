@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Contracts.Http;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure;
@@ -53,6 +54,7 @@ internal static class PublicContentPagePostgreSqlScenario
             var options = new DbContextOptionsBuilder<CatalogDbContext>()
                 .UseNpgsql(connectionString)
                 .AddInterceptors(probe)
+                .UseRecordVersions()
                 .Options;
             return new CatalogDbContext(options);
         })));
