@@ -1,0 +1,402 @@
+@implements IAsyncDisposable
+@using System.ComponentModel.DataAnnotations
+@using ViajantesTurismo.Admin.Contracts.Application
+@using ViajantesTurismo.Management.Web.Helpers
+@inject IToursApiClient ToursApi
+@inject NavigationManager Navigation
+@inject TimeProvider TimeProvider
+
+<h1>Edit Tour</h1>
+
+@if (_loading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (_notFound)
+{
+    <div class="alert alert-danger" role="alert">
+        Tour not found.
+    </div>
+    <NavLink href="/tours" class="btn btn-secondary">Back to Tours</NavLink>
+}
+else if (!string.IsNullOrEmpty(_loadError))
+{
+    <div class="alert alert-danger" role="alert">
+        @_loadError
+    </div>
+    <NavLink href="/tours" class="btn btn-secondary">Back to Tours</NavLink>
+}
+else
+{
+    @if (_success)
+    {
+        <div class="alert alert-success" role="alert">
+            Tour updated successfully!
+        </div>
+    }
+
+    <ChangedRecordNotice Show="_edit?.ChangedByOthers == true" RecordName="tour" RecordHref="@($"/tours/{Id}")" />
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @_errorMessage
+        </div>
+    }
+
+    <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleSubmit" FormName="editTour">
+        <DataAnnotationsValidator/>
+        <ValidationSummary/>
+
+        <div class="mb-3">
+            <FormField Label="Tour Identifier" InputId="identifier" For="() => _model.Identifier">
+                <InputText id="identifier" class="form-control" @bind-Value="_model.Identifier"
+                           placeholder="e.g., CUBA2024" disabled="@_hasBookings" @attributes="context"/>
+            </FormField>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Tour Name" InputId="name" For="() => _model.Name">
+                <InputText id="name" class="form-control" @bind-Value="_model.Name" placeholder="e.g., Isla de Cuba" @attributes="context"/>
+            </FormField>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <FormField Label="Start Date" InputId="startDate" For="() => _model.StartDate">
+                    <InputDate id="startDate" class="form-control" @bind-Value="_model.StartDate" @attributes="context"/>
+                </FormField>
+            </div>
+            <div class="col-md-6 mb-3">
+                <FormField Label="End Date" InputId="endDate" For="() => _model.EndDate">
+                    <InputDate id="endDate" class="form-control" @bind-Value="_model.EndDate" @attributes="context"/>
+                </FormField>
+            </div>
+        </div>
+
+        @if (_hasBookings)
+        {
+            <div class="alert alert-warning" role="alert">
+                This tour has existing bookings, so its identifier and currency cannot change. A new schedule may affect booked customers.
+            </div>
+        }
+
+        <div class="mb-3">
+            <FormField Label="Currency" InputId="currency" For="() => _model.Currency">
+                <InputSelect id="currency" class="form-control" @bind-Value="_model.Currency" disabled="@_hasBookings" @attributes="context">
+                    @foreach (var isoCode in CurrencyChoices.All.Select(currency => currency.Code))
+                    {
+                        <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
+                    }
+                </InputSelect>
+            </FormField>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <FormField Label="Base Price" InputId="price" For="() => _model.Price">
+                    <InputNumber id="price" class="form-control" @bind-Value="_model.Price" @bind-Value:format="F2" @attributes="context"/>
+                </FormField>
+            </div>
+            <div class="col-md-6 mb-3">
+                <FormField Label="Single Room Supplement" InputId="singleRoom" For="() => _model.SingleRoomSupplementPrice">
+                    <InputNumber id="singleRoom" class="form-control" @bind-Value="_model.SingleRoomSupplementPrice"
+                                 @bind-Value:format="F2" @attributes="context"/>
+                </FormField>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <FormField Label="Regular Bike Price" InputId="regularBike" For="() => _model.RegularBikePrice">
+                    <InputNumber id="regularBike" class="form-control" @bind-Value="_model.RegularBikePrice"
+                                 @bind-Value:format="F2" @attributes="context"/>
+                </FormField>
+            </div>
+            <div class="col-md-6 mb-3">
+                <FormField Label="E-Bike Price" InputId="eBike" For="() => _model.EBikePrice">
+                    <InputNumber id="eBike" class="form-control" @bind-Value="_model.EBikePrice" @bind-Value:format="F2" @attributes="context"/>
+                </FormField>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <FormField Label="Included Services" InputId="services" For="() => _model.ServicesInput" DescribedBy="services-help">
+                <InputTextArea id="services" class="form-control" @bind-Value="_model.ServicesInput" rows="5"
+                               placeholder="Enter one service per line, e.g.:
+Hotel
+Breakfast
+Lunch
+City Tour
+Bike rental" @attributes="context"/>
+                <div id="services-help" class="form-text">Enter one service per line. Empty lines will be ignored.</div>
+            </FormField>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <FormField Label="Minimum Customers" InputId="minCustomers" For="() => _model.MinCustomers" DescribedBy="minCustomers-help">
+                    <InputNumber id="minCustomers" class="form-control" @bind-Value="_model.MinCustomers" @attributes="context"/>
+                    <div id="minCustomers-help" class="form-text">Minimum number of customers required (1-20)</div>
+                </FormField>
+            </div>
+            <div class="col-md-6 mb-3">
+                <FormField Label="Maximum Customers" InputId="maxCustomers" For="() => _model.MaxCustomers" DescribedBy="maxCustomers-help">
+                    <InputNumber id="maxCustomers" class="form-control" @bind-Value="_model.MaxCustomers" @attributes="context"/>
+                    <div id="maxCustomers-help" class="form-text">Maximum number of customers allowed (1-20)</div>
+                </FormField>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@(_isSubmitting || _pendingRedirect)">
+                @if (_isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    <text>Updating...</text>
+                }
+                else
+                {
+                    <text>Update Tour</text>
+                }
+            </button>
+            <NavLink href="/tours"
+                     class="@($"btn btn-secondary {(_isSubmitting || _pendingRedirect ? "disabled" : "")}")">
+                Cancel
+            </NavLink>
+        </div>
+    </EditForm>
+
+    @if (_pendingRedirect)
+    {
+        <div class="alert alert-info d-flex align-items-center justify-content-between mt-4" role="alert">
+            <span>
+                Redirecting to details page in 3 seconds...
+            </span>
+            <button class="btn btn-sm btn-outline-danger ms-3" @onclick="CancelRedirect">Cancel</button>
+        </div>
+    }
+    else if (_redirectCancelled)
+    {
+        <div class="alert alert-success d-flex align-items-center justify-content-between mt-4" role="alert">
+            <span>Tour updated successfully! You can go to the details page now.</span>
+            <button class="btn btn-sm btn-primary ms-3" @onclick="GoToDetails">Go to Details</button>
+        </div>
+    }
+}
+
+@code {
+
+    /// <summary>
+    /// The ID of the tour to edit.
+    /// </summary>
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private TourFormModel _model = new();
+    private RecordEdit<CreateTourDto>? _edit;
+    private bool _loading = true;
+    private bool _notFound;
+    private bool _hasBookings;
+    private bool _isSubmitting;
+    private bool _success;
+    private bool _pendingRedirect;
+    private bool _redirectCancelled;
+    private CancellationTokenSource? _redirectCts;
+    private string? _loadError;
+    private string? _errorMessage;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var outcome = await ToursApi.GetTourById(Id, CancellationToken.None);
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
+        {
+            _hasBookings = tour.HasBookings;
+            _edit = new RecordEdit<CreateTourDto>(TourRecord.ToRequest(tour), outcome.ETag);
+
+            _model = new TourFormModel
+            {
+                Identifier = tour.Identifier,
+                Name = tour.Name,
+                StartDate = tour.StartDate,
+                EndDate = tour.EndDate,
+                Currency = tour.Currency,
+                Price = tour.Price,
+                SingleRoomSupplementPrice = tour.SingleRoomSupplementPrice,
+                RegularBikePrice = tour.RegularBikePrice,
+                EBikePrice = tour.EBikePrice,
+                ServicesInput = string.Join("\n", tour.IncludedServices),
+                MinCustomers = tour.MinCustomers,
+                MaxCustomers = tour.MaxCustomers
+            };
+        }
+        else if (outcome.Kind == HttpOutcomeKind.NotFound)
+        {
+            _notFound = true;
+        }
+        else
+        {
+            _loadError = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load the tour")).For(outcome.Kind);
+        }
+
+        _loading = false;
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (_edit is null)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _success = false;
+        _errorMessage = null;
+        _pendingRedirect = false;
+        _redirectCancelled = false;
+
+        await DisposeRedirectCancellation();
+
+        try
+        {
+            var tour = new CreateTourDto
+            {
+                Id = Id,
+                Identifier = _model.Identifier,
+                Name = _model.Name,
+                StartDate = _model.StartDate,
+                EndDate = _model.EndDate,
+                Currency = _model.Currency,
+                Price = _model.Price,
+                SingleRoomSupplementPrice = _model.SingleRoomSupplementPrice,
+                RegularBikePrice = _model.RegularBikePrice,
+                EBikePrice = _model.EBikePrice,
+                IncludedServices = _model.ServicesInput
+                        .Split(["\r\n", "\r", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                MinCustomers = _model.MinCustomers,
+                MaxCustomers = _model.MaxCustomers
+            };
+
+            var outcome = await _edit.Save(tour, new TourRecord(ToursApi), CancellationToken.None);
+            if (_edit.ChangedByOthers)
+            {
+                return;
+            }
+
+            if (outcome.Kind != HttpOutcomeKind.Succeeded)
+            {
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("update the tour"))
+                    .With(HttpOutcomeKind.NotFound, "This tour was removed after you opened it. Your changes are not saved.")
+                    .For(outcome.Kind);
+                return;
+            }
+
+            _success = true;
+            _pendingRedirect = true;
+            _redirectCts = new CancellationTokenSource();
+            var token = _redirectCts.Token;
+            StateHasChanged();
+            try
+            {
+                if (await RedirectDelay.Elapsed(TimeSpan.FromSeconds(3), TimeProvider, token) && _pendingRedirect)
+                {
+                    Navigation.NavigateTo($"/tours/{Id}");
+                }
+            }
+            finally
+            {
+                await DisposeRedirectCancellation();
+            }
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task CancelRedirect()
+    {
+        _pendingRedirect = false;
+        _redirectCancelled = true;
+        await DisposeRedirectCancellation();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeRedirectCancellation();
+    }
+
+    private async Task DisposeRedirectCancellation()
+    {
+        var redirectCts = _redirectCts;
+        if (redirectCts is null)
+        {
+            return;
+        }
+
+        _redirectCts = null;
+        await redirectCts.CancelAsync();
+        redirectCts.Dispose();
+    }
+
+    private void GoToDetails()
+    {
+        Navigation.NavigateTo($"/tours/{Id}");
+    }
+
+    private sealed class TourFormModel : IValidatableObject
+    {
+        [Required, MaxLength(ContractConstants.MaxNameLength)]
+        public string Identifier { get; set; } = string.Empty;
+
+        [Required, MaxLength(ContractConstants.MaxNameLength)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required, Display(Name = "Start Date")]
+        public DateOnly StartDate { get; set; }
+
+        [Required, Display(Name = "End Date")]
+        public DateOnly EndDate { get; set; }
+
+        [Required]
+        public string Currency { get; set; } = string.Empty;
+
+        [Required, Range(0.01, ContractConstants.MaxPrice), Display(Name = "Base Price")]
+        public decimal Price { get; set; }
+
+        [Required, Range(0.01, ContractConstants.MaxPrice), Display(Name = "Single Room Supplement")]
+        public decimal SingleRoomSupplementPrice { get; set; }
+
+        [Required, Range(0.01, ContractConstants.MaxPrice), Display(Name = "Regular Bike Price")]
+        public decimal RegularBikePrice { get; set; }
+
+        [Required, Range(0.01, ContractConstants.MaxPrice), Display(Name = "E-Bike Price")]
+        public decimal EBikePrice { get; set; }
+
+        [Required, Range(ContractConstants.MinTourCustomers, ContractConstants.MaxTourCustomers), Display(Name = "Minimum Customers")]
+        public int MinCustomers { get; set; }
+
+        [Required, Range(ContractConstants.MinTourCustomers, ContractConstants.MaxTourCustomers), Display(Name = "Maximum Customers")]
+        public int MaxCustomers { get; set; }
+
+        [Required, Display(Name = "Included Services")]
+        public string ServicesInput { get; set; } = string.Empty;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            var result = TourValidation.ValidateDuration(
+                    StartDate,
+                    EndDate,
+                    ContractConstants.MinimumTourDurationDays,
+                    nameof(StartDate),
+                    nameof(EndDate));
+
+            if (result is not null)
+            {
+                yield return result;
+            }
+        }
+    }
+
+}
