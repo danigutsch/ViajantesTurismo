@@ -3,11 +3,11 @@ using Microsoft.Extensions.Hosting;
 using SharedKernel.AuditTrail;
 using SharedKernel.Domain;
 using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Testing.Messaging;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Application.IntegrationEvents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -37,8 +37,7 @@ internal sealed class TestDomainEventDispatchScope(
     public static TestDomainEventDispatchScope Create(DateTimeOffset now)
     {
         var builder = Host.CreateApplicationBuilder();
-        var unitOfWork = new FakeUnitOfWork();
-        var outbox = new CapturingIntegrationEventOutbox(unitOfWork);
+        var outbox = new CapturingIntegrationEventOutbox();
 
         builder.AddApplication();
         builder.Services.AddSingleton<IIntegrationEventOutbox>(_ => outbox);

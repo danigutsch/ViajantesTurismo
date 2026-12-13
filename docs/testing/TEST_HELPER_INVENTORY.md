@@ -33,7 +33,7 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | `PostgreSqlTestDatabasePool` | `PandaBear.Npgsql.Testing` package | wrapped by `PostgreSqlTestServerFixture` | Shared library (already consumed) |
 | `FakeTimeProvider` | `tests/ViajantesTurismo.Admin.Testing/Fakes` | 21 | Project-level reusable. Adds `AutoAdvance` and `ReadCount` beyond a plain fixed clock |
 | `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 36, 23, 13 | Project-level reusable. They implement Admin application ports |
-| `ThrowingUnitOfWork`, `CapturingDomainEventDispatcher` | `Admin.Testing/Fakes` | 4, 3 | Project-level reusable. Admin ports, few callers |
+| `ThrowingUnitOfWork` | `Admin.Testing/Fakes` | 3 | Project-level reusable. Admin port, few callers |
 | `FakeBrandingProjectionStore`, `FakeBrandingRecoveryActionStore` | `Admin.Testing/Fakes` | Admin unit and API suites | Project-level reusable. Admin Branding projection ports |
 | `InMemorySubjectRequestCaseStore`, `InMemorySubjectRecordStore`, `SubjectRequestTestData` | `Admin.Testing` | Admin unit and API suites | Project-level reusable. Data-subject request ports and synthetic cases |
 | `EntityBuilders`, `DtoBuilders`, `BookingTestHelpers` | `Admin.Testing` | 46, 15, 20 | Project-level reusable. Domain-specific sample data |
@@ -58,6 +58,9 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
   `DisposalTrackingStream`. The upload wire tests use SharedKernel's `ReadObservingStream` for borrowed request
   bodies. The application-owned lifetime probe records the read sizes, cancellation, and completion for the
   selected route.
+- **Outbox and dispatcher captures.** Tests use the SharedKernel `CapturingIntegrationEventOutbox` and
+  `RecordingDomainEventDispatcher`.
+- **Temporary directories.** Tests use the SharedKernel `TemporaryDirectory`.
 - **Logger captures.** Tests use the SharedKernel `RecordingLogger` and `RecordingLoggerProvider`.
 - **Upload malware scanner doubles.** The Catalog Branding and Admin import Kestrel tests use the
   SharedKernel `TestMalwareScanner` and `CallProxy`. Their local probes record application-specific

@@ -190,7 +190,8 @@ else
         }
     }
 
-    private void ShowSummary() => _summaryItems = ValidationSummaryItems.From(FormContext, FieldIds);
+    private void ShowSummary() => _summaryItems =
+        EditContextErrorSummary.Build(FormContext, FieldIds.Select(field => (FormContext.Field(field.Key), field.Value)));
 
     /// <inheritdoc />
     public void Dispose()
@@ -391,7 +392,7 @@ else
     {
         _ = FormContext;
         var result = _binder!.Apply(validationErrors);
-        _summaryItems = ValidationSummaryItems.From(FormContext, FieldIds);
+        ShowSummary();
         return result is { HasUnplacedErrors: false, Issues.Count: > 0 };
     }
 

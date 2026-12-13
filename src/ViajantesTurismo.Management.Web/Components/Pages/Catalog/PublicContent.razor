@@ -174,7 +174,7 @@
 
     private void ShowSummary() => _summaryItems =
     [
-        .. ValidationSummaryItems.From(FormContext, FieldIds),
+        .. EditContextErrorSummary.Build(FormContext, FieldIds.Select(field => (FormContext.Field(field.Key), field.Value))),
         .. _model.Variants.SelectMany(variant => VariantFieldIds.SelectMany(field => FormContext
             .GetValidationMessages(FormContext.Field($"{variant.Language}.{field.Key}"))
             .Select(message => new ErrorSummaryItem($"{GetLanguageId(variant.Language)}-{field.Value}", $"{GetLanguageLabel(variant.Language)}: {message}"))))
@@ -423,7 +423,7 @@
     {
         _ = FormContext;
         var result = _binder!.Apply(validationErrors);
-        _summaryItems = ValidationSummaryItems.From(FormContext, FieldIds);
+        ShowSummary();
         return result is { HasUnplacedErrors: false, Issues.Count: > 0 };
     }
 

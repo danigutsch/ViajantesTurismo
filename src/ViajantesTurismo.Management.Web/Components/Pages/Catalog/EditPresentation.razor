@@ -138,7 +138,8 @@ else if (_errorMessage is not null)
 
     private static readonly ServerValidationOptions ServerValidation = new(FieldNames, UserFacingErrorMessage.InvalidFieldValue);
 
-    private void ShowSummary() => _summaryItems = ValidationSummaryItems.From(_editContext!, FieldIds);
+    private void ShowSummary() => _summaryItems =
+        EditContextErrorSummary.Build(_editContext!, FieldIds.Select(field => (_editContext!.Field(field.Key), field.Value)));
 
     /// <inheritdoc />
     public void Dispose() => _binder?.Dispose();
@@ -214,7 +215,7 @@ else if (_errorMessage is not null)
             if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
             {
                 var result = _binder!.Apply(outcome.ValidationErrors);
-                _summaryItems = ValidationSummaryItems.From(_editContext!, FieldIds);
+                ShowSummary();
                 if (result is not { HasUnplacedErrors: false, Issues.Count: > 0 })
                 {
                     _errorMessage = "Catalog tour presentation could not be saved. Try again later.";

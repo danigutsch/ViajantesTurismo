@@ -178,6 +178,16 @@
           "PandaBear.SharedKernel.MalwareScanning": "0.1.0-alpha.1423.1"
         }
       },
+      "PandaBear.SharedKernel.Testing.Messaging": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1423.1, )",
+        "resolved": "0.1.0-alpha.1423.1",
+        "contentHash": "bIhnKSDV7DudZQTtiZVyReratIK+HaQ5avL8RAIjt2qFDjGInlZdoW5KEzUellUGM5Ilq+my+2/l+cpRJ/JUVA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1423.1",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "0.1.0-alpha.1423.1"
+        }
+      },
       "PandaBear.SharedKernel.Testing.ObjectStorage": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1423.1, )",

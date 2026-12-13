@@ -2,11 +2,11 @@ using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Testing.Messaging;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Application.IntegrationEvents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
@@ -93,7 +93,7 @@ public sealed class AdminInfrastructureModuleTests
     [Fact]
     public void Integration_event_outbox_preserves_an_existing_outbox_registration()
     {
-        var outbox = new CapturingIntegrationEventOutbox(new FakeUnitOfWork());
+        var outbox = new CapturingIntegrationEventOutbox();
         using var services = AdminInfrastructureModuleTestServices.CreateWithOutbox(outbox);
 
         var registeredOutbox = services.Outbox;
