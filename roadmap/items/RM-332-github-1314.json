@@ -1,0 +1,33 @@
+{
+  "$schema": "../schema/roadmap-item.schema.json",
+  "id": "RM-332",
+  "title": "Define document backup rotation and restore suppression",
+  "type": "issue",
+  "status": "proposed",
+  "order": 167,
+  "theme": "repo-operations",
+  "outcome": "GitHub issue #1314 is canonically represented from the reconciliation manifest.",
+  "scoring": {
+    "reach": 1,
+    "impact": 1,
+    "confidence": 0.1,
+    "effort": 3
+  },
+  "blockedBy": [],
+  "blocks": [],
+  "dependencies": [],
+  "tags": [],
+  "labels": [],
+  "sources": [
+    {
+      "kind": "github-issue",
+      "reference": "#1314"
+    }
+  ],
+  "integrations": {
+    "github": {
+      "issue": 1314,
+      "nodeId": "I_kwDOQAEVW88AAAABaUVVoA"
+    }
+  }
+}

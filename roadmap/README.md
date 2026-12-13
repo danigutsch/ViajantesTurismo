@@ -43,13 +43,24 @@ the identity-preserving transition:
 
 ```json
 "closedItemTransitions": [
-  { "issue": 100, "roadmapItem": "RM-018" }
+  { "issue": 1234, "roadmapItem": "RM-999" }
 ]
 ```
 
 Intake then changes the existing item to closed support (`"status": "done"`,
 `"triage": "untriaged"`), removes `order` and `scoring`, and removes it from `order.json`. Without
 that exact declaration, intake rejects the transition rather than closing a reviewed item implicitly.
+
+### Removing closed items
+
+The roadmap holds open work only. Delete a closed item in the same pull request as its transition or in a later one:
+
+1. Delete the item file, its ID in `order.json`, its `closedItemTransitions` entry, and every `parent`, `blocks`, `blockedBy`
+   and `dependencies` reference to it.
+2. Remove the "blocked by" links of the closed issue on GitHub. Intake adds a closed support item for each endpoint of a
+   blocker link between the issues that it reads.
+3. Run `github reconcile --force`, then `github import`. The import preview must not add the item again.
+4. Never use the ID for another item: raise `firstItemNumber` in the manifest above the highest ID ever used.
 
 ## GitHub transfers and external references
 
@@ -207,7 +218,7 @@ The repo config tool also exposes project-style queries over roadmap data:
 dotnet repo get next-priority
 dotnet repo get next-unblocked --type issue
 dotnet repo get next-work
-dotnet repo get blockers-of RM-004
+dotnet repo get blockers-of RM-009
 dotnet repo get next-blockers
 dotnet repo get low-hanging-fruit
 dotnet repo get tags

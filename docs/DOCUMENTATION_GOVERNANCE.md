@@ -143,7 +143,7 @@ same metadata. In hybrid Markdown, keep these instructions with the manual prose
 `generated:<block>:start` and `generated:<block>:end` comments to delimit each tool-owned block.
 
 - Generated architecture pages link to their [generator configuration](architecture/generated-diagrams.json)
-  and [source inventory](architecture/generated-diagram-roadmap.md). The configuration declares the
+  and [source inventory](architecture/generated-diagram-inventory.md). The configuration declares the
   generator name used for attribution inside each block produced by `dotnet docs generate`.
 - Generated JSON contract artifacts use a root `x-viajantes.provenance` object with `generator`,
   `source`, `refreshCommand`, and `verifyCommand`. The source points to the generator's input
@@ -227,7 +227,7 @@ script or tool.
 
 ## Generated output review and finalization
 
-The [generated diagram inventory](architecture/generated-diagram-roadmap.md) names each output,
+The [generated diagram inventory](architecture/generated-diagram-inventory.md) names each output,
 source, and generator. Refresh with
 `dotnet docs generate --config docs/architecture/generated-diagrams.json`;
 verify with the same command using `verify` instead of `generate`. Change the source/configuration
@@ -255,6 +255,6 @@ new validation tooling without a concrete source, consumer, and .NET local-tool 
 
 - [Documentation map](README.md)
 - [Architecture decision conventions](ARCHITECTURE_DECISIONS.md)
-- [Generated diagram roadmap](architecture/generated-diagram-roadmap.md)
+- [Generated diagram inventory](architecture/generated-diagram-inventory.md)
 - [Code quality](CODE_QUALITY.md)
 - [Local tool security](local-tool-security.md)

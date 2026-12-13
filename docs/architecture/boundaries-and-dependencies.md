@@ -1,7 +1,7 @@
 # Architecture boundaries and dependency flow
 
 Generation ownership: source/configuration in [generated-diagrams.json](generated-diagrams.json),
-with per-output sources in the [diagram inventory](generated-diagram-roadmap.md).
+with per-output sources in the [diagram inventory](generated-diagram-inventory.md).
 Refresh: `dotnet docs generate --config docs/architecture/generated-diagrams.json`;
 check: the same command with `verify` instead of `generate`.
 Edit manual narrative outside generated markers; review under the
