@@ -4,7 +4,7 @@ using ViajantesTurismo.Catalog.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.PublicContent;
 
-/// <summary>Protects the unchanged storage representation of typed public-content identities.</summary>
+/// <summary>Tests how typed public-content identities are stored.</summary>
 public sealed class PublicContentKeyConfigurationTests
 {
     [Fact]
@@ -27,7 +27,7 @@ public sealed class PublicContentKeyConfigurationTests
     }
 
     [Fact]
-    public void Typed_key_queries_translate_to_postgresql_without_a_schema_change()
+    public void Typed_key_queries_translate_to_postgresql_and_the_migrations_match_the_model()
     {
         // Arrange
         using var dbContext = new CatalogDbContextDesignTimeFactory().CreateDbContext([]);
@@ -44,7 +44,7 @@ public sealed class PublicContentKeyConfigurationTests
     }
 
     [Fact]
-    public void Canonical_key_conversion_preserves_the_existing_column_and_unique_index()
+    public void Canonical_keys_are_stored_in_the_key_column_with_a_unique_index()
     {
         // Arrange
         using var dbContext = CatalogDbContextTestFactory.Create();
