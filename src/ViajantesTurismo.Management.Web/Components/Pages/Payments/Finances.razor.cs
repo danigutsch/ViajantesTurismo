@@ -20,16 +20,18 @@ public sealed partial class Finances : IDisposable
     private GetBookingDto? _booking;
     private GetBookingFinancialHistoryDto? _history;
     private string? _error;
+    private string? _savedMessage;
+    private SubmittedFinancialForm? _submitted;
     private string? _actor;
     private PaymentStaffingState? _staffing;
     private bool OffersIndependentReview => _staffing == PaymentStaffingState.SecondPersonRequired;
     private bool _loading;
     private readonly IdempotentSubmission<GetPaymentCommandResultDto> _submission = new();
-    private readonly PaymentScheduleFormModel _schedule = new();
-    private readonly PaymentQuoteFormModel _quote = new();
-    private readonly PaymentReceiptFormModel _receipt = new();
-    private readonly PaymentReconciliationFormModel _reconciliation = new();
-    private readonly PaymentRefundFormModel _refund = new();
+    private PaymentScheduleFormModel _schedule = new();
+    private PaymentQuoteFormModel _quote = new();
+    private PaymentReceiptFormModel _receipt = new();
+    private PaymentReconciliationFormModel _reconciliation = new();
+    private PaymentRefundFormModel _refund = new();
     private readonly List<PaymentAllocationFormRow> _allocations = [];
     private readonly List<PaymentAllocationFormRow> _releases = [];
     private Guid _allocationReceipt;
@@ -84,6 +86,7 @@ public sealed partial class Finances : IDisposable
         if (_booking?.Id != bookingId)
         {
             _booking = null;
+            _savedMessage = null;
             ResetProjection();
             Cancel();
         }
@@ -114,23 +117,7 @@ public sealed partial class Finances : IDisposable
             {
                 return;
             }
-            if (result is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
-            {
-                if (Version != page.History.Version)
-                {
-                    Cancel();
-                }
-                ApplyInitialPage(page);
-            }
-            else if (result.Kind == HttpOutcomeKind.NotFound && value.FinancialVersion is null)
-            {
-                ResetProjection();
-                Cancel();
-            }
-            else
-            {
-                _error = new HttpOutcomeMessages("Financial history could not be loaded.").For(result.Kind);
-            }
+            ShowHistory(result, value);
         }
         finally
         {
@@ -138,6 +125,26 @@ public sealed partial class Finances : IDisposable
             {
                 _loading = false;
             }
+        }
+    }
+    private void ShowHistory(HttpOutcome<GetBookingFinancialPageDto> result, GetBookingDto booking)
+    {
+        if (result is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
+        {
+            if (Version != page.History.Version)
+            {
+                Cancel();
+            }
+            ApplyInitialPage(page);
+        }
+        else if (result.Kind == HttpOutcomeKind.NotFound && booking.FinancialVersion is null)
+        {
+            ResetProjection();
+            Cancel();
+        }
+        else
+        {
+            _error = new HttpOutcomeMessages("Financial history could not be loaded.").For(result.Kind);
         }
     }
 
@@ -180,7 +187,7 @@ public sealed partial class Finances : IDisposable
             ObligationEuro = _schedule.ObligationEuro,
             Installments = [.. _schedule.Installments.Select(row => new PaymentInstallmentDto { EuroAmount = row.EuroAmount, DueDate = row.DueDate })]
         };
-        await Submit("saving schedule draft", (key, ct) => PaymentsApi.DraftSchedule(BookingId, input, key, ct));
+        await Submit("saving schedule draft", new("The schedule draft was saved. It is not approved yet.", () => _schedule = new()), (key, ct) => PaymentsApi.DraftSchedule(BookingId, input, key, ct));
     }
     private async Task SaveQuote()
     {
@@ -194,7 +201,7 @@ public sealed partial class Finances : IDisposable
             ExpiresAt = Utc(_quote.ExpiresAtUtc),
             ForRefund = _quote.ForRefund
         };
-        await Submit("saving quote draft", (key, ct) => PaymentsApi.DraftQuote(BookingId, input, key, ct));
+        await Submit("saving quote draft", new("The quote draft was saved. It is not approved yet.", () => _quote = new()), (key, ct) => PaymentsApi.DraftQuote(BookingId, input, key, ct));
     }
     private async Task RecordReceipt()
     {
@@ -210,7 +217,7 @@ public sealed partial class Finances : IDisposable
             Method = _receipt.Method,
             ProposedAllocations = Selections(_receipt.Allocations)
         };
-        await Submit("recording pending receipt", (key, ct) => PaymentsApi.RecordReceipt(BookingId, input, key, ct));
+        await Submit("recording pending receipt", new("The receipt was recorded. It is pending reconciliation.", () => _receipt = new()), (key, ct) => PaymentsApi.RecordReceipt(BookingId, input, key, ct));
     }
     private async Task SaveReconciliation()
     {
@@ -228,7 +235,7 @@ public sealed partial class Finances : IDisposable
             InstructionId = _instructionId.Length == 0 ? null : Guid.Parse(_instructionId),
             Allocations = Selections(_reconciliation.Allocations)
         };
-        await Submit("saving reconciliation draft", (key, ct) => PaymentsApi.DraftReconciliation(BookingId, receiptId, input, key, ct));
+        await Submit("saving reconciliation draft", new("The reconciliation draft was saved. It is not approved yet.", ClearReconciliation), (key, ct) => PaymentsApi.DraftReconciliation(BookingId, receiptId, input, key, ct));
     }
     private async Task SaveRefund()
     {
@@ -249,7 +256,7 @@ public sealed partial class Finances : IDisposable
             Reference = _refund.Reference,
             PerformedAt = Utc(_refund.PerformedAtUtc)
         };
-        await Submit("saving performed refund draft", (key, ct) => PaymentsApi.DraftRefund(BookingId, receiptId, input, key, ct));
+        await Submit("saving performed refund draft", new("The refund record was saved. It is not approved yet.", () => _refund = new()), (key, ct) => PaymentsApi.DraftRefund(BookingId, receiptId, input, key, ct));
     }
     private async Task Confirm()
     {
@@ -277,12 +284,29 @@ public sealed partial class Finances : IDisposable
         };
         if (command is not null)
         {
-            await Submit(_action, command);
+            Action clear = _action switch
+            {
+                "allocate" => _allocations.Clear,
+                "release" => _releases.Clear,
+                _ => static () => { }
+            };
+            await Submit(_action, new($"The {_action} action was completed.", clear), command);
         }
     }
-    private async Task Submit(string operation, Func<string, CancellationToken, Task<HttpOutcome<GetPaymentCommandResultDto>>> command)
+    private void ClearReconciliation()
     {
+        _reconciliation = new();
+        _instructionId = string.Empty;
+    }
+    private async Task Submit(string operation, SubmittedFinancialForm form, Func<string, CancellationToken, Task<HttpOutcome<GetPaymentCommandResultDto>>> command)
+    {
+        if (Blocked)
+        {
+            return;
+        }
         _error = null;
+        _savedMessage = null;
+        _submitted = form;
         await Complete(await _submission.Submit(operation, command, CancellationToken.None));
     }
     private async Task Retry() => await Complete(await _submission.Retry(CancellationToken.None));
@@ -294,6 +318,8 @@ public sealed partial class Finances : IDisposable
         }
         if (result.Kind == HttpOutcomeKind.Succeeded)
         {
+            _submitted?.Clear();
+            _savedMessage = _submitted?.SavedMessage;
             Cancel();
             await Load();
         }
