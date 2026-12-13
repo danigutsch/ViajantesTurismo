@@ -358,7 +358,7 @@ else
         </div>
 
         <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary" disabled="@(_isSubmitting || _pendingRedirect)">
+            <button type="submit" class="btn btn-primary" disabled="@(_isSubmitting || _redirect.IsPending)">
                 @if (_isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -370,22 +370,22 @@ else
                 }
             </button>
             <NavLink href="/customers"
-                     class="@($"btn btn-secondary {(_isSubmitting || _pendingRedirect ? "disabled" : "")}")">
+                     class="@($"btn btn-secondary {(_isSubmitting || _redirect.IsPending ? "disabled" : "")}")">
                 Cancel
             </NavLink>
         </div>
     </EditForm>
 
-    @if (_pendingRedirect)
+    @if (_redirect.IsPending)
     {
         <div class="alert alert-info d-flex align-items-center justify-content-between mt-4" role="alert">
             <span>
                 Redirecting to details page in 3 seconds...
             </span>
-            <button class="btn btn-sm btn-outline-danger ms-3" @onclick="CancelRedirect">Cancel</button>
+            <button class="btn btn-sm btn-outline-danger ms-3" @onclick="_redirect.Cancel">Cancel</button>
         </div>
     }
-    else if (_redirectCancelled)
+    else if (_redirect.IsCancelled)
     {
         <div class="alert alert-success d-flex align-items-center justify-content-between mt-4" role="alert">
             <span>Customer updated successfully! You can go to the details page now.</span>
@@ -409,9 +409,7 @@ else
     private bool _notFound;
     private bool _isSubmitting;
     private bool _success;
-    private bool _pendingRedirect;
-    private bool _redirectCancelled;
-    private CancellationTokenSource? _redirectCts;
+    private readonly PendingRedirect _redirect = new();
     private string? _errorMessage;
     private IReadOnlyList<CountryInfo>? _countries;
 
@@ -466,10 +464,7 @@ else
         _isSubmitting = true;
         _success = false;
         _errorMessage = null;
-        _pendingRedirect = false;
-        _redirectCancelled = false;
-
-        await DisposeRedirectCancellation();
+        _redirect.Reset();
 
         try
         {
@@ -501,20 +496,11 @@ else
             }
 
             _success = true;
-            _pendingRedirect = true;
-            _redirectCts = new CancellationTokenSource();
-            var token = _redirectCts.Token;
+            var redirect = _redirect.Wait(TimeProvider);
             StateHasChanged();
-            try
+            if (await redirect)
             {
-                if (await RedirectDelay.Elapsed(TimeSpan.FromSeconds(3), TimeProvider, token) && _pendingRedirect)
-                {
-                    Navigation.NavigateTo($"/customers/{Id}");
-                }
-            }
-            finally
-            {
-                await DisposeRedirectCancellation();
+                GoToDetails();
             }
         }
         finally
@@ -523,30 +509,7 @@ else
         }
     }
 
-    private async Task CancelRedirect()
-    {
-        _pendingRedirect = false;
-        _redirectCancelled = true;
-        await DisposeRedirectCancellation();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await DisposeRedirectCancellation();
-    }
-
-    private async Task DisposeRedirectCancellation()
-    {
-        var redirectCts = _redirectCts;
-        if (redirectCts is null)
-        {
-            return;
-        }
-
-        _redirectCts = null;
-        await redirectCts.CancelAsync();
-        redirectCts.Dispose();
-    }
+    public ValueTask DisposeAsync() => _redirect.DisposeAsync();
 
     private void GoToDetails()
     {
