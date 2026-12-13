@@ -40,7 +40,7 @@ internal static class AppHostComposition
             ? builder.AddRunModeIdentityProvider(managementWebClientSecret)
             : null;
         var clamAv = ExternalInfrastructure.ClamAv(configuration) is null ? builder.AddMalwareScanner() : null;
-        var migrationService = builder.AddMigrationService(adminDatabase, catalogDatabase, securityDatabase);
+        var databaseInitializer = builder.AddDatabaseInitializer(adminDatabase, catalogDatabase, securityDatabase);
         var seaweedFs = profile.IncludesMediaInfrastructure() && ExternalInfrastructure.SeaweedFs(configuration) is null
             ? builder.AddMediaObjectStorage()
             : null;
@@ -51,9 +51,9 @@ internal static class AppHostComposition
                 ? builder.AddConnectionString(ResourceNames.Cache)
                 : builder.AddCache(includeRedisInsight: includeDeveloperTooling);
 
-        var catalogApi = builder.AddCatalogApi(adminDatabase, catalogDatabase, migrationService, clamAv, seaweedFs, identityProvider, cache);
-        builder.AddAdminIntegrationEventWorker(adminDatabase, catalogDatabase, migrationService);
-        var adminApi = builder.AddAdminApi(adminDatabase, migrationService, clamAv, identityProvider);
+        var catalogApi = builder.AddCatalogApi(adminDatabase, catalogDatabase, databaseInitializer, clamAv, seaweedFs, identityProvider, cache);
+        builder.AddAdminIntegrationEventWorker(adminDatabase, catalogDatabase, databaseInitializer);
+        var adminApi = builder.AddAdminApi(adminDatabase, databaseInitializer, clamAv, identityProvider);
 
         if (profile is HostedProfile.Admin)
         {
@@ -64,11 +64,11 @@ internal static class AppHostComposition
 
         if (includeDeveloperTooling && databaseServer is not null && builder.EnablesDatabaseObservability())
         {
-            builder.AddDatabaseObservability(adminDatabase, catalogDatabase, migrationService);
+            builder.AddDatabaseObservability(adminDatabase, catalogDatabase, databaseInitializer);
         }
 
-        builder.AddCatalogIntegrationEventWorker(adminDatabase, catalogDatabase, migrationService, clamAv, seaweedFs);
-        builder.AddManagementWeb(webCache, securityDatabase, migrationService, identityProvider, managementWebClientSecret, adminApi, catalogApi);
+        builder.AddCatalogIntegrationEventWorker(adminDatabase, catalogDatabase, databaseInitializer, clamAv, seaweedFs);
+        builder.AddManagementWeb(webCache, securityDatabase, databaseInitializer, identityProvider, managementWebClientSecret, adminApi, catalogApi);
         builder.AddPublicWeb(catalogApi, webCache);
         if (includeDeveloperTooling && identityProvider is not null)
         {

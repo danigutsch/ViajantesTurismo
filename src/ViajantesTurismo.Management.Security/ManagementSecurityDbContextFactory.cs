@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Management.Security;
 
@@ -12,7 +13,7 @@ public sealed class ManagementSecurityDbContextFactory : IDesignTimeDbContextFac
     public ManagementSecurityDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<ManagementSecurityDbContext>()
-            .UseNpgsql("Host=localhost;Database=management_security_design;Username=postgres")
+            .UseNpgsql(Environment.GetEnvironmentVariable($"ConnectionStrings__{ResourceNames.SecurityDatabase}"))
             .Options;
         return new ManagementSecurityDbContext(options);
     }

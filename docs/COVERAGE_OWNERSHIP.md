@@ -62,7 +62,7 @@ count. Two rules decide ownership:
 
 | Test project | Owns |
 | --- | --- |
-| `Admin.Application.Tests.Unit` | Admin API, application, application contracts, domain, infrastructure and event worker; `Management.Security`; `MigrationService` |
+| `Admin.Application.Tests.Unit` | Admin API, application, application contracts, domain, infrastructure and event worker; `Management.Security`; `DatabaseInitializer` |
 | `Admin.Application.Tests` | Admin application and domain |
 | `Admin.Api.Tests.Contract` | Admin HTTP, application and integration-event contracts; `Resources`; the OpenAPI and AsyncAPI document sources |
 | `Catalog.Application.Tests.Unit` | Catalog API, application, application and integration-event contracts, domain, infrastructure and event worker |
@@ -71,11 +71,11 @@ count. Two rules decide ownership:
 | `Catalog.Api.Tests.Api` | `Branding.AspNetCore`, whose endpoints only the Catalog API hosts |
 | `Branding.Contracts.Http.Tests.Contract` | Branding HTTP and integration-event contracts |
 | `AppHost.Tests.Architecture` | The architecture sources of `RepositoryDocumentation` |
-| `AppHost.Tests` | Admin, Branding and Catalog infrastructure, `Management.Security` and `MigrationService` |
+| `AppHost.Tests` | Admin, Branding and Catalog infrastructure, `Management.Security` and `DatabaseInitializer` |
 | `Management.Web.Tests` | `Management.Web` |
 | `Public.Web.Tests` | `Public.Web` |
 
-`AppHost.Tests` owns only the persistence projects and the migration service: their relational, object-storage and
+`AppHost.Tests` owns only the persistence projects and the database initializer: their relational, object-storage and
 migration paths run nowhere else. Branding infrastructure keeps its conventional owner, which runs on the EF Core
 in-memory provider; `AppHost.Tests` adds the PostgreSQL-only logo storage, reclamation and deployment bootstrap paths. It
 owns no application, API or web code, so a handler or an HTTP client that only a

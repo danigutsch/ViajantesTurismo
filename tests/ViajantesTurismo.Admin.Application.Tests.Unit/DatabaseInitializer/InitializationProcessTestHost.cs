@@ -4,14 +4,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Testing.AspNetCore;
-using ViajantesTurismo.MigrationService;
+using ViajantesTurismo.DatabaseInitializer;
 
-namespace ViajantesTurismo.Admin.Application.Tests.Unit.MigrationService;
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
 /// <summary>
-/// Test host that runs the migration worker and records lifecycle calls, tokens and optional simulated failures.
+/// Test host that runs the initialization worker and records lifecycle calls, tokens and optional simulated failures.
 /// </summary>
-internal sealed class MigrationProcessTestHost : IHost
+internal sealed class InitializationProcessTestHost : IHost
 {
     private readonly bool cancelDuringInitialization;
     private readonly ActivitySource activitySource = new(DatabaseInitializationWorker.ActivitySourceName);
@@ -26,7 +26,7 @@ internal sealed class MigrationProcessTestHost : IHost
     /// <summary>
     /// Creates a host whose worker runs <paramref name="initializationOperation"/>, optionally cancelling during initialization or failing on start, stop or dispose.
     /// </summary>
-    public MigrationProcessTestHost(
+    public InitializationProcessTestHost(
         Func<CancellationToken, Task> initializationOperation,
         bool cancelDuringInitialization = false,
         Exception? startFailure = null,
@@ -44,7 +44,7 @@ internal sealed class MigrationProcessTestHost : IHost
         var services = new ServiceCollection();
         services.AddMetrics();
         services.AddSingleton<IHostApplicationLifetime>(lifetime);
-        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.MigrationService.Tests")
+        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.DatabaseInitializer.Tests")
         {
             EnvironmentName = Environments.Production,
         });

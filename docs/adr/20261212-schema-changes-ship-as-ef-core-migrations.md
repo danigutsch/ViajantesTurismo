@@ -8,12 +8,12 @@ Accepted, 2026-12-12.
 
 ## Context
 
-`MigrationService` brings the Admin, Catalog, Branding and Management Security databases to the
-schema of the release before the dependent hosts start. The schema has two sources of DDL: what the
+The Admin, Catalog, Branding and Management Security databases need the schema of the release
+before the hosts that use them start. The schema has two sources of DDL: what the
 EF Core model describes, and PostgreSQL objects the model cannot express, such as triggers, functions,
 a stored generated column with a deferrable unique constraint, the Catalog event store and the job
 scheduler tables that SharedKernel providers own.
-[Migration service](../../src/ViajantesTurismo.MigrationService/README.md) ·
+[Database initializer](../../src/ViajantesTurismo.DatabaseInitializer/README.md) ·
 [PostgreSQL access policy](20260707-postgresql-access-policy.md)
 
 A second, hand-maintained path of reviewed SQL baselines, expansions and a custom executor would
@@ -33,12 +33,19 @@ EF Core migrations are the only source of the application schema.
 - The Catalog event store and its Gallery status indexes are created by the Catalog migration, not
   at runtime. A hosted test compares the migrated event store with the one the SharedKernel
   provider creates.
-- `MigrationService` applies the migrations of the four contexts in every environment, then runs
-  the Branding revision bootstrap, then seeds synthetic data in Development only. A failed run exits
-  nonzero and is retried; it takes no extra locks and opens no long-lived transactions beyond the
-  ones EF Core uses for each migration.
-- Release preparation generates an idempotent SQL script per context with
-  `dotnet ef migrations script --idempotent` as a review artifact. The script is not committed.
+- No application applies migrations. The AppHost declares the migrations of each context with the
+  Aspire EF Core integration (`AddEFMigrations`):
+    - Run mode applies them with `dotnet ef database update` before any dependent project starts.
+    - `aspire publish` writes one migration bundle and one idempotent SQL script per context.
+- A deployment runs the bundles with an identity that may change the schema. When a change needs SQL
+  approval or edits, it runs the reviewed script of that context instead. Application identities have
+  no DDL rights.
+- `DatabaseInitializer` runs after the migrations. It bootstraps the Branding revision in every
+  environment and seeds synthetic data in Development only. It is also the EF Core startup project of
+  the integration.
+- A failed bundle, script or initializer run exits nonzero and is run again; EF Core skips the
+  migrations that the history table records.
+- Release preparation builds the bundles and uploads the scripts for review. Neither is committed.
 
 The workflow and helper conventions are in the
 [EF Core migration guidelines](../CODING_GUIDELINES.md#ef-core-migrations).
@@ -49,9 +56,12 @@ The workflow and helper conventions are in the
 | --- | --- |
 | Reviewed SQL scripts with a repository-owned executor | Rejected. It duplicates the EF history, needs its own journal, lock, checksum and recovery tooling, and must be proven equivalent to the model after every change. |
 | DbUp, Flyway or Liquibase | Rejected. Each adds a second migration history and toolchain next to the EF model that already describes the schema. |
-| EF Core migration bundle executed by the deployment | Viable later. It applies the same migrations as `MigrationService` and can replace the startup step without changing where the schema comes from. |
-| EF Core migrations applied by `MigrationService` | Chosen. One history per context, scaffolded from the model, with non-model DDL in one helper per context. |
+| `MigrateAsync` in an application or a one-shot service | Rejected. The process needs DDL rights next to its data access, and nobody can review or run the schema step separately. |
+| `dotnet ef database update` against a deployed database | Rejected. It needs the SDK and the source on the deployment machine. It is used for local runs only. |
+| EF Core migration bundles, with idempotent scripts for review | Chosen. One history per context, scaffolded from the model, with non-model DDL in one helper per context. |
 
+[EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/) ·
+[Aspire EF Core migrations](https://aspire.dev/integrations/databases/efcore/migrations/) ·
 [EF Core deployment strategies](https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying) ·
 [Custom migration operations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/operations)
 
@@ -63,11 +73,14 @@ The workflow and helper conventions are in the
   triggers, guards and provider-owned tables that the model does not describe.
 - Provider-owned DDL is a frozen copy in the context's helper. A change in the provider's schema
   needs a new migration, and the drift tests fail until it exists.
-- The startup login of `MigrationService` needs DDL rights on the application schemas.
+- `Aspire.Hosting.EntityFrameworkCore` is a preview package. Only the AppHost references it, so it never
+  ships with an application, and its version moves with the other Aspire packages.
+- EF Core restores a bundle for a runtime. The lock files of the projects in the bundle list `linux-x64`,
+  the runtime of the build machines.
 - A local database built from another history is recreated, not upgraded.
 
 ## Links
 
 - [Architecture decision index](../ARCHITECTURE_DECISIONS.md)
 - [EF Core migration guidelines](../CODING_GUIDELINES.md#ef-core-migrations)
-- [Migration service](../../src/ViajantesTurismo.MigrationService/README.md)
+- [Database initializer](../../src/ViajantesTurismo.DatabaseInitializer/README.md)

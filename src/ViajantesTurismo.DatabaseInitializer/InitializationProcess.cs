@@ -1,15 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace ViajantesTurismo.MigrationService;
+namespace ViajantesTurismo.DatabaseInitializer;
 
-/// <summary>Runs the migration host and maps its outcome to a process exit code.</summary>
-internal static class MigrationProcess
+/// <summary>Runs the initialization host and maps its outcome to a process exit code.</summary>
+internal static class InitializationProcess
 {
     /// <summary>Starts the host, runs the database initialization worker, then stops and disposes the host; returns 0 on success or 1 after reporting the collected failure(s).</summary>
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
-        Justification = "The process boundary converts every startup, migration, shutdown, and disposal failure to a nonzero exit code.")]
+        Justification = "The process boundary converts every startup, initialization, shutdown, and disposal failure to a nonzero exit code.")]
     public static async Task<int> Run(
         Func<IHost> createHost,
         Action<Exception>? reportFailure = null)
@@ -67,7 +67,7 @@ internal static class MigrationProcess
 
         var failure = failures.Count == 1
             ? failures[0]
-            : new AggregateException("Migration process and cleanup failed.", failures);
+            : new AggregateException("Database initialization and cleanup failed.", failures);
         (reportFailure ?? ReportFailure)(failure);
         return 1;
     }

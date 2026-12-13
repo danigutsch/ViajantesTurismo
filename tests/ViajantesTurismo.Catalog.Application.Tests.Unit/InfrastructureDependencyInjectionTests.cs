@@ -181,10 +181,10 @@ public sealed class InfrastructureDependencyInjectionTests
     }
 
     [Fact]
-    public void AddCatalogDatabaseInitialization_does_not_require_malware_scanner_configuration()
+    public void The_catalog_model_owns_its_outbox_and_transport_tables()
     {
         // Arrange
-        using var scenario = CatalogInfrastructureTestServices.CreateSeedingScenario();
+        using var scenario = CatalogInfrastructureTestServices.CreateScenario();
 
         // Act
 

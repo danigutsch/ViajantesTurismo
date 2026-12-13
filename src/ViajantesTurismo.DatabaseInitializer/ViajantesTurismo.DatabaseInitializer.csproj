@@ -1,12 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
     <PropertyGroup>
-        <!-- EF Core migration execution is not Native AOT-compatible. -->
+        <!-- EF Core restores a migration bundle for Linux, so the lock file has to cover that runtime. -->
+        <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <!-- EF Core is not Native AOT-compatible. -->
         <IsAotCompatible>false</IsAotCompatible>
     </PropertyGroup>
 
     <PropertyGroup>
-        <UserSecretsId>dotnet-ViajantesTurismo.MigrationService-2cc73ee4-3ba6-46d3-93d8-84c73c33efa5</UserSecretsId>
+        <UserSecretsId>dotnet-ViajantesTurismo.DatabaseInitializer-2cc73ee4-3ba6-46d3-93d8-84c73c33efa5</UserSecretsId>
     </PropertyGroup>
 
     <ItemGroup>
@@ -18,6 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The EF Core tools and bundles use this project as their startup project, so it references every migrations project. -->
         <PackageReference Include="PandaBear.SharedKernel.Branding" />
         <ProjectReference Include="..\ViajantesTurismo.Admin.Application\ViajantesTurismo.Admin.Application.csproj"/>
         <ProjectReference Include="..\ViajantesTurismo.Admin.Infrastructure\ViajantesTurismo.Admin.Infrastructure.csproj"/>

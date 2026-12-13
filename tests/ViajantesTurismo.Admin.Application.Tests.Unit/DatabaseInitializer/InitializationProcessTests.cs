@@ -1,25 +1,24 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
-using ViajantesTurismo.MigrationService;
+using ViajantesTurismo.DatabaseInitializer;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Testing.Hosting;
 
-namespace ViajantesTurismo.Admin.Application.Tests.Unit.MigrationService;
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
 [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
-public sealed class MigrationProcessTests
+public sealed class InitializationProcessTests
 {
     [Fact]
     public void The_default_entry_point_registers_health_checks_and_database_initialization()
     {
         // Arrange
-        var assembly = typeof(MigrationProcess).Assembly;
+        var assembly = typeof(InitializationProcess).Assembly;
         string[] args =
         [
             "--environment=Production",
             $"--ConnectionStrings:{ResourceNames.AdminDatabase}=Host=localhost;Database=admin;Username=test;Password=test",
-            $"--ConnectionStrings:{ResourceNames.CatalogDatabase}=Host=localhost;Database=catalog;Username=test;Password=test",
-            $"--ConnectionStrings:{ResourceNames.SecurityDatabase}=Host=localhost;Database=security;Username=test;Password=test"
+            $"--ConnectionStrings:{ResourceNames.CatalogDatabase}=Host=localhost;Database=catalog;Username=test;Password=test"
         ];
 
         // Act
@@ -36,7 +35,7 @@ public sealed class MigrationProcessTests
     public async Task The_entry_point_passes_startup_validation_outside_development(string environmentName)
     {
         // Arrange
-        using var entryPoint = MigrationEntryPoint.Build(environmentName);
+        using var entryPoint = DatabaseInitializerEntryPoint.Build(environmentName);
 
         // Act
         var failure = await Record.ExceptionAsync(() => entryPoint.ValidateStartup(TestContext.Current.CancellationToken));
@@ -49,10 +48,10 @@ public sealed class MigrationProcessTests
     public async Task Returns_zero_after_successful_run_and_cleanup()
     {
         // Arrange
-        using var host = new MigrationProcessTestHost(_ => Task.CompletedTask);
+        using var host = new InitializationProcessTestHost(_ => Task.CompletedTask);
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host);
+        var exitCode = await InitializationProcess.Run(() => host);
 
         // Assert
         exitCode.ShouldBe(0);
@@ -71,11 +70,11 @@ public sealed class MigrationProcessTests
     {
         // Arrange
         var failure = new InvalidOperationException("boom");
-        using var host = new MigrationProcessTestHost(_ => throw failure);
+        using var host = new InitializationProcessTestHost(_ => throw failure);
         Exception? reportedFailure = null;
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host, exception => reportedFailure = exception);
+        var exitCode = await InitializationProcess.Run(() => host, exception => reportedFailure = exception);
 
         // Assert
         exitCode.ShouldBe(1);
@@ -97,7 +96,7 @@ public sealed class MigrationProcessTests
         var failure = new InvalidOperationException(sensitiveMessage);
 
         // Act
-        var formattedFailure = MigrationProcess.FormatFailure(failure);
+        var formattedFailure = InitializationProcess.FormatFailure(failure);
 
         // Assert
         formattedFailure.ShouldBe("System.InvalidOperationException");
@@ -107,7 +106,7 @@ public sealed class MigrationProcessTests
     public async Task Returns_one_and_cleans_up_after_cancellation()
     {
         // Arrange
-        using var host = new MigrationProcessTestHost(
+        using var host = new InitializationProcessTestHost(
             ct =>
             {
                 ct.ThrowIfCancellationRequested();
@@ -116,7 +115,7 @@ public sealed class MigrationProcessTests
             cancelDuringInitialization: true);
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host);
+        var exitCode = await InitializationProcess.Run(() => host);
 
         // Assert
         exitCode.ShouldBe(1);
@@ -129,12 +128,12 @@ public sealed class MigrationProcessTests
     public async Task Returns_one_and_disposes_after_startup_failure()
     {
         // Arrange
-        using var host = new MigrationProcessTestHost(
+        using var host = new InitializationProcessTestHost(
             _ => Task.CompletedTask,
             startFailure: new InvalidOperationException("start failed"));
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host);
+        var exitCode = await InitializationProcess.Run(() => host);
 
         // Assert
         exitCode.ShouldBe(1);
@@ -148,12 +147,12 @@ public sealed class MigrationProcessTests
     public async Task Returns_one_and_disposes_after_shutdown_failure()
     {
         // Arrange
-        using var host = new MigrationProcessTestHost(
+        using var host = new InitializationProcessTestHost(
             _ => Task.CompletedTask,
             stopFailure: new InvalidOperationException("stop failed"));
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host);
+        var exitCode = await InitializationProcess.Run(() => host);
 
         // Assert
         exitCode.ShouldBe(1);
@@ -165,12 +164,12 @@ public sealed class MigrationProcessTests
     public async Task Returns_one_after_disposal_failure()
     {
         // Arrange
-        using var host = new MigrationProcessTestHost(
+        using var host = new InitializationProcessTestHost(
             _ => Task.CompletedTask,
             disposeFailure: new InvalidOperationException("dispose failed"));
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host);
+        var exitCode = await InitializationProcess.Run(() => host);
 
         // Assert
         exitCode.ShouldBe(1);
@@ -185,14 +184,14 @@ public sealed class MigrationProcessTests
         var initializationFailure = new InvalidOperationException("initialization failed");
         var stopFailure = new InvalidOperationException("stop failed");
         var disposeFailure = new InvalidOperationException("dispose failed");
-        using var host = new MigrationProcessTestHost(
+        using var host = new InitializationProcessTestHost(
             _ => throw initializationFailure,
             stopFailure: stopFailure,
             disposeFailure: disposeFailure);
         Exception? reportedFailure = null;
 
         // Act
-        var exitCode = await MigrationProcess.Run(() => host, exception => reportedFailure = exception);
+        var exitCode = await InitializationProcess.Run(() => host, exception => reportedFailure = exception);
 
         // Assert
         exitCode.ShouldBe(1);

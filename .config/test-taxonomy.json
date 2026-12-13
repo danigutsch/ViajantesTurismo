@@ -27,7 +27,7 @@
     {"path":"src/ViajantesTurismo.DatabaseObservability/ViajantesTurismo.DatabaseObservability.csproj","directOwner":"Application platform","requiredTypes":["Component"]},
     {"path":"src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj","directOwner":"Management Web","requiredTypes":["Integration","Unit"]},
     {"path":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","directOwner":"Management Web","requiredTypes":["Component","Integration","System","Unit"]},
-    {"path":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","directOwner":"Application platform","requiredTypes":["Integration","Unit"]},
+    {"path":"src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj","directOwner":"Application platform","requiredTypes":["Integration","Unit"]},
     {"path":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","directOwner":"Public Web","requiredTypes":["Component","Integration","System","Unit"]},
     {"path":"src/ViajantesTurismo.RepositoryDocumentation/ViajantesTurismo.RepositoryDocumentation.csproj","directOwner":"Architecture","requiredTypes":["Architecture","Contract"]},
     {"path":"src/ViajantesTurismo.Resources/ViajantesTurismo.Resources.csproj","directOwner":"Application platform","requiredTypes":["Contract"]},
@@ -66,14 +66,14 @@
     {
       "path": "tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj",
       "register": "tests/TEST_FIXTURE_SEAM.md",
-      "sharedExecutableReason": "One in-memory executable owns the unit seams of the Admin projects and of the Management security and migration services, which share their test data.",
+      "sharedExecutableReason": "One in-memory executable owns the unit seams of the Admin projects and of the Management security and the database initializer, which share their test data.",
       "seams": [
         {"sut":"src/ViajantesTurismo.Admin.Application/ViajantesTurismo.Admin.Application.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["command-and-query-handlers"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Admin.Domain/ViajantesTurismo.Admin.Domain.csproj","type":"Unit","dependency":"in-process","capabilities":["aggregates","validation"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Admin.Infrastructure/ViajantesTurismo.Admin.Infrastructure.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["repository-and-transaction-behavior"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Admin.IntegrationEventWorker/ViajantesTurismo.Admin.IntegrationEventWorker.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["event-dispatch"],"lane":"fast-validation-1"},
         {"sut":"src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["token-and-ticket-lifecycle"],"lane":"fast-validation-1"},
-        {"sut":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["migration-orchestration"],"lane":"fast-validation-1"}
+        {"sut":"src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj","type":"Unit","dependency":"in-process-fakes","capabilities":["initialization-orchestration"],"lane":"fast-validation-1"}
       ]
     },
     {
@@ -165,7 +165,7 @@
         {"sut":"src/ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj","type":"Integration","dependency":"postgresql","capabilities":["protected-tickets","token-store"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"Integration","dependency":"browser-and-loopback-kestrel","capabilities":["keyboard-navigation","server-rendered-form-validation"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Management.Web/ViajantesTurismo.Management.Web.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["admin-staff-workflows"],"lane":"hosted-tests"},
-        {"sut":"src/ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj","type":"Integration","dependency":"postgresql","capabilities":["migrations","branding-bootstrap"],"lane":"hosted-tests"},
+        {"sut":"src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj","type":"Integration","dependency":"postgresql","capabilities":["branding-bootstrap"],"lane":"hosted-tests"},
         {"sut":"src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj","type":"System","dependency":"browser-and-aspire","capabilities":["public-tour-browsing","publication-visibility"],"lane":"hosted-tests"}
       ]
     },

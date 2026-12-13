@@ -234,7 +234,7 @@
             "src/ViajantesTurismo.Admin.Infrastructure/*",
             "src/ViajantesTurismo.Admin.IntegrationEventWorker/*",
             "src/ViajantesTurismo.Management.Security/*",
-            "src/ViajantesTurismo.MigrationService/*"
+            "src/ViajantesTurismo.DatabaseInitializer/*"
           ]
         },
         {
@@ -307,7 +307,7 @@
             "src/ViajantesTurismo.Branding.Infrastructure/*",
             "src/ViajantesTurismo.Catalog.Infrastructure/*",
             "src/ViajantesTurismo.Management.Security/*",
-            "src/ViajantesTurismo.MigrationService/*"
+            "src/ViajantesTurismo.DatabaseInitializer/*"
           ]
         },
         {

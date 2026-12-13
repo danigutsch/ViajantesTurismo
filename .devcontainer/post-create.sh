@@ -29,11 +29,6 @@ else
     echo "⏭️ Skipping build verification (DEVCONTAINER_VERIFY_BUILD=${DEVCONTAINER_VERIFY_BUILD:-0})"
 fi
 
-# Run database migrations if needed
-# Uncomment when you're ready to apply migrations automatically
-# echo "🗄️ Applying database migrations..."
-# dotnet ef database update --project src/ViajantesTurismo.Admin.Infrastructure
-
 echo "✅ Post-create setup completed successfully!"
 echo ""
 echo "🎉 Your development environment is ready!"

@@ -279,7 +279,7 @@ the [test taxonomy inventory](../../.config/test-taxonomy.json) when the suite a
 | `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.Management.Security` | `Integration` | `postgresql` | [Security stores with leased PostgreSQL databases](Management/Security/ManagementSecurityPersistencePostgreSqlTests.cs) |
 | `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.Management.Web` | `Integration` | `browser-and-loopback-kestrel` | [Keyboard navigation through the single-host browser fixture](Management/Browser/ManagementKeyboardNavigationTests.cs) |
 | `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.Management.Web` | `System` | `browser-and-aspire` | [Staff booking workflow on the hosted Management Web](Admin/System/Bookings/WorkflowIntegrityTests.cs) |
-| `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.MigrationService` | `Integration` | `postgresql` | [MigrationService runs against empty PostgreSQL databases](MigrationService/MigrationServicePostgreSqlTests.cs) |
+| `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.DatabaseInitializer` | `Integration` | `postgresql` | [DatabaseInitializer runs against empty PostgreSQL databases](DatabaseInitializer/DatabaseInitializerPostgreSqlTests.cs) |
 | `ViajantesTurismo.AppHost.Tests` | `ViajantesTurismo.Public.Web` | `System` | `browser-and-aspire` | [Public Web published-tour browsing through the hosted stack](Admin/System/PostTransportValidation/PostTransportValidationTests.cs) |
 
 ### Hosted seam diagram
@@ -305,7 +305,7 @@ flowchart LR
         adminWorker["ViajantesTurismo.Admin.IntegrationEventWorker"]
         catalogInfrastructure["ViajantesTurismo.Catalog.Infrastructure"]
         managementSecurity["ViajantesTurismo.Management.Security"]
-        migrationService["ViajantesTurismo.MigrationService"]
+        databaseInitializer["ViajantesTurismo.DatabaseInitializer"]
     end
     managementWeb["ViajantesTurismo.Management.Web<br/>Integration and System"]
     subgraph system[System SUTs]
@@ -333,7 +333,7 @@ flowchart LR
     stacks -->|aspire-services| adminApi
     serverFixture -->|postgresql| adminInfrastructure
     serverFixture -->|postgresql| adminWorker
-    serverFixture -->|postgresql| migrationService
+    serverFixture -->|postgresql| databaseInitializer
     leases -->|postgresql| managementSecurity
     leases -->|postgresql-and-object-storage| catalogInfrastructure
     browserHost -->|browser-and-loopback-kestrel| managementWeb

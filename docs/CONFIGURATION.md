@@ -72,10 +72,10 @@ What a deployment outside Development must set on each HTTP service before it st
 
 The three health settings are optional and change nothing until they are set.
 
-The migration service is not an HTTP service and reads none of these settings. It needs no setting of
-its own: in every environment it applies the EF Core migrations, so its database login needs DDL rights
-on the application schemas. In the AppHost model the HTTP services wait for it to complete, so they do
-not start against an older schema.
+The database initializer is not an HTTP service and reads none of these settings. It needs no setting of
+its own. The EF Core migrations run before it under a separate login with DDL rights; the initializer's
+login only reads and writes rows. In the AppHost model the HTTP services wait for the initializer to
+complete, so they do not start against an older schema.
 
 Production configuration rules:
 

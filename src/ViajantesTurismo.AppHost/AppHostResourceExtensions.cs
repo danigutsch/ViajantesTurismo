@@ -246,28 +246,25 @@ internal static class AppHostResourceExtensions
     }
 
     /// <summary>
-    /// Adds the database migration service.
+    /// Adds the one-shot database initializer together with the EF Core migrations it waits for.
     /// </summary>
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
     /// <param name="securityDatabase">The Management security database resource.</param>
-    /// <returns>The configured migration service resource.</returns>
-    public static IResourceBuilder<DotnetProjectResource> AddMigrationService(
+    /// <returns>The configured database initializer resource.</returns>
+    public static IResourceBuilder<DotnetProjectResource> AddDatabaseInitializer(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
         IResourceBuilder<IResourceWithConnectionString> securityDatabase)
     {
         return builder.AddDevelopmentDotNetProject(
-                ResourceNames.MigrationService,
-                "../ViajantesTurismo.MigrationService/ViajantesTurismo.MigrationService.csproj")
+                ResourceNames.DatabaseInitializer,
+                "../ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj")
             .WithReference(adminDatabase)
             .WithReference(catalogDatabase)
-            .WithReference(securityDatabase)
-            .WaitFor(adminDatabase)
-            .WaitFor(catalogDatabase)
-            .WaitFor(securityDatabase);
+            .WithDatabaseMigrations(adminDatabase, catalogDatabase, securityDatabase);
     }
 
     /// <summary>
@@ -276,13 +273,13 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <returns>The configured database observability resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddDatabaseObservability(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService)
+        IResourceBuilder<DotnetProjectResource> databaseInitializer)
     {
         var adminConnectionString = builder.AddParameter(AdminIndexHealthConnectionStringParameterName, secret: true);
         var catalogConnectionString = builder.AddParameter(CatalogIndexHealthConnectionStringParameterName, secret: true);
@@ -292,7 +289,7 @@ internal static class AppHostResourceExtensions
                 "../ViajantesTurismo.DatabaseObservability/ViajantesTurismo.DatabaseObservability.csproj")
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
-            .WaitForCompletion(migrationService);
+            .WaitForCompletion(databaseInitializer);
 
         return resource
             .WithEnvironment(DatabaseObservabilityEnabledEnvironmentVariable, "true")
@@ -305,14 +302,14 @@ internal static class AppHostResourceExtensions
     /// </summary>
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <param name="clamAv">The private ClamAV malware scanner resource.</param>
     /// <param name="identityProvider">The local identity-provider resource.</param>
     /// <returns>The configured Admin API resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddAdminApi(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService,
+        IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ClamAvResource>? clamAv,
         IResourceBuilder<ContainerResource>? identityProvider)
     {
@@ -321,7 +318,7 @@ internal static class AppHostResourceExtensions
                 "../ViajantesTurismo.Admin.Api/ViajantesTurismo.Admin.Api.csproj")
             .WithReference(adminDatabase)
             .WaitFor(adminDatabase)
-            .WaitForCompletion(migrationService)
+            .WaitForCompletion(databaseInitializer)
             .WithLocalIdentityProvider(identityProvider)
             .WithPayments()
             .WithDispositionHistorySigning()
@@ -334,7 +331,7 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource the service waits for; the service receives no connection string for it.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <param name="clamAv">The optional private ClamAV scanner resource.</param>
     /// <param name="seaweedFs">The optional private SeaweedFS object-storage resource.</param>
     /// <param name="identityProvider">The local identity-provider resource.</param>
@@ -347,7 +344,7 @@ internal static class AppHostResourceExtensions
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService,
+        IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ClamAvResource>? clamAv,
         IResourceBuilder<SeaweedFsResource>? seaweedFs,
         IResourceBuilder<ContainerResource>? identityProvider,
@@ -359,7 +356,7 @@ internal static class AppHostResourceExtensions
             .WithReference(catalogDatabase)
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
-            .WaitForCompletion(migrationService)
+            .WaitForCompletion(databaseInitializer)
             .WithLocalIdentityProvider(identityProvider)
             .WithMalwareScanner(clamAv)
             .WithMediaObjectStorage(seaweedFs);
@@ -372,7 +369,7 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource that owns the transport table.</param>
     /// <param name="catalogDatabase">The Catalog database resource.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <param name="clamAv">The optional private ClamAV scanner resource.</param>
     /// <param name="seaweedFs">The optional private SeaweedFS object-storage resource.</param>
     /// <returns>The configured Catalog integration-event worker resource.</returns>
@@ -380,7 +377,7 @@ internal static class AppHostResourceExtensions
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService,
+        IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ClamAvResource>? clamAv,
         IResourceBuilder<SeaweedFsResource>? seaweedFs)
     {
@@ -391,7 +388,7 @@ internal static class AppHostResourceExtensions
             .WithReference(catalogDatabase)
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
-            .WaitForCompletion(migrationService)
+            .WaitForCompletion(databaseInitializer)
             .WithMalwareScanner(clamAv)
             .WithMediaObjectStorage(seaweedFs);
     }
@@ -402,13 +399,13 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="adminDatabase">The Admin database resource that holds the Branding projection.</param>
     /// <param name="catalogDatabase">The Catalog database resource that holds the transport table.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <returns>The configured Admin integration-event worker resource.</returns>
     public static IResourceBuilder<DotnetProjectResource> AddAdminIntegrationEventWorker(
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> adminDatabase,
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService)
+        IResourceBuilder<DotnetProjectResource> databaseInitializer)
     {
         return builder.AddDevelopmentDotNetProject(
                 ResourceNames.AdminIntegrationEventWorker,
@@ -417,7 +414,7 @@ internal static class AppHostResourceExtensions
             .WithReference(catalogDatabase)
             .WaitFor(adminDatabase)
             .WaitFor(catalogDatabase)
-            .WaitForCompletion(migrationService);
+            .WaitForCompletion(databaseInitializer);
     }
 
     private static IResourceBuilder<TDestination> WithSeaweedFsReference<TDestination>(
@@ -443,7 +440,7 @@ internal static class AppHostResourceExtensions
     /// <param name="builder">The distributed application builder.</param>
     /// <param name="cache">The cache resource.</param>
     /// <param name="securityDatabase">The Management Web security-state database resource.</param>
-    /// <param name="migrationService">The migration service resource.</param>
+    /// <param name="databaseInitializer">The database initializer resource.</param>
     /// <param name="identityProvider">The local identity-provider resource.</param>
     /// <param name="managementWebClientSecret">The local client secret, supplied only for run mode.</param>
     /// <param name="adminApi">The Admin API resource.</param>
@@ -453,7 +450,7 @@ internal static class AppHostResourceExtensions
         this IDistributedApplicationBuilder builder,
         IResourceBuilder<IResourceWithConnectionString> cache,
         IResourceBuilder<IResourceWithConnectionString> securityDatabase,
-        IResourceBuilder<DotnetProjectResource> migrationService,
+        IResourceBuilder<DotnetProjectResource> databaseInitializer,
         IResourceBuilder<ContainerResource>? identityProvider,
         IResourceBuilder<ParameterResource>? managementWebClientSecret,
         IResourceBuilder<DotnetProjectResource> adminApi,
@@ -467,7 +464,7 @@ internal static class AppHostResourceExtensions
             .WaitFor(cache)
             .WithReference(securityDatabase)
             .WaitFor(securityDatabase)
-            .WaitForCompletion(migrationService)
+            .WaitForCompletion(databaseInitializer)
             .WithLocalIdentityProvider(identityProvider)
             .WithReference(adminApi)
             .WaitForHttpDependency(adminApi)

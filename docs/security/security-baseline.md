@@ -188,7 +188,7 @@ to:
   `http` to each other, lists both `https` and `http`. This is a recorded decision of that deployment, not a
   default.
 
-The integration event workers, the migration service and the database observability service use the same
+The integration event workers, the database initializer and the database observability service use the same
 defaults and call no service by name, so the setting does not affect them today.
 
 ## Health endpoint exposure

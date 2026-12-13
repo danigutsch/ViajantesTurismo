@@ -177,7 +177,7 @@ and connection-resiliency guidance on transaction commit ambiguity:
 ### Database initialization
 
 - Trigger: `DatabaseInitializationWorker.Run`.
-- Code: `src/ViajantesTurismo.MigrationService/DatabaseInitializationWorker.cs` and
+- Code: `src/ViajantesTurismo.DatabaseInitializer/DatabaseInitializationWorker.cs` and
   `src/ViajantesTurismo.Admin.Infrastructure/DevelopmentDataInitializer.cs`.
 - Systems touched: Admin, Catalog, Branding, and Management Security migrations; Catalog event-store
   schema initialization; and Development-only Admin data initialization.

@@ -7,7 +7,7 @@ public sealed partial class AnalyzerSuppressionPolicyTests
 {
     private static readonly HashSet<string> ApprovedSuppressMessageFiles =
     [
-        "src/ViajantesTurismo.MigrationService/MigrationProcess.cs",
+        "src/ViajantesTurismo.DatabaseInitializer/InitializationProcess.cs",
         "src/ViajantesTurismo.Catalog.Contracts.Application/CatalogTourImageDto.cs",
         "tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Documents/PostgreSqlDocumentStoreScenario.cs",
         "tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Observability/PostgreSqlIndexHealthCollectorScenario.cs",

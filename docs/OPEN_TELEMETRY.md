@@ -141,11 +141,11 @@ debug, or other providers unless those providers enforce the same privacy bounda
 subscriptions, the `Npgsql` meter, and gRPC client and Entity Framework Core tracing.
 [Application telemetry registration](../src/ViajantesTurismo.ServiceDefaults/ViajantesTurismoServiceDefaults.cs)
 
-### Migration service registration
+### Database initializer registration
 
-The migration service adds its custom source explicitly:
+The database initializer adds its custom source explicitly:
 
-- `src/ViajantesTurismo.MigrationService/Program.cs`
+- `src/ViajantesTurismo.DatabaseInitializer/Program.cs`
 - `.WithTracing(tracingBuilder => tracingBuilder.AddSource(DatabaseInitializationWorker.ActivitySourceName))`
 
 ## Exporter configuration
@@ -245,9 +245,9 @@ surface-owned tag contract.
 - `SharedKernel.Mediator` generated spans require:
     - `sharedkernel.mediator.outcome`
     - `error.type` on failures only
-- `ViajantesTurismo.MigrationService.DatabaseInitializationWorker` spans require:
+- `ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker` spans require:
     - `operation.type=database_initialization`
-    - `worker.type=migration`
+    - `worker.type=database_initializer`
 - `ViajantesTurismo.Catalog` spans and metrics use Catalog-owned operation and outcome tags.
 - `SharedKernel.EventSourcing.Npgsql` spans and metrics use `db.system.name=postgresql`
   and provider-owned attributes under `sharedkernel.event_sourcing.*`.
@@ -310,7 +310,7 @@ structured fields reviewable as telemetry contracts.
   failures, leave cancellation status unset, and emit outcome tags without exception content.
 - Database initialization spans use the same failure-status and bounded-type pattern while retaining
   initialization-specific operation tags on all paths. Synthetic Admin data initialization runs
-  atomically only in Development; migrations run in every environment.
+  atomically only in Development; the Branding revision bootstrap runs in every environment.
 - Catalog and PostgreSQL event-sourcing surfaces are registered through service defaults, leave
   cooperative cancellation out of error metrics, and keep their tag sets low-cardinality because
   they are used by traces and metrics.
@@ -322,7 +322,7 @@ in this issue because the active span producers do not share the same repo-speci
 and the direct tests already provide the drift protection needed for the current surfaces.
 
 Do not add an `IObserver<T>` or repository-specific observer abstraction yet. The current Catalog,
-provider, mediator, and migration surfaces have different lifetimes, tag sets, and ownership
+provider, mediator, and database initialization surfaces have different lifetimes, tag sets, and ownership
 boundaries, so a shared observer would hide useful local intent instead of removing duplicated
 behavior. Prefer surface-owned telemetry helpers, source-generated logging methods, explicit
 cancellation/failure paths, and tests around emitted spans/metrics. Revisit an observer only when at
@@ -348,7 +348,7 @@ least two production surfaces need the same lifecycle API and tag contract.
       panels on the Traces dashboard.
         - `mediator.send`
         - Request spans named after the command type, such as `CompleteBookingCommand`
-    - Find migration service span:
+    - Find database initializer span:
         - `DatabaseInitialization`
     - Find Catalog spans:
         - `catalog.integration_event.handle`
@@ -385,9 +385,10 @@ least two production surfaces need the same lifecycle API and tag contract.
 - Catalog telemetry names and instrumentation helpers: `src/ViajantesTurismo.Catalog.Application/CatalogTelemetry.cs`
 - PostgreSQL event-sourcing telemetry names and instrumentation helpers:
   `src/SharedKernel/SharedKernel.EventSourcing.Npgsql/PostgreSqlEventSourcingTelemetry.cs`
-- Migration custom source + span emission:
-  `src/ViajantesTurismo.MigrationService/DatabaseInitializationWorker.cs`
-- Migration custom source registration: `src/ViajantesTurismo.MigrationService/Program.cs`
+- Database initialization custom source + span emission:
+  `src/ViajantesTurismo.DatabaseInitializer/DatabaseInitializationWorker.cs`
+- Database initialization custom source registration:
+  `src/ViajantesTurismo.DatabaseInitializer/Program.cs`
 - Architecture consumption flow: `docs/architecture/observability-consumption-flows.md`
 
 ## Research references

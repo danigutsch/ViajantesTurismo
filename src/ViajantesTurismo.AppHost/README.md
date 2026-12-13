@@ -105,15 +105,25 @@ surfaces. The default publish exports the Full product graph with developer tool
 The AppHost owns the product profiles and resource composition, because they name this application's surfaces and
 test profiles. Developer companions start only for the Full profile in run mode; Aspire's execution context, not a
 custom flag, separates run from publish. Readiness and exposure come from the Aspire endpoint, health,
-service-reference and migration-completion annotations.
-Run mode starts every project in Development, so the migration service also seeds the synthetic
-Admin data. The published model leaves the environment to the deployment. The migration service
-applies the EF Core migrations in every environment.
+service-reference and completion annotations.
+Run mode starts every project in Development, so the database initializer also seeds the synthetic
+Admin data. The published model leaves the environment to the deployment.
+
+`DatabaseMigrationExtensions` declares the EF Core migrations of every context with
+`Aspire.Hosting.EntityFrameworkCore`. Run mode applies them before the database initializer starts; the
+dashboard shows each as a child of the initializer, with commands to add, list or reset migrations.
+Publish mode applies nothing and writes a migration bundle and an idempotent SQL script per context to
+`efmigrations/` in the output folder:
+
+```bash
+dotnet tool run aspire publish --output-path artifacts/aspire/publish
+```
 
 | Resource | Full run | System tests | Admin tests | Default publish |
 | --- | --- | --- | --- | --- |
 | Admin API, Catalog API, Admin Integration Event Worker | Internal | Internal | Internal | Internal |
-| Migration service | Runs before dependent projects | Same | Same | Included in the model |
+| EF Core migrations | Applied before the database initializer | Same | Same | One bundle and one SQL script per context |
+| Database initializer | Runs before dependent projects | Same | Same | Included in the model |
 | Admin, Catalog, and security databases | Local PostgreSQL or configured connections | Fixture PostgreSQL | Fixture PostgreSQL | PostgreSQL model or configured connections |
 | Catalog Integration Event Worker | Internal | Internal | Excluded | Internal |
 | Management Web and Public Web | External HTTP endpoints | External HTTP endpoints on the fixture | Excluded | External HTTP endpoints in the model |

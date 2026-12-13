@@ -15,7 +15,9 @@ in Aspire orchestration.
 - **Api**: Admin API service (`"api"`)
 - **WebApp**: Blazor web application (`"web-app"`)
 - **PublicWebApp**: Public Blazor web application (`"public-web-app"`)
-- **MigrationService**: Migration service (`"migration"`)
+- **DatabaseInitializer**: One-shot database initializer (`"database-initializer"`)
+- **AdminMigrations**, **CatalogMigrations**, **BrandingMigrations**, **SecurityMigrations**: EF Core migrations of each
+  context (`"admin-migrations"`, `"catalog-migrations"`, `"branding-migrations"`, `"security-migrations"`)
 - **AdminPerformanceSmoke**: Optional Admin k6 smoke resource (`"admin-performance-smoke"`)
 - **IntegrationEventConsumerLimits.MaxConsumeAttempts**: Failed attempts before a transport consumer poisons a
   message (`10`), shared by the Admin and Catalog consumers

@@ -37,9 +37,9 @@ public sealed class ExternalInfrastructureTests
         builder.AddProductResources(profile);
 
         // Assert
-        builder.Resources.OfType<ContainerResource>().ShouldBeEmpty();
+        builder.Resources.Where(static resource => resource.Annotations.OfType<ContainerImageAnnotation>().Any()).ShouldBeEmpty();
         AppHostTestBuilder.Project(builder, ResourceNames.Api).ShouldNotBeNull();
-        AppHostTestBuilder.Project(builder, ResourceNames.MigrationService).ShouldNotBeNull();
+        AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer).ShouldNotBeNull();
         AppHostTestBuilder.Project(builder, ResourceNames.AdminIntegrationEventWorker).ShouldNotBeNull();
     }
 
@@ -97,7 +97,7 @@ public sealed class ExternalInfrastructureTests
         builder.AddProductResources(HostedProfile.System);
 
         // Assert
-        builder.Resources.OfType<ContainerResource>().ShouldBeEmpty();
+        builder.Resources.Where(static resource => resource.Annotations.OfType<ContainerImageAnnotation>().Any()).ShouldBeEmpty();
     }
 
     [Fact]

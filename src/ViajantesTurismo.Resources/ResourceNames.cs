@@ -107,9 +107,21 @@ public static class ResourceNames
     public const string PublicWebApp = "public-web-app";
 
     /// <summary>
-    /// The name of the migration service resource.
+    /// The name of the one-shot database initializer resource, which is also the startup project of the EF Core migrations.
     /// </summary>
-    public const string MigrationService = "migration";
+    public const string DatabaseInitializer = "database-initializer";
+
+    /// <summary>The name of the Admin migrations resource and of its bundle and script.</summary>
+    public const string AdminMigrations = "admin-migrations";
+
+    /// <summary>The name of the Catalog migrations resource and of its bundle and script.</summary>
+    public const string CatalogMigrations = "catalog-migrations";
+
+    /// <summary>The name of the Branding migrations resource and of its bundle and script.</summary>
+    public const string BrandingMigrations = "branding-migrations";
+
+    /// <summary>The name of the Management security migrations resource and of its bundle and script.</summary>
+    public const string SecurityMigrations = "security-migrations";
 
     /// <summary>
     /// The name of the PostgreSQL database observability service resource.

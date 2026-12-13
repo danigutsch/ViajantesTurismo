@@ -42,9 +42,9 @@ dotnet tool run dotnet-ef -- migrations add MigrationName \
     --context AdminWriteDbContext
 ```
 
-Use this project as both the migration project and the startup project. Its design-time factory supplies a
-placeholder connection, so scaffolding needs no AppHost configuration or database credentials. DDL the model cannot
-express belongs in `AdminSchemaSql`; see the
+Use this project as both the migration project and the startup project. Its design-time factory needs
+no connection string for scaffolding, so no AppHost configuration or database credentials are required. DDL the model
+cannot express belongs in `AdminSchemaSql`; see the
 [EF Core migration guidelines](../../docs/CODING_GUIDELINES.md#ef-core-migrations).
 
 ## Database

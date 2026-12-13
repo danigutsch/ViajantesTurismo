@@ -57,19 +57,6 @@ public static class InfrastructureDependencyInjection
     private const string BrandingTransportDataSourceName = "admin-branding-transport";
 
     /// <summary>
-    /// Applies Admin migrations from the dedicated database initialization application.
-    /// </summary>
-    /// <param name="serviceProvider">The service provider containing the Admin write context.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns><see langword="true"/> after migrating; <see langword="false"/> when the context is not relational.</returns>
-    public static async Task<bool> MigrateAdminDatabase(this IServiceProvider serviceProvider, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(serviceProvider);
-
-        return await serviceProvider.ApplyMigrations<AdminWriteDbContext>(ct);
-    }
-
-    /// <summary>
     /// Adds the Infrastructure layer services to the application builder.
     /// </summary>
     /// <param name="builder">The application builder to configure.</param>

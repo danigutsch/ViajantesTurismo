@@ -11,7 +11,7 @@ using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
-/// <summary>Creates <see cref="AdminWriteDbContext" /> for EF Core design-time tooling such as migrations, without a live database.</summary>
+/// <summary>Creates <see cref="AdminWriteDbContext" /> for EF Core tooling and migration bundles; only commands that use a database need its connection string.</summary>
 internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContextFactory<AdminWriteDbContext>
 {
     /// <summary>Initializes the factory.</summary>
@@ -19,7 +19,7 @@ internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContex
     {
     }
 
-    /// <summary>Builds a context against a placeholder local connection with the SharedKernel EF configurations registered.</summary>
+    /// <summary>Builds a context for the Admin connection string of the environment, if any, with the SharedKernel EF configurations registered.</summary>
     public AdminWriteDbContext CreateDbContext(string[] args)
     {
         var services = new ServiceCollection();
@@ -33,7 +33,7 @@ internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContex
 
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
-            .UseNpgsql("Host=localhost;Database=admin-design-time")
+            .UseNpgsql(Environment.GetEnvironmentVariable($"ConnectionStrings__{ResourceNames.AdminDatabase}"))
             .UseRecordVersions()
             .Options;
 

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Infrastructure;
 
@@ -25,7 +26,7 @@ internal sealed class CatalogDbContextDesignTimeFactory : IDesignTimeDbContextFa
 
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseNpgsql("Host=localhost;Database=catalog-design-time")
+            .UseNpgsql(Environment.GetEnvironmentVariable($"ConnectionStrings__{ResourceNames.CatalogDatabase}"))
             .UseRecordVersions()
             .Options;
 

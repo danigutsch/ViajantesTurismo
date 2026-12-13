@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Results;
@@ -33,7 +34,7 @@ internal sealed class MessagingControlPostgreSqlScenario(IHost host, string conn
         var host = builder.Build();
         try
         {
-            await host.Services.MigrateAdminDatabase(ct);
+            await host.Services.ApplyMigrations<AdminWriteDbContext>(ct);
             return new MessagingControlPostgreSqlScenario(host, connectionString);
         }
         catch
