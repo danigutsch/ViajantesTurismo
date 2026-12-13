@@ -50,5 +50,5 @@ internal sealed class TourStore(AdminWriteDbContext dbContext, PaymentHistorySto
         await dbContext.Tours.AnyAsync(t => t.Identifier == identifier && t.Id != excludeTourId, ct);
 
     /// <inheritdoc />
-    public void RequireUnchanged(Tour tour) => dbContext.Entry(tour).RequireUnchanged();
+    public void RequireUnchanged(Booking booking) => dbContext.Entry(booking).RequireUnchanged();
 }

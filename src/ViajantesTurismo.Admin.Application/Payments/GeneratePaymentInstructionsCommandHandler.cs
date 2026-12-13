@@ -54,7 +54,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
             {
                 return frozen.ConvertError<FrozenPaymentInstruction, Guid>();
             }
-            tours.RequireUnchanged(tour);
+            tours.RequireUnchanged(booking);
             accounts.RequireUnchanged(account);
             var content = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
             if (content.IsFailure)

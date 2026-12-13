@@ -14,6 +14,7 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {
         entity.HasKey(booking => booking.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(booking => booking.Id).ValueGeneratedNever();
+        entity.Property(booking => booking.Version).IsRecordVersion();
 
         entity.Property(booking => booking.TourId).IsRequired();
         entity.Property(booking => booking.BasePrice).IsRequired();

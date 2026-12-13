@@ -4,7 +4,7 @@ using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 
-/// <summary>Proves that a payment command and a booking command cannot both commit on the same version of the tour.</summary>
+/// <summary>Proves that a payment conflicts with a change of its booking, and with nothing else on the tour.</summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
 [TestScope(TestScope.Integration)]
@@ -68,5 +68,34 @@ public sealed class PaymentTourRacePostgreSqlTests(PostgreSqlTestServerFixture f
         // Assert
         cancellation.ShouldBeNull();
         generation.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
+    }
+
+    [Fact]
+    public async Task An_edit_of_a_tour_is_stored_when_a_payment_schedule_was_stored_after_the_tour_was_read()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PaymentTourRaceScenario.Create(fixture, ct);
+
+        // Act
+        var (schedule, edit) = await scenario.DraftScheduleWhileTourIsEdited(ct);
+
+        // Assert
+        schedule.ShouldBeNull();
+        edit.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Payment_schedules_for_two_bookings_of_one_tour_are_both_stored()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PaymentTourRaceScenario.Create(fixture, ct);
+
+        // Act
+        var errors = await scenario.DraftSchedulesForTwoBookings(ct);
+
+        // Assert
+        errors.ShouldBe([null, null]);
     }
 }

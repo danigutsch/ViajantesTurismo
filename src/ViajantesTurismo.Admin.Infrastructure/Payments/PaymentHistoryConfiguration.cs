@@ -16,6 +16,7 @@ internal sealed class PaymentHistoryConfiguration : IEntityTypeConfiguration<Pay
         entity.Property(row => row.BookingId).ValueGeneratedNever();
         entity.Property(row => row.Version).IsConcurrencyToken();
         entity.Property(row => row.ProtectedState).IsRequired();
-        entity.HasOne<Booking>().WithOne().HasForeignKey<PaymentHistoryRow>(row => row.BookingId).OnDelete(DeleteBehavior.Restrict);
+        // As a part of the booking the row would also raise the version of the tour, which no payment changes. PaymentHistoryStore marks the booking.
+        entity.HasOne<Booking>().WithOne().HasForeignKey<PaymentHistoryRow>(row => row.BookingId).OnDelete(DeleteBehavior.Restrict).RaisesRecordVersion(false);
     }
 }

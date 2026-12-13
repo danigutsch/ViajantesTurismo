@@ -129,6 +129,8 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var booking = tour.AddBooking(Guid.CreateVersion7(), request, now.UtcDateTime).Value;
         tour.ConfirmBooking(booking.Id).IsSuccess.ShouldBeTrue();
         tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await db.SaveEntities(ct);
+
         var installment = PaymentInstallment.Create(100m, DateOnly.FromDateTime(now.AddDays(10).UtcDateTime)).Value;
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "payments-admin", now).Value;
         var approval = FinancialApproval.Create("payments-admin", now, FinancialReason.InitialObligation, true).Value;

@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -22,6 +24,8 @@ internal sealed class RecordVersionScenario
 {
     private const string ActorId = "admin-0001";
     private const string TourRecord = "tour";
+    private const string BookingRecord = "booking";
+    private const string TourAndBooking = TourRecord + ", " + BookingRecord;
     private const string CustomerRecord = "customer";
     private const string DocumentRecord = "document";
     private const string StaffRecord = "staff directory";
@@ -54,12 +58,12 @@ internal sealed class RecordVersionScenario
         [(TourRecord, "price")] = static context => TourOf(context).UpdateBasePrice(TourOf(context).Pricing.BasePrice + 1).IsSuccess,
         [(TourRecord, "capacity")] = static context => TourOf(context).UpdateCapacity(2, 5).IsSuccess,
         [(TourRecord, "new booking")] = static context => BookingTestHelpers.AddSingleCustomerBooking(TourOf(context)).IsSuccess,
-        [(TourRecord, "booking status")] = static context => TourOf(context).ConfirmBooking(BookingIdOf(context)).IsSuccess,
-        [(TourRecord, "booking notes")] = static context => TourOf(context).UpdateBookingNotes(BookingIdOf(context), "Notes").IsSuccess,
-        [(TourRecord, "booking discount")] = static context =>
+        [(TourAndBooking, "booking status")] = static context => TourOf(context).ConfirmBooking(BookingIdOf(context)).IsSuccess,
+        [(TourAndBooking, "booking notes")] = static context => TourOf(context).UpdateBookingNotes(BookingIdOf(context), "Notes").IsSuccess,
+        [(TourAndBooking, "booking discount")] = static context =>
             TourOf(context).UpdateBookingDiscount(BookingIdOf(context), DiscountType.Percentage, 10m, "Returning customer").IsSuccess,
-        [(TourRecord, "removed booking")] = static context => TourOf(context).RemoveBooking(BookingIdOf(context)).IsSuccess,
-        [(TourRecord, "payment history")] = static context => IsAdded(context, new PaymentHistoryRow { BookingId = BookingIdOf(context), Version = 1 }),
+        [(TourRecord, "removed booking")] = static context => TourOf(context).RemoveBooking(TourOf(context).Bookings.Max(static booking => booking.Id)).IsSuccess,
+        [(BookingRecord, "payment history")] = DraftSchedule,
         [(CustomerRecord, "first name")] = static context =>
             Revise(context, static definition => definition with { PersonalInfo = definition.PersonalInfo with { FirstName = "Another" } }),
         [(CustomerRecord, "address")] = static context =>
@@ -92,14 +96,14 @@ internal sealed class RecordVersionScenario
     public static async Task<RecordVersionScenario> Create(CancellationToken ct)
     {
         var scenario = new RecordVersionScenario();
-        var tour = EntityBuilders.BuildTour();
+        var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Eur)));
         BookingTestHelpers.AddSingleCustomerBooking(tour).IsSuccess.ShouldBeTrue();
         BookingTestHelpers.AddSingleCustomerBooking(tour).IsSuccess.ShouldBeTrue();
         await using var context = new AdminWriteDbContext(scenario.options);
         context.AddRange(
             tour,
             EntityBuilders.BuildCustomer(null),
-            DocumentLineageTestData.Create(tour.Bookings[0].Id, Now.UtcDateTime),
+            DocumentLineageTestData.Create(tour.Bookings.Min(static booking => booking.Id), Now.UtcDateTime),
             new PaymentAccountRow { Id = Guid.CreateVersion7(), Version = 1, ProtectedState = [1] },
             StaffDirectory.Create(),
             StaffMember.RegisterInitial(ActorId, "Ana", Now).Value,
@@ -121,6 +125,7 @@ internal sealed class RecordVersionScenario
         return new Dictionary<string, long>
         {
             [TourRecord] = await context.Tours.Select(static tour => tour.Version).SingleAsync(ct),
+            [BookingRecord] = (await context.Set<Booking>().ToListAsync(ct)).MinBy(static booking => booking.Id)!.Version,
             [CustomerRecord] = await context.Customers.Select(static customer => customer.Version).SingleAsync(ct),
             [DocumentRecord] = await context.DocumentLineages.Select(static lineage => lineage.Version).SingleAsync(ct),
             [StaffRecord] = await context.StaffDirectories.Select(static directory => directory.Version).SingleAsync(ct),
@@ -154,13 +159,22 @@ internal sealed class RecordVersionScenario
 
     private static Tour TourOf(AdminWriteDbContext context) => context.Tours.Local.Single();
 
-    private static Guid BookingIdOf(AdminWriteDbContext context) => TourOf(context).Bookings[0].Id;
+    private static Guid BookingIdOf(AdminWriteDbContext context) => TourOf(context).Bookings.Min(static booking => booking.Id);
 
     private static DocumentLineage LineageOf(AdminWriteDbContext context) => context.DocumentLineages.Local.Single();
 
     private static DocumentDraft DraftOf(AdminWriteDbContext context) => LineageOf(context).Revisions[0];
 
     private static bool IsAdded(AdminWriteDbContext context, object part) => context.Add(part).State == EntityState.Added;
+
+    private static bool DraftSchedule(AdminWriteDbContext context)
+    {
+        using var protection = new PaymentProtection(new EphemeralDataProtectionProvider());
+        var drafted = TourOf(context).DraftBookingPaymentSchedule(
+            BookingIdOf(context), 0, 100m, [PaymentInstallment.Create(100m, DateOnly.FromDateTime(Now.UtcDateTime)).Value], ActorId, Now);
+        new PaymentHistoryStore(context, protection).Save(TourOf(context), BookingIdOf(context));
+        return drafted.IsSuccess;
+    }
 
     private static bool Audit(AdminWriteDbContext context, PaymentInstructionAuditOperation operation)
     {

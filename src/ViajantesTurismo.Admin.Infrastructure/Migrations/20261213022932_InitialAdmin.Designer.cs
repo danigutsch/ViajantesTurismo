@@ -1207,6 +1207,11 @@ partial class _20261213022932_InitialAdmin
                 b.Property<Guid>("TourId")
                     .HasColumnType("uuid");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
+
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
@@ -2073,7 +2078,8 @@ partial class _20261213022932_InitialAdmin
                     .WithMany("Bookings")
                     .HasForeignKey("TourId")
                     .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", true);
 
                 b.OwnsOne("ViajantesTurismo.Admin.Domain.Tours.BookingCustomer", "CompanionCustomer", b1 =>
                     {
@@ -2249,7 +2255,8 @@ partial class _20261213022932_InitialAdmin
                     .WithOne()
                     .HasForeignKey("ViajantesTurismo.Admin.Infrastructure.Payments.PaymentHistoryRow", "BookingId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Payments.PaymentInstructionRow", b =>

@@ -638,7 +638,8 @@ foreign key to the record or to another part:
 
 | Context | Record | Parts that raise its version |
 | --- | --- | --- |
-| Admin | Tour | Its owned values, its bookings and their payment histories |
+| Admin | Tour | Its owned values and its bookings |
+| Admin | Booking | Its owned values and its payment history |
 | Admin | Customer | Its owned values |
 | Admin | Payment account | Its revisions and reviews, which are stored in its own row |
 | Admin | Document lineage | Its revisions, their fields, sealed artifacts and payment instructions, and the reviews of payment instructions |
@@ -665,9 +666,12 @@ problem code `concurrency_conflict`, and the caller reads the record again.
   `RecordVersionTests` fails until you list the foreign key.
 - A row that belongs to a record only in some cases calls `MarkRecordChanged()` on the entry of the record, where the
   row is added. The review of a payment instruction does this in `PaymentInstructionStore`.
+- A booking raises the version of its tour, because the capacity, the dates and the currency of the tour depend on it. A
+  payment changes none of these, so `PaymentHistoryStore` raises the version of the booking only. A payment therefore
+  conflicts with a change of its own booking, and not with an edit of the tour or a payment for another booking.
 - A decision that depends on a record it does not change calls `RequireUnchanged` on the store of that record. The save
   then fails when the record changed, and the version stays the same. Approving a payment instruction needs this for the
-  tour and the payment account.
+  booking and the payment account.
 - Do not protect an invariant with an advisory lock or a locking read. Give the record that owns the invariant a
   version, or let a unique index decide.
   The replay of the document disposition history is the one command that declares a transaction lock, because it compares

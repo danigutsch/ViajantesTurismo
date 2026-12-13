@@ -46,8 +46,8 @@ the EF Core domain-event interceptor. The generated exhaustive mapper enqueues
 One mediator pipeline behavior uses `SharedKernel.Mediator.EntityFrameworkCore` to start a read
 committed transaction on the Admin write context for commands that return a result. Each command
 runs once: two more behaviors around the transaction answer a lost race, and a repeated create,
-with a conflict after the rollback. The save raises the version of each changed tour and customer, so
-two commands that read the same tour cannot both commit; see
+with a conflict after the rollback. The save raises the version of each changed record, so two commands
+that change the same tour, booking or customer cannot both commit; see
 [Record versions](../CODING_GUIDELINES.md#record-versions). Handlers call `SaveEntities(ct)` inside the transaction to persist changes and
 dispatch domain events. Tour queries use `IQueryService` to project DTOs from the Admin read context.
 

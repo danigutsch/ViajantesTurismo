@@ -40,7 +40,7 @@ public sealed class PaymentConcurrencyPostgreSqlTests(PostgreSqlTestServerFixtur
         };
         var one = new RecordBookingReceiptCommand(BookingId, input, "first", IdempotencyKey.From("record-first"));
         var two = new RecordBookingReceiptCommand(BookingId, input, "second", IdempotencyKey.From("record-second"));
-        await using var writes = await TableInsertLock.Take(scenario.ConnectionString, "\"Tours\", \"BookingPaymentHistories\"", ct);
+        await using var writes = await TableInsertLock.Take(scenario.ConnectionString, "\"Booking\", \"BookingPaymentHistories\"", ct);
 
         // Act
         var firstReceipt = first.Send(one, ct).AsTask();

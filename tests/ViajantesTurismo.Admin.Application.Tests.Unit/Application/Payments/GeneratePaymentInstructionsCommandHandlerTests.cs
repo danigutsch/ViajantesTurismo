@@ -54,7 +54,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         audit.ActorId.ShouldBe("owner");
         audit.SelfApproved.ShouldBeFalse();
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(1);
-        scenario.Tours.RequiredUnchanged.ShouldHaveSingleItem().ShouldBeSameAs(scenario.Payments.Tour);
+        scenario.Tours.RequiredUnchanged.ShouldHaveSingleItem().ShouldBeSameAs(scenario.Payments.Tour.Bookings[0]);
         scenario.Accounts.RequiredUnchanged.ShouldHaveSingleItem().ShouldBeSameAs(account);
     }
 
