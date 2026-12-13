@@ -22,7 +22,13 @@ internal static class DocumentEndpoints
         ArgumentNullException.ThrowIfNull(app);
 
         var documentsGroup = app.MapDocumentsGroup().ObserveDocumentOperations();
+        MapGeneration(documentsGroup);
+        MapReview(documentsGroup);
+        MapLifecycle(documentsGroup);
+    }
 
+    private static void MapGeneration(RouteGroupBuilder documentsGroup)
+    {
         documentsGroup.MapPost("/bookings/{bookingId:guid}/contract-drafts", GenerateContractDraft)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
@@ -43,6 +49,11 @@ internal static class DocumentEndpoints
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithAdminMetadata("GenerateDocumentPartnerBriefing", "Generates the server-selected partner briefing draft for an eligible booking. The partner allowlist omits customer personal data. A locale the template is not written in is rejected without fallback.", "Generates a partner briefing.");
 
+        documentsGroup.MapGet("/bookings/{bookingId:guid}", ListDocumentsOfBooking)
+            .RequireAuthorization(AdminAuthorization.DocumentManage)
+            .Produces<IReadOnlyList<GetDocumentSummaryDto>>()
+            .WithAdminMetadata("ListBookingDocuments", "Lists every revision of the contract and partner briefing of a booking, newest revision first, without document content. Payment instructions have their own route. A booking without documents gives an empty list.", "Lists a booking's documents.");
+
         documentsGroup.MapPost("/tours/{tourId:guid}/presentations", GenerateTourPresentation)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
@@ -52,7 +63,10 @@ internal static class DocumentEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithAdminMetadata("GenerateDocumentTourPresentation", "Generates the server-selected tour presentation draft from tour itinerary, inclusions and pricing. It belongs to the tour, not a booking. A locale the template is not written in is rejected without fallback.", "Generates a tour presentation.");
+    }
 
+    private static void MapReview(RouteGroupBuilder documentsGroup)
+    {
         documentsGroup.MapGet("/{id:guid}", GetDocumentById)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
             .Produces<GetDocumentDto>()
@@ -91,7 +105,10 @@ internal static class DocumentEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
             .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
             .WithAdminMetadata("UpdateDocumentField", "Updates one staff-editable document field.", "Updates a document field.");
+    }
 
+    private static void MapLifecycle(RouteGroupBuilder documentsGroup)
+    {
         documentsGroup.MapPost("/{id:guid}/approve", Approve)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.DocumentManage)
@@ -239,6 +256,12 @@ internal static class DocumentEndpoints
             ? ToError(DocumentErrors.DocumentNotFound())
             : TypedResults.Created($"/api/v1/documents/{document.Id}", document);
     }
+
+    private static async Task<IResult> ListDocumentsOfBooking(
+        [FromRoute] Guid bookingId,
+        [FromServices] IDocumentQueryService queryService,
+        CancellationToken ct) =>
+        TypedResults.Ok(await queryService.ListForBooking(bookingId, ct));
 
     [ObserveDocumentOperation(DocumentOperation.Preview)]
     private static async Task<IResult> GetDocumentById(

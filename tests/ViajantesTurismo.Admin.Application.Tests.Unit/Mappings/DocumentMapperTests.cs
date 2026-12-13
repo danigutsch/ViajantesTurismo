@@ -91,6 +91,34 @@ public sealed class DocumentMapperTests
         exception.ParamName.ShouldBe("document");
     }
 
+    [Theory]
+    [InlineData(DocumentType.BookingConfirmationContract, DocumentTypeDto.BookingConfirmationContract)]
+    [InlineData(DocumentType.PaymentInstructions, DocumentTypeDto.PaymentInstructions)]
+    [InlineData(DocumentType.PartnerBriefing, DocumentTypeDto.PartnerBriefing)]
+    [InlineData(DocumentType.TourPresentation, DocumentTypeDto.TourPresentation)]
+    public void Each_document_type_maps_to_its_public_counterpart(DocumentType type, DocumentTypeDto expected)
+    {
+        // Act
+        var mapped = DocumentMapper.MapToDocumentTypeDto(type);
+
+        // Assert
+        mapped.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void An_undefined_document_type_is_rejected_with_its_value()
+    {
+        // Arrange
+        Func<object?> map = () => DocumentMapper.MapToDocumentTypeDto((DocumentType)999);
+
+        // Act
+        var exception = map.ShouldThrow<ArgumentOutOfRangeException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("type");
+        exception.Message.ShouldStartWith("Invalid document type value.", StringComparison.Ordinal);
+    }
+
     [Fact]
     public void An_undefined_document_status_is_rejected_with_its_value()
     {

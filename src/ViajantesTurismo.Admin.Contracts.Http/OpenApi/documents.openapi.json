@@ -203,6 +203,53 @@
         ]
       }
     },
+    "/api/v1/documents/bookings/{bookingId}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Lists a booking's documents.",
+        "description": "Lists every revision of the contract and partner briefing of a booking, newest revision first, without document content. Payment instructions have their own route. A booking without documents gives an empty list.",
+        "operationId": "ListBookingDocuments",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetDocumentSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/documents/tours/{tourId}/presentations": {
       "post": {
         "tags": [
@@ -2473,6 +2520,9 @@
       "DocumentStatusDto": {
         "type": "integer"
       },
+      "DocumentTypeDto": {
+        "type": "integer"
+      },
       "FinancialApprovalDto": {
         "required": [
           "createdBy",
@@ -2882,6 +2932,40 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "GetDocumentSummaryDto": {
+        "required": [
+          "id",
+          "type",
+          "revision",
+          "status",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DocumentTypeDto"
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatusDto"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

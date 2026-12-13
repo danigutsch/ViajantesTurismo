@@ -16,6 +16,7 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 [JsonSerializable(typeof(GetDocumentHoldDto))]
 [JsonSerializable(typeof(IReadOnlyList<GetDocumentHoldDto>))]
 [JsonSerializable(typeof(GetDocumentHoldOverviewPageDto))]
+[JsonSerializable(typeof(IReadOnlyList<GetDocumentSummaryDto>))]
 [JsonSerializable(typeof(ReleaseDocumentHoldDto))]
 [JsonSerializable(typeof(UpdateDocumentFieldDto))]
 internal sealed partial class DocumentsApiClientJsonContext : JsonSerializerContext;

@@ -629,6 +629,10 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask<GetDocumentDto?> GetDocumentProjectionById(Guid id, CancellationToken ct) =>
         await WithDocumentReadServices((documents, _) => documents.GetById(id, ct));
 
+    /// <summary>Lists the document summaries of a booking.</summary>
+    public async ValueTask<IReadOnlyList<GetDocumentSummaryDto>> ListDocumentsOfBooking(Guid bookingId, CancellationToken ct) =>
+        await WithDocumentReadServices((documents, _) => documents.ListForBooking(bookingId, ct));
+
     /// <summary>Reads the document query projection for a document id while a purge commits between the two queries of the read.</summary>
     public async ValueTask<GetDocumentDto?> GetDocumentProjectionDuringPurge(Guid id, DateTimeOffset now, CancellationToken ct) =>
         await WithDocumentReadServices(

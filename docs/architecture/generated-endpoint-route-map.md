@@ -95,6 +95,7 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `PUT` | `/api/v1/customers/{id:guid}` | UpdateCustomer | management API | required | `ViajantesTurismo.Admin.Api/Customers/UpdateCustomer/UpdateCustomerEndpoint.cs` |
 | `GET` | `/api/v1/docs/errors` | GetErrorDocumentation | management API | required | `ViajantesTurismo.Admin.Api/Errors/ErrorDocumentationEndpoints.cs` |
 | `GET` | `/api/v1/docs/errors/{identifier}` | GetErrorDocumentationByIdentifier | management API | required | `ViajantesTurismo.Admin.Api/Errors/ErrorDocumentationEndpoints.cs` |
+| `GET` | `/api/v1/documents/bookings/{bookingId:guid}` | ListBookingDocuments | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/contract-drafts` | GenerateDocumentContractDraft | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/partner-briefings` | GenerateDocumentPartnerBriefing | management API | required | `ViajantesTurismo.Admin.Api/Documents/DocumentEndpoints.cs` |
 | `POST` | `/api/v1/documents/bookings/{bookingId:guid}/payment-instructions` | GeneratePaymentInstructions | management API | required | `ViajantesTurismo.Admin.Api/Payments/PaymentInstructionEndpoints.cs` |

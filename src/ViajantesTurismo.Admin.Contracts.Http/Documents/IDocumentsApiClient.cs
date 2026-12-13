@@ -9,6 +9,9 @@ public interface IDocumentsApiClient
     /// <summary>Gets a generated document revision by identifier.</summary>
     Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct);
 
+    /// <summary>Lists every revision of the contract and partner briefing of a booking, without their content.</summary>
+    Task<HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>>> ListForBooking(Guid bookingId, CancellationToken ct);
+
     /// <summary>Generates a contract draft using a stable key retained by the caller across retries.</summary>
     /// <param name="bookingId">The booking whose contract draft is generated.</param>
     /// <param name="idempotencyKey">The required opaque key, retained unchanged for every retry of this logical command.</param>

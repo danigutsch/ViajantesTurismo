@@ -34,6 +34,10 @@ internal sealed class MappedDocumentQueryService(FakeDocumentStore documents) : 
         return projections;
     }
 
+    /// <summary>Always throws because payment instruction projection never lists documents.</summary>
+    public Task<IReadOnlyList<GetDocumentSummaryDto>> ListForBooking(Guid bookingId, CancellationToken ct) =>
+        throw new InvalidOperationException("Payment instruction projection must not list documents.");
+
     /// <summary>Always throws because payment instruction projection never reads document audit metadata.</summary>
     public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
         throw new InvalidOperationException("Payment instruction projection must not read document audit metadata.");

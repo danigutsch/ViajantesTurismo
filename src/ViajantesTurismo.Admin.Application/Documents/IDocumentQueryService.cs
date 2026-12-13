@@ -12,6 +12,12 @@ public interface IDocumentQueryService
     /// <remarks>Revisions of the same document are read together.</remarks>
     Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct);
 
+    /// <summary>
+    /// Lists every revision of the documents generated for a booking, newest revision of each document first. Payment instructions
+    /// are left out because they have their own workflow.
+    /// </summary>
+    Task<IReadOnlyList<GetDocumentSummaryDto>> ListForBooking(Guid bookingId, CancellationToken ct);
+
     /// <summary>Gets the minimal metadata required to record a document audit entry.</summary>
     Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct);
 }
