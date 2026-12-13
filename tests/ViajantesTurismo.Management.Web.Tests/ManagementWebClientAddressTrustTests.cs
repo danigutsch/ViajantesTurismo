@@ -16,12 +16,12 @@ public sealed class ManagementWebClientAddressTrustTests
         // Arrange
         var settings = new Dictionary<string, string?> { ["Security:ForwardedHeaders:DirectClientConnections"] = bool.FalseString };
         await using var host = new ProductionManagementWebTestHost("management.example.test", settings);
-        Action start = () => host.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = host.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("management-login", StringComparison.Ordinal);
         failure.Message.ShouldContain("DirectClientConnections", StringComparison.Ordinal);
     }

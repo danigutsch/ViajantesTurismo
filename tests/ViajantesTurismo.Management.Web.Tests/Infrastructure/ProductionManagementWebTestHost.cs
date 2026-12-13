@@ -58,6 +58,9 @@ internal sealed class ProductionManagementWebTestHost : IAsyncDisposable
     /// <summary>Starts the host on first use and returns a client for it.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
 
+    /// <summary>Starts the host, which must refuse to start, and returns the reason it gives.</summary>
+    public Exception StartupFailure() => _factory.StartupFailure();
+
     /// <summary>Starts the host on first use and returns a client with the defaults that the host gives every outbound client.</summary>
     public HttpClient CreateOutboundClient(Uri baseAddress)
     {

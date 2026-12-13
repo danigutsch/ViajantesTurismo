@@ -18,12 +18,12 @@ public sealed class ManagementWebAllowedHostsTests
     {
         // Arrange
         await using var host = new ProductionManagementWebTestHost(allowedHosts);
-        Action start = () => host.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = host.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("AllowedHosts", StringComparison.Ordinal);
     }
 

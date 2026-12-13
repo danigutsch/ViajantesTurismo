@@ -16,12 +16,12 @@ public sealed class PublicWebClientAddressTrustTests
             environment: "Production",
             canonicalOrigin: "https://public.example.test",
             configuration: configuration);
-        Action start = () => factory.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = factory.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("public-web-read", StringComparison.Ordinal);
         failure.Message.ShouldContain("DirectClientConnections", StringComparison.Ordinal);
     }
