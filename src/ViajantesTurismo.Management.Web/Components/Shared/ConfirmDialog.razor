@@ -49,6 +49,16 @@
         return _tcs.Task;
     }
 
+    /// <summary>Asks whether to discard the changes on the page that are not saved.</summary>
+    /// <returns><see langword="true"/> to discard them and continue, <see langword="false"/> to keep editing.</returns>
+    public Task<bool> ConfirmDiscard() =>
+        ShowAsync(
+            "This page has changes that are not saved. If you continue, they will be lost.",
+            "Unsaved Changes",
+            "Discard changes",
+            "Keep editing",
+            "btn-danger");
+
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

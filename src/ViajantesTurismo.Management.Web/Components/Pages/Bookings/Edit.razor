@@ -328,6 +328,11 @@ else if (_booking is not null)
 
     private bool RequiresReload => !string.IsNullOrEmpty(_refreshWarningMessage);
 
+    private string? NormalizedDiscountReason => string.IsNullOrWhiteSpace(_model.DiscountReason) ? null : _model.DiscountReason;
+
+    private bool HasUnsavedChanges =>
+        _booking is { } booking && (HasChangedDetails(booking) || HasChangedDiscount(booking) || HasChangedNotes(booking));
+
     protected override async Task OnInitializedAsync()
     {
         _loadErrorMessage = null;
@@ -376,14 +381,7 @@ else if (_booking is not null)
 
         try
         {
-            var normalizedDiscountReason = string.IsNullOrWhiteSpace(_model.DiscountReason)
-                ? null
-                : _model.DiscountReason;
-
-            if (_model.RoomType != _booking.RoomType ||
-                _model.PrincipalBikeType != _booking.PrincipalBikeType ||
-                _model.CompanionId != _booking.CompanionId ||
-                _model.CompanionBikeType != _booking.CompanionBikeType)
+            if (HasChangedDetails(_booking))
             {
                 var detailsDto = new UpdateBookingDetailsDto
                 {
@@ -413,15 +411,13 @@ else if (_booking is not null)
                 };
             }
 
-            if (_model.DiscountType != _booking.DiscountType ||
-                _model.DiscountAmount != _booking.DiscountAmount ||
-                normalizedDiscountReason != _booking.DiscountReason)
+            if (HasChangedDiscount(_booking))
             {
                 var discountDto = new UpdateBookingDiscountDto
                 {
                     DiscountType = _model.DiscountType,
                     DiscountAmount = _model.DiscountAmount,
-                    DiscountReason = normalizedDiscountReason
+                    DiscountReason = NormalizedDiscountReason
                 };
                 mutationAttempted = true;
                 var outcome = await BookingsApi.UpdateBookingDiscount(Id, discountDto, CancellationToken.None);
@@ -435,11 +431,11 @@ else if (_booking is not null)
                 {
                     DiscountType = _model.DiscountType,
                     DiscountAmount = _model.DiscountAmount,
-                    DiscountReason = normalizedDiscountReason
+                    DiscountReason = NormalizedDiscountReason
                 };
             }
 
-            if (_model.Notes != _booking.Notes)
+            if (HasChangedNotes(_booking))
             {
                 var notesDto = new UpdateBookingNotesDto { Notes = _model.Notes };
                 mutationAttempted = true;
@@ -502,6 +498,11 @@ else if (_booking is not null)
 
     private async Task HandleConfirm()
     {
+        if (!await MayDiscardChanges())
+        {
+            return;
+        }
+
         await ExecuteBookingAction(
             cancellationToken => BookingsApi.ConfirmBooking(Id, cancellationToken),
             "Booking confirmed successfully.",
@@ -511,7 +512,7 @@ else if (_booking is not null)
     private async Task HandleCancel()
     {
         if (!await ConfirmBookingAction(
-                "Are you sure you want to cancel this booking?",
+                "Are you sure you want to cancel this booking?" + (HasUnsavedChanges ? " Your unsaved changes will be lost." : string.Empty),
                 "Cancel Booking",
                 "Yes, Cancel",
                 "btn-warning"))
@@ -527,6 +528,11 @@ else if (_booking is not null)
 
     private async Task HandleComplete()
     {
+        if (!await MayDiscardChanges())
+        {
+            return;
+        }
+
         await ExecuteBookingAction(
             cancellationToken => BookingsApi.CompleteBooking(Id, cancellationToken),
             "Booking completed successfully.",
@@ -566,6 +572,23 @@ else if (_booking is not null)
         _model.DiscountAmount = booking.DiscountAmount;
         _model.DiscountReason = booking.DiscountReason ?? string.Empty;
     }
+
+    private bool HasChangedDetails(GetBookingDto booking) =>
+        _model.RoomType != booking.RoomType ||
+        _model.PrincipalBikeType != booking.PrincipalBikeType ||
+        _model.CompanionId != booking.CompanionId ||
+        _model.CompanionBikeType != booking.CompanionBikeType;
+
+    private bool HasChangedDiscount(GetBookingDto booking) =>
+        _model.DiscountType != booking.DiscountType ||
+        _model.DiscountAmount != booking.DiscountAmount ||
+        NormalizedDiscountReason != booking.DiscountReason;
+
+    private bool HasChangedNotes(GetBookingDto booking) => _model.Notes != booking.Notes;
+
+    /// <summary>Asks before an action whose refresh replaces what staff typed; without typed changes it does not ask.</summary>
+    private async Task<bool> MayDiscardChanges() =>
+        !HasUnsavedChanges || (_confirmDialog is { } dialog && await dialog.ConfirmDiscard());
 
     private void OnRoomTypeChanged()
     {

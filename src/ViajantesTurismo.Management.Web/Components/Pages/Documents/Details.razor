@@ -335,6 +335,8 @@
     }
 </div>
 
+<ConfirmDialog @ref="_confirmDialog" />
+
 @if (_releasingHold is { } releasing)
 {
     <ReleaseHoldDialog DocumentId="CurrentDocumentId"
@@ -351,6 +353,7 @@
     public Guid Id { get; set; }
 
     private GetDocumentDto? _document;
+    private ConfirmDialog? _confirmDialog;
     private readonly Dictionary<string, string> _fieldValues = new(StringComparer.Ordinal);
     private bool _loading = true;
     private int _documentLoadVersion;
@@ -784,9 +787,9 @@
 
     private Guid CurrentDocumentId => _document?.Id ?? Id;
 
-    private async Task BeginReview() => await ExecuteAction(() => DocumentsApi.BeginReview(CurrentDocumentId, CancellationToken.None), "The document review could not be started.");
+    private async Task BeginReview() => await ExecuteDecision(() => DocumentsApi.BeginReview(CurrentDocumentId, CancellationToken.None), "The document review could not be started.");
 
-    private async Task RequestChanges() => await ExecuteAction(() => DocumentsApi.RequestChanges(CurrentDocumentId, CancellationToken.None), "Document changes could not be requested.");
+    private async Task RequestChanges() => await ExecuteDecision(() => DocumentsApi.RequestChanges(CurrentDocumentId, CancellationToken.None), "Document changes could not be requested.");
 
     private async Task AcknowledgeChanges()
     {
@@ -799,7 +802,7 @@
         _acknowledging = true;
         try
         {
-            await ExecuteAction(() => DocumentsApi.AcknowledgeChanges(CurrentDocumentId, CancellationToken.None), "The document changes could not be acknowledged.");
+            await ExecuteDecision(() => DocumentsApi.AcknowledgeChanges(CurrentDocumentId, CancellationToken.None), "The document changes could not be acknowledged.");
         }
         finally
         {
@@ -810,9 +813,9 @@
         }
     }
 
-    private async Task Approve() => await ExecuteAction(() => DocumentsApi.Approve(CurrentDocumentId, CancellationToken.None), "The document could not be approved.");
+    private async Task Approve() => await ExecuteDecision(() => DocumentsApi.Approve(CurrentDocumentId, CancellationToken.None), "The document could not be approved.");
 
-    private async Task FinalizeDocument() => await ExecuteAction(() => DocumentsApi.Finalize(CurrentDocumentId, CancellationToken.None), "The document could not be finalized.");
+    private async Task FinalizeDocument() => await ExecuteDecision(() => DocumentsApi.Finalize(CurrentDocumentId, CancellationToken.None), "The document could not be finalized.");
 
     private async Task Regenerate()
     {
@@ -866,10 +869,14 @@
 
         await ExecuteAction(
             () => DocumentsApi.UpdateField(CurrentDocumentId, fieldId, new UpdateDocumentFieldDto { Value = value }, CancellationToken.None),
-            "The document field could not be updated.");
+            "The document field could not be updated.",
+            savedFieldId: fieldId);
     }
 
-    private async Task ExecuteAction(Func<Task<HttpOutcome<GetDocumentDto>>> action, string errorMessage)
+    private async Task ExecuteAction(
+        Func<Task<HttpOutcome<GetDocumentDto>>> action,
+        string errorMessage,
+        string? savedFieldId = null)
     {
         var visitVersion = _documentVisitVersion;
         _errorMessage = null;
@@ -886,11 +893,32 @@
             return;
         }
 
+        // Saving one field keeps what was typed in the others, also while the request was running.
+        var keptValues = savedFieldId is null ? [] : UnsavedFieldValues();
+        keptValues.Remove(savedFieldId ?? string.Empty);
         _document = document;
         _fieldValues.Clear();
         foreach (var field in _document.Fields)
         {
-            _fieldValues[field.FieldId] = field.RenderedValue;
+            _fieldValues[field.FieldId] = keptValues.GetValueOrDefault(field.FieldId, field.RenderedValue);
         }
     }
+
+    /// <summary>Runs an action on the whole document, after asking when it would discard typed field text.</summary>
+    private async Task ExecuteDecision(Func<Task<HttpOutcome<GetDocumentDto>>> action, string errorMessage)
+    {
+        var visitVersion = _documentVisitVersion;
+        if (UnsavedFieldValues().Count > 0
+            && (_confirmDialog is not { } dialog || !await dialog.ConfirmDiscard() || visitVersion != _documentVisitVersion))
+        {
+            return;
+        }
+
+        await ExecuteAction(action, errorMessage);
+    }
+
+    private Dictionary<string, string> UnsavedFieldValues() =>
+        (_document?.Fields ?? [])
+            .Where(field => CanEdit(field) && _fieldValues[field.FieldId] != field.RenderedValue)
+            .ToDictionary(field => field.FieldId, field => _fieldValues[field.FieldId], StringComparer.Ordinal);
 }
