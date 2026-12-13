@@ -32,6 +32,21 @@ public sealed class BookingPricePreviewTests
     }
 
     [Fact]
+    public void Rounds_a_percentage_discount_to_cents_like_the_stored_booking()
+    {
+        // Arrange
+        var tour = BuildTourDto(price: 1299);
+        var selection = new BookingFormModel { DiscountType = DiscountTypeDto.Percentage, DiscountAmount = 12.5m };
+
+        // Act
+        var preview = BookingPricePreview.Create(tour, selection);
+
+        // Assert
+        preview.DiscountAmount.ShouldBe(162.38m);
+        preview.TotalPrice.ShouldBe(1136.62m);
+    }
+
+    [Fact]
     public void Clamps_an_excessive_draft_discount_for_display_without_claiming_booking_acceptance()
     {
         // Arrange

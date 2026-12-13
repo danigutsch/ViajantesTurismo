@@ -3,8 +3,11 @@ using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Tours;
 
-/// <summary>A booking price whose components are in range and whose exact discounted total remains positive.</summary>
-/// <remarks>Submitted component prices are normalized by their owning boundary. This value never rounds or clamps them again.</remarks>
+/// <summary>A booking price whose components are in range and whose discounted total remains positive.</summary>
+/// <remarks>
+/// Submitted component prices are normalized by their owning boundary, and <see cref="Discount" /> rounds a percentage to cents. This
+/// value never rounds or clamps them again.
+/// </remarks>
 internal sealed class BookingPriceBreakdown : ValueObject
 {
     private BookingPriceBreakdown(decimal subtotal, decimal discountAmount)
@@ -19,13 +22,13 @@ internal sealed class BookingPriceBreakdown : ValueObject
         get;
     }
 
-    /// <summary>Gets the exact amount deducted by the discount.</summary>
+    /// <summary>Gets the amount deducted by the discount, in whole cents.</summary>
     public decimal DiscountAmount
     {
         get;
     }
 
-    /// <summary>Gets the positive exact subtotal less the discount.</summary>
+    /// <summary>Gets the positive subtotal less the discount.</summary>
     public decimal TotalPrice => Subtotal - DiscountAmount;
 
     /// <summary>Validates price components and the discount before constructing a complete price value.</summary>

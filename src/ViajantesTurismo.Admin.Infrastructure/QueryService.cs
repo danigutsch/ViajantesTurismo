@@ -351,7 +351,8 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     {
         if (sort == BookingPageSort.TotalPrice)
         {
-            // SQL ordering mirrors the booking price breakdown. The DTO still reads the domain amount.
+            // SQL ordering mirrors the booking price breakdown; PostgreSQL rounds a numeric half away from zero, as the domain does.
+            // The DTO still reads the domain amount.
             var priced = bookings.Select(booking => new
             {
                 Booking = booking,
@@ -361,7 +362,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
 
             return OrderBy(priced, item => item.Subtotal -
                     (item.Booking.Discount.Type == DiscountType.Percentage
-                        ? item.Subtotal * (item.Booking.Discount.Amount / 100m)
+                        ? Math.Round(item.Subtotal * (item.Booking.Discount.Amount / 100m), 2)
                         : item.Booking.Discount.Type == DiscountType.Absolute ? item.Booking.Discount.Amount : 0m), descending)
                 .ThenBy(item => item.Booking.Id)
                 .Select(item => item.Booking);

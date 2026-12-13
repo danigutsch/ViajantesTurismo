@@ -3,7 +3,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain;
 
-/// <summary>Protects booking price composition and discount acceptance without extra monetary rounding.</summary>
+/// <summary>Protects booking price composition, discount acceptance and totals in whole cents.</summary>
 public sealed class BookingPriceBreakdownTests
 {
     [Theory]
@@ -27,7 +27,7 @@ public sealed class BookingPriceBreakdownTests
     }
 
     [Fact]
-    public void Keeps_fractional_discount_precision_until_the_existing_financial_boundary()
+    public void Rounds_a_percentage_discount_so_the_total_is_in_whole_cents()
     {
         // Arrange
         var discount = Discount.Create(DiscountType.Percentage, 12.5m, "Seasonal booking offer").Value;
@@ -38,8 +38,8 @@ public sealed class BookingPriceBreakdownTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var breakdown = result.Value;
-        breakdown.DiscountAmount.ShouldBe(12.50125m);
-        breakdown.TotalPrice.ShouldBe(87.50875m);
+        breakdown.DiscountAmount.ShouldBe(12.50m);
+        breakdown.TotalPrice.ShouldBe(87.51m);
     }
 
     [Theory]
