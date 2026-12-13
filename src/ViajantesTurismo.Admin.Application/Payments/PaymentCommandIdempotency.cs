@@ -18,7 +18,7 @@ public sealed class PaymentCommandIdempotency(IdempotentCommandRunner runner, IU
 
         if (key == default)
         {
-            return Result.Invalid(detail: "A valid Idempotency-Key is required.", field: ContractConstants.IdempotencyKeyHeaderName, message: "A valid Idempotency-Key is required.").ConvertError<Guid>();
+            return InvalidField.Required(ContractConstants.IdempotencyKeyHeaderName, "A valid Idempotency-Key").ConvertError<Guid>();
         }
 
         var operation = new IdempotencyOperation(IdempotencyScope.From(scope), key);

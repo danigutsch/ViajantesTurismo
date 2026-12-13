@@ -27,10 +27,7 @@ public sealed class DocumentCommandIdempotency(
 
     /// <summary>Creates the validation error for a required document operation key.</summary>
     /// <returns>The stable required-key validation problem.</returns>
-    public static Result RequiredKeyError() => Result.Invalid(
-        detail: "Idempotency-Key is required.",
-        field: "Idempotency-Key",
-        message: "Idempotency-Key is required.");
+    public static Result RequiredKeyError() => InvalidField.Required("Idempotency-Key");
 
     /// <summary>Creates the key persisted for a caller key, so the caller's raw value is never stored.</summary>
     /// <param name="key">The caller-supplied key.</param>
