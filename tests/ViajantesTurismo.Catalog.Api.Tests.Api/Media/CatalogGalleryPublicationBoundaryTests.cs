@@ -36,7 +36,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         using var client = factory.CreateClient();
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, role);
         using var content = new MultipartFormDataContent();
-        using var file = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC"));
+        using var file = new ByteArrayContent(MediaUploadKestrelScenario.Png);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         content.Add(file, "file", "tour.png");
         content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");
@@ -193,7 +193,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         using var client = factory.CreateClient();
         CatalogApiTestHost.ConfigureAuthenticatedClient(client, "Operator");
         using var content = new MultipartFormDataContent();
-        using var file = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC"));
+        using var file = new ByteArrayContent(MediaUploadKestrelScenario.Png);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         content.Add(file, "file", "tour.png");
         content.Add(new StringContent(Guid.CreateVersion7().ToString()), "imageId");

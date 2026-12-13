@@ -23,7 +23,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         await scenario.PlaceGallery(tour.Id, [cover.Id], cover.Id, canPublish: false, ct);
-        using var blue = new MagickImage(MagickColors.Blue, 64, 32);
+        using var blue = new MagickImage(MagickColors.Blue, 320, 160);
         var cleaned = blue.ToByteArray(MagickFormat.Jpeg);
         blue.Comment = "Test metadata stripped on storage";
         var original = blue.ToByteArray(MagickFormat.Jpeg);
@@ -87,7 +87,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var rejectedContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
@@ -140,7 +140,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var tour = await scenario.SeedDraft(ct);
         var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced");
         await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var content = new MemoryStream(bytes);
         var request = new MediaImageUploadIntakeRequest(

@@ -1,4 +1,5 @@
 using ViajantesTurismo.Catalog.Application.Media;
+using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 using SharedKernel.Results;
@@ -610,6 +611,60 @@ public sealed class MediaImageUploadIntakeTests
         result.IsFailure.ShouldBe(true);
         imageStore.Current.Id.ShouldBe(originalImage.Id);
         scanner.ScanCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Accept_refuses_an_image_narrower_than_the_smallest_public_size()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(ContractConstants.MinMediaImageWidth - 1, 400);
+        var original = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
+        var imageStore = new InMemoryPublicMediaImageStore(original);
+        var intake = MediaImageUploadIntakeTestFactory.Create(
+            new StubMediaUploadScanner(MediaUploadScanResult.Passed), MediaObjectStoreTestFactory.Create(), imageStore);
+        var request = new MediaImageUploadIntakeRequest(
+            Guid.CreateVersion7(),
+            new MemoryStream(content),
+            "photo.jpg",
+            "image/jpeg",
+            content.Length,
+            "Cyclists in the mountains",
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
+
+        // Act
+        var result = await intake.Accept(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
+        errors["Content"].ShouldHaveSingleItem().ShouldBe("Image must be at least 320 pixels wide.");
+        imageStore.Current.Id.ShouldBe(original.Id);
+    }
+
+    [Fact]
+    public async Task Accept_takes_an_image_as_wide_as_the_smallest_public_size()
+    {
+        // Arrange
+        var content = CatalogTestImages.CreateJpeg(ContractConstants.MinMediaImageWidth, 400);
+        var original = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
+        var imageStore = new InMemoryPublicMediaImageStore(original);
+        var intake = MediaImageUploadIntakeTestFactory.Create(
+            new StubMediaUploadScanner(MediaUploadScanResult.Passed), MediaObjectStoreTestFactory.Create(), imageStore);
+        var request = new MediaImageUploadIntakeRequest(
+            Guid.CreateVersion7(),
+            new MemoryStream(content),
+            "photo.jpg",
+            "image/jpeg",
+            content.Length,
+            "Cyclists in the mountains",
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
+
+        // Act
+        var result = await intake.Accept(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        imageStore.Current.Id.ShouldBe(request.MediaImageId);
     }
 
     [Fact]

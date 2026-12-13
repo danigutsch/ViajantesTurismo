@@ -108,7 +108,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var content = new MemoryStream(bytes);
         var request = new MediaImageUploadIntakeRequest(
@@ -144,7 +144,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var slowContent = new MemoryStream(bytes);
         using var fastContent = new MemoryStream(bytes);
@@ -185,7 +185,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        using var image = new MagickImage(MagickColors.Blue, 320, 160);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
         using var oneContent = new MemoryStream(bytes);
         using var otherContent = new MemoryStream(bytes);

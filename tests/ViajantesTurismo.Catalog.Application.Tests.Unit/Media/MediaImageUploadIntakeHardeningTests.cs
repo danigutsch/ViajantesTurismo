@@ -19,7 +19,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_stores_the_canonical_content_type_instead_of_the_declared_string(string declared, string canonical)
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1));
         var intake = IntakeTestSetup.CreateIntake(MediaObjectStoreTestFactory.Create(), imageStore);
 
@@ -39,7 +39,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         string fileName, string declaredContentType)
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var intake = IntakeTestSetup.CreateIntake(objectStore, new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1)), scanner);
@@ -113,7 +113,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_accepts_an_animated_webp_and_stores_its_canonical_type()
     {
         // Arrange
-        var content = CatalogTestImages.CreateAnimatedWebP(64, 32);
+        var content = CatalogTestImages.CreateAnimatedWebP(320, 160);
         var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1));
         var intake = IntakeTestSetup.CreateIntake(MediaObjectStoreTestFactory.Create(), imageStore);
 
@@ -129,7 +129,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_accepts_a_still_png()
     {
         // Arrange
-        var content = CatalogTestImages.CreatePng(64, 32);
+        var content = CatalogTestImages.CreatePng(320, 160);
         var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1));
         var intake = IntakeTestSetup.CreateIntake(MediaObjectStoreTestFactory.Create(), imageStore);
 
@@ -145,7 +145,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_accepts_a_still_avif_after_scanning()
     {
         // Arrange
-        using var image = new MagickImage(MagickColors.Blue, 64, 32) { Format = MagickFormat.Avif };
+        using var image = new MagickImage(MagickColors.Blue, 320, 160) { Format = MagickFormat.Avif };
         var content = image.ToByteArray();
         var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
         var objectStore = MediaObjectStoreTestFactory.Create();
@@ -189,7 +189,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     {
         // Arrange
         var mediaImageId = Guid.CreateVersion7();
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         using var cancellation = new CancellationTokenSource();
         var imageStore = new CancelingPublicMediaImageStore(PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1), cancellation);
@@ -208,7 +208,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     {
         // Arrange
         var mediaImageId = Guid.CreateVersion7();
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailAlways(ObjectStoreOperation.Delete, new IOException("delete failed"));
         var imageStore = new ThrowingPublicMediaImageStore(
@@ -229,7 +229,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_rejects_an_empty_media_image_ID_before_scanning_or_storage()
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);
         var imageStore = new InMemoryPublicMediaImageStore(originalImage);
@@ -253,7 +253,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_returns_the_image_already_stored_for_an_identical_upload_without_storing_or_announcing_it_again()
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var uploads = new ExistingImageUploadStore(existing);
         var objectStore = MediaObjectStoreTestFactory.Create();
@@ -279,7 +279,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_reports_a_repeat_when_the_stored_image_already_has_the_identifier()
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var imageId = Guid.CreateVersion7();
         var existing = PublicMediaImageTestFactory.CreatePendingImage(imageId, content.Length);
         var uploads = new ExistingImageUploadStore(existing);
@@ -306,7 +306,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_rejects_an_identical_upload_whose_stored_image_exceeds_a_decoded_limit(int maxWidth, int maxHeight, long maxPixels)
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var uploads = new ExistingImageUploadStore(existing);
         var objectStore = MediaObjectStoreTestFactory.Create();
@@ -338,7 +338,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     public async Task Accept_propagates_a_cancellation_during_scanning_instead_of_reporting_the_scanner_as_unavailable()
     {
         // Arrange
-        var content = CatalogTestImages.CreateJpeg(64, 32);
+        var content = CatalogTestImages.CreateJpeg(320, 160);
         using var cancellation = new CancellationTokenSource();
         var objectStore = MediaObjectStoreTestFactory.Create();
         var originalImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1);

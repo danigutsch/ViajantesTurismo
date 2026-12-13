@@ -109,7 +109,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
         using var client = scenario.CreateClient();
-        using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(64, 48));
+        using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(320, 240));
 
         // Act
         using var response = await client.PostAsync(scenario.TourPath("/images"), upload, ct);
@@ -133,7 +133,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
         await using var scenario = await CatalogTourEndpointScenario.Create(published: false, ct);
         scenario.Images.UpsertException = new MediaGalleryPlacementConflictException();
         using var client = scenario.CreateClient();
-        using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(64, 48));
+        using var upload = MediaEndpointTestData.CreatePngUpload(CatalogTestImages.CreatePng(320, 240));
 
         // Act
         using var response = await client.PostAsync(scenario.TourPath("/images"), upload, ct);
