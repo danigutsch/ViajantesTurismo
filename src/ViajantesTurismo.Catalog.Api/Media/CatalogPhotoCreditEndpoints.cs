@@ -72,8 +72,7 @@ internal static class CatalogPhotoCreditEndpoints
             return TypedResults.Unauthorized();
         }
 
-        IfMatchCondition? ifMatch = null;
-        if (context.Request.Headers.ContainsKey(HeaderNames.IfMatch) && !IfMatchCondition.TryRead(context.Request, out ifMatch, out var problem))
+        if (!IfMatchCondition.TryReadOptional(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }

@@ -36,6 +36,19 @@ public sealed class ErrorDocumentationCatalogTests
         entries.ShouldAllSatisfy(static entry => entry.DocumentationPath.ShouldBe("docs/errors/README.md"));
     }
 
+    [Theory]
+    [InlineData("GenderTooLong", "Gender cannot exceed 64 characters.")]
+    [InlineData("AllergiesTooLong", "Allergies cannot exceed 500 characters.")]
+    [InlineData("InvalidMinCustomers", "Minimum customers must be between 1 and 20. Received: {value}.")]
+    public void A_documented_limit_is_a_number(string member, string expected)
+    {
+        // Act
+        var entries = ErrorDocumentationCatalog.Read(ErrorDocumentationCatalog.Assemblies);
+
+        // Assert
+        entries.Where(entry => string.Equals(entry.MemberName, member, StringComparison.Ordinal)).ShouldHaveSingleItem().DetailTemplate.ShouldBe(expected);
+    }
+
     [Fact]
     public void Read_rejects_catalogs_that_share_an_identifier()
     {
