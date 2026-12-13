@@ -15,7 +15,9 @@
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents" />
         <PackageReference Include="PandaBear.SharedKernel.Tabular" />
         <PackageReference Include="PandaBear.SharedKernel.Results" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Mediator.Abstractions" />
+        <PackageReference Include="PandaBear.SharedKernel.Mediator.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Mediator" />
         <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />

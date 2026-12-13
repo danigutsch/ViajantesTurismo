@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213022958_InitialCatalog";
+    public override string LastMigrationId => "20261213190555_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -619,7 +619,8 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("CatalogTourId");
 
                 b.HasIndex("AdminTourId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.admin-tour");
 
                 b.HasIndex("Slug");
 
@@ -659,7 +660,9 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("StreamId");
 
                 b.HasIndex("Slug")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasDatabaseName("IX_CatalogTourStreams_Slug")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.tour-slug");
 
                 b.ToTable("CatalogTourStreams");
             });

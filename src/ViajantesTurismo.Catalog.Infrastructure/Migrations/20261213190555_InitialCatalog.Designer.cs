@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261213022958_InitialCatalog")]
-partial class _20261213022958_InitialCatalog
+[Migration("20261213190555_InitialCatalog")]
+partial class _20261213190555_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -617,7 +617,8 @@ partial class _20261213022958_InitialCatalog
                 b.HasKey("CatalogTourId");
 
                 b.HasIndex("AdminTourId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.admin-tour");
 
                 b.HasIndex("Slug");
 
@@ -657,7 +658,9 @@ partial class _20261213022958_InitialCatalog
                 b.HasKey("StreamId");
 
                 b.HasIndex("Slug")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasDatabaseName("IX_CatalogTourStreams_Slug")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.tour-slug");
 
                 b.ToTable("CatalogTourStreams");
             });

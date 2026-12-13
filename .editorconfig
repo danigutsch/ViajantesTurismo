@@ -148,6 +148,9 @@ dotnet_diagnostic.CA1852.severity = warning
 dotnet_diagnostic.CA5394.severity = warning
 dotnet_diagnostic.CS1591.severity = warning
 dotnet_diagnostic.IDE0161.severity = warning
+# These two mediator rules only inform by default; this repository enforces them.
+dotnet_diagnostic.SKMED008.severity = warning
+dotnet_diagnostic.SKMED500.severity = warning
 dotnet_diagnostic.SKSTYLE001.severity = warning
 dotnet_diagnostic.SKSTYLE002.severity = warning
 dotnet_diagnostic.SKSTYLE003.severity = warning

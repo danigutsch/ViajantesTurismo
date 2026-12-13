@@ -173,6 +173,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Domain.EntityFrameworkCore" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Domain.SourceGenerator" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.EntityFrameworkCore" Version="0.1.0-alpha.1453.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.EventSourcing" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.EventSourcing.Npgsql" Version="0.1.0-alpha.1453.1" />
@@ -192,6 +193,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.MalwareScanning.ClamAv.Testing" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Mediator" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Mediator.Abstractions" Version="0.1.0-alpha.1453.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Mediator.Analyzers" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Mediator.EntityFrameworkCore" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Mediator.SourceGenerator" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Messaging" Version="0.1.0-alpha.1453.1" />
@@ -208,6 +210,7 @@
     <PackageVersion Include="PandaBear.SharedKernel.Observability.Npgsql" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.OpenApi" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Results" Version="0.1.0-alpha.1453.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Results.Analyzers" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Results.AspNet" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Scheduling" Version="0.1.0-alpha.1453.1" />
     <PackageVersion Include="PandaBear.SharedKernel.ServiceDefaults" Version="0.1.0-alpha.1453.1" />

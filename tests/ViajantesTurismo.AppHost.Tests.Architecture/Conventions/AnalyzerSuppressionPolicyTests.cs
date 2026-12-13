@@ -87,6 +87,8 @@ public sealed partial class AnalyzerSuppressionPolicyTests
             "build:Directory.Build.props",
             "build:src/Directory.Build.targets",
             "build:tests/Directory.Build.props",
+            "custom-config:.editorconfig:SKMED008",
+            "custom-config:.editorconfig:SKMED500",
             "custom-config:.editorconfig:SKSTYLE001",
             "custom-config:.editorconfig:SKSTYLE002",
             "custom-config:.editorconfig:SKSTYLE003",

@@ -18,6 +18,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Domain" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
         <PackageReference Include="PandaBear.SharedKernel.Results" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.SourceGenerator" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.CodeFixes" PrivateAssets="all" />
