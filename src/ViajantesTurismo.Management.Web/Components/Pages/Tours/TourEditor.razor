@@ -301,7 +301,7 @@ Bike rental" @attributes="context"/>
         }
     }
 
-    public ValueTask DisposeAsync() => _redirect.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _redirect.DisposeAsync();
 
     private void GoToDetails()
     {

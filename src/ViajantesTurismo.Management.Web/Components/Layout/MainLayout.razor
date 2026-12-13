@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject TimeProvider Clock
 
 <div class="page"
      inert="@(!RendererInfo.IsInteractive ? "inert" : null)"
@@ -20,7 +21,7 @@
             <div class="text-muted small">
                 <span>v1.0.0</span>
                 <span class="mx-2">•</span>
-                <span>© @DateTime.Now.Year</span>
+                <span>© @Clock.GetLocalNow().Year</span>
                 <span class="mx-2">•</span>
                 <NavLink href="/about" class="text-decoration-none">About</NavLink>
                 <span class="mx-2">•</span>

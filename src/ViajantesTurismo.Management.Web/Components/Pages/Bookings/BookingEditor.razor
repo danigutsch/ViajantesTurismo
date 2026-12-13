@@ -364,7 +364,7 @@ else if (_booking is not null)
 
     private async Task HandleSubmit()
     {
-        if (_booking is null || AreMutationsBlocked)
+        if (_booking is not { } booking || AreMutationsBlocked)
         {
             return;
         }
@@ -374,76 +374,14 @@ else if (_booking is not null)
         _errorMessage = null;
         _refreshWarningMessage = null;
         _redirect.Reset();
-        var mutationAttempted = false;
+        var changes = HasUnsavedChanges;
 
         try
         {
-            if (HasChangedDetails(_booking))
+            if (!await SaveDetails(booking) || !await SaveDiscount(booking) || !await SaveNotes(booking))
             {
-                var detailsDto = new UpdateBookingDetailsDto
-                {
-                    RoomType = _model.RoomType,
-                    PrincipalBikeType = _model.PrincipalBikeType,
-                    CompanionCustomerId = _model.CompanionId,
-                    CompanionBikeType = _model.CompanionBikeType
-                };
-                mutationAttempted = true;
-                var outcome = await BookingsApi.UpdateBookingDetails(Id, detailsDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome))
-                {
-                    await ReconcileAfterFailedMutation();
-                    return;
-                }
-
-                var companionName = SavedCompanionLabel ?? (_selectedCompanion is { } companion && companion.Id == _model.CompanionId
-                    ? $"{companion.FirstName} {companion.LastName}"
-                    : null);
-                _booking = _booking with
-                {
-                    RoomType = _model.RoomType,
-                    PrincipalBikeType = _model.PrincipalBikeType,
-                    CompanionId = _model.CompanionId,
-                    CompanionName = companionName,
-                    CompanionBikeType = _model.CompanionBikeType
-                };
-            }
-
-            if (HasChangedDiscount(_booking))
-            {
-                var discountDto = new UpdateBookingDiscountDto
-                {
-                    DiscountType = _model.DiscountType,
-                    DiscountAmount = _model.DiscountAmount,
-                    DiscountReason = NormalizedDiscountReason
-                };
-                mutationAttempted = true;
-                var outcome = await BookingsApi.UpdateBookingDiscount(Id, discountDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome))
-                {
-                    await ReconcileAfterFailedMutation();
-                    return;
-                }
-
-                _booking = _booking with
-                {
-                    DiscountType = _model.DiscountType,
-                    DiscountAmount = _model.DiscountAmount,
-                    DiscountReason = NormalizedDiscountReason
-                };
-            }
-
-            if (HasChangedNotes(_booking))
-            {
-                var notesDto = new UpdateBookingNotesDto { Notes = _model.Notes };
-                mutationAttempted = true;
-                var outcome = await BookingsApi.UpdateBookingNotes(Id, notesDto, CancellationToken.None);
-                if (!EnsureSucceeded(outcome))
-                {
-                    await ReconcileAfterFailedMutation();
-                    return;
-                }
-
-                _booking = _booking with { Notes = _model.Notes };
+                await ReconcileAfterFailedMutation();
+                return;
             }
 
             await TryRefreshBookingAndSyncModel();
@@ -459,7 +397,7 @@ else if (_booking is not null)
         {
             Failures.Report(exception, "bookings.edit.update");
             _errorMessage = UserFacingErrorMessage.ForOperation("update the booking");
-            if (mutationAttempted)
+            if (changes)
             {
                 await ReconcileAfterFailedMutation();
             }
@@ -470,7 +408,83 @@ else if (_booking is not null)
         }
     }
 
-    public ValueTask DisposeAsync() => _redirect.DisposeAsync();
+    private async Task<bool> SaveDetails(GetBookingDto loaded)
+    {
+        if (!HasChangedDetails(loaded))
+        {
+            return true;
+        }
+
+        var details = new UpdateBookingDetailsDto
+        {
+            RoomType = _model.RoomType,
+            PrincipalBikeType = _model.PrincipalBikeType,
+            CompanionCustomerId = _model.CompanionId,
+            CompanionBikeType = _model.CompanionBikeType
+        };
+        if (!EnsureSucceeded(await BookingsApi.UpdateBookingDetails(Id, details, CancellationToken.None)))
+        {
+            return false;
+        }
+
+        var companionName = SavedCompanionLabel ?? (_selectedCompanion is { } companion && companion.Id == _model.CompanionId
+            ? $"{companion.FirstName} {companion.LastName}"
+            : null);
+        _booking = _booking! with
+        {
+            RoomType = _model.RoomType,
+            PrincipalBikeType = _model.PrincipalBikeType,
+            CompanionId = _model.CompanionId,
+            CompanionName = companionName,
+            CompanionBikeType = _model.CompanionBikeType
+        };
+        return true;
+    }
+
+    private async Task<bool> SaveDiscount(GetBookingDto loaded)
+    {
+        if (!HasChangedDiscount(loaded))
+        {
+            return true;
+        }
+
+        var discount = new UpdateBookingDiscountDto
+        {
+            DiscountType = _model.DiscountType,
+            DiscountAmount = _model.DiscountAmount,
+            DiscountReason = NormalizedDiscountReason
+        };
+        if (!EnsureSucceeded(await BookingsApi.UpdateBookingDiscount(Id, discount, CancellationToken.None)))
+        {
+            return false;
+        }
+
+        _booking = _booking! with
+        {
+            DiscountType = _model.DiscountType,
+            DiscountAmount = _model.DiscountAmount,
+            DiscountReason = NormalizedDiscountReason
+        };
+        return true;
+    }
+
+    private async Task<bool> SaveNotes(GetBookingDto loaded)
+    {
+        if (!HasChangedNotes(loaded))
+        {
+            return true;
+        }
+
+        if (!EnsureSucceeded(await BookingsApi.UpdateBookingNotes(Id, new UpdateBookingNotesDto { Notes = _model.Notes }, CancellationToken.None)))
+        {
+            return false;
+        }
+
+        _booking = _booking! with { Notes = _model.Notes };
+        return true;
+    }
+
+    public async ValueTask DisposeAsync() => await _redirect.DisposeAsync();
 
     private void GoToBookings()
     {
@@ -485,7 +499,7 @@ else if (_booking is not null)
         }
 
         await ExecuteBookingAction(
-            cancellationToken => BookingsApi.ConfirmBooking(Id, cancellationToken),
+            ct => BookingsApi.ConfirmBooking(Id, ct),
             "Booking confirmed successfully.",
             "confirm the booking");
     }
@@ -502,7 +516,7 @@ else if (_booking is not null)
         }
 
         await ExecuteBookingAction(
-            cancellationToken => BookingsApi.CancelBooking(Id, cancellationToken),
+            ct => BookingsApi.CancelBooking(Id, ct),
             "Booking cancelled successfully.",
             "cancel the booking");
     }
@@ -515,7 +529,7 @@ else if (_booking is not null)
         }
 
         await ExecuteBookingAction(
-            cancellationToken => BookingsApi.CompleteBooking(Id, cancellationToken),
+            ct => BookingsApi.CompleteBooking(Id, ct),
             "Booking completed successfully.",
             "complete the booking");
     }
@@ -532,7 +546,7 @@ else if (_booking is not null)
         }
 
         await ExecuteBookingAction(
-            cancellationToken => BookingsApi.DeleteBooking(Id, cancellationToken),
+            ct => BookingsApi.DeleteBooking(Id, ct),
             "Booking deleted successfully.",
             "delete the booking",
             refreshBooking: false,
@@ -685,14 +699,14 @@ else if (_booking is not null)
         return false;
     }
 
-    private Task<bool> ConfirmBookingAction(
+    private async Task<bool> ConfirmBookingAction(
         string message,
         string title,
         string confirmText,
         string confirmButtonCssClass)
     {
-        return _confirmDialog?.ShowAsync(message, title, confirmText, "No", confirmButtonCssClass)
-            ?? Task.FromResult(false);
+        return _confirmDialog is not null
+            && await _confirmDialog.Show(message, title, confirmText, "No", confirmButtonCssClass);
     }
 
 }

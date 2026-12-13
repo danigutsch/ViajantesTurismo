@@ -1,5 +1,6 @@
 using SharedKernel.Testing;
 using Microsoft.Extensions.Hosting;
+using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Management.Web.Components.Pages;
 
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages;
@@ -13,6 +14,7 @@ public sealed class AboutPageTests : BunitContext
     {
         // Arrange
         Services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.Management.Web") { EnvironmentName = "TemporalTests" });
+        Services.AddSingleton(TimeProvider.System);
 
         // Act
         var cut = Render<About>();
@@ -26,6 +28,7 @@ public sealed class AboutPageTests : BunitContext
     {
         // Arrange
         Services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.Management.Web"));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2031, 6, 1, 12, 0, 0, TimeSpan.Zero)));
 
         // Act
         var cut = Render<About>();
@@ -35,6 +38,7 @@ public sealed class AboutPageTests : BunitContext
         cut.Markup.ShouldContain("Application Information", StringComparison.Ordinal);
         cut.Markup.ShouldContain("support@viajantesturismo.example", StringComparison.Ordinal);
         cut.Markup.ShouldContain("Back to Dashboard", StringComparison.Ordinal);
+        cut.Markup.ShouldContain("© 2031 ViajantesTurismo", StringComparison.Ordinal);
         cut.Find("a.btn.btn-primary").GetAttribute("href").ShouldBe("/");
     }
 }

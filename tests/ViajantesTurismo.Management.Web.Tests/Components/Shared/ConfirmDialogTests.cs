@@ -23,7 +23,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Are you sure you want to delete this item?"));
+        cut.InvokeAsync(() => cut.Instance.Show("Are you sure you want to delete this item?"));
 
         // Assert
         var modal = cut.Find(".modal");
@@ -39,7 +39,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync(customMessage));
+        cut.InvokeAsync(() => cut.Instance.Show(customMessage));
 
         // Assert
         var messageElement = cut.Find(".modal-body p");
@@ -54,7 +54,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", title: customTitle));
+        cut.InvokeAsync(() => cut.Instance.Show("Message", title: customTitle));
 
         // Assert
         var titleElement = cut.Find(".modal-title");
@@ -68,7 +68,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
 
         // Assert
         var titleElement = cut.Find(".modal-title");
@@ -83,7 +83,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", confirmText: customConfirmText));
+        cut.InvokeAsync(() => cut.Instance.Show("Message", confirmText: customConfirmText));
 
         // Assert
         var confirmButton = cut.Find(".modal-footer .btn-primary");
@@ -98,7 +98,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", cancelText: customCancelText));
+        cut.InvokeAsync(() => cut.Instance.Show("Message", cancelText: customCancelText));
 
         // Assert
         var cancelButton = cut.Find(".modal-footer .btn-secondary");
@@ -113,7 +113,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", confirmButtonClass: customButtonClass));
+        cut.InvokeAsync(() => cut.Instance.Show("Message", confirmButtonClass: customButtonClass));
 
         // Assert
         var confirmButton = cut.Find($".modal-footer .{customButtonClass}");
@@ -127,7 +127,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
 
         // Assert
         var confirmButton = cut.Find(".modal-footer .btn-primary");
@@ -141,7 +141,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
 
         // Assert
         var closeButton = cut.Find(".modal-header .btn-close");
@@ -155,7 +155,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
 
         // Assert
         var backdrop = cut.Find(".modal-backdrop");
@@ -168,7 +168,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        var resultTask = cut.InvokeAsync(() => cut.Instance.Show("Message"));
         await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
 
         // Act
@@ -185,7 +185,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        var resultTask = cut.InvokeAsync(() => cut.Instance.Show("Message"));
         await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
 
         // Act
@@ -202,7 +202,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        var resultTask = cut.InvokeAsync(() => cut.Instance.Show("Message"));
         await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
 
         // Act
@@ -219,7 +219,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
         cut.WaitForState(() => cut.FindAll(".modal").Count > 0);
 
         // Act
@@ -235,7 +235,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        cut.InvokeAsync(() => cut.Instance.Show("Message"));
         cut.WaitForState(() => cut.FindAll(".modal").Count > 0);
 
         // Act
@@ -253,7 +253,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>();
 
         // Act
-        _ = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", title: "Title"));
+        _ = cut.InvokeAsync(() => cut.Instance.Show("Message", title: "Title"));
         await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
 
         // Assert
@@ -268,7 +268,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        var resultTask = cut.InvokeAsync(() => cut.Instance.Show("Message"));
         await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
 
         // Act

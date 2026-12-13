@@ -57,13 +57,13 @@ For components using `TaskCompletionSource` (e.g., confirmation dialogs), start 
 DOM, interact, then await:
 
 ```csharp
-var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Confirm?"));
+var resultTask = cut.InvokeAsync(() => cut.Instance.Show("Confirm?"));
 cut.WaitForState(() => cut.FindAll(".modal").Count > 0);
 await cut.Find(".modal-footer .btn-primary").ClickAsync();
 var result = await resultTask;
 ```
 
-Don't `await ShowAsync(...)` directly — it blocks waiting for user interaction that never comes.
+Don't `await Show(...)` directly — it blocks waiting for user interaction that never comes.
 
 ### Common Pitfalls
 

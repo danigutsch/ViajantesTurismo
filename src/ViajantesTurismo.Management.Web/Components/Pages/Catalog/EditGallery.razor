@@ -104,11 +104,11 @@ else
         _ => _placementAccepted ? "The gallery change was accepted. Refresh to check its status." : null
     };
 
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         if (_loadedTour == Id)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         if (_loadedTour is not null)
@@ -121,13 +121,13 @@ else
         _loadedTour = Id;
         _visitVersion++;
         _saving = false;
-        return Load();
+        await Load();
     }
 
-    private Task Refresh()
+    private async Task Refresh()
     {
         FirstChoices = null;
-        return Load();
+        await Load();
     }
 
     private async Task Load()
@@ -165,28 +165,9 @@ else
                 return;
             }
 
-            var keys = ImagePicker.FirstChosenPage(editor.PhotoIds, CatalogGalleryPhotoOptionsRequest.MaxPageSize).ToList();
-            if (editor.CoverId is { } coverId && !keys.Contains(coverId))
+            if (await LoadChosenPhotos(tourId, editor, visit, ct) is not { } choices)
             {
-                keys.Add(coverId);
-            }
-
-            var choices = (FirstChoices ?? []).Where(photo => keys.Contains(photo.Id)).ToList();
-            foreach (var missing in keys.Where(key => choices.All(photo => photo.Id != key)).Chunk(CatalogGalleryPhotoOptionsRequest.MaxPageSize))
-            {
-                var page = await GalleryApi.SearchPhotos(tourId, new CatalogGalleryPhotoOptionsRequest(null, IncludedPhotoIds: missing), ct);
-                if (visit != _visitVersion)
-                {
-                    return;
-                }
-
-                if (page is not { Kind: HttpOutcomeKind.Succeeded, Value: { } options })
-                {
-                    _error = new HttpOutcomeMessages("The selected photos could not be loaded. Refresh to try again.").For(page.Kind);
-                    return;
-                }
-
-                choices.AddRange(options.Items);
+                return;
             }
 
             FirstChoices = choices;
@@ -203,11 +184,42 @@ else
         }
     }
 
-    private Task<ListSlice<CatalogGalleryPhotoOptionDto>> SearchLibrary(string query, int take, CancellationToken ct) =>
-        Search(new CatalogGalleryPhotoOptionsRequest(query, take), ct);
+    // Returns null when the page moved to another tour or the photos could not be loaded.
+    private async Task<List<CatalogGalleryPhotoOptionDto>?> LoadChosenPhotos(
+        Guid tourId, CatalogGalleryEditorStateDto editor, int visit, CancellationToken ct)
+    {
+        var keys = ImagePicker.FirstChosenPage(editor.PhotoIds, CatalogGalleryPhotoOptionsRequest.MaxPageSize).ToList();
+        if (editor.CoverId is { } coverId && !keys.Contains(coverId))
+        {
+            keys.Add(coverId);
+        }
 
-    private Task<ListSlice<CatalogGalleryPhotoOptionDto>> SearchCover(string query, int take, CancellationToken ct) =>
-        Search(new CatalogGalleryPhotoOptionsRequest(query, take, _photoIds), ct);
+        var choices = (FirstChoices ?? []).Where(photo => keys.Contains(photo.Id)).ToList();
+        foreach (var missing in keys.Where(key => choices.All(photo => photo.Id != key)).Chunk(CatalogGalleryPhotoOptionsRequest.MaxPageSize))
+        {
+            var page = await GalleryApi.SearchPhotos(tourId, new CatalogGalleryPhotoOptionsRequest(null, IncludedPhotoIds: missing), ct);
+            if (visit != _visitVersion)
+            {
+                return null;
+            }
+
+            if (page is not { Kind: HttpOutcomeKind.Succeeded, Value: { } options })
+            {
+                _error = new HttpOutcomeMessages("The selected photos could not be loaded. Refresh to try again.").For(page.Kind);
+                return null;
+            }
+
+            choices.AddRange(options.Items);
+        }
+
+        return choices;
+    }
+
+    private async Task<ListSlice<CatalogGalleryPhotoOptionDto>> SearchLibrary(string query, int take, CancellationToken ct) =>
+        await Search(new CatalogGalleryPhotoOptionsRequest(query, take), ct);
+
+    private async Task<ListSlice<CatalogGalleryPhotoOptionDto>> SearchCover(string query, int take, CancellationToken ct) =>
+        await Search(new CatalogGalleryPhotoOptionsRequest(query, take, _photoIds), ct);
 
     private async Task<ListSlice<CatalogGalleryPhotoOptionDto>> Search(CatalogGalleryPhotoOptionsRequest request, CancellationToken ct)
     {

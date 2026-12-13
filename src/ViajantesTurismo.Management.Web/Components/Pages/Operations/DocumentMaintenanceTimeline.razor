@@ -54,7 +54,7 @@ else
     private DocumentMaintenanceRunCursorDto? _before;
     private int _loadVersion;
 
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         if (!Enum.TryParse<DocumentMaintenanceJob>(Job, ignoreCase: true, out var selected)
             || !string.Equals(selected.ToString(), Job, StringComparison.OrdinalIgnoreCase))
@@ -64,19 +64,31 @@ else
             _page = null;
             _title = "Maintenance timeline";
             _loading = false;
-            return Task.CompletedTask;
+            return;
         }
 
         _job = selected;
         _title = $"{DocumentMaintenanceScheduleDisplay.JobTitle(selected)} timeline";
-        return Read(null, moveFocus: false);
+        await Read(null, moveFocus: false);
     }
 
-    private Task ReadLatest() => Read(null);
+    private async Task ReadLatest() => await Read(null);
 
-    private Task ReadEarlier() => _page?.Next is { } next ? Read(next) : Task.CompletedTask;
+    private async Task ReadEarlier()
+    {
+        if (_page?.Next is { } next)
+        {
+            await Read(next);
+        }
+    }
 
-    private Task ReloadSchedule(DocumentMaintenanceJob job) => _job == job ? Read(_before, moveFocus: false) : Task.CompletedTask;
+    private async Task ReloadSchedule(DocumentMaintenanceJob job)
+    {
+        if (_job == job)
+        {
+            await Read(_before, moveFocus: false);
+        }
+    }
 
     private async Task Read(DocumentMaintenanceRunCursorDto? before, bool moveFocus = true)
     {

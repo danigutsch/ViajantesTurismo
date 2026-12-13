@@ -216,26 +216,7 @@ Bike rental" @attributes="context"/>
 
         try
         {
-            var tour = new CreateTourDto
-            {
-                    Id = _tourId,
-                    Identifier = _model.Identifier,
-                    Name = _model.Name,
-                    StartDate = _model.StartDate,
-                    EndDate = _model.EndDate,
-                    Currency = _model.Currency,
-                    Price = _model.Price,
-                    SingleRoomSupplementPrice = _model.SingleRoomSupplementPrice,
-                    RegularBikePrice = _model.RegularBikePrice,
-                    EBikePrice = _model.EBikePrice,
-                    IncludedServices = _model.ServicesInput
-                        .Split(["\r\n", "\r", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .ToList(),
-                    MinCustomers = _model.MinCustomers,
-                    MaxCustomers = _model.MaxCustomers
-            };
-
-            var outcome = await _create.Submit(tour, new TourRecord(ToursApi), CancellationToken.None);
+            var outcome = await _create.Submit(CreateTour(), new TourRecord(ToursApi), CancellationToken.None);
             if (outcome.AlreadyExisted())
             {
                 return;
@@ -269,6 +250,25 @@ Bike rental" @attributes="context"/>
             _isSubmitting = false;
         }
     }
+
+    private CreateTourDto CreateTour() => new()
+    {
+        Id = _tourId,
+        Identifier = _model.Identifier,
+        Name = _model.Name,
+        StartDate = _model.StartDate,
+        EndDate = _model.EndDate,
+        Currency = _model.Currency,
+        Price = _model.Price,
+        SingleRoomSupplementPrice = _model.SingleRoomSupplementPrice,
+        RegularBikePrice = _model.RegularBikePrice,
+        EBikePrice = _model.EBikePrice,
+        IncludedServices = _model.ServicesInput
+            .Split(["\r\n", "\r", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList(),
+        MinCustomers = _model.MinCustomers,
+        MaxCustomers = _model.MaxCustomers
+    };
 
     private void CreateAnother()
     {

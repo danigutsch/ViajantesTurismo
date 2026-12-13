@@ -97,10 +97,10 @@ else
 
     private bool HasNextPage => _page is { NextObservedAt: not null, NextEventId: not null };
 
-    protected override Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
         _eventId = InitialEventId;
-        return Task.WhenAll(LoadHealth(), LoadSearch(requireEventId: InitialEventId is not null));
+        await Task.WhenAll(LoadHealth(), LoadSearch(requireEventId: InitialEventId is not null));
     }
 
     private async Task LoadHealth()
@@ -118,9 +118,9 @@ else
         _healthUnavailable = _health is null;
     }
 
-    private Task Search() => LoadSearch(requireEventId: false);
+    private async Task Search() => await LoadSearch(requireEventId: false);
 
-    private Task LoadSearch(bool requireEventId)
+    private async Task LoadSearch(bool requireEventId)
     {
         var hasEventId = requireEventId || !string.IsNullOrWhiteSpace(_eventId);
         var eventId = Guid.Empty;
@@ -129,20 +129,24 @@ else
             _loading = false;
             _invalidEventId = true;
             _page = null;
-            return Task.CompletedTask;
+            return;
         }
 
         DateTimeOffset? observedSince = _observedSince is { } time
             ? new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc))
             : null;
-        return Load(new CatalogInboxDuplicateFilters(EventId: hasEventId ? eventId : null, ObservedSince: observedSince));
+        await Load(new CatalogInboxDuplicateFilters(EventId: hasEventId ? eventId : null, ObservedSince: observedSince));
     }
 
-    private Task FirstPage() => Load(_filters with { AfterObservedAt = null, AfterEventId = null }, moveFocus: true);
+    private async Task FirstPage() => await Load(_filters with { AfterObservedAt = null, AfterEventId = null }, moveFocus: true);
 
-    private Task NextPage() => _page is { NextObservedAt: { } observedAt, NextEventId: { } eventId }
-        ? Load(_filters with { AfterObservedAt = observedAt, AfterEventId = eventId }, moveFocus: true)
-        : Task.CompletedTask;
+    private async Task NextPage()
+    {
+        if (_page is { NextObservedAt: { } observedAt, NextEventId: { } eventId })
+        {
+            await Load(_filters with { AfterObservedAt = observedAt, AfterEventId = eventId }, moveFocus: true);
+        }
+    }
 
     private async Task Load(CatalogInboxDuplicateFilters filters, bool moveFocus = false)
     {

@@ -64,11 +64,35 @@
     [Parameter, EditorRequired]
     public EventCallback Delete { get; set; }
 
-    private Task OnConfirm() => IsSubmitting ? Task.CompletedTask : Confirm.InvokeAsync();
+    private async Task OnConfirm()
+    {
+        if (!IsSubmitting)
+        {
+            await Confirm.InvokeAsync();
+        }
+    }
 
-    private Task OnComplete() => IsSubmitting ? Task.CompletedTask : Complete.InvokeAsync();
+    private async Task OnComplete()
+    {
+        if (!IsSubmitting)
+        {
+            await Complete.InvokeAsync();
+        }
+    }
 
-    private Task OnCancel() => IsSubmitting ? Task.CompletedTask : Cancel.InvokeAsync();
+    private async Task OnCancel()
+    {
+        if (!IsSubmitting)
+        {
+            await Cancel.InvokeAsync();
+        }
+    }
 
-    private Task OnDelete() => IsSubmitting ? Task.CompletedTask : Delete.InvokeAsync();
+    private async Task OnDelete()
+    {
+        if (!IsSubmitting)
+        {
+            await Delete.InvokeAsync();
+        }
+    }
 }

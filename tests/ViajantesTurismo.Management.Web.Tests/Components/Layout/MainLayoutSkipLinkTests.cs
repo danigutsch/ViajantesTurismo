@@ -14,6 +14,7 @@ public sealed class MainLayoutSkipLinkTests : BunitContext
     {
         // Arrange
         Services.AddSingleton<IUiFailureReporter>(new RecordingUiFailureReporter());
+        Services.AddSingleton(TimeProvider.System);
         AddAuthorization();
         SetRendererInfo(new RendererInfo("Server", true));
         var cut = Render<MainLayout>(parameters => parameters.Add(layout => layout.Body, "Healthy page"));

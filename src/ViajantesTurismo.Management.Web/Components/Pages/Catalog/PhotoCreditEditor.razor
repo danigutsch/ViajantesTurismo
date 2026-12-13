@@ -285,11 +285,11 @@ else
         return await _edit.Save(request, record, CancellationToken.None);
     }
 
-    private Task Approve() => ChangeStatus(CatalogPhotoCreditStatus.Approved, "Credit approved.");
+    private async Task Approve() => await ChangeStatus(CatalogPhotoCreditStatus.Approved, "Credit approved.");
 
-    private Task Publish() => ChangeStatus(CatalogPhotoCreditStatus.Published, "Credit published in the Gallery.");
+    private async Task Publish() => await ChangeStatus(CatalogPhotoCreditStatus.Published, "Credit published in the Gallery.");
 
-    private Task Withdraw() => ChangeStatus(CatalogPhotoCreditStatus.Withdrawn, "Credit withdrawn from the Gallery.");
+    private async Task Withdraw() => await ChangeStatus(CatalogPhotoCreditStatus.Withdrawn, "Credit withdrawn from the Gallery.");
 
     /// <summary>Changes the state of the credit that the page loaded, and never the state of fields that the administrator did not see.</summary>
     private async Task ChangeStatus(CatalogPhotoCreditStatus status, string success)

@@ -132,7 +132,7 @@
 
     private bool CanAct => !_loading && !_denied && _status is not null;
 
-    protected override Task OnInitializedAsync() => Load();
+    protected override async Task OnInitializedAsync() => await Load();
 
     private async Task Load()
     {

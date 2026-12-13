@@ -129,21 +129,21 @@ else if (_trace is { } trace)
 
     private string? _openedWorkflowId;
 
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         if (string.Equals(_openedWorkflowId, RequestedWorkflowId, StringComparison.Ordinal))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _openedWorkflowId = RequestedWorkflowId;
         if (string.IsNullOrWhiteSpace(RequestedWorkflowId))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _workflowText = RequestedWorkflowId;
-        return Search();
+        await Search();
     }
 
     private async Task Search()

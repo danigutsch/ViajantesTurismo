@@ -146,13 +146,13 @@ else
 
     private bool HasNextPage => _page is { NextRecordedAt: not null, NextStorageId: not null };
 
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         var retained = string.Equals(RequestedView, "retained", StringComparison.Ordinal);
         var route = (Retained: retained, EventId: retained ? RequestedEventId : null);
         if (_loadedRoute == route)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         _loadedRoute = route;
@@ -167,19 +167,19 @@ else
             _page = null;
             _loading = false;
             _needsExactEventId = true;
-            return Task.CompletedTask;
+            return;
         }
 
-        return Search();
+        await Search();
     }
 
-    private Task Search()
+    private async Task Search()
     {
         var eventId = _eventId?.Trim();
         if (_includePublished && string.IsNullOrWhiteSpace(eventId))
         {
             _needsExactEventId = true;
-            return Task.CompletedTask;
+            return;
         }
 
         if (!OperationsSearchInput.TryReadWorkflow(_workflowId, out var workflow))
@@ -188,13 +188,13 @@ else
             _needsExactEventId = false;
             _invalidWorkflow = true;
             _loading = false;
-            return Task.CompletedTask;
+            return;
         }
 
         DateTimeOffset? since = _recordedSince is { } date
             ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
             : null;
-        return Load(new OutboxDeliveryFilters(eventId, _eventType?.Trim(), since)
+        await Load(new OutboxDeliveryFilters(eventId, _eventType?.Trim(), since)
         {
             IncludePublished = _includePublished,
             WorkflowCorrelationId = workflow,
@@ -205,11 +205,15 @@ else
 
     private void CloseControl() => _control = null;
 
-    private Task FirstPage() => Load(_loadedFilters with { AfterRecordedAt = null, AfterStorageId = null }, moveFocus: true);
+    private async Task FirstPage() => await Load(_loadedFilters with { AfterRecordedAt = null, AfterStorageId = null }, moveFocus: true);
 
-    private Task NextPage() => _page is { NextRecordedAt: { } recordedAt, NextStorageId: { } storageId }
-        ? Load(_loadedFilters with { AfterRecordedAt = recordedAt, AfterStorageId = storageId }, moveFocus: true)
-        : Task.CompletedTask;
+    private async Task NextPage()
+    {
+        if (_page is { NextRecordedAt: { } recordedAt, NextStorageId: { } storageId })
+        {
+            await Load(_loadedFilters with { AfterRecordedAt = recordedAt, AfterStorageId = storageId }, moveFocus: true);
+        }
+    }
 
     private async Task Load(OutboxDeliveryFilters filters, bool moveFocus = false)
     {

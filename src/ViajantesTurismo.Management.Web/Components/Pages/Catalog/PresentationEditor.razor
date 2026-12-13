@@ -194,70 +194,19 @@ else if (_errorMessage is not null)
 
         try
         {
-            var outcome = await CatalogToursApi.UpdatePresentation(
-                Id,
-                new UpsertCatalogTourPresentationRequest
-                {
-                    Title = _model.Title,
-                    Slug = _model.Slug,
-                    Summary = _model.Summary,
-                    Description = _model.Description,
-                    Itinerary = _model.Itinerary,
-                    SeoTitle = _model.SeoTitle,
-                    SeoDescription = _model.SeoDescription,
-                    ExpectedVersion = _model.ExpectedVersion
-                },
-                CancellationToken.None);
-
-            if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
-            {
-                var result = _binder!.Apply(outcome.ValidationErrors);
-                ShowSummary();
-                if (result is not { HasUnplacedErrors: false, Issues.Count: > 0 })
-                {
-                    _errorMessage = "Catalog tour presentation could not be saved. Try again later.";
-                }
-
-                return;
-            }
-
-            if (outcome.Kind == HttpOutcomeKind.NotFound)
-            {
-                _notFound = true;
-                return;
-            }
-
-            if (outcome.Kind == HttpOutcomeKind.Conflict)
-            {
-                _errorMessage = outcome.ProblemCode == ApiProblemCodes.TourSlugInUse
-                    ? "Nothing was saved, because another tour already uses this slug. Your text is still here. Choose another slug and save again."
-                    : "This tour changed after it was loaded. Reload it before saving again.";
-                return;
-            }
-
+            var outcome = await CatalogToursApi.UpdatePresentation(Id, CreateRequest(), CancellationToken.None);
             if (outcome.StatusCode == System.Net.HttpStatusCode.Accepted)
             {
                 _successMessage = "Catalog presentation update accepted. Reload shortly to see the projected change.";
-                return;
             }
-
-            if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } updated })
+            else if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } updated })
             {
-                _errorMessage = new HttpOutcomeMessages("Catalog tour presentation could not be saved. Try again later.").For(outcome.Kind);
-                return;
+                ShowSaved(updated);
             }
-
-            _model.Title = updated.Title;
-            _model.Slug = updated.Slug;
-            _model.Summary = updated.Summary;
-            _model.Description = updated.Description;
-            _model.Itinerary = updated.Itinerary;
-            _model.SeoTitle = updated.SeoTitle;
-            _model.SeoDescription = updated.SeoDescription;
-            _model.ExpectedVersion = updated.Version;
-            _editContext?.MarkAsUnmodified();
-            _isPublished = updated.IsPublished;
-            _successMessage = "Catalog presentation updated.";
+            else
+            {
+                ShowSaveFailure(outcome);
+            }
         }
         finally
         {
@@ -265,9 +214,60 @@ else if (_errorMessage is not null)
         }
     }
 
-    private Task Publish() => ChangePublication(publish: true);
+    private UpsertCatalogTourPresentationRequest CreateRequest() => new()
+    {
+        Title = _model.Title,
+        Slug = _model.Slug,
+        Summary = _model.Summary,
+        Description = _model.Description,
+        Itinerary = _model.Itinerary,
+        SeoTitle = _model.SeoTitle,
+        SeoDescription = _model.SeoDescription,
+        ExpectedVersion = _model.ExpectedVersion
+    };
 
-    private Task Unpublish() => ChangePublication(publish: false);
+    private void ShowSaved(CatalogTourDto updated)
+    {
+        _model.Title = updated.Title;
+        _model.Slug = updated.Slug;
+        _model.Summary = updated.Summary;
+        _model.Description = updated.Description;
+        _model.Itinerary = updated.Itinerary;
+        _model.SeoTitle = updated.SeoTitle;
+        _model.SeoDescription = updated.SeoDescription;
+        _model.ExpectedVersion = updated.Version;
+        _editContext?.MarkAsUnmodified();
+        _isPublished = updated.IsPublished;
+        _successMessage = "Catalog presentation updated.";
+    }
+
+    private void ShowSaveFailure(HttpOutcome<CatalogTourDto> outcome)
+    {
+        const string notSaved = "Catalog tour presentation could not be saved. Try again later.";
+        switch (outcome.Kind)
+        {
+            case HttpOutcomeKind.ValidationProblem:
+                var result = _binder!.Apply(outcome.ValidationErrors);
+                ShowSummary();
+                _errorMessage = result is { HasUnplacedErrors: false, Issues.Count: > 0 } ? null : notSaved;
+                break;
+            case HttpOutcomeKind.NotFound:
+                _notFound = true;
+                break;
+            case HttpOutcomeKind.Conflict:
+                _errorMessage = outcome.ProblemCode == ApiProblemCodes.TourSlugInUse
+                    ? "Nothing was saved, because another tour already uses this slug. Your text is still here. Choose another slug and save again."
+                    : "This tour changed after it was loaded. Reload it before saving again.";
+                break;
+            default:
+                _errorMessage = new HttpOutcomeMessages(notSaved).For(outcome.Kind);
+                break;
+        }
+    }
+
+    private async Task Publish() => await ChangePublication(publish: true);
+
+    private async Task Unpublish() => await ChangePublication(publish: false);
 
     private async Task ChangePublication(bool publish)
     {
