@@ -88,7 +88,7 @@ claimed batch. See [Events and messaging](../domain/EVENTS_AND_MESSAGING.md) and
 | --- | --- |
 | Management Web | `CountryService` loads the country selector catalog and translates known nationality demonyms for display. `CountrySelector` binds an alpha-2 code for addresses and a name for nationality. `CountryFormatter` resolves stored codes for detail and review pages. `CurrencyChoices` supplies display labels and form options. Forms own their initial selection. |
 | Admin contracts | Customer address country and nationality travel as separate string fields. Tour, booking, and payment contracts carry ISO currency codes as strings with amounts in separate fields. These representations let clients exchange codes without depending on the Admin domain types. |
-| Admin application and domain | Tour and payment handlers parse external codes through SharedKernel's `Currency`. The address value object validates assigned codes using SharedKernel's `CountryCode`. `FinancialCurrencies` allows BRL, EUR, and USD for tour pricing and allows EUR and BRL for obligations and settlements. Payment invariants further constrain specific operations. |
+| Admin application and domain | Tour and payment handlers parse external codes through SharedKernel's `Currency`. The address value object validates assigned codes using SharedKernel's `CountryCode`. `FinancialCurrencies` allows BRL, EUR, and USD for tour pricing, obligations, and settlements. Payment invariants further constrain specific operations. |
 | Persistence and rendering | EF stores address country codes and rehydrates them through `CountryCode.Restore`. Payment serialization preserves currency codes. The payment instruction renderer uses invariant numeric formatting. Management Web owns its localized display formatting. |
 
 Use SharedKernel BuildingBlocks as the canonical validator for assigned ISO codes. Keep
@@ -104,12 +104,12 @@ read-only and in process, with no request-specific or user-specific state in the
 The country selector and formatter use the deployed JSON catalog and SharedKernel English
 names, respectively. Before unifying these sources, compare supported address
 codes, nationality aliases, labels, and flag coverage. The tour and settlement forms also
-duplicate Admin's allowed subsets. If those subsets change, publish the selectable options
+duplicate Admin's allowed set. If that set changes, publish the selectable options
 through Admin's contracts or an application-owned read endpoint and verify the form against
 the corresponding command validation. Booking details format the price and absolute discount in
 the booking currency. The edit form labels the absolute discount with the same currency. Amounts
-paid and remaining balances are in EUR because they describe approved payment obligations. The
-booking views cover BRL and USD alongside EUR.
+paid and remaining balances use it too, because a booking's payment obligations are kept in the
+currency of its tour.
 
 ## Measurement and media ownership
 

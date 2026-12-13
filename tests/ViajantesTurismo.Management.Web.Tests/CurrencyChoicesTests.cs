@@ -11,7 +11,7 @@ public sealed class CurrencyChoicesTests
     public void Every_selectable_currency_has_a_display_name()
     {
         // Arrange
-        string[] codes = [.. CurrencyChoices.Tour.Select(currency => currency.Code), .. CurrencyChoices.Settlement.Select(currency => currency.Code)];
+        string[] codes = [.. CurrencyChoices.All.Select(currency => currency.Code), .. CurrencyChoices.All.Select(currency => currency.Code)];
 
         // Act
         var names = codes.Select(CurrencyChoices.DisplayName).ToArray();

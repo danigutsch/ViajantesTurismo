@@ -122,7 +122,7 @@ public sealed class FinancialValueTests
         };
 
         // Act
-        var result = PaymentScheduleRevision.Create(1, 100m, bookingPrice, installments, "owner", PaymentScenario.Now);
+        var result = PaymentScheduleRevision.Create(1, Currency.Eur, 100m, bookingPrice, installments, "owner", PaymentScenario.Now);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -134,15 +134,15 @@ public sealed class FinancialValueTests
     {
         // Arrange
         var installment = PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value;
-        var draft = PaymentScheduleRevision.Create(1, 100m, 100m, [installment], "owner", PaymentScenario.Now).Value;
+        var draft = PaymentScheduleRevision.Create(1, Currency.Eur, 100m, 100m, [installment], "owner", PaymentScenario.Now).Value;
         var stored = draft.ExportState();
 
         // Act
-        var restored = PaymentScheduleRevision.Restore(stored);
+        var restored = PaymentScheduleRevision.Restore(stored, Currency.Eur);
         var inconsistent = PaymentScheduleRevision.Restore(stored with
         {
             Obligation = 120m
-        });
+        }, Currency.Eur);
 
         // Assert
         draft.SelfApproved.ShouldBeFalse();
@@ -164,7 +164,7 @@ public sealed class FinancialValueTests
             scenario.History,
             instruction,
             instruction.Installments[0],
-            AgreedFxQuote.Create(5.4321m, "secret-bank", "secret-reference", PaymentScenario.Now, PaymentScenario.Now.AddHours(1), PaymentScenario.Now).Value,
+            AgreedFxQuote.Create(Currency.Brl, 5.4321m, "secret-bank", "secret-reference", PaymentScenario.Now, PaymentScenario.Now.AddHours(1), PaymentScenario.Now).Value,
             PaymentMoney.Create(1234.56m, Currency.Eur).Value,
             ReceiptSettlement.Create(Currency.Eur, 1234.56m, 1.23m).Value,
             InstallmentAllocation.Create(Guid.CreateVersion7(), 1234.56m).Value

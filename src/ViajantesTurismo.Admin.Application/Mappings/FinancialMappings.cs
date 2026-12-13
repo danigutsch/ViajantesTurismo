@@ -87,7 +87,7 @@ public static class FinancialMappings
         return Result.Ok<IReadOnlyList<InstallmentAllocation>>(result.AsReadOnly());
     }
 
-    /// <summary>Validates exact EUR installments without mutating approved terms.</summary>
+    /// <summary>Validates exact installments without mutating approved terms.</summary>
     public static Result<IReadOnlyList<PaymentInstallment>> Installments(IReadOnlyList<PaymentInstallmentDto>? inputs)
     {
         if (inputs is null || inputs.Any(item => item is null))

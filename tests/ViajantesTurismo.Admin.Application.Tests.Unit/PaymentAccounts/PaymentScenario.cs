@@ -27,12 +27,17 @@ internal sealed class PaymentScenario
     /// <summary>The booking financial history; throws when it has not been created.</summary>
     public BookingFinancialHistory History => Booking.FinancialHistory ?? throw new InvalidOperationException("Financial history has not been created.");
 
-    /// <summary>Creates the tour and adds one regular-bike, double-occupancy booking.</summary>
-    public PaymentScenario()
+    /// <summary>Creates a tour priced in euros and adds one regular-bike, double-occupancy booking.</summary>
+    public PaymentScenario() : this(Currency.Eur)
+    {
+    }
+
+    /// <summary>Creates a tour priced in the given currency and adds one regular-bike, double-occupancy booking.</summary>
+    public PaymentScenario(Currency currency)
     {
         Tour = EntityBuilders.BuildTour(new TourOptions(
             Schedule: new TourScheduleOptions(new DateTime(2030, 2, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2030, 2, 7, 0, 0, 0, DateTimeKind.Utc)),
-            Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Eur)));
+            Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: currency)));
         Booking = Tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), Now.UtcDateTime).Value;
     }
     /// <summary>Drafts and approves a one-installment payment schedule and returns that installment.</summary>
@@ -43,10 +48,10 @@ internal sealed class PaymentScenario
         Tour.ApproveBookingPaymentSchedule(Booking.Id, History.Version, draft, FinancialApproval.Create("owner", Now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return installment;
     }
-    /// <summary>Records a receipt allocated to the installment, capped at its amount, and returns the receipt id.</summary>
+    /// <summary>Records a receipt in the tour's currency, allocated to the installment, capped at its amount, and returns the receipt id.</summary>
     public Guid RecordReceipt(decimal gross, decimal fees, PaymentInstallment installment)
     {
-        return Tour.RecordBookingReceipt(Booking.Id, History.Version, ReceiptSettlement.Create(Currency.Eur, gross, fees).Value,
-            new DateOnly(2030, 1, 5), Now, PaymentMethod.BankTransfer, "receipt", [InstallmentAllocation.Create(installment.Id, Math.Min(gross, installment.Amount.Amount)).Value], "owner", Now, new DateOnly(2030, 1, 5)).Value;
+        return Tour.RecordBookingReceipt(Booking.Id, History.Version, ReceiptSettlement.Create(Tour.Pricing.Currency, gross, fees).Value,
+            new DateOnly(2030, 1, 5), Now, PaymentMethod.BankTransfer, "receipt", [InstallmentAllocation.Create(installment.Id, Math.Min(gross, installment.Amount)).Value], "owner", Now, new DateOnly(2030, 1, 5)).Value;
     }
 }

@@ -331,6 +331,7 @@ internal static class PaymentPageData
           "quotes": [
             {
               "id": "00000008-1111-1111-1111-111111111111",
+              "settlementCurrency": "BRL",
               "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
@@ -349,6 +350,7 @@ internal static class PaymentPageData
             },
             {
               "id": "00000009-1111-1111-1111-111111111111",
+              "settlementCurrency": "BRL",
               "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
@@ -367,6 +369,7 @@ internal static class PaymentPageData
             },
             {
               "id": "00000010-1111-1111-1111-111111111111",
+              "settlementCurrency": "BRL",
               "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
@@ -542,6 +545,7 @@ internal static class PaymentPageData
           "accountRevisionId": "00000002-1111-1111-1111-111111111111",
           "maskedRecipient": "DE…3000",
           "eligible": true,
+          "obligationCurrency": "EUR",
           "obligationAmount": 50,
           "settlementAmount": 50,
           "settlementCurrency": "EUR",

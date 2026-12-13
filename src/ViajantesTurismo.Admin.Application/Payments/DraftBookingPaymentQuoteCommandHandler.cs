@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -17,7 +18,13 @@ public sealed class DraftBookingPaymentQuoteCommandHandler(BookingPaymentOperati
         return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
-            var quote = AgreedFxQuote.Create(input.Rate, input.Source, input.Reference, input.AgreedAt, input.ExpiresAt, now);
+            var settlementCurrency = Currency.Create(input.SettlementCurrency);
+            if (settlementCurrency.IsFailure)
+            {
+                return Task.FromResult(FinancialErrors.Invalid("settlementCurrency").ConvertError<Guid>());
+            }
+
+            var quote = AgreedFxQuote.Create(settlementCurrency.Value, input.Rate, input.Source, input.Reference, input.AgreedAt, input.ExpiresAt, now);
             if (quote.IsFailure)
             {
                 return Task.FromResult(quote.ConvertError<AgreedFxQuote, Guid>());

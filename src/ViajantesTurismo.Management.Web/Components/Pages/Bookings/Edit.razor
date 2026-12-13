@@ -252,7 +252,7 @@ else if (_booking is not null)
                     <div class="card bg-light">
                         <div class="card-body py-2 text-center">
                             <div class="text-muted small">Amount Paid</div>
-                            <div class="h5 mb-0 text-success">@Money.Restore(_booking.AmountPaid, Currency.Eur).ToString("C", CultureInfo.CurrentUICulture)</div>
+                            <div class="h5 mb-0 text-success">@Money.Restore(_booking.AmountPaid, Currency.Restore(_booking.Currency)).ToString("C", CultureInfo.CurrentUICulture)</div>
                         </div>
                     </div>
                 </div>
@@ -260,7 +260,7 @@ else if (_booking is not null)
                     <div class="card bg-light">
                         <div class="card-body py-2 text-center">
                             <div class="text-muted small">Remaining Balance</div>
-                            <div class="h5 mb-0 text-danger">@Money.Restore(_booking.RemainingBalance, Currency.Eur).ToString("C", CultureInfo.CurrentUICulture)</div>
+                            <div class="h5 mb-0 text-danger">@Money.Restore(_booking.RemainingBalance, Currency.Restore(_booking.Currency)).ToString("C", CultureInfo.CurrentUICulture)</div>
                         </div>
                     </div>
                 </div>

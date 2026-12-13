@@ -7,11 +7,8 @@ namespace ViajantesTurismo.Management.Web.Helpers;
 /// </summary>
 internal static class CurrencyChoices
 {
-    /// <summary>Gets the currencies a tour can be priced in, in display order.</summary>
-    public static IReadOnlyList<Currency> Tour { get; } = [Currency.Brl, Currency.Eur, Currency.Usd];
-
-    /// <summary>Gets the currencies payments settle in, in display order.</summary>
-    public static IReadOnlyList<Currency> Settlement { get; } = [Currency.Eur, Currency.Brl];
+    /// <summary>Gets the currencies that can price a tour and settle its payments, in display order.</summary>
+    public static IReadOnlyList<Currency> All { get; } = [Currency.Brl, Currency.Eur, Currency.Usd];
 
     /// <summary>Gets the human-readable name of an ISO 4217 code, or the code itself when it has none.</summary>
     /// <param name="code">The ISO 4217 currency code.</param>

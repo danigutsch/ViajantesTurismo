@@ -35,7 +35,7 @@ internal static class StaffingAwareReviewTestData
     /// <summary>Drafts an FX quote created by <c>owner</c>.</summary>
     public static Guid DraftQuote(PaymentScenario scenario)
     {
-        var terms = AgreedFxQuote.Create(6m, "bank", "quote-1", PaymentScenario.Now, PaymentScenario.Now.AddDays(1), PaymentScenario.Now).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 6m, "bank", "quote-1", PaymentScenario.Now, PaymentScenario.Now.AddDays(1), PaymentScenario.Now).Value;
         return scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, terms, false, "owner", PaymentScenario.Now).Value;
     }
 }

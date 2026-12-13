@@ -3,7 +3,7 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 /// <summary>Editable form row for one scheduled installment.</summary>
 internal sealed class PaymentInstallmentFormRow
 {
-    /// <summary>Installment amount in euros.</summary>
+    /// <summary>Installment amount in the tour's currency.</summary>
     public decimal Amount
     {
         get; set;

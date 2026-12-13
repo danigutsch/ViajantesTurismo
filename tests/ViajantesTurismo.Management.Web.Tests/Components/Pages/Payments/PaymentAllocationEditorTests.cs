@@ -17,14 +17,15 @@ public sealed class PaymentAllocationEditorTests : BunitContext
 
         // Act
         var cut = Render<PaymentAllocationEditor>(parameters => parameters
+            .Add(editor => editor.Currency, "USD")
             .Add(editor => editor.Rows, rows)
             .Add(editor => editor.Choices, [first, second])
             .Add(editor => editor.Prefix, "receipt"));
 
         // Assert
-        cut.Find("legend").TextContent.ShouldBe("Explicit EUR installment selections");
+        cut.Find("legend").TextContent.ShouldBe("Explicit installment selections");
         cut.Find("label[for='receipt-target-0']").TextContent.ShouldBe("Target");
-        cut.Find("label[for='receipt-amount-0']").TextContent.ShouldBe("EUR credit");
+        cut.Find("label[for='receipt-amount-0']").TextContent.ShouldBe("USD credit");
         var options = cut.FindAll("#receipt-target-0 option").Select(option => option.TextContent).ToList();
         options.ShouldBe(["Select target", "First installment", "Second installment"]);
         cut.Find("#receipt-target-0").GetAttribute("value").ShouldBe(second.Id.ToString());
@@ -38,6 +39,7 @@ public sealed class PaymentAllocationEditorTests : BunitContext
         // Arrange
         List<PaymentAllocationFormRow> rows = [];
         var cut = Render<PaymentAllocationEditor>(parameters => parameters
+            .Add(editor => editor.Currency, "USD")
             .Add(editor => editor.Rows, rows)
             .Add(editor => editor.Choices, [])
             .Add(editor => editor.Prefix, "allocate")
@@ -61,6 +63,7 @@ public sealed class PaymentAllocationEditorTests : BunitContext
         var choice = new PaymentTargetChoice(Guid.NewGuid(), "First installment");
         List<PaymentAllocationFormRow> rows = [new()];
         var cut = Render<PaymentAllocationEditor>(parameters => parameters
+            .Add(editor => editor.Currency, "USD")
             .Add(editor => editor.Rows, rows)
             .Add(editor => editor.Choices, [choice])
             .Add(editor => editor.Prefix, "refund"));
@@ -83,6 +86,7 @@ public sealed class PaymentAllocationEditorTests : BunitContext
 
         // Act
         var cut = Render<PaymentAllocationEditor>(parameters => parameters
+            .Add(editor => editor.Currency, "USD")
             .Add(editor => editor.Rows, rows)
             .Add(editor => editor.Choices, [])
             .Add(editor => editor.Prefix, "release")

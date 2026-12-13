@@ -10,12 +10,12 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 public sealed class ReceiptCurrencyValidationTests
 {
     [Theory]
-    [InlineData("USD")]
+    [InlineData("GBP")]
     [InlineData("JPY")]
     [InlineData("E1R")]
     [InlineData("Euro")]
     [InlineData("")]
-    public async Task Receipts_settle_only_in_eur_or_brl_and_report_a_settlement_error_otherwise(string code)
+    public async Task Receipts_in_an_unsupported_currency_report_a_settlement_error(string code)
     {
         // Arrange
         var calendar = new PaymentBusinessCalendar(TimeProvider.System, TimeZoneInfo.Utc);

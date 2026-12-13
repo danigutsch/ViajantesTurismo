@@ -2721,6 +2721,7 @@
       "CreatePaymentQuoteDto": {
         "required": [
           "expectedVersion",
+          "settlementCurrency",
           "rate",
           "source",
           "reference",
@@ -2739,6 +2740,11 @@
               "string"
             ],
             "format": "int64"
+          },
+          "settlementCurrency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": "string"
           },
           "rate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -3702,6 +3708,7 @@
       "GetPaymentQuoteDto": {
         "required": [
           "id",
+          "settlementCurrency",
           "rate",
           "source",
           "reference",
@@ -3716,6 +3723,9 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "settlementCurrency": {
+            "type": "string"
           },
           "rate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",

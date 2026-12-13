@@ -3,7 +3,7 @@ using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
-/// <summary>A positive EUR credit explicitly selected for an installment or allocation correction target.</summary>
+/// <summary>A positive credit in the tour's currency explicitly selected for an installment or allocation correction target.</summary>
 public sealed class InstallmentAllocation : ValueObject
 {
     private InstallmentAllocation(Guid targetId, decimal amount)
@@ -16,7 +16,7 @@ public sealed class InstallmentAllocation : ValueObject
     {
         get;
     }
-    /// <summary>Gets the exact EUR amount.</summary>
+    /// <summary>Gets the exact amount.</summary>
     public decimal Amount
     {
         get;

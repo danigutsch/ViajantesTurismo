@@ -100,7 +100,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         {
             BookingId = booking.Id,
             Version = history.Version,
-            ObligationCurrency = Currency.Eur.Code,
+            ObligationCurrency = history.Currency.Code,
             TermsStale = history.TermsAreStale(booking.TotalPrice),
             ApprovedObligation = history.ApprovedSchedule?.Obligation.Amount ?? 0,
             Outstanding = history.Outstanding,
@@ -275,6 +275,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
     private static GetPaymentQuoteDto MapQuote(BookingFinancialHistory history, BookingQuoteState item, bool sensitive) => new()
     {
         Id = item.Id,
+        SettlementCurrency = item.SettlementCurrency.Code,
         Rate = item.Rate,
         Source = Display(item.Source, sensitive),
         Reference = Display(item.Reference, sensitive),

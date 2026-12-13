@@ -8,7 +8,12 @@ public sealed record GetPaymentQuoteDto
     {
         get; init;
     }
-    /// <summary>Gets Rate.</summary>
+    /// <summary>Gets the ISO 4217 code of the currency the quote settles in.</summary>
+    public required string SettlementCurrency
+    {
+        get; init;
+    }
+    /// <summary>Gets the agreed settlement units per unit of the tour's currency.</summary>
     public required decimal Rate
     {
         get; init;

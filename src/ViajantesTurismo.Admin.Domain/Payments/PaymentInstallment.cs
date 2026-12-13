@@ -1,12 +1,11 @@
-using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
-/// <summary>An immutable, positive EUR installment with a civil calendar due date.</summary>
+/// <summary>An immutable, positive installment in the tour's currency with a civil calendar due date.</summary>
 public sealed class PaymentInstallment
 {
-    private PaymentInstallment(Guid id, PaymentMoney amount, DateOnly dueDate)
+    private PaymentInstallment(Guid id, decimal amount, DateOnly dueDate)
     {
         Id = id;
         Amount = amount;
@@ -17,8 +16,8 @@ public sealed class PaymentInstallment
     {
         get;
     }
-    /// <summary>Gets the positive EUR amount.</summary>
-    public PaymentMoney Amount
+    /// <summary>Gets the positive amount in the tour's currency.</summary>
+    public decimal Amount
     {
         get;
     }
@@ -28,12 +27,11 @@ public sealed class PaymentInstallment
         get;
     }
     /// <summary>Creates one validated installment.</summary>
-    public static Result<PaymentInstallment> Create(decimal amount, DateOnly dueDate)
-    {
-        var money = PaymentMoney.Create(amount, Currency.Eur);
-        return money.IsFailure || amount <= 0 || dueDate == default
-            ? FinancialErrors.Invalid("installment").ConvertError<PaymentInstallment>() : Result.Ok(new PaymentInstallment(Guid.CreateVersion7(), money.Value, dueDate));
-    }
+    public static Result<PaymentInstallment> Create(decimal amount, DateOnly dueDate) =>
+        amount <= 0 || decimal.Round(amount, 2) != amount || dueDate == default
+            ? FinancialErrors.Invalid("installment").ConvertError<PaymentInstallment>()
+            : Result.Ok(new PaymentInstallment(Guid.CreateVersion7(), amount, dueDate));
+
     /// <summary>Rebuilds an installment from stored values without regenerating its identifier.</summary>
-    internal static PaymentInstallment Restore(Guid id, PaymentMoney money, DateOnly dueDate) => new(id, money, dueDate);
+    internal static PaymentInstallment Restore(Guid id, decimal amount, DateOnly dueDate) => new(id, amount, dueDate);
 }

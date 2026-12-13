@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Selects an installment or existing allocation and an exact EUR credit.</summary>
+/// <summary>Selects an installment or existing allocation and an exact credit.</summary>
 public sealed record InstallmentAllocationDto
 {
     /// <summary>Gets TargetId.</summary>

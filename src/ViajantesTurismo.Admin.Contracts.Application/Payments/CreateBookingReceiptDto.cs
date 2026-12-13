@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Records actual gross, fees and net settlement pending explicit EUR reconciliation.</summary>
+/// <summary>Records actual gross, fees and net settlement pending explicit reconciliation.</summary>
 public sealed record CreateBookingReceiptDto
 {
     /// <summary>Gets ExpectedVersion.</summary>
@@ -11,7 +11,7 @@ public sealed record CreateBookingReceiptDto
     {
         get; init;
     }
-    /// <summary>Gets the ISO 4217 settlement currency code, EUR or BRL.</summary>
+    /// <summary>Gets the ISO 4217 settlement currency code; BRL, EUR or USD.</summary>
     public required string SettlementCurrency
     {
         get; init;

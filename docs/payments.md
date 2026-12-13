@@ -1,8 +1,8 @@
 # Payments for solo owners and small teams
 
-The payment workflow keeps obligations in EUR and records already performed EUR or BRL transfers.
-It never initiates a bank transfer. Payment obligations require EUR tours; receipts record actual EUR
-or BRL settlement through the same financial history.
+The payment workflow keeps obligations in the currency of the booking's tour (BRL, EUR or USD) and
+records already performed transfers in any of the three currencies. It never initiates a bank transfer.
+A settlement in the tour's currency needs no quote; any other currency needs an agreed quote into it.
 
 ## Staff workflow
 
@@ -57,15 +57,16 @@ sensitive history API routes retain their existing response shapes.
 1. Open **Payment accounts**, save a recipient draft, independently check it against a bank or
    recipient source, then explicitly attest the method and check time. Identifier validation proves
    format, not ownership. IBAN/BIC, Brazilian bank details and typed Pix identifiers use reusable
-   SharedKernel value objects.
+   SharedKernel value objects. Pix and Brazilian bank accounts settle in BRL; an IBAN account settles in the
+   currency the bank holds it in. US routing numbers are not supported.
 2. Open a booking's **Finances** page. Save ordered installments with calendar due dates and exact
-   EUR cents that sum to the obligation; approve the summary separately. Approved terms are immutable.
+   cents, in the tour's currency, that sum to the obligation; approve the summary separately. Approved terms are immutable.
    Price or installment changes need a replacement revision. Existing allocations remain historical
    until an Admin explicitly releases and assigns them to selected replacement installments.
-3. For BRL settlement, record an agreed BRL-per-EUR quote, source, agreement reference, agreement
-   instant and explicit expiry. Approve it explicitly. Public informational rates are not used as
-   agreed transaction quotes. Historical quote evidence can be approved after expiry, but expired
-   quotes cannot generate, finalize or deliver new instructions.
+3. For settlement in a currency other than the tour's, record an agreed quote: the settlement currency,
+   its rate per unit of the tour's currency, source, agreement reference, agreement instant and explicit expiry.
+   Approve it explicitly. Public informational rates are not used as agreed transaction quotes.
+   Historical quote evidence can be approved after expiry, but expired quotes cannot generate, finalize or deliver new instructions.
 4. Generate **Payment instructions** from selected outstanding installments and a verified recipient.
    Approve and finalize the immutable summary, then download printable HTML through the authenticated
    proxy. Rounding uses midpoint away from zero; each installment carries an explicit cumulative
@@ -73,22 +74,22 @@ sensitive history API routes retain their existing response shapes.
 5. Record gross receipt, fees, actual settlement currency, calendar payment date, bank reference and,
    when evidenced, exact bank settlement instant. Select proposed installments from the latest schedule, including draft terms when still unapproved.
    These selections do not approve terms or settle installments. A receipt remains
-   pending until explicit Admin reconciliation approves its EUR credit and allocation.
+   pending until explicit Admin reconciliation approves its credit and allocation, kept in the tour's currency.
 6. Exact reconciliation requires matching frozen amounts, reference, currency, fees, selected
    installments, timely due date and evidenced settlement instant. Late, short, excess, fee-bearing
-   or mismatched receipts require the corresponding explicit reason. Cash and EUR credit remain
+   or mismatched receipts require the corresponding explicit reason. Cash and credit remain
    separate, but the first credit of a receipt cannot exceed its gross cash at the agreed
    conversion. Residual cash can be credited later using the receipt's original agreed conversion
-   basis; each additional reconciliation is appended and explicitly approved. Unapplied EUR credit
+   basis; each additional reconciliation is appended and explicitly approved. Unapplied credit
    can be allocated later or refunded.
-7. Record an already performed partial or full refund with its original cash basis, EUR credit to
-   reverse, selected original allocations, actual settlement and transfer evidence. BRL refunds
-   require a newly agreed refund quote. Approval reverses selected EUR credit; an obligation
+7. Record an already performed partial or full refund with its original cash basis, credit to
+   reverse, selected original allocations, actual settlement and transfer evidence. Refunds
+   in a currency other than the tour's require a newly agreed refund quote. Approval reverses selected credit; an obligation
    adjustment determines any remaining debt. Processing fees do not prevent refunding the original
    gross receipt. Actual settlement and FX differences remain distinct. Cumulative limits prevent
    overrefunds. Correct an erroneous active refund record explicitly before fully reversing its
    original receipt. Release conflicting allocations before a correction restores previously reversed
-   EUR credit. Neither correction nor reversal performs a transfer or deletes history.
+   credit. Neither correction nor reversal performs a transfer or deletes history.
 
 Cancellation stops new instructions without erasing debt or calculating fees. Approve an explicit
 replacement obligation with a cancellation-adjustment reason. Bookings with financial history cannot
@@ -107,7 +108,7 @@ state stores currencies as ISO 4217 codes. A rollback with financial evidence fa
 
 Receipts exist only inside the protected financial history. They retain settlement method, currency,
 gross, fees, net, creator and calendar payment date. Booking balances and status derive only from
-approved EUR obligations and unreversed allocations. Before approval there is no inferred debt from
+approved obligations and unreversed allocations. Before approval there is no inferred debt from
 the booking price, and pending cash does not settle installments. Booking pages link to the financial
 workflow, which is the only payment path. Booking dates, tour schedules, customer birth dates,
 installments and receipt dates are calendar dates.
@@ -161,8 +162,8 @@ and [key-management guidance](https://learn.microsoft.com/aspnet/core/security/d
 ### Rollout and retention
 
 Deploy persistent encryption configuration and migrations before enabling the workflow. Verify a
-single Admin lifecycle, the two-member review rule, shared drafts, permissions, EUR/BRL settlement, concurrency,
-restart and key recovery in the target environment. The migration refuses rollback that would erase
+single Admin lifecycle, the two-member review rule, shared drafts, permissions, settlement with and without
+a quote, concurrency, restart and key recovery in the target environment. The migration refuses rollback that would erase
 new financial records; use a reviewed forward recovery or restore procedure.
 
 Document retention follows the accepted
@@ -174,5 +175,4 @@ snapshots follow their document's retention. This implementation makes no GDPR/L
 
 Secure customer links, automated delivery, provider-sourced agreed FX quotes and bank reconciliation
 remain separate follow-ups. Optional organizational mandatory dual approval can be added later;
-it is never a prerequisite for solo or shared operation. Updating remote acceptance criteria for FX and refund work requires separate authorization to
-edit the issue.
+it is never a prerequisite for solo or shared operation.

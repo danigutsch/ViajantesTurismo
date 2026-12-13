@@ -5,7 +5,7 @@ public sealed record GetFinancialReversalDto
 {
     /// <summary>Gets reversed allocation identifiers for a full receipt reversal.</summary>
     public IReadOnlyList<Guid> AllocationIds { get; init; } = [];
-    /// <summary>Gets released EUR credit for an allocation release.</summary>
+    /// <summary>Gets released credit for an allocation release.</summary>
     public decimal? Amount
     {
         get; init;

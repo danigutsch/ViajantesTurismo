@@ -30,7 +30,7 @@ public sealed class PaymentScheduleRevision
     {
         get;
     }
-    /// <summary>Gets the positive EUR obligation.</summary>
+    /// <summary>Gets the obligation in the tour's currency.</summary>
     public PaymentMoney Obligation
     {
         get;
@@ -66,10 +66,10 @@ public sealed class PaymentScheduleRevision
     public bool SelfApproved => Approval?.ActorId == CreatedBy;
 
     /// <summary>Validates and creates a draft schedule revision.</summary>
-    internal static Result<PaymentScheduleRevision> Create(int number, decimal obligation, decimal bookingPrice, IReadOnlyList<PaymentInstallment> installments, string actorId, DateTimeOffset now)
+    internal static Result<PaymentScheduleRevision> Create(int number, Currency currency, decimal obligation, decimal bookingPrice, IReadOnlyList<PaymentInstallment> installments, string actorId, DateTimeOffset now)
     {
-        var money = PaymentMoney.Create(obligation, Currency.Eur);
-        var price = PaymentMoney.Create(bookingPrice, Currency.Eur);
+        var money = PaymentMoney.Create(obligation, currency);
+        var price = PaymentMoney.Create(bookingPrice, currency);
         if (money.IsFailure || price.IsFailure || obligation < 0 || bookingPrice <= 0 || number < 1 || !FinancialApproval.ValidActor(actorId)
             || now == default || now.Offset != TimeSpan.Zero || installments is null || obligation > 0 && installments.Count == 0 || installments.Any(item => item is null)
             || installments.Select(item => item.Id).Distinct().Count() != installments.Count)
@@ -80,11 +80,11 @@ public sealed class PaymentScheduleRevision
         DateOnly previousDate = default;
         foreach (var installment in installments)
         {
-            if (installment.Amount.Amount <= 0 || installment.Amount.Currency != Currency.Eur || installment.Amount.Amount > obligation - sum || installment.DueDate < previousDate)
+            if (installment.Amount <= 0 || installment.Amount > obligation - sum || installment.DueDate < previousDate)
             {
                 return FinancialErrors.Invalid("installments").ConvertError<PaymentScheduleRevision>();
             }
-            sum += installment.Amount.Amount;
+            sum += installment.Amount;
             previousDate = installment.DueDate;
         }
         return sum == obligation ? Result.Ok(new PaymentScheduleRevision(Guid.CreateVersion7(), number, money.Value, price.Value, [.. installments], actorId, now, null, false))
@@ -92,11 +92,11 @@ public sealed class PaymentScheduleRevision
     }
     /// <summary>Exports the revision for persistence.</summary>
     internal PaymentScheduleState ExportState() => new(Id, Number, Obligation.Amount, BookingPrice.Amount,
-        [.. _installments.Select(item => new PaymentInstallmentState(item.Id, item.Amount.Amount, item.DueDate))], CreatedBy, CreatedAt,
+        [.. _installments.Select(item => new PaymentInstallmentState(item.Id, item.Amount, item.DueDate))], CreatedBy, CreatedAt,
         Approval is null ? null : new FinancialApprovalState(Approval.ActorId, Approval.ApprovedAt, Approval.Reason, Approval.ActiveStaffCount), Superseded);
 
     /// <summary>Rebuilds a revision from a stored snapshot, failing when it is inconsistent.</summary>
-    internal static Result<PaymentScheduleRevision> Restore(PaymentScheduleState state)
+    internal static Result<PaymentScheduleRevision> Restore(PaymentScheduleState state, Currency currency)
     {
         if (state.Id == Guid.Empty || state.Installments.IsDefault || state.Installments.Any(item => item is null || item.Id == Guid.Empty))
         {
@@ -112,7 +112,7 @@ public sealed class PaymentScheduleRevision
             }
             installments.Add(PaymentInstallment.Restore(item.Id, validated.Value.Amount, item.DueDate));
         }
-        var result = Create(state.Number, state.Obligation, state.BookingPrice, installments, state.CreatedBy, state.CreatedAt);
+        var result = Create(state.Number, currency, state.Obligation, state.BookingPrice, installments, state.CreatedBy, state.CreatedAt);
         if (result.IsFailure)
         {
             return result;

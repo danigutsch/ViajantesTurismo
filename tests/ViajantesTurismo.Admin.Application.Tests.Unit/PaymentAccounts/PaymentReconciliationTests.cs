@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using TestTraits = ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.TestTraits;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
@@ -65,7 +66,7 @@ public sealed class PaymentReconciliationTests
         // Arrange
         var scenario = new PaymentScenario();
         scenario.ApproveSchedule();
-        var terms = AgreedFxQuote.Create(5m, "recipient", "historical agreement", PaymentScenario.Now.AddHours(-2), PaymentScenario.Now.AddHours(-1), PaymentScenario.Now).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "recipient", "historical agreement", PaymentScenario.Now.AddHours(-2), PaymentScenario.Now.AddHours(-1), PaymentScenario.Now).Value;
         var quote = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, terms, true, "owner", PaymentScenario.Now).Value;
 
         // Act

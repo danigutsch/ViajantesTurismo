@@ -40,6 +40,7 @@ internal static class PaymentCommandExamples
                 new CreatePaymentScheduleDto { ExpectedVersion = 0, Obligation = 100m, Installments = [] }, "actor", key),
             nameof(DraftBookingPaymentQuoteCommand) => new DraftBookingPaymentQuoteCommand(resourceId, new CreatePaymentQuoteDto
             {
+                SettlementCurrency = "BRL",
                 ExpectedVersion = 1,
                 Rate = 6m,
                 Source = "bank",

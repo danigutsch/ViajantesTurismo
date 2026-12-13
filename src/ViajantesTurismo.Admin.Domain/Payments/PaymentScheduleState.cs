@@ -5,8 +5,8 @@ namespace ViajantesTurismo.Admin.Domain.Payments;
 /// <summary>Persisted payment schedule revision.</summary>
 /// <param name="Id">Schedule revision identifier.</param>
 /// <param name="Number">Sequential revision number starting at 1.</param>
-/// <param name="Obligation">Total EUR obligation.</param>
-/// <param name="BookingPrice">Booking price in EUR the schedule was drafted against.</param>
+/// <param name="Obligation">Total obligation in the tour's currency.</param>
+/// <param name="BookingPrice">Booking price the schedule was drafted against.</param>
 /// <param name="Installments">Installments summing to the obligation.</param>
 /// <param name="CreatedBy">Actor who drafted the schedule.</param>
 /// <param name="CreatedAt">UTC draft instant.</param>

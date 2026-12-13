@@ -36,6 +36,7 @@ public sealed class PaymentStateCurrencyTests
     [Theory]
     [InlineData("BRL")]
     [InlineData("EUR")]
+    [InlineData("USD")]
     public void A_payment_account_stores_its_settlement_currency_as_the_iso_code_and_round_trips(string code)
     {
         // Arrange
@@ -82,7 +83,7 @@ public sealed class PaymentStateCurrencyTests
         var installment = scenario.ApproveSchedule();
         scenario.RecordReceipt(50m, 0m, installment);
         var json = JsonSerializer.Serialize(scenario.History.ExportState(), PaymentPersistenceJsonContext.Default.BookingFinancialState);
-        var tampered = json.Replace("\"Currency\":\"EUR\"", "\"Currency\":\"USD\"", StringComparison.Ordinal);
+        var tampered = json.Replace("\"Currency\":\"EUR\"", "\"Currency\":\"JPY\"", StringComparison.Ordinal);
 
         // Act
         var state = JsonSerializer.Deserialize(tampered, PaymentPersistenceJsonContext.Default.BookingFinancialState);

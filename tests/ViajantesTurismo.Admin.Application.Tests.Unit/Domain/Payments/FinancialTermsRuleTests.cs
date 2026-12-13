@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Payments;
@@ -94,8 +95,8 @@ public sealed class FinancialTermsRuleTests
         var stale = current - 1;
         var target = scenario.History.ExportState().Schedules[0].Id;
         var selection = FinancialHistoryTestData.Select(installment.Id, 100m);
-        var settlement = ReceiptSettlement.Create(SharedKernel.BuildingBlocks.Currency.Eur, 100m, 0m).Value;
-        var quote = AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value;
+        var settlement = ReceiptSettlement.Create(Currency.Eur, 100m, 0m).Value;
+        var quote = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value;
 
         // Act
         var result = command switch
@@ -255,7 +256,7 @@ public sealed class FinancialTermsRuleTests
         // Arrange
         var scenario = new PaymentScenario();
         var later = PaymentScenario.Now.AddHours(1);
-        var terms = AgreedFxQuote.Create(5m, "bank", "agreement", later, later.AddHours(1), later).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", later, later.AddHours(1), later).Value;
 
         // Act
         var result = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, 0, terms, false, "owner", PaymentScenario.Now);

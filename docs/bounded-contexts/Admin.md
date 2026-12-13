@@ -197,10 +197,10 @@ Only the Management Web picker constrains input, and only for people using that 
 
 | Project | Usage | Kind |
 | --- | --- | --- |
-| `SharedKernel.BuildingBlocks` `Currency` | ISO 4217 value object; tour pricing carries one of BRL, EUR or USD; payments accept EUR and BRL | Domain value object |
-| `Admin.Domain` payments | Settlement is EUR or BRL only; BRL needs an approved FX quote; `AgreedFxQuote` rounds to cents | Business rules |
+| `SharedKernel.BuildingBlocks` `Currency` | ISO 4217 value object; tour pricing and payments carry one of BRL, EUR or USD | Domain value object |
+| `Admin.Domain` payments | Obligations are kept in the tour's currency; settlement in another currency needs an approved FX quote into it; `AgreedFxQuote` rounds to cents | Business rules |
 | HTTP contracts (`Admin.Contracts.Application`) | Every currency field is the ISO 4217 code string (`BRL`, `EUR`, `USD`); there is no currency enum | Contract |
-| `Admin.Application` command handlers and `PaymentAccountMappings` | Parse request codes with `Currency.Create` and apply `FinancialCurrencies` (tours BRL/EUR/USD, payments EUR/BRL); an invalid code is a field validation error | Validation |
+| `Admin.Application` command handlers and `PaymentAccountMappings` | Parse request codes with `Currency.Create` and apply `FinancialCurrencies` (BRL, EUR or USD); an invalid code is a field validation error | Validation |
 | `Admin.Infrastructure` tour and payment persistence | The tour `Currency` column (`varchar(3)`) and the currency inside protected payment state both store the ISO code | Persistence |
 | `Management.Web` `CurrencyFormatter` | Symbol, display name, selectable code lists, symbol position, and two decimals in invariant culture, all keyed by code | Formatting |
 | `Management.Web` tour and payment pages | Currency pickers list codes from `CurrencyFormatter`; labels come from the display-name mapping | UI |

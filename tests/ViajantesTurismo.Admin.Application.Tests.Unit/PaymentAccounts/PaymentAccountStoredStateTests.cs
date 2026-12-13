@@ -92,7 +92,7 @@ public sealed class PaymentAccountStoredStateTests
             "review-before-creation" => state with { Reviews = [state.Reviews[0] with { ReviewedAt = first.CreatedAt.AddSeconds(-1) }] },
             "review-creator" => state with { Reviews = [state.Reviews[0] with { ReviewerId = first.CreatedBy }] },
             "review-outcome" => state with { Reviews = [state.Reviews[0] with { Outcome = PaymentAccountReviewOutcome.None }] },
-            "recipient-currency" => state with { Revisions = [first with { Recipient = first.Recipient with { SettlementCurrency = Currency.Usd } }, second] },
+            "recipient-currency" => state with { Revisions = [first with { Recipient = first.Recipient with { SettlementCurrency = Currency.Create("JPY").Value } }, second] },
             _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
 

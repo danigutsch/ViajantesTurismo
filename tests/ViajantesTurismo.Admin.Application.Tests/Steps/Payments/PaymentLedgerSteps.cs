@@ -45,7 +45,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
     [Given("an Admin approves an agreed quote of {decimal} BRL per EUR")]
     public void GivenAnApprovedBrlQuote(decimal rate)
     {
-        var quote = AgreedFxQuote.Create(rate, "recipient agreement", "agreed-quote", Now, Now.AddDays(1), Now).Value;
+        var quote = AgreedFxQuote.Create(Currency.Brl, rate, "recipient agreement", "agreed-quote", Now, Now.AddDays(1), Now).Value;
         _quoteId = tourContext.Tour.DraftBookingPaymentQuote(bookingContext.Booking.Id, History.Version, quote, false, "owner", Now).Value;
         tourContext.Tour.ApproveBookingPaymentQuote(bookingContext.Booking.Id, History.Version, _quoteId.Value,
             FinancialApproval.Create("owner", Now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();

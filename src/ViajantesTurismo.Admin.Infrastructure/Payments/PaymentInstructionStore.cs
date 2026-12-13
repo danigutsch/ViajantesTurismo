@@ -93,7 +93,7 @@ internal sealed class PaymentInstructionStore(
             }
             var terms = FrozenPaymentInstruction.Restore(state.Terms);
             var recipient = PaymentRecipientDetails.Restore(state.Recipient);
-            if (terms.IsFailure || recipient.IsFailure || recipient.Value.SettlementCurrency != terms.Value.Currency)
+            if (terms.IsFailure || recipient.IsFailure || recipient.Value.SettlementCurrency != terms.Value.SettlementCurrency)
             {
                 throw new CryptographicException("Protected payment instruction terms are invalid.");
             }

@@ -12,10 +12,10 @@ internal static class PaymentStoredShapeData
     private static readonly DateTimeOffset At = new(2026, 8, 1, 12, 30, 0, TimeSpan.Zero);
     private static readonly DateOnly Due = new(2026, 9, 15);
     private static readonly FinancialApprovalState Approval = new("approver", At, FinancialReason.QuoteAgreed, 2);
-    private static readonly BookingQuoteState Quote = new(Id(20), 6.25m, "bank", "quote-ref", At, At.AddDays(1), false, "creator", At, Approval);
+    private static readonly BookingQuoteState Quote = new(Id(20), Currency.Brl, 6.25m, "bank", "quote-ref", At, At.AddDays(1), false, "creator", At, Approval);
 
     /// <summary>A financial history snapshot with one record in every collection.</summary>
-    public static BookingFinancialState History => new(1, Id(1), 7, At,
+    public static BookingFinancialState History => new(1, Id(1), Currency.Eur, 7, At,
         [new PaymentScheduleState(Id(10), 1, 100.50m, 120m, [new PaymentInstallmentState(Id(11), 100.50m, Due)], "creator", At, Approval, true)],
         [Quote],
         [new PaymentReceiptState(Id(30), Currency.Brl, 628.13m, 1.5m, Due, At, PaymentMethod.BankTransfer, "receipt-ref", "creator", At, [new PaymentSelectionState(Id(11), 100.50m)])],
@@ -33,6 +33,7 @@ internal static class PaymentStoredShapeData
         {
           "SchemaVersion": 1,
           "BookingId": "00000000-0000-0000-0000-000000000001",
+          "Currency": "EUR",
           "Version": 7,
           "LastChangedAt": "2026-08-01T12:30:00+00:00",
           "Schedules": [
@@ -51,6 +52,7 @@ internal static class PaymentStoredShapeData
           "Quotes": [
             {
               "Id": "00000000-0000-0000-0000-000000000020",
+              "SettlementCurrency": "BRL",
               "Rate": 6.25,
               "Source": "bank",
               "Reference": "quote-ref",
@@ -210,7 +212,7 @@ internal static class PaymentStoredShapeData
 
     /// <summary>A payment instruction snapshot settled in BRL against a frozen quote.</summary>
     public static PaymentInstructionSnapshotState Instruction => new(1, Id(1), 2,
-        new PaymentInstructionTermsState(Id(3), Id(4), Id(5), Id(6), Currency.Brl, Id(20), Quote,
+        new PaymentInstructionTermsState(Id(3), Id(4), Id(5), Id(6), Currency.Eur, Currency.Brl, Id(20), Quote,
             [new PaymentInstructionInstallmentState(Id(11), Due, 100.50m, 628.13m, 0.01m)], 100.50m, 628.13m, "instruction-ref", At),
         Recipient, "creator", At);
 
@@ -225,10 +227,12 @@ internal static class PaymentStoredShapeData
             "ScheduleId": "00000000-0000-0000-0000-000000000004",
             "AccountId": "00000000-0000-0000-0000-000000000005",
             "AccountRevisionId": "00000000-0000-0000-0000-000000000006",
-            "Currency": "BRL",
+            "ObligationCurrency": "EUR",
+            "SettlementCurrency": "BRL",
             "QuoteId": "00000000-0000-0000-0000-000000000020",
             "Quote": {
               "Id": "00000000-0000-0000-0000-000000000020",
+              "SettlementCurrency": "BRL",
               "Rate": 6.25,
               "Source": "bank",
               "Reference": "quote-ref",

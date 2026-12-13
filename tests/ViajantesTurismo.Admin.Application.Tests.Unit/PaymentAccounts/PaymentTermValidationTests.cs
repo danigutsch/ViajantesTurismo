@@ -40,7 +40,7 @@ public sealed class PaymentTermValidationTests
         var now = invalid == "time" ? default : invalid == "zone" ? PaymentScenario.Now.ToOffset(TimeSpan.FromHours(1)) : PaymentScenario.Now;
 
         // Act
-        var result = PaymentScheduleRevision.Create(invalid == "number" ? 0 : 1,
+        var result = PaymentScheduleRevision.Create(invalid == "number" ? 0 : 1, Currency.Eur,
             invalid == "negative" ? -100m : invalid == "precision" ? 100.001m : 100m,
             invalid == "price" ? 0m : 100m, installments, invalid == "actor" ? "" : "owner", now);
 
@@ -76,7 +76,7 @@ public sealed class PaymentTermValidationTests
         };
 
         // Act
-        var result = AgreedFxQuote.Create(invalid == "rate" ? 0m : invalid == "precision" ? 5.000000001m : 5m,
+        var result = AgreedFxQuote.Create(Currency.Brl, invalid == "rate" ? 0m : invalid == "precision" ? 5.000000001m : 5m,
             source, invalid == "reference" ? "" : "agreement",
             invalid == "agreement" ? default : invalid == "future" ? now.AddSeconds(1) : invalid == "agreement-zone" ? now.ToOffset(TimeSpan.FromHours(1)) : now,
             invalid == "expiry" ? now : invalid == "expiry-zone" ? now.AddHours(1).ToOffset(TimeSpan.FromHours(1)) : now.AddHours(1),
@@ -91,7 +91,7 @@ public sealed class PaymentTermValidationTests
     {
         // Arrange
         var now = PaymentScenario.Now;
-        var quote = AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value;
+        var quote = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value;
 
         // Act
         var overflow = quote.Settle(decimal.MaxValue);
@@ -149,7 +149,7 @@ public sealed class PaymentTermValidationTests
     {
         // Arrange
         var installment = PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value;
-        var draft = PaymentScheduleRevision.Create(1, 100m, 100m, [installment], "owner", PaymentScenario.Now).Value;
+        var draft = PaymentScheduleRevision.Create(1, Currency.Eur, 100m, 100m, [installment], "owner", PaymentScenario.Now).Value;
         var approved = draft.Approve(FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.InitialObligation, true).Value).ExportState();
         var state = invalid switch
         {
@@ -163,7 +163,7 @@ public sealed class PaymentTermValidationTests
         };
 
         // Act
-        var restored = PaymentScheduleRevision.Restore(state);
+        var restored = PaymentScheduleRevision.Restore(state, Currency.Eur);
 
         // Assert
         restored.IsFailure.ShouldBeTrue();
@@ -176,13 +176,13 @@ public sealed class PaymentTermValidationTests
         var now = PaymentScenario.Now;
         var euro = PaymentMoney.Create(100m, Currency.Eur).Value;
         var real = PaymentMoney.Create(100m, Currency.Brl).Value;
-        var quote = AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value;
+        var quote = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value;
         var approval = FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value;
         var receipt = ReceiptSettlement.Create(Currency.Eur, 100m, 1m).Value;
 
         // Act
         var sameMoney = PaymentMoney.Create(100m, Currency.Eur).Value;
-        var sameQuote = AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value;
+        var sameQuote = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value;
         var sameApproval = FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value;
         var sameReceipt = ReceiptSettlement.Create(Currency.Eur, 100m, 1m).Value;
 

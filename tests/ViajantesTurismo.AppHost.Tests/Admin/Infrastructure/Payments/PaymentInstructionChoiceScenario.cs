@@ -23,7 +23,7 @@ internal static class PaymentInstructionChoiceScenario
         var history = booking.FinancialHistory.ShouldNotBeNull();
         tour.ApproveBookingPaymentSchedule(booking.Id, history.Version, schedule,
             FinancialApproval.Create("owner", now, FinancialReason.InitialObligation, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var amount = settled.Amount.Amount;
+        var amount = settled.Amount;
         var selection = InstallmentAllocation.Create(settled.Id, amount).Value;
         var receipt = tour.RecordBookingReceipt(booking.Id, history.Version, ReceiptSettlement.Create(Currency.Eur, amount, 0m).Value,
             DateOnly.FromDateTime(now.UtcDateTime), now, PaymentMethod.BankTransfer, "settled-installment", [selection], "owner", now,
@@ -32,7 +32,7 @@ internal static class PaymentInstructionChoiceScenario
         history.ApproveReconciliation(history.Version, reconciliation,
             FinancialApproval.Create("owner", now, FinancialReason.LateReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
 
-        var terms = AgreedFxQuote.Create(5m, "synthetic source", "synthetic reference", now, now.AddDays(1), now).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "synthetic source", "synthetic reference", now, now.AddDays(1), now).Value;
         var approval = FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value;
         var withdrawn = history.DraftQuote(history.Version, terms, false, "owner", now).Value;
         history.ApproveQuote(history.Version, withdrawn, approval, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();

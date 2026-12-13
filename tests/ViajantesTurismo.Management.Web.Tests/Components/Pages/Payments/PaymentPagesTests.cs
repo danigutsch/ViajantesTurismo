@@ -396,7 +396,7 @@ public sealed class PaymentPagesTests : BunitContext
         Handler.FinancialHistory = PaymentPageData.InstructionChoiceHistory(bookingId, eligibleCount: 3);
         Handler.UnavailableChoiceSection = unavailable;
         var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
-        page.WaitForAssertion(() => page.Markup.ShouldContain("Approve a EUR schedule before generating instructions", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.Markup.ShouldContain("Approve a schedule before generating instructions", StringComparison.Ordinal));
         var quoteControlsBeforeRefresh = page.FindAll(quote).Count;
         Handler.UnavailableChoiceSection = null;
 
@@ -425,7 +425,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.Find("nav[aria-label='Approved quote pages'] button:last-child").Click();
 
         // Assert
-        page.WaitForAssertion(() => page.Markup.ShouldContain("Approve a EUR schedule before generating instructions", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.Markup.ShouldContain("Approve a schedule before generating instructions", StringComparison.Ordinal));
         page.FindAll("#instruction-quote").ShouldBeEmpty();
         page.Markup.ShouldNotContain("Save generated unapproved draft", StringComparison.Ordinal);
         Handler.Payloads.ShouldBeEmpty();
@@ -1238,7 +1238,7 @@ public sealed class PaymentPagesTests : BunitContext
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
         page.WaitForAssertion(() => page.Find("#reconcile-instruction"));
         page.Find("#reconcile-instruction").Change("00000022-1111-1111-1111-111111111111");
-        page.Find("#reconcile-eur").Change("50");
+        page.Find("#reconcile-credit").Change("50");
 
         // Act
         page.FindAll("button").ShouldHaveSingleItem(item => item.TextContent == "View sensitive evidence references (audited)").Click();

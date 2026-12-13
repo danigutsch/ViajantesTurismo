@@ -1,4 +1,5 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -17,7 +18,7 @@ internal static class FinancialHistoryTestData
     public static FinancialApproval Approval(FinancialReason reason, string actorId = "owner") =>
         FinancialApproval.Create(actorId, PaymentScenario.Now, reason, true).Value;
 
-    /// <summary>Selects an exact EUR amount for an installment or allocation.</summary>
+    /// <summary>Selects an exact amount for an installment or allocation.</summary>
     public static InstallmentAllocation Select(Guid targetId, decimal amount) => InstallmentAllocation.Create(targetId, amount).Value;
 
     /// <summary>Drafts and approves first terms with one installment per amount, due on consecutive days.</summary>
@@ -33,12 +34,30 @@ internal static class FinancialHistoryTestData
     public static Guid DraftQuote(PaymentScenario scenario, decimal rate, bool forRefund) =>
         DraftQuote(scenario, rate, forRefund, PaymentScenario.Now, PaymentScenario.Now.AddHours(1));
 
-    /// <summary>Drafts a quote with explicit agreement and expiry instants, recorded at the scenario instant.</summary>
+    /// <summary>Drafts a BRL quote with explicit agreement and expiry instants, recorded at the scenario instant.</summary>
     public static Guid DraftQuote(PaymentScenario scenario, decimal rate, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
     {
         var now = PaymentScenario.Now;
-        var terms = AgreedFxQuote.Create(rate, "bank", "agreement", agreedAt, expiresAt, now).Value;
-        return scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.Booking.FinancialHistory?.Version ?? 0, terms, forRefund, "owner", now).Value;
+        return DraftQuote(scenario, AgreedFxQuote.Create(Currency.Brl, rate, "bank", "agreement", agreedAt, expiresAt, now).Value, forRefund).Value;
+    }
+
+    /// <summary>Drafts and approves a quote into the given currency, agreed at the scenario instant and valid for one hour.</summary>
+    public static Guid ApproveQuote(PaymentScenario scenario, Currency settlementCurrency, decimal rate, bool forRefund)
+    {
+        var quote = DraftQuote(scenario, Terms(settlementCurrency, rate), forRefund).Value;
+        ApproveQuote(scenario, quote);
+        return quote;
+    }
+
+    /// <summary>Agrees a rate into the given currency at the scenario instant, valid for one hour.</summary>
+    public static AgreedFxQuote Terms(Currency settlementCurrency, decimal rate) =>
+        AgreedFxQuote.Create(settlementCurrency, rate, "bank", "agreement", PaymentScenario.Now, PaymentScenario.Now.AddHours(1), PaymentScenario.Now).Value;
+
+    /// <summary>Drafts a quote with the given terms, recorded at the scenario instant.</summary>
+    public static Result<Guid> DraftQuote(PaymentScenario scenario, AgreedFxQuote terms, bool forRefund)
+    {
+        var now = PaymentScenario.Now;
+        return scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.Booking.FinancialHistory?.Version ?? 0, terms, forRefund, "owner", now);
     }
 
     /// <summary>Drafts and approves a quote agreed at the scenario instant and valid for one hour.</summary>
@@ -49,9 +68,17 @@ internal static class FinancialHistoryTestData
     public static Guid ApproveQuote(PaymentScenario scenario, decimal rate, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
     {
         var quote = DraftQuote(scenario, rate, forRefund, agreedAt, expiresAt);
-        scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote, Approval(FinancialReason.QuoteAgreed), TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+        ApproveQuote(scenario, quote);
         return quote;
     }
+
+    private static void ApproveQuote(PaymentScenario scenario, Guid quote) =>
+        scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote, Approval(FinancialReason.QuoteAgreed), TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
+
+    /// <summary>Records a receipt in the given currency, settled at the scenario instant with one proposed allocation.</summary>
+    public static Guid RecordReceipt(PaymentScenario scenario, Currency currency, decimal gross, PaymentInstallment installment, decimal proposedCredit) =>
+        scenario.Tour.RecordBookingReceipt(scenario.Booking.Id, scenario.History.Version, ReceiptSettlement.Create(currency, gross, 0m).Value,
+            BusinessDate, PaymentScenario.Now, PaymentMethod.BankTransfer, "receipt", [Select(installment.Id, proposedCredit)], "owner", PaymentScenario.Now, BusinessDate).Value;
 
     /// <summary>Records a BRL receipt settled at the scenario instant with one proposed allocation.</summary>
     public static Guid RecordBrlReceipt(PaymentScenario scenario, decimal gross, PaymentInstallment installment, decimal proposedEuro) =>
@@ -62,7 +89,7 @@ internal static class FinancialHistoryTestData
         scenario.Tour.RecordBookingReceipt(scenario.Booking.Id, scenario.History.Version, ReceiptSettlement.Create(Currency.Brl, gross, 0m).Value,
             BusinessDate, settledAt, PaymentMethod.BankTransfer, "brl-receipt", [Select(installment.Id, proposedEuro)], "owner", PaymentScenario.Now, BusinessDate).Value;
 
-    /// <summary>Drafts a reconciliation crediting EUR to a receipt with the given allocations.</summary>
+    /// <summary>Drafts a reconciliation crediting a receipt with the given allocations.</summary>
     public static Guid DraftReconciliation(PaymentScenario scenario, Guid receipt, decimal credit, Guid? quote, params InstallmentAllocation[] allocations) =>
         scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, credit, quote, allocations, "owner", PaymentScenario.Now).Value;
 

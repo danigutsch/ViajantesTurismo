@@ -3,7 +3,7 @@ using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Contracts.Http;
 
-/// <summary>Provides typed access to EUR booking terms, actual settlement, allocations and append-only corrections.</summary>
+/// <summary>Provides typed access to booking terms, actual settlement, allocations and append-only corrections.</summary>
 public interface IBookingPaymentsApiClient
 {
     /// <summary>Gets authoritative balances and requested masked financial windows.</summary>

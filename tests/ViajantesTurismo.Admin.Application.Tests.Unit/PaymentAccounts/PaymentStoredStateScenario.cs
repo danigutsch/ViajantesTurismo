@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
 
@@ -17,7 +18,7 @@ internal static class PaymentStoredStateScenario
         var reconciliation = history.DraftReconciliation(history.Version, receipt, 120m, null,
             [InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", now).Value;
         history.ApproveReconciliation(history.Version, reconciliation, FinancialApproval.Create("owner", now, FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var quote = history.DraftQuote(history.Version, AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value, false, "owner", now).Value;
+        var quote = history.DraftQuote(history.Version, AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value, false, "owner", now).Value;
         history.ApproveQuote(history.Version, quote, FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var allocation = history.ExportState().Allocations.Single();
         var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, history.Version, receipt, 20m, 20m, 20m, null,

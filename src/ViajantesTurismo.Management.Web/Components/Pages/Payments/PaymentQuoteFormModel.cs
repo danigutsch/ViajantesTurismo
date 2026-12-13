@@ -3,7 +3,9 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 /// <summary>Editable form state for an exchange-rate quote.</summary>
 internal sealed class PaymentQuoteFormModel
 {
-    /// <summary>Agreed exchange rate in Brazilian reais per euro.</summary>
+    /// <summary>ISO 4217 code of the currency the quote settles in.</summary>
+    public string SettlementCurrency { get; set; } = string.Empty;
+    /// <summary>Agreed settlement units per unit of the tour's currency.</summary>
     public decimal Rate
     {
         get; set;

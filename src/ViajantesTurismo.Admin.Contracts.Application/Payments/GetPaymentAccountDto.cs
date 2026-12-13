@@ -3,7 +3,7 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// <summary>Contains masked recipient information and approval/review metadata.</summary>
 public sealed record GetPaymentAccountDto
 {
-    /// <summary>Gets the ISO 4217 account settlement currency code, EUR or BRL.</summary>
+    /// <summary>Gets the ISO 4217 account settlement currency code; BRL, EUR or USD.</summary>
     public required string SettlementCurrency
     {
         get; init;

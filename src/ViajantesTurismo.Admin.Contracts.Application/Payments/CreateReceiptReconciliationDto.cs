@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Saves a proposed EUR credit and explicit allocations without settling debt.</summary>
+/// <summary>Saves a proposed credit and explicit allocations without settling debt.</summary>
 public sealed record CreateReceiptReconciliationDto
 {
     /// <summary>Gets ExpectedVersion.</summary>

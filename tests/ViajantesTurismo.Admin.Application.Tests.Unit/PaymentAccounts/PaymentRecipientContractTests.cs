@@ -93,7 +93,7 @@ public sealed class PaymentRecipientContractTests
         };
         input = field switch
         {
-            "currency" => input with { SettlementCurrency = "USD" },
+            "currency" => input with { SettlementCurrency = "JPY" },
             "currency-malformed" => input with { SettlementCurrency = "E1R" },
             "currency-unknown" => input with { SettlementCurrency = "ZZZ" },
             "currency-empty" => input with { SettlementCurrency = "" },

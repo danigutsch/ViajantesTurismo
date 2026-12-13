@@ -76,7 +76,7 @@
             @if (_model.Kind == PaymentAccountKindDto.Iban)
             {
                 <FormField Label="Bank-checked settlement currency" InputId="account-currency" For="() => _model.SettlementCurrency">
-                    <InputSelect id="account-currency" class="form-select" @bind-Value="_model.SettlementCurrency" @attributes="context">@foreach (var isoCode in CurrencyChoices.Settlement.Select(currency => currency.Code)) { <option value="@isoCode">@isoCode</option> }</InputSelect>
+                    <InputSelect id="account-currency" class="form-select" @bind-Value="_model.SettlementCurrency" @attributes="context">@foreach (var isoCode in CurrencyChoices.All.Select(currency => currency.Code)) { <option value="@isoCode">@isoCode</option> }</InputSelect>
                 </FormField>
                 <FormField Label="IBAN (uppercase, no spaces)" InputId="account-iban" For="() => _model.Iban">
                     <InputText id="account-iban" class="form-control" autocomplete="off" @bind-Value="_model.Iban" @attributes="context" />

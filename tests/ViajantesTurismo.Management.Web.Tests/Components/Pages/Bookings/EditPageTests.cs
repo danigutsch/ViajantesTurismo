@@ -719,7 +719,7 @@ public sealed class EditPageTests : BunitContext
     [InlineData("BRL")]
     [InlineData("USD")]
     [InlineData("EUR")]
-    public void Shows_the_absolute_discount_currency_and_keeps_payment_totals_in_euros(string currency)
+    public void Shows_the_absolute_discount_and_the_payment_totals_in_the_booking_currency(string currency)
     {
         // Arrange
         var booking = BuildBookingDto(
@@ -741,8 +741,8 @@ public sealed class EditPageTests : BunitContext
         cut.Find("#totalPrice").GetAttribute(ValueAttributeName).ShouldBe(MoneyText.Of(booking.TotalPrice, currency));
         var payments = cut.FindAll(".card-header").ShouldHaveSingleItem(header => header.TextContent.Contains("Payments", StringComparison.Ordinal));
         var paymentAmounts = payments.NextElementSibling.ShouldNotBeNull();
-        paymentAmounts.QuerySelector(".h5.text-success").ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, "EUR"));
-        paymentAmounts.QuerySelector(".h5.text-danger").ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, "EUR"));
+        paymentAmounts.QuerySelector(".h5.text-success").ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, currency));
+        paymentAmounts.QuerySelector(".h5.text-danger").ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, currency));
 
         var label = cut.Find("label[for='discountAmount']");
         label.TextContent.ShouldContain($"Discount Amount ({currency})", StringComparison.Ordinal);
