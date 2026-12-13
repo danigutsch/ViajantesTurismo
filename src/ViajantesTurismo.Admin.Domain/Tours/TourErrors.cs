@@ -202,7 +202,7 @@ public static class TourErrors
     /// Indicates that maximum capacity cannot be reduced below the current number of confirmed bookings.
     /// </summary>
     /// <param name="newMaxCustomers">The new maximum capacity requested.</param>
-    /// <param name="currentCustomerCount">The current number of confirmed customers.</param>
+    /// <param name="currentCustomerCount">The current number of customers with a confirmed or completed booking.</param>
     /// <returns>A Result representing the error.</returns>
     public static Result CannotReduceCapacityBelowCurrentBookings(int newMaxCustomers, int currentCustomerCount) =>
         Result.Invalid(

@@ -122,7 +122,7 @@ public sealed class TourGridPrerenderTests(HostedTestFixture fixture)
 
         var fullRow = capacityPage.Value.ShouldNotBeNull().Items[0];
         fullRow.Id.ShouldBe(full.Id);
-        fullRow.CurrentCustomerCount.ShouldBe(3);
+        fullRow.CurrentCustomerCount.ShouldBe(4);
         fullRow.AvailableSpots.ShouldBe(full.AvailableSpots);
         fullRow.IsFullyBooked.ShouldBe(full.IsFullyBooked);
         fullRow.IsAtMinimumCapacity.ShouldBe(full.IsAtMinimumCapacity);

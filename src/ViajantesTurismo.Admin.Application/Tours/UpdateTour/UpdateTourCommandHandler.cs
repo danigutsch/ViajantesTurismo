@@ -1,4 +1,5 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.InputNormalization;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -33,7 +34,7 @@ public sealed class UpdateTourCommandHandler(
             return ConcurrencyConflictResults.Stale();
         }
 
-        if (await tourStore.IdentifierExistsExcluding(command.Identifier, command.TourId, ct))
+        if (await tourStore.IdentifierExistsExcluding(StringSanitizer.Sanitize(command.Identifier), command.TourId, ct))
         {
             return TourErrors.IdentifierAlreadyExists();
         }

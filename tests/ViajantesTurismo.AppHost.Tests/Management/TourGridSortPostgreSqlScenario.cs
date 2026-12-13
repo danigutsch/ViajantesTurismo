@@ -26,7 +26,7 @@ internal static class TourGridSortPostgreSqlScenario
                 Name: $"{names[index % names.Length]} {index:D2}",
                 Schedule: new TourScheduleOptions(start, start.AddDays(AdminDomainLimits.MinimumTourDurationDays + index % 7)),
                 Pricing: new TourPricingOptions(BasePrice: 210m + index * 7 % 11, Currency: currencies[index % currencies.Length]),
-                Capacity: new TourCapacityOptions(MinCustomers: 2, MaxCustomers: 3)));
+                Capacity: new TourCapacityOptions(MinCustomers: 2, MaxCustomers: 4)));
         }).ToArray();
         var customers = Enumerable.Range(0, 6).Select(index =>
             EntityBuilders.BuildCustomer(new CustomerOptions(Email: $"tour-grid-sort-{index}@example.test"))).ToArray();

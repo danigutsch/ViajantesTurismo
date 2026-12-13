@@ -73,7 +73,7 @@ The Admin context manages tour operations, customer information, and booking lif
 - End date must be after start date with minimum 5 days duration
 - All prices must be > 0 and <= 100,000 (strictly positive)
 - Capacity: 1 <= minCustomers <= maxCustomers <= 20
-- Cannot reduce maximum capacity below current confirmed bookings
+- Cannot reduce maximum capacity below the customers of confirmed and completed bookings
 - Bookings can only be created/modified through Tour methods (aggregate boundary)
 - Cannot retire a tour with pending or confirmed bookings
 
@@ -185,7 +185,7 @@ What staff can change after creation:
 | --- | --- | --- |
 | Booking | Room type, bikes, companion, notes, and discount (type, amount, reason). Price components recalculate. | Tour, principal customer, booking date, and identifier. Cancelled and completed bookings reject changes. A companion change is refused while a disposition hold restrains a document of the booking. |
 | Customer | Personal data, contact details, physical measurements for bike sizing, and accommodation preferences including the preferred companion. | None beyond validation. |
-| Tour | Name, base price, single room supplement, bike prices, included services, capacity, and schedule. The edit page warns when a schedule change affects existing bookings. | Identifier and currency cannot change once the tour has bookings. Capacity cannot drop below confirmed bookings. |
+| Tour | Name, base price, single room supplement, bike prices, included services, capacity, and schedule. The edit page warns when a schedule change affects existing bookings. | Identifier and currency cannot change once the tour has bookings. Capacity cannot drop below the customers of confirmed and completed bookings. |
 
 Changing a booking in place keeps its identifier and payment history, instead of cancelling and recreating it.
 

@@ -1,4 +1,5 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.InputNormalization;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain;
@@ -28,7 +29,7 @@ public sealed class CreateTourCommandHandler(
             return CreationErrors.AlreadyCreated().ConvertError<Guid>();
         }
 
-        if (await tourStore.IdentifierExists(command.Identifier, ct))
+        if (await tourStore.IdentifierExists(StringSanitizer.Sanitize(command.Identifier), ct))
         {
             return TourErrors.IdentifierAlreadyExists().ConvertError<Guid>();
         }

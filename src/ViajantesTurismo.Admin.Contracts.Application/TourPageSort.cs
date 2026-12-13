@@ -21,6 +21,6 @@ public enum TourPageSort
     /// <summary>Orders by the tour's base price.</summary>
     Price,
 
-    /// <summary>Orders by the current number of confirmed travelers.</summary>
+    /// <summary>Orders by the number of travelers with a confirmed or completed booking.</summary>
     CurrentCustomerCount
 }

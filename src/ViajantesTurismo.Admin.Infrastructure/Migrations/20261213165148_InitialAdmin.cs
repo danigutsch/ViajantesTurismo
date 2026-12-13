@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213104213_InitialAdmin : Migration
+public partial class _20261213165148_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -1228,12 +1228,6 @@ public partial class _20261213104213_InitialAdmin : Migration
             name: "IX_Tours_Identifier",
             table: "Tours",
             column: "Identifier",
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "IX_Tours_Name",
-            table: "Tours",
-            column: "Name",
             unique: true);
 
         migrationBuilder.CreateIndex(

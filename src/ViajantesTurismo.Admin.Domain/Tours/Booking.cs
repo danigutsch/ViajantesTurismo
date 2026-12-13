@@ -139,9 +139,14 @@ public sealed partial class Booking : IEntity<Guid>
     public bool IsPending => Status == BookingStatus.Pending;
 
     /// <summary>
-    /// Gets whether the booking is confirmed and should count toward tour capacity.
+    /// Gets whether the booking is confirmed.
     /// </summary>
     public bool IsConfirmed => Status == BookingStatus.Confirmed;
+
+    /// <summary>
+    /// Gets whether the travelers of the booking count toward the capacity of the tour. They keep their places once the booking is completed.
+    /// </summary>
+    public bool OccupiesPlaces => Status is BookingStatus.Confirmed or BookingStatus.Completed;
 
     /// <summary>
     /// Gets the number of customers represented by this booking.

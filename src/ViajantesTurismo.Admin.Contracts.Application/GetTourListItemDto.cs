@@ -15,7 +15,7 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// <param name="Currency">The ISO 4217 currency code for the prices.</param>
 /// <param name="MinCustomers">The minimum number of customers for the tour.</param>
 /// <param name="MaxCustomers">The maximum tour capacity.</param>
-/// <param name="CurrentCustomerCount">The confirmed principals and companions.</param>
+/// <param name="CurrentCustomerCount">The principals and companions of confirmed and completed bookings.</param>
 /// <param name="AvailableSpots">The remaining capacity.</param>
 /// <param name="IsFullyBooked">Whether the tour has reached maximum capacity.</param>
 /// <param name="IsAtMinimumCapacity">Whether the tour has reached minimum capacity.</param>

@@ -815,15 +815,15 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task SaveEntities_does_not_translate_an_unrelated_unique_constraint()
+    public async Task SaveEntities_does_not_report_an_unrelated_unique_constraint_as_a_document_conflict()
     {
         // Act
         Func<Task> save = async () => await Scenario.SaveDuplicateTourIdentifier(
             TestContext.Current.CancellationToken);
 
         // Assert
-        var updateException = await save.ShouldThrow<DbUpdateException>();
-        updateException.ShouldNotBeOfType<DocumentRevisionConflictException>();
+        var uniqueException = await save.ShouldThrow<UniqueConstraintViolationException>();
+        var updateException = uniqueException.InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
         postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
         postgresException.ConstraintName.ShouldBe("IX_Tours_Identifier");
