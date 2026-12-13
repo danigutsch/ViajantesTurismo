@@ -75,52 +75,6 @@ jobs:
           path: TestResults/selection/**
           retention-days: 7
 
-  calculate-version:
-    needs: detect-changes
-    if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && needs.detect-changes.outputs.build_required == 'true' }}
-    name: Calculate Version
-    runs-on: ${{ vars.CI_UBUNTU_RUNNER }}
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    outputs:
-      base_version: ${{ steps.version.outputs.base_version }}
-      source_tag: ${{ steps.version.outputs.source_tag }}
-      version_json: ${{ steps.version.outputs.version_json }}
-      sem_ver: ${{ steps.version.outputs.sem_ver }}
-      release_impact: ${{ steps.version.outputs.release_impact }}
-      package_version: ${{ steps.version.outputs.package_version }}
-      assembly_version: ${{ steps.version.outputs.assembly_version }}
-      file_version: ${{ steps.version.outputs.file_version }}
-      informational_version: ${{ steps.version.outputs.informational_version }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up CI prerequisites
-        uses: ./.github/actions/setup-ci-prerequisites
-        with:
-          sharedkernel-library-root: ${{ vars.SHAREDKERNEL_LIBRARY_ROOT }}
-          sharedkernel-candidate-feed: ${{ vars.SHAREDKERNEL_CANDIDATE_FEED }}
-          trust-dev-certificate: "false"
-
-      - name: Calculate release version
-        id: version
-        shell: bash
-        env:
-          RUN_NUMBER: ${{ github.run_number }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          dotnet release \
-            calculate \
-            --run-number "${RUN_NUMBER}" \
-            --sha "${SOURCE_SHA}" \
-            --github-output "${GITHUB_OUTPUT}" \
-            --github-summary "${GITHUB_STEP_SUMMARY}"
-
   test-slices:
     name: ${{ matrix.display_name }}
     needs:
@@ -659,7 +613,6 @@ jobs:
     name: CI Run Manifest
     needs:
       - detect-changes
-      - calculate-version
       - test-slices
       - build-and-test
       - solution-build
@@ -678,7 +631,6 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BUILD_REQUIRED: ${{ needs.detect-changes.outputs.build_required }}
           DETECT_RESULT: ${{ needs.detect-changes.result }}
-          VERSION_RESULT: ${{ needs.calculate-version.result }}
           TEST_RESULT: ${{ needs.test-slices.result }}
           BUILD_AND_TEST_RESULT: ${{ needs.build-and-test.result }}
           SOLUTION_BUILD_RESULT: ${{ needs.solution-build.result }}
@@ -699,7 +651,6 @@ jobs:
             buildRequired: (env.BUILD_REQUIRED | if . == "true" then true elif . == "false" then false else null end),
             jobResults: {
               "detect-changes": env.DETECT_RESULT,
-              "calculate-version": env.VERSION_RESULT,
               "test-slices": env.TEST_RESULT,
               "build-and-test": env.BUILD_AND_TEST_RESULT,
               "solution-build": env.SOLUTION_BUILD_RESULT,

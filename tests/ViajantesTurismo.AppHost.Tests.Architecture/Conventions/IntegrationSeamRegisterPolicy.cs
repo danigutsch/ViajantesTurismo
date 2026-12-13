@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace ViajantesTurismo.AppHost.Tests.Architecture.Conventions;
 
@@ -168,8 +170,42 @@ internal static class IntegrationSeamRegisterPolicy
         }
 
         var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file).GetRoot();
-        return NamingConventionTestsHelpers.FindXunitMethods(root)
+        return FindXunitMethods(root)
             .Any(method => method.Body is { Statements.Count: > 0 } || method.ExpressionBody is not null);
+    }
+
+    /// <summary>Finds xUnit fact and theory declarations, including qualified and aliased attributes.</summary>
+    private static IEnumerable<MethodDeclarationSyntax> FindXunitMethods(SyntaxNode root)
+    {
+        var xunitAliases = root.DescendantNodes()
+            .OfType<UsingDirectiveSyntax>()
+            .Where(static directive => directive.Alias is not null && directive.Name is not null)
+            .Where(static directive => IsQualifiedXunitAttribute(directive.Name?.ToString()))
+            .Select(static directive => directive.Alias?.Name.Identifier.ValueText)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        return root.DescendantNodes().OfType<MethodDeclarationSyntax>()
+            .Where(method => method.AttributeLists
+                .SelectMany(static list => list.Attributes)
+                .Any(attribute => IsXunitAttribute(attribute.Name, xunitAliases)));
+    }
+
+    private static bool IsXunitAttribute(NameSyntax name, HashSet<string> aliases)
+    {
+        var attributeName = name.ToString();
+        return aliases.Contains(attributeName)
+            || attributeName is "Fact" or "FactAttribute" or "Theory" or "TheoryAttribute"
+            || IsQualifiedXunitAttribute(attributeName);
+    }
+
+    private static bool IsQualifiedXunitAttribute(string? name)
+    {
+        var normalizedName = name?.Replace("global::", string.Empty, StringComparison.Ordinal);
+        return normalizedName is "Xunit.Fact"
+            or "Xunit.FactAttribute"
+            or "Xunit.Theory"
+            or "Xunit.TheoryAttribute";
     }
 
     private static string Read(JsonElement item, string property) => item.GetProperty(property).GetString()

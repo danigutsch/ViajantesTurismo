@@ -7,8 +7,8 @@ Operational details for the primary GitHub Actions workflow in
 
 The CI workflow runs on pull request activity (`opened`, `labeled` for explicit `ci:rerun`, `synchronize`,
 `reopened`, and `ready_for_review`), every push to `main`, on merge queue checks
-(`merge_group`), on a nightly `schedule`, and on `workflow_dispatch`. It defines multiple test slices, a version
-calculation job, a solution build, a changed-code coverage gate, a lint job, and the shared change-detection gate.
+(`merge_group`), on a nightly `schedule`, and on `workflow_dispatch`. It defines multiple test slices, a solution
+build, a changed-code coverage gate, a lint job, and the shared change-detection gate.
 
 The workflow-level concurrency policy cancels stale runs for non-`main` refs but preserves
 in-flight `main` runs. This keeps pull request iteration responsive while ensuring the
@@ -24,22 +24,6 @@ Set that variable to the current repository CI baseline runner.
 
 > **Note:** When `CI_UBUNTU_RUNNER` points to a preview hosted runner image, queue time
 > and image behavior may be less stable than GA runner images.
-
-### Calculate Version
-
-| Attribute | Value |
-| --- | --- |
-| Job key | `calculate-version` |
-| Job name | `Calculate Version` |
-| Runner | Repository CI baseline |
-
-For build-relevant changes, this job waits for selection, checks out full history, stages the pinned SharedKernel
-candidate through `setup-ci-prerequisites`, restores the local tools, and runs
-`dotnet release calculate` with its values passed through `env:`. The tool finds the latest `v*` SemVer tag when one exists;
-otherwise it uses `0.1.0` as the base while the repository has no versioned release tags. It feeds
-commit messages into `dotnet release compute` and exposes the calculated SemVer, release impact,
-package version, assembly version, file version, informational version, base version, source tag, and
-raw JSON as job outputs for later release workflow steps.
 
 ### Test slices
 
@@ -92,7 +76,7 @@ that CI can combine `actions/setup-dotnet` built-in caching with locked-mode res
 keeps the dependency graph reproducible across pull requests and merge commits while giving
 the cache a stable key source.
 
-Documentation-only changes skip the entire test matrix, version calculation, and solution build on
+Documentation-only changes skip the entire test matrix and the solution build on
 both pull requests and `main` pushes; selection builds only the CI tool. Required `Build and Test` and
 `Quality Gate` still report successful results from validated selection evidence. `Lint` validates
 Markdown, links, line endings, and metadata, and secret scanning still runs. Package READMEs, scripts,
