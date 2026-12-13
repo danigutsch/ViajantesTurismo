@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Net.Http.Headers;
 using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
@@ -127,8 +126,7 @@ internal static class CatalogPublicContentEndpoints
             return TypedResults.BadRequest();
         }
 
-        IfMatchCondition? ifMatch = null;
-        if (context.Request.Headers.ContainsKey(HeaderNames.IfMatch) && !IfMatchCondition.TryRead(context.Request, out ifMatch, out var problem))
+        if (!IfMatchCondition.TryReadOptional(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
