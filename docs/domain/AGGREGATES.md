@@ -87,7 +87,7 @@ The Admin context manages tour operations, customer information, and booking lif
 - Companion bike: Cannot specify companion bike type without a companion customer
 - Discount: If absolute, cannot exceed subtotal
 - Final price: Must be > 0 after discount
-- Percentage discount: Cannot exceed 100%
+- Percentage discount: Cannot exceed 100% or have more than two decimals
 - Cannot modify Cancelled or Completed bookings (returns Conflict status)
 - Companion cannot be added, replaced or removed while a disposition hold restrains a document of the booking
   (returns Conflict status)
@@ -171,7 +171,8 @@ Booking prices:
   it), so it always agrees with its components.
 - `Discount` is a value object with a type (`None`, `Percentage`, `Absolute`), an amount, and a reason. The amount of a
   percentage discount is rounded to cents, half away from zero, so every total is payable. A percentage cannot exceed
-  100%, an absolute discount cannot exceed the subtotal, and the final price must stay above zero.
+  100% and is rejected, not rounded, when it has more than two decimals. An absolute discount cannot exceed the
+  subtotal, and the final price must stay above zero.
 - A discount that lowers the price requires a reason of 10 to 500 characters as an audit trail. `Discount.Create`
   rejects a missing reason on the `reason` field, and the request contract (`DiscountValidation`) rejects it first.
   A zero-amount discount needs no reason. Stored discounts may have no reason: an erasure clears it, and bookings

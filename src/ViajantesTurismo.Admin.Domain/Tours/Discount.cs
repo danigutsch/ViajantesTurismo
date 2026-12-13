@@ -29,7 +29,7 @@ public sealed class Discount : ValueObject
 
     /// <summary>
     /// Gets the discount amount.
-    /// For Percentage: value between 0 and 100 (e.g. 15 = 15%).
+    /// For Percentage: value between 0 and 100 with at most two decimals (e.g. 15 = 15%).
     /// For Absolute: the fixed amount in the booking currency.
     /// </summary>
     public decimal Amount
@@ -100,24 +100,12 @@ public sealed class Discount : ValueObject
             errors.Add(DiscountErrors.PercentageExceedsMaximum());
         }
 
-        if (string.IsNullOrWhiteSpace(sanitizedReason))
+        if (type == DiscountType.Percentage && decimal.Round(amount, AdminDomainLimits.MaxDiscountPercentageDecimals) != amount)
         {
-            if (sanitizedAmount > 0)
-            {
-                errors.Add(DiscountErrors.ReasonRequired());
-            }
+            errors.Add(DiscountErrors.PercentageTooPrecise());
         }
-        else
-        {
-            if (sanitizedReason.Length < AdminDomainLimits.MinDiscountReasonLength)
-            {
-                errors.Add(DiscountErrors.ReasonTooShort(AdminDomainLimits.MinDiscountReasonLength, sanitizedReason.Length));
-            }
-            else if (sanitizedReason.Length > AdminDomainLimits.MaxDiscountReasonLength)
-            {
-                errors.Add(DiscountErrors.ReasonTooLong(AdminDomainLimits.MaxDiscountReasonLength, sanitizedReason.Length));
-            }
-        }
+
+        AddReasonErrors(errors, sanitizedAmount, sanitizedReason);
 
         if (errors.HasErrors)
         {
@@ -125,6 +113,28 @@ public sealed class Discount : ValueObject
         }
 
         return Result.Ok(new Discount(type, sanitizedAmount, sanitizedReason));
+    }
+
+    private static void AddReasonErrors(ValidationErrors errors, decimal amount, string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            if (amount > 0)
+            {
+                errors.Add(DiscountErrors.ReasonRequired());
+            }
+        }
+        else
+        {
+            if (reason.Length < AdminDomainLimits.MinDiscountReasonLength)
+            {
+                errors.Add(DiscountErrors.ReasonTooShort(AdminDomainLimits.MinDiscountReasonLength, reason.Length));
+            }
+            else if (reason.Length > AdminDomainLimits.MaxDiscountReasonLength)
+            {
+                errors.Add(DiscountErrors.ReasonTooLong(AdminDomainLimits.MaxDiscountReasonLength, reason.Length));
+            }
+        }
     }
 
     /// <summary>Returns the same discount without its free-text reason.</summary>

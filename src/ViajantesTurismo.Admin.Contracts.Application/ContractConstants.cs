@@ -199,6 +199,11 @@ public static class ContractConstants
     public const int MaxDiscountPercentage = 100;
 
     /// <summary>
+    /// The maximum number of decimal places in a discount percentage.
+    /// </summary>
+    public const int MaxDiscountPercentageDecimals = 2;
+
+    /// <summary>
     /// The maximum length for discount reason.
     /// </summary>
     public const int MaxDiscountReasonLength = 500;

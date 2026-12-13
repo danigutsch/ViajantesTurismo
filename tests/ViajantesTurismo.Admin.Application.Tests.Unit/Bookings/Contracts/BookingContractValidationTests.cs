@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Bookings.Contracts;
@@ -43,6 +44,48 @@ public class BookingContractValidationTests
         results.ShouldContain(result =>
             result.MemberNames.SequenceEqual(["DiscountReason"]) &&
             result.ErrorMessage == $"Discount reason must be at least {ContractConstants.MinDiscountReasonLength} characters.");
+    }
+
+    [Theory]
+    [InlineData("33.333")]
+    [InlineData("0.001")]
+    public void Discount_validation_rejects_a_percentage_with_more_than_two_decimals(string percentage)
+    {
+        // Act
+        var results = DiscountValidation.Validate(
+                DiscountTypeDto.Percentage,
+                decimal.Parse(percentage, CultureInfo.InvariantCulture),
+                "Returning customer",
+                ContractConstants.MaxDiscountPercentage,
+                ContractConstants.MinDiscountReasonLength,
+                "DiscountAmount",
+                "DiscountReason")
+            .ToArray();
+
+        // Assert
+        var error = results.ShouldHaveSingleItem();
+        error.MemberNames.ShouldBe(["DiscountAmount"]);
+        error.ErrorMessage.ShouldBe("Percentage discount cannot have more than 2 decimal places.");
+    }
+
+    [Theory]
+    [InlineData("33.33")]
+    [InlineData("12.500")]
+    public void Discount_validation_accepts_a_percentage_worth_at_most_two_decimals(string percentage)
+    {
+        // Act
+        var results = DiscountValidation.Validate(
+                DiscountTypeDto.Percentage,
+                decimal.Parse(percentage, CultureInfo.InvariantCulture),
+                "Returning customer",
+                ContractConstants.MaxDiscountPercentage,
+                ContractConstants.MinDiscountReasonLength,
+                "DiscountAmount",
+                "DiscountReason")
+            .ToArray();
+
+        // Assert
+        results.ShouldBeEmpty();
     }
 
     [Fact]

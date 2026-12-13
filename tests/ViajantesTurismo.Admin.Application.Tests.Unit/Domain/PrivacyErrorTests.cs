@@ -52,6 +52,7 @@ public sealed class PrivacyErrorTests
             (BookingErrors.RoomCostExceedsMaximum(), "Room additional cost exceeds the maximum allowed value.", "Room additional cost exceeds the maximum allowed value."),
             (DiscountErrors.NegativeDiscountAmount(), "Discount amount cannot be negative.", "Discount amount cannot be negative."),
             (DiscountErrors.PercentageExceedsMaximum(), "Percentage discount cannot exceed the maximum allowed value.", "Percentage discount cannot exceed the maximum allowed value."),
+            (DiscountErrors.PercentageTooPrecise(), "Percentage discount cannot have more than 2 decimal places.", "Percentage discount cannot have more than 2 decimal places."),
             (DiscountErrors.AbsoluteDiscountExceedsSubtotal(), "Absolute discount amount cannot exceed subtotal.", "Discount amount cannot exceed subtotal."),
             (DiscountErrors.FinalPriceNotPositive(), "Final price after discount must be greater than zero.", "Final price after discount must be greater than zero."),
             (TourErrors.InvalidPrice("private-price"), "Tour price must be greater than or equal to zero.", "Tour price must be greater than or equal to zero."),
