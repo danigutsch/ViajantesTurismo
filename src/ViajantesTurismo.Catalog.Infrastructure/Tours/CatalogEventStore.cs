@@ -54,6 +54,6 @@ internal sealed class CatalogEventStore(PostgreSqlEventStore inner) : IEventStor
         await inner.LoadAfter(position, maxCount, ct).ConfigureAwait(false);
 
     private static bool IsSlugTaken(PostgresException exception) =>
-        exception.SqlState == PostgresErrorCodes.CheckViolation
-        && string.Equals(exception.ConstraintName, CatalogSchemaSql.SlugAvailableRule, StringComparison.Ordinal);
+        exception.SqlState == PostgresErrorCodes.UniqueViolation
+        && string.Equals(exception.ConstraintName, CatalogTourStreamEntityConfiguration.SlugIndexName, StringComparison.Ordinal);
 }
