@@ -115,6 +115,8 @@ public sealed class PublicWebThemeTests
     [InlineData("empty")]
     [InlineData("malformed")]
     [InlineData("unsupported")]
+    [InlineData("circuit-open")]
+    [InlineData("timed-out")]
     public async Task Theme_stylesheet_and_pages_use_the_default_branding_when_branding_cannot_be_read(string failure)
     {
         // Arrange
@@ -123,7 +125,9 @@ public sealed class PublicWebThemeTests
             FailRequests = string.Equals(failure, "failed", StringComparison.Ordinal),
             ReturnEmptyResponse = string.Equals(failure, "empty", StringComparison.Ordinal),
             ReturnMalformedResponse = string.Equals(failure, "malformed", StringComparison.Ordinal),
-            ReturnUnsupportedResponse = string.Equals(failure, "unsupported", StringComparison.Ordinal)
+            ReturnUnsupportedResponse = string.Equals(failure, "unsupported", StringComparison.Ordinal),
+            OpenCircuit = string.Equals(failure, "circuit-open", StringComparison.Ordinal),
+            TimeOut = string.Equals(failure, "timed-out", StringComparison.Ordinal)
         };
         await using var factory = PublicWebTestHost.CreateFactory(brandingApiClient: brandingApi);
         using var client = factory.CreateClient();

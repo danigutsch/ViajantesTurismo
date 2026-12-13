@@ -75,18 +75,21 @@ own evidence; an application allowlist cannot establish whether a deployed proxy
 The ASP.NET Core rate limiter keeps its counters in each process, so N replicas allow N times the
 configured limit
 ([rate limiting with multiple app instances](https://learn.microsoft.com/aspnet/core/performance/rate-limit#rate-limiting-with-multiple-app-instances)).
-The two visitor partitions therefore count in Redis:
+The three visitor partitions therefore count in Redis:
 
 | Policy | Host | Allowance per resolved visitor | Store | When Redis does not answer |
 | --- | --- | --- | --- | --- |
 | `public-web-read` | Public Web | 120 per minute | Shared across replicas | Each process's own allowance |
 | `catalog-public-read` | Catalog | 240 per minute | Shared across replicas | Each process's own allowance |
-| `branding-public-read`, `catalog-mutation`, `branding-mutation` | Catalog | 60, 20, 20 per minute and peer | Process-local | Not affected |
+| `branding-public-read` | Catalog | 240 per minute | Shared across replicas | Each process's own allowance |
+| `catalog-mutation`, `branding-mutation` | Catalog | 20, 20 per minute and peer | Process-local | Not affected |
 | `admin-mutation`, `admin-import` | Admin API | 300, 5 per minute and peer | Process-local | Not affected |
 
 The mutation and import limits are process-local. Only the Admin role reaches them, Admin API and
-Catalog run one process each, and a single Admin is far below their limits. Branding public reads
-come from Public Web without a forwarded visitor address, so that limit applies per Public Web peer.
+Catalog run one process each, and a single Admin is far below their limits. Public Web reads the
+Branding settings once for each page and stylesheet and forwards the visitor address, so one visitor
+cannot spend another's Branding allowance. A quota answer is final: Public Web does not retry it or
+count it as a failure, and shows the default theme.
 
 The mechanism comes from SharedKernel: `PandaBear.SharedKernel.AspNetCore.RateLimiting` holds the store seam
 (`ISharedFixedWindowStore`), the partition limiter, the policy helper and their telemetry, and

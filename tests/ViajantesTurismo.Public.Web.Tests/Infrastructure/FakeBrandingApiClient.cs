@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 
 namespace ViajantesTurismo.Public.Web.Tests.Infrastructure;
 
@@ -37,6 +39,18 @@ internal sealed class FakeBrandingApiClient : IBrandingApiClient
         get; set;
     }
 
+    /// <summary>When true, reads throw <see cref="BrokenCircuitException"/> to simulate an open circuit breaker.</summary>
+    public bool OpenCircuit
+    {
+        get; set;
+    }
+
+    /// <summary>When true, reads throw <see cref="TimeoutRejectedException"/> to simulate a resilience timeout.</summary>
+    public bool TimeOut
+    {
+        get; set;
+    }
+
     /// <summary>Replaces the branding returned by later reads.</summary>
     public void SetBranding(BrandingSettingsDto branding)
     {
@@ -59,6 +73,7 @@ internal sealed class FakeBrandingApiClient : IBrandingApiClient
             throw new InvalidOperationException("Branding returned an empty response.");
         }
 
+        ThrowIfResilienceShouldFail();
         ThrowIfBrandingContentShouldFail();
         return ResponseGate is { } gate ? await WaitForResponse(gate, ct) : branding;
     }
@@ -81,6 +96,19 @@ internal sealed class FakeBrandingApiClient : IBrandingApiClient
     {
         await gate.WaitAsync(ct);
         return branding;
+    }
+
+    private void ThrowIfResilienceShouldFail()
+    {
+        if (OpenCircuit)
+        {
+            throw new BrokenCircuitException("The Branding circuit is open.");
+        }
+
+        if (TimeOut)
+        {
+            throw new TimeoutRejectedException("Branding did not answer in time.");
+        }
     }
 
     private void ThrowIfBrandingContentShouldFail()

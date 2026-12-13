@@ -1,3 +1,5 @@
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using SharedKernel.Blazor.Site;
 using SharedKernel.Blazor.Site.Theming;
 using SharedKernel.Branding;
@@ -30,6 +32,14 @@ internal static class PublicBranding
             return await brandingApi.GetPublicSettings(ct);
         }
         catch (HttpRequestException)
+        {
+            return Defaults();
+        }
+        catch (BrokenCircuitException)
+        {
+            return Defaults();
+        }
+        catch (TimeoutRejectedException)
         {
             return Defaults();
         }
