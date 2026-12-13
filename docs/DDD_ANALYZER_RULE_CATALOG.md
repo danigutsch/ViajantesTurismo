@@ -139,10 +139,10 @@ projections, DTO copies, and display formatting. Suggest a name only when an exi
 manual refactoring hint.
 
 - Positive: a mapper and a handler both deciding "finalized artifact available" from a document's status and artifact
-  fields. The domain names that decision `DocumentDraft.HasAvailableFinalizedArtifact`.
+  fields. The workflow names that decision `DocumentRevision.IsFinalized`.
 - Positive: document handlers each comparing `document.Type == DocumentType.PaymentInstructions` to route
   payment-instruction documents to their own workflow. The domain names that decision
-  `RequiresPaymentInstructionWorkflow` on the draft and lineage.
+  `RequiresPaymentInstructionWorkflow` on the document.
 - Negative: `QueryService.cs:160` orders bookings by status in a query projection.
 - Negative: `MediaImageAccessibilityDraftService.cs:35` rejects an unset language as input validation.
 - Negative: `DevelopmentDataInitializer.cs:364` filters seed data.
@@ -154,7 +154,7 @@ display code would make it noisy. Revisit only if two audits find recurring miss
 
 A child entity is an `IEntity<>` type that is not an `IAggregateRoot` and that another entity exposes through a public
 property, directly or as an `IEnumerable<T>` element. Child entities must not declare public constructors or public
-methods returning `Result` or `Result<T>`. The children are `Booking` and `DocumentDraft`.
+methods returning `Result` or `Result<T>`. The child is `Booking`.
 
 ### DDD007 domain enums
 
@@ -185,8 +185,8 @@ failing test before the production change.
 - **Read DTOs carry domain facts.** Pages and endpoints read facts such as `AvailableSpots`, `IsFullyBooked`,
   `CanModifyBookedServices`, or `CanBeRemoved` from the DTO, which maps them from the aggregate, instead of
   recomputing them from raw status.
-- **Lifecycle questions are domain predicates.** Document workflows ask `CanBeginReview`, `IsFinalized`, `IsRetired`,
-  or `WithdrawApproval` instead of comparing `DocumentStatus` values.
+- **Lifecycle questions are domain predicates.** Document workflows ask `CanBeginReview` or `IsFinalized`
+  instead of comparing `DocumentLifecycleStatus` values.
 - **The caller identifies what it creates.** A create command carries the identifier that the caller chose. Factories
   require it and reject an empty one. A second create with the same identifier is a conflict, and the aggregate rejects a
   second child with the same identifier.
@@ -210,9 +210,9 @@ here in the change that adds it.
 
 | Category | Enums | Decision |
 | --- | --- | --- |
-| Stable labels | `BikeType`, `RoomType`, `BedType`, `PaymentMethod`, `DiscountType`, `DocumentType`, `DocumentAudience`, `DocumentPrivacyClassification`, `DocumentDispositionKind`, `DocumentRetentionPurgeKind`, `IdentityVerificationMethod`, `PaymentAccountKind`, `BrazilianAccountType`, `PaymentAccountVerificationMethod`, `SubjectRequestKind` | Keep as enums |
+| Stable labels | `BikeType`, `RoomType`, `BedType`, `PaymentMethod`, `DiscountType`, `DocumentType`, `DocumentAudience`, `DocumentDispositionKind`, `DocumentRetentionPurgeKind`, `IdentityVerificationMethod`, `PaymentAccountKind`, `BrazilianAccountType`, `PaymentAccountVerificationMethod`, `SubjectRequestKind` | Keep as enums |
 | Reasons and audit vocabulary | `DocumentAuditOutcome`, `DocumentAuditReasonCode`, `DocumentAuditOperation`, `DocumentManualReviewReasons`, `DocumentReplayOutcome`, `DocumentRetentionPurgeOutcome`, `DocumentReviewFreshnessWarnings`, `DocumentVoidReason`, `FinancialReason`, `PaymentAccountReason`, `PaymentAccountReviewOutcome`, `PhotoCreditOperation`, `StaffDirectoryChange`, `SubjectRequestAction`, `SubjectRequestRefusalReason` | Keep as enums |
-| Lifecycle states | `BookingStatus`, `PaymentStatus`, `DocumentStatus`, `DocumentLegalTextApprovalState`, `DocumentTemplateApprovalState`, `PaymentAccountStatus`, `MediaImageProcessingStatus`, `PhotoCreditStatus`, `PublicContentPublicationState`, `SubjectRequestStatus` | Keep public for display, mapping, and filtering; decisions go behind domain predicates |
+| Lifecycle states | `BookingStatus`, `PaymentStatus`, `DocumentLegalTextApprovalState`, `DocumentTemplateApprovalState`, `PaymentAccountStatus`, `MediaImageProcessingStatus`, `PhotoCreditStatus`, `PublicContentPublicationState`, `SubjectRequestStatus` | Keep public for display, mapping, and filtering; decisions go behind domain predicates |
 
 ## Research summary
 

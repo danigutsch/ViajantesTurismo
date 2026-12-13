@@ -79,7 +79,7 @@ that URI, so the finalized HTML contains the image itself, and the logo SHA-256 
 recorded branding version. A projection without a logo yields a brand-name-only header. Admin-typed, root-relative
 and external logo addresses are never captured and are never rendered, so opening an artifact loads nothing from a
 third party or from the Admin host, and replacing or deleting the logo later does not change a finalized artifact.
-`DocumentDrafts.BrandingLogoUri` holds only a validated raster data URI or null and is 60,000 characters wide
+The captured branding of a revision holds only a validated raster data URI or null, of at most 60,000 characters
 (`DocumentLimits.MaxBrandingLogoUriLength`). Each captured revision can carry up to about 54 KB of logo text.
 
 ## Legal hold
@@ -206,16 +206,16 @@ other command: the hold check, the deletion and the evidence of the successful r
 `DocumentMaintenanceDrain` sends the purges. When one fails, its transaction has rolled back, and the drain sends
 `RecordRefusedDocumentPurgeCommand` or `RecordFailedDocumentAuditPurgeCommand` to store the evidence.
 
-Draft generation and regeneration commit their five-minute idempotency claim in a fresh scope.
-Completion of the claim, the document changes, and success audit commit together. A retry within the
-same dispatch reuses its claim. If the mutation ultimately fails, the claim keeps other dispatches from
-taking ownership until the processing window expires.
+Draft generation and regeneration claim their idempotency key in the same transaction. The claim, its
+completion, the document changes, and the success audit commit together. A failure rolls the claim back,
+so the key is free for the next attempt.
 
 ### Purge behavior and the hold check
 
-- Every purge (draft, audit and idempotency) loads its candidates, calls `IDispositionHoldGuard.Check` once with all candidate
+- Every purge (draft, audit and idempotency) loads its candidates, asks `IDispositionHoldGuard.Check` about the candidate
   lineage scopes, and deletes inside the transaction of its command at read committed. The package refuses any other
-  isolation level and refuses to answer outside a transaction.
+  isolation level and refuses to answer outside a transaction. The draft purge is SharedKernel's
+  `DocumentWorkflowStore.PurgeExpiredDrafts`.
 - Held candidates are skipped and counted. Every purge records the count (`HeldCount`) in its evidence row; the draft and idempotency purges also log
   it. No data-subject identifier is logged.
 - If hold state cannot be determined (`DispositionHoldStateUnknownException`), the purge deletes nothing. Each purge records
@@ -225,9 +225,10 @@ taking ownership until the processing window expires.
   command that read the lineage earlier fails with `concurrency_conflict`, and a revision that another command commits while
   the purge runs is kept. A purge that loses a race removes nothing, and the next run retries.
 - `Check` and the placement of a hold take the same scope lock of the hold package, which orders a new hold against a purge of
-  the same lineage. Call `Check` once per purge, with all candidates, so the purge takes the scope locks in one order.
-- A SQL pre-filter leaves lineages with an effective hold out of the candidate query before the batch limit, so held rows cannot
-  starve a batch. It is an optimization only; the guard check on the final candidates stays the authoritative decision.
+  the same lineage. Every purge first checks all its candidates together, so it takes the scope locks in one order.
+- Held rows cannot starve a batch. The audit and idempotency purges leave lineages with an effective hold out of the candidate
+  query before the batch limit; the draft purge reads the next page until a page holds a draft it may delete. The guard check on
+  the candidates stays the authoritative decision.
 - Audit records store their lineage so a hold placed after a revision was purged still covers that revision's audit records.
   Every record is stamped when it is inserted: the lineage of its document, `Guid.Empty` (no lineage) when the document does not
   exist at write time, or null only when the record names no document. The immutability trigger rejects every UPDATE and TRUNCATE,
@@ -237,17 +238,16 @@ taking ownership until the processing window expires.
   actor, the `DocumentNotFound` reason and the correlation, and names no resource. The domain rejects a `DocumentNotFound`
   rejection that carries a document, booking or revision identifier, and `DocumentAuditWriter` drops them before it creates the
   record. An identifier that resolved to no document belongs to no lineage, so no hold has anything to cover, and a purged
-  revision of a held lineage can no longer leave an audit record that a later hold cannot reach. A request that did load its
-  document before a concurrent purge still stamps the lineage it loaded, because the stamp reads the tracked draft first. The
-  `Guid.Empty` stamp stays only as a fail-closed fallback for a document that vanished between that read and the save.
-- The held counts of the three purges come from the same pre-filter (effective holds by the database clock) plus any candidates
-  the guard then reports as held, so a hold placed during the run is counted too. The guard check stays authoritative.
+  revision of a held lineage cannot leave an audit record that a later hold cannot reach. A request that did load its
+  document before a concurrent purge still stamps the lineage it loaded, because the stamp reads the tracked revision first. The
+  `Guid.Empty` stamp marks only a document that vanished between that read and the save.
+- The held counts of the audit and idempotency purges come from the pre-filter (effective holds by the database clock) plus any
+  candidates the guard then reports as held, so a hold placed during the run is counted too. The draft purge counts the expired
+  drafts of every lineage that the guard reported as held during the run.
 - Idempotency entries record the document lineage as their retention owner when they start (`IIdempotencyStore.TryStart` with
-  the lineage id in `N` format), so a hold keeps them after the revision rows were purged. The purge reads the owner column; it no
-  longer matches document identifiers inside scope or result strings. An expired entry in a document scope without an owner is
-  retained, counted as unattributed and logged as a count (fail-closed) instead of being purged. Such entries can only exist in
-  development databases that predate the owner column, because nothing is published (see the initial migration squash); they
-  stay until removed by hand. Entries outside document scopes are never touched by this purge.
+  the lineage id in `N` format), so a hold keeps them after the revision rows were purged. The purge reads the owner
+  column. An expired entry in a document scope without an owner is retained, counted as unattributed and logged as a count
+  (fail-closed) instead of being purged. Entries outside document scopes are never touched by this purge.
 - The purge calls SharedKernel `IIdempotencyRetentionStore.PurgeExpiredThroughReporting` with the document scope prefix, so
   the payment entries that share the table are never read, counted or deleted. The store reports each deleted entry inside the
   purge transaction, and the purge records it in the [disposition history](#disposition-history).
@@ -388,7 +388,7 @@ It handles a recorded finalization by content, never by status:
 - When they differ, it finalizes nothing. This is the case when the draft was edited after the backup
   point, when the restore lacks the revision, when the template version is no longer registered and for
   every payment instruction, whose artifact is sealed encrypted. The replay marks the lineage for
-  regeneration (`DocumentLineages.RegenerationRequiredRevisionId`), supersedes the finalized revisions
+  regeneration (`document_workflow.lineages.RegenerationRequiredRevisionId`), supersedes the finalized revisions
   that the lost finalization superseded at the source, and counts the entry as `RegenerationRequired` in
   its report. The marked revision and every older one can no longer be finalized: a later attempt is
   `409 Conflict`. The document read model reports `requiresRegeneration` for these revisions, and the
@@ -712,14 +712,14 @@ Each gap above is tracked as an issue instead of a placeholder in this policy:
 
 - Draft limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentLimits.cs`.
 - Audit limits: `src/ViajantesTurismo.Admin.Domain/Documents/DocumentAuditLimits.cs`.
-- Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentLineageLifecycleTests.cs`.
+- Supersede lineage and finalized retention tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/TravelDocumentFinalizationTests.cs`.
 - Hold, purge and release tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Application/Documents/Holds/`.
 - Disposition history and replay tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentRestoreReplayPlanTests.cs` and
   `tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Documents/DocumentDispositionReplayPostgreSqlTests.cs`.
 - Export file and operator surface tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentDispositionHistoryExportTests.cs`,
   `tests/ViajantesTurismo.Admin.Api.Tests.Api/Operations/DispositionHistoryEndpointTests.cs` and
   `tests/ViajantesTurismo.AppHost.Tests/Admin/Infrastructure/Documents/DocumentDispositionExportReplayPostgreSqlTests.cs`.
-- Regeneration review tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/DocumentManualReviewTests.cs`.
+- Regeneration review tests: `tests/ViajantesTurismo.Admin.Application.Tests.Unit/Documents/TravelDocumentManualReviewTests.cs`.
 - [Generated travel documents](../generated-travel-documents.md).
 - [Generated document workflow ADR](../adr/20260710-generated-travel-document-format-and-workflow.md).
 - [Privacy classification and redaction](../privacy-classification.md).

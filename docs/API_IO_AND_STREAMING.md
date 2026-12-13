@@ -36,11 +36,6 @@ proxy endpoints that forward them.
 Any change to these flows must keep malware scanning, the size limit, authorization, audit, privacy, and
 `no-store` headers.
 
-The artifact migration copies sealed bytes to `DocumentArtifactBodies` in the same transaction that removes the old
-column. The size constraint applies to subsequent writes. Existing bytes, including artifacts above the new 1 MiB cap,
-remain available under the same authorization and lifecycle rules. The reverse migration copies the bytes back.
-[PostgreSQL check constraints on existing data](https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-NOTES)
-
 ### Customer import circuit retention
 
 The Management Web component holds the selected CSV as `ReadOnlyMemory<byte>` while the user

@@ -71,7 +71,7 @@ repeated, audited delivery.
     - the revisions of every booking that names the customer as the principal traveller or the companion;
     - the revisions that recorded the customer as a traveller when they were generated. Each booking
       document revision stores the customer IDs of the principal traveller and the companion at
-      generation (`DocumentDrafts.TravelerCustomerIds`), so a traveller who later leaves the booking
+      generation (`TravelDocumentRevisions.TravelerCustomerIds`), so a traveller who later leaves the booking
       still reaches the revisions generated while they were on it. A revision generated after they left
       is not linked to them.
 
