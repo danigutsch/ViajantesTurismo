@@ -7,7 +7,4 @@ internal sealed class DocumentPurgeEvidenceStore(AdminWriteDbContext dbContext) 
 {
     /// <summary>Stages purge evidence for insertion on the next save.</summary>
     public void Add(DocumentRetentionPurgeRecord record) => dbContext.DocumentRetentionPurgeRecords.Add(record);
-
-    /// <summary>Clears the change tracker so nothing staged and unsaved survives.</summary>
-    public void DiscardPendingChanges() => dbContext.ChangeTracker.Clear();
 }

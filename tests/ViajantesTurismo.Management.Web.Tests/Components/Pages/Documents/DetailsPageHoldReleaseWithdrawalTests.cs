@@ -62,7 +62,7 @@ public sealed class DetailsPageHoldReleaseWithdrawalTests : BunitContext
         await cut.Find($"button[aria-label='Withdraw release request of hold {hold.Id}']").ClickAsync();
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("This hold has no pending release request", StringComparison.Ordinal);
+        cut.Find(".alert-danger").TextContent.ShouldContain("The release request was not withdrawn", StringComparison.Ordinal);
         cut.FindAll(".alert-success").ShouldBeEmpty();
     }
 

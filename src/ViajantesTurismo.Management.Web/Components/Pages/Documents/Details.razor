@@ -713,7 +713,7 @@
             else
             {
                 _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
-                    ? "A different active staff member must approve this release. The hold stays in effect."
+                    ? "The release was not approved. Someone else may have decided it, or a different active staff member must approve it. Reload the page to see its current state."
                     : new HttpOutcomeMessages("The hold release could not be approved.").For(outcome.Kind);
             }
         }
@@ -753,7 +753,7 @@
             else
             {
                 _holdErrorMessage = outcome.Kind == HttpOutcomeKind.Conflict
-                    ? "This hold has no pending release request. Reload the page to see its current state."
+                    ? "The release request was not withdrawn. Someone else may have approved or withdrawn it. Reload the page to see its current state."
                     : new HttpOutcomeMessages("The release request could not be withdrawn.").For(outcome.Kind);
             }
         }

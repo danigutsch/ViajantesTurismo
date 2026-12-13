@@ -13,6 +13,7 @@ namespace ViajantesTurismo.Admin.Infrastructure.Operations;
 internal sealed class MessagingControlStore(AdminWriteDbContext database, TimeProvider timeProvider) : IMessagingControlStore
 {
     private const int MaximumDeliveries = 100;
+    private const string NotTerminal = "The Catalog delivery is not a terminal failure.";
 
     /// <inheritdoc />
     public async ValueTask<Result<MessagingControlResult>> Apply(ApplyMessagingControlCommand command, string reason, CancellationToken ct)
@@ -86,18 +87,22 @@ internal sealed class MessagingControlStore(AdminWriteDbContext database, TimePr
             return Result.NotFound(detail: "No unfinished Catalog delivery matches this event.").ConvertError<MessagingControlResult>();
         }
 
-        // Track the audit first so the release saved by SharedKernel commits with it.
-        var entry = database.Set<MessagingControlAudit>().Add(audit);
-        if (deliveries.All(static row => row.TerminalAt is null)
-            || !await IntegrationEventTransportPoison.ReleasePoisoned(
-                database, IntegrationEventConsumerNames.Catalog, audit.EventId, audit.OccurredAtUtc, ct).ConfigureAwait(false))
+        if (deliveries.FirstOrDefault(static row => row.TerminalAt is not null)?.TerminalAt is not { } failure)
         {
-            entry.State = EntityState.Detached;
-            return Result.Conflict(detail: "The Catalog delivery is not a terminal failure.").ConvertError<MessagingControlResult>();
+            return Result.Conflict(detail: NotTerminal).ConvertError<MessagingControlResult>();
         }
 
+        // The audit is stored before the release, because its unique index lets one operator release a failure. A refused release rolls the
+        // audit back with the transaction.
+        database.Set<MessagingControlAudit>().Add(audit with
+        {
+            ReleasedFailureAt = failure
+        });
         await database.SaveEntities(ct).ConfigureAwait(false);
-        return Result.Ok(MessagingControlResult.Completed);
+        return await IntegrationEventTransportPoison.ReleasePoisoned(
+            database, IntegrationEventConsumerNames.Catalog, audit.EventId, audit.OccurredAtUtc, ct).ConfigureAwait(false)
+            ? Result.Ok(MessagingControlResult.Completed)
+            : Result.Conflict(detail: NotTerminal).ConvertError<MessagingControlResult>();
     }
 
     private async ValueTask<Result<MessagingControlResult>> Export(string eventId, DateTimeOffset exportedAt, CancellationToken ct)

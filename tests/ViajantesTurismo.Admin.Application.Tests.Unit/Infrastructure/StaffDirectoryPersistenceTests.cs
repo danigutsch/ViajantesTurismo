@@ -18,6 +18,7 @@ public sealed class StaffDirectoryPersistenceTests
         var store = new StaffDirectoryStore(scope.DbContext);
         var initial = StaffMember.RegisterInitial("admin-0001", "Ana Private", Now).Value;
         var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno Private", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
+        store.Add(StaffDirectory.Create());
         store.Add(initial);
         store.Add(second);
 
@@ -29,7 +30,7 @@ public sealed class StaffDirectoryPersistenceTests
         // Assert
         records.Select(record => (record.MemberId, record.Change, record.ActiveStaffCount)).ShouldBe(
         [
-            (StaffMember.InitialMemberId, StaffDirectoryChange.Initialized, 1),
+            (initial.Id, StaffDirectoryChange.Initialized, 1),
             (second.Id, StaffDirectoryChange.Added, 2),
         ]);
         records.ShouldAllSatisfy(record => record.ActorId.ShouldBe("admin-0001"));
@@ -40,7 +41,7 @@ public sealed class StaffDirectoryPersistenceTests
     public async Task Staging_directory_audit_evidence_outside_a_save_is_refused()
     {
         // Arrange
-        var record = new StaffDirectoryAuditRecord(Guid.CreateVersion7(), StaffMember.InitialMemberId, StaffDirectoryChange.Initialized, "admin-0001", 1, Now.UtcDateTime);
+        var record = new StaffDirectoryAuditRecord(Guid.CreateVersion7(), Guid.CreateVersion7(), StaffDirectoryChange.Initialized, "admin-0001", 1, Now.UtcDateTime);
         Func<Task> append = async () => await new StaffDirectoryAuditTrailSink().Append(record, CancellationToken.None);
 
         // Act
@@ -60,6 +61,7 @@ public sealed class StaffDirectoryPersistenceTests
         var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         _ = second.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "staff-0002"]));
         var writer = new StaffDirectoryStore(scope.DbContext);
+        writer.Add(StaffDirectory.Create());
         writer.Add(initial);
         writer.Add(second);
         await scope.DbContext.SaveEntities(ct);

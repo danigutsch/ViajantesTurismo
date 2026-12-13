@@ -27,7 +27,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
     /// <exception cref="InvalidOperationException">Thrown when the authenticated subject cannot form a directory entry.</exception>
     internal async Task<ActiveStaff> Read(string actorId, string displayName, CancellationToken ct)
     {
-        if (await store.HasMembers(ct))
+        if (await store.GetDirectory(ct) is not null)
         {
             return ActiveStaff.Of(await store.GetTenures(ct));
         }
@@ -38,6 +38,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
             throw new InvalidOperationException("The authenticated subject cannot become the initial staff member.");
         }
 
+        store.Add(StaffDirectory.Create());
         store.Add(initial.Value);
         return ActiveStaff.Of([actorId]);
     }

@@ -41,6 +41,10 @@ public sealed class SubjectRequestCase : IAggregateRoot<Guid>
         get; private init;
     }
 
+    /// <summary>Version of the case, which every stored change raises.</summary>
+    /// <remarks>The save raises it, so a method of the case never does.</remarks>
+    public long Version { get; private set; } = 1;
+
     /// <summary>Gets the right the subject exercises.</summary>
     public SubjectRequestKind Kind
     {

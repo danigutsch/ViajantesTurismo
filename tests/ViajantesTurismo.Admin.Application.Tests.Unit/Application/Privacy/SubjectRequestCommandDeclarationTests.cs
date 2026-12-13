@@ -1,4 +1,3 @@
-using SharedKernel.Mediator.Transactions;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -9,30 +8,6 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Privacy;
 
 public sealed class SubjectRequestCommandDeclarationTests
 {
-    [Fact]
-    public void Every_case_command_serializes_on_the_lock_of_its_case()
-    {
-        // Arrange
-        var caseId = Guid.CreateVersion7();
-        var input = SubjectRequestHandlerTestData.CreateInput(caseId, Guid.CreateVersion7(), "Access");
-        ITransactionLockDeclaration[] commands =
-        [
-            new OpenSubjectRequestCommand(input, "admin-1"),
-            new VerifySubjectIdentityCommand(caseId, SubjectRequestHandlerTestData.VerifyInput(), "admin-1"),
-            new RejectSubjectRequestCommand(caseId, new RejectSubjectRequestDto { ReasonCode = "withdrawn" }, "admin-1"),
-            new DeliverSubjectAccessExportCommand(caseId, "admin-1"),
-            new RequestSubjectErasureCommand(caseId, "admin-1"),
-            new ApproveSubjectErasureCommand(caseId, "admin-1"),
-        ];
-
-        // Act
-        var locks = commands.Select(command => command.TransactionLocks.ShouldHaveSingleItem()).Distinct().ToArray();
-
-        // Assert
-        locks.ShouldBe([$"privacy-subject-request:{caseId:N}"]);
-        locks[0].ShouldBe(SubjectRequestLock.For(caseId));
-    }
-
     [Fact]
     public void Commands_and_request_bodies_never_print_references_codes_or_the_subject()
     {

@@ -61,25 +61,6 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     /// <summary>Authenticates an Admin API test client's synthetic user.</summary>
     public static void Authenticate(HttpClient client, string role) => ApiTestAuthentication.ConfigureAuthenticatedClient(client, Audience, role);
 
-    /// <summary>Waits until PostgreSQL reports a payment contender queued on the owning booking's advisory lock.</summary>
-    public async Task WaitForPaymentContention(CancellationToken ct)
-    {
-        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
-        await using var command = dataSource.CreateCommand("""
-            SELECT EXISTS (
-                SELECT 1 FROM pg_locks
-                WHERE locktype = 'advisory' AND NOT granted
-                  AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
-            )
-            """);
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(TimeSpan.FromSeconds(10));
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
-        while (await command.ExecuteScalarAsync(budget.Token) is not true)
-        {
-            _ = await timer.WaitForNextTickAsync(budget.Token);
-        }
-    }
     /// <summary>Blocks staff member inserts until the returned lock is committed or disposed.</summary>
     public async Task<TableInsertLock> HoldStaffMemberInserts(CancellationToken ct) =>
         await TableInsertLock.Take(ConnectionString, "staff.members", ct);
@@ -97,6 +78,14 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
         }
 
         return subjects;
+    }
+
+    /// <summary>Counts the stored staff directories.</summary>
+    public async Task<long> CountStaffDirectories(CancellationToken ct)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(ConnectionString);
+        await using var command = dataSource.CreateCommand("SELECT count(*) FROM staff.directory;");
+        return (long)(await command.ExecuteScalarAsync(ct) ?? 0L);
     }
 
     /// <summary>Seeds a tour with an approved schedule and a 120 euro receipt against a 100 euro installment, leaving 20 euro of customer credit, and returns the booking, receipt and installment ids.</summary>

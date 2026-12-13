@@ -26,6 +26,6 @@ public sealed class UpdatePaymentAccountCommandHandler(PaymentAccountOperations 
             return recipient.ConvertError<PaymentRecipientDetails, Guid>();
         }
         var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.UpdatePaymentAccountDto));
-        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => account.Revise(input.ExpectedVersion, input.Label, recipient.Value, command.ActorId, clock.GetUtcNow()), ct);
+        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.Revise(input.ExpectedVersion, input.Label, recipient.Value, command.ActorId, clock.GetUtcNow())), ct);
     }
 }

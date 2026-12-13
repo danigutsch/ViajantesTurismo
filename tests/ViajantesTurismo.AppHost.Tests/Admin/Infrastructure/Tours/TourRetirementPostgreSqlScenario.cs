@@ -133,7 +133,7 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var schedule = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "payments-admin", now).Value;
         var approval = FinancialApproval.Create("payments-admin", now, FinancialReason.InitialObligation, true).Value;
         tour.ApproveBookingPaymentSchedule(booking.Id, booking.FinancialHistory?.Version ?? 0, schedule, approval, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        await services.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id, ct);
+        services.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id);
         await db.SaveEntities(ct);
 
         var document = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now.UtcDateTime, booking.Id);

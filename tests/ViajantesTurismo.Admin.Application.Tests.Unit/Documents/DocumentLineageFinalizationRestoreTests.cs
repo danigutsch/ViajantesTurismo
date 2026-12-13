@@ -1,11 +1,12 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 [TestFocus(TestFocus.CoreBehavior)]
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageFinalizationRestoreTests
 {
     [Fact]
@@ -18,22 +19,20 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var second = DocumentFinalizationTestData.AddRevision(lineage, first.Id);
         var artifact = DocumentFinalizationTestData.Artifact;
         var recorded = DocumentFinalizationTestData.Recorded(lineage, second.Id, artifact);
-        var version = lineage.Version;
 
         // Act
-        var outcome = lineage.RestoreFinalization(recorded, artifact, "renderer-1");
+        var outcome = lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact(artifact, TestRenderer.Version));
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         second.Status.ShouldBe(DocumentStatus.Finalized);
         second.FinalizedAt.ShouldBe(DocumentFinalizationTestData.FinalizedAt.UtcDateTime);
         second.FinalizedArtifactSha256.ShouldBe(recorded.ContentSha256);
-        second.FinalizedArtifactRendererVersion.ShouldBe("renderer-1");
+        second.FinalizedArtifactRendererVersion.ShouldBe(TestRenderer.Version);
         second.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray().ShouldBe(artifact);
         first.Status.ShouldBe(DocumentStatus.Superseded);
         lineage.HighestFinalizedRevision.ShouldBe(2);
         lineage.RequiresRegeneration.ShouldBeFalse();
-        lineage.Version.ShouldBe(version + 1);
         lineage.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -48,11 +47,11 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var context = DocumentAuditTestData.CreateContext();
 
         // Act
-        var outcome = lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1");
+        var outcome = lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version));
         var review = lineage.BeginReview(revision.Id, now, context);
         var approval = lineage.Approve(revision.Id, now, context);
         var check = lineage.EnsureCanFinalize(revision.Id);
-        var finalization = lineage.Finalize(revision.Id, "edited content"u8.ToArray(), now, context);
+        var finalization = lineage.Finalize(revision.Id, "edited content"u8.ToArray(), now, context, TestRenderer.Version);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
@@ -77,7 +76,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var recorded = DocumentFinalizationTestData.Recorded(lineage, revision.Id, DocumentFinalizationTestData.Artifact);
 
         // Act
-        var outcome = lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null);
+        var outcome = lineage.RestoreFinalization(recorded, rendered: null);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
@@ -92,18 +91,16 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var lineage = DocumentLineageTestData.Create();
         var lostRevisionId = Guid.CreateVersion7();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lostRevisionId, DocumentFinalizationTestData.Artifact);
-        var version = lineage.Version;
 
         // Act
-        var first = lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null);
-        var repeated = lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null);
+        var first = lineage.RestoreFinalization(recorded, rendered: null);
+        var repeated = lineage.RestoreFinalization(recorded, rendered: null);
 
         // Assert
         first.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         repeated.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         lineage.RegenerationRequiredRevisionId.ShouldBe(lostRevisionId);
         lineage.HighestFinalizedRevision.ShouldBe(lineage.HighestRevision);
-        lineage.Version.ShouldBe(version + 1);
     }
 
     [Fact]
@@ -121,9 +118,9 @@ public sealed class DocumentLineageFinalizationRestoreTests
 
         // Act
         var heldOutcome = held.RestoreFinalization(
-            DocumentFinalizationTestData.Recorded(held, heldSecond.Id, artifact), "edited content"u8.ToArray(), "renderer-1");
+            DocumentFinalizationTestData.Recorded(held, heldSecond.Id, artifact), new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version));
         var lackingOutcome = lacking.RestoreFinalization(
-            DocumentFinalizationTestData.Recorded(lacking, Guid.CreateVersion7(), artifact), renderedArtifact: null, rendererVersion: null);
+            DocumentFinalizationTestData.Recorded(lacking, Guid.CreateVersion7(), artifact), rendered: null);
 
         // Assert
         heldOutcome.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
@@ -147,9 +144,9 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var finalizedAt = revision.FinalizedAt;
 
         // Act
-        var same = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, revision.Id, artifact), artifact, "renderer-1");
+        var same = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, revision.Id, artifact), new RenderedDocumentArtifact(artifact, TestRenderer.Version));
         var other = lineage.RestoreFinalization(
-            DocumentFinalizationTestData.Recorded(lineage, revision.Id, "other artifact"u8.ToArray()), artifact, "renderer-1");
+            DocumentFinalizationTestData.Recorded(lineage, revision.Id, "other artifact"u8.ToArray()), new RenderedDocumentArtifact(artifact, TestRenderer.Version));
 
         // Assert
         same.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
@@ -169,7 +166,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var artifact = DocumentFinalizationTestData.Artifact;
 
         // Act
-        var outcome = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, first.Id, artifact), artifact, "renderer-1");
+        var outcome = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, first.Id, artifact), new RenderedDocumentArtifact(artifact, TestRenderer.Version));
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Missing);
@@ -186,7 +183,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         byte[] empty = [];
 
         // Act
-        var outcome = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, revision.Id, empty), empty, "renderer-1");
+        var outcome = lineage.RestoreFinalization(DocumentFinalizationTestData.Recorded(lineage, revision.Id, empty), new RenderedDocumentArtifact(empty, TestRenderer.Version));
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Missing);
@@ -200,7 +197,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var lineage = DocumentLineageTestData.Create();
         var lost = lineage.Revisions.ShouldHaveSingleItem();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lost.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, rendered: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var regenerated = DocumentFinalizationTestData.AddRevision(lineage, lost.Id);
 
         // Act
@@ -266,7 +263,7 @@ public sealed class DocumentLineageFinalizationRestoreTests
         var sealedDigest = revision.FinalizedArtifactSha256;
 
         // Act
-        var result = revision.RestoreFinalization("other artifact"u8.ToArray(), DocumentFinalizationTestData.FinalizedAt.UtcDateTime, "renderer-1");
+        var result = revision.RestoreFinalization(new RenderedDocumentArtifact("other artifact"u8.ToArray(), TestRenderer.Version), DocumentFinalizationTestData.FinalizedAt.UtcDateTime);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);

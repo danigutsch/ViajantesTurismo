@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Application.Documents;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -21,7 +22,7 @@ public sealed class PurgeExpiredDocumentAuditsCommandHandlerTests
         var counts = await handler.Handle(DocumentAuditTestData.CreatePurgeCommand(), TestContext.Current.CancellationToken);
 
         // Assert
-        counts.Purged.ShouldBe(3);
+        counts.Value.Purged.ShouldBe(3);
         auditStore.PurgeCalledAt.ShouldBe(Now.UtcDateTime);
     }
 
@@ -61,7 +62,7 @@ public sealed class PurgeExpiredDocumentAuditsCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_records_rejected_evidence_and_rethrows_when_the_purge_fails()
+    public async Task Handle_claims_no_success_when_the_purge_fails()
     {
         // Arrange
         var failure = new InvalidOperationException("purge failed");
@@ -75,47 +76,49 @@ public sealed class PurgeExpiredDocumentAuditsCommandHandlerTests
 
         // Assert
         thrown.ShouldBeSameAs(failure);
+        auditStore.PurgeRecords.ShouldBeEmpty();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(DocumentAuditOutcome.Refused)]
+    [InlineData(DocumentAuditOutcome.Rejected)]
+    public async Task A_failed_purge_is_stored_as_evidence_without_counts(DocumentAuditOutcome outcome)
+    {
+        // Arrange
+        var auditStore = new FakeDocumentAuditStore();
+        var unitOfWork = new FakeUnitOfWork();
+        var context = DocumentAuditTestData.CreateContext();
+        var handler = new RecordFailedDocumentAuditPurgeCommandHandler(auditStore, unitOfWork, new FakeTimeProvider(Now));
+
+        // Act
+        var result = await handler.Handle(new RecordFailedDocumentAuditPurgeCommand(context, outcome), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
         var evidence = auditStore.PurgeRecords.ShouldHaveSingleItem();
-        evidence.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
+        evidence.Outcome.ShouldBe(outcome);
         evidence.PurgedCount.ShouldBe(0);
+        evidence.HeldCount.ShouldBe(0);
+        evidence.ActorId.ShouldBe(context.ActorId);
+        evidence.CorrelationId.ShouldBe(context.CorrelationId);
+        evidence.RetentionCutoffUtc.ShouldBe(Now.UtcDateTime);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task Handle_discards_staged_changes_and_records_rejected_evidence_when_the_commit_fails()
+    public async Task A_failed_purge_with_an_unknown_outcome_is_rejected_and_stores_nothing()
     {
         // Arrange
-        var commitFailure = new InvalidOperationException("commit failed");
-        var auditStore = new FakeDocumentAuditStore { PurgedCount = 3 };
-        var unitOfWork = new FailingFirstSaveUnitOfWork(commitFailure, new FakeUnitOfWork());
-        var handler = DocumentAuditTestData.CreatePurgeHandler(auditStore, unitOfWork, Now);
+        var auditStore = new FakeDocumentAuditStore();
+        var handler = new RecordFailedDocumentAuditPurgeCommandHandler(auditStore, new FakeUnitOfWork(), new FakeTimeProvider(Now));
 
         // Act
-        Func<Task> purge = () => handler.Handle(DocumentAuditTestData.CreatePurgeCommand(), TestContext.Current.CancellationToken).AsTask();
-        var thrown = await purge.ShouldThrow<InvalidOperationException>();
+        var result = await handler.Handle(
+            new RecordFailedDocumentAuditPurgeCommand(DocumentAuditTestData.CreateContext(), (DocumentAuditOutcome)999), TestContext.Current.CancellationToken);
 
         // Assert
-        thrown.ShouldBeSameAs(commitFailure);
-        auditStore.DiscardCount.ShouldBe(1);
-        var evidence = auditStore.PurgeRecords.ShouldHaveSingleItem();
-        evidence.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
-        evidence.PurgedCount.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task Handle_surfaces_both_failures_when_the_rejected_evidence_cannot_be_saved()
-    {
-        // Arrange
-        var purgeFailure = new InvalidOperationException("purge failed");
-        var evidenceFailure = new InvalidOperationException("evidence failed");
-        var auditStore = new FakeDocumentAuditStore { PurgeFailure = purgeFailure };
-        var handler = DocumentAuditTestData.CreatePurgeHandler(auditStore, new ThrowingUnitOfWork(evidenceFailure), Now);
-
-        // Act
-        Func<Task> purge = () => handler.Handle(DocumentAuditTestData.CreatePurgeCommand(), TestContext.Current.CancellationToken).AsTask();
-        var thrown = await purge.ShouldThrow<AggregateException>();
-
-        // Assert
-        thrown.InnerExceptions.ShouldBe([purgeFailure, evidenceFailure]);
+        result.IsFailure.ShouldBeTrue();
+        auditStore.PurgeRecords.ShouldBeEmpty();
     }
 }

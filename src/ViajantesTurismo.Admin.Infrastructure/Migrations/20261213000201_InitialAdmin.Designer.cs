@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261212194124_InitialAdmin")]
-partial class _20261212194124_InitialAdmin
+[Migration("20261213000201_InitialAdmin")]
+partial class _20261213000201_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -370,7 +370,8 @@ partial class _20261212194124_InitialAdmin
                     .HasColumnType("bytea")
                     .HasColumnName("Content");
 
-                b.HasKey("DocumentId");
+                b.HasKey("DocumentId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("DocumentArtifactBodies", t =>
                     {
@@ -823,6 +824,10 @@ partial class _20261212194124_InitialAdmin
                 b.Property<int>("RequestActiveStaffCount")
                     .HasColumnType("integer");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
@@ -830,8 +835,7 @@ partial class _20261212194124_InitialAdmin
 
                 b.HasIndex("HoldId")
                     .IsUnique()
-                    .HasDatabaseName("IX_release_requests_HoldId_Pending")
-                    .HasFilter("\"ApprovedAt\" IS NULL");
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("release_requests", "disposition_hold");
             });
@@ -1068,6 +1072,10 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
@@ -1076,6 +1084,21 @@ partial class _20261212194124_InitialAdmin
                 b.HasIndex("SubjectCustomerId");
 
                 b.ToTable("subject_requests", "privacy");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffDirectory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("directory", "staff");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffDirectoryAuditRecord", b =>
@@ -1139,7 +1162,8 @@ partial class _20261212194124_InitialAdmin
                 b.HasIndex("IsActive");
 
                 b.HasIndex("SubjectId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("members", "staff");
             });
@@ -1282,7 +1306,8 @@ partial class _20261212194124_InitialAdmin
                 b.Property<long>("SourceRevision")
                     .HasColumnType("bigint");
 
-                b.HasKey("EventId");
+                b.HasKey("EventId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("Outcome");
 
@@ -1354,7 +1379,8 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(7)
                     .HasColumnType("character varying(7)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("settings", "branding_projection");
             });
@@ -1401,7 +1427,8 @@ partial class _20261212194124_InitialAdmin
                 b.Property<long?>("TargetRevision")
                     .HasColumnType("bigint");
 
-                b.HasKey("RequestId");
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("recovery_actions", "branding_projection");
             });
@@ -1497,7 +1524,12 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
-                b.HasKey("Id");
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("recovery", "branding_projection");
             });
@@ -1530,7 +1562,8 @@ partial class _20261212194124_InitialAdmin
                     .IsRequired()
                     .HasColumnType("text");
 
-                b.HasKey("RequestId");
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("control_audit", "document_maintenance");
             });
@@ -1563,9 +1596,17 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
-                b.HasKey("RequestId");
+                b.Property<DateTimeOffset?>("ReleasedFailureAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("RequestId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("EventId", "OccurredAtUtc");
+
+                b.HasIndex("EventId", "ReleasedFailureAt")
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("messaging_control_audit", "operations");
             });
@@ -1664,7 +1705,8 @@ partial class _20261212194124_InitialAdmin
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
 
-                b.HasKey("BookingId");
+                b.HasKey("BookingId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.ToTable("BookingPaymentHistories");
             });
@@ -2138,7 +2180,7 @@ partial class _20261212194124_InitialAdmin
 
                         b1.Property<decimal>("SingleRoomSupplementPrice")
                             .HasColumnType("numeric")
-                            .HasColumnName("DoubleRoomSupplementPrice");
+                            .HasColumnName("SingleRoomSupplementPrice");
 
                         b1.HasKey("TourId");
 

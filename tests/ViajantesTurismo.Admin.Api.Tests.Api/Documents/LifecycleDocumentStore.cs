@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 
@@ -33,7 +34,7 @@ internal sealed class LifecycleDocumentStore : IDocumentStore
         var audit = Audit();
         lineage.BeginReview(documentId, CreatedAt, audit).IsSuccess.ShouldBeTrue();
         lineage.Approve(documentId, CreatedAt, audit).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(documentId, artifact, CreatedAt, audit).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(documentId, artifact, CreatedAt, audit, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
         return new LifecycleDocumentStore(lineage, artifact);
     }

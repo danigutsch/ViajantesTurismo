@@ -162,7 +162,7 @@ public sealed class BrandingRecoveryTests : BunitContext
     }
 
     [Fact]
-    public async Task A_refused_action_discards_the_intent_and_rereads_the_status()
+    public async Task A_refused_start_keeps_the_typed_reason_and_rereads_the_status()
     {
         // Arrange
         using var scenario = new BrandingRecoveryScenario(this, BrandingRecoveryScenario.Ready) { ActionStatus = HttpStatusCode.Conflict };
@@ -173,11 +173,54 @@ public sealed class BrandingRecoveryTests : BunitContext
         await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
 
         // Assert
-        page.Find("[role='alert']").TextContent.ShouldBe("The projection could not accept this action. Review the current status before confirming again.");
+        page.Find("[role='alert']").TextContent.ShouldBe("The recovery changed, or the projection could not accept this action. Review the current status, then confirm again if the action still applies.");
         var reason = page.Find(ReasonSelector).GetAttribute("value") ?? string.Empty;
-        reason.ShouldBe(string.Empty);
+        reason.ShouldBe("Projection lost");
+        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery");
         scenario.Reads.Count.ShouldBe(2);
         page.Markup.ShouldNotContain("synthetic-private-recovery-detail", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_reseed_keeps_the_typed_identity_and_text()
+    {
+        // Arrange
+        const string eventId = "0199f0aa-0000-7000-8000-000000000002";
+        const string epoch = "0199f0aa-0000-7000-8000-000000000003";
+        using var scenario = new BrandingRecoveryScenario(this, BrandingRecoveryScenario.Recovering) { ActionStatus = HttpStatusCode.Conflict };
+        var page = Render<BrandingRecovery>();
+
+        // Act
+        await page.Find("#branding-reseed-event").InputAsync(new ChangeEventArgs { Value = eventId });
+        await page.Find("#branding-reseed-epoch").InputAsync(new ChangeEventArgs { Value = epoch });
+        await page.Find("#branding-reseed-revision").InputAsync(new ChangeEventArgs { Value = "7" });
+        await page.Find("#branding-reseed-incident").InputAsync(new ChangeEventArgs { Value = "INC-42" });
+        await page.Find("#branding-reseed-reason").InputAsync(new ChangeEventArgs { Value = "Republish" });
+        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm reseed authorization").ClickAsync();
+
+        // Assert
+        page.Find("[role='alert']").TextContent.ShouldContain("The recovery changed", StringComparison.Ordinal);
+        string[] selectors = ["#branding-reseed-event", "#branding-reseed-epoch", "#branding-reseed-revision", "#branding-reseed-incident", "#branding-reseed-reason"];
+        selectors.Select(selector => page.Find(selector).GetAttribute("value")).ShouldBe([eventId, epoch, "7", "INC-42", "Republish"]);
+    }
+
+    [Fact]
+    public async Task A_start_that_lost_to_another_start_leaves_the_reseed_form_empty()
+    {
+        // Arrange
+        using var scenario = new BrandingRecoveryScenario(this, BrandingRecoveryScenario.Ready, BrandingRecoveryScenario.Recovering)
+        {
+            ActionStatus = HttpStatusCode.Conflict,
+        };
+        var page = Render<BrandingRecovery>();
+
+        // Act
+        await page.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Projection lost" });
+        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm begin recovery").ClickAsync();
+
+        // Assert
+        var reason = page.Find("#branding-reseed-reason").GetAttribute("value") ?? string.Empty;
+        reason.ShouldBe(string.Empty);
     }
 
     [Theory]

@@ -1,10 +1,11 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageTests
 {
     [Fact]
@@ -51,7 +52,7 @@ public sealed class DocumentLineageTests
         lineage.BookingId.ShouldBe(bookingId);
         lineage.Type.ShouldBe(DocumentType.BookingConfirmationContract);
         lineage.HighestFinalizedRevision.ShouldBe(0);
-        lineage.Version.ShouldBe(0);
+        lineage.Version.ShouldBe(1);
         lineage.Revisions.ShouldHaveSingleItem().DocumentLineageId.ShouldBe(lineage.Id);
     }
 
@@ -251,7 +252,7 @@ public sealed class DocumentLineageTests
     }
 
     [Fact]
-    public void CreateRevision_emits_regenerate_event_and_increments_version_once()
+    public void CreateRevision_emits_regenerate_event()
     {
         // Arrange
         var now = new DateTime(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
@@ -269,7 +270,6 @@ public sealed class DocumentLineageTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         lineage.HighestRevision.ShouldBe(2);
-        lineage.Version.ShouldBe(1);
         var auditEvent = lineage.GetDomainEvents()
             .ShouldHaveSingleItem()
             .ShouldBeOfType<DocumentLifecycleAuditDomainEvent>();
@@ -286,7 +286,6 @@ public sealed class DocumentLineageTests
         var lineage = DocumentLineageTestData.Create(now: now);
         var first = lineage.Revisions.ShouldHaveSingleItem();
         var second = lineage.CreateRevision(first.Id, DocumentLineageTestData.CreateContent("2"), now.AddMinutes(1), DocumentAuditTestData.CreateContext());
-        var version = lineage.Version;
 
         // Act
         var stale = lineage.CreateRevision(first.Id, DocumentLineageTestData.CreateContent("3"), now.AddMinutes(2), DocumentAuditTestData.CreateContext());
@@ -294,13 +293,12 @@ public sealed class DocumentLineageTests
 
         // Assert
         stale.Status.ShouldBe(ResultStatus.Conflict);
-        lineage.Version.ShouldBe(version + 1);
         current.IsSuccess.ShouldBeTrue();
         lineage.HighestRevision.ShouldBe(3);
     }
 
     [Fact]
-    public void BeginReview_emits_matching_event_and_increments_version_once()
+    public void BeginReview_emits_matching_event()
     {
         // Arrange
         var lineage = DocumentLineageTestData.Create();
@@ -312,7 +310,6 @@ public sealed class DocumentLineageTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        lineage.Version.ShouldBe(1);
         var auditEvent = lineage.GetDomainEvents()
             .ShouldHaveSingleItem()
             .ShouldBeOfType<DocumentLifecycleAuditDomainEvent>();
@@ -321,7 +318,7 @@ public sealed class DocumentLineageTests
     }
 
     [Fact]
-    public void Rejected_lifecycle_operation_emits_no_event_and_does_not_increment_version()
+    public void Rejected_lifecycle_operation_emits_no_event()
     {
         // Arrange
         var lineage = DocumentLineageTestData.Create();
@@ -332,7 +329,6 @@ public sealed class DocumentLineageTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        lineage.Version.ShouldBe(0);
         lineage.GetDomainEvents().ShouldBeEmpty();
     }
 
@@ -370,7 +366,7 @@ public sealed class DocumentLineageTests
         var auditContext = DocumentAuditTestData.CreateContext();
         lineage.BeginReview(document.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(document.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(document.Id, "artifact"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(document.Id, "artifact"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = lineage.CanFinalizeRevision(document.Revision);

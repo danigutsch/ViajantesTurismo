@@ -28,7 +28,7 @@ internal static class PaymentCommandDiagnosticExamples
         : default;
 
     /// <summary>Creates the requested real payment command using synthetic data.</summary>
-    internal static IPaymentCommand Create(string commandName, bool initialized)
+    internal static object Create(string commandName, bool initialized)
     {
         var key = Key(initialized);
         var target = new PaymentInstructionTarget(DocumentId, Guid.Empty, Guid.Empty, 1);

@@ -1,3 +1,5 @@
+using SharedKernel.BuildingBlocks;
+
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
 /// <summary>Tests that the save raises the version of a tour or a customer for a change of any of its parts.</summary>
@@ -53,6 +55,35 @@ public sealed class AggregateVersionsTests
     }
 
     [Fact]
+    public async Task A_record_that_a_change_depends_on_keeps_its_version()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AggregateVersionScenario.Create(ct);
+
+        // Act
+        await scenario.ChangeCustomerWhileTheTourIsRequired(tourChanges: false, ct);
+        var versions = await scenario.ReadVersions(ct);
+
+        // Assert
+        versions.ShouldBe((1, 2));
+    }
+
+    [Fact]
+    public async Task A_change_is_refused_when_a_record_it_depends_on_changed()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = await AggregateVersionScenario.Create(ct);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => scenario.ChangeCustomerWhileTheTourIsRequired(tourChanges: true, ct));
+
+        // Assert
+        error.ShouldBeOfType<ConcurrencyConflictException>();
+    }
+
+    [Fact]
     public async Task A_part_cannot_be_saved_without_its_tour()
     {
         // Arrange
@@ -69,11 +100,15 @@ public sealed class AggregateVersionsTests
     }
 
     [Fact]
-    public void Only_the_known_records_reference_a_tour_or_a_customer()
+    public void Only_the_known_records_reference_a_versioned_record()
     {
         // Arrange
-        // A booking and its payment history are parts that raise the version; payment instructions are documents with their own version.
-        string[] known = ["Booking of Tour", "PaymentHistoryRow of Booking", "PaymentInstructionRow of Booking"];
+        // A payment instruction is stored once and never changes; every other record here is a part that raises the version.
+        string[] known =
+        [
+            "Booking of Tour", "DocumentArtifactBody of DocumentDraft", "DocumentDraft of DocumentLineage", "PaymentHistoryRow of Booking",
+            "PaymentInstructionRow of Booking", "PaymentInstructionRow of DocumentDraft", "PaymentInstructionRow of PaymentAccountRow"
+        ];
 
         // Act
         var references = AggregateVersionScenario.ReadRecordsThatReferenceAnAggregate();

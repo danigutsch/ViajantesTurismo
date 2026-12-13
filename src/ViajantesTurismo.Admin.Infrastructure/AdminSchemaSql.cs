@@ -77,6 +77,8 @@ internal static class AdminSchemaSql
         DEFERRABLE INITIALLY DEFERRED;
         """;
 
+    // FOR SHARE reads the committed status of the booking and keeps it until the document is stored. A booking is not a part of the
+    // document, so no version of the document can tell that the booking was cancelled in between.
     private const string BookingEligibility = """
         CREATE FUNCTION public."EnforceDocumentDraftBookingEligibility"()
         RETURNS trigger LANGUAGE plpgsql AS $$
@@ -147,7 +149,7 @@ internal static class AdminSchemaSql
         CREATE FUNCTION public."EnforcePaymentVersionAdvance"()
         RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
-            IF NEW."Version" <= OLD."Version" THEN
+            IF NEW IS DISTINCT FROM OLD AND NEW."Version" <= OLD."Version" THEN
                 RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Payment record versions must advance.';
             END IF;
             RETURN NEW;

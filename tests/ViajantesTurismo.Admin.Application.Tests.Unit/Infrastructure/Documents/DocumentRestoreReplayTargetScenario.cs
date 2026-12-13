@@ -10,6 +10,7 @@ using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -113,7 +114,7 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
         var revision = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(revision.Id, "artifact"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(revision.Id, "artifact"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
         var dbContext = scope.DbContext;
         dbContext.DocumentLineages.Add(lineage);

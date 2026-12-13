@@ -131,8 +131,10 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
             new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = reapproved.DocumentVersion, ChangesRequested = false },
             "reviewer", IdempotencyKey.From("instruction-review-after-reapproval"), ct);
         reviewAfterReapproval.IsSuccess.ShouldBeTrue();
+        var reviewedAgain = await restarted.Instructions.GetById(documentId, ct);
+        reviewedAgain.ShouldNotBeNull().DocumentVersion.ShouldBe(reapproved.DocumentVersion + 1);
         var finalized = await restarted.Instructions.Change(documentId,
-            new UpdatePaymentInstructionsDto { ExpectedDocumentVersion = reapproved.DocumentVersion, Confirmed = true, Reason = FinancialReasonDto.InstructionFinalized }, "owner", IdempotencyKey.From("instruction-finalize"), PaymentInstructionAuditOperation.Finalized, ct);
+            new UpdatePaymentInstructionsDto { ExpectedDocumentVersion = reviewedAgain.DocumentVersion, Confirmed = true, Reason = FinancialReasonDto.InstructionFinalized }, "owner", IdempotencyKey.From("instruction-finalize"), PaymentInstructionAuditOperation.Finalized, ct);
         finalized.IsSuccess.ShouldBeTrue();
         var (recordedFinalization, sealedSha256) = await restarted.ReadRecordedFinalization(documentId, ct);
         recordedFinalization.ContentSha256.ShouldBe(sealedSha256.ShouldNotBeNull());
@@ -355,7 +357,12 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         var review = await session.Instructions.Review(documentId,
             new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = instruction.DocumentVersion, ChangesRequested = false },
             "reviewer", IdempotencyKey.From("two-member-review"), ct);
-        var reviewed = await session.Instructions.Change(documentId, approval, "owner",
+        var reviewedInstruction = await session.Instructions.GetById(documentId, ct);
+        var reviewedApproval = approval with
+        {
+            ExpectedDocumentVersion = reviewedInstruction.ShouldNotBeNull().DocumentVersion
+        };
+        var reviewed = await session.Instructions.Change(documentId, reviewedApproval, "owner",
             IdempotencyKey.From("two-member-approve-reviewed"), PaymentInstructionAuditOperation.Approved, ct);
 
         // Assert

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.Components.Web;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Payments;
@@ -97,5 +99,34 @@ public sealed class AccountsPageGuardTests : BunitContext
         Handler.Keys.Count.ShouldBe(1);
         PaymentPageAuthentication.ReviewButtons(page, "Retry same submission").Count.ShouldBe(1);
         page.Find("[role=alert].alert-warning").TextContent.ShouldContain("saving the recipient draft", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_edit_that_lost_a_race_keeps_the_typed_details_and_is_saved_against_the_current_version()
+    {
+        // Arrange
+        Handler.Accounts = PaymentPageData.Accounts;
+        var page = Render<Accounts>();
+        page.WaitForAssertion(() => page.FindAll("tbody tr").Count.ShouldBe(3));
+        PaymentPageAuthentication.ReviewButtons(page, "Edit recipient")[0].Click();
+        page.WaitForAssertion(() => page.Markup.ShouldContain("New unverified recipient revision", StringComparison.Ordinal));
+        page.Find("#account-label").Change("Typed label");
+        Handler.Accounts = PaymentPageData.Accounts.Replace("\"version\": 7", "\"version\": 8", StringComparison.Ordinal);
+        Handler.SubmissionStatus = HttpStatusCode.Conflict;
+
+        // Act
+        page.Find("form").Submit();
+        page.WaitForAssertion(() => page.Markup.ShouldContain("The account changed", StringComparison.Ordinal));
+        var typed = page.Find("#account-label").GetAttribute("value");
+        Handler.SubmissionStatus = HttpStatusCode.OK;
+        page.Find("form").Submit();
+        page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(2));
+
+        // Assert
+        typed.ShouldBe("Typed label");
+        using var saved = JsonDocument.Parse(Handler.Payloads[1]);
+        saved.RootElement.GetProperty("label").GetString().ShouldBe("Typed label");
+        saved.RootElement.GetProperty("expectedVersion").GetInt64().ShouldBe(8);
+        Handler.Keys[1].ShouldNotBe(Handler.Keys[0]);
     }
 }

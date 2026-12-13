@@ -199,7 +199,8 @@
                 break;
             case HttpOutcomeKind.Conflict or HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
                 _submitted = null;
-                _error = "The messaging store could not accept this control. Refresh the search before confirming again.";
+                _reason = request.Reason ?? string.Empty;
+                _error = "The delivery changed, or the messaging store could not accept this control. Refresh the search, then confirm again if the control still applies.";
                 break;
             default:
                 _error = "The request outcome is unknown. You can resend the same confirmed request.";

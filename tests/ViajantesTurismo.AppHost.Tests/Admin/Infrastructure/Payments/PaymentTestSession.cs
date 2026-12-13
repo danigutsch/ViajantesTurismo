@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -30,6 +29,10 @@ using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
+using SharedKernel.BuildingBlocks;
+using SharedKernel.Idempotency;
+using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
@@ -48,6 +51,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         builder.AddApplication();
         var services = builder.Services;
         services.AddMediator();
+        services.AddUniqueViolationHandling(AdminUniqueRules.Map);
         services.AddSingleton<ViajantesTurismo.Admin.Application.Branding.IBrandingProjectionStore, PaymentTestBrandingProjection>();
         services.AddSingleton(clock);
         services.AddSingleton(protection);
@@ -92,14 +96,14 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         Context.Tours.Add(tour);
         foreach (var booking in tour.Bookings.Where(item => item.FinancialHistory is not null))
         {
-            await _provider.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id, ct);
+            _provider.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id);
         }
         await Context.SaveEntities(ct);
     }
     /// <summary>Saves the payment account and commits.</summary>
     public async Task SeedAccount(PaymentAccount account, CancellationToken ct)
     {
-        await _provider.GetRequiredService<IPaymentAccountStore>().Save(account, ct);
+        _provider.GetRequiredService<IPaymentAccountStore>().Add(account);
         await Context.SaveEntities(ct);
     }
     /// <summary>Registers the first subject as the initial staff member and every other subject as an active member, then commits.</summary>
@@ -107,6 +111,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(subjects);
         var initial = StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value;
+        Context.StaffDirectories.Add(StaffDirectory.Create());
         Context.StaffMembers.Add(initial);
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))
@@ -121,6 +126,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     /// <summary>Deactivates an active staff member as another member, then commits.</summary>
     public async Task DeactivateStaff(string subject, string actorId, DateTimeOffset at, CancellationToken ct)
     {
+        _ = await Context.StaffDirectories.SingleAsync(ct);
         var members = await Context.StaffMembers.ToListAsync(ct);
         var current = ActiveStaff.Of(members.Where(member => member.IsActive).Select(member => member.SubjectId));
         members.Single(member => member.SubjectId == subject).Deactivate(actorId, at, current).IsSuccess.ShouldBeTrue();
@@ -237,6 +243,23 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         await SaveBypassingStorageGuards(ct);
     }
 
+    /// <summary>Stores a booking of its own tour with one drafted payment schedule and returns the command that approves it.</summary>
+    public async Task<ApproveBookingPaymentScheduleCommand> DraftSchedule(string name, CancellationToken ct)
+    {
+        var tour = EntityBuilders.BuildTour(new TourOptions(name, name, Pricing: new TourPricingOptions(Currency: Currency.Eur)));
+        var bookingId = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.Id;
+        await Seed(tour, ct);
+        var schedule = new CreatePaymentScheduleDto
+        {
+            ExpectedVersion = 0,
+            ObligationEuro = 100m,
+            Installments = [new PaymentInstallmentDto { EuroAmount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
+        };
+        var drafted = await Send(new DraftBookingPaymentScheduleCommand(bookingId, schedule, "owner", IdempotencyKey.From(name + "-draft")), ct);
+        var approval = new ApproveFinancialRecordDto { ExpectedVersion = 1, Reason = FinancialReasonDto.InitialObligation, Confirmed = true };
+        return new ApproveBookingPaymentScheduleCommand(bookingId, drafted.Value, approval, "owner", IdempotencyKey.From(name + "-approve"));
+    }
+
     /// <summary>Dispatches a payment command through the production mediator pipeline.</summary>
     public async ValueTask<Result<Guid>> Send(ICommand<Result<Guid>> command, CancellationToken ct) =>
         await _provider.GetRequiredService<ISender>().Send(command, ct);
@@ -244,24 +267,6 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     /// <summary>Dispatches a tour or booking command through the same mediator pipeline.</summary>
     public async ValueTask<Result> Send(ICommand<Result> command, CancellationToken ct) =>
         await _provider.GetRequiredService<ISender>().Send(command, ct);
-
-    /// <summary>Holds the row of the booking's tour until the returned transaction is rolled back or disposed.</summary>
-    public async Task<IDbContextTransaction> HoldTour(Guid bookingId, CancellationToken ct)
-    {
-        var transaction = await Context.Database.BeginTransactionAsync(ct);
-        try
-        {
-            _ = await Context.Database.ExecuteSqlAsync($"""
-                SELECT 1 FROM "Tours" WHERE "Id" = (SELECT "TourId" FROM "Booking" WHERE "Id" = {bookingId}) FOR UPDATE
-                """, ct);
-            return transaction;
-        }
-        catch
-        {
-            await transaction.DisposeAsync();
-            throw;
-        }
-    }
 
     /// <summary>Reads the metadata persisted on a finalized payment document revision.</summary>
     internal async Task<StoredArtifactProvenance> ReadArtifactProvenance(Guid documentId, CancellationToken ct) =>

@@ -322,8 +322,10 @@
                 _controlError = "Schedule control is unavailable for this session.";
                 break;
             case HttpOutcomeKind.Conflict or HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
+                var reason = _submitted?.Reason ?? string.Empty;
                 ClearIntent();
-                _controlError = "The schedule could not accept this action. Review the current state before confirming again.";
+                _reason = reason;
+                _controlError = "The schedule changed, or it could not accept this action. Review the current state, then choose the action again if it still applies. Your reason is kept.";
                 await Changed.InvokeAsync(job);
                 await ReadExecutions(_executionBefore);
                 break;

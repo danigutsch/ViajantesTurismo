@@ -208,6 +208,6 @@ public sealed class MessagingControlPostgreSqlTests(PostgreSqlTestServerFixture 
         unknown.Status.ShouldBe(ResultStatus.NotFound);
         audits.ShouldHaveSingleItem().ShouldBe((requestId, nameof(MessagingControlAction.ExportDiagnostics),
             MessagingControlPostgreSqlScenario.ActorId, MessagingControlPostgreSqlScenario.Reason));
-        columns.ShouldBe(["RequestId", "Action", "EventId", "ActorId", "Reason", "OccurredAtUtc"]);
+        columns.ShouldBe(["RequestId", "Action", "EventId", "ActorId", "Reason", "OccurredAtUtc", "ReleasedFailureAt"]);
     }
 }

@@ -13,10 +13,11 @@ using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Api;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class RegenerateDocumentDraftCommandHandlerTests
 {
     [Fact]
@@ -353,7 +354,7 @@ public sealed class RegenerateDocumentDraftCommandHandlerTests
         var document = DocumentDraftTestData.Create(now, bookingId: tourData.BookingId);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("finalized-artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("finalized-artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var artifactBefore = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
         var finalizedAtBefore = document.FinalizedAt;
         var booking = DtoBuilders.BuildBookingDto(

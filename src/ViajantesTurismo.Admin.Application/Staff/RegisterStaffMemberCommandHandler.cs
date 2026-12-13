@@ -5,7 +5,7 @@ using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Application.Staff;
 
-/// <summary>Registers a member against the active staff read under the directory lock.</summary>
+/// <summary>Registers a member against the active staff that the directory holds when the change is saved.</summary>
 public sealed class RegisterStaffMemberCommandHandler(
     IStaffDirectoryStore store,
     StaffingReader reader,

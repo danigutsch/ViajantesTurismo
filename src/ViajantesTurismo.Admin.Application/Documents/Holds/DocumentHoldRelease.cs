@@ -9,12 +9,6 @@ internal static class DocumentHoldRelease
 {
     private const string ReleasingActorParameter = "releasedBy";
     private const string ReasonCodeParameter = "reasonCode";
-    private const string ReleaseLockPrefix = "admin:document-hold-release:";
-
-    /// <summary>Returns the transaction lock that serializes every release request, approval and withdrawal of one hold.</summary>
-    /// <param name="holdId">The hold identifier.</param>
-    /// <returns>The lock key.</returns>
-    public static string LockFor(Guid holdId) => string.Concat(ReleaseLockPrefix, holdId.ToString("N"));
 
     /// <summary>Validates an opaque release reason code with the domain rule.</summary>
     /// <param name="reasonCode">The submitted reason code.</param>

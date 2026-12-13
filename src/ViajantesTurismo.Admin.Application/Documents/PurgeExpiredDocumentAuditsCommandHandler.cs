@@ -1,98 +1,43 @@
-using SharedKernel.BuildingBlocks;
-using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
-/// <summary>
-/// Purges document audit records only after their currently configured retention period and never those of a held
-/// document lineage. The hold check and the deletion share one explicit transaction, and an unknown hold state
-/// refuses the purge.
-/// </summary>
+/// <summary>Purges document audit records once their retention period has elapsed, except those of a held document lineage.</summary>
 public sealed class PurgeExpiredDocumentAuditsCommandHandler(
     IDocumentAuditStore auditStore,
     IUnitOfWork unitOfWork,
-    IReadCommittedTransaction transaction,
     DocumentHoldGate holdGate,
-    TimeProvider timeProvider) : ICommandHandler<PurgeExpiredDocumentAuditsCommand, DocumentPurgeCounts>
+    TimeProvider timeProvider) : ICommandHandler<PurgeExpiredDocumentAuditsCommand, Result<DocumentPurgeCounts>>
 {
     /// <summary>
-    /// Removes expired, unheld document audit records and records metadata-only evidence of the run in one save inside
-    /// one transaction, and returns the purged and held counts. A failed run discards its staged changes and records
-    /// rejected evidence; an unknown hold state records refused evidence and rethrows. Neither removes anything.
+    /// Removes expired, unheld document audit records, saves metadata-only evidence of the run with the removal and returns the
+    /// purged and held counts. An unknown hold state fails the purge before it removes anything.
     /// </summary>
-    public async ValueTask<DocumentPurgeCounts> Handle(PurgeExpiredDocumentAuditsCommand command, CancellationToken ct)
+    public async ValueTask<Result<DocumentPurgeCounts>> Handle(PurgeExpiredDocumentAuditsCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.AuditContext);
 
-        var cutoff = timeProvider.GetUtcNow().UtcDateTime;
-        try
-        {
-            return await transaction.Execute(() => PurgeAndRecordEvidence(command.AuditContext, cutoff, ct), ct);
-        }
-        catch (DispositionHoldStateUnknownException unknown)
-        {
-            await RecordFailureEvidence(command.AuditContext, cutoff, DocumentAuditOutcome.Refused, unknown);
-            throw;
-        }
-        catch (Exception purgeFailure) when (purgeFailure.ShouldHandleAsFailure(ct))
-        {
-            await RecordFailureEvidence(command.AuditContext, cutoff, DocumentAuditOutcome.Rejected, purgeFailure);
-            throw;
-        }
-    }
-
-    private async Task<DocumentPurgeCounts> PurgeAndRecordEvidence(
-        DocumentAuditContext auditContext,
-        DateTime cutoff,
-        CancellationToken ct)
-    {
-        var counts = await auditStore.PurgeExpiredRecords(cutoff, holdGate.FindHeldLineages, ct);
-        await RecordEvidence(auditContext, counts, cutoff, DocumentAuditOutcome.Succeeded, ct);
-        return counts;
-    }
-
-    private async Task RecordFailureEvidence(
-        DocumentAuditContext auditContext,
-        DateTime cutoff,
-        DocumentAuditOutcome outcome,
-        Exception purgeFailure)
-    {
-        auditStore.DiscardPendingChanges();
-        try
-        {
-            await RecordEvidence(auditContext, default, cutoff, outcome, CancellationToken.None);
-        }
-        catch (Exception evidenceFailure)
-        {
-            throw new AggregateException(purgeFailure, evidenceFailure);
-        }
-    }
-
-    private async Task RecordEvidence(
-        DocumentAuditContext auditContext,
-        DocumentPurgeCounts counts,
-        DateTime cutoff,
-        DocumentAuditOutcome outcome,
-        CancellationToken ct)
-    {
-        var record = DocumentAuditPurgeRecord.Create(
-            auditContext.ActorId,
-            auditContext.CorrelationId,
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var counts = await auditStore.PurgeExpiredRecords(now, holdGate.FindHeldLineages, ct);
+        var evidence = DocumentAuditPurgeRecord.Create(
+            command.AuditContext.ActorId,
+            command.AuditContext.CorrelationId,
             counts.Purged,
             counts.Held,
-            cutoff,
-            outcome,
-            timeProvider.GetUtcNow().UtcDateTime);
-        if (record.IsFailure)
+            now,
+            DocumentAuditOutcome.Succeeded,
+            now);
+        if (evidence.IsFailure)
         {
-            throw new InvalidOperationException("Document audit purge evidence was invalid.");
+            return evidence.ConvertError<DocumentAuditPurgeRecord, DocumentPurgeCounts>();
         }
 
-        auditStore.Add(record.Value);
+        auditStore.Add(evidence.Value);
         await unitOfWork.SaveEntities(ct);
+        return Result.Ok(counts);
     }
 }

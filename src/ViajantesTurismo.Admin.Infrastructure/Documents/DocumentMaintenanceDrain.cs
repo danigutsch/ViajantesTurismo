@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SharedKernel.BuildingBlocks;
+using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
+using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -36,29 +39,32 @@ internal sealed class DocumentMaintenanceDrain(
 
     private async ValueTask<int> PurgeDrafts(CancellationToken ct)
     {
-        using var scope = scopeFactory.CreateScope();
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-        var counts = await sender.Send(new PurgeExpiredDraftsCommand(), ct).ConfigureAwait(false);
-        LogHeld(DocumentMaintenanceJob.Drafts, counts.Held);
+        var counts = await Purge(
+            DocumentMaintenanceJob.Drafts,
+            new PurgeExpiredDraftsCommand(),
+            static failure => RefusalEvidence(DocumentRetentionPurgeKind.Drafts, failure),
+            ct);
         return counts.Purged;
     }
 
     private async ValueTask<int> PurgeAudit(Guid correlationId, CancellationToken ct)
     {
-        using var scope = scopeFactory.CreateScope();
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var audit = DocumentAuditContext.Create(AuditActor, correlationId.ToString("N")).Value;
-        var counts = await sender.Send(new PurgeExpiredDocumentAuditsCommand(audit), ct).ConfigureAwait(false);
-        LogHeld(DocumentMaintenanceJob.Audit, counts.Held);
+        var counts = await Purge(
+            DocumentMaintenanceJob.Audit,
+            new PurgeExpiredDocumentAuditsCommand(audit),
+            failure => AuditFailureEvidence(audit, failure, ct),
+            ct);
         return counts.Purged;
     }
 
     private async ValueTask<int> PurgeIdempotency(CancellationToken ct)
     {
-        using var scope = scopeFactory.CreateScope();
-        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-        var counts = await sender.Send(new PurgeExpiredDocumentIdempotencyEntriesCommand(), ct).ConfigureAwait(false);
-        LogHeld(DocumentMaintenanceJob.Idempotency, counts.Held);
+        var counts = await Purge(
+            DocumentMaintenanceJob.Idempotency,
+            new PurgeExpiredDocumentIdempotencyEntriesCommand(),
+            static failure => RefusalEvidence(DocumentRetentionPurgeKind.IdempotencyEntries, failure),
+            ct);
         if (counts.Unattributed > 0)
         {
             var jobName = DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Idempotency);
@@ -67,6 +73,61 @@ internal sealed class DocumentMaintenanceDrain(
 
         return counts.Purged;
     }
+
+    /// <summary>
+    /// Sends one purge. A failed purge has rolled back, so its evidence is stored by a second command, and the failure still fails the batch.
+    /// </summary>
+    private async ValueTask<DocumentPurgeCounts> Purge(
+        DocumentMaintenanceJob job,
+        ICommand<Result<DocumentPurgeCounts>> purge,
+        Func<Exception, ICommand<Result>?> findFailureEvidence,
+        CancellationToken ct)
+    {
+        try
+        {
+            var result = await Send(purge, ct);
+            LogHeld(job, result.Value.Held);
+            return result.Value;
+        }
+        catch (Exception failure) when (findFailureEvidence(failure) is { } evidence)
+        {
+            await RecordFailure(evidence, failure);
+            throw;
+        }
+    }
+
+    private async ValueTask RecordFailure(ICommand<Result> evidence, Exception purgeFailure)
+    {
+        try
+        {
+            _ = await Send(evidence, CancellationToken.None);
+        }
+        catch (Exception evidenceFailure)
+        {
+            throw new AggregateException(purgeFailure, evidenceFailure);
+        }
+    }
+
+    private async ValueTask<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct)
+        where TResponse : struct, IResultLike<TResponse>
+    {
+        using var scope = scopeFactory.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(command, ct);
+        return result.ErrorDetails is { } error
+            ? throw new InvalidOperationException($"The document retention command {command.GetType().Name} failed: {error.Code}.")
+            : result;
+    }
+
+    private static RecordRefusedDocumentPurgeCommand? RefusalEvidence(DocumentRetentionPurgeKind kind, Exception failure) =>
+        failure is DispositionHoldStateUnknownException ? new RecordRefusedDocumentPurgeCommand(kind) : null;
+
+    private static RecordFailedDocumentAuditPurgeCommand? AuditFailureEvidence(
+        DocumentAuditContext audit, Exception failure, CancellationToken ct) => failure switch
+        {
+            DispositionHoldStateUnknownException => new RecordFailedDocumentAuditPurgeCommand(audit, DocumentAuditOutcome.Refused),
+            _ when failure.ShouldHandleAsFailure(ct) => new RecordFailedDocumentAuditPurgeCommand(audit, DocumentAuditOutcome.Rejected),
+            _ => null,
+        };
 
     private void LogHeld(DocumentMaintenanceJob job, int held)
     {

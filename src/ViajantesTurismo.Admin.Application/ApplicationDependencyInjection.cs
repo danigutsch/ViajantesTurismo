@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Branding;
 using Microsoft.Extensions.Hosting;
@@ -30,6 +31,7 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<PaymentInstructionWorkflow>();
         builder.Services.AddScoped<BookingPaymentOperations>();
         builder.Services.AddScoped<PaymentAccountOperations>();
+        builder.Services.AddScoped<IdempotentCommandRunner>();
         builder.Services.AddScoped<PaymentCommandIdempotency>();
         builder.Services.AddCustomerImport();
         builder.Services.AddScoped<DocumentBrandingSource>();
@@ -46,7 +48,6 @@ public static class ApplicationDependencyInjection
         builder.Services.AddScoped<ListDocumentHoldsQueryHandler>();
         builder.Services.AddScoped<GetDocumentHoldQueryHandler>();
         builder.Services.AddScoped<ListDocumentHoldOverviewQueryHandler>();
-        builder.Services.AddScoped<DocumentPurgeRunner>();
         builder.Services.AddDomainEventProcessing();
 
         return builder;

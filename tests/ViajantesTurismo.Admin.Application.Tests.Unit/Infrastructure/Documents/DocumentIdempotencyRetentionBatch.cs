@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Mediator;
 using ViajantesTurismo.Admin.Application.Documents;
+using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
@@ -24,7 +26,9 @@ internal static class DocumentIdempotencyRetentionBatch
         services.AddSingleton<IDocumentIdempotencyRetentionStore>(store);
         services.AddSingleton<TimeProvider>(clock);
         services.AddSingleton(new DocumentHoldGate(new FakeDispositionHoldGuard(), new InMemoryDispositionHoldStore(), clock));
-        services.AddSingleton(DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock));
+        services.AddSingleton<IDocumentPurgeEvidenceStore>(new FakeDocumentPurgeEvidenceStore());
+        services.AddSingleton<IUnitOfWork>(new FakeUnitOfWork());
+        services.AddScoped<DbContext>(_ => AdminReadDbContexts.Create());
         services.AddMediator();
 
         await using var provider = services.BuildServiceProvider();

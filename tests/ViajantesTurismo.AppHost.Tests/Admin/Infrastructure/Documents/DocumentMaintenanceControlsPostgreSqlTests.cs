@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SharedKernel.IntegrationTesting;
+using SharedKernel.Mediator;
 using SharedKernel.Npgsql;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -82,8 +83,16 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(PostgreSqlTestSer
         };
 
         // Act
-        var competing = await Task.WhenAll(
-            scenario.ControlMaintenance(pause, ct), scenario.ControlMaintenance(pause, ct));
+        Result[] competing;
+        await using (var schedules = await TableInsertLock.Take(scenario.ConnectionString, "document_maintenance.scheduler_jobs", ct))
+        {
+            var first = scenario.ControlMaintenance(pause, ct);
+            var second = scenario.ControlMaintenance(pause, ct);
+            await schedules.WaitForWaiters(2, ct);
+            await schedules.Commit(ct);
+            competing = await Task.WhenAll(first, second);
+        }
+
         var resumed = await scenario.ControlMaintenance(resume, ct);
         var replay = await scenario.ControlMaintenance(pause, ct);
         var mismatch = await scenario.ControlMaintenance(pause with
@@ -93,7 +102,8 @@ public sealed class DocumentMaintenanceControlsPostgreSqlTests(PostgreSqlTestSer
         var (schedule, audit) = await scenario.ReadMaintenanceControl(DocumentMaintenanceJob.Drafts, ct);
 
         // Assert
-        competing.All(result => result.IsSuccess).ShouldBeTrue();
+        competing.Where(result => result.IsSuccess).ShouldHaveSingleItem();
+        competing.Where(result => result.IsFailure).ShouldHaveSingleItem().ErrorDetails.ShouldBe(ConcurrencyConflictResults.Stale().ErrorDetails);
         resumed.IsSuccess.ShouldBeTrue();
         replay.IsSuccess.ShouldBeTrue();
         mismatch.Status.ShouldBe(ResultStatus.Conflict);

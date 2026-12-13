@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -14,13 +13,8 @@ public sealed record ApplyMessagingControlCommand(
     MessagingControlAction Action,
     string EventId,
     CreateMessagingControlDto Input,
-    string ActorId) : ICommand<Result<MessagingControlResult>>, ITransactionLockDeclaration
+    string ActorId) : ICommand<Result<MessagingControlResult>>
 {
-    private const string RequestLockPrefix = "admin:messaging-control:";
-
-    IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks =>
-        [string.Concat(RequestLockPrefix, Input.RequestId.ToString("N"))];
-
     /// <inheritdoc />
     public override string ToString() => "ApplyMessagingControlCommand [redacted]";
 }

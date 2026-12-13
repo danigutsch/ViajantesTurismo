@@ -26,12 +26,6 @@ internal sealed class FakeDocumentAuditStore : IDocumentAuditStore
         get; set;
     }
 
-    /// <summary>Number of times staged changes were discarded.</summary>
-    public int DiscardCount
-    {
-        get; private set;
-    }
-
     /// <summary>Time passed to the last purge, or null when no purge ran.</summary>
     public DateTime? PurgeCalledAt
     {
@@ -55,12 +49,5 @@ internal sealed class FakeDocumentAuditStore : IDocumentAuditStore
 
         var held = await heldLineages(CandidateLineageIds, ct);
         return new DocumentPurgeCounts(PurgedCount, held.Count);
-    }
-
-    /// <summary>Counts the discard and drops any evidence staged so far.</summary>
-    public void DiscardPendingChanges()
-    {
-        DiscardCount++;
-        PurgeRecords.Clear();
     }
 }

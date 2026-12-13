@@ -1,10 +1,11 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 [TestFocus(TestFocus.CoreBehavior)]
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageBoundaryTests
 {
     private static readonly DateTime Now = new(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc);
@@ -16,7 +17,7 @@ public sealed class DocumentLineageBoundaryTests
         var lineage = DocumentLineageTestData.Create();
         var lost = lineage.Revisions.ShouldHaveSingleItem();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lost.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1").ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var foreign = DocumentLineageTestData.Create().Revisions.ShouldHaveSingleItem();
 
         // Act
@@ -54,7 +55,7 @@ public sealed class DocumentLineageBoundaryTests
         var recorded = DocumentFinalizationTestData.Recorded(lineage, older.Id, DocumentFinalizationTestData.Artifact);
 
         // Act
-        var outcome = lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1");
+        var outcome = lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version));
 
         // Assert
         outcome.ShouldNotBe(DocumentReplayOutcome.Applied);

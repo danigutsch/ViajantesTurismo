@@ -12,6 +12,12 @@ internal static class AdminUniqueRules
     /// <summary>The rule of every key in this schema whose identifier the caller sends; only a repeated create violates it.</summary>
     public const string CallerSentId = "admin.caller-sent-id";
 
+    /// <summary>
+    /// The rule of every key and unique index that only a lost race can violate, because each command looks for the other record before it
+    /// saves. The caller reads the records again and decides.
+    /// </summary>
+    public const string LostRace = "admin.lost-race";
+
     /// <summary>Adds the rules to the map that <see cref="AdminUniqueViolationBehavior{TRequest, TResponse}" /> reads.</summary>
     /// <param name="map">The map.</param>
     public static void Map(UniqueRuleMap map)
@@ -19,6 +25,7 @@ internal static class AdminUniqueRules
         ArgumentNullException.ThrowIfNull(map);
 
         AddConflict(map, CallerSentId, CreationErrors.AlreadyCreated());
+        AddConflict(map, LostRace, ConcurrencyConflictResults.Stale());
         AddConflict(map, DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated());
         AddConflict(map, CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists());
     }

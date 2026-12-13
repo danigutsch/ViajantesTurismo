@@ -403,7 +403,7 @@
                 _actionError = DeniedMessage;
                 return false;
             case HttpOutcomeKind.Conflict:
-                _actionError = "The request does not allow this action now. With two or more active staff members, a different member approves an erasure.";
+                _actionError = "The request changed, or it does not allow this action now. Check its current status, then try again if the action still applies. With two or more active staff members, a different member approves an erasure.";
                 await Load();
                 return false;
             case HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:

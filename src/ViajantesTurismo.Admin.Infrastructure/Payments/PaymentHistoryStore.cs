@@ -13,11 +13,11 @@ namespace ViajantesTurismo.Admin.Infrastructure.Payments;
 internal sealed class PaymentHistoryStore(AdminWriteDbContext context, PaymentProtection protection) : IPaymentHistoryStore
 {
     /// <summary>Writes the booking financial history as a protected row and stages audit rows for its events.</summary>
-    public async Task Save(Tour tour, Guid bookingId, CancellationToken ct)
+    public void Save(Tour tour, Guid bookingId)
     {
         var history = tour.Bookings.Single(booking => booking.Id == bookingId).FinancialHistory
             ?? throw new InvalidOperationException("Financial history is required.");
-        var row = await context.Set<PaymentHistoryRow>().SingleOrDefaultAsync(row => row.BookingId == bookingId, ct);
+        var row = context.Set<PaymentHistoryRow>().Local.FindEntry(bookingId)?.Entity;
         if (row is null)
         {
             row = new PaymentHistoryRow { BookingId = bookingId };
@@ -50,10 +50,13 @@ internal sealed class PaymentHistoryStore(AdminWriteDbContext context, PaymentPr
     }
 
     /// <summary>Restores financial histories onto the given bookings from their stored rows.</summary>
-    internal async Task Attach(IReadOnlyCollection<Booking> bookings, CancellationToken ct)
+    /// <param name="bookings">The bookings to complete.</param>
+    /// <param name="tracking">Whether the rows stay tracked, so that a later <see cref="Save" /> changes the version that was read.</param>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    internal async Task Attach(IReadOnlyCollection<Booking> bookings, QueryTrackingBehavior tracking, CancellationToken ct)
     {
         var ids = bookings.Select(booking => booking.Id).ToArray();
-        var rows = await context.Set<PaymentHistoryRow>().AsNoTracking().Where(row => ids.Contains(row.BookingId)).ToArrayAsync(ct);
+        var rows = await context.Set<PaymentHistoryRow>().AsTracking(tracking).Where(row => ids.Contains(row.BookingId)).ToArrayAsync(ct);
         foreach (var row in rows)
         {
             Decode(row).AttachTo(bookings.Single(booking => booking.Id == row.BookingId));

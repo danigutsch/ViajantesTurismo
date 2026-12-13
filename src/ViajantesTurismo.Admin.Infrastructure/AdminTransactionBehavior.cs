@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
@@ -20,20 +19,6 @@ public sealed class AdminTransactionBehavior<TRequest, TResponse>(
     DbContext dbContext,
     IServiceScopeFactory scopeFactory,
     ILogger<AdminTransactionBehavior<TRequest, TResponse>> logger)
-    : ResultTransactionBehavior<TRequest, TResponse>(dbContext, scopeFactory, logger), IPipelineBehavior<TRequest, TResponse>
+    : ResultTransactionBehavior<TRequest, TResponse>(dbContext, scopeFactory, logger)
     where TRequest : ICommand<TResponse>
-    where TResponse : struct, IResultLike<TResponse>
-{
-    private readonly DbContext context = dbContext;
-
-    /// <inheritdoc />
-    public new async ValueTask<TResponse> Handle(TRequest request, RequestHandlerContinuation<TResponse> next, CancellationToken ct)
-    {
-        if (request is ITransactionLockDeclaration && context.Database.CurrentTransaction is not null)
-        {
-            throw new InvalidOperationException("A command with declared transaction locks requires a new transaction.");
-        }
-
-        return await base.Handle(request, next, ct);
-    }
-}
+    where TResponse : struct, IResultLike<TResponse>;

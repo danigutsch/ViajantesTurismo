@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -14,13 +13,8 @@ public sealed record ControlDocumentMaintenanceCommand(
     DocumentMaintenanceJob Job,
     DocumentMaintenanceControlAction Action,
     CreateDocumentMaintenanceControlDto Input,
-    string ActorId) : ICommand<Result>, ITransactionLockDeclaration
+    string ActorId) : ICommand<Result>
 {
-    private const string RequestLockPrefix = "admin:document-maintenance-control:";
-
-    IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks =>
-        [string.Concat(RequestLockPrefix, Input.RequestId.ToString("N"))];
-
     /// <inheritdoc />
     public override string ToString() => "ControlDocumentMaintenanceCommand [redacted]";
 }

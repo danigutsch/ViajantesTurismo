@@ -1,9 +1,11 @@
+using System.Net;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Contracts.Http;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Testing;
 
@@ -15,8 +17,10 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 [TestScope(TestScope.Integration)]
 public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
-    [Fact]
-    public async Task The_loser_of_two_first_decisions_on_an_empty_staff_directory_conflicts_and_succeeds_when_sent_again()
+    [Theory]
+    [InlineData("beta")]
+    [InlineData("alpha")]
+    public async Task The_loser_of_two_first_decisions_on_an_empty_staff_directory_conflicts_and_succeeds_when_sent_again(string secondActor)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -39,7 +43,7 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixt
             CheckedAt = now
         };
         var pausedCommand = new VerifyPaymentAccountCommand(pausedAccount.Id, verification, "alpha", IdempotencyKey.From("verify-alpha"));
-        var racingCommand = new VerifyPaymentAccountCommand(racingAccount.Id, verification, "beta", IdempotencyKey.From("verify-beta"));
+        var racingCommand = new VerifyPaymentAccountCommand(racingAccount.Id, verification, secondActor, IdempotencyKey.From("verify-beta"));
         await using var inserts = await scenario.HoldStaffMemberInserts(ct);
 
         // Act
@@ -57,10 +61,77 @@ public sealed class PaymentStaffFirstUsePostgreSqlTests(PostgreSqlTestServerFixt
         conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
         resent.IsSuccess.ShouldBeTrue();
         var members = await scenario.ReadStaffMemberSubjects(ct);
-        members.ShouldHaveSingleItem().ShouldBeOneOf("alpha", "beta");
+        members.ShouldHaveSingleItem().ShouldBeOneOf("alpha", secondActor);
         var pausedVerification = await first.Accounts.GetById(pausedAccount.Id, ct);
         pausedVerification.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
         var racingVerification = await first.Accounts.GetById(racingAccount.Id, ct);
         racingVerification.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_loser_of_two_first_schedule_approvals_on_an_empty_staff_directory_conflicts()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        await using var first = scenario.Open();
+        await using var second = scenario.Open();
+        await first.Migrate(ct);
+        var pausedApproval = await first.DraftSchedule("paused", ct);
+        var racingApproval = await first.DraftSchedule("racing", ct);
+        await using var inserts = await scenario.HoldStaffMemberInserts(ct);
+
+        // Act
+        var paused = first.Send(pausedApproval, ct).AsTask();
+        var racing = second.Send(racingApproval, ct).AsTask();
+        await inserts.WaitForWaiters(2, ct);
+        await inserts.Commit(ct);
+        Result<Guid>[] results = [await paused, await racing];
+
+        // Assert
+        results.Count(result => result.IsSuccess).ShouldBe(1);
+        var conflict = results.Where(result => result.IsFailure).ShouldHaveSingleItem();
+        conflict.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+    }
+
+    [Fact]
+    public async Task Of_four_first_schedule_approvals_sent_at_once_one_creates_the_staff_directory_and_the_others_conflict()
+    {
+        // Arrange
+        // The pool of a test database has five connections, and the held lock uses one of them.
+        const int simultaneous = 4;
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        await using var setup = scenario.Open();
+        await setup.Migrate(ct);
+        var approvals = new List<ApproveBookingPaymentScheduleCommand>();
+        for (var index = 0; index < simultaneous; index++)
+        {
+            approvals.Add(await setup.DraftSchedule($"first-{index}", ct));
+        }
+
+        await using var api = scenario.StartAdminApi();
+        using var admin = api.CreateClient();
+        PostgreSqlPaymentScenario.Authenticate(admin, "Admin");
+        var client = new BookingPaymentsApiClient(admin);
+        await using var inserts = await scenario.HoldStaffMemberInserts(ct);
+
+        // Act
+        var running = approvals.Select(approval =>
+            client.ApproveSchedule(approval.BookingId, approval.ScheduleId, approval.Input, approval.IdempotencyKey.Value, ct)).ToArray();
+        await inserts.WaitForWaiters(simultaneous, ct);
+        await inserts.Commit(ct);
+        var responses = await Task.WhenAll(running);
+
+        // Assert
+        responses.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        var refused = responses.Where(response => response.StatusCode != HttpStatusCode.OK).ToArray();
+        refused.Length.ShouldBe(simultaneous - 1);
+        refused.ShouldAllSatisfy(response => response.StatusCode.ShouldBe(HttpStatusCode.Conflict));
+        refused.ShouldAllSatisfy(response => response.ProblemCode.ShouldBe(ResultErrorCodes.ConcurrencyConflict));
+        var members = await scenario.ReadStaffMemberSubjects(ct);
+        members.ShouldHaveSingleItem();
+        var directories = await scenario.CountStaffDirectories(ct);
+        directories.ShouldBe(1L);
     }
 }

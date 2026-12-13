@@ -15,7 +15,4 @@ public interface IDocumentAuditStore
     /// called once, with every candidate lineage, and its failure aborts the purge before anything is staged.
     /// </summary>
     Task<DocumentPurgeCounts> PurgeExpiredRecords(DateTime now, HeldDocumentLineages heldLineages, CancellationToken ct);
-
-    /// <summary>Discards every change staged and not yet saved, so a failed commit cannot leak into later evidence.</summary>
-    void DiscardPendingChanges();
 }

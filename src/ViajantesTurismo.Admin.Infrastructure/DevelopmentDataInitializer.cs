@@ -238,7 +238,7 @@ public sealed class DevelopmentDataInitializer
                 return;
             }
             catch (Exception exception) when (
-                exception is DbUpdateException
+                exception is DbUpdateException or ConcurrencyConflictException
                 or InvalidOperationException { InnerException: DbUpdateException })
             {
                 dbContext.ChangeTracker.Clear();

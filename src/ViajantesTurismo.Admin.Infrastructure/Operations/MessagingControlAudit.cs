@@ -17,6 +17,12 @@ internal sealed record MessagingControlAudit(
     string Reason,
     DateTimeOffset OccurredAtUtc)
 {
+    /// <summary>When the delivery that a requeue released had failed for the last time, or <see langword="null" /> for another control.</summary>
+    public DateTimeOffset? ReleasedFailureAt
+    {
+        get; init;
+    }
+
     /// <summary>Checks whether the same actor replayed the exact accepted intent.</summary>
     internal bool Matches(ApplyMessagingControlCommand command, string reason) =>
         Action == command.Action

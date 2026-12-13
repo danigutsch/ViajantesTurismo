@@ -149,7 +149,14 @@ else
             return;
         }
 
-        Report(outcome.Kind == HttpOutcomeKind.Conflict ? "This subject is already registered." : "The staff member could not be added.", failed: true);
+        if (outcome.Kind == HttpOutcomeKind.Conflict)
+        {
+            await Load();
+            Report("The staff member was not added, because the subject is already registered or the staff directory changed. Check the list, then try again.", failed: true);
+            return;
+        }
+
+        Report("The staff member could not be added.", failed: true);
     }
 
     private async Task Deactivate(Guid memberId)
@@ -162,6 +169,13 @@ else
         {
             await Load();
             Report("The staff member was deactivated.", failed: false);
+            return;
+        }
+
+        if (outcome.Kind == HttpOutcomeKind.Conflict)
+        {
+            await Load();
+            Report("The staff member was not deactivated, because the staff directory changed or this is the last active member. Check the list, then try again.", failed: true);
             return;
         }
 

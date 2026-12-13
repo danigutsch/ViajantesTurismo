@@ -2,7 +2,6 @@ using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.Idempotency.AspNetCore;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
@@ -545,12 +544,14 @@ internal static class DocumentEndpoints
     {
         try
         {
-            return await operation();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
+            var result = await operation();
+            if (result.ErrorDetails?.Code != ResultErrorCodes.ConcurrencyConflict)
+            {
+                return result;
+            }
+
             var auditResult = await RecordRejectedConcurrencyAudit(scopeFactory, auditMetadata, ct);
-            return auditResult.IsFailure ? auditResult : DocumentErrors.DocumentChangedByAnotherRequest();
+            return auditResult.IsFailure ? auditResult : result;
         }
         catch (DocumentRevisionConflictException)
         {
@@ -573,14 +574,14 @@ internal static class DocumentEndpoints
     {
         try
         {
-            return await operation();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
+            var result = await operation();
+            if (result.ErrorDetails?.Code != ResultErrorCodes.ConcurrencyConflict)
+            {
+                return result;
+            }
+
             var auditResult = await RecordRejectedConcurrencyAudit(scopeFactory, auditMetadata, ct);
-            return auditResult.IsFailure
-                ? auditResult.ConvertError<T>()
-                : DocumentErrors.DocumentChangedByAnotherRequest().ConvertError<T>();
+            return auditResult.IsFailure ? auditResult.ConvertError<T>() : result;
         }
         catch (DocumentRevisionConflictException)
         {
@@ -639,7 +640,7 @@ internal static class DocumentEndpoints
     /// Returns the outcome of an audited operation, or a server-side failure when its audit record could not be written.
     /// The caller sent nothing wrong then, so the evidence problem is logged and never returned as a validation error.
     /// </summary>
-    private static Result Audited(IServiceProvider services, DocumentAuditOperation operation, Result audit, Result outcome)
+    internal static Result Audited(IServiceProvider services, DocumentAuditOperation operation, Result audit, Result outcome)
     {
         if (!audit.TryGetError(out var error))
         {

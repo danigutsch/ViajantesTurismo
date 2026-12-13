@@ -22,6 +22,7 @@ public sealed class AdminUniqueViolationBehaviorTests
     public static TheoryData<string, ResultError?> MappedRules => new()
     {
         { AdminUniqueRules.CallerSentId, CreationErrors.AlreadyCreated().ErrorDetails },
+        { AdminUniqueRules.LostRace, ConcurrencyConflictResults.Stale().ErrorDetails },
         { DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated().ErrorDetails },
         { CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists().ErrorDetails }
     };
@@ -58,5 +59,29 @@ public sealed class AdminUniqueViolationBehaviorTests
 
         // Assert
         records.ShouldBe(["Booking", "Customer", "DocumentHoldReleaseRequest", "StaffMember", "SubjectRequestCase", "Tour"]);
+    }
+
+    [Fact]
+    public void Every_key_and_index_that_only_a_lost_race_can_violate_has_the_rule()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder<AdminWriteDbContext>().UseNpgsql("Host=localhost;Database=lost-races").Options;
+        using var context = new AdminWriteDbContext(options);
+
+        // Act
+        var tables = context.GetService<IDesignTimeModel>().Model.GetEntityTypes().ToArray();
+        var keys = tables
+            .Where(type => Equals(type.FindPrimaryKey()?.FindAnnotation(UniqueRuleBuilderExtensions.AnnotationName)?.Value, AdminUniqueRules.LostRace))
+            .Select(type => type.GetTableName());
+        var indexes = tables.SelectMany(type => type.GetIndexes())
+            .Where(index => Equals(index.FindAnnotation(UniqueRuleBuilderExtensions.AnnotationName)?.Value, AdminUniqueRules.LostRace))
+            .Select(index => index.GetDatabaseName());
+
+        // Assert
+        keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            ["BookingPaymentHistories", "DocumentArtifactBodies", "control_audit", "directory", "inbox_messages", "messaging_control_audit", "recovery",
+            "recovery_actions", "settings"]);
+        indexes.Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            ["IX_members_SubjectId", "IX_messaging_control_audit_EventId_ReleasedFailureAt", "IX_release_requests_HoldId"]);
     }
 }

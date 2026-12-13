@@ -213,7 +213,7 @@ public sealed class DocumentDraft : IEntity<Guid>
         get; private set;
     }
 
-    /// <summary>Gets the recorded renderer build identities, or null when finalization supplied none.</summary>
+    /// <summary>Gets the renderer build identities recorded at finalization.</summary>
     public string? FinalizedArtifactRendererVersion
     {
         get; private set;
@@ -498,9 +498,10 @@ public sealed class DocumentDraft : IEntity<Guid>
     }
 
     /// <summary>Seals the deterministic final artifact for an approved revision.</summary>
-    internal Result Finalize(byte[] artifactContent, DateTime now, string? rendererVersion = null)
+    internal Result Finalize(byte[] artifactContent, DateTime now, string rendererVersion)
     {
         ArgumentNullException.ThrowIfNull(artifactContent);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rendererVersion);
 
         var canFinalize = EnsureCanFinalize();
         if (canFinalize.IsFailure)
@@ -516,12 +517,12 @@ public sealed class DocumentDraft : IEntity<Guid>
     /// The source decided the review and approval, so the revision need not be approved; a revision that is already
     /// finalized or retired is a state conflict.
     /// </summary>
-    internal Result RestoreFinalization(byte[] artifactContent, DateTime finalizedAt, string? rendererVersion)
+    internal Result RestoreFinalization(RenderedDocumentArtifact rendered, DateTime finalizedAt)
     {
-        ArgumentNullException.ThrowIfNull(artifactContent);
+        ArgumentNullException.ThrowIfNull(rendered);
 
         return FinalizedAt is null
-            ? Seal(artifactContent, finalizedAt, rendererVersion)
+            ? Seal(rendered.Content, finalizedAt, rendered.RendererVersion)
             : DocumentErrors.InvalidStatusTransition(Status, DocumentStatus.Finalized);
     }
 
@@ -529,7 +530,7 @@ public sealed class DocumentDraft : IEntity<Guid>
     internal bool HasSealedContent(string sha256) =>
         FinalizedAt is not null && string.Equals(FinalizedArtifactSha256, sha256, StringComparison.Ordinal);
 
-    private Result Seal(byte[] artifactContent, DateTime now, string? rendererVersion)
+    private Result Seal(byte[] artifactContent, DateTime now, string rendererVersion)
     {
         if (artifactContent.Length == 0)
         {

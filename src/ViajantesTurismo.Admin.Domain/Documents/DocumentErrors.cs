@@ -89,10 +89,6 @@ public static class DocumentErrors
     public static Result FinalizedArtifactNotAvailable() => Result.Conflict(
         detail: "A finalized document artifact is not available.");
 
-    /// <summary>Returns a conflict when a concurrent request changed the document revision.</summary>
-    public static Result DocumentChangedByAnotherRequest() => Result.Conflict(
-        detail: "The document was changed by another request. Reload and retry.");
-
     /// <summary>Returns a conflict when a newer revision already replaced the revision being regenerated.</summary>
     public static Result RevisionAlreadyReplaced() => Result.Conflict(
         detail: "A newer revision already replaced this document revision. Regenerate the current revision.");

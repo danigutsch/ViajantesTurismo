@@ -21,6 +21,6 @@ public sealed class RetirePaymentAccountCommandHandler(PaymentAccountOperations 
             return PaymentAccountErrors.Invalid("Reason").ConvertError<Guid>();
         }
         var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.RetirePaymentAccountDto));
-        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => account.Retire(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Reason), input.Confirmed), ct);
+        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => Task.FromResult(account.Retire(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Reason), input.Confirmed)), ct);
     }
 }

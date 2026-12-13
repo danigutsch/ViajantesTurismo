@@ -107,7 +107,7 @@ public sealed class PaymentAccountTests
         // Act
         var review = account.Review(originalVersion, "admin", now, PaymentAccountReviewOutcome.Approved);
         account.Verify(originalVersion, "admin", now, PaymentAccountVerificationMethod.BankStatement, now, true, true, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var edit = account.Revise(originalVersion, "Changed", recipient, "admin", now);
+        var edit = account.Revise(originalVersion - 1, "Changed", recipient, "admin", now);
 
         // Assert
         review.IsFailure.ShouldBeTrue();

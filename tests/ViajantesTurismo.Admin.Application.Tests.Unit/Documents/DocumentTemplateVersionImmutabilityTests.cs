@@ -1,10 +1,11 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentTemplateVersionImmutabilityTests
 {
     [Fact]
@@ -18,7 +19,7 @@ public sealed class DocumentTemplateVersionImmutabilityTests
         byte[] artifact = [1, 2, 3, 4];
         lineage.BeginReview(finalized.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(finalized.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(finalized.Id, artifact, now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(finalized.Id, artifact, now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var registryAfterBump = DocumentTemplateTestData.Registry(
             ("1", DocumentTemplateApprovalState.Retired),
             ("2", DocumentTemplateApprovalState.Approved));

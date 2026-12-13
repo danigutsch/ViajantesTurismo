@@ -1,3 +1,4 @@
+using System.Net;
 using ViajantesTurismo.AppHost.Tests.Admin.System.Infrastructure.Helpers;
 using ViajantesTurismo.Admin.Testing.Integration.Helpers;
 using Npgsql;
@@ -81,6 +82,7 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
         using var warmupTimeoutCts = new CancellationTokenSource(AspireTestApplication.DefaultResourceStartupTimeout);
         using var warmupCts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken, warmupTimeoutCts.Token);
         await WarmUpWebApp(warmupCts.Token);
+        await EnsureInitialStaffMember(warmupCts.Token);
     }
 
     public async ValueTask DisposeAsync()
@@ -251,6 +253,19 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
             client.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Registers the conformance user as the initial staff member, as its first visit of the staff page does. Without it, two tests that
+    /// make the first decision at the same moment race for that registration.
+    /// </summary>
+    private async Task EnsureInitialStaffMember(CancellationToken ct)
+    {
+        using var client = await CreateApiClient(ct);
+        using var response = await client.PostAsync(new Uri("/api/v1/staff/initial-member", UriKind.Relative), null, ct);
+
+        // A conflict means that another fixture stored the member first.
+        response.StatusCode.ShouldBeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
     }
 
     private async Task WarmUpWebApp(CancellationToken ct)

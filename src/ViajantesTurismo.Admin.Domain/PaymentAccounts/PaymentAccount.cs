@@ -23,11 +23,9 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     {
         get;
     }
-    /// <summary>Gets the concurrency version for every mutation, including reviews.</summary>
-    public long Version
-    {
-        get; private set;
-    }
+    /// <summary>Gets the stored version, which every stored change of the account raises, including a review.</summary>
+    /// <remarks>The save raises it, so a method of the account never does.</remarks>
+    public long Version { get; private init; } = 1;
     /// <summary>Gets the non-sensitive staff label.</summary>
     public string Label
     {
@@ -201,8 +199,7 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
     public static Result<PaymentAccount> Restore(PaymentAccountState? state)
     {
         if (state is null || state.SchemaVersion != 1 || state.Id == Guid.Empty || state.Version < 1 || !ValidLabel(state.Label)
-            || !Enum.IsDefined(state.Status) || !HasStoredEntries(state)
-            || state.Version < state.Revisions.Length + state.Reviews.Length)
+            || !Enum.IsDefined(state.Status) || !HasStoredEntries(state))
         {
             return PaymentAccountErrors.Invalid("storedAccount").ConvertError<PaymentAccount>();
         }
@@ -273,7 +270,6 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
 
     private void Record(string actorId, DateTimeOffset now, PaymentAccountReason reason, int? activeStaffCount = null)
     {
-        Version++;
         _events.Add(new PaymentAccountLifecycleDomainEvent(Guid.CreateVersion7(), Id, Current.Number, actorId, now, reason, Current.IsSelfApproved, activeStaffCount));
     }
 

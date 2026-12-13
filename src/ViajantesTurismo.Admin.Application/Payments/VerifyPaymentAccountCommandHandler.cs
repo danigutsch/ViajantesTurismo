@@ -22,7 +22,7 @@ public sealed class VerifyPaymentAccountCommandHandler(PaymentAccountOperations 
             return PaymentAccountErrors.Invalid("Method").ConvertError<Guid>();
         }
         var fingerprint = ApplicationRequestFingerprint.Create(command.AccountId.ToString("N"), command.ActorId, JsonSerializer.Serialize(input, PaymentAccountContractJsonContext.Default.VerifyPaymentAccountDto));
-        var activeStaff = await staffing.ForDecision(command.ActorId, ct);
-        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, account => account.Verify(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Method), input.CheckedAt, input.IndependentCheckAttested, input.Confirmed, activeStaff), ct);
+        return await executor.Change(command.AccountId, command.OperationScope, command.IdempotencyKey, fingerprint, async account =>
+            account.Verify(input.ExpectedVersion, command.ActorId, clock.GetUtcNow(), PaymentAccountMappings.Map(input.Method), input.CheckedAt, input.IndependentCheckAttested, input.Confirmed, await staffing.ForDecision(command.ActorId, ct)), ct);
     }
 }

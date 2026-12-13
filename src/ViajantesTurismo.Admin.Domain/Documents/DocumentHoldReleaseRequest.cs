@@ -41,6 +41,10 @@ public sealed class DocumentHoldReleaseRequest : IAggregateRoot<Guid>
         get; private init;
     }
 
+    /// <summary>Version of the request, which every stored change raises.</summary>
+    /// <remarks>The save raises it, so a method of the request never does.</remarks>
+    public long Version { get; private set; } = 1;
+
     /// <summary>Gets the hold the request would release.</summary>
     public Guid HoldId
     {

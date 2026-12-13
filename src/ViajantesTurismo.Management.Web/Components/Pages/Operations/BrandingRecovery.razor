@@ -256,13 +256,33 @@
                 _actionError = "Branding recovery is unavailable for this session.";
                 break;
             case HttpOutcomeKind.Conflict or HttpOutcomeKind.NotFound or HttpOutcomeKind.ValidationProblem:
+                var (begin, reseed) = (_beginRequest, _reseedRequest);
                 ClearIntent();
-                _actionError = "The projection could not accept this action. Review the current status before confirming again.";
+                _actionError = "The recovery changed, or the projection could not accept this action. Review the current status, then confirm again if the action still applies.";
                 await Load();
+                KeepTyped(begin, reseed);
                 break;
             default:
                 _actionError = "The request outcome is unknown. You can resend the same confirmed request.";
                 break;
+        }
+    }
+
+    /// <summary>Puts the text of a refused request back into the form that the current status shows.</summary>
+    private void KeepTyped(CreateBrandingProjectionRecoveryDto? begin, CreateBrandingReseedAuthorizationDto? reseed)
+    {
+        if (_status is { IsRecovering: false } && begin is not null)
+        {
+            _reason = begin.Reason ?? string.Empty;
+        }
+
+        if (_status is { IsRecovering: true } && reseed is not null)
+        {
+            _reason = reseed.Reason ?? string.Empty;
+            _incidentReference = reseed.IncidentReference ?? string.Empty;
+            _eventId = reseed.EventId.ToString("D");
+            _targetEpoch = reseed.TargetSourceEpoch.ToString("D");
+            _targetRevision = reseed.TargetSourceRevision.ToString(CultureInfo.InvariantCulture);
         }
     }
 

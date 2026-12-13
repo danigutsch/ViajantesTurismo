@@ -19,7 +19,7 @@ public sealed class StaffMemberTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var member = result.Value;
-        member.Id.ShouldBe(StaffMember.InitialMemberId);
+        member.Id.ShouldNotBe(Guid.Empty);
         member.SubjectId.ShouldBe(subject);
         member.IsActive.ShouldBeTrue();
         var change = member.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<StaffDirectoryChangedDomainEvent>();
@@ -140,18 +140,16 @@ public sealed class StaffMemberTests
     }
 
     [Fact]
-    public void Registering_rejects_an_empty_ID_and_the_reserved_initial_member_ID()
+    public void Registering_rejects_an_empty_ID()
     {
         // Arrange
         var current = ActiveStaff.Of(["admin-0001"]);
 
         // Act
         var empty = StaffMember.Register(Guid.Empty, "staff-0002", "Bruno", "admin-0001", Now, current);
-        var reserved = StaffMember.Register(StaffMember.InitialMemberId, "staff-0002", "Bruno", "admin-0001", Now, current);
 
         // Assert
         empty.Status.ShouldBe(ResultStatus.Invalid);
-        reserved.Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]

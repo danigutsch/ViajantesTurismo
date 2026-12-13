@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 
@@ -67,19 +66,14 @@ internal sealed class DocumentStore(AdminWriteDbContext dbContext) : IDocumentSt
         return string.Equals(digest, artifact.FinalizedArtifactSha256, StringComparison.Ordinal) ? artifact.Content : null;
     }
 
-    /// <summary>Deletes one batch of expired unfinalized drafts, bumps or removes affected lineages, and returns the removed draft count.</summary>
+    /// <summary>
+    /// Deletes one batch of expired unfinalized drafts, raises the version of the affected lineages or removes them, and returns the counts.
+    /// The caller owns the transaction.
+    /// </summary>
     public async Task<DocumentPurgeCounts> PurgeExpiredDrafts(DateTime now, HeldDocumentLineages heldLineages, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(heldLineages);
 
-        return await EfCoreCommandTransactionScope.Execute(
-            dbContext,
-            () => PurgeExpiredDraftsCore(now, heldLineages, ct),
-            ct);
-    }
-
-    private async ValueTask<DocumentPurgeCounts> PurgeExpiredDraftsCore(DateTime now, HeldDocumentLineages heldLineages, CancellationToken ct)
-    {
         var activeLineages = await ActiveHoldLineages.Find(dbContext, ct);
         var expiredQuery = dbContext.DocumentDrafts
             .Where(document => document.FinalizedAt == null && document.RetentionExpiresAt <= now);
@@ -106,37 +100,42 @@ internal sealed class DocumentStore(AdminWriteDbContext dbContext) : IDocumentSt
             return new DocumentPurgeCounts(0, heldCount);
         }
 
-        var purgeIds = purgeCandidates.Select(candidate => candidate.Id).ToArray();
-        var affectedLineageIds = purgeCandidates
-            .Select(candidate => candidate.DocumentLineageId)
-            .Distinct()
-            .ToArray();
+        var removedCount = await DeleteDrafts([.. purgeCandidates.Select(candidate => (candidate.Id, candidate.DocumentLineageId))], now, ct);
+        return new DocumentPurgeCounts(removedCount, heldCount);
+    }
+
+    private async Task<int> DeleteDrafts((Guid Id, Guid LineageId)[] drafts, DateTime now, CancellationToken ct)
+    {
+        var draftIds = drafts.Select(draft => draft.Id).ToArray();
+        var lineageIds = drafts.Select(draft => draft.LineageId).Distinct().ToArray();
+
+        // The new version comes before the deletion: a command that read the old version then fails, and a revision that another command has
+        // just added is committed before the purge looks for lineages without revisions.
+        _ = await dbContext.DocumentLineages
+            .Where(lineage => lineageIds.Contains(lineage.Id))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(lineage => lineage.Version, lineage => lineage.Version + 1),
+                ct);
 
         var removedCount = await dbContext.DocumentDrafts
-            .Where(document => purgeIds.Contains(document.Id) && document.FinalizedAt == null && document.RetentionExpiresAt <= now)
+            .Where(document => draftIds.Contains(document.Id) && document.FinalizedAt == null && document.RetentionExpiresAt <= now)
             .ExecuteDeleteAsync(ct);
-
-        if (removedCount > 0)
+        if (removedCount == 0)
         {
-            var remaining = removedCount == purgeIds.Length
-                ? []
-                : await dbContext.DocumentDrafts.Where(document => purgeIds.Contains(document.Id)).Select(document => document.Id).ToArrayAsync(ct);
-            DocumentDispositionHistoryLog.RecordRemovals(
-                dbContext,
-                purgeCandidates.Where(candidate => !remaining.Contains(candidate.Id)).Select(candidate => (candidate.Id, (Guid?)candidate.DocumentLineageId)),
-                DocumentDispositionHistoryLog.DraftPurged,
-                now);
-            _ = await dbContext.DocumentLineages
-                .Where(lineage => affectedLineageIds.Contains(lineage.Id) && lineage.Revisions.Any())
-                .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(lineage => lineage.Version, lineage => lineage.Version + 1),
-                    ct);
-
-            _ = await dbContext.DocumentLineages
-                .Where(lineage => affectedLineageIds.Contains(lineage.Id) && !lineage.Revisions.Any())
-                .ExecuteDeleteAsync(ct);
+            return 0;
         }
 
-        return new DocumentPurgeCounts(removedCount, heldCount);
+        var remaining = removedCount == draftIds.Length
+            ? []
+            : await dbContext.DocumentDrafts.Where(document => draftIds.Contains(document.Id)).Select(document => document.Id).ToArrayAsync(ct);
+        DocumentDispositionHistoryLog.RecordRemovals(
+            dbContext,
+            drafts.Where(draft => !remaining.Contains(draft.Id)).Select(draft => (draft.Id, (Guid?)draft.LineageId)),
+            DocumentDispositionHistoryLog.DraftPurged,
+            now);
+        _ = await dbContext.DocumentLineages
+            .Where(lineage => lineageIds.Contains(lineage.Id) && !lineage.Revisions.Any())
+            .ExecuteDeleteAsync(ct);
+        return removedCount;
     }
 }

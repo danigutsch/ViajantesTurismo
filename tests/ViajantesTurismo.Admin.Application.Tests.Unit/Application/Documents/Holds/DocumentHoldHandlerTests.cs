@@ -1,4 +1,3 @@
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -175,8 +174,6 @@ public sealed class DocumentHoldHandlerTests
         hold.ReleasedBy.ShouldBe("actor-0002");
         hold.ReleaseReasonCode.ShouldBe("reason.case-closed");
         hold.RestrainsAt(harness.Now).ShouldBeFalse();
-        var declared = ((ITransactionLockDeclaration)command).TransactionLocks;
-        declared.ShouldHaveSingleItem().ShouldBe($"admin:document-hold-release:{placed.Value.Id:N}");
     }
 
     [Fact]

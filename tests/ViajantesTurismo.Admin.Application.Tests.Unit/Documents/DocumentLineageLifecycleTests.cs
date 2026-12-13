@@ -1,9 +1,10 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageLifecycleTests
 {
     [Fact]
@@ -20,13 +21,13 @@ public sealed class DocumentLineageLifecycleTests
         lineage.BeginReview(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.AcknowledgeChanges(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.Void(newer.Id, DocumentVoidReason.AdministrativeVoid, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
 
         // Act
-        var result = lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext);
+        var result = lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext, TestRenderer.Version);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -45,7 +46,7 @@ public sealed class DocumentLineageLifecycleTests
         var older = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var newerResult = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext);
         newerResult.IsSuccess.ShouldBeTrue();
         var newer = newerResult.Value;
@@ -54,7 +55,7 @@ public sealed class DocumentLineageLifecycleTests
         lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
 
         // Act
-        var result = lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext);
+        var result = lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext, TestRenderer.Version);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -104,7 +105,7 @@ public sealed class DocumentLineageLifecycleTests
         var older = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         var newer = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext).Value;
@@ -130,12 +131,12 @@ public sealed class DocumentLineageLifecycleTests
         var older = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var newer = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext).Value;
         lineage.BeginReview(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.AcknowledgeChanges(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.Void(newer.Id, DocumentVoidReason.AdministrativeVoid, now, auditContext).IsSuccess.ShouldBeTrue();
         var farFuture = now.AddYears(100);
 

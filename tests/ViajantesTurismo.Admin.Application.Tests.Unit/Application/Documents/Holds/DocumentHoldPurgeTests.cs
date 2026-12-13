@@ -31,7 +31,7 @@ public sealed class DocumentHoldPurgeTests
         var counts = await handler.Handle(DocumentAuditTestData.CreatePurgeCommand(), TestContext.Current.CancellationToken);
 
         // Assert
-        counts.Held.ShouldBe(1);
+        counts.Value.Held.ShouldBe(1);
         var evidence = auditStore.PurgeRecords.ShouldHaveSingleItem();
         evidence.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
         evidence.HeldCount.ShouldBe(1);
@@ -59,7 +59,7 @@ public sealed class DocumentHoldPurgeTests
     }
 
     [Fact]
-    public async Task Audit_purge_is_refused_with_evidence_when_hold_state_is_unknown()
+    public async Task Audit_purge_claims_no_success_when_hold_state_is_unknown()
     {
         // Arrange
         var unknown = new DispositionHoldStateUnknownException();
@@ -74,10 +74,7 @@ public sealed class DocumentHoldPurgeTests
 
         // Assert
         thrown.ShouldBeSameAs(unknown);
-        var evidence = auditStore.PurgeRecords.ShouldHaveSingleItem();
-        evidence.Outcome.ShouldBe(DocumentAuditOutcome.Refused);
-        evidence.PurgedCount.ShouldBe(0);
-        evidence.HeldCount.ShouldBe(0);
+        auditStore.PurgeRecords.ShouldBeEmpty();
     }
 
     [Fact]
@@ -108,13 +105,13 @@ public sealed class DocumentHoldPurgeTests
         var guard = new FakeDispositionHoldGuard();
         guard.RestrainingHoldIds.Add(hold.Id);
         var clock = new FakeTimeProvider(Now);
-        var handler = new PurgeExpiredDraftsCommandHandler(store, DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock), new DocumentHoldGate(guard, holds, clock), clock);
+        var handler = new PurgeExpiredDraftsCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), new DocumentHoldGate(guard, holds, clock), clock);
 
         // Act
         var counts = await handler.Handle(new PurgeExpiredDraftsCommand(), TestContext.Current.CancellationToken);
 
         // Assert
-        counts.ShouldBe(new DocumentPurgeCounts(0, 1));
+        counts.Value.ShouldBe(new DocumentPurgeCounts(0, 1));
         store.Documents.ContainsKey(expired.Id).ShouldBeTrue();
     }
 
@@ -130,13 +127,13 @@ public sealed class DocumentHoldPurgeTests
         hold.Release("actor-2", "reason.closed", Now);
         holds.Holds.Add(hold);
         var clock = new FakeTimeProvider(Now);
-        var handler = new PurgeExpiredDraftsCommandHandler(store, DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock), new DocumentHoldGate(new FakeDispositionHoldGuard(), holds, clock), clock);
+        var handler = new PurgeExpiredDraftsCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), new DocumentHoldGate(new FakeDispositionHoldGuard(), holds, clock), clock);
 
         // Act
         var counts = await handler.Handle(new PurgeExpiredDraftsCommand(), TestContext.Current.CancellationToken);
 
         // Assert
-        counts.ShouldBe(new DocumentPurgeCounts(1, 0));
+        counts.Value.ShouldBe(new DocumentPurgeCounts(1, 0));
         store.Documents.ContainsKey(expired.Id).ShouldBeFalse();
     }
 
@@ -148,7 +145,7 @@ public sealed class DocumentHoldPurgeTests
         store.CandidateLineageIds.Add(Guid.CreateVersion7());
         var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
         var clock = new FakeTimeProvider(Now);
-        var handler = new PurgeExpiredDocumentIdempotencyEntriesCommandHandler(store, DocumentPurgeTestData.CreateRunner(new FakeDocumentPurgeEvidenceStore(), clock), new DocumentHoldGate(guard, new InMemoryDispositionHoldStore(), clock), clock);
+        var handler = new PurgeExpiredDocumentIdempotencyEntriesCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), new DocumentHoldGate(guard, new InMemoryDispositionHoldStore(), clock), clock);
 
         // Act
         Func<Task> purge = () => handler.Handle(new PurgeExpiredDocumentIdempotencyEntriesCommand(), TestContext.Current.CancellationToken).AsTask();

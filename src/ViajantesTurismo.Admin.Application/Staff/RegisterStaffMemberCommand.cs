@@ -1,5 +1,4 @@
 using SharedKernel.Mediator;
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Application.Staff;
@@ -10,7 +9,4 @@ namespace ViajantesTurismo.Admin.Application.Staff;
 /// <param name="DisplayName">The display name.</param>
 /// <param name="ActorId">The authenticated Admin who registers the member.</param>
 public sealed record RegisterStaffMemberCommand(Guid MemberId, string SubjectId, string DisplayName, string ActorId)
-    : ICommand<Result<Guid>>, ITransactionLockDeclaration
-{
-    IReadOnlyList<string> ITransactionLockDeclaration.TransactionLocks => [StaffDirectoryLock.Key];
-}
+    : ICommand<Result<Guid>>;

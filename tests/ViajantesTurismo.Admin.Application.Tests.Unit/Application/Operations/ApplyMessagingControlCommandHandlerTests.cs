@@ -1,4 +1,3 @@
-using SharedKernel.Mediator.Transactions;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Operations;
@@ -71,11 +70,9 @@ public sealed class ApplyMessagingControlCommandHandlerTests
         };
 
         // Act
-        var locks = ((ITransactionLockDeclaration)command).TransactionLocks;
         string[] texts = [command.ToString(), input.ToString(), body.ToString(), MessagingControlResult.WithBody(body).ToString()];
 
         // Assert
-        locks.ShouldBe([$"admin:messaging-control:{requestId:N}"]);
         texts.ShouldAllSatisfy(text => text.ShouldEndWith("[redacted]", StringComparison.Ordinal));
         texts.ShouldAllSatisfy(text => text.ShouldNotContain("private", StringComparison.Ordinal));
     }

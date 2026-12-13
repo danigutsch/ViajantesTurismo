@@ -69,7 +69,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.Conflict, "This subject is already registered.")]
+    [InlineData(HttpStatusCode.Conflict, "The staff member was not added, because the subject is already registered or the staff directory changed. Check the list, then try again.")]
     [InlineData(HttpStatusCode.InternalServerError, "The staff member could not be added.")]
     public void A_refused_registration_keeps_the_form_and_reports_why(HttpStatusCode status, string message)
     {
@@ -104,7 +104,7 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Assert
         component.Find("tr[data-member='01938a6e-0000-7000-8000-000000000003']").TextContent.ShouldContain("Inactive", StringComparison.Ordinal);
         component.FindAll("button[aria-label='Deactivate Carla']").ShouldBeEmpty();
-        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member could not be deactivated."));
-        scenario.Requests.Count(request => request == "GET /api/v1/staff").ShouldBe(1);
+        component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff member was not deactivated, because the staff directory changed or this is the last active member. Check the list, then try again."));
+        scenario.Requests.Count(request => request == "GET /api/v1/staff").ShouldBe(2);
     }
 }

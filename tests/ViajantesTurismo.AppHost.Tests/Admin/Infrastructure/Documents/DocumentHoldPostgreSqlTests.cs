@@ -199,59 +199,6 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     }
 
     [Fact]
-    public async Task A_refused_draft_purge_deletes_nothing_and_persists_refused_evidence()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1);
-        await Scenario.Seed(DocumentDraftInfrastructureTestData.CreateLineage(created));
-        await using var refusingHarness = DocumentHoldPostgreSqlHarness.Create(
-            Scenario.ConnectionString, holdGuardFailure: new DispositionHoldStateUnknownException());
-
-        // Act
-        Func<Task> purge = () => refusingHarness.PurgeDrafts(ct);
-
-        // Assert
-        await purge.ShouldThrow<DispositionHoldStateUnknownException>();
-        var allEvidence = await Scenario.GetRetentionPurgeEvidence(ct);
-        var evidence = allEvidence.ShouldHaveSingleItem();
-        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.Drafts);
-        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
-        evidence.PurgedCount.ShouldBe(0);
-        evidence.HeldCount.ShouldBe(0);
-        var remaining = await Scenario.GetDocuments(ct);
-        remaining.ShouldHaveSingleItem();
-    }
-
-    [Fact]
-    public async Task A_refused_idempotency_purge_deletes_nothing_and_persists_refused_evidence()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await Scenario.Seed(lineage);
-        await Scenario.SeedIdempotencyEntry($"admin.documents.regenerate-draft:{documentId:N}", "free-1", now.AddDays(-40), now.AddDays(-39), lineage.Id.ToString("N"), ct);
-        await using var refusingHarness = DocumentHoldPostgreSqlHarness.Create(
-            Scenario.ConnectionString, holdGuardFailure: new DispositionHoldStateUnknownException());
-
-        // Act
-        Func<Task> purge = () => refusingHarness.PurgeIdempotencyEntries(ct);
-
-        // Assert
-        await purge.ShouldThrow<DispositionHoldStateUnknownException>();
-        var allEvidence = await Scenario.GetRetentionPurgeEvidence(ct);
-        var evidence = allEvidence.ShouldHaveSingleItem();
-        evidence.Kind.ShouldBe(DocumentRetentionPurgeKind.IdempotencyEntries);
-        evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
-        evidence.PurgedCount.ShouldBe(0);
-        evidence.HeldCount.ShouldBe(0);
-        var remaining = await Scenario.GetIdempotencyKeys(ct);
-        remaining.ShouldHaveSingleItem();
-    }
-
-    [Fact]
     public async Task Held_candidates_beyond_the_batch_size_do_not_starve_purgeable_ones()
     {
         // Arrange
@@ -512,27 +459,6 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var hookFailure = Harness.ReleaseLogs.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
         hookFailure.EventId.Id.ShouldBe(2001);
         hookFailure.EventId.Name.ShouldBe("OutcomeHookFailed");
-    }
-
-    [Fact]
-    public async Task Release_requires_a_transaction_that_acquires_its_declared_lock()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
-        await Scenario.Seed(lineage);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await using var harness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString);
-        var holdId = await harness.Place(documentId, ct);
-
-        // Act
-        Func<Task> release = () => harness.TryReleaseInsideTransaction(documentId, holdId, ct);
-        var failure = await release.ShouldThrow<InvalidOperationException>();
-        var result = await harness.TryRelease(documentId, holdId, ct);
-
-        // Assert
-        failure.Message.ShouldBe("A command with declared transaction locks requires a new transaction.");
-        result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]

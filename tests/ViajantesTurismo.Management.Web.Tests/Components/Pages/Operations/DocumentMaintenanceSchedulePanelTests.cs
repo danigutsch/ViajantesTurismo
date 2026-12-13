@@ -309,12 +309,13 @@ public sealed class DocumentMaintenanceSchedulePanelTests : BunitContext
         var rejectedMarkup = timeline.Markup;
         scenario.ControlStatus = HttpStatusCode.NoContent;
         await timeline.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Resume schedule").ClickAsync();
+        var keptReason = timeline.Find(ReasonSelector).GetAttribute("value");
         await timeline.Find(ReasonSelector).InputAsync(new ChangeEventArgs { Value = "Confirm current state" });
         await timeline.FindAll("fieldset button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Confirm control").ClickAsync();
 
         // Assert
-        rejection.ShouldBe("The schedule could not accept this action. Review the current state before confirming again.");
-        rejectedMarkup.ShouldNotContain("First confirmed reason", StringComparison.Ordinal);
+        rejection.ShouldBe("The schedule changed, or it could not accept this action. Review the current state, then choose the action again if it still applies. Your reason is kept.");
+        keptReason.ShouldBe("First confirmed reason");
         rejectedMarkup.ShouldNotContain("synthetic-private-", StringComparison.Ordinal);
         rejectedMarkup.ShouldNotContain("Resend same request", StringComparison.Ordinal);
         timeline.Find("[role='status']").TextContent.ShouldBe("Resume request accepted.");

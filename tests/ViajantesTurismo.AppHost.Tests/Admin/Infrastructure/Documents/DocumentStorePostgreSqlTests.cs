@@ -12,11 +12,12 @@ using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Domain.Tours;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
-[Trait(TestTraitNames.CapabilityName, ViajantesTurismo.Admin.Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 [TestScope(TestScope.Integration)]
 public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fixture) : IAsyncLifetime, IClassFixture<PostgreSqlTestServerFixture>
 {
@@ -354,7 +355,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         lineage.BeginReview(replacement.Id, reviewAt, auditContext).IsSuccess.ShouldBeTrue();
         lineage.AcknowledgeChanges(replacement.Id, reviewAt, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(replacement.Id, approvedAt, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(replacement.Id, "artifact"u8.ToArray(), finalizedAt, auditContext)
+        lineage.Finalize(replacement.Id, "artifact"u8.ToArray(), finalizedAt, auditContext, TestRenderer.Version)
             .IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
         await Scenario.Seed(lineage);
@@ -407,7 +408,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         lineage.BeginReview(second.Id, now.AddMinutes(2), auditContext).IsSuccess.ShouldBeTrue();
         lineage.AcknowledgeChanges(second.Id, now.AddMinutes(2), auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(second.Id, now.AddMinutes(3), auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(second.Id, "artifact"u8.ToArray(), now.AddMinutes(4), auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(second.Id, "artifact"u8.ToArray(), now.AddMinutes(4), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
         await Scenario.Seed(lineage);
 
@@ -423,7 +424,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Assert
         reloadedLineage.HighestFinalizedRevision.ShouldBe(2);
         reloadedLineage.HighestRevision.ShouldBe(3);
-        reloadedLineage.Version.ShouldBe(6);
+        reloadedLineage.Version.ShouldBe(1);
         thirdResult.IsSuccess.ShouldBeTrue();
         thirdResult.Value.Revision.ShouldBe(3);
     }
@@ -507,7 +508,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
-        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or DbUpdateConcurrencyException);
+        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or ConcurrencyConflictException);
         lineageDocuments.Select(document => document.Revision).ShouldBe([1, 2]);
     }
 
@@ -519,7 +520,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
         var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
         var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         await Scenario.Seed(lineage);
 
         // Act
@@ -543,7 +544,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
         var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
         var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         await Scenario.Seed(lineage);
         var ct = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
@@ -576,7 +577,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
         var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
         var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         await Scenario.Seed(lineage);
         var original = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
@@ -711,14 +712,14 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Act
         var errors = await Scenario.SaveLineageMutationsConcurrently(
             documentId,
-            loaded => loaded.Finalize(documentId, "first"u8.ToArray(), now.AddMinutes(1), auditContext),
-            loaded => loaded.Finalize(documentId, "second"u8.ToArray(), now.AddMinutes(2), auditContext),
+            loaded => loaded.Finalize(documentId, "first"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version),
+            loaded => loaded.Finalize(documentId, "second"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
             TestContext.Current.CancellationToken);
         var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
-        errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or DbUpdateConcurrencyException);
+        errors.ShouldHaveSingleItem(error => error is ConcurrencyConflictException or UniqueConstraintViolationException);
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.Finalized);
         var artifact = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
@@ -739,13 +740,13 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var errors = await Scenario.SaveOverlappingLineageMutations(
             documentId,
             loaded => loaded.UpdateField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
-            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext),
+            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
             TestContext.Current.CancellationToken);
         var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors[0].ShouldBeNull();
-        errors[1].ShouldBeOfType<DbUpdateConcurrencyException>();
+        errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.InReview);
         document.FinalizedAt.ShouldBeNull();
@@ -768,14 +769,14 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Act
         var errors = await Scenario.SaveOverlappingLineageMutations(
             documentId,
-            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext),
+            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
             loaded => loaded.UpdateField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
             TestContext.Current.CancellationToken);
         var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors[0].ShouldBeNull();
-        errors[1].ShouldBeOfType<DbUpdateConcurrencyException>();
+        errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
         document.Status.ShouldBe(DocumentStatus.Finalized);
         document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray().ShouldBe("artifact"u8.ToArray());
@@ -943,7 +944,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         second.BeginReview(now).IsSuccess.ShouldBeTrue();
         second.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         second.Approve(now).IsSuccess.ShouldBeTrue();
-        second.Finalize("second"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        second.Finalize("second"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         Func<Task> save = async () =>

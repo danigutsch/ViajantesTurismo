@@ -1,10 +1,11 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentDraftGuardTests
 {
     private static readonly DateTime Now = new(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
@@ -24,7 +25,7 @@ public sealed class DocumentDraftGuardTests
         var statusBefore = draft.Status;
 
         // Act
-        var result = draft.Finalize("artifact"u8.ToArray(), Now);
+        var result = draft.Finalize("artifact"u8.ToArray(), Now, TestRenderer.Version);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);

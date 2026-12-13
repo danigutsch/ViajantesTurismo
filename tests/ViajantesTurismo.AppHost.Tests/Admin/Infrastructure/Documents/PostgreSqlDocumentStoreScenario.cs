@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency;
@@ -25,7 +26,6 @@ using SharedKernel.Testing.Logging;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -430,10 +430,27 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask SeedAudit(DocumentAuditRecord record) => await SeedAudits(record);
 
     /// <summary>Purges drafts expired at the given time and returns how many were removed.</summary>
-    public async ValueTask<int> PurgeExpiredDrafts(DateTime now, CancellationToken ct)
+    public async ValueTask<int> PurgeExpiredDrafts(DateTime now, CancellationToken ct) =>
+        await RunMaintenanceBatch(DocumentMaintenanceJob.Drafts, now, ct);
+
+    /// <summary>Adds a revision in an open transaction, which the returned action commits, and returns the identifier of the revision.</summary>
+    public async Task<(Guid RevisionId, Func<Task> Commit)> AddRevisionWithoutCommitting(Guid documentId, DateTime now, CancellationToken ct)
     {
-        await using var dbContext = CreateDbContext();
-        return (await new DocumentStore(dbContext).PurgeExpiredDrafts(now, NoHeldLineages.Filter, ct)).Purged;
+        var dbContext = CreateDbContext();
+        var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        var lineage = await new DocumentStore(dbContext).GetByDocumentId(documentId, ct);
+        var revision = lineage.ShouldNotBeNull().CreateRevision(
+            documentId, DocumentDraftInfrastructureTestData.CreateContent("2"), now, DocumentDraftInfrastructureTestData.CreateAuditContext());
+        revision.IsSuccess.ShouldBeTrue();
+        await dbContext.SaveEntities(ct);
+        return (revision.Value.Id, Commit);
+
+        async Task Commit()
+        {
+            await transaction.CommitAsync(ct);
+            await transaction.DisposeAsync();
+            await dbContext.DisposeAsync();
+        }
     }
 
     /// <summary>Installs a trigger that fails every document lineage delete.</summary>
@@ -454,6 +471,28 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             CREATE TRIGGER "TR_DocumentLineages_FailDelete"
             BEFORE DELETE ON "DocumentLineages"
             FOR EACH ROW EXECUTE FUNCTION "FailDocumentLineageDelete"();
+            """,
+            ct);
+    }
+
+    /// <summary>Installs a trigger that rejects audit deletions in the scenario database.</summary>
+    public async Task InstallAuditDeleteFailure(CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        _ = await dbContext.Database.ExecuteSqlRawAsync(
+            """
+            CREATE FUNCTION "FailDocumentAuditDelete"()
+            RETURNS trigger
+            LANGUAGE plpgsql
+            AS $$
+            BEGIN
+                RAISE EXCEPTION 'Injected audit deletion failure.';
+            END;
+            $$;
+
+            CREATE TRIGGER "TR_DocumentAuditRecords_FailDelete"
+            BEFORE DELETE ON "DocumentAuditRecords"
+            FOR EACH ROW EXECUTE FUNCTION "FailDocumentAuditDelete"();
             """,
             ct);
     }
@@ -501,10 +540,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         await using var staleContext = CreateDbContext();
         var staleLineage = await new DocumentStore(staleContext).GetByDocumentId(documentId, ct);
 
-        await using (var purgeContext = CreateDbContext())
-        {
-            _ = await new DocumentStore(purgeContext).PurgeExpiredDrafts(now, NoHeldLineages.Filter, ct);
-        }
+        _ = await PurgeExpiredDrafts(now, ct);
 
         staleLineage.ShouldNotBeNull().UpdateField(
                 documentId,
@@ -519,7 +555,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             _ = await staleContext.SaveChangesAsync(ct);
             return false;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (ConcurrencyConflictException)
         {
             return true;
         }
@@ -652,7 +688,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             _ = await secondContext.SaveChangesAsync(ct);
             return false;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (ConcurrencyConflictException)
         {
             return true;
         }
@@ -918,6 +954,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     {
         await using var dbContext = CreateDbContext();
         await SeedBookings(dbContext, [duplicate.BookingId!.Value], BookingStatus.Confirmed, ct);
+        _ = await dbContext.DocumentLineages.SingleAsync(lineage => lineage.Id == documentLineageId, ct);
         dbContext.DocumentDrafts.Add(duplicate);
         dbContext.Entry(duplicate)
             .Property(document => document.DocumentLineageId)
@@ -1006,28 +1043,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return removedCount;
     }
 
-    /// <summary>Runs the audit purge handler at the given time, recording evidence, and returns how many records were removed.</summary>
-    public async ValueTask<int> PurgeExpiredAuditRecordsWithEvidence(DateTime now, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        var handler = CreateAuditPurgeHandler(dbContext, dbContext, now);
-        var auditContext = DocumentAuditContext.Create("system:test-purge", Guid.CreateVersion7().ToString("N")).Value;
-        return (await handler.Handle(new PurgeExpiredDocumentAuditsCommand(auditContext), ct)).Purged;
-    }
-
-    /// <summary>Runs the audit purge handler with a first commit that fails and returns the failure it rethrew.</summary>
-    public async ValueTask<InvalidOperationException> PurgeExpiredAuditRecordsWhenTheFirstCommitFails(
-        DateTime now,
-        InvalidOperationException commitFailure,
-        CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        var handler = CreateAuditPurgeHandler(dbContext, new FailingFirstSaveUnitOfWork(commitFailure, dbContext), now);
-        var auditContext = DocumentAuditContext.Create("system:test-purge", Guid.CreateVersion7().ToString("N")).Value;
-        Func<Task> purge = async () => await handler.Handle(new PurgeExpiredDocumentAuditsCommand(auditContext), ct);
-        return await purge.ShouldThrow<InvalidOperationException>();
-    }
-
     /// <summary>Reads the stored purge evidence ordered by time.</summary>
     public async ValueTask<DocumentAuditPurgeRecord[]> GetPurgeEvidence(CancellationToken ct)
     {
@@ -1071,12 +1086,14 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>Runs one batch of a single job through the registered document maintenance drain.</summary>
-    public async Task<int> RunMaintenanceBatch(DocumentMaintenanceJob job, DateTimeOffset now, CancellationToken ct)
+    public async Task<int> RunMaintenanceBatch(
+        DocumentMaintenanceJob job, DateTimeOffset now, CancellationToken ct, Action<IServiceCollection>? configure = null)
     {
         using var host = CreateDocumentCommandHost(services =>
         {
             services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
             services.AddMediator();
+            configure?.Invoke(services);
         }, addRuntimeBackgroundServices: true);
         await using var scope = host.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<DocumentMaintenanceDrain>().RunBatch(job, ct);
@@ -1697,7 +1714,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             await save();
             return null;
         }
-        catch (Exception exception) when (exception is DocumentRevisionConflictException or DbUpdateConcurrencyException)
+        catch (Exception exception) when (exception is DocumentRevisionConflictException or ConcurrencyConflictException
+            or UniqueConstraintViolationException { Rule: AdminUniqueRules.LostRace })
         {
             return exception;
         }
@@ -1784,21 +1802,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         }
     }
 
-    private static PurgeExpiredDocumentAuditsCommandHandler CreateAuditPurgeHandler(
-        AdminWriteDbContext dbContext,
-        IUnitOfWork unitOfWork,
-        DateTime now)
-    {
-        var clock = new FakeTimeProvider(new DateTimeOffset(now));
-        var gate = new DocumentHoldGate(new FakeDispositionHoldGuard(), new InMemoryDispositionHoldStore(), clock);
-        return new PurgeExpiredDocumentAuditsCommandHandler(
-            new DocumentAuditStore(dbContext),
-            unitOfWork,
-            dbContext,
-            gate,
-            clock);
-    }
-
     /// <summary>Gets the connection string of the scenario database.</summary>
     internal string ConnectionString => connectionString;
 
@@ -1855,7 +1858,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 $"""
                 INSERT INTO "Tours" (
                     "Id", "Identifier", "Name", "StartDate", "EndDate", "Price",
-                    "DoubleRoomSupplementPrice", "RegularBikePrice", "EBikePrice", "Currency",
+                    "SingleRoomSupplementPrice", "RegularBikePrice", "EBikePrice", "Currency",
                     "MinCustomers", "MaxCustomers", "IncludedServices", "Version")
                 VALUES (
                     {tourId}, {tourIdentifier}, {tourIdentifier}, {bookingDate.AddDays(30)},

@@ -8,7 +8,7 @@ namespace ViajantesTurismo.Admin.Infrastructure.Staff;
 internal sealed class StaffDirectoryStore(AdminWriteDbContext dbContext) : IStaffDirectoryStore
 {
     /// <inheritdoc />
-    public async Task<bool> HasMembers(CancellationToken ct) => await dbContext.StaffMembers.AnyAsync(ct);
+    public async Task<StaffDirectory?> GetDirectory(CancellationToken ct) => await dbContext.StaffDirectories.SingleOrDefaultAsync(ct);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct) =>
@@ -23,6 +23,9 @@ internal sealed class StaffDirectoryStore(AdminWriteDbContext dbContext) : IStaf
     /// <inheritdoc />
     public async Task<StaffMember?> FindBySubject(string subjectId, CancellationToken ct) =>
         await dbContext.StaffMembers.SingleOrDefaultAsync(member => member.SubjectId == subjectId, ct);
+
+    /// <inheritdoc />
+    public void Add(StaffDirectory directory) => dbContext.StaffDirectories.Add(directory);
 
     /// <inheritdoc />
     public void Add(StaffMember member) => dbContext.StaffMembers.Add(member);

@@ -83,7 +83,7 @@ public sealed class DetailsPageHoldReleaseApprovalTests : BunitContext
         await cut.Find($"button[aria-label='Approve release of hold {hold.Id}']").ClickAsync();
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("A different active staff member must approve this release", StringComparison.Ordinal);
+        cut.Find(".alert-danger").TextContent.ShouldContain("a different active staff member must approve it", StringComparison.Ordinal);
         cut.Find("[data-pending-release]").ShouldNotBeNull();
     }
 }

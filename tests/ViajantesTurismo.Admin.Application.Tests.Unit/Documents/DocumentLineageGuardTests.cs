@@ -1,10 +1,11 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageGuardTests
 {
     private static readonly DateTime Now = new(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
@@ -87,7 +88,7 @@ public sealed class DocumentLineageGuardTests
         lineage.Approve(revision.Id, Now, DocumentAuditTestData.CreateContext()).IsSuccess.ShouldBeTrue();
 
         // Act
-        var result = lineage.Finalize(revision.Id, "artifact"u8.ToArray(), Now, null!);
+        var result = lineage.Finalize(revision.Id, "artifact"u8.ToArray(), Now, null!, TestRenderer.Version);
 
         // Assert
         result.ShouldBe(DocumentAuditErrors.AuditContextRequired());
@@ -102,7 +103,7 @@ public sealed class DocumentLineageGuardTests
         var lineage = DocumentLineageTestData.Create();
 
         // Act
-        var result = lineage.Finalize(Guid.CreateVersion7(), "artifact"u8.ToArray(), Now, DocumentAuditTestData.CreateContext());
+        var result = lineage.Finalize(Guid.CreateVersion7(), "artifact"u8.ToArray(), Now, DocumentAuditTestData.CreateContext(), TestRenderer.Version);
 
         // Assert
         result.ShouldBe(DocumentErrors.DocumentNotFound());
@@ -117,7 +118,7 @@ public sealed class DocumentLineageGuardTests
         var revision = lineage.Revisions.ShouldHaveSingleItem();
 
         // Act
-        var result = lineage.Finalize(revision.Id, "artifact"u8.ToArray(), Now, DocumentAuditTestData.CreateContext());
+        var result = lineage.Finalize(revision.Id, "artifact"u8.ToArray(), Now, DocumentAuditTestData.CreateContext(), TestRenderer.Version);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

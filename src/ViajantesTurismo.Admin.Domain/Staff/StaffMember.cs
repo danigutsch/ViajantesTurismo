@@ -11,9 +11,6 @@ namespace ViajantesTurismo.Admin.Domain.Staff;
 /// </remarks>
 public sealed class StaffMember : IAggregateRoot<Guid>
 {
-    /// <summary>The fixed identifier of the initial member, so concurrent first uses cannot both create one.</summary>
-    public static readonly Guid InitialMemberId = Guid.Parse("01938a6e-0000-7000-8000-000000000001");
-
     private readonly List<IDomainEvent> _events = [];
 
     private StaffMember(Guid id, string subjectId, string displayName, DateTimeOffset registeredAt)
@@ -74,7 +71,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
             return invalid.ConvertError<StaffMember>();
         }
 
-        var member = new StaffMember(InitialMemberId, subjectId, displayName, at);
+        var member = new StaffMember(Guid.CreateVersion7(), subjectId, displayName, at);
         member.Raise(StaffDirectoryChange.Initialized, subjectId, 1, at);
         return Result.Ok(member);
     }
@@ -90,7 +87,7 @@ public sealed class StaffMember : IAggregateRoot<Guid>
     public static Result<StaffMember> Register(Guid id, string subjectId, string displayName, string actorId, DateTimeOffset at, ActiveStaff current)
     {
         ArgumentNullException.ThrowIfNull(current);
-        if (id == Guid.Empty || id == InitialMemberId)
+        if (id == Guid.Empty)
         {
             return StaffErrors.Invalid("id").ConvertError<StaffMember>();
         }
