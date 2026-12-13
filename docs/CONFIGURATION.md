@@ -118,7 +118,7 @@ Naming, defaults, ownership, and expiry:
 - Use section `FeatureFlags` with PascalCase flag keys, for example
   `FeatureFlags:EnableNewBookingReview`.
 - Use environment variables with `__`, for example `FeatureFlags__EnableNewBookingReview`.
-- Default release, experiment, and permission flags to `false` unless the safe legacy behavior is
+- Default release, experiment, and permission flags to `false` unless the safe behavior is
   the enabled path and the PR explains why.
 - Default ops kill switches to the safest user-facing behavior, documented in the production table.
 - Document every production flag in the production runtime configuration table with owner,

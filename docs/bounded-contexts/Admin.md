@@ -209,9 +209,7 @@ Catalog, Branding, and Public Web hold no country or currency data.
 ### Currency storage
 
 Currencies are stored and exchanged only as ISO 4217 codes. The tour `Currency` column is `varchar(3)` and holds
-`BRL`, `EUR` or `USD`; protected payment state uses the same codes. The migration history was reset before launch
-(see the EF Core migrations section of `docs/CODING_GUIDELINES.md`), so no migration converts the former enum
-names.
+`BRL`, `EUR` or `USD`; protected payment state uses the same codes.
 
 ### Ownership boundary
 

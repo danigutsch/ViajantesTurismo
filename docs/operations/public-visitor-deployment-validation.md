@@ -84,10 +84,9 @@ The two visitor partitions therefore count in Redis:
 | `branding-public-read`, `catalog-mutation`, `branding-mutation` | Catalog | 60, 20, 20 per minute and peer | Process-local | Not affected |
 | `admin-mutation`, `admin-import` | Admin API | 300, 5 per minute and peer | Process-local | Not affected |
 
-The mutation and import limits stay process-local. Only the Admin role reaches them, Admin API and
+The mutation and import limits are process-local. Only the Admin role reaches them, Admin API and
 Catalog run one process each, and a single Admin is far below their limits. Branding public reads
-come from Public Web without a forwarded visitor address, so that limit applies per Public Web peer
-and is unchanged here.
+come from Public Web without a forwarded visitor address, so that limit applies per Public Web peer.
 
 The mechanism comes from SharedKernel: `PandaBear.SharedKernel.AspNetCore.RateLimiting` holds the store seam
 (`ISharedFixedWindowStore`), the partition limiter, the policy helper and their telemetry, and

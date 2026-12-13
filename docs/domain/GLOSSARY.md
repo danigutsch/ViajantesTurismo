@@ -67,7 +67,6 @@ Add and update terms here. Use exact terms in code, docs, and tests.
 | UpdateBookingNotes         | Updates administrative notes on a booking.                                                   | Tour → Booking |
 | UpdateBookingDiscount      | Modifies the discount applied to a booking.                                                  | Tour → Booking |
 | UpdateBookingDetails       | Updates room type, bike selections, and companion information.                               | Tour → Booking |
-| UpdateBookingPaymentStatus | Updates the payment status of a booking.                                                     | Tour → Booking |
 
 ## Business Concepts
 

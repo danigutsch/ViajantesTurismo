@@ -27,7 +27,7 @@ internal static class AppHostComposition
         }
 
         var configuration = builder.Configuration;
-        ExternalInfrastructure.RequireAllWhenShared(configuration);
+        ExternalInfrastructure.RequireAllWhenConfigured(configuration);
         var isRunMode = builder.ExecutionContext.IsRunMode;
         var includeDeveloperTooling = isRunMode && profile.IncludesDeveloperTooling();
         builder.AddObservabilityStack(includeDeveloperTooling);

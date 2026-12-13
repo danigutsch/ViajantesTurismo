@@ -94,7 +94,7 @@ resource identifiers. Existing Branding cache metrics and tests provide the comp
 
 Public content and Branding mutations evict same-process output-cache entries before returning success.
 Branding can be served stale while intermediaries revalidate during its documented window. For tour
-withdrawal and the procedure for a future upgrade, see
+withdrawal, see
 [tour retirement and response caches](operations/public-visitor-deployment-validation.md#tour-retirement-and-response-caches).
 
 The accepted Branding window does not justify Redis or another distributed cache. Add one only after

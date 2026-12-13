@@ -51,7 +51,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         var (bookingId, otherBookingId, otherReceiptId, receipts) = await BookingFinancialHistoryFixture.Seed(scenario, ct);
         await using var reader = scenario.Open();
         var initialAudits = await reader.AuditCount(ct);
-        var legacy = await reader.Financials.GetByBookingId(bookingId, ct);
+        var financials = await reader.Financials.GetByBookingId(bookingId, ct);
         var request = new BookingFinancialPageRequestDto
         {
             Section = BookingFinancialSection.Receipts,
@@ -77,7 +77,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         var finalAudits = await reader.AuditCount(ct);
 
         // Assert
-        var summary = legacy.ShouldNotBeNull();
+        var summary = financials.ShouldNotBeNull();
         var pages = new[] { initial.ShouldNotBeNull(), next.ShouldNotBeNull(), last.ShouldNotBeNull() };
         pages.Select(page => page.History.Receipts.Count).ShouldBe([25, 25, 3]);
         var windows = pages.Select(page => page.Windows.ShouldHaveSingleItem(window => window.Section == BookingFinancialSection.Receipts));
@@ -148,8 +148,8 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
         var (bookingId, otherBookingId, _, _) = await BookingFinancialHistoryFixture.Seed(scenario, ct);
         await using var reader = scenario.Open();
-        var legacy = await reader.Financials.GetByBookingId(bookingId, ct);
-        var schedule = legacy.ShouldNotBeNull().Schedules.ShouldHaveSingleItem();
+        var financials = await reader.Financials.GetByBookingId(bookingId, ct);
+        var schedule = financials.ShouldNotBeNull().Schedules.ShouldHaveSingleItem();
         var request = new BookingFinancialPageRequestDto
         {
             Section = BookingFinancialSection.ScheduleInstallments,

@@ -254,11 +254,11 @@ Current runtime behavior:
 - `CatalogTelemetry` emits OpenTelemetry activities and counters around integration event handling,
   idempotency decisions, tour stream updates, and projection batches.
 
-### Remaining evolution
+### What the tour streams can rebuild
 
-Tour presentation and publication read models are rebuildable from Catalog tour streams. Tour gallery
-associations and ordering still use media metadata outside those streams; a future event-sourced gallery
-transition is required before claiming the complete visual presentation is stream-rebuildable.
+The read models of the tour presentation, its publication, and the gallery order and cover are rebuildable
+from the Catalog tour streams. The photos and their association with a tour are media metadata in other
+tables, so the streams alone cannot rebuild the complete visual presentation.
 
 ```mermaid
 flowchart TB
