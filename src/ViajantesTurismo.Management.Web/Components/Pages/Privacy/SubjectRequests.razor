@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = "Admin")]
 @using SharedKernel.AspNetCore.Authentication.Bff
 @inject ISubjectRequestApiClient SubjectRequestApi
+@inject ICustomersApiClient CustomersApi
 @inject TimeProvider Clock
 
 <PageTitle>Subject requests</PageTitle>
@@ -99,11 +100,11 @@
                             }
                             @if (item.Kind == ContractConstants.SubjectRequestKindErasure && item.Status == "Verified")
                             {
-                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => RequestErasure(item.Id)">Request erasure</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => RequestErasure(item)">Request erasure</button>
                             }
                             @if (item.Status == "AwaitingErasureApproval")
                             {
-                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => ApproveErasure(item.Id)">Approve erasure</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled="@_submitting" @onclick="() => ApproveErasure(item)">Approve erasure</button>
                             }
                             @if (item.Status is "AwaitingVerification" or "Verified" or "AwaitingErasureApproval")
                             {
@@ -150,67 +151,15 @@
 
 @if (_export is not null)
 {
-    <section aria-label="Access export" class="mb-4">
-        <h2 class="h5">Access export</h2>
-        <p>Generated @Timestamp(_export.GeneratedAt) for customer @_export.SubjectCustomerId.ToString("D").</p>
-        @if (_export.Customer is { } profile)
-        {
-            <h3 class="h6">Customer profile</h3>
-            <dl>
-                <dt>Name</dt>
-                <dd>@profile.FirstName @profile.LastName</dd>
-                <dt>Date of birth</dt>
-                <dd>@profile.BirthDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</dd>
-                <dt>Contact</dt>
-                <dd>@profile.Email · @profile.Mobile</dd>
-                <dt>Address</dt>
-                <dd>@profile.Street, @profile.City, @profile.Country</dd>
-                <dt>Identification</dt>
-                <dd>@profile.NationalId (@profile.IdNationality)</dd>
-            </dl>
-            @if (profile.EmergencyContactWithheld || profile.CompanionWithheld)
-            {
-                <p>The emergency contact and companion identify other people and are withheld.</p>
-            }
-        }
-        else
-        {
-            <p>No customer profile remains for this customer.</p>
-        }
-        <h3 class="h6">Bookings</h3>
-        @if (_export.Bookings.Count == 0)
-        {
-            <p>No bookings name this customer.</p>
-        }
-        else
-        {
-            <ul>
-                @foreach (var booking in _export.Bookings)
-                {
-                    <li>Booking @booking.BookingId.ToString("D") · @booking.Status · @booking.Role@(booking.NotesWithheld ? " · notes withheld" : string.Empty)@(booking.FinancialRecordsRestricted ? " · financial records restricted" : string.Empty)</li>
-                }
-            </ul>
-        }
-        <h3 class="h6">Documents</h3>
-        @if (_export.Documents.Count == 0)
-        {
-            <p>No generated documents are linked to this customer.</p>
-        }
-        else
-        {
-            <ul>
-                @foreach (var document in _export.Documents)
-                {
-                    <li>@document.Type revision @document.Revision.ToString(CultureInfo.InvariantCulture) · @document.Status · document @document.DocumentId.ToString("D")</li>
-                }
-            </ul>
-        }
-    </section>
+    <SubjectAccessExport Export="_export" />
 }
+
+<ConfirmDialog @ref="_confirmation" />
 
 @code {
     private IReadOnlyList<GetSubjectRequestDto>? _cases;
     private GetSubjectAccessExportDto? _export;
+    private ConfirmDialog _confirmation = null!;
     private bool _loading = true;
     private bool _submitting;
     private bool _denied;
@@ -363,11 +312,68 @@
         _actionError = _denied ? DeniedMessage : "The export could not be delivered. Review the request status.";
     }
 
-    private Task RequestErasure(Guid caseId) =>
-        Submit(ct => SubjectRequestApi.RequestErasure(caseId, ct), "The erasure request was recorded. Review its status for the outcome.");
+    private Task RequestErasure(GetSubjectRequestDto item) => Erase(
+        item,
+        "Request erasure",
+        "With one active staff member the data is erased at once. With two or more, a different active member approves the erasure first.",
+        ct => SubjectRequestApi.RequestErasure(item.Id, ct),
+        "The erasure request was recorded. Review its status for the outcome.");
 
-    private Task ApproveErasure(Guid caseId) =>
-        Submit(ct => SubjectRequestApi.ApproveErasure(caseId, ct), "The erasure was approved. Review its status for the outcome.");
+    private Task ApproveErasure(GetSubjectRequestDto item) => Erase(
+        item,
+        "Approve erasure",
+        "The data is erased at once.",
+        ct => SubjectRequestApi.ApproveErasure(item.Id, ct),
+        "The erasure was approved. Review its status for the outcome.");
+
+    private async Task Erase(
+        GetSubjectRequestDto item, string action, string consequence, Func<CancellationToken, Task<HttpOutcome>> send, string acceptedMessage)
+    {
+        ClearMessages();
+        _submitting = true;
+        try
+        {
+            if (await ReadSubject(item.SubjectCustomerId) is not { } subject)
+            {
+                return;
+            }
+
+            var message = $"Erase the data of {subject}? {consequence} An erasure cannot be undone.";
+            if (!await _confirmation.ShowAsync(message, action, action, confirmButtonClass: "btn-danger"))
+            {
+                return;
+            }
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        await Submit(send, acceptedMessage);
+    }
+
+    private async Task<string?> ReadSubject(Guid customerId)
+    {
+        HttpOutcome<CustomerDetailsDto> outcome;
+        try
+        {
+            outcome = await CustomersApi.GetCustomerById(customerId, CancellationToken.None);
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _denied = true;
+            _actionError = DeniedMessage;
+            return null;
+        }
+
+        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value.PersonalInfo: { } person })
+        {
+            return $"{person.FirstName} {person.LastName} (customer {customerId:D})";
+        }
+
+        _actionError = "The customer could not be read, so nothing was erased. Refresh, then try again.";
+        return null;
+    }
 
     private async Task<bool> Submit(Func<CancellationToken, Task<HttpOutcome>> send, string acceptedMessage)
     {

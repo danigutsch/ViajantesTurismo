@@ -131,4 +131,29 @@ public sealed class UpdateBookingDetailsCommandHandlerTests
         result.Status.ShouldBe(ResultStatus.NotFound);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
+
+    [Fact]
+    public async Task Handle_refuses_an_erased_companion_without_changing_the_booking()
+    {
+        // Arrange
+        var tourStore = new FakeTourStore();
+        var customers = new FakeCustomerStore();
+        var companion = EntityBuilders.BuildCustomer(null);
+        companion.Anonymize(DateTimeOffset.UnixEpoch).IsSuccess.ShouldBeTrue();
+        customers.Seed(companion);
+        var tour = EntityBuilders.BuildTour();
+        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value.ShouldNotBeNull();
+        tourStore.AddExistingTour(tour);
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateBookingDetailsCommandHandler(tourStore, customers, BookingDocumentHoldTestData.NoDocuments(), unitOfWork);
+        var command = new UpdateBookingDetailsCommand(booking.Id, RoomTypeDto.DoubleOccupancy, BikeTypeDto.Regular, companion.Id, BikeTypeDto.EBike);
+
+        // Act
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        booking.CompanionCustomer.ShouldBeNull();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
 }

@@ -264,7 +264,7 @@ public class DetailsPageTests : BunitContext
 
     [Theory]
     [InlineData(ApiProblemCodes.ConcurrencyConflict, "We couldn't create the booking, because the tour changed at the same time. Nothing was saved. Try again.")]
-    [InlineData("conflict", "We couldn't create the booking, because the tour does not accept it. The tour can be full or retired. Check the tour before you try again.")]
+    [InlineData("conflict", "We couldn't create the booking, because the tour or a traveler does not allow it. The tour can be full or retired, or a traveler's data can have been erased. Check the tour and the travelers before you try again.")]
     [Trait(TestTraitNames.AreaName, TestAreas.ManagementWeb)]
     [Trait(TestTraitNames.CategoryName, TestTraits.ComponentCategory)]
     public async Task A_conflict_of_a_new_booking_says_whether_to_try_again_or_to_check_the_tour_and_keeps_the_form(string code, string expected)

@@ -41,6 +41,16 @@ internal static class CustomerOptionPostgreSqlScenario
         return [.. customers.TakeLast(matching).Select(customer => customer.Id).Order()];
     }
 
+    /// <summary>Anonymizes a stored customer as an approved erasure does.</summary>
+    internal static async Task Erase(string connectionString, Guid customerId, CancellationToken ct)
+    {
+        await using var context = new AdminWriteDbContextDesignTimeFactory().CreateDbContext([]);
+        context.Database.SetConnectionString(connectionString);
+        var customer = await context.Customers.SingleAsync(item => item.Id == customerId, ct);
+        customer.Anonymize(TimeProvider.System.GetUtcNow()).IsSuccess.ShouldBeTrue();
+        await context.SaveEntities(ct);
+    }
+
     /// <summary>Starts the real Admin API and instruments only its read context.</summary>
     internal static WebApplicationFactory<ApiMarker> Host(string connectionString, IInterceptor query) =>
         WebApplicationTestHost.Create<ApiMarker>(

@@ -72,7 +72,7 @@ public sealed class EditPageSaveFailureTests : BunitContext
 
     [Theory]
     [InlineData(ApiProblemCodes.ConcurrencyConflict, "We couldn't update the booking, because the booking or its tour changed at the same time. Check the current booking and save again.")]
-    [InlineData("conflict", "We couldn't update the booking, because its state does not allow it. The booking can be cancelled or completed, its tour can be full or retired, or a document hold can protect its travelers. Check the booking and its tour.")]
+    [InlineData("conflict", "We couldn't update the booking, because its state does not allow it. The booking can be cancelled or completed, its tour can be full or retired, a document hold can protect its travelers, or the companion's data can have been erased. Check the booking and its tour.")]
     public async Task A_conflict_of_an_update_says_whether_to_save_again_or_to_check_the_booking_and_keeps_the_typed_values(string code, string expected)
     {
         // Arrange

@@ -20,7 +20,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Request erasure").ClickAsync();
+        await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldContain(message, StringComparison.Ordinal);
@@ -36,7 +36,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Approve erasure").ClickAsync();
+        await SubjectErasurePage.ChooseAndConfirm(page, "Approve erasure");
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);
@@ -68,7 +68,7 @@ public sealed class SubjectRequestsFailureTests : BunitContext
 
         // Act
         scenario.NextFailure = new UserTokenUnavailableException();
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Request erasure").ClickAsync();
+        await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
         page.Find("[role='alert']").TextContent.ShouldContain("unavailable for this session", StringComparison.Ordinal);

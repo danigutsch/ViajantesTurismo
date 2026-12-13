@@ -144,10 +144,13 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         IsAtMinimumCapacity = tour.Capacity.HasReachedMinimum(currentCustomerCount)
     };
 
+    /// <summary>The customers staff can look up. An erased customer is kept only for the records that name them.</summary>
+    private IQueryable<Customer> ListedCustomers => dbContext.Customers.Where(customer => customer.AnonymizedAt == null);
+
     /// <inheritdoc />
     public async Task<GetCustomerPageDto> GetCustomerPage(string? page, CustomerPageSort sort, bool descending, CancellationToken ct)
     {
-        var customers = dbContext.Customers;
+        var customers = ListedCustomers;
         var total = await customers.CountAsync(ct);
         var window = PageWindow.Create(page, ContractConstants.CustomerListPageSize, total);
         var ordered = sort switch
@@ -183,7 +186,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
     public async Task<GetCustomerOptionsDto> SearchCustomerOptions(CustomerOptionSearchDto request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var customers = dbContext.Customers.AsQueryable();
+        var customers = ListedCustomers;
         if (request.ExcludedCustomerId is { } excludedId)
         {
             customers = customers.Where(customer => customer.Id != excludedId);

@@ -39,6 +39,12 @@ public sealed class UpdateBookingDetailsCommandHandler(
             {
                 return CustomerErrors.CustomerNotFound();
             }
+
+            var bookable = companion.CheckBookable();
+            if (bookable.IsFailure)
+            {
+                return bookable;
+            }
         }
 
         var documentsUnderHold = tour.ChangesBookingTravelers(command.BookingId, command.CompanionCustomerId)

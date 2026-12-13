@@ -35,9 +35,11 @@ the same workflow under `/api/v1/privacy/subject-requests`.
     - An access case delivers the export: the customer profile, the bookings that name the subject and
       the generated document revisions linked to them, with document metadata only. Finalized artifacts
       stay behind their own audited download. Every delivery is audited, and the case completes on the
-      first one. See [Customer and booking records](#customer-and-booking-records) for what is withheld.
+      first one. The page shows every exported value and saves the same data as a JSON file. See
+      [Customer and booking records](#customer-and-booking-records) for what is withheld.
     - An erasure case is requested, then approved under the staffing rule below, then carried out or
-      refused in the same transaction as the approval.
+      refused in the same transaction as the approval. Before it sends a request or an approval, the page
+      names the customer and asks for confirmation.
     - Any open case can be rejected with an opaque reason code, for example when the identity cannot be
       verified.
 
@@ -106,7 +108,7 @@ The inventory below lists every record class a subject request reaches, its owne
 
 | Record class | Owner | Access export | Erasure |
 | --- | --- | --- | --- |
-| Customer profile: names, birth date, nationality, occupation, identification, contact, address, measurements, preferences and health data | Admin customers | Included | Irreversibly anonymized: every identifying value is replaced by the `Anonymized` placeholder, the e-mail becomes a unique address in the reserved `.invalid` domain, health data is cleared and `Customers.AnonymizedAt` is set. Only the country and the bike, room and bed choices are kept. An anonymized customer cannot be revised again. |
+| Customer profile: names, birth date, nationality, occupation, identification, contact, address, measurements, preferences and health data | Admin customers | Included | Irreversibly anonymized: every identifying value is replaced by the `Anonymized` placeholder, the e-mail becomes a unique address in the reserved `.invalid` domain, health data is cleared and `Customers.AnonymizedAt` is set. Only the country and the bike, room and bed choices are kept. An anonymized customer cannot be revised or booked again, and the customer list and the booking choices leave them out. |
 | Emergency contact | Admin customers | Withheld: it identifies another person | Anonymized with the profile |
 | Companion link on the profile | Admin customers | Withheld: it identifies another customer | Cleared |
 | Booking: status, role, prices and the other traveller | Admin tours | Booking ID, status and the subject's role only; the other traveller is withheld | Kept; it holds no personal value besides the customer IDs |

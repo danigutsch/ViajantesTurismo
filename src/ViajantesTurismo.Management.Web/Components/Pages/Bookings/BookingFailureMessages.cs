@@ -14,8 +14,8 @@ internal static class BookingFailureMessages
         outcome,
         "Failed to create booking. Please try again.",
         "We couldn't create the booking, because the tour changed at the same time. Nothing was saved. Try again.",
-        "We couldn't create the booking, because the tour does not accept it. The tour can be full or retired. " +
-        "Check the tour before you try again.");
+        "We couldn't create the booking, because the tour or a traveler does not allow it. The tour can be full or retired, " +
+        "or a traveler's data can have been erased. Check the tour and the travelers before you try again.");
 
     /// <summary>Returns the message for an edit that was not saved. The page has read the booking again and keeps the typed values.</summary>
     /// <param name="outcome">The failed outcome.</param>
@@ -24,7 +24,7 @@ internal static class BookingFailureMessages
         UserFacingErrorMessage.ForOperation("update the booking"),
         "We couldn't update the booking, because the booking or its tour changed at the same time. Check the current booking and save again.",
         "We couldn't update the booking, because its state does not allow it. The booking can be cancelled or completed, " +
-        "its tour can be full or retired, or a document hold can protect its travelers. Check the booking and its tour.");
+        "its tour can be full or retired, a document hold can protect its travelers, or the companion's data can have been erased. Check the booking and its tour.");
 
     /// <summary>Returns the message for an action, such as a confirmation, that was not done.</summary>
     /// <param name="outcome">The failed outcome.</param>
