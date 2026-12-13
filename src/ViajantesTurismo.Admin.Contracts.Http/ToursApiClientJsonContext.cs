@@ -14,4 +14,6 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 [JsonSerializable(typeof(GetTourOptionsDto))]
 [JsonSerializable(typeof(CreateTourDto))]
 [JsonSerializable(typeof(UpdateTourDto))]
+[JsonSerializable(typeof(GetTourSettingsDto))]
+[JsonSerializable(typeof(UpdateTourSettingsDto))]
 internal sealed partial class ToursApiClientJsonContext : JsonSerializerContext;

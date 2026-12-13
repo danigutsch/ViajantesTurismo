@@ -129,6 +129,16 @@ A new booking or payment also changes the entity tag of its tour. The commands o
 customer import and the privacy erasure take no `If-Match`, because they do not replace details that the caller read
 before. When one of them loses a race, it fails with `409 Conflict` and the problem code `concurrency_conflict`.
 
+## Tour settings
+
+The company chooses in one place which currency a new tour starts with: the Management Web page "Tour settings", or
+`PUT /api/v1/tours/settings` with the `tour.settings.write` permission, which only the Admin role has. Until someone
+chooses, it is EUR. `GET /api/v1/tours/settings` needs `tour.read`.
+
+Staff can pick another currency for each tour. Changing the setting never changes a tour that already exists, and
+`POST /api/v1/tours` always names the currency itself. The `PUT` takes no `If-Match`; when two changes race, the one that
+saves last fails with `409 Conflict` and the problem code `concurrency_conflict`.
+
 ## Tour retirement
 
 `DELETE /api/v1/tours/{id:guid}` retires a tour instead of removing its row, as
@@ -203,6 +213,7 @@ Only the Management Web picker constrains input, and only for people using that 
 | `Admin.Application` command handlers and `PaymentAccountMappings` | Parse request codes with `Currency.Create` and apply `FinancialCurrencies` (BRL, EUR or USD); an invalid code is a field validation error | Validation |
 | `Admin.Infrastructure` tour and payment persistence | The tour `Currency` column (`varchar(3)`) and the currency inside protected payment state both store the ISO code | Persistence |
 | `Management.Web` `CurrencyFormatter` | Symbol, display name, selectable code lists, symbol position, and two decimals in invariant culture, all keyed by code | Formatting |
+| `Admin.Domain` `TourSettings` | The currency a new tour starts with (EUR until an Admin chooses another) | Business rules |
 | `Management.Web` tour and payment pages | Currency pickers list codes from `CurrencyFormatter`; labels come from the display-name mapping | UI |
 
 Catalog, Branding, and Public Web hold no country or currency data.

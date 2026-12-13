@@ -1,6 +1,7 @@
 @inject TimeProvider TimeProvider
 @page "/addtour"
 @using System.ComponentModel.DataAnnotations
+@using SharedKernel.AspNetCore.Authentication.Bff
 @using SharedKernel.HttpClients
 @using ViajantesTurismo.Admin.Contracts.Application
 @using ViajantesTurismo.Management.Web.Helpers
@@ -67,6 +68,10 @@
     <div class="mb-3">
         <FormField Label="Currency" InputId="currency" For="() => _model.Currency">
             <InputSelect id="currency" class="form-control" @bind-Value="_model.Currency" @attributes="context">
+                @if (_model.Currency.Length == 0)
+                {
+                    <option value="">Select a currency</option>
+                }
                 @foreach (var isoCode in CurrencyChoices.All.Select(currency => currency.Code))
                 {
                     <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
@@ -159,6 +164,7 @@ Bike rental" @attributes="context"/>
     private bool _success;
     private string? _errorMessage;
     private string? _createdTourUrl;
+    private string _defaultCurrency = string.Empty;
 
     public Add()
     {
@@ -172,6 +178,26 @@ Bike rental" @attributes="context"/>
     protected override void OnInitialized()
     {
         SetDefaultSchedule();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var outcome = await ToursApi.GetTourSettings(CancellationToken.None);
+            _defaultCurrency = outcome.Value?.DefaultCurrency ?? string.Empty;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            return;
+        }
+
+        // The form is usable while the settings load, so a currency that was already chosen stays.
+        if (_model.Currency.Length == 0)
+        {
+            _model.Currency = _defaultCurrency;
+        }
     }
 
     private void SetDefaultSchedule()
@@ -246,7 +272,7 @@ Bike rental" @attributes="context"/>
 
     private void CreateAnother()
     {
-        _model = new TourFormModel();
+        _model = new TourFormModel { Currency = _defaultCurrency };
         _tourId = Guid.CreateVersion7();
         _create = new RepeatedCreate<CreateTourDto>();
         SetDefaultSchedule();
@@ -276,7 +302,7 @@ Bike rental" @attributes="context"/>
         public DateOnly EndDate { get; set; }
 
         [Required]
-        public string Currency { get; set; } = SharedKernel.BuildingBlocks.Currency.Eur.Code;
+        public string Currency { get; set; } = string.Empty;
 
         [Required, Range(0.01, ContractConstants.MaxPrice), Display(Name = "Base Price")]
         public decimal Price { get; set; }

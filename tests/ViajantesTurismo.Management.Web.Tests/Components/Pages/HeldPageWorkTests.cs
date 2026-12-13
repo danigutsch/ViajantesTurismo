@@ -81,6 +81,7 @@ public sealed class HeldPageWorkTests : BunitContext
         var cut = Render<TourAdd>();
         await cut.InvokeAsync(() => cut.Find("input#identifier").Change("CUBA2024"));
         await cut.InvokeAsync(() => cut.Find("input#name").Change("Cuba Adventure"));
+        await cut.InvokeAsync(() => cut.Find("select#currency").Change("USD"));
         await cut.InvokeAsync(() => cut.Find("input#price").Change("1500"));
         await cut.InvokeAsync(() => cut.Find("input#singleRoom").Change("200"));
         await cut.InvokeAsync(() => cut.Find("input#regularBike").Change("50"));
@@ -98,6 +99,7 @@ public sealed class HeldPageWorkTests : BunitContext
 
         // Assert
         disabledWhileCreating.ShouldBeTrue();
+        _tours.CreateTourRequests.ShouldHaveSingleItem().Currency.ShouldBe("USD");
         cut.WaitForAssertion(() => cut.Find(".alert-success").TextContent.ShouldContain("Tour created successfully!", StringComparison.Ordinal));
         cut.Markup.ShouldNotContain("Creating...", StringComparison.Ordinal);
     }

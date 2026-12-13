@@ -1,0 +1,91 @@
+@page "/tour-settings"
+@attribute [Authorize(Roles = "Admin")]
+@using SharedKernel.AspNetCore.Authentication.Bff
+@inject IToursApiClient ToursApi
+
+<PageTitle>Tour settings</PageTitle>
+
+<h1>Tour settings</h1>
+
+@if (_loading)
+{
+    <p role="status">Loading tour settings…</p>
+}
+else if (_defaultCurrency is null)
+{
+    <p role="alert">The tour settings are unavailable.</p>
+    <button type="button" class="btn btn-primary" @onclick="Load">Retry</button>
+}
+else
+{
+    <form @onsubmit="Save">
+        <div class="mb-3">
+            <label for="default-currency" class="form-label">Default currency</label>
+            <select id="default-currency" class="form-select" aria-describedby="default-currency-help" @bind="_defaultCurrency">
+                @foreach (var isoCode in CurrencyChoices.All.Select(currency => currency.Code))
+                {
+                    <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
+                }
+            </select>
+            <div id="default-currency-help" class="form-text">
+                New tours start with this currency, and it can be changed for each tour. Existing tours keep their currency.
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@_saving">Save</button>
+    </form>
+
+    @if (_message is not null)
+    {
+        <p role="@(_failed ? "alert" : "status")" class="mt-3 @(_failed ? "text-danger" : "text-success")">@_message</p>
+    }
+}
+
+@code {
+    private string? _defaultCurrency;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _failed;
+    private string? _message;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var outcome = await ToursApi.GetTourSettings(CancellationToken.None);
+            _defaultCurrency = outcome.Value?.DefaultCurrency;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _defaultCurrency = null;
+        }
+
+        _loading = false;
+    }
+
+    private async Task Save()
+    {
+        if (_saving || _defaultCurrency is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _message = null;
+        try
+        {
+            var outcome = await ToursApi.UpdateTourSettings(new UpdateTourSettingsDto { DefaultCurrency = _defaultCurrency }, CancellationToken.None);
+            _failed = outcome.Kind != HttpOutcomeKind.Succeeded;
+        }
+        catch (UserTokenUnavailableException)
+        {
+            _failed = true;
+        }
+
+        _message = _failed ? "The tour settings could not be saved. Try again." : "The tour settings were saved.";
+        _saving = false;
+    }
+}

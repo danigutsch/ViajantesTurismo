@@ -191,6 +191,43 @@ public sealed class FakeToursApiClient : IToursApiClient
         return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.NoContent, location: null));
     }
 
+    /// <summary>Gets or sets the currency the settings name for new tours.</summary>
+    public string DefaultCurrency { get; set; } = Currency.Eur.Code;
+
+    /// <summary>Gets or sets a response that replaces the stored settings, or <see langword="null" /> to answer with them.</summary>
+    public HttpOutcome<GetTourSettingsDto>? GetTourSettingsOutcome
+    {
+        get; set;
+    }
+
+    /// <summary>Gets or sets a response that refuses a settings change, or <see langword="null" /> to store it.</summary>
+    public HttpOutcome? UpdateTourSettingsOutcome
+    {
+        get; set;
+    }
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<GetTourSettingsDto>> GetTourSettings(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(GetTourSettingsOutcome
+            ?? HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, new GetTourSettingsDto { DefaultCurrency = DefaultCurrency }));
+    }
+
+    /// <inheritdoc />
+    public Task<HttpOutcome> UpdateTourSettings(UpdateTourSettingsDto settings, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ct.ThrowIfCancellationRequested();
+        if (UpdateTourSettingsOutcome is not null)
+        {
+            return Task.FromResult(UpdateTourSettingsOutcome);
+        }
+
+        DefaultCurrency = settings.DefaultCurrency;
+        return Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.NoContent, location: null));
+    }
+
     public void AddTour(GetTourDto tour) => _tours.Add(tour);
 
     public void AddTours(IEnumerable<GetTourDto> tours) => _tours.AddRange(tours);

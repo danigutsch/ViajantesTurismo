@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213165148_InitialAdmin";
+    public override string LastMigrationId => "20261213184110_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1262,6 +1262,27 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TourId");
 
                 b.ToTable("TourRetirementAuditRecords");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.TourSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("DefaultCurrency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("TourSettings");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingInboxRecord", b =>

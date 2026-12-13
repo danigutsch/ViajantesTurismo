@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261213165148_InitialAdmin")]
-partial class _20261213165148_InitialAdmin
+[Migration("20261213184110_InitialAdmin")]
+partial class _20261213184110_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1260,6 +1260,27 @@ partial class _20261213165148_InitialAdmin
                 b.HasIndex("TourId");
 
                 b.ToTable("TourRetirementAuditRecords");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.TourSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("DefaultCurrency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
+
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
+
+                b.ToTable("TourSettings");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Infrastructure.Branding.BrandingInboxRecord", b =>

@@ -68,6 +68,7 @@ builder.Services.AddApiSecurity(
     .AddPolicy(AdminAuthorization.StaffManage, policy => policy.RequirePermission(AdminAuthorization.StaffManage))
     .AddPolicy(AdminAuthorization.TourRead, policy => policy.RequirePermission(AdminAuthorization.TourRead))
     .AddPolicy(AdminAuthorization.TourDelete, policy => policy.RequirePermission(AdminAuthorization.TourDelete))
+    .AddPolicy(AdminAuthorization.TourSettingsWrite, policy => policy.RequirePermission(AdminAuthorization.TourSettingsWrite))
     .AddPolicy(AdminAuthorization.TourWrite, policy => policy.RequirePermission(AdminAuthorization.TourWrite));
 
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default));

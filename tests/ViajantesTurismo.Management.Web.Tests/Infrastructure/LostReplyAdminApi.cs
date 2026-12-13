@@ -144,7 +144,8 @@ internal sealed class LostReplyAdminApi : IDisposable
             ["items"] = new JsonArray(path.EndsWith("/staff", StringComparison.Ordinal) ? [] : listed),
             ["members"] = new JsonArray(path.EndsWith("/staff", StringComparison.Ordinal) ? listed : []),
             ["activeStaffCount"] = 1,
-            ["requiresSecondPerson"] = false
+            ["requiresSecondPerson"] = false,
+            ["defaultCurrency"] = "EUR"
         }.ToJsonString());
     }
 
