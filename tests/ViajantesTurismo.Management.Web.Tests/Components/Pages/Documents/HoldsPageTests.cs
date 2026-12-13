@@ -46,6 +46,7 @@ public sealed class HoldsPageTests : BunitContext
         authorization.SetAuthorized("operator@example.test", AuthorizationState.Authorized);
         authorization.SetRoles("Operator");
         context.Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        context.Services.AddSingleton(TimeProvider.System);
         context.Services.AddUiFailureReporting();
         context.SetRendererInfo(new RendererInfo("Server", true));
         context.GetNavigationManager().NavigateTo("/documents/holds");

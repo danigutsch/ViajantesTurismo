@@ -82,17 +82,20 @@ else if (_total == 0)
     protected override void OnInitialized() => _loadTours = LoadTours;
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         if (string.Equals(_openedPage, RequestedPage, StringComparison.Ordinal))
         {
-            return Task.CompletedTask;
+            return;
         }
 
         // Set the saved page before QuickGrid collects the sort columns and runs its first request.
         _openedPage = RequestedPage;
         var index = int.TryParse(RequestedPage, CultureInfo.InvariantCulture, out var page) && page > 1 ? page - 1 : 0;
-        return index == _pagination.CurrentPageIndex ? Task.CompletedTask : _pagination.SetCurrentPageIndexAsync(index);
+        if (index != _pagination.CurrentPageIndex)
+        {
+            await _pagination.SetCurrentPageIndexAsync(index);
+        }
     }
 
     private async ValueTask<GridItemsProviderResult<CatalogTourListItemDto>> LoadTours(

@@ -140,13 +140,13 @@
     [Parameter, EditorRequired]
     public EventCallback Back { get; set; }
 
-    private Task OnDecisionChanged(int conflictIndex, string decision) =>
-        DecisionChanged.InvokeAsync((conflictIndex, decision));
+    private async Task OnDecisionChanged(int conflictIndex, string decision) =>
+        await DecisionChanged.InvokeAsync((conflictIndex, decision));
 
-    private Task OnFieldSourceChanged(int conflictIndex, string fieldName, bool useExisting) =>
-        FieldSourceChanged.InvokeAsync((conflictIndex, fieldName, useExisting));
+    private async Task OnFieldSourceChanged(int conflictIndex, string fieldName, bool useExisting) =>
+        await FieldSourceChanged.InvokeAsync((conflictIndex, fieldName, useExisting));
 
-    private Task OnConfirm() => Confirm.InvokeAsync();
+    private async Task OnConfirm() => await Confirm.InvokeAsync();
 
-    private Task OnBack() => Back.InvokeAsync();
+    private async Task OnBack() => await Back.InvokeAsync();
 }

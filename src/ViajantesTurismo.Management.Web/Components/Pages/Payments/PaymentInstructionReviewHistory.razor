@@ -47,7 +47,7 @@
     private bool _loading;
 
     /// <inheritdoc />
-    protected override Task OnInitializedAsync() => Load(1);
+    protected override async Task OnInitializedAsync() => await Load(1);
 
     private async Task Load(int page)
     {

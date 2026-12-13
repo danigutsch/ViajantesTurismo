@@ -198,9 +198,15 @@
         }
     }
 
-    private Task ReadLatestExecutions() => ReadExecutions(null);
+    private async Task ReadLatestExecutions() => await ReadExecutions(null);
 
-    private Task ReadEarlierExecutions() => _executions?.Next is { } next ? ReadExecutions(next) : Task.CompletedTask;
+    private async Task ReadEarlierExecutions()
+    {
+        if (_executions?.Next is { } next)
+        {
+            await ReadExecutions(next);
+        }
+    }
 
     private async Task ReadExecutions(DocumentMaintenanceExecutionCursorDto? before)
     {

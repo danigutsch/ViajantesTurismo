@@ -230,7 +230,7 @@
         _staffing = await PaymentStaffing.Read(StaffApi);
         await Load();
     }
-    private Task Load() => LoadPage(_accountPage?.Page ?? 1);
+    private async Task Load() => await LoadPage(_accountPage?.Page ?? 1);
 
     private async Task LoadPage(int page)
     {

@@ -273,12 +273,7 @@
         try
         {
             await using var content = CatalogImageUploadFileReader.Open(file, ct);
-            var image = new CatalogImageRecord(uploadCt => CatalogToursApi.UploadTourImage(
-                Id,
-                new CatalogTourImageUploadRequest(entry.ImageId, content, file.Size, file.Name, file.ContentType, entry.AltText, entry.Caption),
-                progress,
-                uploadCt));
-            var outcome = await entry.Create.Submit(new CatalogImageText(entry.AltText, entry.Caption), image, ct);
+            var outcome = await entry.Create.Submit(new CatalogImageText(entry.AltText, entry.Caption), ImageRecord(entry, content, progress), ct);
             if (!operation.IsCurrentActive(operationId))
             {
                 return;
@@ -286,11 +281,7 @@
 
             if (outcome.Kind != HttpOutcomeKind.Succeeded && !outcome.AlreadyExisted())
             {
-                SetError(entry, operationId, new HttpOutcomeMessages("Image could not be uploaded. Try again later.")
-                    .With(HttpOutcomeKind.NotFound, "Catalog tour not found.")
-                    .With(HttpOutcomeKind.Conflict, "The tour or its gallery changed during the upload, and the image was not saved. Upload it again.")
-                    .With(HttpOutcomeKind.ValidationProblem, ValidationFailureMessage)
-                    .For(outcome.Kind));
+                SetError(entry, operationId, UploadRefusal(outcome.Kind));
                 return;
             }
 
@@ -316,6 +307,21 @@
             SetError(entry, operationId, $"Image could not be read. Check that it is no larger than {MaximumFileSizeInMebibytes} MiB and try again.");
         }
     }
+
+    private CatalogImageRecord ImageRecord(CatalogImageUploadEntry entry, Stream content, IProgress<long> progress) =>
+        new(ct => CatalogToursApi.UploadTourImage(
+            Id,
+            new CatalogTourImageUploadRequest(
+                entry.ImageId, content, entry.File.Size, entry.File.Name, entry.File.ContentType, entry.AltText, entry.Caption),
+            progress,
+            ct));
+
+    private static string UploadRefusal(HttpOutcomeKind kind) =>
+        new HttpOutcomeMessages("Image could not be uploaded. Try again later.")
+            .With(HttpOutcomeKind.NotFound, "Catalog tour not found.")
+            .With(HttpOutcomeKind.Conflict, "The tour or its gallery changed during the upload, and the image was not saved. Upload it again.")
+            .With(HttpOutcomeKind.ValidationProblem, ValidationFailureMessage)
+            .For(kind);
 
     // Text that was not saved stays readable, so the person can copy it to the review page.
     private bool IsTextDisabled(CatalogImageUploadEntry entry) =>

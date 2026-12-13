@@ -33,7 +33,7 @@
     private string _cancelText = string.Empty;
     private string _confirmButtonClass = string.Empty;
 
-    public Task<bool> ShowAsync(string message, string title = "Confirm", string confirmText = "Confirm", string cancelText = "Cancel", string confirmButtonClass = "btn-primary")
+    public Task<bool> Show(string message, string title = "Confirm", string confirmText = "Confirm", string cancelText = "Cancel", string confirmButtonClass = "btn-primary")
     {
         _message = message;
         _title = title;
@@ -51,8 +51,8 @@
 
     /// <summary>Asks whether to discard the changes on the page that are not saved.</summary>
     /// <returns><see langword="true"/> to discard them and continue, <see langword="false"/> to keep editing.</returns>
-    public Task<bool> ConfirmDiscard() =>
-        ShowAsync(
+    public async Task<bool> ConfirmDiscard() =>
+        await Show(
             "This page has changes that are not saved. If you continue, they will be lost.",
             "Unsaved Changes",
             "Discard changes",

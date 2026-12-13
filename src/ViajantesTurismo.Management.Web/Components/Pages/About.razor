@@ -1,4 +1,5 @@
 @inject Microsoft.Extensions.Hosting.IHostEnvironment HostEnvironment
+@inject TimeProvider Clock
 @page "/about"
 <PageTitle>About - ViajantesTurismo</PageTitle>
 
@@ -23,7 +24,7 @@
                 </tr>
                 <tr>
                     <td class="fw-bold">Copyright:</td>
-                    <td>© @DateTime.Now.Year ViajantesTurismo</td>
+                    <td>© @Clock.GetLocalNow().Year ViajantesTurismo</td>
                 </tr>
             </table>
         </div>

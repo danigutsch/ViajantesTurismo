@@ -177,10 +177,10 @@
     private string? _feedback;
     private string? _actionError;
 
-    protected override Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
         _receivedOn = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
-        return Load();
+        await Load();
     }
 
     private async Task Load()
@@ -312,14 +312,14 @@
         _actionError = _denied ? DeniedMessage : "The export could not be delivered. Review the request status.";
     }
 
-    private Task RequestErasure(GetSubjectRequestDto item) => Erase(
+    private async Task RequestErasure(GetSubjectRequestDto item) => await Erase(
         item,
         "Request erasure",
         "With one active staff member the data is erased at once. With two or more, a different active member approves the erasure first.",
         ct => SubjectRequestApi.RequestErasure(item.Id, ct),
         "The erasure request was recorded. Review its status for the outcome.");
 
-    private Task ApproveErasure(GetSubjectRequestDto item) => Erase(
+    private async Task ApproveErasure(GetSubjectRequestDto item) => await Erase(
         item,
         "Approve erasure",
         "The data is erased at once.",
@@ -339,7 +339,7 @@
             }
 
             var message = $"Erase the data of {subject}? {consequence} An erasure cannot be undone.";
-            if (!await _confirmation.ShowAsync(message, action, action, confirmButtonClass: "btn-danger"))
+            if (!await _confirmation.Show(message, action, action, confirmButtonClass: "btn-danger"))
             {
                 return;
             }

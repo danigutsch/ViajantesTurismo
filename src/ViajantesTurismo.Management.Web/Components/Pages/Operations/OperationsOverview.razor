@@ -148,9 +148,15 @@ else
         ? $"{messaging.CatalogDueRetryCount.ToString("N0", CultureInfo.CurrentCulture)} due at snapshot time."
         : null;
 
-    protected override Task OnInitializedAsync() => Load();
+    protected override async Task OnInitializedAsync() => await Load();
 
-    private Task Refresh() => _loading ? Task.CompletedTask : Load();
+    private async Task Refresh()
+    {
+        if (!_loading)
+        {
+            await Load();
+        }
+    }
 
     private async Task Load()
     {

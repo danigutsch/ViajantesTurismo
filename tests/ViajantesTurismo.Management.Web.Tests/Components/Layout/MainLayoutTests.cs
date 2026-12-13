@@ -1,6 +1,7 @@
 using SharedKernel.Testing;
 using Microsoft.AspNetCore.Components;
 using SharedKernel.Blazor;
+using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Management.Web.Components.Layout;
 using ViajantesTurismo.Management.Web.Tests.Infrastructure;
 
@@ -14,6 +15,7 @@ public sealed class MainLayoutTests : BunitContext
     public MainLayoutTests()
     {
         Services.AddSingleton<IUiFailureReporter>(reporter);
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2031, 6, 1, 12, 0, 0, TimeSpan.Zero)));
         AddAuthorization();
         SetRendererInfo(new RendererInfo("Server", true));
     }
@@ -30,6 +32,16 @@ public sealed class MainLayoutTests : BunitContext
         cut.Markup.ShouldNotContain(ThrowingContent.SecretDetail, StringComparison.Ordinal);
         cut.Find("div.sidebar").ShouldNotBeNull();
         reporter.Reports.ShouldBe([(nameof(InvalidOperationException), "management.layout.content")]);
+    }
+
+    [Fact]
+    public void Shows_the_current_year_in_the_copyright_line()
+    {
+        // Act
+        var cut = Render<MainLayout>();
+
+        // Assert
+        cut.Find("main div.top-row").TextContent.ShouldContain("© 2031", StringComparison.Ordinal);
     }
 
     [Fact]

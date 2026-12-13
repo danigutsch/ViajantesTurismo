@@ -125,7 +125,7 @@
         _denied = false;
     }
 
-    private Task Close() => Closed.InvokeAsync();
+    private async Task Close() => await Closed.InvokeAsync();
 
     private async Task Confirm()
     {

@@ -22,6 +22,7 @@ public sealed class DetailsPageTests : BunitContext
         authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
         authorization.SetRoles("Admin");
         Services.AddSingleton<IDocumentsApiClient>(documentsApiClient);
+        Services.AddSingleton(TimeProvider.System);
         SetRendererInfo(new RendererInfo("Server", true));
     }
 
@@ -64,6 +65,7 @@ public sealed class DetailsPageTests : BunitContext
         authorization.SetAuthorized("admin@example.test", AuthorizationState.Authorized);
         authorization.SetRoles("Admin");
         staticContext.Services.AddSingleton<IDocumentsApiClient>(new FakeDocumentsApiClient());
+        staticContext.Services.AddSingleton(TimeProvider.System);
         staticContext.Services.AddUiFailureReporting();
         staticContext.SetRendererInfo(new RendererInfo("Static", false));
         var documentId = Guid.CreateVersion7();
@@ -87,6 +89,7 @@ public sealed class DetailsPageTests : BunitContext
         authorization.SetAuthorized("operator@example.test", AuthorizationState.Authorized);
         authorization.SetRoles("Operator");
         context.Services.AddSingleton<IDocumentsApiClient>(new FakeDocumentsApiClient());
+        context.Services.AddSingleton(TimeProvider.System);
         context.Services.AddUiFailureReporting();
         context.SetRendererInfo(new RendererInfo("Server", true));
         var documentId = Guid.CreateVersion7();

@@ -158,30 +158,30 @@ else if (_placement is { } placement)
     private bool _loading;
     private int _lookupVersion;
 
-    private Task Search()
+    private async Task Search()
     {
         var version = BeginLookup();
         if (!Guid.TryParse(_tourId, out var tourId) || tourId == Guid.Empty
             || !long.TryParse(_sequence, NumberStyles.None, CultureInfo.InvariantCulture, out var sequence) || sequence <= 0)
         {
             _error = "Enter a Catalog tour ID and a positive placement sequence.";
-            return Task.CompletedTask;
+            return;
         }
 
-        return LoadPlacement(version, () => GalleryApi.Read(tourId, sequence, CancellationToken.None),
+        await LoadPlacement(version, () => GalleryApi.Read(tourId, sequence, CancellationToken.None),
             "No Gallery placement matches this tour and sequence.");
     }
 
-    private Task SearchByOriginalWake()
+    private async Task SearchByOriginalWake()
     {
         var version = BeginLookup();
         if (!Guid.TryParse(_originalWakeEventId, out var wakeId) || wakeId == Guid.Empty)
         {
             _error = "Enter a valid original Gallery wake event ID.";
-            return Task.CompletedTask;
+            return;
         }
 
-        return LoadPlacement(version, () => GalleryApi.ReadByOriginalWake(wakeId, CancellationToken.None),
+        await LoadPlacement(version, () => GalleryApi.ReadByOriginalWake(wakeId, CancellationToken.None),
             "No Gallery placement matches this original wake event ID.");
     }
 

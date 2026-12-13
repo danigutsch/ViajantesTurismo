@@ -302,15 +302,9 @@ else
             return;
         }
 
-        if (_file is not { } file)
+        if (_file is not { } file || !IsAcceptableSize(file))
         {
-            _replayError = NoFileError;
-            return;
-        }
-
-        if (!IsAcceptableSize(file))
-        {
-            _replayError = FileSizeError;
+            _replayError = _file is null ? NoFileError : FileSizeError;
             return;
         }
 
@@ -342,10 +336,16 @@ else
             _replaying = false;
         }
 
+        if (outcome is not null)
+        {
+            ShowReplay(outcome);
+        }
+    }
+
+    private void ShowReplay(HttpOutcome<GetDocumentDispositionReplayDto> outcome)
+    {
         switch (outcome)
         {
-            case null:
-                break;
             case { Kind: HttpOutcomeKind.Succeeded, Value: { } summary }:
                 _summary = summary;
                 _replayFeedback = "Replay complete. Review the summary below.";

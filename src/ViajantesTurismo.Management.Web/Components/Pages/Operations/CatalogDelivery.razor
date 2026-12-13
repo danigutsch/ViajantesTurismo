@@ -159,7 +159,7 @@ else
 
     private bool HasNextPage => _page is { NextRecordedAt: not null, NextStorageId: not null };
 
-    protected override Task OnInitializedAsync() => Load(_loadedFilters);
+    protected override async Task OnInitializedAsync() => await Load(_loadedFilters);
 
     private async Task ShowInbox()
     {
@@ -167,33 +167,37 @@ else
         await FocusInboxHeading();
     }
 
-    private Task FocusInboxHeading() => FocusHelper.TryFocus(_inboxHeading).AsTask();
+    private async Task FocusInboxHeading() => await FocusHelper.TryFocus(_inboxHeading);
 
-    private Task Search()
+    private async Task Search()
     {
         if (!OperationsSearchInput.TryReadWorkflow(_workflowId, out var workflow))
         {
             _invalidWorkflow = true;
-            return Task.CompletedTask;
+            return;
         }
 
         DateTimeOffset? since = _recordedSince is { } date
             ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
             : null;
-        return Load(new CatalogDeliveryFilters(_eventId?.Trim(), _eventType?.Trim(), since)
+        await Load(new CatalogDeliveryFilters(_eventId?.Trim(), _eventType?.Trim(), since)
         {
             WorkflowCorrelationId = workflow,
             Consumer = string.IsNullOrWhiteSpace(_consumer) ? null : _consumer,
         });
     }
 
-    private Task FirstPage() => Load(_loadedFilters with { AfterRecordedAt = null, AfterStorageId = null }, moveFocus: true);
+    private async Task FirstPage() => await Load(_loadedFilters with { AfterRecordedAt = null, AfterStorageId = null }, moveFocus: true);
 
-    private Task NextPage() => _page is { NextRecordedAt: { } recordedAt, NextStorageId: { } storageId }
-        ? Load(_loadedFilters with { AfterRecordedAt = recordedAt, AfterStorageId = storageId }, moveFocus: true)
-        : Task.CompletedTask;
+    private async Task NextPage()
+    {
+        if (_page is { NextRecordedAt: { } recordedAt, NextStorageId: { } storageId })
+        {
+            await Load(_loadedFilters with { AfterRecordedAt = recordedAt, AfterStorageId = storageId }, moveFocus: true);
+        }
+    }
 
-    private Task Refresh() => Load(_loadedFilters);
+    private async Task Refresh() => await Load(_loadedFilters);
 
     private void Open(string eventId, MessagingControlKind kind) => _control = (eventId, kind);
 
