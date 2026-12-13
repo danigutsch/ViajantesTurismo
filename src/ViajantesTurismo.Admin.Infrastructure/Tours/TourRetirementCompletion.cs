@@ -10,6 +10,6 @@ internal sealed class TourRetirementCompletion(AdminWriteDbContext dbContext) : 
     {
         var tour = await dbContext.Tours.FindAsync([tourId], ct);
         tour?.RecordCatalogRetirement(retirementId, appliedAt);
-        _ = await dbContext.SaveChangesAsync(ct);
+        await dbContext.SaveEntities(ct);
     }
 }

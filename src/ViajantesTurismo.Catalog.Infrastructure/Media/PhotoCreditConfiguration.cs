@@ -19,7 +19,7 @@ internal sealed class PhotoCreditConfiguration : IEntityTypeConfiguration<PhotoC
         entity.ToTable(TableName);
         entity.HasKey(credit => credit.ImageId).HasUniqueRule(EfPhotoCreditStore.ImageRule);
         entity.Property(credit => credit.ImageId).ValueGeneratedNever();
-        entity.Property(credit => credit.Version).IsConcurrencyToken();
+        entity.Property(credit => credit.Version).IsRecordVersion();
         entity.Property(credit => credit.CreatorName).HasMaxLength(CatalogDomainLimits.MaxPhotoCreditTextLength).IsRequired();
         entity.Property(credit => credit.CreatorKind).HasConversion<string>().HasMaxLength(32).IsRequired();
         entity.Property(credit => credit.WorkTitle).HasMaxLength(CatalogDomainLimits.MaxPhotoCreditTextLength);

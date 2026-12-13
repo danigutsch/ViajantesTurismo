@@ -53,7 +53,7 @@ internal sealed class ImageDescriptionRecord(ICatalogToursApiClient catalog, Gui
         if (entityTag is not null)
         {
             var outcome = await catalog.GenerateMediaImageAccessibilityDraft(imageId, request, entityTag, ct);
-            if (!outcome.WithoutValue().IsStale())
+            if (outcome.Kind != HttpOutcomeKind.PreconditionFailed)
             {
                 return outcome;
             }
@@ -71,7 +71,7 @@ internal sealed class ImageDescriptionRecord(ICatalogToursApiClient catalog, Gui
 
         return AreSame(description, loaded)
             ? await catalog.GenerateMediaImageAccessibilityDraft(imageId, request, currentTag, ct)
-            : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed);
+            : HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.PreconditionFailed, HttpStatusCode.PreconditionFailed);
     }
 
     private static ImageDescription Comparable(ImageDescription description) => description with

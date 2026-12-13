@@ -47,7 +47,8 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
         get; private init;
     }
 
-    /// <summary>Gets the version of the stored entry. Every replacement raises it, so that a save can name the version it is based on.</summary>
+    /// <summary>Gets the version of the stored entry. Every stored change raises it, so that a save can name the version it is based on.</summary>
+    /// <remarks>The save raises it, so a method of the entry never does.</remarks>
     public long Version { get; private set; } = 1;
 
     /// <summary>
@@ -213,7 +214,6 @@ public sealed partial class EditablePublicContent : IAggregateRoot<Guid>
             return replace;
         }
 
-        Version = checked(Version + 1);
         return replacement.IsPubliclyVisible ? Publish() : Result.Ok();
     }
 

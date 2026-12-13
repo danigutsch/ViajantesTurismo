@@ -197,6 +197,7 @@ internal sealed class CustomerEmailPostgreSqlScenario : IAsyncDisposable
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
             .UseNpgsql(connectionString)
+            .UseRecordVersions()
             .Options;
         return new AdminWriteDbContext(options, configurations);
     }

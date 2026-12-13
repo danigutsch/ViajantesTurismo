@@ -16,7 +16,7 @@ internal sealed class BrandingRecoveryConfiguration : IEntityTypeConfiguration<B
         entity.ToTable("recovery", BrandingProjectionSchema.Name);
         entity.HasKey(recovery => recovery.Id).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(recovery => recovery.Id).ValueGeneratedNever();
-        entity.Property(recovery => recovery.Version).IsConcurrencyToken();
+        entity.Property(recovery => recovery.Version).IsRecordVersion();
         entity.Property(recovery => recovery.Status).HasConversion<string>().HasMaxLength(MaxStatusLength).IsRequired();
         entity.Property(recovery => recovery.Reason).HasMaxLength(MaxTextLength);
         entity.Property(recovery => recovery.AuthorizationReason).HasMaxLength(MaxTextLength);

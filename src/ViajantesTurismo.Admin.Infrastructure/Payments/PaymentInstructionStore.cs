@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
@@ -17,9 +19,6 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
 {
     private const string ReviewAccepted = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewAccepted);
     private const string ReviewChangesRequested = "Instruction" + nameof(PaymentInstructionAuditOperation.ReviewChangesRequested);
-
-    /// <summary>Returns whether the row records an independent review, which counts as a part of the reviewed revision.</summary>
-    internal static bool IsReview(PaymentAuditRow row) => row.Operation is ReviewAccepted or ReviewChangesRequested;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> GetDocumentIds(Guid bookingId, CancellationToken ct) => await context.Set<PaymentInstructionRow>().AsNoTracking()
@@ -120,19 +119,33 @@ internal sealed class PaymentInstructionStore(AdminWriteDbContext context, Payme
     }
 
     /// <inheritdoc />
-    public void AddAudit(Guid bookingId, PaymentInstructionAuditMetadata metadata) => context.Add(new PaymentAuditRow
+    public void AddAudit(Guid bookingId, PaymentInstructionAuditMetadata metadata)
     {
-        Id = Guid.CreateVersion7(),
-        ResourceId = bookingId,
-        TargetId = metadata.DocumentId,
-        Revision = metadata.Revision,
-        ActorId = metadata.ActorId,
-        OccurredAt = metadata.OccurredAt,
-        Operation = "Instruction" + metadata.Operation,
-        Reason = metadata.Reason.ToString(),
-        SelfApproved = metadata.SelfApproved,
-        ActiveStaffCount = metadata.ActiveStaffCount
-    });
+        context.Add(new PaymentAuditRow
+        {
+            Id = Guid.CreateVersion7(),
+            ResourceId = bookingId,
+            TargetId = metadata.DocumentId,
+            Revision = metadata.Revision,
+            ActorId = metadata.ActorId,
+            OccurredAt = metadata.OccurredAt,
+            Operation = "Instruction" + metadata.Operation,
+            Reason = metadata.Reason.ToString(),
+            SelfApproved = metadata.SelfApproved,
+            ActiveStaffCount = metadata.ActiveStaffCount
+        });
+        if (metadata.Operation is PaymentInstructionAuditOperation.ReviewAccepted or PaymentInstructionAuditOperation.ReviewChangesRequested)
+        {
+            FindLineage(metadata.DocumentId).MarkRecordChanged();
+        }
+    }
+
+    // A review decides about the document, but the other audit rows do not change it, so no foreign key declares the row as its part.
+    private EntityEntry<DocumentLineage> FindLineage(Guid documentId) =>
+        context.DocumentDrafts.Local.FindEntry(documentId) is { Entity.DocumentLineageId: var lineageId }
+        && context.DocumentLineages.Local.FindEntry(lineageId) is { } lineage
+            ? lineage
+            : throw new InvalidOperationException($"A review needs the reviewed document {documentId} loaded in the same context.");
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PaymentInstructionAuditMetadata>> GetAudits(Guid documentId, CancellationToken ct)

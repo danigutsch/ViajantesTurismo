@@ -17,7 +17,7 @@ namespace ViajantesTurismo.Catalog.Infrastructure.Media;
 internal sealed class EfPublicMediaImageStore(
     CatalogDbContext dbContext, EfCatalogGalleryPlacementIntentStore? placementIntents = null) : IPublicMediaImageStore, IMediaImageUploadStore
 {
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <inheritdoc />
     public async ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct)
@@ -221,7 +221,7 @@ internal sealed class EfPublicMediaImageStore(
     {
         try
         {
-            _ = await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+            _ = await dbContext.SaveChangesTranslatingConflicts(ViolationParser, ct).ConfigureAwait(false);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.IdRule)
         {

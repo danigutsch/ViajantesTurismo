@@ -213,6 +213,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
             {
                 options.AddInterceptors(interceptor);
             }
+            options.UseRecordVersions();
         });
         services.AddScoped(serviceProvider => new DevelopmentDataInitializer(
             serviceProvider.GetRequiredService<AdminWriteDbContext>(),

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Domain.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
@@ -62,7 +63,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
-        services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString));
+        services.AddDbContext<AdminWriteDbContext>((provider, options) => options.UseNpgsql(connectionString).UseRecordVersions());
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         // This fixture omits messaging mappings. Keep its model out of EF's shared provider cache.
         services.AddDbContext<AdminReadDbContext>(options => options
@@ -182,6 +183,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         var protector = _provider.GetRequiredService<PaymentProtection>().InstructionSnapshots;
         var key = documentId.ToString("N");
+        _ = (await new DocumentStore(Context).GetByDocumentId(documentId, ct)).ShouldNotBeNull();
         var row = await Context.Set<PaymentInstructionRow>().SingleAsync(item => item.DocumentId == documentId, ct);
         var state = JsonSerializer.Deserialize(
             protector.Unprotect(key, row.ProtectedSnapshot), PaymentPersistenceJsonContext.Default.PaymentInstructionSnapshotState);

@@ -26,6 +26,7 @@ internal sealed class CatalogDbContextDesignTimeFactory : IDesignTimeDbContextFa
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<CatalogDbContext>()
             .UseNpgsql("Host=localhost;Database=catalog-design-time")
+            .UseRecordVersions()
             .Options;
 
         return new CatalogDbContext(

@@ -333,7 +333,7 @@ else
 
     private static string LogoErrorMessage(HttpOutcome<BrandingManagementSettingsDto> outcome) => outcome switch
     {
-        { StatusCode: HttpStatusCode.PreconditionFailed } => SaveErrorMessage(outcome),
+        { Kind: HttpOutcomeKind.PreconditionFailed or HttpOutcomeKind.PreconditionRequired } => SaveErrorMessage(outcome),
         { StatusCode: HttpStatusCode.BadRequest } or { Kind: HttpOutcomeKind.ValidationProblem } =>
             "The logo could not be used. Choose a still PNG, JPEG or WebP image (not animated) up to 1 MiB and 2048 x 2048 pixels.",
         { StatusCode: HttpStatusCode.ServiceUnavailable } => "The logo scanner is unavailable. Try again later.",
@@ -395,15 +395,13 @@ else
         return result is { HasUnplacedErrors: false, Issues.Count: > 0 };
     }
 
-    private static string SaveErrorMessage(HttpOutcome<BrandingManagementSettingsDto> outcome)
-    {
-        if (outcome.StatusCode == HttpStatusCode.PreconditionFailed)
-        {
-            return "Branding was changed by someone else after you opened this page. Reload the page to see the latest settings, then reapply your changes.";
-        }
-
-        return UserFacingErrorMessage.ForOperation("save branding");
-    }
+    private static string SaveErrorMessage(HttpOutcome<BrandingManagementSettingsDto> outcome) =>
+        new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("save branding"))
+            .With(HttpOutcomeKind.PreconditionFailed,
+                "Branding was changed by someone else after you opened this page. Reload the page to see the latest settings, then reapply your changes.")
+            .With(HttpOutcomeKind.PreconditionRequired,
+                "Your changes are not saved, because this page lost track of the branding version. Reload the page, then reapply your changes.")
+            .For(outcome.Kind);
 
     private void ApplyDocument(BrandingManagementDocument document)
     {

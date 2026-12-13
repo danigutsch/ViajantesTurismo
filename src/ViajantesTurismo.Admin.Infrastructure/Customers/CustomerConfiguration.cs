@@ -14,7 +14,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     {
         entity.HasKey(customer => customer.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(customer => customer.Id).ValueGeneratedNever();
-        entity.Property(customer => customer.Version).IsConcurrencyToken();
+        entity.Property(customer => customer.Version).IsRecordVersion();
 
         entity.OwnsOne(customer => customer.PersonalInfo, builder =>
         {

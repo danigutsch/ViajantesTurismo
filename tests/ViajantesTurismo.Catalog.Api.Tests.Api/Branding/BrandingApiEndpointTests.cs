@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Http.HttpResults;
 using ViajantesTurismo.Branding.AspNetCore;
 using ViajantesTurismo.Branding.Contracts.Http;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Testing.Logging;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Branding;
@@ -169,7 +170,7 @@ public sealed class BrandingApiEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        body.ShouldContain(BrandingManagementProblemCodes.PreconditionFailed, StringComparison.Ordinal);
+        body.ShouldContain(PreconditionProblems.FailedCode, StringComparison.Ordinal);
         body.ShouldNotContain("synthetic stale revision", StringComparison.Ordinal);
         outputCacheStore.EvictionObserved.ShouldBeFalse();
     }
@@ -226,7 +227,7 @@ public sealed class BrandingApiEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe((HttpStatusCode)StatusCodes.Status428PreconditionRequired);
-        body.ShouldContain(BrandingManagementProblemCodes.PreconditionRequired, StringComparison.Ordinal);
+        body.ShouldContain(PreconditionProblems.RequiredCode, StringComparison.Ordinal);
         store.WriteCount.ShouldBe(0);
     }
 
@@ -247,7 +248,7 @@ public sealed class BrandingApiEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        body.ShouldContain(BrandingManagementProblemCodes.InvalidIfMatch, StringComparison.Ordinal);
+        body.ShouldContain(PreconditionProblems.InvalidIfMatchCode, StringComparison.Ordinal);
         store.WriteCount.ShouldBe(0);
     }
 
@@ -273,7 +274,7 @@ public sealed class BrandingApiEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        body.ShouldContain(BrandingManagementProblemCodes.PreconditionFailed, StringComparison.Ordinal);
+        body.ShouldContain(PreconditionProblems.FailedCode, StringComparison.Ordinal);
         store.WriteCount.ShouldBe(0);
         store.Settings.ShouldNotBeNull().BrandName.ShouldBe("Seeded");
         outputCacheStore.EvictionObserved.ShouldBeFalse();

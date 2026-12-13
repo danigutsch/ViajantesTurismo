@@ -10,23 +10,6 @@ internal static class RecordOutcomes
     /// <param name="outcome">The outcome of a create.</param>
     public static bool AlreadyExisted(this HttpOutcome outcome) => outcome is { Kind: HttpOutcomeKind.Conflict, Location: not null };
 
-    /// <summary>Returns whether an update stored nothing because the record has a newer version than the one it names.</summary>
-    /// <param name="outcome">The outcome of an update.</param>
-    public static bool IsStale(this HttpOutcome outcome) => outcome.StatusCode == HttpStatusCode.PreconditionFailed;
-
-    /// <summary>Drops the record that an answer returned and keeps everything else that it says.</summary>
-    /// <param name="outcome">The outcome.</param>
-    /// <typeparam name="TStored">What the API returns.</typeparam>
-    public static HttpOutcome WithoutValue<TStored>(this HttpOutcome<TStored> outcome) => new()
-    {
-        Kind = outcome.Kind,
-        StatusCode = outcome.StatusCode,
-        Location = outcome.Location,
-        ValidationErrors = outcome.ValidationErrors,
-        ProblemCode = outcome.ProblemCode,
-        Message = outcome.Message
-    };
-
     /// <summary>Finds the values of a form in what a read returned, and keeps its entity tag. A read without them is not found.</summary>
     /// <param name="outcome">The outcome of the read.</param>
     /// <param name="find">Returns the values of the form, or null when the read does not contain the record.</param>

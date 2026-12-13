@@ -15,8 +15,8 @@ public sealed class ConflictCodeTests
         { CreationErrors.AlreadyCreated().ErrorDetails, ApiProblemCodes.AlreadyCreated },
         { PublicContentErrors.KeyAlreadyUsed().ErrorDetails, ApiProblemCodes.ContentKeyInUse },
         { PublicContentErrors.KeyCannotChange().ErrorDetails, ApiProblemCodes.ContentKeyCannotChange },
-        { PublicContentErrors.VersionRequired().ErrorDetails, ApiProblemCodes.PreconditionRequired },
-        { PhotoCreditErrors.VersionRequired().ErrorDetails, ApiProblemCodes.PreconditionRequired },
+        { PublicContentErrors.VersionRequired().ErrorDetails, "precondition_required" },
+        { PhotoCreditErrors.VersionRequired().ErrorDetails, "precondition_required" },
         { PhotoCreditErrors.ChangedSinceRead().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
         { PhotoCreditErrors.RecordedMeanwhile().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
         { CatalogTourErrors.SlugInUse().ErrorDetails, ApiProblemCodes.TourSlugInUse }

@@ -15,7 +15,7 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
     /// <summary>The unique rule of the placement order of one tour.</summary>
     internal const string SequenceRule = "catalog.gallery-placement-sequence";
 
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <inheritdoc />
     public async ValueTask<bool> TryEnqueue(
@@ -26,7 +26,7 @@ internal sealed class EfCatalogGalleryPlacementIntentStore(
         await Stage(catalogTourId, sequence, photoIds, coverId, canPublish, appendsUploadedPhoto: false, ct).ConfigureAwait(false);
         try
         {
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
+            await dbContext.SaveChangesTranslatingUniqueViolations(ViolationParser, ct).ConfigureAwait(false);
             return true;
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == SequenceRule)

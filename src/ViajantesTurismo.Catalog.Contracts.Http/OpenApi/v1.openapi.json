@@ -968,7 +968,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The entity tag of the latest read. Required for a recorded credit, and omitted for a new one.",
+            "description": "The entity tag (ETag) from the latest read, or \"*\". Omit it to create the resource.",
             "schema": {
               "type": "string"
             }
@@ -2068,7 +2068,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The entity tag of the latest read. Required for a stored entry, and omitted for a new one.",
+            "description": "The entity tag (ETag) from the latest read, or \"*\". Omit it to create the resource.",
             "schema": {
               "type": "string"
             }

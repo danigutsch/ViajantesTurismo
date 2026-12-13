@@ -25,6 +25,7 @@ internal static class CatalogDbContextTestFactory
         var configurations = provider.GetServices<IDbContextConfiguration<CatalogDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<CatalogDbContext>()
             .UseInMemoryDatabase(databaseName, databaseRoot)
+            .UseRecordVersions()
             .Options;
 
         return new CatalogDbContext(options, configurations);

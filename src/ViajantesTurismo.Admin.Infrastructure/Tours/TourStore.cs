@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -49,5 +50,5 @@ internal sealed class TourStore(AdminWriteDbContext dbContext, PaymentHistorySto
         await dbContext.Tours.AnyAsync(t => t.Identifier == identifier && t.Id != excludeTourId, ct);
 
     /// <inheritdoc />
-    public void RequireUnchanged(Tour tour) => AggregateVersions.RequireUnchanged(dbContext.Entry(tour));
+    public void RequireUnchanged(Tour tour) => dbContext.Entry(tour).RequireUnchanged();
 }

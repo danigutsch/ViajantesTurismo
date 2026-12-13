@@ -100,6 +100,7 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
             .UseNpgsql(database.ConnectionString)
+            .UseRecordVersions()
             .Options;
         return new AdminWriteDbContext(options, configurations);
     }

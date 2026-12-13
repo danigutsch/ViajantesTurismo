@@ -361,6 +361,7 @@ public static class InfrastructureDependencyInjection
     {
         ConfigureNpgsqlTracing(options, AdminDataSourceName);
         builder.Services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, builder.Environment.IsDevelopment());
+        options.UseRecordVersions();
     }
 
     private static void ConfigureNpgsqlTracing(DbContextOptionsBuilder options, string dataSourceName)

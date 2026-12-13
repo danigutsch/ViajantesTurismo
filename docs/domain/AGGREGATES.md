@@ -321,7 +321,8 @@ Current implementation:
 - Marks content `ReviewRequired` when any variant requires human review.
 - Blocks `Publish()` while review-required variants remain.
 - Management can create and update localized content through Catalog endpoints.
-- `Version` starts at 1. `ReplaceWith` raises it, and EF Core uses it as a concurrency token.
+- `Version` starts at 1. Every save that changes the entry or one of its variants raises it, and EF Core uses it as a
+  concurrency token.
 - Public reads return published content variants only and use language-aware cache metadata.
 
 Planned/evolving:

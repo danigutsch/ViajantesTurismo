@@ -19,7 +19,7 @@ internal sealed class EfBrandingSettingsStore(
     [FromKeyedServices(typeof(BrandingDbContext))] IIntegrationEventOutbox outbox,
     TimeProvider timeProvider) : IBrandingSettingsStore, IBrandingSettingsRevisionStore, IBrandingSourceRecovery
 {
-    private static readonly NpgsqlUniqueViolationParser UniqueViolations = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <inheritdoc />
     public async Task<BrandingSettings?> GetSettings(CancellationToken ct)
@@ -258,7 +258,7 @@ internal sealed class EfBrandingSettingsStore(
 
         try
         {
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolations, ct).ConfigureAwait(false);
+            await dbContext.SaveChangesTranslatingUniqueViolations(ViolationParser, ct).ConfigureAwait(false);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == BrandingSettingsRevisionRecord.UniqueRule)
         {

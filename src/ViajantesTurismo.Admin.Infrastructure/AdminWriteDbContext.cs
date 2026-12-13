@@ -31,7 +31,7 @@ internal sealed class AdminWriteDbContext(
     IEnumerable<IDbContextConfiguration<AdminWriteDbContext>>? configurations = null)
     : DbContext(options), IUnitOfWork
 {
-    private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
+    private static readonly NpgsqlConstraintViolationParser ViolationParser = new();
 
     /// <summary>Tour aggregates.</summary>
     public DbSet<Tour> Tours => Set<Tour>();
@@ -67,29 +67,15 @@ internal sealed class AdminWriteDbContext(
     public DbSet<SubjectRequestAuditRecord> SubjectRequestAuditRecords => Set<SubjectRequestAuditRecord>();
 
     /// <summary>
-    /// Saves tracked changes whichever store starts the save: raises the version of each changed versioned record, and reports a lost
-    /// race for a version.
+    /// Saves tracked changes, translating lost races, violated unique rules and document conflicts into exceptions that name them. Every
+    /// store saves through it, because a plain save reports a lost race as a database error.
     /// </summary>
-    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        AggregateVersions.Raise(this);
-        try
-        {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-        }
-        catch (DbUpdateException exception) when (LostRaces.IsLostRace(exception, Model))
-        {
-            throw new ConcurrencyConflictException(exception);
-        }
-    }
-
-    /// <summary>Saves tracked changes, translating violated unique rules and document conflicts into exceptions that name them.</summary>
     public async Task SaveEntities(CancellationToken ct)
     {
         try
         {
             await DocumentAuditLineage.StampAddedRecords(this, ct);
-            _ = await this.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct);
+            _ = await this.SaveChangesTranslatingConflicts(ViolationParser, ct);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == DocumentDraftSchema.RevisionUniqueRule)
         {

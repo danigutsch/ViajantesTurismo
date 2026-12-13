@@ -552,7 +552,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
         try
         {
-            _ = await staleContext.SaveChangesAsync(ct);
+            await staleContext.SaveEntities(ct);
             return false;
         }
         catch (ConcurrencyConflictException)
@@ -681,11 +681,11 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 now.AddMinutes(2),
                 auditContext)
             .IsSuccess.ShouldBeTrue();
-        _ = await firstContext.SaveChangesAsync(ct);
+        await firstContext.SaveEntities(ct);
 
         try
         {
-            _ = await secondContext.SaveChangesAsync(ct);
+            await secondContext.SaveEntities(ct);
             return false;
         }
         catch (ConcurrencyConflictException)
@@ -832,6 +832,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         {
             options.UseNpgsql(connectionString);
             options.AddInterceptors(serviceProvider.GetRequiredService<DocumentSaveBarrierInterceptor>());
+            options.UseRecordVersions();
         });
         await using var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
@@ -1816,18 +1817,13 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
-        var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
-            .UseNpgsql(connectionString)
-            .Options;
-
+        var options = new DbContextOptionsBuilder<AdminWriteDbContext>().UseNpgsql(connectionString);
         if (interceptor is not null)
         {
-            options = new DbContextOptionsBuilder<AdminWriteDbContext>(options)
-                .AddInterceptors(interceptor)
-                .Options;
+            options.AddInterceptors(interceptor);
         }
 
-        return new AdminWriteDbContext(options, configurations);
+        return new AdminWriteDbContext(options.UseRecordVersions().Options, configurations);
     }
 
     private AdminReadDbContext CreateReadDbContext()

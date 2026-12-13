@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SharedKernel.AI;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Testing;
 using SharedKernel.Testing.AI;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -55,13 +56,13 @@ public sealed class ImageReviewPreconditionEndpointTests
     }
 
     [Theory]
-    [InlineData(Draft, null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData(Draft, "1", HttpStatusCode.BadRequest, ApiProblemCodes.InvalidIfMatch)]
-    [InlineData(Draft, "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData(Review, null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData(Review, "1", HttpStatusCode.BadRequest, ApiProblemCodes.InvalidIfMatch)]
-    [InlineData(Review, "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData(Review, "W/\"1\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
+    [InlineData(Draft, null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData(Draft, "1", HttpStatusCode.BadRequest, PreconditionProblems.InvalidIfMatchCode)]
+    [InlineData(Draft, "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData(Review, null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData(Review, "1", HttpStatusCode.BadRequest, PreconditionProblems.InvalidIfMatchCode)]
+    [InlineData(Review, "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData(Review, "W/\"1\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
     public async Task A_change_that_does_not_name_the_stored_version_changes_nothing(
         string operation, string? ifMatch, HttpStatusCode expectedStatus, string expectedCode)
     {
@@ -123,7 +124,7 @@ public sealed class ImageReviewPreconditionEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(ApiProblemCodes.PreconditionFailed);
+        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(PreconditionProblems.FailedCode);
         kept.ShouldNotBeNull().AltText.ShouldBe("Riders at dawn");
     }
 

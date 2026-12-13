@@ -288,7 +288,7 @@ public sealed class CatalogApiCachingTests
         using var updateResponse = await client.PutIfMatch(
             new Uri("/api/v1/catalog/public-content/home.hero", UriKind.Relative),
             CatalogApiCachingTestData.CreateContentRequest("Invalidated content", original.Id),
-            ConditionalRequests.FirstVersion,
+            "\"2\"",
             cancellationToken);
         using var refreshedResponse = await client.GetAsync(new Uri("/api/v1/public/catalog/content/home.hero?culture=en-US", UriKind.Relative), cancellationToken);
         var refreshedContent = await refreshedResponse.Content.ReadFromJsonAsync<PublicContentVariantDto>(cancellationToken);

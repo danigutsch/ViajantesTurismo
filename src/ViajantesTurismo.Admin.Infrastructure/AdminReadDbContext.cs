@@ -56,6 +56,7 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());
+        modelBuilder.ApplyConfiguration(new StaffDirectoryConfiguration());
         modelBuilder.ApplyConfiguration(new StaffMemberConfiguration());
         modelBuilder.ApplyConfiguration(new SubjectRequestCaseConfiguration());
 

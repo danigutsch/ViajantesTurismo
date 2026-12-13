@@ -196,7 +196,7 @@ else
         {
             var record = new ImageDescriptionRecord(CatalogToursApi, _image.Id);
             var outcome = await record.GenerateDraft(_loaded, _entityTag, CancellationToken.None);
-            if (outcome.WithoutValue().IsStale())
+            if (outcome.Kind == HttpOutcomeKind.PreconditionFailed)
             {
                 ShowChangeByOthers(record.Stored);
                 return;

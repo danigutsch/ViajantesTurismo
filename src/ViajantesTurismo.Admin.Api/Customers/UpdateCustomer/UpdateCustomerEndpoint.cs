@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Mediator;
 using SharedKernel.OpenApi;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Admin.Api.Customers.UpdateCustomer;
 
@@ -38,14 +38,14 @@ internal static class UpdateCustomerEndpoint
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        if (!IfMatchCondition.TryRead(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
 
         var command = new UpdateCustomerCommand(
             id,
-            isExpectedVersion,
+            ifMatch.Matches,
             dto.PersonalInfo,
             dto.IdentificationInfo,
             dto.ContactInfo,
@@ -62,7 +62,7 @@ internal static class UpdateCustomerEndpoint
             return result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
-                ResultStatus.Conflict when RecordEntityTags.IsStale(result.ErrorDetails) => RecordEntityTags.Stale(),
+                ResultStatus.Conflict when result.ErrorDetails is { Code: ResultErrorCodes.ConcurrencyConflict } => PreconditionProblems.Failed(),
                 ResultStatus.Conflict => result.ToConflict(),
                 _ => result.ToValidationProblem()
             };

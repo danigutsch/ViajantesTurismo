@@ -163,6 +163,7 @@ internal sealed class EfCatalogTourReadModelStore(
     public async ValueTask<IReadOnlyList<CatalogTourDraftReadModel>> ListTours(CancellationToken ct)
     {
         return await dbContext.CatalogTourReadModels
+            .AsNoTracking()
             .OrderBy(tour => tour.Title)
             .ThenBy(tour => tour.CatalogTourId)
             .Select(tour => ToReadModel(tour, dbContext.CatalogTourRetirements.Any(retirement => retirement.AdminTourId == tour.AdminTourId)))

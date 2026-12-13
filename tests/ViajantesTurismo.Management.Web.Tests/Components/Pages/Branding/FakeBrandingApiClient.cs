@@ -14,8 +14,8 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
     /// <summary>Source revision reported in entity tags; incremented after each successful save.</summary>
     public long SourceRevision { get; set; } = 1;
 
-    /// <summary>When true, <see cref="SaveSettings"/> returns 412 Precondition Failed.</summary>
-    public bool FailPrecondition
+    /// <summary>Status returned by the next saves instead of storing the settings.</summary>
+    public HttpStatusCode? SaveFailureStatus
     {
         get; set;
     }
@@ -102,11 +102,9 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
         await SaveGate.WaitAsync(ct);
         SavedEntityTag = entityTag;
 
-        if (FailPrecondition)
+        if (SaveFailureStatus is { } status)
         {
-            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
-                HttpOutcomeKind.UnexpectedStatus,
-                HttpStatusCode.PreconditionFailed);
+            return Failure(status);
         }
 
         if (ReturnMalformedValidationProblem)
@@ -193,7 +191,7 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
         {
             return status == HttpStatusCode.BadRequest
                 ? new HttpOutcome<BrandingManagementSettingsDto> { Kind = HttpOutcomeKind.ValidationProblem, StatusCode = status }
-                : HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.UnexpectedStatus, status);
+                : Failure(status);
         }
 
         Branding.LogoUri = "/api/v1/public/branding/logo/" + new string('a', 64);
@@ -215,13 +213,23 @@ internal sealed class FakeBrandingApiClient : IBrandingManagementClient
         RemovedEntityTag = entityTag;
         if (UploadFailureStatus is { } status)
         {
-            return HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(HttpOutcomeKind.UnexpectedStatus, status);
+            return Failure(status);
         }
 
         Branding.LogoUri = null;
         SourceRevision++;
         return HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, ToManagement(Branding));
     }
+
+    private static HttpOutcome<BrandingManagementSettingsDto> Failure(HttpStatusCode status) =>
+        HttpOutcomeMapper.Status<BrandingManagementSettingsDto>(
+            status switch
+            {
+                HttpStatusCode.PreconditionFailed => HttpOutcomeKind.PreconditionFailed,
+                HttpStatusCode.PreconditionRequired => HttpOutcomeKind.PreconditionRequired,
+                _ => HttpOutcomeKind.UnexpectedStatus,
+            },
+            status);
 
     private BrandingManagementSettingsDto ToManagement(BrandingSettingsDto settings) => new()
     {

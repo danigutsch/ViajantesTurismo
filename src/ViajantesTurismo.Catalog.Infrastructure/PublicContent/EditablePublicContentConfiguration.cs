@@ -17,7 +17,7 @@ internal sealed class EditablePublicContentConfiguration : IEntityTypeConfigurat
 
         entity.HasKey(content => content.Id).HasUniqueRule(EfPublicContentStore.IdRule);
         entity.Property(content => content.Id).ValueGeneratedNever();
-        entity.Property(content => content.Version).IsConcurrencyToken();
+        entity.Property(content => content.Version).IsRecordVersion();
 
         entity.Ignore(content => content.Key);
         entity.HasIndex(content => content.ContentKey).IsUnique().HasDatabaseName("IX_PublicContent_Key")

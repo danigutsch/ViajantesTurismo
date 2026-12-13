@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
@@ -69,7 +70,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
-        services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString).UseRecordVersions());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
         services.AddScoped<IDocumentStore, DocumentStore>();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();

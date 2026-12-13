@@ -19,9 +19,6 @@ internal static class CatalogSchemaSql
     /// <summary>The index that locates a committed tour retirement by stream.</summary>
     internal const string RetirementIndexName = "ix_catalog_events_tour_retirement";
 
-    /// <summary>The rule that an event breaks when it takes the public address of another tour.</summary>
-    internal const string SlugAvailableRule = "CK_CatalogTourStreams_SlugAvailable";
-
     private const string BrandingPayloadSizeConstraint = "CK_transport_messages_branding_payload_size";
     private const string TransportTable = "transport_messages";
 
@@ -69,8 +66,7 @@ internal static class CatalogSchemaSql
         """;
 
     // The trigger runs in the transaction of the append. The unique index on the slug decides between two tours, and the
-    // publication revision is the token of gallery edits that are allowed only for a draft. The event store reads a unique
-    // violation as a revision conflict, so the slug rule has its own error.
+    // publication revision is the token of gallery edits that are allowed only for a draft.
     private const string TourStreamState = $"""
         CREATE FUNCTION public."RecordCatalogTourStream"()
         RETURNS trigger LANGUAGE plpgsql AS $$
@@ -84,8 +80,6 @@ internal static class CatalogSchemaSql
             END IF;
 
             RETURN NULL;
-        EXCEPTION WHEN unique_violation THEN
-            RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = '{SlugAvailableRule}', MESSAGE = 'Another tour has this slug.';
         END;
         $$;
 

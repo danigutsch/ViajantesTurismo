@@ -51,6 +51,7 @@ public sealed class TestPublicContentStore : IPublicContentStore
         ct.ThrowIfCancellationRequested();
 
         contentByKey[content.ContentKey] = content;
+        StoredVersion.Raise(content);
 
         return Task.FromResult(Result.Ok());
     }

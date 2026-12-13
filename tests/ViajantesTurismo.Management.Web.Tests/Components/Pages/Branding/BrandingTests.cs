@@ -98,11 +98,13 @@ public sealed class BrandingTests : BunitContext
         brandingApi.GetCount.ShouldBe(3);
     }
 
-    [Fact]
-    public void Shows_a_reload_message_and_keeps_the_edit_when_another_editor_saved_first()
+    [Theory]
+    [InlineData(HttpStatusCode.PreconditionFailed, "changed by someone else")]
+    [InlineData(HttpStatusCode.PreconditionRequired, "lost track of the branding version")]
+    public void Shows_a_reload_message_and_keeps_the_edit_when_the_API_refuses_the_version(HttpStatusCode refusal, string expectedReason)
     {
         // Arrange
-        brandingApi.FailPrecondition = true;
+        brandingApi.SaveFailureStatus = refusal;
         var cut = Render<BrandingPage>();
         cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
 
@@ -111,7 +113,8 @@ public sealed class BrandingTests : BunitContext
         cut.Find("form").Submit();
 
         // Assert
-        cut.WaitForState(() => cut.Markup.Contains("changed by someone else", StringComparison.Ordinal));
+        cut.WaitForState(() => cut.Markup.Contains(expectedReason, StringComparison.Ordinal));
+        cut.Markup.ShouldContain("Reload the page", StringComparison.Ordinal);
         cut.Find("#branding-brand-name").GetAttribute("value").ShouldBe("Stale edit");
         brandingApi.SavedBranding.ShouldBeNull();
         brandingApi.GetCount.ShouldBe(1);
@@ -458,11 +461,13 @@ public sealed class BrandingTests : BunitContext
         token.IsCancellationRequested.ShouldBeTrue();
     }
 
-    [Fact]
-    public void Reports_a_stale_entity_tag_when_uploading()
+    [Theory]
+    [InlineData(HttpStatusCode.PreconditionFailed, "changed by someone else")]
+    [InlineData(HttpStatusCode.PreconditionRequired, "lost track of the branding version")]
+    public void Reports_a_refused_version_when_uploading(HttpStatusCode refusal, string expectedReason)
     {
         // Arrange
-        brandingApi.UploadFailureStatus = HttpStatusCode.PreconditionFailed;
+        brandingApi.UploadFailureStatus = refusal;
         var cut = Render<BrandingPage>();
         cut.WaitForState(() => cut.Find("#branding-primary-color").GetAttribute("value") == "#0F766E");
 
@@ -471,7 +476,7 @@ public sealed class BrandingTests : BunitContext
 
         // Assert
         cut.WaitForState(() => cut.FindAll("#branding-logo-error").Count == 1);
-        cut.Find("#branding-logo-error").TextContent.ShouldContain("changed by someone else", StringComparison.Ordinal);
+        cut.Find("#branding-logo-error").TextContent.ShouldContain(expectedReason, StringComparison.Ordinal);
     }
 
     [Fact]

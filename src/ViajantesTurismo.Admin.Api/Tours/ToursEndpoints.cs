@@ -3,12 +3,12 @@ using ViajantesTurismo.Admin.Api.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Api.Tours.UpdateTour;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.OpenApi;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Admin.Api.Tours;
 
@@ -101,7 +101,7 @@ internal static class ToursEndpoints
             return TourErrors.TourNotFound().ToNotFound();
         }
 
-        context.Response.Headers.ETag = RecordEntityTags.Format(tour.Version);
+        context.Response.Headers.ETag = VersionEntityTag.Format(tour.Version);
         return TypedResults.Ok(tour.Value with
         {
             Links = GetResourceLinks(context, linkGenerator).For(id).Links

@@ -1,10 +1,10 @@
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.ServiceDefaults;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 
@@ -40,14 +40,14 @@ internal static class ToursUpdateTourEndpoint
     {
         ArgumentNullException.ThrowIfNull(tourDto);
 
-        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        if (!IfMatchCondition.TryRead(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
 
         var command = new UpdateTourCommand(
             id,
-            isExpectedVersion,
+            ifMatch.Matches,
             tourDto.Identifier,
             tourDto.Name,
             tourDto.StartDate,
@@ -68,7 +68,7 @@ internal static class ToursUpdateTourEndpoint
             : result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
-                ResultStatus.Conflict when RecordEntityTags.IsStale(result.ErrorDetails) => RecordEntityTags.Stale(),
+                ResultStatus.Conflict when result.ErrorDetails is { Code: ResultErrorCodes.ConcurrencyConflict } => PreconditionProblems.Failed(),
                 ResultStatus.Conflict => result.ToConflict(),
                 ResultStatus.Invalid => result.ToValidationProblem(),
                 _ => throw new InvalidOperationException($"Unsupported result status '{result.Status}' for update tour endpoint.")

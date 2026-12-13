@@ -632,29 +632,39 @@ exception out: the transport delivers the message again after 1, 2, 4 and up to 
 
 ### Record versions
 
-The records that `AggregateVersions` lists have a `Version` that EF Core uses as a concurrency token.
-`AdminWriteDbContext` raises it in the save, for a change of any part of the record:
+A versioned record has a `Version` that its EF Core configuration declares with `IsRecordVersion()`. Every save that
+changes the record or one of its parts raises it by one. The parts are the owned types and the entities with a required
+foreign key to the record or to another part:
 
-| Record | Parts that raise its version |
-| --- | --- |
-| Tour | Its owned values, its bookings and their payment histories |
-| Customer | Its owned values |
-| Payment account | Its revisions and reviews, which are stored in its own row |
-| Document lineage | Its revisions, their fields and sealed artifacts, and the reviews of payment instructions |
-| Staff directory | Its members |
-| Data-subject request | Its own row |
-| Hold release request | Its own row |
-| Recovery of the Branding projection | Its own row |
+| Context | Record | Parts that raise its version |
+| --- | --- | --- |
+| Admin | Tour | Its owned values, its bookings and their payment histories |
+| Admin | Customer | Its owned values |
+| Admin | Payment account | Its revisions and reviews, which are stored in its own row |
+| Admin | Document lineage | Its revisions, their fields, sealed artifacts and payment instructions, and the reviews of payment instructions |
+| Admin | Staff directory | Its members |
+| Admin | Data-subject request | Its own row |
+| Admin | Hold release request | Its own row |
+| Admin | Recovery of the Branding projection | Its own row |
+| Catalog | Public content entry | Its language variants |
+| Catalog | Photo credit | Its own row |
 
 Two commands that read the same version cannot both commit. The one that saves last fails with `409 Conflict` and the
-problem code `concurrency_conflict`, and the caller reads the record again. `LostRaces` recognizes such a save.
+problem code `concurrency_conflict`, and the caller reads the record again.
 
 - A domain method does not raise the version, and a handler does not lock the row.
-- Change these records through the change tracker. `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the version.
-  The draft purge is the one exception: it raises the lineage versions itself, before it deletes the drafts.
+- The options of a context with these records call `UseRecordVersions()` after every other interceptor.
+- Save through `IUnitOfWork.SaveEntities` in Admin, and through `SaveChangesTranslatingConflicts` in Catalog. A plain
+  `SaveChangesAsync` reports a lost race as a database error, which the caller sees as a `500`. `AdminSaveTests` refuses
+  one in the Admin projects.
+- Change these records through the change tracker. `ExecuteUpdate`, `ExecuteDelete` and raw SQL skip the version. A
+  set-based deletion of document revisions raises the versions of their lineages itself, before it deletes them.
 - Load the record before you change one of its parts. The save fails when a part changes and its record is not loaded.
-- A new entity with a foreign key to one of these records is either a part of it or a record of its own.
-  `AggregateVersionsTests` fails until you decide; for a part, add it to `AggregateVersions`.
+- A new entity with a required foreign key to one of these records is a part of it. When it only references the record,
+  add `RaisesRecordVersion(false)` to the relationship, as the payment instruction does for its booking and its account.
+  `RecordVersionTests` fails until you list the foreign key.
+- A row that belongs to a record only in some cases calls `MarkRecordChanged()` on the entry of the record, where the
+  row is added. The review of a payment instruction does this in `PaymentInstructionStore`.
 - A decision that depends on a record it does not change calls `RequireUnchanged` on the store of that record. The save
   then fails when the record changed, and the version stays the same. Approving a payment instruction needs this for the
   tour and the payment account.
@@ -662,11 +672,14 @@ problem code `concurrency_conflict`, and the caller reads the record again. `Los
   version, or let a unique index decide.
   The replay of the document disposition history is the one command that declares a transaction lock, because it compares
   the stored history with a file and changes records of many kinds.
-- The version reaches a client as a strong `ETag`, and an edit that replaces what the client read requires it in
-  `If-Match`. Both APIs use `RecordEntityTags` of `ViajantesTurismo.ServiceDefaults` for this.
+- The version reaches a client as a strong `ETag` that `VersionEntityTag.Format` writes. An edit that replaces what the
+  client read requires it in `If-Match`: `IfMatchCondition.TryRead` reads the header, and `PreconditionProblems` answers
+  `428`, `400` and `412`. A typed client reports a `412` and a `428` as `HttpOutcomeKind.PreconditionFailed` and
+  `HttpOutcomeKind.PreconditionRequired`.
 
-In Catalog, the domain raises the version: `EditablePublicContent.ReplaceWith` for a content entry, every change of a
-`PhotoCredit`, and `PublicMediaImage.NextVersion`, which the image store calls for every save.
+Two records raise their own number before the save. `PublicMediaImage.NextVersion` gives the replacement of a stored
+image its version, because the image store deletes the row and inserts the new one. The revision of the Branding settings
+is also the key of their history and part of the published event.
 
 ### CreateSlimBuilder
 

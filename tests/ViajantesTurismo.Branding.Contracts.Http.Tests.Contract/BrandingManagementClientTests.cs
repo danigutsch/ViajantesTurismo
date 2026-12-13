@@ -96,10 +96,10 @@ public sealed class BrandingManagementClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.PreconditionFailed)]
-    [InlineData(HttpStatusCode.PreconditionRequired)]
+    [InlineData(HttpStatusCode.PreconditionFailed, HttpOutcomeKind.PreconditionFailed)]
+    [InlineData(HttpStatusCode.PreconditionRequired, HttpOutcomeKind.PreconditionRequired)]
     [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.ContractCategory)]
-    public async Task Write_reports_a_precondition_status_without_retrying(HttpStatusCode status)
+    public async Task Write_reports_a_precondition_status_without_retrying(HttpStatusCode status, HttpOutcomeKind expectedKind)
     {
         // Arrange
         using var handler = new TestHttpMessageHandler(BrandingResponses.Json(status, "{}"));
@@ -113,7 +113,7 @@ public sealed class BrandingManagementClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
+        outcome.Kind.ShouldBe(expectedKind);
         outcome.StatusCode.ShouldBe(status);
         handler.Requests.Count.ShouldBe(1);
     }
@@ -125,7 +125,7 @@ public sealed class BrandingManagementClientTests
         // Arrange
         using var handler = new TestHttpMessageHandler(BrandingResponses.Json(
             HttpStatusCode.BadRequest,
-            """{"status":400,"code":"branding.invalid_if_match"}"""));
+            """{"status":400,"code":"invalid_if_match"}"""));
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://branding.test") };
         var client = new BrandingManagementClient(httpClient);
 
@@ -185,11 +185,11 @@ public sealed class BrandingManagementClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.PreconditionFailed)]
-    [InlineData(HttpStatusCode.PreconditionRequired)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.PreconditionFailed, HttpOutcomeKind.PreconditionFailed)]
+    [InlineData(HttpStatusCode.PreconditionRequired, HttpOutcomeKind.PreconditionRequired)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HttpOutcomeKind.UnexpectedStatus)]
     [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.ContractCategory)]
-    public async Task Upload_reports_a_precondition_or_scanner_status_without_retrying(HttpStatusCode status)
+    public async Task Upload_reports_a_precondition_or_scanner_status_without_retrying(HttpStatusCode status, HttpOutcomeKind expectedKind)
     {
         // Arrange
         using var handler = new TestHttpMessageHandler(BrandingResponses.Json(status, "{}"));
@@ -205,7 +205,7 @@ public sealed class BrandingManagementClientTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
+        outcome.Kind.ShouldBe(expectedKind);
         outcome.StatusCode.ShouldBe(status);
         handler.Requests.Count.ShouldBe(1);
     }
@@ -232,11 +232,11 @@ public sealed class BrandingManagementClientTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.PreconditionFailed)]
-    [InlineData(HttpStatusCode.PreconditionRequired)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.PreconditionFailed, HttpOutcomeKind.PreconditionFailed)]
+    [InlineData(HttpStatusCode.PreconditionRequired, HttpOutcomeKind.PreconditionRequired)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HttpOutcomeKind.UnexpectedStatus)]
     [Trait(SharedKernel.Testing.TestTraitNames.CategoryName, SharedKernel.Testing.TestTraitValues.ContractCategory)]
-    public async Task Remove_reports_a_precondition_or_availability_status_without_retrying(HttpStatusCode status)
+    public async Task Remove_reports_a_precondition_or_availability_status_without_retrying(HttpStatusCode status, HttpOutcomeKind expectedKind)
     {
         // Arrange
         using var handler = new TestHttpMessageHandler(BrandingResponses.Json(status, "{}"));
@@ -247,7 +247,7 @@ public sealed class BrandingManagementClientTests
         var outcome = await client.RemoveLogo(BrandingEntityTags.Format(Guid.CreateVersion7(), 1), TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Kind.ShouldBe(HttpOutcomeKind.UnexpectedStatus);
+        outcome.Kind.ShouldBe(expectedKind);
         outcome.StatusCode.ShouldBe(status);
         handler.Requests.Count.ShouldBe(1);
     }

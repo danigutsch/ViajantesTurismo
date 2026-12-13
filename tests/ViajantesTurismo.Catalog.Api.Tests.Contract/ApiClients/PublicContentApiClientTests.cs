@@ -130,8 +130,8 @@ public sealed class PublicContentApiClientTests
     }
 
     [Theory]
-    [InlineData(null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired, HttpOutcomeKind.Conflict, "/api/v1/catalog/public-content/home.hero")]
-    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed, HttpOutcomeKind.UnexpectedStatus, null)]
+    [InlineData(null, HttpStatusCode.PreconditionRequired, "precondition_required", HttpOutcomeKind.Conflict, "/api/v1/catalog/public-content/home.hero")]
+    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, "precondition_failed", HttpOutcomeKind.PreconditionFailed, null)]
     public async Task SaveContent_tells_a_stored_entry_from_a_changed_one(
         string? entityTag, HttpStatusCode answer, string code, HttpOutcomeKind expectedKind, string? expectedLocation)
     {

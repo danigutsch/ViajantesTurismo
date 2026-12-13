@@ -101,8 +101,9 @@ Admin, Catalog, and Branding JSON clients use the shared contract outcome shape 
 
 - `HttpOutcome` carries `Kind`, `StatusCode`, optional `Location`, optional `ValidationErrors`, the `ProblemCode` of a
   problem response, and an optional diagnostic `Message`.
-- `HttpOutcomeKind` models success, validation problem, not found, unauthorized, forbidden, conflict, empty
-  body, malformed body, unsupported content type, unexpected status, timeout, and transport failure.
+- `HttpOutcomeKind` models success, validation problem, not found, unauthorized, forbidden, conflict, failed and
+  missing precondition, empty body, malformed body, unsupported content type, unexpected status, timeout, and transport
+  failure.
 - The Web app maps non-success outcomes to user-focused UI errors and keeps navigation fallback local to the component.
 - Caller cancellation, programmer errors, and local upload-stream read failures remain exceptions. This preserves request
   cancellation and lets upload callers retain their file-specific error messages and progress behavior.

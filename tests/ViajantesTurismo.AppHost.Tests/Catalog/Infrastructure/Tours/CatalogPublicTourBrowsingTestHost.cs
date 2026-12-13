@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Api;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Media;
@@ -34,6 +35,7 @@ internal static class CatalogPublicTourBrowsingTestHost
                             .UseNpgsql(connectionString)
                             .UseModel(context.Model)
                             .AddInterceptors(queryInterceptor)
+                            .UseRecordVersions()
                             .Options;
                         return new CatalogDbContext(options);
                     }
