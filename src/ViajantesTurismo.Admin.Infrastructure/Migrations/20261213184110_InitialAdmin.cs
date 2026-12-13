@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213165148_InitialAdmin : Migration
+public partial class _20261213184110_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -585,6 +585,19 @@ public partial class _20261213165148_InitialAdmin : Migration
             {
                 table.PrimaryKey("PK_Tours", x => x.Id);
                 table.CheckConstraint("CK_Tours_RetirementState", "(\"RetirementId\" IS NULL) = (\"RetiredAt\" IS NULL)\nAND (\"CatalogRetirementAppliedAt\" IS NULL OR \"RetirementId\" IS NOT NULL)");
+            });
+
+        migrationBuilder.CreateTable(
+            name: "TourSettings",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
+                DefaultCurrency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TourSettings", x => x.Id);
             });
 
         migrationBuilder.CreateTable(
@@ -1404,6 +1417,9 @@ public partial class _20261213165148_InitialAdmin : Migration
 
         migrationBuilder.DropTable(
             name: "TourRetirementAuditRecords");
+
+        migrationBuilder.DropTable(
+            name: "TourSettings");
 
         migrationBuilder.DropTable(
             name: "transport_messages",

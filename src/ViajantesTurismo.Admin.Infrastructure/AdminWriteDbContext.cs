@@ -37,6 +37,8 @@ internal sealed class AdminWriteDbContext(
     public DbSet<Tour> Tours => Set<Tour>();
     /// <summary>Tour retirement audit evidence.</summary>
     public DbSet<TourRetirementAuditRecord> TourRetirementAuditRecords => Set<TourRetirementAuditRecord>();
+    /// <summary>The company-wide choices for new tours.</summary>
+    public DbSet<TourSettings> TourSettings => Set<TourSettings>();
     /// <summary>Customer aggregates.</summary>
     public DbSet<Customer> Customers => Set<Customer>();
     /// <summary>Travel documents.</summary>
@@ -124,6 +126,7 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new PaymentAuditConfiguration());
         modelBuilder.ApplyConfiguration(new TourConfiguration());
         modelBuilder.ApplyConfiguration(new TourRetirementAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new TourSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());

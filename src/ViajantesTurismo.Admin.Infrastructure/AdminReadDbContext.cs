@@ -24,6 +24,8 @@ internal sealed class AdminReadDbContext(
 {
     /// <summary>Tours queried without tracking.</summary>
     public DbSet<Tour> Tours => Set<Tour>();
+    /// <summary>The company-wide choices for new tours, queried without tracking.</summary>
+    public DbSet<TourSettings> TourSettings => Set<TourSettings>();
     /// <summary>Customers queried without tracking.</summary>
     public DbSet<Customer> Customers => Set<Customer>();
     /// <summary>Travel documents queried without tracking.</summary>
@@ -47,6 +49,7 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new PaymentHistoryConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentInstructionConfiguration());
         modelBuilder.ApplyConfiguration(new TourConfiguration());
+        modelBuilder.ApplyConfiguration(new TourSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
         modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());

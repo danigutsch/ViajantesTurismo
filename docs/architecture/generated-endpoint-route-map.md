@@ -171,6 +171,8 @@ Source: `src/**/*.cs` route declarations plus route-group prefixes in
 | `POST` | `/api/v1/tours` | CreateTour | management API | required | `ViajantesTurismo.Admin.Api/Tours/CreateTour/ToursCreateTourEndpoint.cs` |
 | `POST` | `/api/v1/tours/options/search` | SearchTourOptions | management API | required | `ViajantesTurismo.Admin.Api/Tours/ToursEndpoints.cs` |
 | `GET` | `/api/v1/tours/page` | GetTourPage | management API | required | `ViajantesTurismo.Admin.Api/Tours/ToursEndpoints.cs` |
+| `GET` | `/api/v1/tours/settings` | GetTourSettings | management API | required | `ViajantesTurismo.Admin.Api/Tours/Settings/TourSettingsEndpoints.cs` |
+| `PUT` | `/api/v1/tours/settings` | UpdateTourSettings | management API | required | `ViajantesTurismo.Admin.Api/Tours/Settings/TourSettingsEndpoints.cs` |
 | `DELETE` | `/api/v1/tours/{id:guid}` | DeleteTour | management API | required | `ViajantesTurismo.Admin.Api/Tours/DeleteTour/ToursDeleteTourEndpoint.cs` |
 | `GET` | `/api/v1/tours/{id:guid}` | GetTourById | management API | required | `ViajantesTurismo.Admin.Api/Tours/ToursEndpoints.cs` |
 | `PUT` | `/api/v1/tours/{id:guid}` | UpdateTour | management API | required | `ViajantesTurismo.Admin.Api/Tours/UpdateTour/ToursUpdateTourEndpoint.cs` |

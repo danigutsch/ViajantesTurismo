@@ -50,6 +50,7 @@ public sealed class AdminAuthorizationTests
             AdminAuthorization.StaffManage,
             AdminAuthorization.TourRead,
             AdminAuthorization.TourDelete,
+            AdminAuthorization.TourSettingsWrite,
             AdminAuthorization.TourWrite
         ];
 

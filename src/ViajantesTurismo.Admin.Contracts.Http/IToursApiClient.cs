@@ -50,4 +50,15 @@ public interface IToursApiClient
     /// status 412; read the tour again.
     /// </returns>
     Task<HttpOutcome> UpdateTour(Guid id, UpdateTourDto dto, string entityTag, CancellationToken ct);
+
+    /// <summary>Reads the company-wide choices for new tours.</summary>
+    /// <param name="ct">Cancellation token for the request.</param>
+    /// <returns>The settings, or the failure outcome.</returns>
+    Task<HttpOutcome<GetTourSettingsDto>> GetTourSettings(CancellationToken ct);
+
+    /// <summary>Changes the company-wide choices for new tours.</summary>
+    /// <param name="settings">The settings to store.</param>
+    /// <param name="ct">Cancellation token for the request.</param>
+    /// <returns>The update outcome.</returns>
+    Task<HttpOutcome> UpdateTourSettings(UpdateTourSettingsDto settings, CancellationToken ct);
 }

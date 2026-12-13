@@ -51,6 +51,8 @@ internal static class AdminAuthorization
     public const string TourRead = "tour.read";
     /// <summary>Permission to retire tours and read their retirement status.</summary>
     public const string TourDelete = "tour.delete";
+    /// <summary>Permission to change the company-wide choices for new tours; granted to Admin only.</summary>
+    public const string TourSettingsWrite = "tour.settings.write";
     /// <summary>Permission to create and modify tours.</summary>
     public const string TourWrite = "tour.write";
 
@@ -86,6 +88,7 @@ internal static class AdminAuthorization
                 StaffManage,
                 TourRead,
                 TourDelete,
+                TourSettingsWrite,
                 TourWrite
             ],
             ["Operator"] =

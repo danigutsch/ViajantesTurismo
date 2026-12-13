@@ -507,6 +507,96 @@
           }
         ]
       }
+    },
+    "/api/v1/tours/settings": {
+      "get": {
+        "tags": [
+          "Tours"
+        ],
+        "summary": "Gets the tour settings.",
+        "description": "Reads the company-wide choices for new tours.",
+        "operationId": "GetTourSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTourSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Tours"
+        ],
+        "summary": "Updates the tour settings.",
+        "description": "Changes the company-wide choices for new tours. Tours that already exist keep their currency.",
+        "operationId": "UpdateTourSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTourSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "401": {
+            "description": "Authentication is required."
+          },
+          "403": {
+            "description": "The authenticated caller lacks the required permission."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -970,6 +1060,17 @@
           }
         }
       },
+      "GetTourSettingsDto": {
+        "required": [
+          "defaultCurrency"
+        ],
+        "type": "object",
+        "properties": {
+          "defaultCurrency": {
+            "type": "string"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -1202,6 +1303,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "UpdateTourSettingsDto": {
+        "required": [
+          "defaultCurrency"
+        ],
+        "type": "object",
+        "properties": {
+          "defaultCurrency": {
+            "type": "string"
           }
         }
       }

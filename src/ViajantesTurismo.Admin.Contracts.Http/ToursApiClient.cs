@@ -12,6 +12,7 @@ namespace ViajantesTurismo.Admin.Contracts.Http;
 public sealed partial class ToursApiClient(HttpClient httpClient, ILogger<ToursApiClient>? logger = null) : IToursApiClient
 {
     private const string RoutePrefix = "/api/v1/tours";
+    private const string SettingsRoute = RoutePrefix + "/settings";
     private static readonly ToursApiClientJsonContext Json = ToursApiClientJsonContext.Default;
 
     /// <inheritdoc />
@@ -99,6 +100,32 @@ public sealed partial class ToursApiClient(HttpClient httpClient, ILogger<ToursA
             Content = JsonContent.Create(dto, Json.UpdateTourDto)
         };
         request.Headers.IfMatch.ParseAdd(entityTag);
+        return await HttpOutcomeMapper.Send(
+            httpClient,
+            request,
+            HttpStatusCode.NoContent,
+            Json.ContractValidationProblemDto,
+            ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<HttpOutcome<GetTourSettingsDto>> GetTourSettings(CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(
+            httpClient,
+            new HttpRequestMessage(HttpMethod.Get, new Uri(SettingsRoute, UriKind.Relative)),
+            HttpStatusCode.OK,
+            Json.GetTourSettingsDto,
+            Json.ContractValidationProblemDto,
+            ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<HttpOutcome> UpdateTourSettings(UpdateTourSettingsDto settings, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var request = new HttpRequestMessage(HttpMethod.Put, new Uri(SettingsRoute, UriKind.Relative))
+        {
+            Content = JsonContent.Create(settings, Json.UpdateTourSettingsDto)
+        };
         return await HttpOutcomeMapper.Send(
             httpClient,
             request,

@@ -92,6 +92,10 @@ public static class TourErrors
     /// <returns>A validation failure for the currency field.</returns>
     public static Result InvalidCurrency() => InvalidField.NotDefined("currency", "Currency");
 
+    /// <summary>Indicates that no tour can be priced in the currency chosen for new tours.</summary>
+    /// <returns>A validation failure for the default currency field.</returns>
+    public static Result InvalidDefaultCurrency() => InvalidField.NotDefined("defaultCurrency", "Default currency");
+
     /// <summary>
     /// Indicates that a price value exceeds the maximum allowed value.
     /// </summary>

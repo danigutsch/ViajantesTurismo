@@ -15,6 +15,7 @@ using ViajantesTurismo.Admin.Application.Bookings.UpdateBookingDetails;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Privacy;
+using ViajantesTurismo.Admin.Application.Tours.Settings;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -105,6 +106,15 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         await using var scope = _provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         await DocumentInfrastructureTestData.Store(context, document, ct);
+    }
+
+    /// <summary>Reads the currency that the tour settings name for new tours.</summary>
+    /// <param name="ct">A token that can cancel the operation.</param>
+    /// <returns>The ISO 4217 code.</returns>
+    public async Task<string> ReadDefaultTourCurrency(CancellationToken ct)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<ITourSettingsQuery>().Read(ct)).DefaultCurrency;
     }
 
     /// <summary>Places a hold on a lineage through the real hold store.</summary>

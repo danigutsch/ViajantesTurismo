@@ -1,5 +1,6 @@
 using ViajantesTurismo.Admin.Api.Tours.CreateTour;
 using ViajantesTurismo.Admin.Api.Tours.DeleteTour;
+using ViajantesTurismo.Admin.Api.Tours.Settings;
 using ViajantesTurismo.Admin.Api.Tours.UpdateTour;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +51,8 @@ internal static class ToursEndpoints
 
         toursGroup.MapUpdateTourEndpoint();
         toursGroup.MapDeleteTourEndpoint();
+
+        toursGroup.MapTourSettingsEndpoints();
     }
 
     private static async Task<Results<Ok<GetTourPageDto>, BadRequest>> GetTourPage(
