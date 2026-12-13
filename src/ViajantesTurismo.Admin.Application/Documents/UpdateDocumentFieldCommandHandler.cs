@@ -7,7 +7,6 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <summary>Updates an explicitly editable document field.</summary>
 public sealed class UpdateDocumentFieldCommandHandler(
     IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<UpdateDocumentFieldCommand, Result>
 {
@@ -21,10 +20,9 @@ public sealed class UpdateDocumentFieldCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var now = timeProvider.GetUtcNow();
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -32,22 +30,23 @@ public sealed class UpdateDocumentFieldCommandHandler(
 
         if (command.Value is null)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.ValidationRejected, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.ValidationRejected, document, revision);
             return DocumentErrors.ValueRequired("value");
         }
 
-        var result = lineage.UpdateField(document.Id, command.FieldId, command.Value, now, command.AuditContext);
+        var result = document.EditField(revision.Id, command.FieldId, command.Value, now, command.AuditContext);
         if (result.IsFailure)
         {
             command.DeferRejectionAudit(
                 result.Status == ResultStatus.Conflict
                     ? DocumentAuditReasonCode.StateConflict
                     : DocumentAuditReasonCode.ValidationRejected,
-                document);
+                document,
+                revision);
             return result;
         }
 
-        await unitOfWork.SaveEntities(ct);
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

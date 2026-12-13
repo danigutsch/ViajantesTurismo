@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.DocumentRendering;
 using SharedKernel.InputNormalization;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -11,51 +12,29 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// </summary>
 internal static class DocumentBrandingSnapshotFactory
 {
-    /// <summary>Builds snapshot values from the current branding projection, hashing them into a version.</summary>
-    public static DocumentBrandingSnapshotValues FromProjection(BrandingProjectionState projection)
+    /// <summary>Builds the snapshot from the current branding projection, hashing its appearance into a version.</summary>
+    public static CapturedBranding FromProjection(BrandingProjectionState projection)
     {
         ArgumentNullException.ThrowIfNull(projection);
 
-        return Create(
-            projection.BrandName,
-            projection.Logo,
-            projection.PrimaryColor,
-            projection.AccentColor,
-            projection.BackgroundColor,
-            projection.TextColor,
-            projection.HeadingFontFamily,
-            projection.BodyFontFamily,
-            projection.SourceRevision);
-    }
-
-    private static DocumentBrandingSnapshotValues Create(
-        string brandName,
-        BrandingProjectionLogo? logo,
-        string primaryColor,
-        string accentColor,
-        string backgroundColor,
-        string textColor,
-        string headingFontFamily,
-        string bodyFontFamily,
-        long sourceRevision)
-    {
-        var parsedLogoUri = ToDataUri(logo);
-        var footerText = brandName;
-        var source = string.Join("\n", brandName, parsedLogoUri is null ? string.Empty : logo?.Sha256 ?? string.Empty, primaryColor,
-            accentColor, backgroundColor, textColor, headingFontFamily, bodyFontFamily, footerText);
+        var logoUri = ToDataUri(projection.Logo);
+        var footerText = projection.BrandName;
+        var source = string.Join("\n", projection.BrandName, logoUri is null ? string.Empty : projection.Logo!.Sha256, projection.PrimaryColor,
+            projection.AccentColor, projection.BackgroundColor, projection.TextColor, projection.HeadingFontFamily, projection.BodyFontFamily, footerText);
         var version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
-        return new DocumentBrandingSnapshotValues(
-            version,
-            brandName,
-            parsedLogoUri,
-            primaryColor,
-            accentColor,
-            backgroundColor,
-            textColor,
-            headingFontFamily,
-            bodyFontFamily,
-            footerText,
-            sourceRevision);
+        return new CapturedBranding(
+            new DocumentBrandingSnapshot(
+                version,
+                projection.BrandName,
+                logoUri,
+                projection.PrimaryColor,
+                projection.AccentColor,
+                projection.BackgroundColor,
+                projection.TextColor,
+                projection.HeadingFontFamily,
+                projection.BodyFontFamily,
+                footerText),
+            projection.SourceRevision);
     }
 
     private static Uri? ToDataUri(BrandingProjectionLogo? logo)

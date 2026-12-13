@@ -5,10 +5,7 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>Acknowledges the source or template changes of a regenerated document under staff review.</summary>
-public sealed class AcknowledgeDocumentChangesCommandHandler(
-    IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+public sealed class AcknowledgeDocumentChangesCommandHandler(IDocumentStore documentStore)
     : ICommandHandler<AcknowledgeDocumentChangesCommand, Result>
 {
     /// <summary>Records the acknowledgement and persists it.</summary>
@@ -21,10 +18,8 @@ public sealed class AcknowledgeDocumentChangesCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -35,14 +30,14 @@ public sealed class AcknowledgeDocumentChangesCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionLifecycle");
         }
 
-        var result = lineage.AcknowledgeChanges(document.Id, now, command.AuditContext);
+        var result = document.AcknowledgeChanges(revision.Id, command.AuditContext);
         if (result.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return result;
         }
 
-        await unitOfWork.SaveEntities(ct);
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

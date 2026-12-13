@@ -1,4 +1,6 @@
 using System.Globalization;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
@@ -209,20 +211,36 @@ public sealed class DocumentTemplate
     }
 
     /// <summary>
-    /// Creates the required clause fields of a contract generated from this version: public fields in clause order that
-    /// staff cannot edit. Generation is refused when the version carries no legal text approved for generation in its
-    /// jurisdiction and locale.
+    /// Creates the content of a document from its generated fields: the fields in the declared order, and for a contract the
+    /// clauses of its legal text with evidence of the text that was used. A declared field that is absent, such as a companion
+    /// field set for a booking without a companion, is skipped.
     /// </summary>
-    /// <returns>The clause fields, or a validation failure when no approved legal text exists.</returns>
-    public Result<IReadOnlyList<DocumentField>> CreateLegalClauseFields()
+    /// <param name="fields">The generated fields.</param>
+    /// <param name="branding">The captured branding.</param>
+    /// <returns>
+    /// The content, or a validation failure when the template does not declare a field or a contract has no legal text approved
+    /// for generation in its jurisdiction and locale.
+    /// </returns>
+    public Result<DocumentContent> CreateContent(IReadOnlyList<DocumentContentField> fields, DocumentBrandingSnapshot branding)
     {
-        if (LegalText is not { IsApprovedForGeneration: true } legalText)
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(branding);
+
+        if (fields.FirstOrDefault(field => !FieldOrder.Contains(field.Id, StringComparer.Ordinal)) is { } undeclared)
         {
-            return DocumentErrors.LegalTextNotApproved(Name, LegalText?.Jurisdiction, Locale)
-                .ConvertError<IReadOnlyList<DocumentField>>();
+            return DocumentErrors.FieldNotInTemplate(undeclared.Id).ConvertError<DocumentContent>();
         }
 
-        return Result.Ok<IReadOnlyList<DocumentField>>([.. legalText.Clauses.Select(clause => clause.CreateField())]);
+        var positions = FieldOrder.Index().ToDictionary(entry => entry.Item, entry => entry.Index, StringComparer.Ordinal);
+        var section = new DocumentContentSection(SectionHeading, fields.OrderBy(field => positions[field.Id]));
+        if (LegalText is null && DocumentType != DocumentType.BookingConfirmationContract)
+        {
+            return Result.Ok(new DocumentContent(Locale, Title, [section], branding));
+        }
+
+        return LegalText is { IsApprovedForGeneration: true } legalText
+            ? Result.Ok(new DocumentContent(Locale, Title, [section, legalText.CreateTerms(), legalText.CreateEvidence(Id, Version)], branding))
+            : DocumentErrors.LegalTextNotApproved(Name, LegalText?.Jurisdiction, Locale).ConvertError<DocumentContent>();
     }
 
     /// <summary>
@@ -247,36 +265,6 @@ public sealed class DocumentTemplate
         return string.Equals(requestedLocale, Locale, StringComparison.OrdinalIgnoreCase)
             ? Result.Ok(Locale)
             : DocumentErrors.TemplateLocaleUnavailable(Name, requestedLocale).ConvertError<string>();
-    }
-
-    /// <summary>
-    /// Orders generated fields by the template's field order. A field the template does not declare is rejected, and a
-    /// declared field that is absent, such as a companion field set for a booking without a companion, is skipped.
-    /// </summary>
-    /// <param name="fields">The generated fields.</param>
-    /// <returns>The fields in template order, or a validation failure naming an undeclared field.</returns>
-    public Result<IReadOnlyList<DocumentField>> Arrange(IEnumerable<DocumentField> fields)
-    {
-        ArgumentNullException.ThrowIfNull(fields);
-
-        var positions = new Dictionary<string, int>(FieldOrder.Count, StringComparer.Ordinal);
-        for (var index = 0; index < FieldOrder.Count; index++)
-        {
-            positions[FieldOrder[index]] = index;
-        }
-
-        var ordered = new List<(int Position, DocumentField Field)>();
-        foreach (var field in fields)
-        {
-            if (!positions.TryGetValue(field.FieldId, out var position))
-            {
-                return DocumentErrors.FieldNotInTemplate(field.FieldId).ConvertError<IReadOnlyList<DocumentField>>();
-            }
-
-            ordered.Add((position, field));
-        }
-
-        return Result.Ok<IReadOnlyList<DocumentField>>([.. ordered.OrderBy(entry => entry.Position).Select(entry => entry.Field)]);
     }
 
     /// <summary>Checks that a value is a bounded language tag of letter or digit subtags joined by hyphens.</summary>

@@ -6,13 +6,12 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>
-/// Renders and seals an approved document artifact from the registered template version it was generated from, and records
+/// Renders and seals the approved content of a document while its source and template are unchanged, and records
 /// the finalization in the disposition history in the same transaction, so a restore replay can reproduce or refuse it.
 /// </summary>
 public sealed class FinalizeDocumentCommandHandler(
     IDocumentDispositionHistoryStore history,
     IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IDocumentSourceVersionReader sourceVersionReader,
     DocumentTemplateRegistry? templates = null)
@@ -31,10 +30,9 @@ public sealed class FinalizeDocumentCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var now = timeProvider.GetUtcNow();
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -45,46 +43,40 @@ public sealed class FinalizeDocumentCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionLifecycle");
         }
 
-        var stateResult = lineage.EnsureCanFinalize(document.Id);
+        var stateResult = document.Lineage.CheckSealable(revision.Id);
         if (stateResult.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return stateResult;
         }
 
         var sourceVersionRead = await sourceVersionReader.ReadFor(document, ct);
         if (sourceVersionRead.Result.IsFailure)
         {
-            command.DeferRejectionAudit(sourceVersionRead.AuditReasonCode, document);
+            command.DeferRejectionAudit(sourceVersionRead.AuditReasonCode, document, revision);
             return sourceVersionRead.Result.ConvertError();
         }
 
-        var freshnessResult = lineage.EnsureSourceIsCurrent(document.Id, sourceVersionRead.Result.Value);
+        var currentOrigin = CurrentDocumentOrigin.Of(revision, sourceVersionRead.Result.Value, _templates);
+        var freshnessResult = currentOrigin.IsSuccess ? revision.CheckOrigin(currentOrigin.Value) : currentOrigin.ConvertError();
         if (freshnessResult.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return freshnessResult;
         }
 
-        var templateResult = lineage.EnsureTemplateIsCurrent(document.Id, _templates);
-        if (templateResult.IsFailure)
-        {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
-            return templateResult;
-        }
-
-        var artifactResult = DocumentArtifactRenderer.Render(document, _templates, ct);
+        var artifactResult = DocumentArtifactRenderer.Render(revision.Content, ct);
         var result = artifactResult.IsSuccess
-            ? lineage.Finalize(document.Id, artifactResult.Value, now, auditContext, DocumentArtifactRendererVersion.Current)
+            ? document.Finalize(revision.Id, artifactResult.Value, currentOrigin.Value, now, auditContext)
             : artifactResult.ConvertError();
         if (result.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return result;
         }
 
-        history.Add(DocumentDispositionHistoryRecords.Finalized(lineage, document.Id));
-        await unitOfWork.SaveEntities(ct);
+        history.Add(DocumentDispositionHistoryRecords.Finalized(document, revision.Id));
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

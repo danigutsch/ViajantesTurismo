@@ -33,20 +33,20 @@ internal static class DocumentAuditLineage
         }
 
         var documentIds = added.Select(entry => entry.Entity.DocumentId!.Value).Distinct().ToArray();
-        var lineageByDocument = dbContext.DocumentDrafts.Local
-            .Where(draft => documentIds.Contains(draft.Id))
-            .ToDictionary(draft => draft.Id, draft => draft.DocumentLineageId);
+        var lineageByDocument = dbContext.TravelDocumentRevisions.Local
+            .Where(revision => documentIds.Contains(revision.Id))
+            .ToDictionary(revision => revision.Id, revision => revision.DocumentId);
         var missing = documentIds.Where(id => !lineageByDocument.ContainsKey(id)).ToArray();
         if (missing.Length > 0)
         {
-            var stored = await dbContext.DocumentDrafts
+            var stored = await dbContext.TravelDocumentRevisions
                 .AsNoTracking()
-                .Where(draft => missing.Contains(draft.Id))
-                .Select(draft => new { draft.Id, draft.DocumentLineageId })
+                .Where(revision => missing.Contains(revision.Id))
+                .Select(revision => new { revision.Id, revision.DocumentId })
                 .ToListAsync(ct);
-            foreach (var draft in stored)
+            foreach (var revision in stored)
             {
-                lineageByDocument[draft.Id] = draft.DocumentLineageId;
+                lineageByDocument[revision.Id] = revision.DocumentId;
             }
         }
 

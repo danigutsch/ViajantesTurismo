@@ -7,18 +7,10 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
 
-/// <summary>Coordinates durable ownership and replay for document commands that return a document identifier.</summary>
-public sealed class DocumentCommandIdempotency(
-    IIdempotencyStore idempotencyStore,
-    IUnitOfWork unitOfWork,
-    TimeProvider timeProvider,
-    IDocumentIdempotencyClaimStore? claimStore = null)
+/// <summary>Runs document commands that return a document identifier once per operation key.</summary>
+/// <param name="runner">Claims the operation key and repeats the stored identifier.</param>
+public sealed class DocumentCommandIdempotency(IdempotentCommandRunner runner)
 {
-    private const char FingerprintSeparator = ':';
-    private const int GuidNLength = 32;
-    private const int Sha256HexLength = 64;
-    private static readonly TimeSpan ProcessingLockDuration = TimeSpan.FromMinutes(5);
-
     /// <summary>The scope prefix shared by every document idempotency entry.</summary>
     public const string ScopePrefix = "admin.documents.";
 
@@ -49,98 +41,22 @@ public sealed class DocumentCommandIdempotency(
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
     }
 
-    /// <summary>Runs generation preparation and its deferred durable mutation.</summary>
-    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
-    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
+    /// <summary>
+    /// Generates a document once per operation key, or repeats the identifier that an identical request created. The claim, the
+    /// document and the completion belong to the transaction of the command, so a failed generation leaves the key free.
+    /// </summary>
+    /// <param name="command">The command that records a reused key as a rejection.</param>
+    /// <param name="operation">The operation key, its meaningful inputs and its owner.</param>
+    /// <param name="generate">Generates and stores the document.</param>
     /// <param name="ct">A cancellation token.</param>
-    /// <returns>The command result, replay, or audited conflict.</returns>
-    public async Task<Result<Guid>> Execute(
-        GenerateContractDraftCommand command,
-        DocumentCommandPreparation prepare,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return await ExecutePrepared(
-            command,
-            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
-            {
-                BookingId = command.BookingId,
-            },
-            prepare,
-            ct);
-    }
-
-    /// <summary>Runs partner briefing generation preparation and its deferred durable mutation.</summary>
-    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
-    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
-    /// <param name="ct">A cancellation token.</param>
-    /// <returns>The command result, replay, or audited conflict.</returns>
-    public async Task<Result<Guid>> Execute(
-        GeneratePartnerBriefingCommand command,
-        DocumentCommandPreparation prepare,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return await ExecutePrepared(
-            command,
-            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
-            {
-                BookingId = command.BookingId,
-            },
-            prepare,
-            ct);
-    }
-
-    /// <summary>Runs tour presentation generation preparation and its deferred durable mutation.</summary>
-    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
-    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
-    /// <param name="ct">A cancellation token.</param>
-    /// <returns>The command result, replay, or audited conflict.</returns>
-    public async Task<Result<Guid>> Execute(
-        GenerateTourPresentationCommand command,
-        DocumentCommandPreparation prepare,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return await ExecutePrepared(
-            command,
-            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
-            {
-                TourId = command.TourId,
-            },
-            prepare,
-            ct);
-    }
-
-    /// <summary>Runs regeneration preparation and its deferred durable mutation.</summary>
-    /// <param name="command">The command defining resource scope and meaningful template inputs.</param>
-    /// <param name="prepare">Prepares source data before invoking the commit continuation.</param>
-    /// <param name="ct">A cancellation token.</param>
-    /// <returns>The command result, replay, or audited conflict.</returns>
-    public async Task<Result<Guid>> Execute(
-        RegenerateDocumentDraftCommand command,
-        DocumentCommandPreparation prepare,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return await ExecutePrepared(
-            command,
-            new DocumentCommandOperation(command.Scope, command.IdempotencyKey, command.TemplateId, command.TemplateVersion)
-            {
-                DocumentId = command.DocumentId,
-            },
-            prepare,
-            ct);
-    }
-
-    private async Task<Result<Guid>> ExecutePrepared(
+    /// <returns>The document identifier, or why the document was not generated.</returns>
+    internal async ValueTask<Result<Guid>> Execute(
         DocumentRejectionAuditedCommand<Result<Guid>> command,
         DocumentCommandOperation operation,
-        DocumentCommandPreparation prepare,
+        Func<CancellationToken, ValueTask<Result<Guid>>> generate,
         CancellationToken ct)
     {
         command.ClearRejectionAudit();
-        ArgumentNullException.ThrowIfNull(prepare);
         if (operation.Key == default)
         {
             return RequiredKeyError().ConvertError<Guid>();
@@ -151,181 +67,22 @@ public sealed class DocumentCommandIdempotency(
             return DocumentAuditErrors.AuditContextRequired().ConvertError<Guid>();
         }
 
-        var requestFingerprint = CreateRequestFingerprint(operation.TemplateId, operation.TemplateVersion);
-        var operationKey = new IdempotencyOperation(operation.Scope, DigestKey(operation.Key));
-        var entry = await idempotencyStore.Get(operationKey, ct);
-        var existingResult = ResolveExistingResult(entry, requestFingerprint);
-        if (existingResult is { IsSuccess: true } replayedResult)
-        {
-            return replayedResult;
-        }
-
-        if (existingResult is { } conflictResult)
-        {
-            return DeferConflict(conflictResult, command, operation.DocumentId, operation.BookingId, null, null, operation.TourId);
-        }
-
-        return await prepare(async (mutation, lineageId, preparedDocumentId, preparedBookingId, preparedRevision, preparedTourId) =>
-        {
-            var operationWasInvoked = false;
-            var result = await ExecuteMutation(operationKey, requestFingerprint, lineageId, claimStore, async () =>
+        var generated = false;
+        var result = await runner.Execute(
+            new IdempotencyOperation(operation.Scope, DigestKey(operation.Key)),
+            CreateRequestFingerprint(operation.TemplateId, operation.TemplateVersion),
+            operation.LineageId?.ToString("N"),
+            async ct =>
             {
-                operationWasInvoked = true;
-                return await mutation();
-            }, ct);
-            return result.IsFailure && !operationWasInvoked
-                ? DeferConflict(
-                    result, command, preparedDocumentId, preparedBookingId, preparedRevision,
-                    preparedDocumentId is null ? null : lineageId, preparedTourId)
-                : result;
-        });
-    }
+                generated = true;
+                return await generate(ct);
+            },
+            ct);
+        if (!generated && result.Status == ResultStatus.Conflict)
+        {
+            command.DeferRejectionAudit(operation.KeyConflict);
+        }
 
-    private static Result<Guid> DeferConflict(
-        Result<Guid> result,
-        DocumentRejectionAuditedCommand<Result<Guid>> command,
-        Guid? documentId,
-        Guid? bookingId,
-        int? revision,
-        Guid? lineageId,
-        Guid? tourId)
-    {
-        command.DeferRejectionAudit(new DocumentRejectionAudit(
-            DocumentAuditReasonCode.StateConflict, documentId, bookingId, revision, lineageId, TourId: tourId));
         return result;
-    }
-
-    /// <summary>Gets the replay or conflict for an existing operation.</summary>
-    /// <param name="scope">The resource-specific operation scope.</param>
-    /// <param name="key">The required caller-supplied idempotency key.</param>
-    /// <param name="requestFingerprint">The privacy-safe fingerprint of the operation input.</param>
-    /// <param name="ct">A cancellation token.</param>
-    /// <returns>The existing result, or <see langword="null" /> when the caller may attempt ownership.</returns>
-    public async ValueTask<Result<Guid>?> GetExistingResult(
-        IdempotencyScope scope,
-        IdempotencyKey key,
-        string requestFingerprint,
-        CancellationToken ct)
-    {
-        if (key == default)
-        {
-            return RequiredKeyError().ConvertError<Guid>();
-        }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestFingerprint);
-
-        var entry = await idempotencyStore.Get(new IdempotencyOperation(scope, key), ct);
-        return ResolveExistingResult(entry, requestFingerprint);
-    }
-
-    private Result<Guid>? ResolveExistingResult(IdempotencyEntry? entry, string requestFingerprint)
-    {
-        if (entry is null)
-        {
-            return null;
-        }
-
-        if (TryGetCompletedDocumentId(entry, requestFingerprint, out var documentId))
-        {
-            return Result.Ok(documentId);
-        }
-
-        if (entry.State == IdempotencyEntryState.Started
-            && entry.StartedAt + ProcessingLockDuration <= timeProvider.GetUtcNow())
-        {
-            return null;
-        }
-
-        return DocumentErrors.DocumentRevisionAlreadyExists().ConvertError<Guid>();
-    }
-
-    /// <summary>Executes a document command once per required idempotency key.</summary>
-    /// <param name="scope">The resource-specific operation scope.</param>
-    /// <param name="key">The required caller-supplied idempotency key.</param>
-    /// <param name="requestFingerprint">The privacy-safe fingerprint of the operation input.</param>
-    /// <param name="lineageId">
-    /// The document lineage that owns the entry. It is recorded as the retention owner so a hold on the lineage keeps the entry
-    /// after the lineage's revisions were purged.
-    /// </param>
-    /// <param name="operation">The document command to execute when ownership is acquired.</param>
-    /// <param name="ct">A cancellation token.</param>
-    /// <returns>The created document identifier, a completed replay, or a conflict.</returns>
-    public async Task<Result<Guid>> Execute(
-        IdempotencyScope scope,
-        IdempotencyKey key,
-        string requestFingerprint,
-        Guid lineageId,
-        Func<Task<Result<Guid>>> operation,
-        CancellationToken ct)
-    {
-        if (key == default)
-        {
-            return RequiredKeyError().ConvertError<Guid>();
-        }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestFingerprint);
-        ArgumentNullException.ThrowIfNull(operation);
-
-        return await ExecuteMutation(new IdempotencyOperation(scope, key), requestFingerprint, lineageId, null, operation, ct);
-    }
-
-    private async Task<Result<Guid>> ExecuteMutation(
-        IdempotencyOperation idempotencyOperation,
-        string requestFingerprint,
-        Guid lineageId,
-        IDocumentIdempotencyClaimStore? claims,
-        Func<Task<Result<Guid>>> operation,
-        CancellationToken ct)
-    {
-        var retentionOwner = lineageId.ToString("N");
-        var startedAt = timeProvider.GetUtcNow();
-        var startResult = claims is not null
-            ? await claims.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct)
-            : await idempotencyStore.TryStart(idempotencyOperation, startedAt, ProcessingLockDuration, retentionOwner, ct);
-        if (!startResult.Started)
-        {
-            return TryGetCompletedDocumentId(startResult.ExistingEntry, requestFingerprint, out var replayedDocumentId)
-                ? Result.Ok(replayedDocumentId)
-                : DocumentErrors.DocumentRevisionAlreadyExists().ConvertError<Guid>();
-        }
-
-        var ownedResult = await operation();
-        if (ownedResult.IsSuccess)
-        {
-            await idempotencyStore.StageCompletion(
-                idempotencyOperation,
-                timeProvider.GetUtcNow(),
-                CreateResultFingerprint(requestFingerprint, ownedResult.Value),
-                ct);
-            await unitOfWork.SaveEntities(ct);
-        }
-
-        return ownedResult;
-    }
-
-    private static string CreateResultFingerprint(string requestFingerprint, Guid documentId) =>
-        string.Concat(requestFingerprint, FingerprintSeparator, documentId.ToString("N"));
-
-    private static bool TryGetCompletedDocumentId(
-        IdempotencyEntry? entry,
-        string requestFingerprint,
-        out Guid documentId)
-    {
-        documentId = Guid.Empty;
-        if (entry is not
-            {
-                State: IdempotencyEntryState.Completed,
-                ResultFingerprint: { } resultFingerprint,
-            })
-        {
-            return false;
-        }
-
-        return resultFingerprint.Length == Sha256HexLength + 1 + GuidNLength
-            && resultFingerprint[Sha256HexLength] == FingerprintSeparator
-            && resultFingerprint.AsSpan(0, Sha256HexLength).Equals(
-                requestFingerprint.AsSpan(),
-                StringComparison.Ordinal)
-            && Guid.TryParseExact(resultFingerprint.AsSpan((Sha256HexLength + 1)..), "N", out documentId);
     }
 }

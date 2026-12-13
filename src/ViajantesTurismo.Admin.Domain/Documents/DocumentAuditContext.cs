@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
@@ -41,4 +42,14 @@ public sealed record DocumentAuditContext
 
         return Result.Ok(new DocumentAuditContext(actorId, correlationId));
     }
+
+    /// <summary>Names the restore replay as the actor of a decision the disposition history recorded.</summary>
+    /// <param name="revisionId">The revision of the recorded decision, used as correlation identifier.</param>
+    /// <returns>The audit context.</returns>
+    internal static DocumentAuditContext RestoreReplay(Guid revisionId) => new("restore-replay", revisionId.ToString("N"));
+
+    /// <summary>Forms the context of a lifecycle operation that this actor performs.</summary>
+    /// <param name="occurredAt">When the operation occurs.</param>
+    /// <returns>The operation context.</returns>
+    public DocumentOperationContext At(DateTimeOffset occurredAt) => new(ActorId, CorrelationId, occurredAt);
 }

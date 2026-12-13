@@ -7,6 +7,8 @@
     <ItemGroup>
         <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
         <PackageReference Include="PandaBear.SharedKernel.AuditTrail" />
+        <PackageReference Include="PandaBear.SharedKernel.DocumentRendering" />
+        <PackageReference Include="PandaBear.SharedKernel.DocumentWorkflow" />
         <PackageReference Include="PandaBear.SharedKernel.Domain" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
         <PackageReference Include="PandaBear.SharedKernel.Results" />

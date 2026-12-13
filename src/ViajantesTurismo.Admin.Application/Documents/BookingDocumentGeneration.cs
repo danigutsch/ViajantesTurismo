@@ -6,7 +6,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>
-/// Prepares the first revision of a document that belongs to an accepted booking: the source matrix of the booking,
+/// Generates the first revision of a document that belongs to an accepted booking: the source matrix of the booking,
 /// its customers and tour, the branding snapshot and the current template version all have to be available.
 /// </summary>
 internal sealed class BookingDocumentGeneration(
@@ -17,20 +17,18 @@ internal sealed class BookingDocumentGeneration(
     TimeProvider timeProvider,
     DocumentTemplateRegistry templates)
 {
-    /// <summary>Reads and validates the sources, creates the lineage, and commits it through the idempotency boundary.</summary>
-    public async Task<Result<Guid>> Prepare(
+    /// <summary>Reads and validates the sources, creates the document and stores it.</summary>
+    public async ValueTask<Result<Guid>> Generate(
         DocumentRejectionAuditedCommand<Result<Guid>> command,
         BookingDocumentRequest request,
         BookingDocumentContentFactory createContent,
-        DocumentCommandCommit commit,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(createContent);
-        ArgumentNullException.ThrowIfNull(commit);
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var now = timeProvider.GetUtcNow();
         var source = await queryService.ReadBooking(request.BookingId, ct);
         if (source.Result.IsFailure)
         {
@@ -45,22 +43,14 @@ internal sealed class BookingDocumentGeneration(
             return tour.ConvertError<GetTourDto, Guid>();
         }
 
-        var lineage = await CreateLineage(command, request, booking, tour.Value, createContent, now, ct);
-        if (lineage.IsFailure)
+        var document = await CreateDocument(command, request, booking, tour.Value, createContent, now, ct);
+        if (document.IsFailure)
         {
-            return lineage.ConvertError<DocumentLineage, Guid>();
+            return document.ConvertError<TravelDocument, Guid>();
         }
 
-        return await commit(
-            () =>
-            {
-                documentStore.Add(lineage.Value);
-                return Task.FromResult(Result.Ok(lineage.Value.Revisions[0].Id));
-            },
-            lineage.Value.Id,
-            null,
-            request.BookingId,
-            null);
+        await documentStore.Save(document.Value, ct);
+        return Result.Ok(document.Value.Lineage.Revisions[0].Id);
     }
 
     private async Task<Result<GetTourDto>> ReadTour(
@@ -92,20 +82,20 @@ internal sealed class BookingDocumentGeneration(
         return Result.Ok(tour);
     }
 
-    private async Task<Result<DocumentLineage>> CreateLineage(
+    private async Task<Result<TravelDocument>> CreateDocument(
         DocumentRejectionAuditedCommand<Result<Guid>> command,
         BookingDocumentRequest request,
         GetBookingDto booking,
         GetTourDto tour,
         BookingDocumentContentFactory createContent,
-        DateTime now,
+        DateTimeOffset now,
         CancellationToken ct)
     {
         var branding = await documentBrandingSource.Capture(ct);
         if (branding.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BrandingUnavailable, BookingId: booking.Id));
-            return branding.ConvertError<DocumentBrandingSnapshotValues, DocumentLineage>();
+            return branding.ConvertError<CapturedBranding, TravelDocument>();
         }
 
         var template = templates.IsCurrent(request.TemplateId, request.TemplateVersion)
@@ -114,19 +104,18 @@ internal sealed class BookingDocumentGeneration(
         if (template is null || template.DocumentType.BelongsToTour())
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: booking.Id));
-            return DocumentErrors.TemplateNotApproved().ConvertError<DocumentLineage>();
+            return DocumentErrors.TemplateNotApproved().ConvertError<TravelDocument>();
         }
 
-        var content = createContent(booking, tour, template, branding.Value);
-        var lineage = content.IsSuccess
-            ? DocumentLineage.Create(
-                Guid.CreateVersion7(), booking.Id, template.DocumentType, template.Audience, content.Value, now, command.AuditContext)
-            : content.ConvertError<DocumentDraftContent, DocumentLineage>();
-        if (lineage.IsFailure)
+        var draft = createContent(booking, tour, template, branding.Value);
+        var document = draft.IsSuccess
+            ? TravelDocument.Create(request.LineageId, template.DocumentType, template.Audience, draft.Value, now, command.AuditContext)
+            : draft.ConvertError<TravelDocumentDraft, TravelDocument>();
+        if (document.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, BookingId: booking.Id));
         }
 
-        return lineage;
+        return document;
     }
 }

@@ -17,13 +17,9 @@ public static class DocumentErrors
     public static Result BookingIsNotAccepted() => Result.Conflict(
         detail: "A customer-facing document draft requires a confirmed or completed booking.");
 
-    /// <summary>Returns a conflict when the source data changed after the draft was generated.</summary>
-    public static Result SourceChangedSinceDraft() => Result.Conflict(
-        detail: "The source data changed after this draft was generated. Regenerate the draft and review it again.");
-
     /// <summary>Returns a conflict when the template changed after the draft was generated.</summary>
     public static Result TemplateChangedSinceDraft() => Result.Conflict(
-        detail: "The document template changed after this draft was generated. Regenerate the draft and review it again.");
+        detail: "The document template changed after generation. Regenerate the draft and review it again.");
 
     /// <summary>Returns a conflict when approval is attempted before a reviewer acknowledged source or template changes.</summary>
     public static Result ManualReviewRequired() => Result.Conflict(
@@ -33,18 +29,6 @@ public static class DocumentErrors
     public static Result NoManualReviewPending() => Result.Conflict(
         detail: "No source or template changes await acknowledgement.");
 
-    /// <summary>Returns an unclassified-field failure.</summary>
-    public static Result UnclassifiedField(string fieldId) => Result.Invalid(
-        detail: $"Document field '{fieldId}' must have a privacy classification.",
-        field: "fields",
-        message: "Document fields must be classified.");
-
-    /// <summary>Returns a secret-field failure.</summary>
-    public static Result SecretFieldCannotBeRendered(string fieldId) => Result.Invalid(
-        detail: $"Document field '{fieldId}' contains secret material and cannot be rendered.",
-        field: "fields",
-        message: "Secret document fields cannot be rendered.");
-
     /// <summary>Returns a non-editable-field failure.</summary>
     public static Result FieldIsNotEditable(string fieldId) => Result.Conflict(
         detail: $"Document field '{fieldId}' is not editable.");
@@ -52,20 +36,6 @@ public static class DocumentErrors
     /// <summary>Returns an unknown-field failure.</summary>
     public static Result FieldNotFound() => Result.NotFound(
         detail: "The requested document field was not found.");
-
-    /// <summary>Returns a duplicate-field failure.</summary>
-    public static Result DuplicateFieldId(string fieldId) => Result.Invalid(
-        detail: $"Document field '{fieldId}' is duplicated.",
-        field: "fields",
-        message: "Document field identifiers must be unique.");
-
-    /// <summary>Returns an invalid document-state transition failure.</summary>
-    public static Result InvalidStatusTransition(DocumentStatus current, DocumentStatus target) => Result.Conflict(
-        detail: $"Cannot transition document from {current} to {target}.");
-
-    /// <summary>Returns an immutable-document failure.</summary>
-    public static Result DocumentIsImmutable(DocumentStatus status) => Result.Conflict(
-        detail: $"A {status} document revision is immutable.");
 
     /// <summary>Returns an unknown-void-reason failure.</summary>
     public static Result VoidReasonInvalid() => Result.Invalid(
@@ -88,10 +58,6 @@ public static class DocumentErrors
     /// <summary>Returns a failure when a document has no sealed artifact available for download.</summary>
     public static Result FinalizedArtifactNotAvailable() => Result.Conflict(
         detail: "A finalized document artifact is not available.");
-
-    /// <summary>Returns a conflict when a newer revision already replaced the revision being regenerated.</summary>
-    public static Result RevisionAlreadyReplaced() => Result.Conflict(
-        detail: "A newer revision already replaced this document revision. Regenerate the current revision.");
 
     /// <summary>Returns a conflict when a document revision lineage key already exists.</summary>
     public static Result DocumentRevisionAlreadyExists() => Result.Conflict(

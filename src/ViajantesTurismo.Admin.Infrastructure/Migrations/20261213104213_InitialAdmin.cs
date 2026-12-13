@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213022932_InitialAdmin : Migration
+public partial class _20261213104213_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -29,6 +29,9 @@ public partial class _20261213022932_InitialAdmin : Migration
 
         migrationBuilder.EnsureSchema(
             name: "branding_projection");
+
+        migrationBuilder.EnsureSchema(
+            name: "document_workflow");
 
         migrationBuilder.EnsureSchema(
             name: "operations");
@@ -146,26 +149,6 @@ public partial class _20261213022932_InitialAdmin : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "DocumentLineages",
-            columns: table => new
-            {
-                Id = table.Column<Guid>(type: "uuid", nullable: false),
-                BookingId = table.Column<Guid>(type: "uuid", nullable: true),
-                TourId = table.Column<Guid>(type: "uuid", nullable: true),
-                Type = table.Column<string>(type: "text", nullable: false),
-                Audience = table.Column<string>(type: "text", nullable: false),
-                HighestFinalizedRevision = table.Column<int>(type: "integer", nullable: false),
-                RegenerationRequiredRevisionId = table.Column<Guid>(type: "uuid", nullable: true),
-                HighestRevision = table.Column<int>(type: "integer", nullable: false),
-                Version = table.Column<long>(type: "bigint", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_DocumentLineages", x => x.Id);
-                table.CheckConstraint("CK_DocumentLineages_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
-            });
-
-        migrationBuilder.CreateTable(
             name: "DocumentRetentionPurgeRecords",
             columns: table => new
             {
@@ -276,6 +259,23 @@ public partial class _20261213022932_InitialAdmin : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_inbox_messages", x => x.EventId);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "lineages",
+            schema: "document_workflow",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                SourceId = table.Column<Guid>(type: "uuid", nullable: false),
+                HighestRevision = table.Column<int>(type: "integer", nullable: false),
+                HighestFinalizedRevision = table.Column<int>(type: "integer", nullable: false),
+                RegenerationRequiredRevisionId = table.Column<Guid>(type: "uuid", nullable: true),
+                Version = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_lineages", x => x.Id);
             });
 
         migrationBuilder.CreateTable(
@@ -829,56 +829,64 @@ public partial class _20261213022932_InitialAdmin : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "DocumentDrafts",
+            name: "revisions",
+            schema: "document_workflow",
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
-                DocumentLineageId = table.Column<Guid>(type: "uuid", nullable: false),
-                BookingId = table.Column<Guid>(type: "uuid", nullable: true),
-                TourId = table.Column<Guid>(type: "uuid", nullable: true),
-                TravelerCustomerIds = table.Column<Guid[]>(type: "uuid[]", nullable: false),
-                Type = table.Column<string>(type: "text", nullable: false),
-                Audience = table.Column<string>(type: "text", nullable: false),
-                TemplateId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                TemplateVersion = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                Revision = table.Column<int>(type: "integer", nullable: false),
-                SourceVersion = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                Status = table.Column<string>(type: "text", nullable: false),
-                BrandingVersion = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                BrandingSourceRevision = table.Column<long>(type: "bigint", nullable: false),
-                BrandingName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingLogoUri = table.Column<string>(type: "character varying(60000)", maxLength: 60000, nullable: true),
-                BrandingPrimaryColor = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingAccentColor = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingBackgroundColor = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingTextColor = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingHeadingFontFamily = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingBodyFontFamily = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                BrandingFooterText = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                RetentionExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                FinalizedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                FinalizedArtifactName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
-                FinalizedArtifactLength = table.Column<int>(type: "integer", nullable: true),
-                FinalizedArtifactSha256 = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
-                FinalizedArtifactContentType = table.Column<string>(type: "text", nullable: true),
-                FinalizedArtifactRendererVersion = table.Column<string>(type: "text", nullable: true),
-                FinalizedArtifactRetentionPolicy = table.Column<string>(type: "text", nullable: true),
-                ReplacesDocumentId = table.Column<Guid>(type: "uuid", nullable: true),
-                RequiresManualReview = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
-                ManualReviewReasons = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "None"),
-                VoidReason = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
-                HasFinalizedArtifact = table.Column<bool>(type: "boolean", nullable: false)
+                LineageId = table.Column<Guid>(type: "uuid", nullable: false),
+                Number = table.Column<int>(type: "integer", nullable: false),
+                ReplacesRevisionId = table.Column<Guid>(type: "uuid", nullable: true),
+                Status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                SourceVersion = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                TemplateId = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                TemplateVersion = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                RetentionExpiresAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                FinalizedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                ArtifactReference = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: true),
+                ArtifactName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                ArtifactLength = table.Column<int>(type: "integer", nullable: true),
+                ArtifactSha256 = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                ArtifactMediaType = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                ArtifactRendererVersion = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                ArtifactRetentionPolicyId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                VoidReason = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                PayloadVersion = table.Column<int>(type: "integer", nullable: false),
+                Payload = table.Column<string>(type: "text", nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_DocumentDrafts", x => x.Id);
-                table.CheckConstraint("CK_DocumentDrafts_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
+                table.PrimaryKey("PK_revisions", x => x.Id);
                 table.ForeignKey(
-                    name: "FK_DocumentDrafts_DocumentLineages_DocumentLineageId",
-                    column: x => x.DocumentLineageId,
-                    principalTable: "DocumentLineages",
+                    name: "FK_revisions_lineages_LineageId",
+                    column: x => x.LineageId,
+                    principalSchema: "document_workflow",
+                    principalTable: "lineages",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "TravelDocuments",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                BookingId = table.Column<Guid>(type: "uuid", nullable: true),
+                TourId = table.Column<Guid>(type: "uuid", nullable: true),
+                Type = table.Column<string>(type: "text", nullable: false),
+                Audience = table.Column<string>(type: "text", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TravelDocuments", x => x.Id);
+                table.CheckConstraint("CK_TravelDocuments_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
+                table.ForeignKey(
+                    name: "FK_TravelDocuments_lineages_Id",
+                    column: x => x.Id,
+                    principalSchema: "document_workflow",
+                    principalTable: "lineages",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
@@ -918,44 +926,30 @@ public partial class _20261213022932_InitialAdmin : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "DocumentArtifactBodies",
+            name: "TravelDocumentRevisions",
             columns: table => new
             {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
                 DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
-                Content = table.Column<byte[]>(type: "bytea", nullable: false)
+                TravelerCustomerIds = table.Column<Guid[]>(type: "uuid[]", nullable: false),
+                BrandingSourceRevision = table.Column<long>(type: "bigint", nullable: false),
+                RequiresManualReview = table.Column<bool>(type: "boolean", nullable: false),
+                ManualReviewReasons = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_DocumentArtifactBodies", x => x.DocumentId);
-                table.CheckConstraint("CK_DocumentArtifactBodies_ContentLength", "octet_length(\"Content\") BETWEEN 1 AND 1048576");
+                table.PrimaryKey("PK_TravelDocumentRevisions", x => x.Id);
                 table.ForeignKey(
-                    name: "FK_DocumentArtifactBodies_DocumentDrafts_DocumentId",
+                    name: "FK_TravelDocumentRevisions_TravelDocuments_DocumentId",
                     column: x => x.DocumentId,
-                    principalTable: "DocumentDrafts",
+                    principalTable: "TravelDocuments",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "DocumentDraftFields",
-            columns: table => new
-            {
-                FieldId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                DocumentDraftId = table.Column<Guid>(type: "uuid", nullable: false),
-                SortOrder = table.Column<int>(type: "integer", nullable: false),
-                Label = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                Value = table.Column<string>(type: "text", nullable: false),
-                PrivacyClassification = table.Column<string>(type: "text", nullable: false),
-                IsEditable = table.Column<bool>(type: "boolean", nullable: false),
-                StaffOverride = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_DocumentDraftFields", x => new { x.DocumentDraftId, x.FieldId });
                 table.ForeignKey(
-                    name: "FK_DocumentDraftFields_DocumentDrafts_DocumentDraftId",
-                    column: x => x.DocumentDraftId,
-                    principalTable: "DocumentDrafts",
+                    name: "FK_TravelDocumentRevisions_revisions_Id",
+                    column: x => x.Id,
+                    principalSchema: "document_workflow",
+                    principalTable: "revisions",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
@@ -980,6 +974,25 @@ public partial class _20261213022932_InitialAdmin : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "DocumentArtifactBodies",
+            columns: table => new
+            {
+                DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                Content = table.Column<byte[]>(type: "bytea", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_DocumentArtifactBodies", x => x.DocumentId);
+                table.CheckConstraint("CK_DocumentArtifactBodies_ContentLength", "octet_length(\"Content\") BETWEEN 1 AND 1048576");
+                table.ForeignKey(
+                    name: "FK_DocumentArtifactBodies_TravelDocumentRevisions_DocumentId",
+                    column: x => x.DocumentId,
+                    principalTable: "TravelDocumentRevisions",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "PaymentInstructionSnapshots",
             columns: table => new
             {
@@ -1000,17 +1013,17 @@ public partial class _20261213022932_InitialAdmin : Migration
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Restrict);
                 table.ForeignKey(
-                    name: "FK_PaymentInstructionSnapshots_DocumentDrafts_DocumentId",
-                    column: x => x.DocumentId,
-                    principalTable: "DocumentDrafts",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
-                table.ForeignKey(
                     name: "FK_PaymentInstructionSnapshots_PaymentAccounts_AccountId",
                     column: x => x.AccountId,
                     principalTable: "PaymentAccounts",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(
+                    name: "FK_PaymentInstructionSnapshots_TravelDocumentRevisions_Documen~",
+                    column: x => x.DocumentId,
+                    principalTable: "TravelDocumentRevisions",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateIndex(
@@ -1039,42 +1052,6 @@ public partial class _20261213022932_InitialAdmin : Migration
             name: "IX_DocumentAuditRecords_RetentionExpiresAt",
             table: "DocumentAuditRecords",
             column: "RetentionExpiresAt");
-
-        migrationBuilder.CreateIndex(
-            name: "IX_DocumentDrafts_RetentionExpiresAt_Unfinalized",
-            table: "DocumentDrafts",
-            column: "RetentionExpiresAt",
-            filter: "\"FinalizedAt\" IS NULL");
-
-        migrationBuilder.CreateIndex(
-            name: "UX_DocumentDrafts_BookingId_Type_Revision",
-            table: "DocumentDrafts",
-            columns: new[] { "BookingId", "Type", "Revision" },
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "UX_DocumentDrafts_DocumentLineageId_Revision",
-            table: "DocumentDrafts",
-            columns: new[] { "DocumentLineageId", "Revision" },
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "UX_DocumentDrafts_TourId_Type_Revision",
-            table: "DocumentDrafts",
-            columns: new[] { "TourId", "Type", "Revision" },
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "UX_DocumentLineages_BookingId_Type",
-            table: "DocumentLineages",
-            columns: new[] { "BookingId", "Type" },
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "UX_DocumentLineages_TourId_Type",
-            table: "DocumentLineages",
-            columns: new[] { "TourId", "Type" },
-            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_entries_OccurredAt",
@@ -1204,6 +1181,27 @@ public partial class _20261213022932_InitialAdmin : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_revisions_LineageId_Number",
+            schema: "document_workflow",
+            table: "revisions",
+            columns: new[] { "LineageId", "Number" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_revisions_ReplacesRevisionId",
+            schema: "document_workflow",
+            table: "revisions",
+            column: "ReplacesRevisionId",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_revisions_RetentionExpiresAt",
+            schema: "document_workflow",
+            table: "revisions",
+            column: "RetentionExpiresAt",
+            filter: "\"FinalizedAt\" IS NULL");
+
+        migrationBuilder.CreateIndex(
             name: "IX_subject_request_audit_CaseId_OccurredAtUtc",
             schema: "privacy",
             table: "subject_request_audit",
@@ -1271,6 +1269,23 @@ public partial class _20261213022932_InitialAdmin : Migration
             descending: new[] { false, false, true, true });
 
         migrationBuilder.CreateIndex(
+            name: "IX_TravelDocumentRevisions_DocumentId",
+            table: "TravelDocumentRevisions",
+            column: "DocumentId");
+
+        migrationBuilder.CreateIndex(
+            name: "UX_TravelDocuments_BookingId_Type",
+            table: "TravelDocuments",
+            columns: new[] { "BookingId", "Type" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "UX_TravelDocuments_TourId_Type",
+            table: "TravelDocuments",
+            columns: new[] { "TourId", "Type" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
             name: "IX_watermarks_CompleteThrough",
             schema: "disposition_history",
             table: "watermarks",
@@ -1327,9 +1342,6 @@ public partial class _20261213022932_InitialAdmin : Migration
 
         migrationBuilder.DropTable(
             name: "DocumentAuditRecords");
-
-        migrationBuilder.DropTable(
-            name: "DocumentDraftFields");
 
         migrationBuilder.DropTable(
             name: "DocumentRetentionPurgeRecords");
@@ -1418,16 +1430,24 @@ public partial class _20261213022932_InitialAdmin : Migration
             name: "Booking");
 
         migrationBuilder.DropTable(
-            name: "DocumentDrafts");
+            name: "PaymentAccounts");
 
         migrationBuilder.DropTable(
-            name: "PaymentAccounts");
+            name: "TravelDocumentRevisions");
 
         migrationBuilder.DropTable(
             name: "Tours");
 
         migrationBuilder.DropTable(
-            name: "DocumentLineages");
+            name: "TravelDocuments");
+
+        migrationBuilder.DropTable(
+            name: "revisions",
+            schema: "document_workflow");
+
+        migrationBuilder.DropTable(
+            name: "lineages",
+            schema: "document_workflow");
 
         migrationBuilder.AlterDatabase()
             .OldAnnotation("Npgsql:PostgresExtension:citext", ",,")

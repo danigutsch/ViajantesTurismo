@@ -5,7 +5,8 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 
 /// <summary>
 /// Plans and applies a disposition history replay against a restored database, staging every applied entry and the
-/// bounding watermark in the restore's own history. The caller saves; a failure stages nothing that should be saved.
+/// bounding watermark in the restore's own history. The caller runs the replay in a transaction, saves the staged entries and
+/// commits only after a success.
 /// </summary>
 internal static class DocumentRestoreReplay
 {
@@ -50,6 +51,7 @@ internal static class DocumentRestoreReplay
             history.Add(entry);
         }
 
+        await target.SaveDocuments(ct);
         if (plan.ShouldCopyWatermark)
         {
             history.Add(plan.Watermark);

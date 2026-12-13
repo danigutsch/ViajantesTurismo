@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Domain.Documents;
 
-/// <summary>An artifact that was rendered again from a restored revision, with the renderer that produced it.</summary>
+/// <summary>The rendered bytes of a document revision, with the renderer that produced them.</summary>
 public sealed class RenderedDocumentArtifact
 {
     /// <summary>Creates a rendered artifact.</summary>

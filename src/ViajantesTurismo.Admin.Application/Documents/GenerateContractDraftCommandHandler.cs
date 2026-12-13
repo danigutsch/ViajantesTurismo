@@ -26,7 +26,7 @@ public sealed class GenerateContractDraftCommandHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         // The locale is request input, so reject it before an idempotent replay could answer in another language.
-        // A template without an approved version is rejected after the replay check, when the source is prepared.
+        // A template without an approved version is rejected after the replay check, when the document is generated.
         var currentTemplate = _templates.SelectCurrent(command.TemplateId);
         var localeResult = currentTemplate.IsSuccess ? currentTemplate.Value.SelectLocale(command.Locale) : Result.Ok(string.Empty);
         if (localeResult.IsFailure)
@@ -35,18 +35,18 @@ public sealed class GenerateContractDraftCommandHandler(
             return localeResult.ConvertError<string, Guid>();
         }
 
-        return await documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct);
+        var request = new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion, Guid.CreateVersion7());
+        var generation = new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates);
+        return await documentCommandIdempotency.Execute(
+            command,
+            new DocumentCommandOperation(
+                command.Scope,
+                command.IdempotencyKey,
+                command.TemplateId,
+                command.TemplateVersion,
+                request.LineageId,
+                new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: command.BookingId)),
+            async ct => await generation.Generate(command, request, ContractDocumentDraftFactory.Create, ct),
+            ct);
     }
-
-    private async Task<Result<Guid>> Prepare(
-        GenerateContractDraftCommand command,
-        DocumentCommandCommit commit,
-        CancellationToken ct) =>
-        await new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
-            .Prepare(
-                command,
-                new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion),
-                ContractDocumentDraftFactory.Create,
-                commit,
-                ct);
 }

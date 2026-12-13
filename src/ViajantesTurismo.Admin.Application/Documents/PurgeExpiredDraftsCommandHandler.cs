@@ -1,6 +1,5 @@
 using SharedKernel.Mediator;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents;
@@ -10,7 +9,6 @@ public sealed class PurgeExpiredDraftsCommandHandler(
     IDocumentStore documentStore,
     IDocumentPurgeEvidenceStore evidenceStore,
     IUnitOfWork unitOfWork,
-    DocumentHoldGate holdGate,
     TimeProvider timeProvider) : ICommandHandler<PurgeExpiredDraftsCommand, Result<DocumentPurgeCounts>>
 {
     /// <summary>
@@ -22,7 +20,7 @@ public sealed class PurgeExpiredDraftsCommandHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         var now = timeProvider.GetUtcNow();
-        var counts = await documentStore.PurgeExpiredDrafts(now.UtcDateTime, holdGate.FindHeldLineages, ct);
+        var counts = await documentStore.PurgeExpiredDrafts(now, ct);
         var evidence = DocumentRetentionPurgeRecord.Create(
             DocumentRetentionPurgeKind.Drafts, counts.Purged, counts.Held, DocumentRetentionPurgeOutcome.Succeeded, now.UtcDateTime);
         if (evidence.IsFailure)

@@ -27,6 +27,7 @@
         <PackageReference Include="PandaBear.SharedKernel.AuditTrail" />
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore" />
+        <PackageReference Include="PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" />

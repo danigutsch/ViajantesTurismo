@@ -8,26 +8,25 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// </summary>
 public static class DocumentFinalizationReproduction
 {
-    /// <summary>Renders the artifact of a revision from its registered template version.</summary>
-    /// <param name="revision">The restored revision.</param>
-    /// <param name="templates">The template registry.</param>
+    /// <summary>Renders the artifact of a revision from its stored content.</summary>
+    /// <param name="document">The restored document.</param>
+    /// <param name="revisionId">The restored revision.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     /// <returns>
-    /// The rendered artifact, or <see langword="null" /> when the recorded content cannot be reproduced: the template version is
-    /// no longer registered, or the revision is a payment instruction, whose artifact is sealed encrypted and differs on
+    /// The rendered artifact, or <see langword="null" /> when the recorded content cannot be reproduced: the revision is absent,
+    /// its content exceeds the artifact limit, or it is a payment instruction, whose artifact is sealed encrypted and differs on
     /// every encryption.
     /// </returns>
-    public static RenderedDocumentArtifact? Render(DocumentDraft revision, DocumentTemplateRegistry templates, CancellationToken ct)
+    public static RenderedDocumentArtifact? Render(TravelDocument document, Guid revisionId, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(revision);
-        ArgumentNullException.ThrowIfNull(templates);
+        ArgumentNullException.ThrowIfNull(document);
 
-        if (revision.RequiresPaymentInstructionWorkflow)
+        if (document.RequiresPaymentInstructionWorkflow || document.Lineage.GetRevision(revisionId) is not { } revision)
         {
             return null;
         }
 
-        var rendered = DocumentArtifactRenderer.Render(revision, templates, ct);
-        return rendered.IsSuccess ? new RenderedDocumentArtifact(rendered.Value, DocumentArtifactRendererVersion.Current) : null;
+        var rendered = DocumentArtifactRenderer.Render(revision.Content, ct);
+        return rendered.IsSuccess ? rendered.Value : null;
     }
 }

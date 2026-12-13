@@ -73,4 +73,9 @@ public interface IDocumentRestoreReplayTarget
     /// that is absent, or not in the state the change starts from, is <see cref="DocumentReplayOutcome.Missing" />.
     /// </summary>
     Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct);
+
+    /// <summary>Stores the documents whose finalizations and voids this replay restored.</summary>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>A task that completes when the documents are saved.</returns>
+    Task SaveDocuments(CancellationToken ct);
 }

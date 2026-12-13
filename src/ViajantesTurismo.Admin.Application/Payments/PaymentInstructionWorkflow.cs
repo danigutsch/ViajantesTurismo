@@ -8,6 +8,7 @@ using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Application.Staff;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -63,11 +64,13 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return loaded.ConvertError<PaymentInstructionSources, Guid>();
             }
             var current = loaded.Value;
-            if (current.Lineage.Version != input.ExpectedDocumentVersion)
+            if (current.Document.Version != input.ExpectedDocumentVersion)
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
-            if (operation is PaymentInstructionAuditOperation.Approved or PaymentInstructionAuditOperation.Finalized && !await RequireEligible(current, tour, ct))
+            var reliesOnSources = operation is PaymentInstructionAuditOperation.Approved or PaymentInstructionAuditOperation.Finalized;
+            var account = reliesOnSources ? await FindEligibleAccount(current.Snapshot, tour, ct) : null;
+            if (reliesOnSources && account is null)
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
@@ -78,7 +81,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return audit.ConvertError<DocumentAuditContext, Guid>();
             }
             int? activeStaffCount = null;
-            var wasFinalized = current.Document.IsFinalized;
+            var wasFinalized = current.Revision.IsFinalized;
             Result result;
             switch (operation)
             {
@@ -86,22 +89,22 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                     var activeStaff = await staffing.ForDecision(actorId, ct);
                     var latestReview = await instructions.GetLatestAudit(documentId,
                         [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
-                    var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Document.Revision
+                    var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
                         ? review.ActorId : null;
                     if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
                     {
                         return FinancialErrors.IndependentReviewRequired().ConvertError<Guid>();
                     }
                     activeStaffCount = activeStaff.Count;
-                    if (current.Document.CanBeginReview)
+                    if (TravelDocument.CanBeginReview(current.Revision))
                     {
-                        result = current.Lineage.BeginReview(documentId, now.UtcDateTime, audit.Value);
+                        result = current.Document.Lineage.BeginReview(documentId, audit.Value.At(now));
                         if (result.IsFailure)
                         {
                             return result.ConvertError<Guid>();
                         }
                     }
-                    result = current.Lineage.Approve(documentId, now.UtcDateTime, audit.Value);
+                    result = current.Document.Approve(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:
                     var approvalDecision = await instructions.GetLatestAudit(documentId,
@@ -110,28 +113,18 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                     {
                         return FinancialErrors.Unavailable().ConvertError<Guid>();
                     }
-                    if (!await RequireEligible(current, tour, ct))
+                    if (!await Eligible(current, tour, ct))
                     {
                         return FinancialErrors.Changed().ConvertError<Guid>();
                     }
                     now = clock.GetUtcNow();
-                    var plaintext = PaymentInstructionArtifactRenderer.Render(current.Document, current.Snapshot);
-                    try
-                    {
-                        result = current.Lineage.Finalize(
-                            documentId,
-                            instructions.ProtectArtifact(documentId, plaintext),
-                            now.UtcDateTime,
-                            audit.Value,
-                            DocumentArtifactRendererVersion.Current);
-                    }
-                    finally { CryptographicOperations.ZeroMemory(plaintext); }
+                    result = FinalizeWithProtectedArtifact(current, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.ApprovalWithdrawn:
-                    result = current.Lineage.WithdrawApproval(documentId, now.UtcDateTime, audit.Value);
+                    result = current.Document.WithdrawApproval(documentId, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Voided:
-                    result = current.Lineage.Void(documentId, DocumentVoidReason.AdministrativeVoid, now.UtcDateTime, audit.Value);
+                    result = current.Document.Void(documentId, DocumentVoidReason.AdministrativeVoid, now, audit.Value);
                     break;
                 default:
                     return FinancialErrors.Invalid("operation").ConvertError<Guid>();
@@ -140,21 +133,28 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             {
                 return result.ConvertError<Guid>();
             }
-            if (operation == PaymentInstructionAuditOperation.Finalized && !await RequireEligible(current, tour, ct))
+            if (operation == PaymentInstructionAuditOperation.Finalized && !await Eligible(current, tour, ct))
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
             if (operation == PaymentInstructionAuditOperation.Finalized)
             {
-                history.Add(DocumentDispositionHistoryRecords.Finalized(current.Lineage, documentId));
+                history.Add(DocumentDispositionHistoryRecords.Finalized(current.Document, documentId));
             }
             if (wasFinalized && operation is PaymentInstructionAuditOperation.Voided or PaymentInstructionAuditOperation.ApprovalWithdrawn)
             {
                 // Withdrawing the approval of a finalized revision voids it, so both operations record the void.
-                history.Add(DocumentDispositionHistoryRecords.Voided(current.Lineage, documentId));
+                history.Add(DocumentDispositionHistoryRecords.Voided(current.Document, documentId));
             }
-            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, now,
+            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Revision.Number, actorId, now,
                 operation, FinancialMappings.Map(input.Reason), operation == PaymentInstructionAuditOperation.Approved && actorId == current.Snapshot.CreatedBy, activeStaffCount));
+            if (tour is not null && account is not null)
+            {
+                // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer booking or account.
+                tours.RequireUnchanged(tour.Bookings.Single(booking => booking.Id == current.Snapshot.Terms.BookingId));
+                accounts.RequireUnchanged(account);
+            }
+            await documents.Save(current.Document, ct);
             return Result.Ok(documentId);
         }, ct);
     }
@@ -186,18 +186,20 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return loaded.ConvertError<PaymentInstructionSources, Guid>();
             }
             var current = loaded.Value;
-            if (current.Lineage.Version != input.ExpectedDocumentVersion)
+            if (current.Document.Version != input.ExpectedDocumentVersion)
             {
                 return FinancialErrors.Changed().ConvertError<Guid>();
             }
-            var decision = FinancialReviewDecision.Create(documentId, current.Document.Revision, current.Snapshot.CreatedBy, actorId, clock.GetUtcNow(), input.ChangesRequested);
+            var decision = FinancialReviewDecision.Create(documentId, current.Revision.Number, current.Snapshot.CreatedBy, actorId, clock.GetUtcNow(), input.ChangesRequested);
             if (decision.IsFailure)
             {
                 return decision.ConvertError<FinancialReviewDecision, Guid>();
             }
-            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Document.Revision, actorId, decision.Value.ReviewedAt,
+            instructions.AddAudit(target.BookingId, new PaymentInstructionAuditMetadata(documentId, current.Revision.Number, actorId, decision.Value.ReviewedAt,
                 input.ChangesRequested ? PaymentInstructionAuditOperation.ReviewChangesRequested : PaymentInstructionAuditOperation.ReviewAccepted,
                 input.ChangesRequested ? FinancialReason.ReviewChangesRequested : FinancialReason.ReviewAccepted, false));
+            // Saving the document advances its version, so an approval that has not seen this review is refused.
+            await documents.Save(current.Document, ct);
             return Result.Ok(documentId);
         }, ct);
     }
@@ -231,14 +233,9 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             return loaded.ConvertError<PaymentInstructionSources, FinalizedDocumentArtifact>();
         }
         var current = loaded.Value;
-        if (!current.Document.IsFinalized || !await Eligible(current, tour, ct))
+        if (current.Revision is not { IsFinalized: true, Artifact: { } artifact } || !await Eligible(current, tour, ct))
         {
             return FinancialErrors.Changed().ConvertError<FinalizedDocumentArtifact>();
-        }
-        var fileName = current.Document.FinalizedArtifactName;
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            return FinancialErrors.Unavailable().ConvertError<FinalizedDocumentArtifact>();
         }
         var bytes = await instructions.GetArtifact(target.DocumentId, ct);
         if (bytes is null)
@@ -256,7 +253,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                 return FinancialErrors.Changed().ConvertError<FinalizedDocumentArtifact>();
             }
             release = true;
-            return Result.Ok(new FinalizedDocumentArtifact(target.DocumentId, target.BookingId, target.Revision, bytes, fileName));
+            return Result.Ok(new FinalizedDocumentArtifact(target.DocumentId, target.BookingId, target.Revision, bytes, artifact.Name));
         }
         finally
         {
@@ -361,13 +358,31 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
         ChangesRequested = review.Operation == PaymentInstructionAuditOperation.ReviewChangesRequested
     };
 
+    private Result FinalizeWithProtectedArtifact(PaymentInstructionSources current, DateTimeOffset now, DocumentAuditContext audit)
+    {
+        var documentId = current.Revision.Id;
+        var plaintext = PaymentInstructionArtifactRenderer.Render(current.Revision.Content, current.Snapshot);
+        try
+        {
+            return current.Document.Finalize(
+                documentId,
+                new RenderedDocumentArtifact(instructions.ProtectArtifact(documentId, plaintext), DocumentArtifactRendererVersion.Current),
+                current.Revision.Origin,
+                now,
+                audit);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
     private async Task<Result<PaymentInstructionSources>> Load(Guid documentId, CancellationToken ct)
     {
-        var lineage = await documents.GetByDocumentId(documentId, ct);
-        var document = lineage?.GetRevision(documentId);
+        var document = await documents.GetByDocumentId(documentId, ct);
         var snapshot = await instructions.GetSnapshot(documentId, ct);
-        return lineage is not null && document is not null && snapshot is not null && document.RequiresPaymentInstructionWorkflow
-            ? Result.Ok(new PaymentInstructionSources(lineage, document, snapshot)) : Result.NotFound(detail: "Payment instruction not found.").ConvertError<PaymentInstructionSources>();
+        return document is { RequiresPaymentInstructionWorkflow: true } && document.Lineage.GetRevision(documentId) is { } revision && snapshot is not null
+            ? Result.Ok(new PaymentInstructionSources(document, revision, snapshot)) : Result.NotFound(detail: "Payment instruction not found.").ConvertError<PaymentInstructionSources>();
     }
     private async Task<Result<PaymentInstructionSources>> Load(PaymentInstructionTarget target, CancellationToken ct)
     {
@@ -380,25 +395,15 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     private async Task<bool> Eligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct) =>
         await Eligible(current.Snapshot, tour, ct);
 
-    // An approval and a finalization rely on the terms and the recipient they read, so the save refuses a newer booking or account.
-    private async Task<bool> RequireEligible(PaymentInstructionSources current, Tour? tour, CancellationToken ct)
-    {
-        var terms = current.Snapshot.Terms;
-        var account = await accounts.GetById(terms.AccountId, ct);
-        if (tour is null || account is null || !tour.CanDeliverBookingPaymentInstruction(terms, account, clock.GetUtcNow()))
-        {
-            return false;
-        }
+    private async Task<bool> Eligible(PaymentInstructionSnapshot snapshot, Tour? tour, CancellationToken ct) =>
+        await FindEligibleAccount(snapshot, tour, ct) is not null;
 
-        tours.RequireUnchanged(tour.Bookings.Single(booking => booking.Id == terms.BookingId));
-        accounts.RequireUnchanged(account);
-        return true;
-    }
-
-    private async Task<bool> Eligible(PaymentInstructionSnapshot snapshot, Tour? tour, CancellationToken ct)
+    private async Task<PaymentAccount?> FindEligibleAccount(PaymentInstructionSnapshot snapshot, Tour? tour, CancellationToken ct)
     {
         var account = await accounts.GetById(snapshot.Terms.AccountId, ct);
-        return tour is not null && account is not null && tour.CanDeliverBookingPaymentInstruction(snapshot.Terms, account, clock.GetUtcNow());
+        return tour is not null && account is not null && tour.CanDeliverBookingPaymentInstruction(snapshot.Terms, account, clock.GetUtcNow())
+            ? account
+            : null;
     }
 
     private static PaymentInstructionTarget TargetOf(PaymentInstructionSnapshot snapshot) =>

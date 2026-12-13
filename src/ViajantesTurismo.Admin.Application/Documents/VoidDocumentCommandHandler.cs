@@ -12,7 +12,6 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 public sealed class VoidDocumentCommandHandler(
     IDocumentDispositionHistoryStore history,
     IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<VoidDocumentCommand, Result>
 {
@@ -26,10 +25,9 @@ public sealed class VoidDocumentCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var now = timeProvider.GetUtcNow();
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -40,19 +38,20 @@ public sealed class VoidDocumentCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionLifecycle");
         }
 
-        var result = lineage.Void(document.Id, command.Reason, now, command.AuditContext);
+        var result = document.Void(revision.Id, command.Reason, now, command.AuditContext);
         if (result.IsFailure)
         {
             command.DeferRejectionAudit(
                 result.Status == ResultStatus.Invalid
                     ? DocumentAuditReasonCode.ValidationRejected
                     : DocumentAuditReasonCode.StateConflict,
-                document);
+                document,
+                revision);
             return result;
         }
 
-        history.Add(DocumentDispositionHistoryRecords.Voided(lineage, document.Id));
-        await unitOfWork.SaveEntities(ct);
+        history.Add(DocumentDispositionHistoryRecords.Voided(document, revision.Id));
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

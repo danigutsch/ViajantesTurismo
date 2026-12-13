@@ -9,6 +9,7 @@ using Npgsql;
 using SharedKernel.AuditTrail;
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
@@ -115,10 +116,8 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddScoped<ISubjectRequestCaseStore, SubjectRequestCaseStore>();
         builder.Services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
         builder.Services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
-        builder.Services.AddScoped<IDocumentStore, DocumentStore>();
         builder.Services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         builder.Services.AddSingleton<DocumentOperationTelemetry>();
-        builder.Services.AddScoped<IDocumentIdempotencyClaimStore, DocumentIdempotencyClaimStore>();
         builder.Services.AddDocumentRejectionAudits();
         builder.Services.AddScoped<IDocumentPurgeEvidenceStore, DocumentPurgeEvidenceStore>();
         builder.Services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
@@ -320,6 +319,7 @@ public static class InfrastructureDependencyInjection
         builder.Services.AddDomainEventDispatch<AdminWriteDbContext>();
         builder.Services.AddIdempotencyStore<AdminWriteDbContext>();
         builder.Services.AddAdminDispositionHolds();
+        builder.Services.AddDocumentPersistence();
 
         builder.AddNpgsqlDbContext<AdminWriteDbContext>(
             ResourceNames.AdminDatabase,
@@ -338,6 +338,7 @@ public static class InfrastructureDependencyInjection
             })
             .WithTransportStorage()
             .WithOutboxStorage();
+        builder.Services.AddDocumentWorkflowReader<AdminReadDbContext>();
         builder.AddNpgsqlDbContext<AdminReadDbContext>(
             ResourceNames.AdminDatabase,
             configureSettings: static settings => settings.DisableRetry = true,

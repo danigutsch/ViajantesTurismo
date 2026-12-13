@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -7,64 +8,60 @@ namespace ViajantesTurismo.Admin.Application.Mappings;
 /// <summary>Maps generated-document domain objects to Admin-safe read DTOs.</summary>
 public static class DocumentMapper
 {
-    /// <summary>Maps a document revision to its Admin read projection.</summary>
-    public static GetDocumentDto MapToGetDocumentDto(DocumentDraft document) =>
-        MapToGetDocumentDto(document, DocumentReviewFreshnessWarnings.None);
-
     /// <summary>Maps a document revision together with freshness warnings from its current source.</summary>
-    public static GetDocumentDto MapToGetDocumentDto(DocumentDraft document, Option<string> currentSourceVersion)
+    /// <param name="document">The document.</param>
+    /// <param name="revision">The revision of the document.</param>
+    /// <param name="currentSourceVersion">The version of the source as it is now, or none when it cannot be read.</param>
+    public static GetDocumentDto MapToGetDocumentDto(TravelDocument document, DocumentRevision revision, Option<string> currentSourceVersion)
     {
         ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(revision);
 
-        return MapToGetDocumentDto(document, document.AssessReviewFreshness(currentSourceVersion));
-    }
-
-    private static GetDocumentDto MapToGetDocumentDto(DocumentDraft document, DocumentReviewFreshnessWarnings warnings)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-
+        var facts = document.GetFacts(revision.Id) ?? throw new ArgumentException("The revision belongs to another document.", nameof(revision));
         return new GetDocumentDto
         {
-            Id = document.Id,
+            Id = revision.Id,
             BookingId = document.BookingId,
             TourId = document.TourId,
-            Revision = document.Revision,
-            TemplateId = document.TemplateId,
-            TemplateVersion = document.TemplateVersion,
-            SourceVersion = document.SourceVersion,
-            Status = MapToDocumentStatusDto(document.Status),
-            Fields = [.. document.Fields
-                .OrderBy(field => field.SortOrder)
+            Revision = revision.Number,
+            TemplateId = revision.Origin.TemplateId,
+            TemplateVersion = revision.Origin.TemplateVersion,
+            SourceVersion = revision.Origin.SourceVersion,
+            Status = MapToDocumentStatusDto(revision.Status),
+            Fields = [.. revision.Content.Sections
+                .SelectMany(section => section.Fields)
+                .Where(field => !DocumentLegalText.IsEvidenceField(field.Id))
                 .Select(field => new GetDocumentFieldDto
                 {
-                    FieldId = field.FieldId,
+                    FieldId = field.Id,
                     Label = field.Label,
                     RenderedValue = field.RenderedValue,
                     IsEditable = field.IsEditable
                 })],
-            CreatedAt = document.CreatedAt,
-            UpdatedAt = document.UpdatedAt,
-            FinalizedAt = document.FinalizedAt,
-            ReplacesDocumentId = document.ReplacesDocumentId,
-            HasFinalizedArtifact = document.HasAvailableFinalizedArtifact,
-            RequiresManualReview = document.RequiresManualReview,
-            ManualReviewReasons = MapToDocumentManualReviewReasonsDto(document.ManualReviewReasons),
-            ReviewFreshnessWarnings = (DocumentReviewFreshnessWarningsDto)(int)warnings
+            CreatedAt = revision.CreatedAt.UtcDateTime,
+            UpdatedAt = revision.UpdatedAt.UtcDateTime,
+            FinalizedAt = revision.FinalizedAt?.UtcDateTime,
+            ReplacesDocumentId = revision.ReplacesRevisionId,
+            HasFinalizedArtifact = revision.IsFinalized,
+            RequiresManualReview = facts.RequiresManualReview,
+            ManualReviewReasons = MapToDocumentManualReviewReasonsDto(facts.ManualReviewReasons),
+            RequiresRegeneration = document.Lineage.RequiresRegenerationOf(revision),
+            ReviewFreshnessWarnings = (DocumentReviewFreshnessWarningsDto)(int)document.AssessReviewFreshness(revision.Id, currentSourceVersion)
         };
     }
 
     /// <summary>Maps a document lifecycle status to its public DTO representation.</summary>
-    public static DocumentStatusDto MapToDocumentStatusDto(DocumentStatus status)
+    public static DocumentStatusDto MapToDocumentStatusDto(DocumentLifecycleStatus status)
     {
         return status switch
         {
-            DocumentStatus.DraftGenerated => DocumentStatusDto.DraftGenerated,
-            DocumentStatus.InReview => DocumentStatusDto.InReview,
-            DocumentStatus.ChangesRequested => DocumentStatusDto.ChangesRequested,
-            DocumentStatus.Approved => DocumentStatusDto.Approved,
-            DocumentStatus.Finalized => DocumentStatusDto.Finalized,
-            DocumentStatus.Superseded => DocumentStatusDto.Superseded,
-            DocumentStatus.Voided => DocumentStatusDto.Voided,
+            DocumentLifecycleStatus.DraftGenerated => DocumentStatusDto.DraftGenerated,
+            DocumentLifecycleStatus.InReview => DocumentStatusDto.InReview,
+            DocumentLifecycleStatus.ChangesRequested => DocumentStatusDto.ChangesRequested,
+            DocumentLifecycleStatus.Approved => DocumentStatusDto.Approved,
+            DocumentLifecycleStatus.Finalized => DocumentStatusDto.Finalized,
+            DocumentLifecycleStatus.Superseded => DocumentStatusDto.Superseded,
+            DocumentLifecycleStatus.Voided => DocumentStatusDto.Voided,
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Invalid document status value.")
         };
     }

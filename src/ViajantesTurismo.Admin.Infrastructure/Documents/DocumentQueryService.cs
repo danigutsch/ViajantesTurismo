@@ -1,62 +1,46 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>Provides no-tracking Admin document read projections.</summary>
-internal sealed class DocumentQueryService(AdminReadDbContext dbContext, IDocumentSourceVersionReader sourceVersionReader) : IDocumentQueryService
+internal sealed class DocumentQueryService(
+    AdminReadDbContext dbContext,
+    DocumentWorkflowReader<AdminReadDbContext> lineages,
+    IDocumentSourceVersionReader sourceVersionReader) : IDocumentQueryService
 {
     /// <summary>
-    /// Returns the document with fields ordered by sort order, or null when not found. The read model states whether a
+    /// Returns the revision with its fields in document order, or null when not found. The read model states whether a
     /// restore replay requires the document to be regenerated.
     /// </summary>
     public async Task<GetDocumentDto?> GetById(Guid id, CancellationToken ct)
     {
-        var document = await dbContext.DocumentDrafts
-            .Include(document => document.Fields.OrderBy(field => field.SortOrder))
-            .SingleOrDefaultAsync(document => document.Id == id, ct);
-
-        if (document is null)
+        var document = await dbContext.TravelDocuments.Attach(await lineages.LoadByRevision(id, ct), ct);
+        if (document?.Lineage.GetRevision(id) is not { } revision)
         {
             return null;
         }
 
-        var projection = await Project(document, ct);
-        return projection with
+        var currentVersion = Option.None<string>();
+        if (document.CanAssessReviewFreshness(id))
         {
-            RequiresRegeneration = await RequiresRegeneration(document, ct)
-        };
-    }
-
-    private async Task<GetDocumentDto> Project(DocumentDraft document, CancellationToken ct)
-    {
-        if (!document.CanAssessReviewFreshness)
-        {
-            return DocumentMapper.MapToGetDocumentDto(document);
+            var source = await sourceVersionReader.ReadFor(document, ct);
+            currentVersion = source.Result.IsSuccess ? Option.Some(source.Result.Value) : currentVersion;
         }
 
-        var source = await sourceVersionReader.ReadFor(document, ct);
-        var currentVersion = source.Result.IsSuccess ? Option.Some(source.Result.Value) : Option.None<string>();
-        return DocumentMapper.MapToGetDocumentDto(document, currentVersion);
+        return DocumentMapper.MapToGetDocumentDto(document, revision, currentVersion);
     }
 
-    // Only a lineage that a restore replay marked is read; the lineage decides which of its revisions the mark covers.
-    private async Task<bool> RequiresRegeneration(DocumentDraft document, CancellationToken ct)
-    {
-        var marked = await dbContext.DocumentLineages
-            .SingleOrDefaultAsync(lineage => lineage.Id == document.DocumentLineageId && lineage.RegenerationRequiredRevisionId != null, ct);
-        return marked is not null && marked.RequiresRegenerationOf(document);
-    }
-
-    /// <summary>Returns the booking and revision of the document for auditing, or null when not found.</summary>
+    /// <summary>Returns the booking or tour and the revision of the document for auditing, or null when not found.</summary>
     public async Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
-        await dbContext.DocumentDrafts
-            .AsNoTracking()
-            .Where(document => document.Id == id)
-            .Select(document => new DocumentAuditMetadata(document.BookingId, document.Revision) { TourId = document.TourId })
+        await (
+            from revision in lineages.Revisions
+            join document in dbContext.TravelDocuments on revision.LineageId equals document.Id
+            where revision.Id == id
+            select new DocumentAuditMetadata(document.BookingId, revision.Number) { TourId = document.TourId })
             .SingleOrDefaultAsync(ct);
 }

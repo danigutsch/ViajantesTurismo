@@ -1,5 +1,5 @@
 using SharedKernel.BuildingBlocks;
-using ViajantesTurismo.Admin.Domain.Documents;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 
@@ -17,7 +17,7 @@ public interface IPaymentInstructionStore
     /// <summary>Reads a verified protected snapshot; never falls back to unprotected data.</summary>
     Task<PaymentInstructionSnapshot?> GetSnapshot(Guid documentId, CancellationToken ct);
     /// <summary>Stages a new immutable snapshot linked to existing document lineage.</summary>
-    Task SaveSnapshot(DocumentDraft document, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct);
+    Task SaveSnapshot(DocumentRevision revision, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct);
     /// <summary>Stages a protected immutable HTML artifact after fresh eligibility checks.</summary>
     byte[] ProtectArtifact(Guid documentId, byte[] artifact);
     /// <summary>Stages metadata-only instruction audit evidence in the command transaction.</summary>

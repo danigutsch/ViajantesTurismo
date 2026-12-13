@@ -108,12 +108,6 @@ public static class DocumentTemplates
         get;
     } = DocumentTemplateRegistry.Create([TourServiceContract, TourPartnerBriefing, TourPresentation]).Value;
 
-    /// <summary>Checks that a template version is the registered current version of that template.</summary>
-    /// <param name="templateId">The template identifier.</param>
-    /// <param name="templateVersion">The template version to check.</param>
-    /// <returns><see langword="true"/> when the template is registered and the version is current.</returns>
-    public static bool IsCurrent(string templateId, string templateVersion) => Registry.IsCurrent(templateId, templateVersion);
-
     private static DocumentTemplate Define(
         string id,
         string version,

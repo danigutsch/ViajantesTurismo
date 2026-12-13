@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -41,7 +42,7 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
             var capturedBranding = await branding.Capture(ct);
             if (capturedBranding.IsFailure)
             {
-                return capturedBranding.ConvertError<DocumentBrandingSnapshotValues, Guid>();
+                return capturedBranding.ConvertError<CapturedBranding, Guid>();
             }
             var now = clock.GetUtcNow();
             var audit = DocumentAuditContext.Create(command.ActorId, Guid.CreateVersion7().ToString("N"));
@@ -54,59 +55,63 @@ public sealed class GeneratePaymentInstructionsCommandHandler(PaymentCommandIdem
             {
                 return frozen.ConvertError<FrozenPaymentInstruction, Guid>();
             }
+            var draft = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
+            // The instructions rely on the terms and the recipient read above, so storing the document refuses a newer booking or account.
             tours.RequireUnchanged(booking);
             accounts.RequireUnchanged(account);
-            var content = PaymentInstructionContentFactory.Create(frozen.Value, capturedBranding.Value, tour.GetBookingTravelerCustomerIds(command.BookingId));
-            if (content.IsFailure)
-            {
-                return content.ConvertError<DocumentDraftContent, Guid>();
-            }
-            var stored = await StoreDocument(command, input.ExpectedDocumentVersion, content.Value, now, audit.Value, ct);
+            var stored = await StoreDocument(command, input.ExpectedDocumentVersion, draft, now, audit.Value, ct);
             if (stored.IsFailure)
             {
-                return stored.ConvertError<DocumentDraft, Guid>();
+                return stored.ConvertError<DocumentRevision, Guid>();
             }
-            var document = stored.Value;
-            await instructions.SaveSnapshot(document, frozen.Value, account, command.ActorId, now, ct);
-            instructions.AddAudit(command.BookingId, new PaymentInstructionAuditMetadata(document.Id, document.Revision, command.ActorId, now,
+            var revision = stored.Value;
+            await instructions.SaveSnapshot(revision, frozen.Value, account, command.ActorId, now, ct);
+            instructions.AddAudit(command.BookingId, new PaymentInstructionAuditMetadata(revision.Id, revision.Number, command.ActorId, now,
                 PaymentInstructionAuditOperation.Generated, FinancialReason.InstructionGenerated, false));
-            return Result.Ok(document.Id);
+            return Result.Ok(revision.Id);
         }, ct);
     }
 
-    private async Task<Result<DocumentDraft>> StoreDocument(
+    private async Task<Result<DocumentRevision>> StoreDocument(
         GeneratePaymentInstructionsCommand command,
         long? expectedVersion,
-        DocumentDraftContent content,
+        TravelDocumentDraft draft,
         DateTimeOffset now,
         DocumentAuditContext audit,
         CancellationToken ct)
     {
         if (command.ReplacesDocumentId is { } previousId)
         {
-            var lineage = await documents.GetByDocumentId(previousId, ct);
-            if (lineage is null || lineage.BookingId != command.BookingId || !lineage.RequiresPaymentInstructionWorkflow)
+            var document = await documents.GetByDocumentId(previousId, ct);
+            if (document is null || document.BookingId != command.BookingId || !document.RequiresPaymentInstructionWorkflow)
             {
-                return Result.NotFound(detail: "Payment instruction lineage not found.").ConvertError<DocumentDraft>();
+                return Result.NotFound(detail: "Payment instruction lineage not found.").ConvertError<DocumentRevision>();
             }
-            return expectedVersion == lineage.Version
-                ? lineage.CreateRevision(previousId, content, now.UtcDateTime, audit)
-                : FinancialErrors.Changed().ConvertError<DocumentDraft>();
+            if (expectedVersion != document.Version)
+            {
+                return FinancialErrors.Changed().ConvertError<DocumentRevision>();
+            }
+            var regenerated = document.Regenerate(previousId, draft, now, audit);
+            if (regenerated.IsSuccess)
+            {
+                await documents.Save(document, ct);
+            }
+            return regenerated;
         }
         if ((await instructions.GetDocumentIds(command.BookingId, ct)).Count > 0)
         {
-            return Result.Conflict(detail: "Payment instructions already exist. Explicitly regenerate the current revision.").ConvertError<DocumentDraft>();
+            return Result.Conflict(detail: "Payment instructions already exist. Explicitly regenerate the current revision.").ConvertError<DocumentRevision>();
         }
         if (expectedVersion is not null)
         {
-            return FinancialErrors.Invalid("documentVersion").ConvertError<DocumentDraft>();
+            return FinancialErrors.Invalid("documentVersion").ConvertError<DocumentRevision>();
         }
-        var created = DocumentLineage.Create(Guid.CreateVersion7(), command.BookingId, DocumentType.PaymentInstructions, DocumentAudience.Customer, content, now.UtcDateTime, audit);
+        var created = TravelDocument.Create(Guid.CreateVersion7(), DocumentType.PaymentInstructions, DocumentAudience.Customer, draft, now, audit);
         if (created.IsFailure)
         {
-            return created.ConvertError<DocumentLineage, DocumentDraft>();
+            return created.ConvertError<TravelDocument, DocumentRevision>();
         }
-        documents.Add(created.Value);
-        return Result.Ok(created.Value.Revisions.Single());
+        await documents.Save(created.Value, ct);
+        return Result.Ok(created.Value.Lineage.Revisions.Single());
     }
 }

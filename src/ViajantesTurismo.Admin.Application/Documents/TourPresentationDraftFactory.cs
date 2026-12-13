@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain;
@@ -15,7 +17,7 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 internal static class TourPresentationDraftFactory
 {
     /// <summary>Creates the presentation content for a tour, or a failure when a bound field is invalid.</summary>
-    public static Result<DocumentDraftContent> Create(GetTourDto tour, DocumentTemplate template, DocumentBrandingSnapshotValues branding)
+    public static Result<TravelDocumentDraft> Create(GetTourDto tour, DocumentTemplate template, CapturedBranding branding)
     {
         ArgumentNullException.ThrowIfNull(tour);
         ArgumentNullException.ThrowIfNull(template);
@@ -25,19 +27,19 @@ internal static class TourPresentationDraftFactory
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                return DocumentErrors.ValueRequired(fieldId).ConvertError<DocumentDraftContent>();
+                return DocumentErrors.ValueRequired(fieldId).ConvertError<TravelDocumentDraft>();
             }
 
             if (value.Length > AdminDomainLimits.MaxNameLength)
             {
-                return DocumentErrors.ValueTooLong(fieldId, AdminDomainLimits.MaxNameLength).ConvertError<DocumentDraftContent>();
+                return DocumentErrors.ValueTooLong(fieldId, AdminDomainLimits.MaxNameLength).ConvertError<TravelDocumentDraft>();
             }
         }
 
         var start = tour.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var end = tour.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var days = tour.EndDate.DayNumber - tour.StartDate.DayNumber;
-        AudienceDocumentField[] definitions =
+        DocumentContentField[] fields =
         [
             new("tour-reference", "Tour reference", tour.Identifier, DocumentPrivacyClassification.Public, false),
             new("tour-name", "Tour", tour.Name, DocumentPrivacyClassification.Public, false),
@@ -51,7 +53,7 @@ internal static class TourPresentationDraftFactory
             new("call-to-action", "Reserve your place", "Contact Viajantes Turismo to reserve your place on this tour.", DocumentPrivacyClassification.Public, true),
         ];
 
-        return AudienceDocumentContent.Create(template, definitions, CreateSourceVersion(tour), branding, []);
+        return TravelDocumentDraftFactory.Create(template, fields, tour.Id, CreateSourceVersion(tour), branding, []);
     }
 
     /// <summary>Computes the deterministic version of the tour data a presentation is generated from.</summary>

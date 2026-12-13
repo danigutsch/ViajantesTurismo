@@ -7,7 +7,6 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <summary>Moves an eligible draft into staff review.</summary>
 public sealed class BeginDocumentReviewCommandHandler(
     IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<BeginDocumentReviewCommand, Result>
 {
@@ -21,10 +20,9 @@ public sealed class BeginDocumentReviewCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var now = timeProvider.GetUtcNow();
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -35,14 +33,14 @@ public sealed class BeginDocumentReviewCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionLifecycle");
         }
 
-        var result = lineage.BeginReview(document.Id, now, command.AuditContext);
+        var result = document.Lineage.BeginReview(revision.Id, command.AuditContext.At(now));
         if (result.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return result;
         }
 
-        await unitOfWork.SaveEntities(ct);
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

@@ -26,10 +26,8 @@ internal sealed class AdminReadDbContext(
     public DbSet<Tour> Tours => Set<Tour>();
     /// <summary>Customers queried without tracking.</summary>
     public DbSet<Customer> Customers => Set<Customer>();
-    /// <summary>Document drafts queried without tracking.</summary>
-    public DbSet<DocumentDraft> DocumentDrafts => Set<DocumentDraft>();
-    /// <summary>Document lineages queried without tracking, for the state a restore replay left on them.</summary>
-    public DbSet<DocumentLineage> DocumentLineages => Set<DocumentLineage>();
+    /// <summary>Travel documents queried without tracking.</summary>
+    public DbSet<TravelDocument> TravelDocuments => Set<TravelDocument>();
     /// <summary>Metadata evidence from the document audit retention job.</summary>
     public DbSet<DocumentAuditPurgeRecord> DocumentAuditPurgeRecords => Set<DocumentAuditPurgeRecord>();
     /// <summary>Metadata evidence from the draft and idempotency retention jobs.</summary>
@@ -51,8 +49,8 @@ internal sealed class AdminReadDbContext(
         modelBuilder.ApplyConfiguration(new TourConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentLineageConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentDraftConfiguration());
+        modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new TravelDocumentRevisionConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentRetentionPurgeConfiguration());

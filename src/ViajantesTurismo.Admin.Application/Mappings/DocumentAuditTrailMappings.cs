@@ -3,45 +3,31 @@ using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Mappings;
 
-/// <summary>Maps document lifecycle domain events to audit records.</summary>
+/// <summary>Maps document domain events to audit records.</summary>
 internal static class DocumentAuditTrailMappings
 {
-    /// <summary>Maps a lifecycle event to a succeeded audit record stamped in UTC.</summary>
+    /// <summary>Maps an acknowledgement to a succeeded audit record stamped in UTC.</summary>
     [AuditTrailMapping]
-    public static DocumentAuditRecord Map(DocumentLifecycleAuditDomainEvent domainEvent, DateTimeOffset occurredAt)
+    public static DocumentAuditRecord Map(DocumentChangesAcknowledgedDomainEvent domainEvent, DateTimeOffset occurredAt)
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
 
-        var recordResult = DocumentAuditRecord.Create(
+        var record = DocumentAuditRecord.Create(
             domainEvent.ActorId,
             domainEvent.DocumentId,
             domainEvent.BookingId,
             domainEvent.DocumentRevision,
-            domainEvent.Operation,
+            DocumentAuditOperation.AcknowledgeChanges,
             DocumentAuditOutcome.Succeeded,
-            GetSuccessReasonCode(domainEvent.Operation),
+            DocumentAuditReasonCode.ManualAcknowledgement,
             domainEvent.CorrelationId,
             occurredAt.UtcDateTime,
             tourId: domainEvent.TourId);
-        if (recordResult.IsFailure)
+        if (record.IsFailure)
         {
-            throw new InvalidOperationException("A successful document lifecycle event produced invalid audit metadata.");
+            throw new InvalidOperationException("An acknowledgement of document changes produced invalid audit metadata.");
         }
 
-        return recordResult.Value;
+        return record.Value;
     }
-
-    private static DocumentAuditReasonCode GetSuccessReasonCode(DocumentAuditOperation operation) => operation switch
-    {
-        DocumentAuditOperation.Finalize => DocumentAuditReasonCode.ManualFinalize,
-        DocumentAuditOperation.Regenerate => DocumentAuditReasonCode.ManualRegeneration,
-        DocumentAuditOperation.Void => DocumentAuditReasonCode.ManualVoid,
-        DocumentAuditOperation.AcknowledgeChanges => DocumentAuditReasonCode.ManualAcknowledgement,
-        DocumentAuditOperation.Generate or
-            DocumentAuditOperation.BeginReview or
-            DocumentAuditOperation.RequestChanges or
-            DocumentAuditOperation.UpdateField or
-            DocumentAuditOperation.Approve => DocumentAuditReasonCode.ManualOperation,
-        _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unsupported lifecycle audit operation."),
-    };
 }

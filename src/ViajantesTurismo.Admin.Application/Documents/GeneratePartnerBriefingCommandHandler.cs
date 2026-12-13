@@ -32,15 +32,18 @@ public sealed class GeneratePartnerBriefingCommandHandler(
             return localeResult.ConvertError<string, Guid>();
         }
 
+        var request = new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion, Guid.CreateVersion7());
+        var generation = new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates);
         return await documentCommandIdempotency.Execute(
             command,
-            commit => new BookingDocumentGeneration(queryService, tourStore, documentStore, documentBrandingSource, timeProvider, _templates)
-                .Prepare(
-                    command,
-                    new BookingDocumentRequest(command.BookingId, command.TemplateId, command.TemplateVersion),
-                    PartnerBriefingDraftFactory.Create,
-                    commit,
-                    ct),
+            new DocumentCommandOperation(
+                command.Scope,
+                command.IdempotencyKey,
+                command.TemplateId,
+                command.TemplateVersion,
+                request.LineageId,
+                new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: command.BookingId)),
+            async ct => await generation.Generate(command, request, PartnerBriefingDraftFactory.Create, ct),
             ct);
     }
 }

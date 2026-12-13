@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Domain.Privacy;
@@ -19,10 +20,10 @@ public sealed record SubjectDocumentRecord(
     Guid DocumentLineageId,
     Guid BookingId,
     DocumentType Type,
-    DocumentStatus Status,
+    DocumentLifecycleStatus Status,
     int Revision,
-    DateTime CreatedAt,
-    DateTime? FinalizedAt)
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? FinalizedAt)
 {
     /// <summary>Gets whether the revision was ever finalized, so it is a retained finalized, superseded or voided artifact.</summary>
     public bool IsFinalized => FinalizedAt is not null;

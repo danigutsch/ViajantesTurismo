@@ -12,9 +12,8 @@ public sealed class GetFinalizedDocumentArtifactHandler(IDocumentStore documentS
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var lineage = await documentStore.GetByDocumentId(query.DocumentId, ct);
-        var document = lineage?.GetRevision(query.DocumentId);
-        if (document is null)
+        var document = await documentStore.GetByDocumentId(query.DocumentId, ct);
+        if (document?.Lineage.GetRevision(query.DocumentId) is not { } revision)
         {
             return DocumentErrors.DocumentNotFound().ConvertError<FinalizedDocumentArtifact>();
         }
@@ -24,7 +23,7 @@ public sealed class GetFinalizedDocumentArtifactHandler(IDocumentStore documentS
             return paymentInstructions is not null ? await paymentInstructions.Download(query.DocumentId, query.ActorId, ct)
                 : DocumentErrors.FinalizedArtifactNotAvailable().ConvertError<FinalizedDocumentArtifact>();
         }
-        if (!document.HasAvailableFinalizedArtifact || document.FinalizedArtifactName is not { } fileName)
+        if (revision is not { IsFinalized: true, Artifact: { } artifact })
         {
             return DocumentErrors.FinalizedArtifactNotAvailable().ConvertError<FinalizedDocumentArtifact>();
         }
@@ -36,11 +35,11 @@ public sealed class GetFinalizedDocumentArtifactHandler(IDocumentStore documentS
         }
 
         return Result.Ok(new FinalizedDocumentArtifact(
-            document.Id,
+            revision.Id,
             document.BookingId,
-            document.Revision,
+            revision.Number,
             artifactContent.Value,
-            fileName)
+            artifact.Name)
         {
             TourId = document.TourId
         });

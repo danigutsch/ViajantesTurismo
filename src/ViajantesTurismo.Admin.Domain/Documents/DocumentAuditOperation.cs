@@ -52,5 +52,8 @@ public enum DocumentAuditOperation
     ExportDispositionHistory = 15,
 
     /// <summary>A disposition history export was replayed into a restored database.</summary>
-    ReplayDispositionHistory = 16
+    ReplayDispositionHistory = 16,
+
+    /// <summary>A finalized revision was superseded by the finalization of a newer one.</summary>
+    Supersede = 17
 }

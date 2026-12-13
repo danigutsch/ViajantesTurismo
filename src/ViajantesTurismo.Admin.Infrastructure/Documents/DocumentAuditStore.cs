@@ -58,8 +58,10 @@ internal sealed class DocumentAuditStore(AdminWriteDbContext dbContext) : IDocum
             .ToArray();
 
         dbContext.DocumentAuditRecords.RemoveRange(purgeable.Select(candidate => candidate.Record));
-        DocumentDispositionHistoryLog.RecordRemovals(
-            dbContext, purgeable.Select(candidate => (candidate.Record.Id, candidate.Lineage)), DocumentDispositionHistoryLog.AuditPurged, now);
+        DocumentDispositionHistoryLog.RecordAuditPurges(
+            dbContext,
+            purgeable.Select(candidate => (candidate.Record.Id, candidate.Lineage)),
+            new DateTimeOffset(DateTime.SpecifyKind(now, DateTimeKind.Utc)));
         return new DocumentPurgeCounts(purgeable.Length, preHeldCount + candidates.Length - purgeable.Length);
     }
 

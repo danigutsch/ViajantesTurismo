@@ -31,12 +31,23 @@ public sealed class GenerateTourPresentationCommandHandler(
             return localeResult.ConvertError<string, Guid>();
         }
 
-        return await documentCommandIdempotency.Execute(command, commit => Prepare(command, commit, ct), ct);
+        var lineageId = Guid.CreateVersion7();
+        return await documentCommandIdempotency.Execute(
+            command,
+            new DocumentCommandOperation(
+                command.Scope,
+                command.IdempotencyKey,
+                command.TemplateId,
+                command.TemplateVersion,
+                lineageId,
+                new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, TourId: command.TourId)),
+            async ct => await Generate(command, lineageId, ct),
+            ct);
     }
 
-    private async Task<Result<Guid>> Prepare(GenerateTourPresentationCommand command, DocumentCommandCommit commit, CancellationToken ct)
+    private async ValueTask<Result<Guid>> Generate(GenerateTourPresentationCommand command, Guid lineageId, CancellationToken ct)
     {
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var now = timeProvider.GetUtcNow();
         var tour = await queryService.GetTourById(command.TourId, ct);
         if (tour is null)
         {
@@ -48,7 +59,7 @@ public sealed class GenerateTourPresentationCommandHandler(
         if (brandingResult.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.BrandingUnavailable, TourId: command.TourId));
-            return brandingResult.ConvertError<DocumentBrandingSnapshotValues, Guid>();
+            return brandingResult.ConvertError<CapturedBranding, Guid>();
         }
 
         var template = _templates.IsCurrent(command.TemplateId, command.TemplateVersion)
@@ -60,33 +71,17 @@ public sealed class GenerateTourPresentationCommandHandler(
             return DocumentErrors.TemplateNotApproved().ConvertError<Guid>();
         }
 
-        var contentResult = TourPresentationDraftFactory.Create(tour, template, brandingResult.Value);
-        if (contentResult.IsFailure)
+        var draft = TourPresentationDraftFactory.Create(tour, template, brandingResult.Value);
+        var document = draft.IsSuccess
+            ? TravelDocument.Create(lineageId, template.DocumentType, template.Audience, draft.Value, now, command.AuditContext)
+            : draft.ConvertError<TravelDocumentDraft, TravelDocument>();
+        if (document.IsFailure)
         {
             command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, TourId: command.TourId));
-            return contentResult.ConvertError<DocumentDraftContent, Guid>();
+            return document.ConvertError<TravelDocument, Guid>();
         }
 
-        var lineageResult = DocumentLineage.CreateForTour(
-            Guid.CreateVersion7(), tour.Id, template.DocumentType, template.Audience, contentResult.Value, now, command.AuditContext);
-        if (lineageResult.IsFailure)
-        {
-            command.DeferRejectionAudit(new DocumentRejectionAudit(DocumentAuditReasonCode.ValidationRejected, TourId: command.TourId));
-            return lineageResult.ConvertError<DocumentLineage, Guid>();
-        }
-
-        var lineage = lineageResult.Value;
-        var draft = lineage.Revisions[0];
-        return await commit(
-            () =>
-            {
-                documentStore.Add(lineage);
-                return Task.FromResult(Result.Ok(draft.Id));
-            },
-            lineage.Id,
-            null,
-            null,
-            null,
-            command.TourId);
+        await documentStore.Save(document.Value, ct);
+        return Result.Ok(document.Value.Lineage.Revisions[0].Id);
     }
 }
