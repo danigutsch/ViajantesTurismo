@@ -51,6 +51,38 @@ public sealed class CatalogTourPresentationTests
         rebuilt.Version.ShouldBe(4);
     }
 
+    [Theory]
+    [InlineData("Day 1: arrive\nDay 2: ride", "Day 1: arrive\nDay 2: ride")]
+    [InlineData("Day 1: arrive\r\nDay 2: ride\r\n", "Day 1: arrive\nDay 2: ride")]
+    [InlineData("Day 1\n\n \n\nDay 2", "Day 1\n\nDay 2")]
+    [InlineData("\n\n  Day   1\t: arrive \n Day 2\u0000: ride  ", "Day 1 : arrive\nDay 2: ride")]
+    [InlineData(" \n ", "")]
+    [InlineData(null, "")]
+    public void Description_and_itinerary_keep_their_lines_and_one_blank_line_between_paragraphs(string? text, string expected)
+    {
+        // Act
+        var result = CatalogTourPresentation.Create("Andes", "andes", "Ride.", text, text, null, null);
+
+        // Assert
+        var presentation = result.Value.ShouldNotBeNull();
+        presentation.Description.ShouldBe(expected);
+        presentation.Itinerary.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Single_line_fields_still_join_their_lines()
+    {
+        // Act
+        var result = CatalogTourPresentation.Create("Andes\nCrossing", "andes", "Ride\nhard.", null, null, "Seo\ntitle", "Seo\ntext");
+
+        // Assert
+        var presentation = result.Value.ShouldNotBeNull();
+        presentation.Title.ShouldBe("Andes Crossing");
+        presentation.Summary.ShouldBe("Ride hard.");
+        presentation.SeoTitle.ShouldBe("Seo title");
+        presentation.SeoDescription.ShouldBe("Seo text");
+    }
+
     [Fact]
     public void Publish_returns_an_invalid_result_for_a_tour_without_a_summary()
     {

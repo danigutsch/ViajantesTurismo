@@ -67,8 +67,8 @@ internal sealed class EfCatalogTourReadModelStore(
         existing.Title = StringSanitizer.Sanitize(update.Title) ?? string.Empty;
         existing.Slug = normalizedSlug;
         existing.Summary = StringSanitizer.Sanitize(update.Summary) ?? string.Empty;
-        existing.Description = StringSanitizer.Sanitize(update.Description) ?? string.Empty;
-        existing.Itinerary = StringSanitizer.Sanitize(update.Itinerary) ?? string.Empty;
+        existing.Description = update.Description;
+        existing.Itinerary = update.Itinerary;
         existing.SeoTitle = StringSanitizer.Sanitize(update.SeoTitle) ?? string.Empty;
         existing.SeoDescription = StringSanitizer.Sanitize(update.SeoDescription) ?? string.Empty;
         var domainEditsRequireDraftSoUnpublishPrecededPresentation = position > existing.PublicationPosition;
@@ -219,8 +219,8 @@ internal sealed class EfCatalogTourReadModelStore(
             Title = StringSanitizer.Sanitize(tour.Title) ?? string.Empty,
             Slug = StringSanitizer.Sanitize(tour.Slug) ?? string.Empty,
             Summary = StringSanitizer.Sanitize(tour.Summary) ?? string.Empty,
-            Description = StringSanitizer.Sanitize(tour.Description) ?? string.Empty,
-            Itinerary = StringSanitizer.Sanitize(tour.Itinerary) ?? string.Empty,
+            Description = tour.Description,
+            Itinerary = tour.Itinerary,
             SeoTitle = StringSanitizer.Sanitize(tour.SeoTitle) ?? string.Empty,
             SeoDescription = StringSanitizer.Sanitize(tour.SeoDescription) ?? string.Empty,
             IsPublished = tour.IsPublished,

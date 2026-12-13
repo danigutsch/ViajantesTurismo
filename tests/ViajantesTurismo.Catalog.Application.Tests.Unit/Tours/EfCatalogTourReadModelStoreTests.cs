@@ -103,8 +103,8 @@ public sealed class EfCatalogTourReadModelStoreTests
                 "Published Tour",
                 "published-tour",
                 "Tour summary",
-                "Tour description",
-                "Day one: ride.",
+                "First paragraph.\n\nSecond paragraph.",
+                "Day one: ride.\nDay two: rest.",
                 "Published Tour SEO",
                 "Published tour search description."),
             streamVersion: 2,
@@ -125,8 +125,8 @@ public sealed class EfCatalogTourReadModelStoreTests
         updated.Title.ShouldBe("Published Tour");
         updated.Slug.ShouldBe("published-tour");
         updated.Summary.ShouldBe("Tour summary");
-        updated.Description.ShouldBe("Tour description");
-        updated.Itinerary.ShouldBe("Day one: ride.");
+        updated.Description.ShouldBe("First paragraph.\n\nSecond paragraph.");
+        updated.Itinerary.ShouldBe("Day one: ride.\nDay two: rest.");
         updated.SeoTitle.ShouldBe("Published Tour SEO");
         updated.SeoDescription.ShouldBe("Published tour search description.");
         updated.IsPublished.ShouldBeFalse();

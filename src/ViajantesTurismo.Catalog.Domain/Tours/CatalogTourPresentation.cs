@@ -89,8 +89,8 @@ public sealed class CatalogTourPresentation : ValueObject
     /// <param name="title">The public tour title.</param>
     /// <param name="slug">The customer-entered public URL slug.</param>
     /// <param name="summary">The concise customer-facing summary.</param>
-    /// <param name="description">The detailed customer-facing description.</param>
-    /// <param name="itinerary">The plain-text customer-facing itinerary.</param>
+    /// <param name="description">The detailed customer-facing description; its lines and paragraphs are kept.</param>
+    /// <param name="itinerary">The plain-text customer-facing itinerary; its lines and paragraphs are kept.</param>
     /// <param name="seoTitle">The optional search-engine title override.</param>
     /// <param name="seoDescription">The optional search-engine description override.</param>
     /// <returns>A result containing the presentation when valid.</returns>
@@ -106,8 +106,8 @@ public sealed class CatalogTourPresentation : ValueObject
         var sanitizedTitle = StringSanitizer.Sanitize(title) ?? string.Empty;
         var sanitizedSlug = StringSanitizer.Sanitize(slug) ?? string.Empty;
         var sanitizedSummary = StringSanitizer.Sanitize(summary) ?? string.Empty;
-        var sanitizedDescription = StringSanitizer.Sanitize(description) ?? string.Empty;
-        var sanitizedItinerary = StringSanitizer.Sanitize(itinerary) ?? string.Empty;
+        var sanitizedDescription = SanitizeLines(description);
+        var sanitizedItinerary = SanitizeLines(itinerary);
         var sanitizedSeoTitle = StringSanitizer.Sanitize(seoTitle) ?? string.Empty;
         var sanitizedSeoDescription = StringSanitizer.Sanitize(seoDescription) ?? string.Empty;
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
@@ -154,6 +154,21 @@ public sealed class CatalogTourPresentation : ValueObject
         yield return Itinerary;
         yield return SeoTitle;
         yield return SeoDescription;
+    }
+
+    /// <summary>Sanitizes each line on its own and keeps one blank line between paragraphs.</summary>
+    private static string SanitizeLines(string? text)
+    {
+        var lines = new List<string>();
+        foreach (var line in (text ?? string.Empty).ReplaceLineEndings("\n").Split('\n').Select(static line => StringSanitizer.Sanitize(line)))
+        {
+            if (line.Length > 0 || lines is [.., { Length: > 0 }])
+            {
+                lines.Add(line);
+            }
+        }
+
+        return string.Join('\n', lines).TrimEnd('\n');
     }
 
     private static void AddLengthError(

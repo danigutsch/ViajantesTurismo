@@ -49,14 +49,14 @@ else
         @if (!string.IsNullOrWhiteSpace(_tour.Description))
         {
             <Section Heading="@(Culture.IsPortuguese ? "Sobre esta viagem" : "About this tour")" HeadingId="tour-description">
-                <p>@_tour.Description</p>
+                <PlainText Text="@_tour.Description" />
             </Section>
         }
 
         @if (!string.IsNullOrWhiteSpace(_tour.Itinerary))
         {
             <Section Heading="@(Culture.IsPortuguese ? "Roteiro" : "Itinerary")" HeadingId="tour-itinerary">
-                <p>@_tour.Itinerary</p>
+                <PlainText Text="@_tour.Itinerary" />
             </Section>
         }
 
