@@ -1,0 +1,20 @@
+@* Shows plain text with one HTML paragraph per paragraph and a line break between its lines. *@
+@for (var index = 0; index < _paragraphs.Length; index++)
+{
+    var lines = _paragraphs[index].Split('\n');
+    <p @key="index">@lines[0]@for (var line = 1; line < lines.Length; line++) { <br @key="line" />@lines[line] }</p>
+}
+
+@code {
+    private string[] _paragraphs = [];
+
+    /// <summary>Plain text whose lines end with a line feed and whose paragraphs are separated by one blank line.</summary>
+    [Parameter]
+    [EditorRequired]
+    public required string Text { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _paragraphs = Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
+    }
+}

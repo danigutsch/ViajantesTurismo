@@ -205,6 +205,27 @@ public sealed class TourPagesTests
     }
 
     [Fact]
+    public async Task Public_tour_details_show_each_paragraph_and_line_of_the_description_and_itinerary()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient();
+        catalogApi.AddTour(PublicTourTestData.CreateDetails("camino-norte", "Camino Norte") with
+        {
+            Description = "Ride the coast.\n\nSleep in <villages>.",
+            Itinerary = "Day 1: arrive\nDay 2: ride\n\nDay 3: leave"
+        });
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
+        using var client = factory.CreateClient();
+
+        // Act
+        var content = await client.GetStringAsync(new Uri("/en/group-bike-tours/camino-norte", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        // Assert
+        content.ShouldContain("<p>Ride the coast.</p><p>Sleep in &lt;villages&gt;.</p>", StringComparison.Ordinal);
+        content.ShouldContain("<p>Day 1: arrive<br />Day 2: ride</p><p>Day 3: leave</p>", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Public_tour_details_use_configured_canonical_origin_for_social_metadata()
     {
         // Arrange

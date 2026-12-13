@@ -112,6 +112,7 @@ Expected invariants:
 - Slug must be non-empty, URL-safe, and unique within Catalog.
 - Published tours require title, summary, slug, and minimum public content.
 - Archived tours cannot be published without explicit reactivation.
+- The description and the itinerary keep their lines, with one blank line between paragraphs.
 - Public detail projections are built from published Catalog state only.
 
 Current implementation:
