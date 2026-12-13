@@ -32,7 +32,7 @@ and real-time updates using Blazor Server components.
     - Map server errors to form field validation
 - **State**: The scoped `CustomerCreationState` belongs to the customer creation wizard
 - **Reference data**: `CountryService` supplies the shared country selector
-- **Helpers**: `UserFacingErrorMessage`, `ValidationSummaryItems`; server validation binding, error summary,
+- **Helpers**: `UserFacingErrorMessage`; server validation binding, error summary,
   HTTP outcome copy, and handled-failure reporting come from `PandaBear.SharedKernel.Blazor`
 
 ## Module Boundary Governance
