@@ -1,9 +1,6 @@
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
-using ViajantesTurismo.Catalog.Infrastructure;
-using ViajantesTurismo.Management.Security;
-using ViajantesTurismo.MigrationService;
-using ViajantesTurismo.Resources;
+using ViajantesTurismo.DatabaseInitializer;
 using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
 
@@ -14,11 +11,11 @@ if (args is ["report", ..])
 
 if (args is [var command, ..] && command is not ['-' or '/', ..] && !command.AsSpan().Contains('='))
 {
-    await Console.Error.WriteLineAsync("Unknown migration command. Use report.");
+    await Console.Error.WriteLineAsync("Unknown command. Use report.");
     return 2;
 }
 
-return await MigrationProcess.Run(() =>
+return await InitializationProcess.Run(() =>
 {
     var builder = Host.CreateApplicationBuilder(args);
 
@@ -26,10 +23,6 @@ return await MigrationProcess.Run(() =>
 
     builder.AddAdminDatabaseInitialization();
     builder.AddBrandingInfrastructure(addOutboxRelay: false);
-    builder.AddCatalogDatabaseInitialization();
-    builder.Services.AddManagementSecurityPersistence(
-        builder.Configuration.GetConnectionString(ResourceNames.SecurityDatabase)
-        ?? throw new InvalidOperationException("The security database connection string is required."));
 
     builder.Services.AddSingleton<DatabaseInitializationWorker>();
 

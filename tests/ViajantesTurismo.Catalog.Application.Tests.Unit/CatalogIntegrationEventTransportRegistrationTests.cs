@@ -136,19 +136,6 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
     }
 
     [Fact]
-    public void Database_initialization_infrastructure_does_not_start_catalog_outbox_relay()
-    {
-        // Arrange
-        using var scenario = CatalogInfrastructureTestServices.CreateSeedingScenario();
-
-        // Act
-        var includesCatalogOutboxRelay = scenario.ContainsHostedService<CatalogDbContext>("IntegrationEventOutboxRelayHostedService`1");
-
-        // Assert
-        includesCatalogOutboxRelay.ShouldBeFalse();
-    }
-
-    [Fact]
     public void Explicit_OpenApi_generation_registration_omits_catalog_outbox_relay()
     {
         // Arrange
@@ -159,21 +146,6 @@ public sealed class CatalogIntegrationEventTransportRegistrationTests
 
         // Assert
         includesCatalogOutboxRelay.ShouldBeFalse();
-    }
-
-    [Fact]
-    public void Database_initialization_infrastructure_does_not_start_catalog_projection_workers()
-    {
-        // Arrange
-        using var scenario = CatalogInfrastructureTestServices.CreateSeedingScenario();
-
-        // Act
-        var includesProjectionWorker = scenario.ContainsHostedService<CatalogProjectionHostedService>();
-        var includesReconciliationWorker = scenario.ContainsHostedService<MediaObjectReconciliationHostedService>();
-
-        // Assert
-        includesProjectionWorker.ShouldBeFalse();
-        includesReconciliationWorker.ShouldBeFalse();
     }
 
     [Fact]

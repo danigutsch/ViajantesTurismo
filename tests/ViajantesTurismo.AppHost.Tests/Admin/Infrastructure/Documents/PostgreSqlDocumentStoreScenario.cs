@@ -599,7 +599,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     {
         string[] arguments =
         [
-            Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.MigrationService.dll"),
+            Path.Combine(AppContext.BaseDirectory, "ViajantesTurismo.DatabaseInitializer.dll"),
             "report",
             "finalized-artifacts",
             .. reportArguments

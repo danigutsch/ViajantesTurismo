@@ -34,7 +34,7 @@ use is a removal candidate. Verdicts:
 | `SharedKernel.Blazor` | SharedKernel defaults, `SharedKernel.*` | `http-platform` |
 | `SharedKernel.EventSourcing.Npgsql` | SharedKernel defaults, `SharedKernel.*` | `event-store` |
 | `SharedKernel.Observability.Npgsql` | `DatabaseObservabilityHostConfiguration` | `postgresql-observability` |
-| `ViajantesTurismo.MigrationService` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `platform-smoke` |
+| `ViajantesTurismo.DatabaseInitializer` | `AddViajantesTurismoTelemetry`, `ViajantesTurismo.*` | `platform-smoke` |
 | `Npgsql` | `AddViajantesTurismoTelemetry` | `npgsql-client-pools` |
 | `SharedKernel.MalwareScanning.ClamAv` | SharedKernel defaults, `SharedKernel.*` | `operation-health` |
 | `SharedKernel.Scheduling` | SharedKernel defaults, `SharedKernel.*` | `polling-liveness` |
@@ -51,7 +51,7 @@ and `ms` or `s` units become `_milliseconds` or `_seconds`.
 | Metric | Meter | Unit | Dimensions | Question answered | Used by | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | `admin.document.operation` | `ViajantesTurismo.Admin.Documents` | count | `document.operation`, `document.outcome` | Which document requests and retention batches succeed, reject, fail, or cancel? | `document-operations`, alert `document-operation-failures` | keep |
-| `migration.database_initialization.duration` | `ViajantesTurismo.MigrationService` | `s` | `migration.outcome` (success, error, cancelled) | Did database initialization finish, and how long did it take? | `platform-smoke`, Recent database initializations and Recent database initialization duration, alert `migration-initialization-failed` | keep |
+| `database_initialization.duration` | `ViajantesTurismo.DatabaseInitializer` | `s` | `database_initialization.outcome` (success, error, cancelled) | Did database initialization finish, and how long did it take? | `platform-smoke`, Recent database initializations and Recent database initialization duration, alert `database-initialization-failed` | keep |
 | `catalog.integration_event` | `ViajantesTurismo.Catalog` | `{event}` | `catalog.outcome`, event type | Are Admin events handled? | `catalog-pipeline`, alert `catalog-event-errors` | keep |
 | `catalog.idempotency.operation` | `ViajantesTurismo.Catalog` | `{operation}` | idempotency outcome | How many deliveries are duplicates? | `catalog-pipeline` | keep |
 | `catalog.tour.stream_update` | `ViajantesTurismo.Catalog` | `{operation}` | `catalog.outcome` | Are tour streams written? | `catalog-pipeline` | keep |
@@ -113,7 +113,7 @@ and `ms` or `s` units become `_milliseconds` or `_seconds`.
 | `ViajantesTurismo.Admin.Contracts.Clients` | Admin HTTP contracts | keep |
 | `ViajantesTurismo.Admin.Documents` | Admin document workflows | keep |
 | `ViajantesTurismo.Catalog` | Catalog application | keep |
-| `ViajantesTurismo.MigrationService.DatabaseInitializationWorker` | Migration service | keep |
+| `ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker` | Database initializer | keep |
 | `SharedKernel.Mediator` | SharedKernel Mediator | keep |
 | `SharedKernel.EventSourcing.Npgsql` | SharedKernel PostgreSQL event store | keep |
 | `SharedKernel.HttpClients` | SharedKernel typed HTTP client outcomes | keep |
@@ -141,7 +141,7 @@ attributes for diagnosis. Keep metric labels bounded independently of those trac
 | `catalog.tour.stream_update` | `ViajantesTurismo.Catalog` | bounded context, integration event type and version, event count, outcome, error type | Did the Admin delivery update the tour stream? | `traces`, Catalog pipeline spans | keep |
 | `catalog.projection.process` | `ViajantesTurismo.Catalog` | projection, checkpoint position, event count, outcome, error type | Is a Catalog projection advancing? | `traces`, Catalog pipeline spans | keep |
 | `catalog.media_accessibility.generate` | `ViajantesTurismo.Catalog` | configured provider and requested model, adapter/prompt/configuration versions, reported model placeholder, outcome | Did drafting fail after a model or configuration change? | `traces`, Catalog pipeline spans | keep |
-| `DatabaseInitialization` | `ViajantesTurismo.MigrationService.DatabaseInitializationWorker` | operation type, worker type, error type | Did migration and local data initialization complete? | Aspire startup diagnosis and `traces`, Recent error traces | keep |
+| `DatabaseInitialization` | `ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker` | operation type, worker type, error type | Did the Branding bootstrap and local data initialization complete? | Aspire startup diagnosis and `traces`, Recent error traces | keep |
 | `customers.create` | `ViajantesTurismo.Admin.Contracts.Clients` | Admin API area, operation, HTTP status, command outcome kind | Did the customer command fail validation, conflict, or get an unexpected response? | Tempo search by scope and command outcome | keep |
 | `tours.create` | `ViajantesTurismo.Admin.Contracts.Clients` | Admin API area, operation, HTTP status, command outcome kind | How did the tour create command end? | Tempo search by scope and command outcome | keep |
 | `bookings.create` | `ViajantesTurismo.Admin.Contracts.Clients` | Admin API area, operation, HTTP status, command outcome kind | How did the booking create command end? | Tempo search by scope and command outcome | keep |
@@ -200,8 +200,8 @@ group log records by application resource and severity. Use the owner and EventI
 | `CatalogCacheLog/3` | Public cache invalidation failed (warning) | cache area, error type | Which Catalog cache area may be stale? | `logs`, Recent warnings and errors | keep |
 | `PublicCatalogLog/1` | Public site Catalog request failed (warning) | Catalog operation, error type, request error | Why did a public page or media request fall back to unavailable? | `logs`, Recent warnings and errors | keep |
 | `PublicCatalogLog/2` | Public site Catalog request canceled upstream (warning) | Catalog operation, error type | Did a Catalog timeout leave a public page or media request on its fallback? | `logs`, Recent warnings and errors | keep |
-| `DatabaseInitializationWorkerLogger/1` | Initialization started (information) | none | Did the migration worker start? | Aspire startup logs | keep |
-| `DatabaseInitializationWorkerLogger/2` | Initialization completed (information) | none | Did the migration worker finish? | Aspire startup logs | keep |
+| `DatabaseInitializationWorkerLogger/1` | Initialization started (information) | none | Did the database initializer start? | Aspire startup logs | keep |
+| `DatabaseInitializationWorkerLogger/2` | Initialization completed (information) | none | Did the database initializer finish? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/3` | Initialization failed (error) | error type | What kind of failure prevented initialization? | Aspire startup logs | keep |
 | `DatabaseInitializationWorkerLogger/4` | Initialization cancelled (information) | none | Did initialization stop on cancellation? | Aspire startup logs | keep |
 | `DocumentRetentionLog/1` | Held documents skipped (information) | retention service, count held | Is an active disposition hold preventing expiry? | `logs`, Recent logs | keep |

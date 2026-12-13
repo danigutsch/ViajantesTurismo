@@ -1,25 +1,25 @@
 using SharedKernel.Testing;
 
-namespace ViajantesTurismo.AppHost.Tests.MigrationService;
+namespace ViajantesTurismo.AppHost.Tests.DatabaseInitializer;
 
-/// <summary>Checks the migration executable's command dispatch and supported host arguments.</summary>
+/// <summary>Checks the database initializer's command dispatch and supported host arguments.</summary>
 [TestScope(TestScope.Integration)]
-public sealed class MigrationServiceArgumentsTests
+public sealed class DatabaseInitializerArgumentsTests
 {
     [Theory]
     [InlineData("")]
     [InlineData("exectue")]
     [InlineData("Contract")]
-    public async Task An_unknown_migration_command_returns_usage_before_host_configuration(string command)
+    public async Task An_unknown_command_returns_usage_before_host_configuration(string command)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await MigrationServiceProcess.RunWithoutDatabase([command], ct);
+        var result = await DatabaseInitializerProcess.RunWithoutDatabase([command], ct);
 
         // Assert
-        result.StandardError.ShouldContain("Unknown migration command.", StringComparison.Ordinal);
+        result.StandardError.ShouldContain("Unknown command.", StringComparison.Ordinal);
         result.ExitCode.ShouldBe(2);
         result.StandardOutput.ShouldBe(string.Empty);
     }
@@ -41,11 +41,11 @@ public sealed class MigrationServiceArgumentsTests
         }
 
         // Act
-        var result = await MigrationServiceProcess.RunWithoutDatabase(arguments, ct);
+        var result = await DatabaseInitializerProcess.RunWithoutDatabase(arguments, ct);
 
         // Assert
         result.ExitCode.ShouldBe(1);
-        result.StandardError.Trim().ShouldBe("System.ArgumentException");
+        result.StandardError.Trim().ShouldBe("System.InvalidOperationException");
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class MigrationServiceArgumentsTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await MigrationServiceProcess.RunWithoutDatabase(["report"], ct);
+        var result = await DatabaseInitializerProcess.RunWithoutDatabase(["report"], ct);
 
         // Assert
         result.ExitCode.ShouldBe(2);

@@ -182,7 +182,7 @@ Promotion order:
 2. Calculate the release version with the existing release tooling.
 3. Publish immutable application artifacts and container images for that version.
 4. Deploy the same artifact version to each environment; do not rebuild between environments.
-5. Apply migrations before starting dependent API and web services, preserving the AppHost ordering.
+5. Run the migration bundle of each context, then `DatabaseInitializer`, then the API and web services.
 6. Run smoke checks against the deployed endpoints before promoting to the next environment.
 
 Target environment assumptions:
@@ -190,9 +190,9 @@ Target environment assumptions:
 - The first production deployment target is not selected yet.
 - Each environment owns its secrets, connection strings, DNS names, and platform resource names.
 - Application artifacts are immutable between environments.
-- The migration service applies the EF Core migrations before the application rolls out and gates
-  the startup of the dependent services. Release prep publishes an idempotent SQL script per context
-  for review. See the [migration service](../../src/ViajantesTurismo.MigrationService/README.md).
+- `aspire publish` writes a Linux x64 migration bundle and an idempotent SQL script for each context.
+  Release prep builds both and keeps the scripts for review. No application applies migrations. See the
+  [database initializer guide](../../src/ViajantesTurismo.DatabaseInitializer/README.md#apply-migrations-in-a-deployment).
 - Public Web and Management Web are externally reachable; backend APIs should be private unless the
   selected platform requires a controlled ingress path for smoke checks.
 
@@ -233,7 +233,7 @@ to reopen a service after the work is complete.
 | Management Web and Public Web | HTTPS requests receive a standalone `503` page with `Cache-Control: no-store`. The page works without sign-in, downstream HTTP calls, or assets. |
 | `/health` | `503 Unhealthy` with the usual status-only body. Probe a service instance directly when ingress has removed it from rotation. |
 | `/alive` | Continues to report process liveness. Use this endpoint for restart probes so planned maintenance does not trigger recovery loops. |
-| Migration service and background workers | Continue their configured workload. Drain or stop workers separately if the procedure requires quiescent databases or queues. |
+| Database initializer and background workers | Continue their configured workload. Drain or stop workers separately if the procedure requires quiescent databases or queues. |
 
 Readiness failure may cause ingress to return its own `503`. Verify the actual external response
 alongside direct health probes before the window when a maintenance page must reach visitors.
@@ -392,7 +392,7 @@ The selected platform must provide least-privilege capabilities equivalent to:
 | Capability | Required access | Explicitly excluded |
 | --- | --- | --- |
 | Branding runtime writer | Branding current state, full-state revisions, and Branding outbox DML | Admin data, Catalog domain tables, schema DDL |
-| Branding migration identity | Approved `branding` schema, migration history, and sole Catalog-database `messaging.transport_messages` migration DDL/DML during deployment | Runtime use, Admin data, Catalog domain tables |
+| Branding migration identity | `branding` schema and its migration history during deployment | Runtime use, Admin data, Catalog domain tables |
 | Branding outbox relay | Claim/update `branding.outbox_messages`; insert `ConsumerName = 'admin'` into Catalog-database `messaging.transport_messages` | Branding settings mutation, Catalog domain tables, Admin data |
 | Admin integration event worker transport | `SELECT`/`UPDATE` Catalog-database `messaging.transport_messages` claims, retry, poison, and `ProcessedAt` | Branding current/history/outbox, Catalog domain tables, schema DDL |
 | Admin integration event worker projection | Branding inbox, projection, epoch/revision watermark, recovery, and replay-audit DML | Unrelated Admin writes, source database reads, schema DDL |
@@ -435,7 +435,7 @@ and region decisions.
 
 Signals:
 
-- Migration service exits with failure.
+- A migration bundle or `DatabaseInitializer` exits with failure.
 - API services do not become ready.
 - `/health` stays unhealthy or unavailable.
 

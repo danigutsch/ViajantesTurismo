@@ -1,23 +1,19 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
-using ViajantesTurismo.Catalog.Infrastructure;
-using ViajantesTurismo.Management.Security;
 
-namespace ViajantesTurismo.MigrationService;
+namespace ViajantesTurismo.DatabaseInitializer;
 
 /// <summary>
-/// Applies the EF Core migrations of every application database, bootstraps the Branding revision, and seeds
-/// development data in Development.
+/// Bootstraps the Branding revision on the migrated databases and seeds development data in Development.
 /// </summary>
 internal sealed class DatabaseInitializationWorker
 {
     private const string ActivityOperationName = "DatabaseInitialization";
-    private const string MeterName = "ViajantesTurismo.MigrationService";
+    private const string MeterName = "ViajantesTurismo.DatabaseInitializer";
     /// <summary>Name of the activity source that traces database initialization.</summary>
-    public const string ActivitySourceName = "ViajantesTurismo.MigrationService.DatabaseInitializationWorker";
+    public const string ActivitySourceName = "ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker";
     private static readonly ActivitySource DefaultActivitySource = new(
         ActivitySourceName,
         typeof(DatabaseInitializationWorker).Assembly.GetName().Version?.ToString());
@@ -26,10 +22,10 @@ internal sealed class DatabaseInitializationWorker
     private readonly IHostEnvironment environment;
     private readonly ILogger logger;
     private readonly Meter meter;
-    private readonly Func<IServiceProvider, CancellationToken, Task> migrationOperation;
+    private readonly Func<IServiceProvider, CancellationToken, Task> bootstrapOperation;
     private readonly IServiceScopeFactory scopeFactory;
 
-    /// <summary>Creates the worker with the default migration and development data operations.</summary>
+    /// <summary>Creates the worker with the default Branding bootstrap and development data operations.</summary>
     public DatabaseInitializationWorker(
         IServiceScopeFactory scopeFactory,
         IHostEnvironment environment,
@@ -40,7 +36,7 @@ internal sealed class DatabaseInitializationWorker
             environment,
             loggerFactory.CreateLogger<DatabaseInitializationWorker>(),
             meterFactory,
-            RunMigrations,
+            static (services, ct) => services.BootstrapBrandingRevisions(ct),
             RunDevelopmentDataInitialization,
             DefaultActivitySource)
     {
@@ -52,7 +48,7 @@ internal sealed class DatabaseInitializationWorker
         IHostEnvironment environment,
         ILogger logger,
         IMeterFactory meterFactory,
-        Func<IServiceProvider, CancellationToken, Task> migrationOperation,
+        Func<IServiceProvider, CancellationToken, Task> bootstrapOperation,
         Func<IServiceProvider, CancellationToken, Task> developmentDataOperation,
         ActivitySource? activitySource = null)
     {
@@ -60,27 +56,27 @@ internal sealed class DatabaseInitializationWorker
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(meterFactory);
-        ArgumentNullException.ThrowIfNull(migrationOperation);
+        ArgumentNullException.ThrowIfNull(bootstrapOperation);
         ArgumentNullException.ThrowIfNull(developmentDataOperation);
 
         this.scopeFactory = scopeFactory;
         this.environment = environment;
         this.logger = logger;
-        this.migrationOperation = migrationOperation;
+        this.bootstrapOperation = bootstrapOperation;
         this.developmentDataOperation = developmentDataOperation;
         this.activitySource = activitySource ?? DefaultActivitySource;
         meter = meterFactory.Create(MeterName);
     }
 
     /// <summary>
-    /// Applies the migrations and then runs the development data operation in Development, inside a traced scope.
+    /// Runs the bootstrap operation and then the development data operation in Development, inside a traced scope.
     /// </summary>
     internal async Task Run(CancellationToken ct)
     {
         var duration = meter.CreateHistogram<double>(
-            "migration.database_initialization.duration",
+            "database_initialization.duration",
             "s",
-            "Duration of database migrations and any development data initialization.");
+            "Duration of the Branding bootstrap and any development data initialization.");
         using var activity = activitySource.StartActivity(ActivityOperationName, ActivityKind.Producer, parentContext: default);
         var started = Stopwatch.GetTimestamp();
         var outcome = "error";
@@ -88,13 +84,13 @@ internal sealed class DatabaseInitializationWorker
         try
         {
             activity?.SetTag("operation.type", "database_initialization");
-            activity?.SetTag("worker.type", "migration");
+            activity?.SetTag("worker.type", "database_initializer");
             logger.InitializationStarted();
 
             var scope = scopeFactory.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
-                await migrationOperation(scope.ServiceProvider, ct);
+                await bootstrapOperation(scope.ServiceProvider, ct);
                 if (environment.IsDevelopment())
                 {
                     await developmentDataOperation(scope.ServiceProvider, ct);
@@ -123,20 +119,8 @@ internal sealed class DatabaseInitializationWorker
         {
             duration.Record(
                 Stopwatch.GetElapsedTime(started).TotalSeconds,
-                new KeyValuePair<string, object?>("migration.outcome", outcome));
+                new KeyValuePair<string, object?>("database_initialization.outcome", outcome));
         }
-    }
-
-    private static async Task RunMigrations(IServiceProvider serviceProvider, CancellationToken ct)
-    {
-        await serviceProvider.MigrateAdminDatabase(ct);
-        await serviceProvider.ApplyMigrations<CatalogDbContext>(ct);
-        if (await serviceProvider.ApplyMigrations<BrandingDbContext>(ct))
-        {
-            await serviceProvider.BootstrapBrandingRevisions(ct);
-        }
-
-        await serviceProvider.ApplyMigrations<ManagementSecurityDbContext>(ct);
     }
 
     private static async Task RunDevelopmentDataInitialization(

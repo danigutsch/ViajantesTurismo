@@ -226,6 +226,7 @@
         "resolved": "0.1.0-alpha.1448.1",
         "contentHash": "XNCw8KWx8Fb11EyC2KY9NyQAhrbzg4SjtJXEofSxEVqbMJ5nDAXJVhrZZbnrR9z+fVEEwh6xMEu0EUmnJ65cog=="
       }
-    }
+    },
+    "net11.0/linux-x64": {}
   }
 }

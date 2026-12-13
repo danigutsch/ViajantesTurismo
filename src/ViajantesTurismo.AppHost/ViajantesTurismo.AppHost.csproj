@@ -21,7 +21,7 @@
                           ReferenceOutputAssembly="false" ExcludeAssets="all" Private="false" />
         <ProjectReference Include="..\ViajantesTurismo.Catalog.IntegrationEventWorker\ViajantesTurismo.Catalog.IntegrationEventWorker.csproj"
                           ReferenceOutputAssembly="false" ExcludeAssets="all" Private="false" />
-        <ProjectReference Include="..\ViajantesTurismo.MigrationService\ViajantesTurismo.MigrationService.csproj"
+        <ProjectReference Include="..\ViajantesTurismo.DatabaseInitializer\ViajantesTurismo.DatabaseInitializer.csproj"
                           ReferenceOutputAssembly="false" ExcludeAssets="all" Private="false" />
         <ProjectReference Include="..\ViajantesTurismo.Management.Web\ViajantesTurismo.Management.Web.csproj"
                           ReferenceOutputAssembly="false" ExcludeAssets="all" Private="false" />
@@ -50,6 +50,7 @@
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.AppHost"/>
         <PackageReference Include="Aspire.Hosting.Dotnet"/>
+        <PackageReference Include="Aspire.Hosting.EntityFrameworkCore"/>
         <PackageReference Include="Aspire.Hosting.PostgreSQL"/>
         <PackageReference Include="Aspire.Hosting.Redis"/>
     </ItemGroup>

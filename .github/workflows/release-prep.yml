@@ -5,6 +5,7 @@ name: Release Prep
     paths:
       - .github/workflows/release-prep.yml
       - src/ViajantesTurismo.AppHost/**
+      - src/ViajantesTurismo.DatabaseInitializer/**
       - src/ViajantesTurismo.Admin.Infrastructure/Migrations/**
       - src/ViajantesTurismo.Catalog.Infrastructure/Migrations/**
       - src/ViajantesTurismo.Branding.Infrastructure/Migrations/**
@@ -84,21 +85,17 @@ jobs:
             --github-output "${GITHUB_OUTPUT}" \
             --github-summary "${GITHUB_STEP_SUMMARY}"
 
-      - name: Generate idempotent migration scripts
+      - name: Publish migration bundles and scripts
         shell: bash
         run: |
-          mkdir -p artifacts/aspire/release-prep/migrations
-          while read -r project context; do
-            dotnet tool run dotnet-ef -- migrations script --idempotent \
-              --project "src/${project}" --startup-project "src/${project}" --context "${context}" \
-              --output "artifacts/aspire/release-prep/migrations/${context}.sql"
-            test -s "artifacts/aspire/release-prep/migrations/${context}.sql"
-          done <<'CONTEXTS'
-          ViajantesTurismo.Admin.Infrastructure AdminWriteDbContext
-          ViajantesTurismo.Catalog.Infrastructure CatalogDbContext
-          ViajantesTurismo.Branding.Infrastructure BrandingDbContext
-          ViajantesTurismo.Management.Security ManagementSecurityDbContext
-          CONTEXTS
+          dotnet tool run aspire -- publish \
+            --apphost src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj \
+            --output-path "${GITHUB_WORKSPACE}/artifacts/aspire/release-prep" \
+            --non-interactive
+          for migrations in admin-migrations branding-migrations catalog-migrations security-migrations; do
+            test -x "artifacts/aspire/release-prep/efmigrations/${migrations}"
+            test -s "artifacts/aspire/release-prep/efmigrations/${migrations}.sql"
+          done
 
       - name: Export Aspire resource model
         shell: bash
@@ -112,7 +109,6 @@ jobs:
           VT_ASPIRE_DEPLOYMENT_VERSION: ${{ steps.version.outputs.informational_version }}
           VT_ASPIRE_SOURCE_REVISION: ${{ github.sha }}
         run: |
-          mkdir -p artifacts/aspire/release-prep
           dotnet tool run aspire -- 'do' publish-manifest \
             --apphost src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj \
             --output-path "${GITHUB_WORKSPACE}/artifacts/aspire/release-prep/aspire-manifest.json" \
@@ -125,7 +121,7 @@ jobs:
           name: release-prep-${{ steps.version.outputs.package_version }}
           path: |
             artifacts/aspire/release-prep/aspire-manifest.json
-            artifacts/aspire/release-prep/migrations/*.sql
+            artifacts/aspire/release-prep/efmigrations/*.sql
           if-no-files-found: error
           retention-days: 14
 

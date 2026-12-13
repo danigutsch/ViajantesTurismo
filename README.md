@@ -453,17 +453,17 @@ dotnet build ViajantesTurismo.slnx
 
 ### Database Migrations
 
-```powershell
-# Add migration (run from repository root)
-dotnet ef migrations add MigrationName --project src/ViajantesTurismo.Admin.Infrastructure --startup-project src/ViajantesTurismo.MigrationService
+`dotnet tool run aspire run` applies the EF Core migrations to the local databases. Add a migration
+with the project that owns the context:
 
-# Update database (run from repository root)
-dotnet ef database update --project src/ViajantesTurismo.Admin.Infrastructure --startup-project src/ViajantesTurismo.MigrationService
+```powershell
+$project = "src/ViajantesTurismo.Admin.Infrastructure"
+dotnet tool run dotnet-ef -- migrations add MigrationName `
+    --project $project --startup-project $project --context AdminWriteDbContext
 ```
 
-Always use `ViajantesTurismo.MigrationService` as the startup project for EF Core commands. For
-additional migration and database initialization guidance, see
-[src/ViajantesTurismo.MigrationService/README.md](src/ViajantesTurismo.MigrationService/README.md).
+A deployment applies the migration bundles or SQL scripts that `aspire publish` writes. See
+[src/ViajantesTurismo.DatabaseInitializer/README.md](src/ViajantesTurismo.DatabaseInitializer/README.md).
 
 ## Contributing
 

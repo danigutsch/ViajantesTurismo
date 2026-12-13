@@ -1153,15 +1153,7 @@
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
-      "viajantesturismo.management.security": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[11.0.1, )",
-          "Microsoft.Extensions.Caching.Postgres": "[1.2.2, )",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
-        }
-      },
-      "viajantesturismo.migrationservice": {
+      "viajantesturismo.databaseinitializer": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
@@ -1173,6 +1165,15 @@
           "ViajantesTurismo.Management.Security": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
+        }
+      },
+      "viajantesturismo.management.security": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[11.0.1, )",
+          "Microsoft.Extensions.Caching.Postgres": "[1.2.2, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
       "viajantesturismo.resources": {

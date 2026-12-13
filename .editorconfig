@@ -278,7 +278,7 @@ dotnet_diagnostic.CA2007.severity = none
 [src/ViajantesTurismo.Public.Web/**.cs]
 dotnet_diagnostic.CA2007.severity = none
 
-[src/ViajantesTurismo.MigrationService/**.cs]
+[src/ViajantesTurismo.DatabaseInitializer/**.cs]
 dotnet_diagnostic.CA2007.severity = none
 
 [src/ViajantesTurismo.AppHost/**.cs]

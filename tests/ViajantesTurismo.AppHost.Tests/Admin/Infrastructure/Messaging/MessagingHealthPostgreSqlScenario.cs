@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.IntegrationTesting;
 using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -31,7 +32,7 @@ internal sealed class MessagingHealthPostgreSqlScenario(ServiceProvider provider
         var services = builder.Services.BuildServiceProvider();
         try
         {
-            await services.MigrateAdminDatabase(ct);
+            await services.ApplyMigrations<AdminWriteDbContext>(ct);
             return new MessagingHealthPostgreSqlScenario(services, connectionString);
         }
         catch

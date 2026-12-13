@@ -13,7 +13,7 @@ topology; service discovery alone does not establish visitor identity or transpo
 - Anonymous visitor: reads published tour, gallery, theme, and marketing content through Public Web.
 - Operator/editor: uses Management Web for tours, customers, bookings, public content, theme, media,
   and customer import workflows.
-- Internal services: Admin API, Catalog API, Integration Event Worker, migration service, databases,
+- Internal services: Admin API, Catalog API, Integration Event Worker, database initializer, databases,
   cache, malware scanner, object storage, and telemetry pipeline.
 - External image-to-text provider: receives the selected image and supplied generation context.
 - Assets: Customer PII, booking/payment state, medical and identification details, media files,

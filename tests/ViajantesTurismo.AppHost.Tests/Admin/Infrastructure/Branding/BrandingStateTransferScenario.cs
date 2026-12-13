@@ -47,7 +47,7 @@ internal sealed class BrandingStateTransferScenario : IAsyncDisposable
             .AddAdminWorkerIntegrationEventDelivery(adminBuilder.Services);
         var adminWorkerHost = adminBuilder.Build();
 
-        // Production migrates through MigrationService, whose Admin composition the projection scenario mirrors.
+        // Production migrates through DatabaseInitializer, whose Admin composition the projection scenario mirrors.
         await (await BrandingProjectionPostgreSqlScenario.Create(adminDatabase, ct)).DisposeAsync();
         await using (var scope = adminWorkerHost.Services.CreateAsyncScope())
         {

@@ -48,9 +48,6 @@ internal static class PostgreSqlMetricScenario
             case ("catalog", false):
                 builder.AddCatalogInfrastructure(addOutboxRelay: false);
                 break;
-            case ("catalog", true):
-                builder.AddCatalogDatabaseInitialization();
-                break;
             case ("management-security" or "management-ticket-cache", false):
                 builder.Services.AddManagementSecurityPersistence(connectionString);
                 break;

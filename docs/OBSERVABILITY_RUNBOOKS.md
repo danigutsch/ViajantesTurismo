@@ -158,22 +158,22 @@ its trace.
 
 **Rollback.** Roll back the change that introduced the exception type.
 
-## Migration initialization failed
+## Database initialization failed
 
-**What it means.** The one-shot MigrationService reported a database initialization error. The
-worker records `success`, `error`, or `cancelled` after the migrations, the Branding revision
-bootstrap and any development data initialization.
+**What it means.** The one-shot DatabaseInitializer reported a database initialization error. The
+worker records `success`, `error`, or `cancelled` after the Branding revision bootstrap and any
+development data initialization. The migrations run before it and report through their own exit status.
 The alert selects `error` from the histogram count. The five-minute lookback lets Prometheus detect
 the first exported measurement even when the process exits before a second measurement.
 
 **First checks.** Open Recent database initializations and Recent database initialization duration
-in `platform-smoke`. Inspect the MigrationService exit status, `DatabaseInitialization` trace,
-and failure event. Use the database readiness and release schema history to identify the step.
+in `platform-smoke`. Inspect the DatabaseInitializer exit status, `DatabaseInitialization` trace,
+and failure event. Check that the migration bundles of the release finished, because the worker needs their schema.
 For a process that never reached initialization, check its startup logs and the configured
 database connection sources in the deployment environment.
 
-**Recovery.** Correct the dependency, configuration, or migration failure. Check the applied schema
-state and follow the deployment's migration recovery procedure before retrying startup.
+**Recovery.** Correct the dependency, configuration, or data failure. Run any migration bundle that did
+not finish, then run the initializer again. A repeated run changes nothing that is already in place.
 
 ## Catalog event errors
 

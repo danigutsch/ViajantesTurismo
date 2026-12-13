@@ -6,7 +6,7 @@ groups:
     folder: ViajantesTurismo
     interval: 1m
     rules:
-      - uid: migration-initialization-failed
+      - uid: database-initialization-failed
         title: Database initialization failed
         condition: C
         data:
@@ -16,7 +16,7 @@ groups:
               to: 0
             datasourceUid: Prometheus
             model:
-              expr: "sum(last_over_time(migration_database_initialization_duration_seconds_count{migration_outcome=\"error\"}[5m]))"
+              expr: "sum(last_over_time(database_initialization_duration_seconds_count{database_initialization_outcome=\"error\"}[5m]))"
               instant: true
               refId: A
           - refId: B
@@ -41,8 +41,8 @@ groups:
         for: 1m
         annotations:
           summary: Database initialization failed
-          description: The migration worker reported an error while running migrations or initializing development data.
-          runbook: docs/OBSERVABILITY_RUNBOOKS.md#migration-initialization-failed
+          description: The database initializer reported an error while bootstrapping Branding or initializing development data.
+          runbook: docs/OBSERVABILITY_RUNBOOKS.md#database-initialization-failed
         labels:
           severity: warning
       - uid: collector-refusing-telemetry

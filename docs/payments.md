@@ -102,7 +102,7 @@ Files already downloaded cannot be revoked.
 ## Persistence and operation
 
 The `InitialAdmin` migration creates protected accounts, financial histories, instruction snapshots
-and metadata-only audits, and the migration service applies it before the Admin API starts. Payment
+and metadata-only audits. It is applied before the Admin API starts. Payment
 state stores currencies as ISO 4217 codes. A rollback with financial evidence fails closed.
 
 Receipts exist only inside the protected financial history. They retain settlement method, currency,

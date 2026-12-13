@@ -1,7 +1,7 @@
 using Npgsql;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 
-namespace ViajantesTurismo.MigrationService;
+namespace ViajantesTurismo.DatabaseInitializer;
 
 /// <summary>Runs a private, read-only report on retained Admin artifact integrity.</summary>
 internal static class FinalizedArtifactIntegrityCommand

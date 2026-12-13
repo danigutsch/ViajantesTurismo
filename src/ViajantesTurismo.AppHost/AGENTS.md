@@ -26,7 +26,7 @@ Declare resources in dependency order:
 ## WaitFor and WaitForCompletion
 
 - Use `.WaitFor(resource)` when a service needs the dependency to be running before start.
-- Use `.WaitForCompletion(resource)` when a service must wait for a dependency to finish cleanly (for example, migration services).
+- Use `.WaitForCompletion(resource)` when a service must wait for a dependency to finish cleanly (for example, EF Core migrations).
 - Services that depend on fully migrated state should wait for migration completion.
 
 ## Health checks and endpoints

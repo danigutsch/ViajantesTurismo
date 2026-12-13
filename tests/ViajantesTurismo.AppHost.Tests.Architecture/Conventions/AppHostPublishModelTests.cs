@@ -42,7 +42,7 @@ public sealed class AppHostPublishModelTests
 
         // Assert
         buildResources.Select(resource => resource.Name).ShouldBeEquivalentTo(
-            ResourceNames.MigrationService,
+            ResourceNames.DatabaseInitializer,
             ResourceNames.Api,
             ResourceNames.CatalogApi,
             ResourceNames.AdminIntegrationEventWorker,
@@ -125,7 +125,7 @@ public sealed class AppHostPublishModelTests
     }
 
     [Fact]
-    public async Task Publish_leaves_the_migration_service_environment_to_the_deployment()
+    public async Task Publish_leaves_the_database_initializer_environment_to_the_deployment()
     {
         // Arrange
         string[] args = ["--operation", "publish", "--publisher", "manifest"];
@@ -137,8 +137,8 @@ public sealed class AppHostPublishModelTests
 
         // Act
         AppHostComposition.AddProductResources(builder, HostedProfileArguments.FromArguments(args));
-        var migrations = AppHostTestBuilder.Project(builder, ResourceNames.MigrationService);
-        var environment = await AppHostModel.EvaluateEnvironment(migrations, TestContext.Current.CancellationToken);
+        var initializer = AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer);
+        var environment = await AppHostModel.EvaluateEnvironment(initializer, TestContext.Current.CancellationToken);
 
         // Assert
         environment.Keys.ShouldNotContain("DOTNET_ENVIRONMENT");

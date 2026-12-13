@@ -151,8 +151,8 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "sum by (migration_outcome) (last_over_time(migration_database_initialization_duration_seconds_count[5m]))",
-          "legendFormat": "{{migration_outcome}}",
+          "expr": "sum by (database_initialization_outcome) (last_over_time(database_initialization_duration_seconds_count[5m]))",
+          "legendFormat": "{{database_initialization_outcome}}",
           "refId": "A"
         }
       ]
@@ -196,8 +196,8 @@
             "type": "prometheus",
             "uid": "Prometheus"
           },
-          "expr": "sum by (migration_outcome) (last_over_time(migration_database_initialization_duration_seconds_sum[5m])) / sum by (migration_outcome) (last_over_time(migration_database_initialization_duration_seconds_count[5m]))",
-          "legendFormat": "{{migration_outcome}}",
+          "expr": "sum by (database_initialization_outcome) (last_over_time(database_initialization_duration_seconds_sum[5m])) / sum by (database_initialization_outcome) (last_over_time(database_initialization_duration_seconds_count[5m]))",
+          "legendFormat": "{{database_initialization_outcome}}",
           "refId": "A"
         }
       ]

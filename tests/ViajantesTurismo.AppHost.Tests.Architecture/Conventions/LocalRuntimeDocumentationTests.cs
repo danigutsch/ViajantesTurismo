@@ -51,7 +51,7 @@ public sealed class LocalRuntimeDocumentationTests
     }
 
     [Fact]
-    public async Task The_runtime_view_distinguishes_service_discovery_from_migration_readiness()
+    public async Task The_runtime_view_distinguishes_service_discovery_from_database_readiness()
     {
         // Arrange
         var builder = AppHostTestBuilder.Create();
@@ -69,9 +69,9 @@ public sealed class LocalRuntimeDocumentationTests
         var referencesAdminApi = environment.Keys.Any(key => key.StartsWith(adminApiReferencePrefix, StringComparison.Ordinal));
 
         // Assert
-        waits.ShouldHaveSingleItem(wait => wait.Resource.Name == ResourceNames.MigrationService).WaitType.ShouldBe(WaitType.WaitForCompletion);
+        waits.ShouldHaveSingleItem(wait => wait.Resource.Name == ResourceNames.DatabaseInitializer).WaitType.ShouldBe(WaitType.WaitForCompletion);
         referencesAdminApi.ShouldBeTrue();
         document.ShouldContain("web -->|service discovery| admin", StringComparison.Ordinal);
-        document.ShouldContain("web -->|waits for completion| migration", StringComparison.Ordinal);
+        document.ShouldContain("web -->|waits for completion| databaseInitializer", StringComparison.Ordinal);
     }
 }

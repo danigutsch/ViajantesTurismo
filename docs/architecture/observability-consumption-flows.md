@@ -10,10 +10,10 @@ flowchart LR
     mediator[SharedKernel.Mediator]
     catalog[ViajantesTurismo.Catalog]
     postgres[SharedKernel.EventSourcing.Npgsql]
-    migration[MigrationService database initialization]
+    migration[DatabaseInitializer database initialization]
 
     defaults[ViajantesTurismo.ServiceDefaults]
-    migrationStartup[MigrationService Program]
+    migrationStartup[DatabaseInitializer Program]
     otlp[Application OTLP exporter]
     collector[Trusted Collector gateway]
     aspire[Aspire dashboard]
@@ -34,8 +34,7 @@ flowchart LR
 ```
 
 Service defaults register shared ActivitySource and Meter names for application services. The
-migration service registers its database-initialization ActivitySource explicitly because it owns the
-worker span.
+database initializer registers its ActivitySource explicitly because it owns the worker span.
 For every supported AppHost profile, the repository-owned Collector forwarding contract routes
 compatible Aspire-annotated resources through the Collector. The Collector removes span events and
 sensitive trace fields before the dashboard or optional backends receive them; it does not intercept

@@ -1,4 +1,4 @@
-namespace ViajantesTurismo.MigrationService;
+namespace ViajantesTurismo.DatabaseInitializer;
 
 /// <summary>Source-generated log messages for the database initialization worker lifecycle.</summary>
 internal static partial class DatabaseInitializationWorkerLogger

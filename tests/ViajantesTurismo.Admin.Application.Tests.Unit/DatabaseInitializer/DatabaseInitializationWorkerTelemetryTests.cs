@@ -3,10 +3,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
-using ViajantesTurismo.MigrationService;
+using ViajantesTurismo.DatabaseInitializer;
 using SharedKernel.Testing.Logging;
 
-namespace ViajantesTurismo.Admin.Application.Tests.Unit.MigrationService;
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
 [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
 public sealed class DatabaseInitializationWorkerTelemetryTests
@@ -53,7 +53,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         activity.Status.ShouldBe(ActivityStatusCode.Ok);
         activity.StatusDescription.ShouldBeNull();
         activity.Tags.ShouldContain(static tag => tag.Key == "operation.type" && tag.Value == "database_initialization");
-        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "migration");
+        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "database_initializer");
         activity.Events.ShouldNotContain(static activityEvent => activityEvent.Name == "exception");
         initializationCalled.ShouldBeTrue();
         durations.ShouldRecordInitializationDuration("success");
@@ -86,7 +86,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         activity.Status.ShouldBe(ActivityStatusCode.Error);
         activity.StatusDescription.ShouldBeNull();
         activity.Tags.ShouldContain(static tag => tag.Key == "operation.type" && tag.Value == "database_initialization");
-        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "migration");
+        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "database_initializer");
         activity.Tags.ShouldContain(static tag => tag.Key == "error.type" && tag.Value == nameof(InvalidOperationException));
         activity.Tags.ShouldNotContain(static tag => tag.Key.StartsWith("exception.", StringComparison.Ordinal));
         activity.Events.ShouldNotContain(static activityEvent => activityEvent.Name == "exception");
@@ -123,7 +123,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         activity.Status.ShouldBe(ActivityStatusCode.Unset);
         activity.StatusDescription.ShouldBeNull();
         activity.Tags.ShouldContain(static tag => tag.Key == "operation.type" && tag.Value == "database_initialization");
-        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "migration");
+        activity.Tags.ShouldContain(static tag => tag.Key == "worker.type" && tag.Value == "database_initializer");
         activity.Events.ShouldNotContain(static activityEvent => activityEvent.Name == "exception");
         initializationCalled.ShouldBeTrue();
         durations.ShouldRecordInitializationDuration("cancelled");
@@ -154,7 +154,7 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
     }
 
     [Fact]
-    public async Task Default_worker_runs_development_data_initialization()
+    public async Task Default_worker_in_development_bootstraps_branding_and_seeds_development_data()
     {
         // Arrange
         using var harness = DatabaseInitializationWorkerHarness.CreateWithDefaultInitialization(Environments.Development);
@@ -167,38 +167,22 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
 
         // Assert
         await harness.ShouldContainDevelopmentData(TestContext.Current.CancellationToken);
-        var probe = harness.StoreProbe.ShouldNotBeNull();
-        probe.CatalogResolved.ShouldBeTrue();
-        probe.BrandingResolved.ShouldBeTrue();
-        probe.ManagementSecurityResolved.ShouldBeTrue();
+        var revisions = await harness.CountBrandingRevisions(TestContext.Current.CancellationToken);
+        revisions.ShouldBe(1);
         durations.ShouldRecordInitializationDuration("success");
     }
 
     [Fact]
-    public async Task Default_worker_in_production_skips_development_data()
+    public async Task A_worker_outside_development_runs_the_bootstrap_without_development_data()
     {
         // Arrange
-        using var harness = DatabaseInitializationWorkerHarness.CreateWithDefaultInitialization(Environments.Production);
-        var worker = harness.CreateDefaultWorker();
-
-        // Act
-        await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
-
-        // Assert
-        await harness.ShouldNotContainDevelopmentData(TestContext.Current.CancellationToken);
-    }
-
-    [Fact]
-    public async Task A_worker_that_owns_schema_changes_outside_development_runs_migrations_without_development_data()
-    {
-        // Arrange
-        var migrationsCalled = false;
+        var bootstrapCalled = false;
         var developmentDataCalled = false;
         using var harness = DatabaseInitializationWorkerHarness.Create(
             Environments.Production,
             _ =>
             {
-                migrationsCalled = true;
+                bootstrapCalled = true;
                 return Task.CompletedTask;
             },
             _ =>
@@ -212,21 +196,21 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
 
         // Assert
-        migrationsCalled.ShouldBeTrue();
+        bootstrapCalled.ShouldBeTrue();
         developmentDataCalled.ShouldBeFalse();
     }
 
     [Fact]
-    public async Task A_development_worker_that_owns_schema_changes_runs_migrations_and_development_data()
+    public async Task A_development_worker_runs_the_bootstrap_and_development_data()
     {
         // Arrange
-        var migrationsCalled = false;
+        var bootstrapCalled = false;
         var developmentDataCalled = false;
         using var harness = DatabaseInitializationWorkerHarness.Create(
             Environments.Development,
             _ =>
             {
-                migrationsCalled = true;
+                bootstrapCalled = true;
                 return Task.CompletedTask;
             },
             _ =>
@@ -240,12 +224,12 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
         await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
 
         // Assert
-        migrationsCalled.ShouldBeTrue();
+        bootstrapCalled.ShouldBeTrue();
         developmentDataCalled.ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Default_worker_in_production_migrates_every_store_without_seeding()
+    public async Task Default_worker_in_production_bootstraps_branding_once_without_seeding()
     {
         // Arrange
         using var harness = DatabaseInitializationWorkerHarness.CreateWithDefaultInitialization(Environments.Production);
@@ -253,12 +237,11 @@ public sealed class DatabaseInitializationWorkerTelemetryTests
 
         // Act
         await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
+        await DatabaseInitializationWorkerTestHelpers.ExecuteWorker(worker, CancellationToken.None);
 
         // Assert
-        var probe = harness.StoreProbe.ShouldNotBeNull();
-        probe.CatalogResolved.ShouldBeTrue();
-        probe.BrandingResolved.ShouldBeTrue();
-        probe.ManagementSecurityResolved.ShouldBeTrue();
+        var revisions = await harness.CountBrandingRevisions(TestContext.Current.CancellationToken);
+        revisions.ShouldBe(1);
         await harness.ShouldNotContainDevelopmentData(TestContext.Current.CancellationToken);
     }
 

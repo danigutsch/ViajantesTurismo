@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Branding.Infrastructure.Tests.Integration;
@@ -69,7 +68,7 @@ public sealed class EfBrandingSettingsStoreTests
     }
 
     [Fact]
-    public void Design_time_factory_configures_branding_postgresql_provider()
+    public void Design_time_factory_configures_branding_postgresql_provider_without_a_default_database()
     {
         // Arrange
         var factory = new BrandingDbContextDesignTimeFactory();
@@ -78,12 +77,10 @@ public sealed class EfBrandingSettingsStoreTests
         using var dbContext = factory.CreateDbContext([]);
         var providerName = dbContext.Database.ProviderName;
         var connectionString = dbContext.Database.GetDbConnection().ConnectionString;
-        var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString);
 
         // Assert
         providerName.ShouldBe("Npgsql.EntityFrameworkCore.PostgreSQL");
-        connectionStringBuilder.Host.ShouldBe("localhost");
-        connectionStringBuilder.Database.ShouldBe("branding-design-time");
+        connectionString.ShouldBe(string.Empty);
     }
 
     [Fact]

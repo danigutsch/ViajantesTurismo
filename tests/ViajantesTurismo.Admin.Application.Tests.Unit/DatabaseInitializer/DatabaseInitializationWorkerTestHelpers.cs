@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using ViajantesTurismo.MigrationService;
+using ViajantesTurismo.DatabaseInitializer;
 
-namespace ViajantesTurismo.Admin.Application.Tests.Unit.MigrationService;
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
 /// <summary>
 /// Helpers for running and observing the database initialization worker in tests.
@@ -36,7 +36,7 @@ internal static class DatabaseInitializationWorkerTestHelpers
         return listener;
     }
 
-    /// <summary>Captures migration duration measurements from a single host.</summary>
+    /// <summary>Captures initialization duration measurements from a single host.</summary>
     public static MeterListener CreateDurationListener(
         IMeterFactory meterFactory,
         List<(string? Unit, double Duration, KeyValuePair<string, object?>[] Tags)> measurements)
@@ -46,8 +46,8 @@ internal static class DatabaseInitializationWorkerTestHelpers
             InstrumentPublished = (instrument, owner) =>
             {
                 if (ReferenceEquals(instrument.Meter.Scope, meterFactory)
-                    && instrument.Meter.Name == "ViajantesTurismo.MigrationService"
-                    && instrument.Name == "migration.database_initialization.duration"
+                    && instrument.Meter.Name == "ViajantesTurismo.DatabaseInitializer"
+                    && instrument.Name == "database_initialization.duration"
                     && instrument is Histogram<double>)
                 {
                     owner.EnableMeasurementEvents(instrument);
@@ -67,6 +67,6 @@ internal static class DatabaseInitializationWorkerTestHelpers
         var (unit, duration, tags) = measurements.ShouldHaveSingleItem();
         unit.ShouldBe("s");
         duration.ShouldBeGreaterThanOrEqualTo(0);
-        tags.ShouldBe([new KeyValuePair<string, object?>("migration.outcome", outcome)]);
+        tags.ShouldBe([new KeyValuePair<string, object?>("database_initialization.outcome", outcome)]);
     }
 }

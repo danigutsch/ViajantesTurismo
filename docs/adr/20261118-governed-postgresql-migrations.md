@@ -12,7 +12,6 @@ Superseded.
 before the dependent hosts start. It also initializes the Catalog event store and bootstraps
 Branding revisions. It seeds synthetic Admin data in Development. The shared PostgreSQL access
 policy already calls for credentials scoped to each capability.
-[Migration service](../../src/ViajantesTurismo.MigrationService/README.md) ·
 [PostgreSQL access policy](20260707-postgresql-access-policy.md)
 
 Production deployment needs reviewed SQL, compatibility across an application rollout, a record
@@ -61,4 +60,3 @@ with the reviewed verification scripts.
 
 - [Architecture decision index](../ARCHITECTURE_DECISIONS.md)
 - [EF Core migration contribution guide](../CODING_GUIDELINES.md#ef-core-migrations)
-- [Migration service](../../src/ViajantesTurismo.MigrationService/README.md)

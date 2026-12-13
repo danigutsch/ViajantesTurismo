@@ -8,18 +8,16 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.EntityFrameworkCore;
-using SharedKernel.Branding;
 using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
+using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Branding.Infrastructure;
-using ViajantesTurismo.Catalog.Infrastructure;
-using ViajantesTurismo.Management.Security;
-using ViajantesTurismo.MigrationService;
+using ViajantesTurismo.DatabaseInitializer;
 
-namespace ViajantesTurismo.Admin.Application.Tests.Unit.MigrationService;
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.DatabaseInitializer;
 
 /// <summary>
 /// Builds a database initialization worker over in-memory stores and stubbed operations for tests.
@@ -29,29 +27,19 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     private readonly ActivitySource activitySource = new(DatabaseInitializationWorker.ActivitySourceName);
     private readonly Func<IServiceProvider, CancellationToken, Task> developmentDataOperation;
     private readonly IHostEnvironment environment;
-    private readonly Func<IServiceProvider, CancellationToken, Task> migrationOperation;
+    private readonly Func<IServiceProvider, CancellationToken, Task> bootstrapOperation;
     private readonly ServiceProvider serviceProvider;
 
     private DatabaseInitializationWorkerHarness(
         ServiceProvider serviceProvider,
         IHostEnvironment environment,
-        Func<IServiceProvider, CancellationToken, Task> migrationOperation,
-        Func<IServiceProvider, CancellationToken, Task> developmentDataOperation,
-        MigrationStoreResolutionProbe? storeProbe = null)
+        Func<IServiceProvider, CancellationToken, Task> bootstrapOperation,
+        Func<IServiceProvider, CancellationToken, Task> developmentDataOperation)
     {
         this.serviceProvider = serviceProvider;
         this.environment = environment;
-        this.migrationOperation = migrationOperation;
+        this.bootstrapOperation = bootstrapOperation;
         this.developmentDataOperation = developmentDataOperation;
-        StoreProbe = storeProbe;
-    }
-
-    /// <summary>
-    /// Gets the probe recording which stores the default initialization resolved, or <see langword="null"/> for custom operations.
-    /// </summary>
-    public MigrationStoreResolutionProbe? StoreProbe
-    {
-        get;
     }
 
     /// <summary>
@@ -63,7 +51,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     public IMeterFactory MeterFactory => serviceProvider.GetRequiredService<IMeterFactory>();
 
     /// <summary>
-    /// Creates a production-environment harness whose migration runs <paramref name="initializationOperation"/> and development data is a no-op.
+    /// Creates a production-environment harness whose bootstrap runs <paramref name="initializationOperation"/> and development data is a no-op.
     /// </summary>
     public static DatabaseInitializationWorkerHarness Create(Func<CancellationToken, Task> initializationOperation)
     {
@@ -74,21 +62,20 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
     }
 
     /// <summary>
-    /// Creates a harness for <paramref name="environmentName"/> with the given migration and development data operations.
+    /// Creates a harness for <paramref name="environmentName"/> with the given bootstrap and development data operations.
     /// </summary>
     public static DatabaseInitializationWorkerHarness Create(
         string environmentName,
-        Func<CancellationToken, Task> migrationOperation,
+        Func<CancellationToken, Task> bootstrapOperation,
         Func<CancellationToken, Task> developmentDataOperation)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(environmentName);
-        ArgumentNullException.ThrowIfNull(migrationOperation);
+        ArgumentNullException.ThrowIfNull(bootstrapOperation);
         ArgumentNullException.ThrowIfNull(developmentDataOperation);
 
         var services = new ServiceCollection();
         services.AddMetrics();
-        services.AddDbContext<CatalogDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()).UseRecordVersions());
-        var environment = new TestHostEnvironment("ViajantesTurismo.MigrationService.Tests")
+        var environment = new TestHostEnvironment("ViajantesTurismo.DatabaseInitializer.Tests")
         {
             EnvironmentName = environmentName,
         };
@@ -96,7 +83,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         return new DatabaseInitializationWorkerHarness(
             services.BuildServiceProvider(),
             environment,
-            (_, ct) => migrationOperation(ct),
+            (_, ct) => bootstrapOperation(ct),
             (_, ct) => developmentDataOperation(ct));
     }
 
@@ -109,38 +96,19 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         services.AddMetrics();
         var adminDatabaseRoot = new InMemoryDatabaseRoot();
         var adminDatabaseName = Guid.NewGuid().ToString("N");
-        var probe = new MigrationStoreResolutionProbe();
-        var catalogOptions = new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .UseRecordVersions()
-            .Options;
-        var brandingOptions = new DbContextOptionsBuilder<BrandingDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        var securityOptions = new DbContextOptionsBuilder<ManagementSecurityDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        services.AddScoped(_ =>
-        {
-            probe.RecordCatalog();
-            return new CatalogDbContext(catalogOptions);
-        });
-        services.AddScoped(_ =>
-        {
-            probe.RecordBranding();
-            return new BrandingDbContext(brandingOptions);
-        });
-        services.AddScoped(_ =>
-        {
-            probe.RecordManagementSecurity();
-            return new ManagementSecurityDbContext(securityOptions);
-        });
-        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.MigrationService.Tests")
+        var brandingDatabaseRoot = new InMemoryDatabaseRoot();
+        var brandingDatabaseName = Guid.NewGuid().ToString("N");
+        services.AddDbContext<BrandingDbContext>(options => options.UseInMemoryDatabase(brandingDatabaseName, brandingDatabaseRoot));
+        services.AddKeyedSingleton<IIntegrationEventSerializer, BrandingIntegrationEventSerializer>(typeof(BrandingDbContext));
+        services.AddIntegrationEvents<BrandingDbContext>()
+            .WithStorage(BrandingInfrastructureDependencyInjection.ConfigureBrandingIntegrationEventStorage)
+            .WithOutbox();
+        services.AddScoped<EfBrandingSettingsStore>();
+        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment("ViajantesTurismo.DatabaseInitializer.Tests")
         {
             EnvironmentName = environmentName,
         });
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        services.AddScoped<IBrandingSettingsStore, EmptyBrandingSettingsStore>();
         services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
@@ -163,8 +131,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             services.BuildServiceProvider(),
             environment,
             static (_, _) => Task.CompletedTask,
-            static (_, _) => Task.CompletedTask,
-            probe);
+            static (_, _) => Task.CompletedTask);
     }
 
     /// <summary>
@@ -184,7 +151,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             environment,
             logger,
             MeterFactory,
-            migrationOperation,
+            bootstrapOperation,
             developmentDataOperation,
             activitySource);
     }
@@ -213,6 +180,13 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
             environment,
             loggerFactory,
             MeterFactory);
+    }
+
+    /// <summary>Counts the Branding revisions the worker left behind.</summary>
+    public async Task<int> CountBrandingRevisions(CancellationToken ct)
+    {
+        using var scope = serviceProvider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<BrandingDbContext>().BrandingSettingsRevisions.CountAsync(ct);
     }
 
     /// <summary>

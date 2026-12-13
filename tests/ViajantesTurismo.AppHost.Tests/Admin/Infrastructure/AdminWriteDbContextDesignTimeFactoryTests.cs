@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Infrastructure;
 
@@ -9,7 +8,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure;
 public sealed class AdminWriteDbContextDesignTimeFactoryTests
 {
     [Fact]
-    public void Design_time_factory_configures_admin_postgresql_provider()
+    public void Design_time_factory_configures_admin_postgresql_provider_without_a_default_database()
     {
         // Arrange
         var factory = new AdminWriteDbContextDesignTimeFactory();
@@ -18,11 +17,9 @@ public sealed class AdminWriteDbContextDesignTimeFactoryTests
         using var dbContext = factory.CreateDbContext([]);
         var providerName = dbContext.Database.ProviderName;
         var connectionString = dbContext.Database.GetDbConnection().ConnectionString;
-        var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString);
 
         // Assert
         providerName.ShouldBe("Npgsql.EntityFrameworkCore.PostgreSQL");
-        connectionStringBuilder.Host.ShouldBe("localhost");
-        connectionStringBuilder.Database.ShouldBe("admin-design-time");
+        connectionString.ShouldBe(string.Empty);
     }
 }

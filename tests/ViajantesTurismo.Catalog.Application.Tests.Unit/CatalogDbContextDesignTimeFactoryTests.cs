@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using ViajantesTurismo.Catalog.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
@@ -7,7 +6,7 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 public sealed class CatalogDbContextDesignTimeFactoryTests
 {
     [Fact]
-    public void Design_time_factory_configures_catalog_postgresql_provider()
+    public void Design_time_factory_configures_catalog_postgresql_provider_without_a_default_database()
     {
         // Arrange
         var factory = new CatalogDbContextDesignTimeFactory();
@@ -16,11 +15,9 @@ public sealed class CatalogDbContextDesignTimeFactoryTests
         using var dbContext = factory.CreateDbContext([]);
         var providerName = dbContext.Database.ProviderName;
         var connectionString = dbContext.Database.GetDbConnection().ConnectionString;
-        var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString);
 
         // Assert
         providerName.ShouldBe("Npgsql.EntityFrameworkCore.PostgreSQL");
-        connectionStringBuilder.Host.ShouldBe("localhost");
-        connectionStringBuilder.Database.ShouldBe("catalog-design-time");
+        connectionString.ShouldBe(string.Empty);
     }
 }

@@ -1740,6 +1740,7 @@
         "dependencies": {
           "Aspire.Hosting.AppHost": "[17.0.1, )",
           "Aspire.Hosting.Dotnet": "[17.0.1, )",
+          "Aspire.Hosting.EntityFrameworkCore": "[17.0.1-preview.1.26602.2, )",
           "Aspire.Hosting.PostgreSQL": "[17.0.1, )",
           "Aspire.Hosting.Redis": "[17.0.1, )",
           "PandaBear.SharedKernel.Aspire.Hosting": "[0.1.0-alpha.1448.1, )",
@@ -1918,12 +1919,27 @@
           "ViajantesTurismo.Catalog.Domain": "[0.1.0-alpha.0, )"
         }
       },
+      "viajantesturismo.databaseinitializer": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "[11.0.1, )",
+          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1448.1, )",
+          "ViajantesTurismo.Admin.Application": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Admin.Infrastructure": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Branding.Infrastructure": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Catalog.Infrastructure": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Management.Security": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )",
+          "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
+        }
+      },
       "viajantesturismo.management.security": {
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[11.0.1, )",
           "Microsoft.Extensions.Caching.Postgres": "[1.2.2, )",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
+          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
       "viajantesturismo.management.web": {
@@ -1951,20 +1967,6 @@
           "ViajantesTurismo.Branding.Contracts.Http": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Catalog.Contracts.Application": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Catalog.Contracts.Http": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Management.Security": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
-        }
-      },
-      "viajantesturismo.migrationservice": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Extensions.Hosting": "[11.0.1, )",
-          "PandaBear.SharedKernel.Branding": "[0.1.0-alpha.1448.1, )",
-          "ViajantesTurismo.Admin.Application": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Admin.Infrastructure": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Branding.Infrastructure": "[0.1.0-alpha.0, )",
-          "ViajantesTurismo.Catalog.Infrastructure": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Management.Security": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )",
           "ViajantesTurismo.ServiceDefaults": "[0.1.0-alpha.0, )"
@@ -2017,6 +2019,39 @@
         "requested": "[17.0.1, )",
         "resolved": "17.0.1",
         "contentHash": "hhDmy06vbGO8r10pP6hJXh5YF4ceP3dsbVWV/FTL0v87bcxPtcXcdDFDXLXU4/GPu08mKqhC02/Vxx6VwoSwVQ==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Uris": "9.0.0",
+          "Aspire.Hosting": "17.0.1",
+          "Google.Protobuf": "3.36.1",
+          "Grpc.AspNetCore": "2.83.0",
+          "Grpc.Net.ClientFactory": "2.83.0",
+          "Grpc.Tools": "2.83.0",
+          "Hex1b": "0.173.0",
+          "KubernetesClient": "19.0.2",
+          "MessagePack": "2.5.307",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.15",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.15",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15",
+          "Microsoft.Extensions.FileSystemGlobbing": "10.0.15",
+          "Microsoft.Extensions.Hosting": "10.0.15",
+          "Microsoft.Extensions.Http": "10.0.15",
+          "Microsoft.Extensions.Logging": "10.0.15",
+          "ModelContextProtocol": "1.4.1",
+          "Newtonsoft.Json": "13.0.4",
+          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0",
+          "Polly.Core": "8.7.0",
+          "Semver": "3.0.0",
+          "StreamJsonRpc": "2.25.29",
+          "System.IO.Hashing": "10.0.15",
+          "YamlDotNet": "18.1.0"
+        }
+      },
+      "Aspire.Hosting.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[17.0.1-preview.1.26602.2, )",
+        "resolved": "17.0.1-preview.1.26602.2",
+        "contentHash": "d8h6nw8i7JH7c9JMcX8CKXMYjXY/6HAk2Kao5JLK7vdQLHaNj3ZeqCHvSO5viRWSPITHAjFEaBj79bnZGh3+mg==",
         "dependencies": {
           "AspNetCore.HealthChecks.Uris": "9.0.0",
           "Aspire.Hosting": "17.0.1",

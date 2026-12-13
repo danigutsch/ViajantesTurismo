@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Branding.Infrastructure;
 
@@ -25,7 +26,7 @@ internal sealed class BrandingDbContextDesignTimeFactory : IDesignTimeDbContextF
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<BrandingDbContext>()
             .UseNpgsql(
-                "Host=localhost;Database=branding-design-time",
+                Environment.GetEnvironmentVariable($"ConnectionStrings__{ResourceNames.CatalogDatabase}"),
                 providerOptions => providerOptions.MigrationsHistoryTable(
                     "__EFMigrationsHistory_Branding",
                     schema: BrandingDbContext.MigrationsHistorySchemaName))

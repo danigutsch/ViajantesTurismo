@@ -11,7 +11,6 @@ public sealed class PostgreSqlMetricPrivacyTests(PostgreSqlTestServerFixture ser
     [InlineData("admin", false)]
     [InlineData("admin", true)]
     [InlineData("catalog", false)]
-    [InlineData("catalog", true)]
     [InlineData("management-security", false)]
     [InlineData("management-ticket-cache", false)]
     public async Task Registered_pools_export_bounded_dimensions_for_live_database_commands(string poolName, bool initialization)

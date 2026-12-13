@@ -11,7 +11,7 @@ public sealed partial class AdminSaveTests
         // Arrange
         var sources = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src");
         var files = Directory.EnumerateDirectories(sources, "ViajantesTurismo.Admin.*")
-            .Append(Path.Combine(sources, "ViajantesTurismo.MigrationService"))
+            .Append(Path.Combine(sources, "ViajantesTurismo.DatabaseInitializer"))
             .SelectMany(static project => AnalyzerSuppressionPolicyTestsHelpers.EnumerateRepositoryFiles(project, "*.cs"));
 
         // Act

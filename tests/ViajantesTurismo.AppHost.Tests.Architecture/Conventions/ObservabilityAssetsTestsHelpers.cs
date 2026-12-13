@@ -30,8 +30,8 @@ internal static partial class ObservabilityAssetsTestsHelpers
         "branding-invalidation-failures", "catalog-event-errors", "catalog-media-upload-failures",
         "catalog-media-upload-latency", "collector-export-failing",
         "collector-refusing-telemetry", "collector-self-telemetry-down", "customer-import-failures",
-        "customer-import-latency", "document-operation-failures", "http-5xx-ratio", "management-session-ticket-failures",
-        "migration-initialization-failed", "polling-batch-stalled", "unhandled-exceptions"
+        "customer-import-latency", "database-initialization-failed", "document-operation-failures", "http-5xx-ratio",
+        "management-session-ticket-failures", "polling-batch-stalled", "unhandled-exceptions"
     ];
 
     /// <summary>Datasource uids an alert rule query may use.</summary>
@@ -55,7 +55,7 @@ internal static partial class ObservabilityAssetsTestsHelpers
         ("admin_customer_import_duration_seconds_count", "import_outcome", "src/ViajantesTurismo.Admin.Api/Customers/Import/CustomerImportTelemetry.cs", ["completed", "rejected", "failed", "canceled"]),
         ("catalog_media_upload_attempts_total", "upload_outcome", "src/ViajantesTurismo.Catalog.Application/Media/MediaImageUploadMetrics.cs", ["accepted", "invalid_file", "scan_rejected", "scanner_unavailable", "gallery_conflict", "already_created", "storage_failed"]),
         ("catalog_media_upload_stage_duration_seconds_bucket", "upload_stage", "src/ViajantesTurismo.Catalog.Application/Media/MediaImageUploadMetrics.cs", ["scan", "store"]),
-        ("migration_database_initialization_duration_seconds_count", "migration_outcome", "src/ViajantesTurismo.MigrationService/DatabaseInitializationWorker.cs", ["success", "error", "cancelled"]),
+        ("database_initialization_duration_seconds_count", "database_initialization_outcome", "src/ViajantesTurismo.DatabaseInitializer/DatabaseInitializationWorker.cs", ["success", "error", "cancelled"]),
     ];
 
     /// <summary>Headings every dashboard purpose panel must contain.</summary>

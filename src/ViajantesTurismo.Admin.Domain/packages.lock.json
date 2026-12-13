@@ -108,6 +108,7 @@
           "PandaBear.SharedKernel.Results": "0.1.0-alpha.1448.1"
         }
       }
-    }
+    },
+    "net11.0/linux-x64": {}
   }
 }

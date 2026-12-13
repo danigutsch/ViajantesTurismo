@@ -88,7 +88,7 @@ the same Branding transaction.
 Implemented so far: the settings row carries `SourceEpoch` and `SourceRevision` (an optimistic
 concurrency token), each change appends a row to `branding."BrandingSettingsRevisions"` and enqueues
 the event in the same `SaveChanges`, and an unchanged save writes nothing. A writer holding a stale
-revision gets `409 Conflict` from Management `PUT`. MigrationService runs the one-time bootstrap after
+revision gets `409 Conflict` from Management `PUT`. DatabaseInitializer runs the one-time bootstrap after
 the Branding migrations: an existing valid row becomes revision 1, a missing row becomes the defaults at
 revision 1, and invalid persisted settings stop initialization.
 

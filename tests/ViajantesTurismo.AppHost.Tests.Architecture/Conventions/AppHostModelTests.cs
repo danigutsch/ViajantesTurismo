@@ -22,7 +22,7 @@ public sealed class AppHostModelTests
         // Assert
         AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.AdminDatabase);
         AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.CatalogDatabase);
-        AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.MigrationService);
+        AppHostModel.WaitedFor(catalogApi).ShouldContain(ResourceNames.DatabaseInitializer);
         AppHostModel.ConnectionResource(environment[$"ConnectionStrings__{ResourceNames.CatalogDatabase}"]).Name.ShouldBe(ResourceNames.CatalogDatabase);
     }
 
@@ -39,7 +39,7 @@ public sealed class AppHostModelTests
 
         // Assert
         AppHostModel.WaitedFor(web).ShouldContain(ResourceNames.SecurityDatabase);
-        AppHostModel.WaitedFor(web).ShouldContain(ResourceNames.MigrationService);
+        AppHostModel.WaitedFor(web).ShouldContain(ResourceNames.DatabaseInitializer);
         AppHostModel.ConnectionResource(environment[$"ConnectionStrings__{ResourceNames.SecurityDatabase}"]).Name.ShouldBe(ResourceNames.SecurityDatabase);
     }
 
@@ -57,7 +57,7 @@ public sealed class AppHostModelTests
         // Assert
         AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.AdminDatabase);
         AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.CatalogDatabase);
-        AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.MigrationService);
+        AppHostModel.WaitedFor(observability).ShouldContain(ResourceNames.DatabaseInitializer);
         environment.Keys.ShouldContain("ConnectionStrings__admin-index-health");
         environment.Keys.ShouldContain("ConnectionStrings__catalog-index-health");
         environment.Keys.ShouldNotContain($"ConnectionStrings__{ResourceNames.AdminDatabase}");
@@ -101,31 +101,31 @@ public sealed class AppHostModelTests
         builder.AddProductResources(HostedProfile.System);
         var web = AppHostTestBuilder.Project(builder, webName);
         var api = AppHostTestBuilder.Project(builder, apiName);
-        var migrations = AppHostTestBuilder.Project(builder, ResourceNames.MigrationService);
+        var initializer = AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer);
         var webEnvironment = await AppHostModel.EvaluateEnvironment(web, ct);
         var apiEnvironment = await AppHostModel.EvaluateEnvironment(api, ct);
-        var migrationEnvironment = await AppHostModel.EvaluateEnvironment(migrations, ct);
+        var initializerEnvironment = await AppHostModel.EvaluateEnvironment(initializer, ct);
 
         // Assert
         webEnvironment[HttpMaintenanceConfiguration.EnabledEnvironmentVariable].ShouldBe("true");
         apiEnvironment[HttpMaintenanceConfiguration.EnabledEnvironmentVariable].ShouldBe("true");
-        migrationEnvironment.Keys.ShouldNotContain(HttpMaintenanceConfiguration.EnabledEnvironmentVariable);
+        initializerEnvironment.Keys.ShouldNotContain(HttpMaintenanceConfiguration.EnabledEnvironmentVariable);
         web.Annotations.OfType<WaitAnnotation>().ShouldHaveSingleItem(wait => wait.Resource == api)
             .WaitType.ShouldBe(WaitType.WaitUntilStarted);
         AppHostModel.HasHttpHealthCheck(api, "/health").ShouldBeTrue();
-        AppHostModel.WaitedFor(api).ShouldContain(ResourceNames.MigrationService);
+        AppHostModel.WaitedFor(api).ShouldContain(ResourceNames.DatabaseInitializer);
     }
 
     [Fact]
-    public async Task Run_mode_starts_the_migration_service_in_development()
+    public async Task Run_mode_starts_the_database_initializer_in_development()
     {
         // Arrange
         var builder = AppHostTestBuilder.Create();
 
         // Act
         builder.AddProductResources(HostedProfile.System);
-        var migrations = AppHostTestBuilder.Project(builder, ResourceNames.MigrationService);
-        var environment = await AppHostModel.EvaluateEnvironment(migrations, TestContext.Current.CancellationToken);
+        var initializer = AppHostTestBuilder.Project(builder, ResourceNames.DatabaseInitializer);
+        var environment = await AppHostModel.EvaluateEnvironment(initializer, TestContext.Current.CancellationToken);
 
         // Assert
         environment["DOTNET_ENVIRONMENT"].ShouldBe("Development");

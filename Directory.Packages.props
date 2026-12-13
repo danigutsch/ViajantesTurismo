@@ -11,6 +11,7 @@
     <!-- Aspire hosting and service clients, plus S3 storage -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.EntityFrameworkCore" Version="17.0.1-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
@@ -23,7 +24,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
     <!--
       The .NET 11 upgrade selected MSBuild 18.12.2. An unpinned restore resolves Framework
-      18.9.6 through Roslyn MSBuild Workspaces and EF Design 11.0.1 in MigrationService,
+      18.9.6 through Roslyn MSBuild Workspaces and EF Design 11.0.1 in DatabaseInitializer,
       Management.Security and the three Infrastructure projects.
       Recheck after updating either dependency. Remove the pin when those projects
       resolve the selected MSBuild version on their own.

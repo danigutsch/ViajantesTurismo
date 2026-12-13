@@ -522,7 +522,8 @@ public required int Duration { get; init; }
 ### EF Core Migrations
 
 Create EF Core migrations from the model whenever possible. Use the owning project as both the
-migration project and startup project. Its design-time factory supplies a placeholder connection:
+migration project and startup project. Its design-time factory reads the connection string that Aspire supplies and
+needs none for the commands that only read the model:
 
 ```bash
 dotnet tool run dotnet-ef -- migrations add <MigrationName> \
@@ -545,9 +546,11 @@ dotnet tool run dotnet-ef -- migrations add <MigrationName> \
   instead of hardcoded per-language columns.
 - Keep generated migration files in source control with the model snapshot.
 
-Schema changes ship only as EF Core migrations; see
-[ADR-050](adr/20261212-schema-changes-ship-as-ef-core-migrations.md). The
-[migration service guide](../src/ViajantesTurismo.MigrationService/README.md#design-time-ef-core)
+Schema changes ship only as EF Core migrations, and no application applies them; see
+[ADR-050](adr/20261212-schema-changes-ship-as-ef-core-migrations.md). The AppHost applies them during a local run, and a
+deployment runs the published migration bundles or reviewed scripts. A new migration-owning context needs a resource in
+`DatabaseMigrationExtensions`; `DatabaseMigrationModelTests` fails without one. The
+[database initializer guide](../src/ViajantesTurismo.DatabaseInitializer/README.md#design-time-ef-core)
 lists the owning projects and the offline validation commands.
 
 #### Initial migrations and custom SQL
@@ -575,7 +578,7 @@ provider creates. Tests compare each copy with the provider, so a provider chang
 it. A later change to non-model DDL is a new migration with its own `migrationBuilder.Sql` call.
 
 A database created from another migration history cannot be upgraded. Local data is ephemeral by default, so stopping
-and starting `dotnet tool run aspire run` creates an empty PostgreSQL server and `MigrationService` applies the
+and starting `dotnet tool run aspire run` creates an empty PostgreSQL server and the AppHost applies the
 migrations. Recreate any volume kept with `AppHost:PersistentData` (see "Local data" in
 `src/ViajantesTurismo.AppHost/README.md`) and the `seaweedfs-data` volume, whose media objects point at rows of the
 removed database, for example with `podman volume rm seaweedfs-data`. Keep `clamav-definitions`, which only caches

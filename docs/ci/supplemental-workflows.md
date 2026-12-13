@@ -166,7 +166,7 @@ becomes a demonstrated contributor pain point.
 ## Release prep workflow
 
 A separate workflow (`.github/workflows/release-prep.yml`) validates the versioned Aspire resource
-model and prints the release's migration SQL without deploying, tagging, or publishing. It runs on
+model and builds the release's migration bundles and SQL without deploying, tagging, or publishing. It runs on
 relevant pull-request changes, including changes to EF Core migrations, and on manual dispatch.
 
 ### Release Prep
@@ -184,17 +184,18 @@ relevant pull-request changes, including changes to EF Core migrations, and on m
 2. Stage the pinned SharedKernel candidate and restore application dependencies and local tools
    through the shared CI prerequisite action.
 3. Run the pinned `dotnet release calculate` tool to calculate the application version.
-4. Generate one idempotent SQL script per migration-owning context with the pinned
-   `dotnet-ef migrations script --idempotent` command into `artifacts/aspire/release-prep/migrations/`.
-   Each script applies only the migrations a database has not recorded, so it shows the exact DDL of
-   the release for review. The scripts are build artifacts and are not committed.
+4. Run the pinned `aspire publish` command, which writes one migration bundle and one idempotent SQL
+   script per migration-owning context into `artifacts/aspire/release-prep/efmigrations/`. Both apply
+   only the migrations a database has not recorded. The script shows the exact DDL of the release for
+   review. The bundles only prove that they build; they are large and nothing deploys them from here, so
+   the workflow does not upload them. Nothing is committed.
 5. Run the pinned `aspire do publish-manifest` command with the computed version and source revision
    to export `artifacts/aspire/release-prep/aspire-manifest.json`.
-6. Require a nonempty manifest and upload it together with the migration scripts for review.
+6. Require a nonempty manifest and upload it together with the migration scripts.
 
 The manifest records the application resource model; it does not build deployment images or prove
-deployment readiness. No compute environment is configured, so the generic `aspire publish` pipeline
-would produce no deployment artifacts. The built-in manifest export provides explicit model evidence
+deployment readiness. No compute environment is configured, so `aspire publish` writes only the
+migration bundles and scripts. The built-in manifest export provides explicit model evidence
 without adding a deployment provider. See the official
 [manifest example](https://aspire.dev/integrations/custom-integrations/hosting-integrations/#publishing-and-resource-expressions).
 

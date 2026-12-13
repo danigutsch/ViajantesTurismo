@@ -15,7 +15,7 @@ public sealed class ServiceDefaultsTelemetryTests
     [Theory]
     [InlineData("ViajantesTurismo.Admin.Contracts.Clients")]
     [InlineData("ViajantesTurismo.Catalog")]
-    [InlineData("ViajantesTurismo.MigrationService.DatabaseInitializationWorker")]
+    [InlineData("ViajantesTurismo.DatabaseInitializer.DatabaseInitializationWorker")]
     public void Host_defaults_export_every_application_activity_source(string sourceName)
     {
         // Arrange
