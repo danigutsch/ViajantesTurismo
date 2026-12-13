@@ -159,4 +159,35 @@ public sealed class CreateBookingCommandHandlerOutcomeTests
         tour.Bookings.ShouldBeEmpty();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_refuses_a_booking_for_an_erased_customer(bool principalErased)
+    {
+        // Arrange
+        var tour = EntityBuilders.BuildTour();
+        var tours = new FakeTourStore();
+        tours.Add(tour);
+        var principal = EntityBuilders.BuildCustomer(null);
+        var companion = EntityBuilders.BuildCustomer(null);
+        var erased = principalErased ? principal : companion;
+        erased.Anonymize(DateTimeOffset.UnixEpoch).IsSuccess.ShouldBeTrue();
+        var customers = new FakeCustomerStore();
+        customers.Add(principal);
+        customers.Add(companion);
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreateBookingCommandHandler(
+            tours, customers, unitOfWork, new FakeTimeProvider(DateTimeOffset.UnixEpoch));
+        var command = new CreateBookingCommand(Guid.CreateVersion7(), tour.Id, principal.Id, BikeTypeDto.Regular,
+            companion.Id, BikeTypeDto.EBike, RoomTypeDto.DoubleOccupancy, DiscountTypeDto.None, 0m, null, null);
+
+        // Act
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ErrorDetails.ShouldBe(CustomerErrors.AnonymizedCustomerCannotBeBooked().ErrorDetails);
+        tour.Bookings.ShouldBeEmpty();
+        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+    }
 }

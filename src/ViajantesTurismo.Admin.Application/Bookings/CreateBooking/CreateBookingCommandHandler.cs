@@ -30,18 +30,18 @@ public sealed class CreateBookingCommandHandler(
             return TourErrors.TourNotFound().ConvertError<Guid>();
         }
 
-        var principalCustomer = await customerStore.GetById(command.PrincipalCustomerId, ct);
-        if (principalCustomer is null)
+        var principalBookable = await CheckBookable(command.PrincipalCustomerId, ct);
+        if (principalBookable.IsFailure)
         {
-            return CustomerErrors.CustomerNotFound().ConvertError<Guid>();
+            return principalBookable.ConvertError<Guid>();
         }
 
         if (command.CompanionCustomerId.HasValue)
         {
-            var companionCustomer = await customerStore.GetById(command.CompanionCustomerId.Value, ct);
-            if (companionCustomer is null)
+            var companionBookable = await CheckBookable(command.CompanionCustomerId.Value, ct);
+            if (companionBookable.IsFailure)
             {
-                return CustomerErrors.CustomerNotFound().ConvertError<Guid>();
+                return companionBookable.ConvertError<Guid>();
             }
         }
 
@@ -68,5 +68,11 @@ public sealed class CreateBookingCommandHandler(
         await unitOfWork.SaveEntities(ct);
 
         return Result.Ok(result.Value.Id);
+    }
+
+    private async Task<Result> CheckBookable(Guid customerId, CancellationToken ct)
+    {
+        var customer = await customerStore.GetById(customerId, ct);
+        return customer is null ? CustomerErrors.CustomerNotFound() : customer.CheckBookable();
     }
 }

@@ -23,8 +23,15 @@ internal sealed class SubjectRequestsScenario : IDisposable
         _transport = new RecordingHttpMessageHandler(Respond);
         _client = new HttpClient(_transport, disposeHandler: false) { BaseAddress = new Uri("https://admin.example.test") };
         context.Services.AddSingleton<ISubjectRequestApiClient>(new SubjectRequestApiClient(_client));
+        context.Services.AddSingleton<ICustomersApiClient>(Customers);
         context.Services.AddSingleton(TimeProvider.System);
     }
+
+    /// <summary>Gets the customers that can be looked up, which starts with the subject of the case.</summary>
+    public FakeCustomersApiClient Customers
+    {
+        get;
+    } = SubjectRequestsTestData.Customers();
 
     /// <summary>Gets the list payloads still to be returned.</summary>
     public Queue<string> Lists

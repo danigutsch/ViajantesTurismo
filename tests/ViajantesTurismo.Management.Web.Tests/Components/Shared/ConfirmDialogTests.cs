@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Web;
 using SharedKernel.Testing;
 namespace ViajantesTurismo.Management.Web.Tests.Components.Shared;
 
@@ -243,5 +244,39 @@ public sealed class ConfirmDialogTests : BunitContext
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll(".modal").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public async Task Confirm_dialog_is_announced_by_its_title_and_message_and_focuses_the_safe_choice()
+    {
+        // Arrange
+        var cut = Render<ConfirmDialog>();
+
+        // Act
+        _ = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message", title: "Title"));
+        await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
+
+        // Assert
+        var dialog = cut.Find("[role='dialog'][aria-modal='true']");
+        cut.Find($"#{dialog.GetAttribute("aria-labelledby")}").TextContent.ShouldBe("Title");
+        cut.Find($"#{dialog.GetAttribute("aria-describedby")}").TextContent.ShouldBe("Message");
+        JSInterop.VerifyFocusAsyncInvoke();
+    }
+
+    [Fact]
+    public async Task Confirm_dialog_is_cancelled_with_the_escape_key()
+    {
+        // Arrange
+        var cut = Render<ConfirmDialog>();
+        var resultTask = cut.InvokeAsync(() => cut.Instance.ShowAsync("Message"));
+        await cut.WaitForStateAsync(() => cut.FindAll(".modal").Count > 0);
+
+        // Act
+        await cut.Find("[role='dialog']").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        // Assert
+        var result = await resultTask;
+        result.ShouldBeFalse();
+        cut.FindAll(".modal").ShouldBeEmpty();
     }
 }

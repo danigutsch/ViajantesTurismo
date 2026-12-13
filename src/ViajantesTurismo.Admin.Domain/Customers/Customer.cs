@@ -87,6 +87,10 @@ public sealed partial class Customer : IEntity<Guid>
     /// <summary>Gets whether the customer was anonymized.</summary>
     public bool IsAnonymized => AnonymizedAt is not null;
 
+    /// <summary>Checks that the customer can travel on a booking.</summary>
+    /// <returns>Success, or a conflict when the customer was anonymized.</returns>
+    public Result CheckBookable() => IsAnonymized ? CustomerErrors.AnonymizedCustomerCannotBeBooked() : Result.Ok();
+
     /// <summary>
     /// Creates a customer after validating every profile value.
     /// </summary>

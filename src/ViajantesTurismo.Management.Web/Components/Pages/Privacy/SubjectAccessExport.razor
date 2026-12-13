@@ -1,0 +1,117 @@
+@using System.Text.Json
+
+<section aria-label="Access export" class="mb-4">
+    <h2 class="h5">Access export</h2>
+    <p>Generated @Export.GeneratedAt.UtcDateTime.ToString("u", CultureInfo.InvariantCulture) for customer @Export.SubjectCustomerId.ToString("D").</p>
+    <p>
+        <a class="btn btn-outline-primary" href="@_fileHref" download="@($"subject-access-export-{Export.CaseId:D}.json")">Save export file</a>
+    </p>
+    <h3 class="h6">Customer profile</h3>
+    @if (Export.Customer is { } profile)
+    {
+        @if (profile.IsAnonymized)
+        {
+            <p>This profile was anonymized after an erasure.</p>
+        }
+        <dl>
+            <dt>Name</dt>
+            <dd>@profile.FirstName @profile.LastName</dd>
+            <dt>Gender</dt>
+            <dd>@profile.Gender</dd>
+            <dt>Date of birth</dt>
+            <dd>@profile.BirthDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</dd>
+            <dt>Nationality</dt>
+            <dd>@profile.Nationality</dd>
+            <dt>Occupation</dt>
+            <dd>@profile.Occupation</dd>
+            <dt>Identification</dt>
+            <dd>@profile.NationalId (@profile.IdNationality)</dd>
+            <dt>E-mail</dt>
+            <dd>@profile.Email</dd>
+            <dt>Mobile</dt>
+            <dd>@profile.Mobile</dd>
+            <dt>Instagram</dt>
+            <dd>@Optional(profile.Instagram)</dd>
+            <dt>Facebook</dt>
+            <dd>@Optional(profile.Facebook)</dd>
+            <dt>Street</dt>
+            <dd>@profile.Street</dd>
+            <dt>Address complement</dt>
+            <dd>@Optional(profile.Complement)</dd>
+            <dt>Neighborhood</dt>
+            <dd>@profile.Neighborhood</dd>
+            <dt>Postal code</dt>
+            <dd>@profile.PostalCode</dd>
+            <dt>City</dt>
+            <dd>@profile.City</dd>
+            <dt>State</dt>
+            <dd>@profile.State</dd>
+            <dt>Country</dt>
+            <dd>@profile.Country</dd>
+            <dt>Weight</dt>
+            <dd>@profile.WeightKg.ToString(CultureInfo.InvariantCulture) kg</dd>
+            <dt>Height</dt>
+            <dd>@profile.HeightCentimeters.ToString(CultureInfo.InvariantCulture) cm</dd>
+            <dt>Bike</dt>
+            <dd>@profile.BikeType</dd>
+            <dt>Room</dt>
+            <dd>@profile.RoomType</dd>
+            <dt>Bed</dt>
+            <dd>@profile.BedType</dd>
+            <dt>Allergies</dt>
+            <dd>@Optional(profile.Allergies)</dd>
+            <dt>Medical information</dt>
+            <dd>@Optional(profile.AdditionalMedicalInfo)</dd>
+        </dl>
+        @if (profile.EmergencyContactWithheld || profile.CompanionWithheld)
+        {
+            <p>The emergency contact and companion identify other people and are withheld.</p>
+        }
+    }
+    else
+    {
+        <p>No customer profile remains for this customer.</p>
+    }
+    <h3 class="h6">Bookings</h3>
+    @if (Export.Bookings.Count == 0)
+    {
+        <p>No bookings name this customer.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var booking in Export.Bookings)
+            {
+                <li>Booking @booking.BookingId.ToString("D") · @booking.Status · @booking.Role@(booking.NotesWithheld ? " · notes withheld" : string.Empty)@(booking.FinancialRecordsRestricted ? " · financial records restricted" : string.Empty)</li>
+            }
+        </ul>
+    }
+    <h3 class="h6">Documents</h3>
+    @if (Export.Documents.Count == 0)
+    {
+        <p>No generated documents are linked to this customer.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var document in Export.Documents)
+            {
+                <li>@document.Type revision @document.Revision.ToString(CultureInfo.InvariantCulture) · @document.Status · document @document.DocumentId.ToString("D")</li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private string _fileHref = string.Empty;
+
+    /// <summary>Gets or sets the delivered export.</summary>
+    [Parameter, EditorRequired]
+    public required GetSubjectAccessExportDto Export { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() =>
+        _fileHref = "data:application/json;base64," + Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(Export, JsonSerializerOptions.Web));
+
+    private static string Optional(string? value) => string.IsNullOrWhiteSpace(value) ? "Not recorded" : value;
+}

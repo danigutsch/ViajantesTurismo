@@ -334,4 +334,9 @@ public static class CustomerErrors
     /// <returns>A conflict.</returns>
     public static Result AnonymizedCustomerCannotBeRevised() =>
         Result.Conflict(detail: "An anonymized customer cannot be revised. Create a new customer instead.");
+
+    /// <summary>Rejects an anonymized customer as a traveler, because nobody can be reached or identified any more.</summary>
+    /// <returns>A conflict.</returns>
+    public static Result AnonymizedCustomerCannotBeBooked() =>
+        Result.Conflict(detail: "An anonymized customer cannot be booked. Create a new customer instead.");
 }

@@ -99,7 +99,7 @@ public sealed class SubjectRequestsTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Request erasure").ClickAsync();
+        await SubjectErasurePage.ChooseAndConfirm(page, "Request erasure");
 
         // Assert
         scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
@@ -118,7 +118,7 @@ public sealed class SubjectRequestsTests : BunitContext
         var page = Render<SubjectRequests>();
 
         // Act
-        await page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent.Trim() == "Approve erasure").ClickAsync();
+        await SubjectErasurePage.ChooseAndConfirm(page, "Approve erasure");
 
         // Assert
         scenario.Actions.ShouldHaveSingleItem().Message.RequestUri.ShouldNotBeNull().AbsolutePath
