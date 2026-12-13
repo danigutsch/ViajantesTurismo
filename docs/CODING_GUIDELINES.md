@@ -546,11 +546,24 @@ dotnet tool run dotnet-ef -- migrations add <MigrationName> \
   instead of hardcoded per-language columns.
 - Keep generated migration files in source control with the model snapshot.
 
-Schema changes ship only as EF Core migrations, and no application applies them; see
-[ADR-050](adr/20261212-schema-changes-ship-as-ef-core-migrations.md). The AppHost applies them during a local run, and a
-deployment runs the published migration bundles or reviewed scripts. A new migration-owning context needs a resource in
-`DatabaseMigrationExtensions`; `DatabaseMigrationModelTests` fails without one. The
-[database initializer guide](../src/ViajantesTurismo.DatabaseInitializer/README.md#design-time-ef-core)
+Schema changes ship only as EF Core migrations. No application applies them, so application identities need no rights to
+change the schema. The AppHost applies them during a local run with `dotnet ef database update`, and
+`dotnet tool run aspire publish` writes a migration bundle and an idempotent SQL script for each context:
+
+- Deploy the bundle by default. It needs no SDK or source, takes EF Core's migration lock and runs EF Core seeding.
+- Deploy the script when somebody must approve or change the SQL first. It takes no migration lock and runs no EF Core
+  seeding.
+- Make a change that every database needs in the migration, with `migrationBuilder.Sql`. Then the bundle, the script and
+  the tests all contain it. Edit a script only for one particular database.
+
+The [deployment steps](../src/ViajantesTurismo.DatabaseInitializer/README.md#apply-migrations-in-a-deployment) describe
+how to run both. The
+[package guide](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Aspire.Hosting.EntityFrameworkCore/README.md#deploy-with-the-bundle-or-the-script)
+compares them.
+
+A new migration-owning context needs a `WithEFMigrations` call in the AppHost; `DatabaseMigrationModelTests` fails without
+one. EF Core restores a bundle for the runtime of the build machine, so the lock files of the projects in a bundle must
+list `linux-x64`. The [database initializer guide](../src/ViajantesTurismo.DatabaseInitializer/README.md#design-time-ef-core)
 lists the owning projects and the offline validation commands.
 
 #### Initial migrations and custom SQL

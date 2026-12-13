@@ -182,7 +182,8 @@ Promotion order:
 2. Calculate the release version with the existing release tooling.
 3. Publish immutable application artifacts and container images for that version.
 4. Deploy the same artifact version to each environment; do not rebuild between environments.
-5. Run the migration bundle of each context, then `DatabaseInitializer`, then the API and web services.
+5. Run the migration bundle or the reviewed script of each context, then `DatabaseInitializer`, then the API and web
+   services.
 6. Run smoke checks against the deployed endpoints before promoting to the next environment.
 
 Target environment assumptions:

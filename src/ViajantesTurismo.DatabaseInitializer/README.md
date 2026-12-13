@@ -57,12 +57,12 @@ starts. No separate command is needed.
 ## Apply migrations in a deployment
 
 `dotnet tool run aspire publish --output-path <folder>` writes two files per context to `<folder>/efmigrations`. No
-application applies them; [ADR-050](../../docs/adr/20261212-schema-changes-ship-as-ef-core-migrations.md) explains why.
+application applies them. For each context, run the bundle or the script, not both.
 
 | File | Use |
 | --- | --- |
 | `<context>-migrations` | Migration bundle for Linux x64. It needs the ASP.NET Core runtime, but no SDK or source. |
-| `<context>-migrations.sql` | Idempotent script. Use it for review, or with `psql` when the SQL needs approval or edits. |
+| `<context>-migrations.sql` | Idempotent script for `psql`. Use it when somebody must approve or change the SQL first. |
 
 | Bundle | Connection string variable |
 | --- | --- |
@@ -75,8 +75,18 @@ Run every bundle, without arguments, with an identity that may change the schema
 variable from its secret store. The bundles also accept `--connection`, but an argument is visible in the process list.
 
 A bundle exits nonzero when a migration fails. Correct the cause and run it again: the history table of the context
-records the applied migrations, so it continues with the first pending one. After all bundles succeed, run this service,
-then the applications.
+records the applied migrations, so it continues with the first pending one.
+
+By default `psql` continues after an error and exits with 0, so run a script with `ON_ERROR_STOP`:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f admin-migrations.sql
+```
+
+A script takes no migration lock, so run only one at a time against a database. An edit in a script is unknown to the
+migrations and the tests; make a change that every database needs in the migration instead.
+
+After the migrations of all contexts succeed, run this service, then the applications.
 
 ## Execution
 

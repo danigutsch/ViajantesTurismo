@@ -70,14 +70,16 @@
         <BookingFinancialPager Label="Reconciliation history pages" Window="Window(BookingFinancialSection.Reconciliations)" Changed="page => Browse(BookingFinancialSection.Reconciliations, page)" Disabled="@Blocked" />
         @foreach (var reconciliation in _history.Reconciliations)
         {
-            @if (RequiresAttention(reconciliation.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
-            <p>@reconciliation.Id: receipt @reconciliation.ReceiptId, @reconciliation.Credit @Owed; creator @reconciliation.Approval.CreatedBy; approved @reconciliation.Approval.ApprovedAt. @if (reconciliation.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(reconciliation.Approval.ActiveStaffCount)</span> }</p>
-            <AuthorizeView Roles="Admin" Context="reconciliationAdmin">
-                @if (reconciliation.Approval.ApprovedAt is null) { <button type="button" @onclick="() => SelectReconciliation(reconciliation)">Approve reconciliation</button> }
-                @if (OffersIndependentReview && reconciliation.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", reconciliation.Id, $"Reconciliation {reconciliation.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
-            </AuthorizeView>
-            <ul>@foreach (var (index, selection) in reconciliation.Allocations.Index()) { <li @key="index">@selection.TargetId: @selection.Amount @Owed</li> }</ul>
-            <BookingFinancialPager Label="@($"Reconciliation {reconciliation.Id} selection pages")" Window="Window(BookingFinancialSection.ReconciliationSelections, reconciliation.Id)" Changed="page => Browse(BookingFinancialSection.ReconciliationSelections, page, reconciliation.Id)" Disabled="@Blocked" />
+            <div @key="reconciliation.Id">
+                @if (RequiresAttention(reconciliation.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
+                <p>@reconciliation.Id: receipt @reconciliation.ReceiptId, @reconciliation.Credit @Owed; creator @reconciliation.Approval.CreatedBy; approved @reconciliation.Approval.ApprovedAt. @if (reconciliation.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(reconciliation.Approval.ActiveStaffCount)</span> }</p>
+                <AuthorizeView Roles="Admin" Context="reconciliationAdmin">
+                    @if (reconciliation.Approval.ApprovedAt is null) { <button type="button" @onclick="() => SelectReconciliation(reconciliation)">Approve reconciliation</button> }
+                    @if (OffersIndependentReview && reconciliation.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", reconciliation.Id, $"Reconciliation {reconciliation.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
+                </AuthorizeView>
+                <ul>@foreach (var (index, selection) in reconciliation.Allocations.Index()) { <li @key="index">@selection.TargetId: @selection.Amount @Owed</li> }</ul>
+                <BookingFinancialPager Label="@($"Reconciliation {reconciliation.Id} selection pages")" Window="Window(BookingFinancialSection.ReconciliationSelections, reconciliation.Id)" Changed="page => Browse(BookingFinancialSection.ReconciliationSelections, page, reconciliation.Id)" Disabled="@Blocked" />
+            </div>
         }
         <h2>Allocation history</h2>
         <BookingFinancialPager Label="Allocation history pages" Window="Window(BookingFinancialSection.Allocations)" Changed="page => Browse(BookingFinancialSection.Allocations, page)" Disabled="@Blocked" />
@@ -87,18 +89,20 @@
         <BookingFinancialPager Label="Refund record pages" Window="Window(BookingFinancialSection.Refunds)" Changed="page => Browse(BookingFinancialSection.Refunds, page)" Disabled="@Blocked" />
         @foreach (var refund in _history.Refunds)
         {
-            @if (RequiresAttention(refund.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
-            <p>Transfer reference: @RefundReference(refund).</p><p>@refund.Id: receipt @refund.ReceiptId; original cash basis @refund.OriginalCashBasis; @Owed credit reversed @refund.CreditReversed; actual settlement @refund.ActualSettlement; FX difference @refund.FxDifference; performed @refund.PerformedAt. Corrected: @refund.Corrected. Creator @refund.Approval.CreatedBy; approver @refund.Approval.ApprovedBy. @if (refund.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(refund.Approval.ActiveStaffCount)</span> }</p>
-            <AuthorizeView Roles="Admin" Context="refundAdmin">
-                @if (refund.Approval.ApprovedAt is null) { <button type="button" @onclick='() => Select("refund", refund.Id, $"Refund {refund.Id}: actual {refund.ActualSettlement}, reverse {refund.CreditReversed} {Owed} credit", FinancialReasonDto.RefundPerformed)'>Approve refund record</button> }
-                else if (!refund.Corrected) { <button type="button" @onclick='() => Select("correct", refund.Id, $"Correct refund record {refund.Id}. This does not perform a return transfer. Release conflicting allocations before restoring reversed credit.", FinancialReasonDto.RefundRecordError)'>Correct erroneous refund record</button> }
-                @if (OffersIndependentReview && refund.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", refund.Id, $"Refund {refund.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
-            </AuthorizeView>
-            @if (refund.ReversedAllocations.Count > 0)
-            {
-                <ul>@foreach (var (index, selection) in refund.ReversedAllocations.Index()) { <li @key="index">@selection.TargetId: @selection.Amount @Owed reversed</li> }</ul>
-            }
-            <BookingFinancialPager Label="@($"Refund {refund.Id} reversed allocation pages")" Window="Window(BookingFinancialSection.RefundSelections, refund.Id)" Changed="page => Browse(BookingFinancialSection.RefundSelections, page, refund.Id)" Disabled="@Blocked" />
+            <div @key="refund.Id">
+                @if (RequiresAttention(refund.Id)) { <strong>Attention requested; existing approval remains active.</strong> }
+                <p>Transfer reference: @RefundReference(refund).</p><p>@refund.Id: receipt @refund.ReceiptId; original cash basis @refund.OriginalCashBasis; @Owed credit reversed @refund.CreditReversed; actual settlement @refund.ActualSettlement; FX difference @refund.FxDifference; performed @refund.PerformedAt. Corrected: @refund.Corrected. Creator @refund.Approval.CreatedBy; approver @refund.Approval.ApprovedBy. @if (refund.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(refund.Approval.ActiveStaffCount)</span> }</p>
+                <AuthorizeView Roles="Admin" Context="refundAdmin">
+                    @if (refund.Approval.ApprovedAt is null) { <button type="button" @onclick='() => Select("refund", refund.Id, $"Refund {refund.Id}: actual {refund.ActualSettlement}, reverse {refund.CreditReversed} {Owed} credit", FinancialReasonDto.RefundPerformed)'>Approve refund record</button> }
+                    else if (!refund.Corrected) { <button type="button" @onclick='() => Select("correct", refund.Id, $"Correct refund record {refund.Id}. This does not perform a return transfer. Release conflicting allocations before restoring reversed credit.", FinancialReasonDto.RefundRecordError)'>Correct erroneous refund record</button> }
+                    @if (OffersIndependentReview && refund.Approval.CreatedBy != _actor) { <button type="button" @onclick='() => Select("review", refund.Id, $"Refund {refund.Id}", FinancialReasonDto.ReviewAccepted)'>Independent review</button> }
+                </AuthorizeView>
+                @if (refund.ReversedAllocations.Count > 0)
+                {
+                    <ul>@foreach (var (index, selection) in refund.ReversedAllocations.Index()) { <li @key="index">@selection.TargetId: @selection.Amount @Owed reversed</li> }</ul>
+                }
+                <BookingFinancialPager Label="@($"Refund {refund.Id} reversed allocation pages")" Window="Window(BookingFinancialSection.RefundSelections, refund.Id)" Changed="page => Browse(BookingFinancialSection.RefundSelections, page, refund.Id)" Disabled="@Blocked" />
+            </div>
         }
         <h2>Reversals, releases and corrections</h2>
         <BookingFinancialPager Label="Financial reversal pages" Window="Window(BookingFinancialSection.Reversals)" Changed="page => Browse(BookingFinancialSection.Reversals, page)" Disabled="@Blocked" />
