@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Contracts;
@@ -42,6 +43,8 @@ internal static class RedactedContractExamples
         {
             { allocation, "InstallmentAllocationDto [redacted]" },
             { recipient, "PaymentRecipientDto [redacted]" },
+            { PaymentApplicationInputs.UsBankAccount, "UsBankAccountDto [redacted]" },
+            { PaymentApplicationInputs.UsBankAccount.BankAddress, "PaymentAddressDto [redacted]" },
             { account, "GetPaymentAccountDto [redacted]" },
             { new GetPaymentAccountDetailsDto { Account = account, Recipient = recipient }, "GetPaymentAccountDetailsDto [redacted]" },
             { new CreatePaymentAccountDto { Label = "Private account label", Recipient = recipient }, "CreatePaymentAccountDto [redacted]" },

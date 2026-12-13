@@ -163,8 +163,18 @@ internal static class PaymentStoredShapeData
         }
         """;
 
+    /// <summary>The address of the bank in <see cref="UsBank" />.</summary>
+    public static PaymentAddressState BankAddress { get; } = new("270 Park Avenue", "New York", "NY", "10017", "US");
+
+    /// <summary>A US bank account snapshot with every field filled except the optional state of the recipient address.</summary>
+    public static UsBankAccountState UsBank
+    {
+        get;
+    } = new("654321", UsAccountType.Savings, "021000021", "026009593", "CHASUS33", "Example Bank",
+        BankAddress, new PaymentAddressState("Rua Augusta 100", "Lisboa", null, "1100-053", "PT"));
+
     private static readonly PaymentRecipientState Recipient = new(PaymentAccountKind.Iban, "Recipient", "DE89370400440532013000", "COBADEFFXXX",
-        PixKeyType.Cpf, "pix-key", "12345678", "0001", "123456", BrazilianAccountType.Savings, "tax-id", Currency.Eur);
+        PixKeyType.Cpf, "pix-key", "12345678", "0001", "123456", BrazilianAccountType.Savings, "tax-id", UsBank, Currency.Eur);
 
     /// <summary>A payment account snapshot with one verified revision and one review.</summary>
     public static PaymentAccountState Account => new(1, Id(1), 3, "Account", PaymentAccountStatus.Verified,
@@ -195,6 +205,16 @@ internal static class PaymentStoredShapeData
                 "AccountNumber": "123456",
                 "AccountType": 3,
                 "TaxId": "tax-id",
+                "UsBank": {
+                  "AccountNumber": "654321",
+                  "AccountType": 2,
+                  "AchRoutingNumber": "021000021",
+                  "WireRoutingNumber": "026009593",
+                  "Bic": "CHASUS33",
+                  "BankName": "Example Bank",
+                  "BankAddress": { "Street": "270 Park Avenue", "City": "New York", "State": "NY", "PostalCode": "10017", "Country": "US" },
+                  "RecipientAddress": { "Street": "Rua Augusta 100", "City": "Lisboa", "State": null, "PostalCode": "1100-053", "Country": "PT" }
+                },
                 "SettlementCurrency": "EUR"
               },
               "CreatedBy": "creator",
@@ -269,6 +289,16 @@ internal static class PaymentStoredShapeData
             "AccountNumber": "123456",
             "AccountType": 3,
             "TaxId": "tax-id",
+            "UsBank": {
+              "AccountNumber": "654321",
+              "AccountType": 2,
+              "AchRoutingNumber": "021000021",
+              "WireRoutingNumber": "026009593",
+              "Bic": "CHASUS33",
+              "BankName": "Example Bank",
+              "BankAddress": { "Street": "270 Park Avenue", "City": "New York", "State": "NY", "PostalCode": "10017", "Country": "US" },
+              "RecipientAddress": { "Street": "Rua Augusta 100", "City": "Lisboa", "State": null, "PostalCode": "1100-053", "Country": "PT" }
+            },
             "SettlementCurrency": "EUR"
           },
           "CreatedBy": "creator",

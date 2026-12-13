@@ -36,13 +36,15 @@ public sealed class PaymentRecipientDetails : ValueObject
     public BrazilianAccountType BankAccountType => _state.AccountType;
     /// <summary>Gets the sensitive account holder taxpayer identifier. Do not log.</summary>
     public string? HolderTaxId => _state.TaxId;
+    /// <summary>Gets the sensitive US bank account for explicitly authorized instruction rendering. Do not log.</summary>
+    public UsBankAccount? UsBank => _state.UsBank is { } value ? UsBankAccount.Restore(value).Value : null;
 
     /// <summary>Gets a display-only masked identifier without the recipient name.</summary>
     public string MaskedIdentifier
     {
         get
         {
-            var value = _state.Iban ?? _state.PixKey ?? _state.AccountNumber ?? string.Empty;
+            var value = _state.Iban ?? _state.PixKey ?? _state.AccountNumber ?? _state.UsBank?.AccountNumber ?? string.Empty;
             return value.Length > 4 ? "…" + value[^4..] : new string('*', value.Length);
         }
     }
@@ -54,7 +56,7 @@ public sealed class PaymentRecipientDetails : ValueObject
     /// <param name="settlementCurrency">The bank-checked account currency.</param>
     /// <returns>Validated details or an input-independent failure.</returns>
     public static Result<PaymentRecipientDetails> CreateIban(string recipientName, string? iban, string? bic, Currency settlementCurrency) =>
-        Restore(new PaymentRecipientState(PaymentAccountKind.Iban, recipientName, iban, bic, PixKeyType.None, null, null, null, null, BrazilianAccountType.None, null, settlementCurrency));
+        Restore(new PaymentRecipientState(PaymentAccountKind.Iban, recipientName, iban, bic, PixKeyType.None, null, null, null, null, BrazilianAccountType.None, null, null, settlementCurrency));
 
     /// <summary>Creates a recipient addressed through an explicitly selected Pix key type.</summary>
     /// <param name="recipientName">The recipient's bank-recorded name.</param>
@@ -62,7 +64,7 @@ public sealed class PaymentRecipientDetails : ValueObject
     /// <param name="key">The canonical key.</param>
     /// <returns>Validated details or an input-independent failure.</returns>
     public static Result<PaymentRecipientDetails> CreatePix(string recipientName, PixKeyType keyType, string? key) =>
-        Restore(new PaymentRecipientState(PaymentAccountKind.Pix, recipientName, null, null, keyType, key, null, null, null, BrazilianAccountType.None, null, Currency.Brl));
+        Restore(new PaymentRecipientState(PaymentAccountKind.Pix, recipientName, null, null, keyType, key, null, null, null, BrazilianAccountType.None, null, null, Currency.Brl));
 
     /// <summary>Creates Brazilian bank details using BCB DICT field formats and taxpayer check digits.</summary>
     /// <param name="recipientName">The recipient's bank-recorded name.</param>
@@ -74,34 +76,36 @@ public sealed class PaymentRecipientDetails : ValueObject
     /// <returns>Validated details; bank-specific account ownership/checks still require attestation.</returns>
     public static Result<PaymentRecipientDetails> CreateBrazilian(
         string recipientName, string? ispb, string? branch, string? accountNumber, BrazilianAccountType accountType, string? taxId) =>
-        Restore(new PaymentRecipientState(PaymentAccountKind.BrazilianBank, recipientName, null, null, PixKeyType.None, null, ispb, branch, accountNumber, accountType, taxId, Currency.Brl));
+        Restore(new PaymentRecipientState(PaymentAccountKind.BrazilianBank, recipientName, null, null, PixKeyType.None, null, ispb, branch, accountNumber, accountType, taxId, null, Currency.Brl));
+
+    /// <summary>Creates a recipient that receives US dollars in a US bank account.</summary>
+    /// <param name="recipientName">The recipient's bank-recorded name.</param>
+    /// <param name="account">The account details to validate.</param>
+    /// <returns>Validated details or an input-independent failure for every field to correct.</returns>
+    public static Result<PaymentRecipientDetails> CreateUsBank(string recipientName, UsBankAccountState account) =>
+        Restore(new PaymentRecipientState(PaymentAccountKind.UsBank, recipientName, null, null, PixKeyType.None, null, null, null, null, BrazilianAccountType.None, null, account, Currency.Usd));
 
     /// <summary>Exports the immutable snapshot that persistence stores with an instruction. It holds recipient details: protect it and do not log it.</summary>
     public PaymentRecipientState ExportState() => _state;
 
-    /// <summary>Validates untrusted persisted state and rebuilds the recipient details, failing when invalid.</summary>
+    /// <summary>Validates entered or persisted details, including that they carry the fields of the selected rail only, and fails when invalid.</summary>
     public static Result<PaymentRecipientDetails> Restore(PaymentRecipientState? state)
     {
-        if (state is null || !FinancialCurrencies.IsSupported(state.SettlementCurrency) || string.IsNullOrWhiteSpace(state.RecipientName)
-            || state.RecipientName.Length > AdminDomainLimits.MaxNameLength
-            || state.RecipientName.Any(char.IsControl) || state.RecipientName != state.RecipientName.Trim())
+        if (state is null || !FinancialCurrencies.IsSupported(state.SettlementCurrency) || !IsCleanName(state.RecipientName))
         {
             return PaymentAccountErrors.Invalid("recipientName").ConvertError<PaymentRecipientDetails>();
         }
 
+        if (state.Kind == PaymentAccountKind.UsBank && HasOnlyUsBankFields(state))
+        {
+            return RestoreUsBank(state, state.UsBank!);
+        }
+
         var valid = state.Kind switch
         {
-            PaymentAccountKind.Iban => Iban.Create(state.Iban).IsSuccess && Bic.Create(state.Bic).IsSuccess
-                && state.PixKey is null && state.PixType == PixKeyType.None && BankFieldsEmpty(state),
-            PaymentAccountKind.Pix => state.SettlementCurrency == Currency.Brl && PixKey.Create(state.PixType, state.PixKey).IsSuccess
-                && state.Iban is null && state.Bic is null && BankFieldsEmpty(state),
-            PaymentAccountKind.BrazilianBank => state.SettlementCurrency == Currency.Brl && CanonicalAlphanumeric(state.Ispb, 8, 8)
-                && (state.Branch is null || state.Branch.Length is >= 1 and <= 4
-                    && state.Branch.All(char.IsAsciiDigit))
-                && CanonicalAlphanumeric(state.AccountNumber, 1, 20)
-                && state.AccountType is BrazilianAccountType.Checking or BrazilianAccountType.Salary or BrazilianAccountType.Savings or BrazilianAccountType.Payment
-                && (Cpf.Create(state.TaxId).IsSuccess || Cnpj.Create(state.TaxId).IsSuccess)
-                && state.Iban is null && state.Bic is null && state.PixKey is null && state.PixType == PixKeyType.None,
+            PaymentAccountKind.Iban => IsIban(state),
+            PaymentAccountKind.Pix => IsPix(state),
+            PaymentAccountKind.BrazilianBank => IsBrazilianBank(state),
             _ => false
         };
 
@@ -118,7 +122,45 @@ public sealed class PaymentRecipientDetails : ValueObject
         yield return _state;
     }
 
-    private static bool BankFieldsEmpty(PaymentRecipientState state) =>
+    private static Result<PaymentRecipientDetails> RestoreUsBank(PaymentRecipientState state, UsBankAccountState usBank)
+    {
+        var account = UsBankAccount.Restore(usBank);
+        return account.IsFailure
+            ? account.ConvertError<UsBankAccount, PaymentRecipientDetails>()
+            : Result.Ok(new PaymentRecipientDetails(state with
+            {
+                UsBank = account.Value.ExportState()
+            }));
+    }
+
+    private static bool IsCleanName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= AdminDomainLimits.MaxNameLength && !name.Any(char.IsControl) && name == name.Trim();
+
+    private static bool IsIban(PaymentRecipientState state) =>
+        Iban.Create(state.Iban).IsSuccess && Bic.Create(state.Bic).IsSuccess
+        && PixFieldsEmpty(state) && BrazilianFieldsEmpty(state) && state.UsBank is null;
+
+    private static bool IsPix(PaymentRecipientState state) =>
+        state.SettlementCurrency == Currency.Brl && PixKey.Create(state.PixType, state.PixKey).IsSuccess
+        && IbanFieldsEmpty(state) && BrazilianFieldsEmpty(state) && state.UsBank is null;
+
+    private static bool IsBrazilianBank(PaymentRecipientState state) =>
+        state.SettlementCurrency == Currency.Brl && CanonicalAlphanumeric(state.Ispb, 8, 8)
+        && (state.Branch is null || (state.Branch.Length is >= 1 and <= 4 && state.Branch.All(char.IsAsciiDigit)))
+        && CanonicalAlphanumeric(state.AccountNumber, 1, 20)
+        && state.AccountType is BrazilianAccountType.Checking or BrazilianAccountType.Salary or BrazilianAccountType.Savings or BrazilianAccountType.Payment
+        && (Cpf.Create(state.TaxId).IsSuccess || Cnpj.Create(state.TaxId).IsSuccess)
+        && IbanFieldsEmpty(state) && PixFieldsEmpty(state) && state.UsBank is null;
+
+    private static bool HasOnlyUsBankFields(PaymentRecipientState state) =>
+        state.SettlementCurrency == Currency.Usd && state.UsBank is not null
+        && IbanFieldsEmpty(state) && PixFieldsEmpty(state) && BrazilianFieldsEmpty(state);
+
+    private static bool IbanFieldsEmpty(PaymentRecipientState state) => state.Iban is null && state.Bic is null;
+
+    private static bool PixFieldsEmpty(PaymentRecipientState state) => state.PixKey is null && state.PixType == PixKeyType.None;
+
+    private static bool BrazilianFieldsEmpty(PaymentRecipientState state) =>
         state.Ispb is null && state.Branch is null && state.AccountNumber is null
         && state.AccountType == BrazilianAccountType.None && state.TaxId is null;
 

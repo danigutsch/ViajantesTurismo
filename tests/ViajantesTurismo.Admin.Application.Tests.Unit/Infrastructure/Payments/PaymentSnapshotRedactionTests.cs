@@ -29,6 +29,8 @@ public sealed class PaymentSnapshotRedactionTests
         PaymentStoredShapeData.Account,
         PaymentStoredShapeData.Account.Revisions[0],
         PaymentStoredShapeData.Account.Revisions[0].Recipient,
+        PaymentStoredShapeData.UsBank,
+        PaymentStoredShapeData.BankAddress,
         PaymentStoredShapeData.Account.Reviews[0],
         PaymentStoredShapeData.Instruction.Terms,
         PaymentStoredShapeData.Instruction.Terms.Installments[0]

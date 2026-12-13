@@ -1,0 +1,79 @@
+@* The fields of a US bank account. The Admin API validates them and reports each wrong field under the name of its form property. *@
+<p>Settlement currency: USD. Copy the details from the bank's own transfer instructions; independent checking is still required.</p>
+<FormField Label="Account number (no spaces or hyphens)" InputId="us-account-number" For="() => Model.AccountNumber" Required>
+    <InputText id="us-account-number" class="form-control" autocomplete="off" maxlength="17" @bind-Value="Model.AccountNumber" @attributes="context" />
+</FormField>
+<FormField Label="Account type" InputId="us-account-type" For="() => Model.UsAccountType" Required>
+    <InputSelect id="us-account-type" class="form-select" @bind-Value="Model.UsAccountType" @attributes="context">
+        <option value="@UsAccountTypeDto.Checking">Checking</option>
+        <option value="@UsAccountTypeDto.Savings">Savings</option>
+    </InputSelect>
+</FormField>
+<p id="us-routing-help" class="form-text">Banks may use different routing numbers for ACH and for wires, and the wrong one can make a transfer fail. Enter each number that the bank gives; at least one is required.</p>
+<FormField Label="Routing number for ACH transfers" InputId="us-ach-routing" For="() => Model.AchRoutingNumber" DescribedBy="us-routing-help">
+    <InputText id="us-ach-routing" class="form-control" autocomplete="off" maxlength="9" inputmode="numeric" @bind-Value="Model.AchRoutingNumber" @attributes="context" />
+</FormField>
+<FormField Label="Routing number for wire transfers" InputId="us-wire-routing" For="() => Model.WireRoutingNumber" DescribedBy="us-routing-help">
+    <InputText id="us-wire-routing" class="form-control" autocomplete="off" maxlength="9" inputmode="numeric" @bind-Value="Model.WireRoutingNumber" @attributes="context" />
+</FormField>
+<FormField Label="BIC/SWIFT for transfers from abroad (if the bank has one)" InputId="us-bic" For="() => Model.Bic">
+    <InputText id="us-bic" class="form-control" autocomplete="off" maxlength="11" @bind-Value="Model.Bic" @attributes="context" />
+</FormField>
+<FormField Label="Bank name" InputId="us-bank-name" For="() => Model.BankName" Required>
+    <InputText id="us-bank-name" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.BankName" @attributes="context" />
+</FormField>
+<fieldset>
+    <legend class="h6">Bank address</legend>
+    <FormField Label="Street and number" InputId="us-bank-street" For="() => Model.BankStreet" Required>
+        <InputText id="us-bank-street" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.BankStreet" @attributes="context" />
+    </FormField>
+    <FormField Label="City" InputId="us-bank-city" For="() => Model.BankCity" Required>
+        <InputText id="us-bank-city" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.BankCity" @attributes="context" />
+    </FormField>
+    <FormField Label="State" InputId="us-bank-state" For="() => Model.BankState" Required>
+        <InputText id="us-bank-state" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.BankState" @attributes="context" />
+    </FormField>
+    <FormField Label="ZIP code" InputId="us-bank-postal-code" For="() => Model.BankPostalCode" Required>
+        <InputText id="us-bank-postal-code" class="form-control" autocomplete="off" maxlength="@PostalAddress.MaxPostalCodeLength" @bind-Value="Model.BankPostalCode" @attributes="context" />
+    </FormField>
+    <FormField Label="Country" InputId="us-bank-country" For="() => Model.BankCountry" Required>
+        <InputSelect id="us-bank-country" class="form-select" @bind-Value="Model.BankCountry" @attributes="context">
+            <option value="">Select a country</option>
+            @foreach (var country in CountryCode.AllByEnglishName)
+            {
+                <option @key="country.Value" value="@country.Value">@country.EnglishName</option>
+            }
+        </InputSelect>
+    </FormField>
+</fieldset>
+<fieldset>
+    <legend class="h6">Recipient address</legend>
+    <FormField Label="Street and number" InputId="us-recipient-street" For="() => Model.RecipientStreet" Required>
+        <InputText id="us-recipient-street" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.RecipientStreet" @attributes="context" />
+    </FormField>
+    <FormField Label="City" InputId="us-recipient-city" For="() => Model.RecipientCity" Required>
+        <InputText id="us-recipient-city" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.RecipientCity" @attributes="context" />
+    </FormField>
+    <FormField Label="State or region (required in the United States)" InputId="us-recipient-state" For="() => Model.RecipientState">
+        <InputText id="us-recipient-state" class="form-control" autocomplete="off" maxlength="@ContractConstants.MaxNameLength" @bind-Value="Model.RecipientState" @attributes="context" />
+    </FormField>
+    <FormField Label="Postal code" InputId="us-recipient-postal-code" For="() => Model.RecipientPostalCode" Required>
+        <InputText id="us-recipient-postal-code" class="form-control" autocomplete="off" maxlength="@PostalAddress.MaxPostalCodeLength" @bind-Value="Model.RecipientPostalCode" @attributes="context" />
+    </FormField>
+    <FormField Label="Country" InputId="us-recipient-country" For="() => Model.RecipientCountry" Required>
+        <InputSelect id="us-recipient-country" class="form-select" @bind-Value="Model.RecipientCountry" @attributes="context">
+            <option value="">Select a country</option>
+            @foreach (var country in CountryCode.AllByEnglishName)
+            {
+                <option @key="country.Value" value="@country.Value">@country.EnglishName</option>
+            }
+        </InputSelect>
+    </FormField>
+</fieldset>
+
+@code {
+    /// <summary>Gets or sets the form that the fields edit.</summary>
+    [Parameter]
+    [EditorRequired]
+    public required PaymentAccountFormModel Model { get; set; }
+}

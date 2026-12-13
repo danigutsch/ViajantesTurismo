@@ -195,6 +195,48 @@ public sealed class PaymentProtectedStatePostgreSqlTests(PostgreSqlTestServerFix
     }
 
     [Fact]
+    public async Task Sensitive_account_details_reveal_the_stored_us_bank_account()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlPaymentScenario.Create(fixture, ct);
+        var usBank = new UsBankAccountState(
+            "000123456789", UsAccountType.Savings, "021000021", "026009593", "CHASUS33", "Example Bank",
+            new PaymentAddressState("270 Park Avenue", "New York", "NY", "10017", "US"),
+            new PaymentAddressState("Rua Augusta 100", "Lisboa", null, "1100-053", "PT"));
+        var account = PaymentAccount.Create(
+            Guid.CreateVersion7(), "Dollar account", PaymentRecipientDetails.CreateUsBank("Recipient", usBank).Value, "owner", scenario.Clock.GetUtcNow()).Value;
+        await using (var writer = scenario.Open())
+        {
+            await writer.Migrate(ct);
+            await writer.SeedAccount(account, ct);
+        }
+
+        await using var reader = scenario.Open();
+
+        // Act
+        var details = await reader.Accounts.GetSensitiveDetails(account.Id, "admin", ct);
+
+        // Assert
+        var found = details.ShouldNotBeNull();
+        found.Account.MaskedIdentifier.ShouldBe("…6789");
+        found.Recipient.Kind.ShouldBe(PaymentAccountKindDto.UsBank);
+        found.Recipient.SettlementCurrency.ShouldBe("USD");
+        found.Recipient.AccountNumber.ShouldBeNull();
+        found.Recipient.UsBankAccount.ShouldBe(new UsBankAccountDto
+        {
+            AccountNumber = "000123456789",
+            AccountType = UsAccountTypeDto.Savings,
+            AchRoutingNumber = "021000021",
+            WireRoutingNumber = "026009593",
+            Bic = "CHASUS33",
+            BankName = "Example Bank",
+            BankAddress = new PaymentAddressDto { Street = "270 Park Avenue", City = "New York", State = "NY", PostalCode = "10017", Country = "US" },
+            RecipientAddress = new PaymentAddressDto { Street = "Rua Augusta 100", City = "Lisboa", PostalCode = "1100-053", Country = "PT" }
+        });
+    }
+
+    [Fact]
     public async Task An_unknown_account_has_no_summary_and_its_sensitive_read_leaves_no_audit()
     {
         // Arrange

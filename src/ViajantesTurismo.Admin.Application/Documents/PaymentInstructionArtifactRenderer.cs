@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.DocumentRendering;
 using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -9,6 +10,8 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <summary>Renders the payment instructions artifact as HTML from the title and branding of the document and its protected snapshot.</summary>
 internal static class PaymentInstructionArtifactRenderer
 {
+    private const string NotProvided = "Not provided";
+
     /// <summary>Renders payment terms, verified recipient details and installments as deterministic HTML bytes.</summary>
     public static byte[] Render(DocumentContent content, PaymentInstructionSnapshot snapshot)
     {
@@ -29,27 +32,7 @@ internal static class PaymentInstructionArtifactRenderer
             fields.Add(new DocumentField("Quote reference", quote.Source + " / " + quote.Reference, DocumentPrivacyClassification.PersonalData));
             fields.Add(new DocumentField("Quote expires (UTC)", quote.ExpiresAt.ToString("O", CultureInfo.InvariantCulture), DocumentPrivacyClassification.Operational));
         }
-        switch (snapshot.Recipient.Kind)
-        {
-            case PaymentAccountKind.Iban:
-                fields.Add(new DocumentField("IBAN", snapshot.Recipient.BankIban?.Value ?? throw new InvalidOperationException("Missing verified IBAN."), DocumentPrivacyClassification.PersonalData));
-                fields.Add(new DocumentField("BIC", snapshot.Recipient.BankBic?.Value ?? throw new InvalidOperationException("Missing verified BIC."), DocumentPrivacyClassification.PersonalData));
-                break;
-            case PaymentAccountKind.Pix:
-                var pix = snapshot.Recipient.Pix ?? throw new InvalidOperationException("Missing verified Pix key.");
-                fields.Add(new DocumentField("Pix key type", pix.Type.ToString(), DocumentPrivacyClassification.Operational));
-                fields.Add(new DocumentField("Pix key", pix.Value, DocumentPrivacyClassification.PersonalData));
-                break;
-            case PaymentAccountKind.BrazilianBank:
-                fields.Add(new DocumentField("ISPB", snapshot.Recipient.BankIspb ?? string.Empty, DocumentPrivacyClassification.PersonalData));
-                fields.Add(new DocumentField("Branch", snapshot.Recipient.BankBranch ?? "Not required", DocumentPrivacyClassification.PersonalData));
-                fields.Add(new DocumentField("Account including verifier", snapshot.Recipient.BankAccountNumber ?? string.Empty, DocumentPrivacyClassification.PersonalData));
-                fields.Add(new DocumentField("Account type", snapshot.Recipient.BankAccountType.ToString(), DocumentPrivacyClassification.PersonalData));
-                fields.Add(new DocumentField("Holder CPF/CNPJ", snapshot.Recipient.HolderTaxId ?? string.Empty, DocumentPrivacyClassification.PersonalData));
-                break;
-            default:
-                throw new InvalidOperationException("Unknown verified recipient format.");
-        }
+        fields.AddRange(RecipientFields(snapshot.Recipient));
         var sections = new List<DocumentSection> { new("Payment details", fields) };
         foreach (var installment in terms.Installments)
         {
@@ -62,5 +45,49 @@ internal static class PaymentInstructionArtifactRenderer
         }
         return new HtmlDocumentRenderer().Render(new DocumentRenderRequest(content.Language, content.Title, sections, content.Branding));
     }
+
+    private static DocumentField[] RecipientFields(PaymentRecipientDetails recipient) => recipient.Kind switch
+    {
+        PaymentAccountKind.Iban =>
+        [
+            Sensitive("IBAN", recipient.BankIban?.Value ?? throw new InvalidOperationException("Missing verified IBAN.")),
+            Sensitive("BIC", recipient.BankBic?.Value ?? throw new InvalidOperationException("Missing verified BIC."))
+        ],
+        PaymentAccountKind.Pix => PixFields(recipient.Pix ?? throw new InvalidOperationException("Missing verified Pix key.")),
+        PaymentAccountKind.BrazilianBank =>
+        [
+            Sensitive("ISPB", recipient.BankIspb ?? string.Empty),
+            Sensitive("Branch", recipient.BankBranch ?? "Not required"),
+            Sensitive("Account including verifier", recipient.BankAccountNumber ?? string.Empty),
+            Sensitive("Account type", recipient.BankAccountType.ToString()),
+            Sensitive("Holder CPF/CNPJ", recipient.HolderTaxId ?? string.Empty)
+        ],
+        PaymentAccountKind.UsBank => UsBankFields(recipient.UsBank ?? throw new InvalidOperationException("Missing verified US bank account.")),
+        _ => throw new InvalidOperationException("Unknown verified recipient format.")
+    };
+
+    private static DocumentField[] PixFields(PixKey pix) =>
+    [
+        new("Pix key type", pix.Type.ToString(), DocumentPrivacyClassification.Operational),
+        Sensitive("Pix key", pix.Value)
+    ];
+
+    private static DocumentField[] UsBankFields(UsBankAccount account) =>
+    [
+        Sensitive("Recipient address", OneLine(account.RecipientAddress)),
+        Sensitive("Account number", account.AccountNumber),
+        Sensitive("Account type", account.AccountType.ToString()),
+        Sensitive("Routing number for ACH transfers", account.AchRoutingNumber?.Value ?? NotProvided),
+        Sensitive("Routing number for wire transfers", account.WireRoutingNumber?.Value ?? NotProvided),
+        Sensitive("SWIFT/BIC for transfers from outside the United States", account.Bic?.Value ?? NotProvided),
+        Sensitive("Bank", account.BankName),
+        Sensitive("Bank address", OneLine(account.BankAddress))
+    ];
+
+    private static string OneLine(PostalAddress address) =>
+        string.Join(", ", new[] { address.Street, address.City, address.State, address.PostalCode, address.Country.EnglishName }.OfType<string>());
+
+    private static DocumentField Sensitive(string label, string value) => new(label, value, DocumentPrivacyClassification.PersonalData);
+
     private static string Money(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }

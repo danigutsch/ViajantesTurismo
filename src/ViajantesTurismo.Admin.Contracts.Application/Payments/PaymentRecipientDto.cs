@@ -74,6 +74,11 @@ public sealed record PaymentRecipientDto
     {
         get; init;
     }
+    /// <summary>Gets the US bank account, for US bank recipients.</summary>
+    public UsBankAccountDto? UsBankAccount
+    {
+        get; init;
+    }
     /// <inheritdoc />
     public override string ToString() => "PaymentRecipientDto [redacted]";
 }

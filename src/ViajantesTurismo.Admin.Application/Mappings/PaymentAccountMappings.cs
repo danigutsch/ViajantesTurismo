@@ -16,6 +16,7 @@ public static class PaymentAccountMappings
         PaymentAccountKind.Iban => PaymentAccountKindDto.Iban,
         PaymentAccountKind.BrazilianBank => PaymentAccountKindDto.BrazilianBank,
         PaymentAccountKind.Pix => PaymentAccountKindDto.Pix,
+        PaymentAccountKind.UsBank => PaymentAccountKindDto.UsBank,
         _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
     };
 
@@ -26,6 +27,7 @@ public static class PaymentAccountMappings
         PaymentAccountKindDto.Iban => PaymentAccountKind.Iban,
         PaymentAccountKindDto.BrazilianBank => PaymentAccountKind.BrazilianBank,
         PaymentAccountKindDto.Pix => PaymentAccountKind.Pix,
+        PaymentAccountKindDto.UsBank => PaymentAccountKind.UsBank,
         _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
     };
 
@@ -66,6 +68,24 @@ public static class PaymentAccountMappings
         BrazilianAccountTypeDto.Salary => BrazilianAccountType.Salary,
         BrazilianAccountTypeDto.Savings => BrazilianAccountType.Savings,
         BrazilianAccountTypeDto.Payment => BrazilianAccountType.Payment,
+        _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
+    };
+
+    /// <summary>Maps the selected UsAccountType without accepting undefined labels.</summary>
+    public static UsAccountTypeDto Map(UsAccountType value) => value switch
+    {
+        UsAccountType.None => UsAccountTypeDto.None,
+        UsAccountType.Checking => UsAccountTypeDto.Checking,
+        UsAccountType.Savings => UsAccountTypeDto.Savings,
+        _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
+    };
+
+    /// <summary>Maps the selected UsAccountType without accepting undefined labels.</summary>
+    public static UsAccountType Map(UsAccountTypeDto value) => value switch
+    {
+        UsAccountTypeDto.None => UsAccountType.None,
+        UsAccountTypeDto.Checking => UsAccountType.Checking,
+        UsAccountTypeDto.Savings => UsAccountType.Savings,
         _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
     };
 
@@ -139,22 +159,35 @@ public static class PaymentAccountMappings
         _ => throw new ArgumentOutOfRangeException(nameof(value), "Unknown payment account label.")
     };
 
-    /// <summary>Validates canonical recipient details and rejects unrelated rail fields.</summary>
+    /// <summary>Hands every submitted field to the domain, which validates the selected rail and rejects fields of another one.</summary>
     public static Result<PaymentRecipientDetails> ToRecipient(PaymentRecipientDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
         var currency = Currency.Create(dto.SettlementCurrency);
-        if (currency.IsFailure || !FinancialCurrencies.IsSupported(currency.Value) || !Enum.IsDefined(dto.Kind) || !Enum.IsDefined(dto.PixKeyType) || !Enum.IsDefined(dto.AccountType))
+        if (currency.IsFailure || !FinancialCurrencies.IsSupported(currency.Value) || !HasDefinedLabels(dto))
         {
             return PaymentAccountErrors.Invalid("recipient").ConvertError<PaymentRecipientDetails>();
         }
-        var emptyBank = dto.Ispb is null && dto.Branch is null && dto.AccountNumber is null && dto.TaxId is null && dto.AccountType == BrazilianAccountTypeDto.None;
-        return dto.Kind switch
+
+        return PaymentRecipientDetails.Restore(new PaymentRecipientState(
+            Map(dto.Kind), dto.RecipientName, dto.Iban, dto.Bic, Map(dto.PixKeyType), dto.PixKey, dto.Ispb, dto.Branch, dto.AccountNumber,
+            Map(dto.AccountType), dto.TaxId, dto.UsBankAccount is { } usBank ? ToState(usBank) : null, currency.Value));
+    }
+
+    /// <summary>Maps stored US bank account details for an explicitly authorized reader.</summary>
+    public static UsBankAccountDto ToDto(UsBankAccountState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return new UsBankAccountDto
         {
-            PaymentAccountKindDto.Iban when emptyBank && dto.PixKey is null && dto.PixKeyType == PixKeyTypeDto.None => PaymentRecipientDetails.CreateIban(dto.RecipientName, dto.Iban, dto.Bic, currency.Value),
-            PaymentAccountKindDto.Pix when currency.Value == Currency.Brl && emptyBank && dto.Iban is null && dto.Bic is null => PaymentRecipientDetails.CreatePix(dto.RecipientName, Map(dto.PixKeyType), dto.PixKey),
-            PaymentAccountKindDto.BrazilianBank when currency.Value == Currency.Brl && dto.Iban is null && dto.Bic is null && dto.PixKey is null && dto.PixKeyType == PixKeyTypeDto.None => PaymentRecipientDetails.CreateBrazilian(dto.RecipientName, dto.Ispb, dto.Branch, dto.AccountNumber, Map(dto.AccountType), dto.TaxId),
-            _ => PaymentAccountErrors.Invalid("recipient").ConvertError<PaymentRecipientDetails>()
+            AccountNumber = state.AccountNumber!,
+            AccountType = Map(state.AccountType),
+            AchRoutingNumber = state.AchRoutingNumber,
+            WireRoutingNumber = state.WireRoutingNumber,
+            Bic = state.Bic,
+            BankName = state.BankName!,
+            BankAddress = ToDto(state.BankAddress!),
+            RecipientAddress = ToDto(state.RecipientAddress!)
         };
     }
 
@@ -187,6 +220,26 @@ public static class PaymentAccountMappings
             RequiresAttention = account.RequiresAttention
         };
     }
+
+    private static bool HasDefinedLabels(PaymentRecipientDto dto) =>
+        Enum.IsDefined(dto.Kind) && Enum.IsDefined(dto.PixKeyType) && Enum.IsDefined(dto.AccountType)
+        && (dto.UsBankAccount is null || Enum.IsDefined(dto.UsBankAccount.AccountType));
+
+    private static PaymentAddressDto ToDto(PaymentAddressState state) => new()
+    {
+        Street = state.Street!,
+        City = state.City!,
+        State = state.State,
+        PostalCode = state.PostalCode!,
+        Country = state.Country!
+    };
+
+    private static UsBankAccountState ToState(UsBankAccountDto dto) => new(
+        dto.AccountNumber, Map(dto.AccountType), dto.AchRoutingNumber, dto.WireRoutingNumber, dto.Bic, dto.BankName, ToState(dto.BankAddress), ToState(dto.RecipientAddress));
+
+    /// <summary>Keeps a missing address missing, because a JSON request can carry null here and the domain reports it as a field to correct.</summary>
+    private static PaymentAddressState? ToState(PaymentAddressDto? dto) =>
+        dto is null ? null : new PaymentAddressState(dto.Street, dto.City, dto.State, dto.PostalCode, dto.Country);
 
     private static PixKeyType Map(PixKeyTypeDto value) => value switch
     {
