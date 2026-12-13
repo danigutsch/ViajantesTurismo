@@ -12,12 +12,12 @@ public sealed class CatalogApiAllowedHostsTests
     {
         // Arrange
         await using var factory = CatalogApiTestHost.Create("Production", configuration => configuration["AllowedHosts"] = "*");
-        Action start = () => factory.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = factory.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("AllowedHosts", StringComparison.Ordinal);
     }
 

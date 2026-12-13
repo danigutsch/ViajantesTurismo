@@ -64,12 +64,12 @@ public sealed class PublicWebMaintenanceTests
         {
             [HttpMaintenanceConfiguration.EnabledKey] = "invalid"
         });
-        Action start = () => factory.CreateClient();
 
         // Act
-        var error = start.ShouldThrow<InvalidOperationException>();
+        var error = factory.StartupFailure();
 
         // Assert
+        _ = error.ShouldBeOfType<InvalidOperationException>();
         error.Message.ShouldContain(HttpMaintenanceConfiguration.EnabledKey, StringComparison.Ordinal);
     }
 }

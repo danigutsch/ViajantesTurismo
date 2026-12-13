@@ -19,12 +19,12 @@ public sealed class PublicWebAllowedHostsTests
             environment: "Production",
             canonicalOrigin: "https://public.example.test",
             configuration: configuration);
-        Action start = () => factory.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = factory.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("AllowedHosts", StringComparison.Ordinal);
     }
 

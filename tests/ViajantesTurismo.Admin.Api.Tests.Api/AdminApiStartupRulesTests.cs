@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Hosting;
+using SharedKernel.Testing.AspNetCore;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
 
@@ -24,10 +25,10 @@ public sealed class AdminApiStartupRulesTests
             });
 
         // Act
-        var failure = Record.Exception(() => factory.CreateClient().Dispose());
+        var failure = factory.StartupFailure();
 
         // Assert
-        var report = failure.ShouldNotBeNull().ToString();
+        var report = failure.ToString();
         report.ShouldContain("AllowedHosts", StringComparison.Ordinal);
         report.ShouldContain("DirectClientConnections", StringComparison.Ordinal);
         report.ShouldContain("Documents:DispositionHistory:Signing requires KeyId and Key", StringComparison.Ordinal);

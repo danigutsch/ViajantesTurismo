@@ -14,12 +14,12 @@ public sealed class CatalogApiClientAddressTrustTests
         await using var factory = CatalogApiTestHost.Create(
             "Production",
             configuration => configuration.Remove("Security:ForwardedHeaders:DirectClientConnections"));
-        Action start = () => factory.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = factory.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("catalog-public-read", StringComparison.Ordinal);
         failure.Message.ShouldContain("DirectClientConnections", StringComparison.Ordinal);
     }

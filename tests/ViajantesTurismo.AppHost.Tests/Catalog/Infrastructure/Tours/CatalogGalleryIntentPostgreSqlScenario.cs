@@ -9,6 +9,7 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 using SharedKernel.EventSourcing;
 using SharedKernel.Idempotency;
+using SharedKernel.IntegrationTesting;
 using SharedKernel.MalwareScanning.ClamAv;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
@@ -158,10 +159,16 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     /// <summary>Seeds a distinct draft for a second tour in the same database.</summary>
     public async Task<CatalogTour> SeedDraft(string identifier, string title, CancellationToken ct)
     {
-        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), identifier, title, Guid.CreateVersion7());
-        var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
-        await Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
+        var tour = await AppendDraft(identifier, title, ct);
         await Runner.Project(ct);
+        return tour;
+    }
+
+    /// <summary>Seeds a distinct draft in the database of a running application, whose own worker projects it.</summary>
+    public async Task<CatalogTour> SeedDraftInRunningApplication(string identifier, string title, CancellationToken ct)
+    {
+        var tour = await AppendDraft(identifier, title, ct);
+        _ = await Eventually.Until(async ct => await Tours.GetTour(tour.Id, ct), TimeSpan.FromSeconds(30), ct);
         return tour;
     }
 
@@ -338,5 +345,13 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     {
         await scope.DisposeAsync();
         await provider.DisposeAsync();
+    }
+
+    private async Task<CatalogTour> AppendDraft(string identifier, string title, CancellationToken ct)
+    {
+        var tour = CatalogTour.CreateDraft(Guid.CreateVersion7(), Guid.CreateVersion7(), identifier, title, Guid.CreateVersion7());
+        var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
+        await Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
+        return tour;
     }
 }

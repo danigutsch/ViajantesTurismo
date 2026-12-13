@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SharedKernel.Testing.AspNetCore;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api;
 
@@ -14,12 +15,12 @@ public sealed class AdminApiAllowedHostsTests
         await using var factory = AdminApiTestHost.Create(
             environment: Environments.Production,
             configureConfiguration: configuration => configuration["AllowedHosts"] = "*");
-        Action start = () => factory.CreateClient().Dispose();
 
         // Act
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        var failure = factory.StartupFailure();
 
         // Assert
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("AllowedHosts", StringComparison.Ordinal);
     }
 

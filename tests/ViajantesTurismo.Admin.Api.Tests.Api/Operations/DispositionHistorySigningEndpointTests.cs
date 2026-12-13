@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SharedKernel.Testing.AspNetCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Testing;
 
@@ -122,10 +123,10 @@ public sealed class DispositionHistorySigningEndpointTests
         });
 
         // Act
-        var start = () => factory.CreateClient();
+        var failure = factory.StartupFailure();
 
         // Assert
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldContain("Documents:DispositionHistory:Signing", StringComparison.Ordinal);
     }
 
@@ -138,10 +139,10 @@ public sealed class DispositionHistorySigningEndpointTests
             configuration[AdminApiTestHost.DispositionHistorySigningKeyKey] = shortKey);
 
         // Act
-        var start = () => factory.CreateClient();
+        var failure = factory.StartupFailure();
 
         // Assert
-        var failure = start.ShouldThrow<OptionsValidationException>();
+        _ = failure.ShouldBeOfType<OptionsValidationException>();
         failure.Message.ShouldNotContain(shortKey, StringComparison.Ordinal);
     }
 
