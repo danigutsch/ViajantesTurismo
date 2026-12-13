@@ -129,6 +129,14 @@ public sealed record GetTourDto
     }
 
     /// <summary>
+    /// Whether the tour has a booking in any status, so that its identifier and currency can no longer change.
+    /// </summary>
+    public bool HasBookings
+    {
+        get; init;
+    }
+
+    /// <summary>
     /// Number of spots still available, as calculated by the tour aggregate.
     /// </summary>
     public int AvailableSpots

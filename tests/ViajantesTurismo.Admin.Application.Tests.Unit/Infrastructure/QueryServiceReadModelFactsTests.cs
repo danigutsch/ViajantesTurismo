@@ -57,6 +57,29 @@ public sealed class QueryServiceReadModelFactsTests
         dto.IsAtMinimumCapacity.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Tour_read_model_reports_bookings_that_hold_no_spot(bool hasCancelledBooking)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = QueryServiceReadModelScenario.Create();
+        var tour = EntityBuilders.BuildTour();
+        var booked = EntityBuilders.BuildTour();
+        var booking = await scenario.AddTourWithSingleBooking(booked, ct);
+        booked.CancelBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        await scenario.AddTour(tour, ct);
+
+        // Act
+        var dto = await scenario.QueryService.GetTourById(hasCancelledBooking ? booked.Id : tour.Id, ct);
+
+        // Assert
+        dto.ShouldNotBeNull();
+        dto.HasBookings.ShouldBe(hasCancelledBooking);
+        dto.CurrentCustomerCount.ShouldBe(0);
+    }
+
     [Fact]
     public async Task Tour_list_read_model_reports_a_fully_booked_tour()
     {

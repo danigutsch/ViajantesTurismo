@@ -185,7 +185,7 @@ What staff can change after creation:
 | --- | --- | --- |
 | Booking | Room type, bikes, companion, notes, and discount (type, amount, reason). Price components recalculate. | Tour, principal customer, booking date, and identifier. Cancelled and completed bookings reject changes. A companion change is refused while a disposition hold restrains a document of the booking. |
 | Customer | Personal data, contact details, physical measurements for bike sizing, and accommodation preferences including the preferred companion. | None beyond validation. |
-| Tour | Name, base price, single room supplement, bike prices, included services, capacity, and schedule. The edit page warns when a schedule change affects existing bookings. | Identifier and currency cannot change once the tour has bookings. Capacity cannot drop below the customers of confirmed and completed bookings. |
+| Tour | Name, base price, single room supplement, bike prices, included services, capacity, and schedule. The edit page warns when a schedule change affects existing bookings. | Identifier and currency cannot change once the tour has bookings, whatever their status. Capacity cannot drop below the customers of confirmed and completed bookings. |
 
 Changing a booking in place keeps its identifier and payment history, instead of cancelling and recreating it.
 
