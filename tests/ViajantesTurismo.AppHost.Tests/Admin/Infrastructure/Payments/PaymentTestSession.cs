@@ -11,7 +11,6 @@ using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Mediator.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
-using SharedKernel.AuditTrail;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -28,7 +27,6 @@ using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
-using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Idempotency;
@@ -84,8 +82,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddScoped<IPaymentInstructionStore, PaymentInstructionStore>();
         services.AddScoped<IPaymentFinancialQueryService, PaymentFinancialQueryService>();
         services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();
-        services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
-        services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
         return new PaymentTestSession(services.BuildServiceProvider());
     }
 

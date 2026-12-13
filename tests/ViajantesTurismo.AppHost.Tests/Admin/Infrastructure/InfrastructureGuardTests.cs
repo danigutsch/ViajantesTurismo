@@ -1,18 +1,13 @@
 using System.Text.Json;
 using Npgsql;
 using SharedKernel.BuildingBlocks;
-using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Privacy;
-using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Operations;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
-using ViajantesTurismo.Admin.Infrastructure.Privacy;
-using ViajantesTurismo.Admin.Infrastructure.Tours;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure;
 
@@ -134,35 +129,5 @@ public sealed class InfrastructureGuardTests
         // Assert
         json.ShouldBe("\"BRL\"");
         restored.ShouldBe(Currency.Brl);
-    }
-
-    [Fact]
-    public async Task A_tour_retirement_audit_entry_is_refused_outside_an_admin_save()
-    {
-        // Arrange
-        var sink = new TourRetirementAuditTrailSink();
-        var entry = new TourRetirementAuditRecord(Guid.CreateVersion7(), Guid.CreateVersion7(), Actor, DateTime.UnixEpoch, ResultStatus.Ok);
-
-        // Act
-        Func<Task> append = () => sink.Append(entry, TestContext.Current.CancellationToken).AsTask();
-
-        // Assert
-        _ = await append.ShouldThrow<InvalidOperationException>();
-    }
-
-    [Fact]
-    public async Task A_subject_request_audit_entry_is_refused_outside_an_admin_save()
-    {
-        // Arrange
-        var sink = new SubjectRequestAuditTrailSink();
-        var entry = new SubjectRequestAuditRecord(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), SubjectRequestAction.Opened, SubjectRequestStatus.AwaitingVerification, Actor, null, null, null, null, null,
-            DateTime.UnixEpoch);
-
-        // Act
-        Func<Task> append = () => sink.Append(entry, TestContext.Current.CancellationToken).AsTask();
-
-        // Assert
-        _ = await append.ShouldThrow<InvalidOperationException>();
     }
 }

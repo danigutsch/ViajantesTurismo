@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using SharedKernel.AuditTrail;
 using SharedKernel.Domain;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency;
@@ -69,6 +70,11 @@ internal sealed class AdminInfrastructureModuleTestScope(ServiceProvider service
 
     /// <summary>Gets the idempotency store, or null when none is registered.</summary>
     public IIdempotencyStore? IdempotencyStore => scope.ServiceProvider.GetService<IIdempotencyStore>();
+
+    /// <summary>Gets the registered audit trail sink of one entry type.</summary>
+    /// <typeparam name="TEntry">The audit entry type.</typeparam>
+    public IAuditTrailSink<TEntry> GetAuditTrailSink<TEntry>()
+        where TEntry : IAuditTrailEntry => serviceProvider.GetRequiredService<IAuditTrailSink<TEntry>>();
 
     /// <summary>Gets the DbContext option configurations registered for the Admin write context.</summary>
     public IReadOnlyList<IDbContextConfiguration<AdminWriteDbContext>> DbContextConfigurations =>

@@ -2,8 +2,12 @@ using ViajantesTurismo.Admin.Infrastructure.Customers;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Results;
 using SharedKernel.Testing.Messaging;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Domain.Privacy;
+using ViajantesTurismo.Admin.Domain.Staff;
+using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -13,6 +17,8 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 [Trait(TestTraitNames.CategoryName, TestTraitValues.DependencyInjectionCategory)]
 public sealed class AdminInfrastructureModuleTests
 {
+    private const string AuditActor = "staff-subject-7f3a";
+
     [Theory]
     [InlineData("Development", true)]
     [InlineData("Production", false)]
@@ -57,6 +63,30 @@ public sealed class AdminInfrastructureModuleTests
 
         // Assert
         transactionContext.ShouldBeSameAs(services.WriteContext);
+    }
+
+    [Fact]
+    public async Task Registered_audit_sinks_refuse_an_entry_outside_an_admin_save()
+    {
+        // Arrange
+        using var services = AdminInfrastructureModuleTestServices.CreateWithInfrastructureModule();
+        var ct = TestContext.Current.CancellationToken;
+        var retirement = new TourRetirementAuditRecord(Guid.CreateVersion7(), Guid.CreateVersion7(), AuditActor, DateTime.UnixEpoch, ResultStatus.Ok);
+        var staffChange = new StaffDirectoryAuditRecord(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), StaffDirectoryChange.Initialized, AuditActor, 1, DateTime.UnixEpoch);
+        var subjectRequest = new SubjectRequestAuditRecord(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), SubjectRequestAction.Opened, SubjectRequestStatus.AwaitingVerification, AuditActor, null, null, null, null, null,
+            DateTime.UnixEpoch);
+
+        // Act
+        var appendRetirement = () => services.GetAuditTrailSink<TourRetirementAuditRecord>().Append(retirement, ct).AsTask();
+        var appendStaffChange = () => services.GetAuditTrailSink<StaffDirectoryAuditRecord>().Append(staffChange, ct).AsTask();
+        var appendSubjectRequest = () => services.GetAuditTrailSink<SubjectRequestAuditRecord>().Append(subjectRequest, ct).AsTask();
+
+        // Assert
+        _ = await appendRetirement.ShouldThrow<InvalidOperationException>();
+        _ = await appendStaffChange.ShouldThrow<InvalidOperationException>();
+        _ = await appendSubjectRequest.ShouldThrow<InvalidOperationException>();
     }
 
     [Fact]

@@ -80,7 +80,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddTourPersistence();
         services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<IStaffDirectoryStore, StaffDirectoryStore>();
-        services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
         services.AddScoped<ISubjectRequestCaseStore, SubjectRequestCaseStore>();
         services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
@@ -89,9 +89,9 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
         services.AddScoped<ISubjectRequestQuery, SubjectRequestQuery>();
-        services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
         services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
-        services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
         configure?.Invoke(services);
         return new SubjectRequestPostgreSqlSession(services.BuildServiceProvider());
     }
