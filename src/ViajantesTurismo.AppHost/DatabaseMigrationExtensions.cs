@@ -52,8 +52,14 @@ internal static class DatabaseMigrationExtensions
             .WaitFor(database)
             .RunDatabaseUpdateOnStart()
             .PublishAsMigrationScript()
-            .PublishAsMigrationBundle();
+            .PublishAsMigrationBundle()
+            .ExcludeFromManifest();
         initializer.Resource.IsolateEnvironmentCallbacks();
+
+        // The bundle and the script are the deployment input. The tool resource that creates them is not deployed.
+        var builder = initializer.ApplicationBuilder;
+        var tool = builder.Resources.OfType<ExecutableResource>().Single(resource => resource.Name == $"ef-tool-{name}");
+        builder.CreateResourceBuilder(tool).ExcludeFromManifest();
         return migrations;
     }
 

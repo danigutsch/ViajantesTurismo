@@ -1,3 +1,4 @@
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.EntityFrameworkCore;
 using ViajantesTurismo.Resources;
@@ -92,5 +93,25 @@ public sealed class DatabaseMigrationModelTests
 
         // Assert
         sharing.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_published_manifest_lists_neither_migrations_nor_their_tools()
+    {
+        // Arrange
+        var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = ["--operation", "publish", "--publisher", "manifest"],
+            ProjectDirectory = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "src", "ViajantesTurismo.AppHost"),
+        });
+
+        // Act
+        builder.AddProductResources(HostedProfile.Full);
+        var resources = builder.Resources.Where(static resource => resource.Name.EndsWith("-migrations", StringComparison.Ordinal)).ToArray();
+        var listed = resources.Where(static resource => !resource.IsExcludedFromPublish()).Select(static resource => resource.Name);
+
+        // Assert
+        resources.Length.ShouldBe(8);
+        listed.ShouldBeEmpty();
     }
 }
