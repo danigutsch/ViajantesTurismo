@@ -629,14 +629,20 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask<GetDocumentDto?> GetDocumentProjectionById(Guid id, CancellationToken ct) =>
         await WithDocumentReadServices((documents, _) => documents.GetById(id, ct));
 
+    /// <summary>Reads the document query projection for a document id while a purge commits between the two queries of the read.</summary>
+    public async ValueTask<GetDocumentDto?> GetDocumentProjectionDuringPurge(Guid id, DateTimeOffset now, CancellationToken ct) =>
+        await WithDocumentReadServices(
+            (documents, _) => documents.GetById(id, ct),
+            new BeforeFirstReadInterceptor(TravelDocumentSchema.DocumentsTable, async ct => _ = await PurgeExpiredDrafts(now, ct)));
+
     /// <summary>Reads the current source version from the seeded booking and tour.</summary>
     public async ValueTask<DocumentSourceVersionRead> GetDocumentSourceVersion(Guid bookingId, CancellationToken ct) =>
         await WithDocumentReadServices((_, sources) => sources.Read(bookingId, ct));
 
     private async ValueTask<T> WithDocumentReadServices<T>(
-        Func<DocumentQueryService, IDocumentSourceVersionReader, Task<T>> action)
+        Func<DocumentQueryService, IDocumentSourceVersionReader, Task<T>> action, IInterceptor? interceptor = null)
     {
-        await using var readContext = CreateReadDbContext();
+        await using var readContext = CreateReadDbContext(interceptor);
         await using var writeContext = CreateDbContext();
         using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
         var queries = new QueryService(readContext, new PaymentHistoryStore(writeContext, protection));
@@ -1640,16 +1646,18 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return new AdminWriteDbContext(options.UseRecordVersions().Options, configurations);
     }
 
-    private AdminReadDbContext CreateReadDbContext()
+    private AdminReadDbContext CreateReadDbContext(IInterceptor? interceptor = null)
     {
         var services = new ServiceCollection();
         services.AddDocumentWorkflowReader<AdminReadDbContext>();
         using var provider = services.BuildServiceProvider();
-        var options = new DbContextOptionsBuilder<AdminReadDbContext>()
-            .UseNpgsql(connectionString)
-            .Options;
+        var options = new DbContextOptionsBuilder<AdminReadDbContext>().UseNpgsql(connectionString);
+        if (interceptor is not null)
+        {
+            options.AddInterceptors(interceptor);
+        }
 
-        return new AdminReadDbContext(options, [.. provider.GetServices<IDbContextConfiguration<AdminReadDbContext>>()]);
+        return new AdminReadDbContext(options.Options, [.. provider.GetServices<IDbContextConfiguration<AdminReadDbContext>>()]);
     }
 
     private static async Task SeedBookings(

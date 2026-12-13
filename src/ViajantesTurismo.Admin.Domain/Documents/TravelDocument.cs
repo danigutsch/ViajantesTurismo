@@ -177,10 +177,15 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
             return validation.ConvertError<DocumentRevision>();
         }
 
+        if (Lineage.GetRevision(replacesRevisionId) is not { } replaced || GetFacts(replacesRevisionId) is not { } replacedFacts)
+        {
+            return DocumentErrors.DocumentNotFound().ConvertError<DocumentRevision>();
+        }
+
         var regenerated = Lineage.Regenerate(replacesRevisionId, draft.Origin, draft.Content, DraftRetention, auditContext.At(createdAt));
         if (regenerated.IsSuccess)
         {
-            var reasons = ClassifyChanges(Lineage.GetRevision(replacesRevisionId)!.Origin, GetFacts(replacesRevisionId)!, draft.Origin);
+            var reasons = ClassifyChanges(replaced.Origin, replacedFacts, draft.Origin);
             _revisions.Add(new TravelDocumentRevision(regenerated.Value.Id, Id, draft, reasons));
         }
 

@@ -18,7 +18,8 @@ internal sealed class DocumentStore(
     DocumentWorkflowStore<AdminWriteDbContext> workflow,
     IDispositionHoldGuard holds) : IDocumentStore
 {
-    private const int PurgeBatchSize = 500;
+    // A batch loads its documents with all their content; the maintenance job repeats it until nothing is due.
+    private const int PurgeBatchSize = 50;
     private const string PurgeActor = "document-retention";
 
     /// <summary>Loads the document of a revision with every revision of its lineage, excluding sealed artifact bodies.</summary>

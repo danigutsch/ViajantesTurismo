@@ -205,7 +205,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 10);
-        var heldLineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 501);
+        var heldLineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 51);
         var purgeable = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created.AddDays(5), 2);
         await Scenario.Seed(heldLineage, purgeable);
         _ = await Harness.Place(heldLineage.Revisions[0].Id, ct);
@@ -214,9 +214,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         var counts = await Harness.PurgeDrafts(ct);
 
         // Assert
-        counts.ShouldBe(new DocumentPurgeCounts(2, 501));
+        counts.ShouldBe(new DocumentPurgeCounts(2, 51));
         var remaining = await Scenario.GetRevisions(ct);
-        remaining.Length.ShouldBe(501);
+        remaining.Length.ShouldBe(51);
     }
 
     [Fact]

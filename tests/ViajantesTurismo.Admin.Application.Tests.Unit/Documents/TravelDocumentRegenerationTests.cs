@@ -38,6 +38,25 @@ public sealed class TravelDocumentRegenerationTests
         document.Lineage.PendingAuditEntries.ShouldHaveSingleItem().Operation.ShouldBe(DocumentLifecycleOperation.Regenerate);
     }
 
+    [Fact]
+    public void A_revision_that_a_purge_removed_while_the_document_was_read_cannot_be_regenerated()
+    {
+        // Arrange
+        var document = TravelDocumentBuilder.Create();
+        var read = DocumentLineage.Restore(document.Lineage.Snapshot()).Value;
+        var content = TravelDocumentBuilder.Draft(document.Lineage.SourceId);
+        var removed = read.Regenerate(
+            document.Latest().Id, content.Origin, content.Content, TimeSpan.FromDays(1), TravelDocumentBuilder.AuditContext().At(Now)).Value;
+        document.Attach(read, version: 1);
+
+        // Act
+        var regenerated = document.Regenerate(removed.Id, content, Now, DocumentAuditTestData.CreateContext());
+
+        // Assert
+        regenerated.Status.ShouldBe(ResultStatus.NotFound);
+        read.Revisions.Count.ShouldBe(2);
+    }
+
     [Theory]
     [InlineData("Dear customer", "Dear Ada")]
     [InlineData("Dear guest", "Dear guest")]

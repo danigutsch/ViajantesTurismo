@@ -19,6 +19,21 @@ internal sealed class MappedDocumentQueryService(FakeDocumentStore documents) : 
             ? DocumentMapper.MapToGetDocumentDto(document, document.Revision(id), default)
             : null;
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        var projections = new List<GetDocumentDto>();
+        foreach (var id in ids)
+        {
+            if (await GetById(id, ct) is { } projection)
+            {
+                projections.Add(projection);
+            }
+        }
+
+        return projections;
+    }
+
     /// <summary>Always throws because payment instruction projection never reads document audit metadata.</summary>
     public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
         throw new InvalidOperationException("Payment instruction projection must not read document audit metadata.");

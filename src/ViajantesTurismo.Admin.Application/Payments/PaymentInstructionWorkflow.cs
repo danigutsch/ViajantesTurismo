@@ -293,12 +293,11 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     private async Task<IReadOnlyList<GetPaymentInstructionDto>> ProjectRevisions(IReadOnlyList<Guid> ids, CancellationToken ct)
     {
         var results = new List<GetPaymentInstructionDto>(ids.Count);
-        foreach (var id in ids)
+        foreach (var document in await queries.GetByIds(ids, ct))
         {
-            var item = await GetById(id, ct);
-            if (item is not null)
+            if (await ReadInstruction(document.Id, ct) is { } instruction)
             {
-                results.Add(item);
+                results.Add(await Project(document, instruction, ct));
             }
         }
         return results;
@@ -306,30 +305,34 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
 
     /// <summary>Projects generated financial fields, masked recipient metadata and the latest independent review for Admin confirmation.</summary>
     /// <remarks>The full review history of a revision is read one page at a time through <see cref="GetReviewPage"/>.</remarks>
-    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct)
+    public async Task<GetPaymentInstructionDto?> GetById(Guid documentId, CancellationToken ct) =>
+        await ReadInstruction(documentId, ct) is { } instruction && await queries.GetById(documentId, ct) is { } document
+            ? await Project(document, instruction, ct)
+            : null;
+
+    private async Task<(long Version, bool IsRetired, PaymentInstructionSnapshot Snapshot)?> ReadInstruction(Guid documentId, CancellationToken ct)
     {
         var state = await instructions.GetDocumentState(documentId, ct);
         var snapshot = await instructions.GetSnapshot(documentId, ct);
-        if (state is not { } current || snapshot is null)
-        {
-            return null;
-        }
-        var dto = await queries.GetById(documentId, ct);
-        if (dto is null)
-        {
-            return null;
-        }
+        return state is { } current && snapshot is not null ? (current.Version, current.IsRetired, snapshot) : null;
+    }
+
+    private async Task<GetPaymentInstructionDto> Project(
+        GetDocumentDto document, (long Version, bool IsRetired, PaymentInstructionSnapshot Snapshot) instruction, CancellationToken ct)
+    {
+        var documentId = document.Id;
+        var snapshot = instruction.Snapshot;
         var approval = await instructions.GetLatestAudit(documentId, [PaymentInstructionAuditOperation.Approved], ct);
         var review = await instructions.GetLatestAudit(documentId,
             [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
         return new GetPaymentInstructionDto
         {
-            Document = dto,
-            DocumentVersion = current.Version,
+            Document = document,
+            DocumentVersion = instruction.Version,
             AccountId = snapshot.Terms.AccountId,
             AccountRevisionId = snapshot.Terms.AccountRevisionId,
             MaskedRecipient = snapshot.Recipient.MaskedIdentifier,
-            Eligible = !current.IsRetired && await Eligible(snapshot, await tours.GetByBookingId(snapshot.Terms.BookingId, ct), ct),
+            Eligible = !instruction.IsRetired && await Eligible(snapshot, await tours.GetByBookingId(snapshot.Terms.BookingId, ct), ct),
             EuroAmount = snapshot.Terms.EuroAmount,
             SettlementAmount = snapshot.Terms.SettlementAmount,
             SettlementCurrency = snapshot.Terms.Currency.Code,

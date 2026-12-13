@@ -211,32 +211,52 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
+    public async Task Reading_a_draft_that_a_purge_removes_meanwhile_finds_no_document()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 7, 21, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 2));
+        var kept = document.Latest();
+        var expired = document.Regenerated(kept.Id, now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        await Scenario.Seed(document);
+
+        // Act
+        var projection = await Scenario.GetDocumentProjectionDuringPurge(expired.Id, now, ct);
+
+        // Assert
+        projection.ShouldBeNull();
+        var remaining = await Scenario.GetRevisions(ct);
+        remaining.ShouldHaveSingleItem().Id.ShouldBe(kept.Id);
+    }
+
+    [Fact]
     public async Task PurgeExpiredDrafts_limits_the_batch_and_preserves_the_surviving_lineage_high_water_mark()
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 21, 12, 0, 0, TimeSpan.Zero);
         var firstCreatedAt = now
             .AddDays(-DocumentLimits.DraftRetentionDays)
-            .AddMinutes(-501);
-        var document = DocumentInfrastructureTestData.CreateDocumentWithRevisions(firstCreatedAt, 501);
+            .AddMinutes(-51);
+        var document = DocumentInfrastructureTestData.CreateDocumentWithRevisions(firstCreatedAt, 51);
         await Scenario.Seed(document);
 
         // Act
         var removedCount = await Scenario.PurgeExpiredDrafts(now, TestContext.Current.CancellationToken);
 
         // Assert
-        removedCount.ShouldBe(500);
+        removedCount.ShouldBe(50);
         var remaining = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
         var survivor = remaining.ShouldHaveSingleItem();
-        survivor.Number.ShouldBe(501);
+        survivor.Number.ShouldBe(51);
 
         var stored = await Scenario.GetDocument(survivor.Id, TestContext.Current.CancellationToken);
         var reloaded = stored.ShouldNotBeNull();
-        reloaded.Lineage.HighestRevision.ShouldBe(501);
+        reloaded.Lineage.HighestRevision.ShouldBe(51);
 
         var nextRevision = reloaded.Regenerated(
-            survivor.Id, now, DocumentInfrastructureTestData.CreateDraft(reloaded.Lineage.SourceId, "502"));
-        nextRevision.Number.ShouldBe(502);
+            survivor.Id, now, DocumentInfrastructureTestData.CreateDraft(reloaded.Lineage.SourceId, "52"));
+        nextRevision.Number.ShouldBe(52);
     }
 
     [Fact]
