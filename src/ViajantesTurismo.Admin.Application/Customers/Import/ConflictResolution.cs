@@ -1,19 +1,11 @@
 namespace ViajantesTurismo.Admin.Application.Customers.Import;
 
-/// <summary>
-/// Represents the decision to apply when an imported row conflicts with an existing customer.
-/// </summary>
-/// <param name="PreservesExistingCustomer">Indicates whether the existing customer data must be preserved.</param>
-/// <param name="SkipsImport">Indicates whether the incoming row must be skipped.</param>
-public readonly record struct ConflictResolution(bool PreservesExistingCustomer, bool SkipsImport)
+/// <summary>The decision to apply when an imported row conflicts with another customer.</summary>
+internal enum ConflictResolution
 {
-    /// <summary>
-    /// Keeps existing customer data and skips importing the conflicting row.
-    /// </summary>
-    public static ConflictResolution Keep => new(true, true);
+    /// <summary>Keeps the other customer and does not import the row.</summary>
+    Keep,
 
-    /// <summary>
-    /// Overwrites existing customer data using incoming data.
-    /// </summary>
-    public static ConflictResolution Overwrite => new(false, false);
+    /// <summary>Imports the row, which overwrites a stored customer with the same email.</summary>
+    Overwrite,
 }

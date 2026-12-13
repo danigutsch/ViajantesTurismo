@@ -201,6 +201,8 @@ public sealed class CustomerImportWorkflowService(
         var document = documentResult.Value;
         var duplicateEmailLines = new HashSet<int>(DuplicateDetector.FindDuplicateEmailLineNumbers(document));
 
+        var decisions = new CustomerImportDecisions(document, conflictResolutions);
+
         var successCandidates = new List<ImportSuccessCandidate>();
         var errorRows = new List<ImportErrorRowDto>();
 
@@ -214,11 +216,7 @@ public sealed class CustomerImportWorkflowService(
 
             if (duplicateEmailLines.Contains(lineNumber))
             {
-                errorRows.Add(new ImportErrorRowDto(
-                    lineNumber,
-                    EmailFieldName,
-                    "Duplicate email found in file.",
-                    normalizedEmail));
+                errorRows.Add(new ImportErrorRowDto(lineNumber, EmailFieldName, "Duplicate email found in file.", normalizedEmail));
                 continue;
             }
 
@@ -231,32 +229,33 @@ public sealed class CustomerImportWorkflowService(
             }
 
             var email = customerResult.Value.ContactInfo.Email.Value;
-            var emailExists = await customerStore.EmailExists(email, ct);
-
-            if (emailExists)
+            var resolution = await ResolveRow(email, decisions, ct);
+            if (resolution is null)
             {
-                var decision = ResolveDecision(conflictResolutions, email);
-                switch (decision)
-                {
-                    case ConflictDecision.Skip:
-                        continue;
-                    case ConflictDecision.Update:
-                        successCandidates.Add(new ImportSuccessCandidate(lineNumber, email, OutcomeUpdated));
-                        continue;
-                    default:
-                        errorRows.Add(new ImportErrorRowDto(
-                            lineNumber,
-                            EmailFieldName,
-                            "Conflict requires resolution.",
-                            email));
-                        continue;
-                }
+                errorRows.Add(new ImportErrorRowDto(lineNumber, EmailFieldName, "Conflict requires resolution.", email));
             }
-
-            successCandidates.Add(new ImportSuccessCandidate(lineNumber, email, OutcomeCreated));
+            else if (resolution.Outcome is { } outcome)
+            {
+                successCandidates.Add(new ImportSuccessCandidate(lineNumber, email, outcome));
+            }
         }
 
         return new ImportSummaryAnalysis(successCandidates, errorRows);
+    }
+
+    private async Task<ImportRowResolution?> ResolveRow(string email, CustomerImportDecisions decisions, CancellationToken ct)
+    {
+        if (!await customerStore.EmailExists(email, ct))
+        {
+            return new ImportRowResolution(decisions.SkipsNewCustomer(email) ? null : OutcomeCreated);
+        }
+
+        return decisions.Find(email) switch
+        {
+            ConflictResolution.Keep => new ImportRowResolution(null),
+            ConflictResolution.Overwrite => new ImportRowResolution(OutcomeUpdated),
+            _ => null,
+        };
     }
 
     private static (string? Field, string Message) GetValidationFieldAndMessage(ResultError details)
@@ -270,41 +269,12 @@ public sealed class CustomerImportWorkflowService(
         return (null, details.Detail);
     }
 
-    private static ConflictDecision ResolveDecision(
-        IReadOnlyDictionary<string, string>? conflictResolutions,
-        string email)
-    {
-        if (conflictResolutions is null)
-        {
-            return ConflictDecision.Unresolved;
-        }
-
-        var match = conflictResolutions.FirstOrDefault(kvp =>
-            string.Equals(kvp.Key, email, StringComparison.OrdinalIgnoreCase));
-
-        if (string.IsNullOrWhiteSpace(match.Key))
-        {
-            return ConflictDecision.Unresolved;
-        }
-
-        var shouldUpdate = match.Value.Equals("overwrite", StringComparison.OrdinalIgnoreCase)
-            || match.Value.Equals("mixed", StringComparison.OrdinalIgnoreCase);
-
-        return shouldUpdate
-            ? ConflictDecision.Update
-            : ConflictDecision.Skip;
-    }
+    /// <summary>What the import does with a valid row; no outcome means the row is left out.</summary>
+    private sealed record ImportRowResolution(string? Outcome);
 
     private sealed record ImportSuccessCandidate(int LineNumber, string Email, string Outcome);
 
     private sealed record ImportSummaryAnalysis(
         IReadOnlyList<ImportSuccessCandidate> SuccessCandidates,
         IReadOnlyList<ImportErrorRowDto> ErrorRows);
-
-    private enum ConflictDecision
-    {
-        Unresolved,
-        Skip,
-        Update,
-    }
 }
