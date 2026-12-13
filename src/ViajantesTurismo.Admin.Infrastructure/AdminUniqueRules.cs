@@ -3,6 +3,7 @@ using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Customers;
+using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure;
 
@@ -18,6 +19,9 @@ internal static class AdminUniqueRules
     /// </summary>
     public const string LostRace = "admin.lost-race";
 
+    /// <summary>The rule of the identifier of a tour retirement, which the caller sends and no other retirement may have.</summary>
+    public const string RetirementId = "admin.tour-retirement-id";
+
     /// <summary>Adds the rules to the map that <see cref="AdminUniqueViolationBehavior{TRequest, TResponse}" /> reads.</summary>
     /// <param name="map">The map.</param>
     public static void Map(UniqueRuleMap map)
@@ -26,6 +30,7 @@ internal static class AdminUniqueRules
 
         AddConflict(map, CallerSentId, CreationErrors.AlreadyCreated());
         AddConflict(map, LostRace, ConcurrencyConflictResults.Stale());
+        AddConflict(map, RetirementId, TourErrors.RetirementIdAlreadyUsed());
         AddConflict(map, DispositionHoldUniqueRules.HoldId, CreationErrors.AlreadyCreated());
         AddConflict(map, CustomerSchema.EmailUniqueRule, CustomerErrors.EmailAlreadyExists());
     }

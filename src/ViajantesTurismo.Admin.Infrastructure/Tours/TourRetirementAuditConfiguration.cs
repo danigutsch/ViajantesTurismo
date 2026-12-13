@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Tours;
@@ -10,7 +11,7 @@ internal sealed class TourRetirementAuditConfiguration : IEntityTypeConfiguratio
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<TourRetirementAuditRecord> entity)
     {
-        entity.HasKey(record => record.RetirementId);
+        entity.HasKey(record => record.RetirementId).HasUniqueRule(AdminUniqueRules.RetirementId);
         entity.Property(record => record.RetirementId).ValueGeneratedNever();
         entity.Property(record => record.ActorId).HasMaxLength(TourRetirementAuditRecord.MaxActorIdLength).IsRequired();
         entity.Property(record => record.Outcome).HasConversion<string>().IsRequired();
