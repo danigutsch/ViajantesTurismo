@@ -212,7 +212,7 @@ else if (_booking is not null)
 
         <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary"
-                    disabled="@(_redirectState.IsPending || AreMutationsBlocked)">
+                    disabled="@(_redirect.IsPending || AreMutationsBlocked)">
                 @if (_isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -224,7 +224,7 @@ else if (_booking is not null)
                 }
             </button>
             <NavLink href="/bookings"
-                     class="@($"btn btn-secondary {(IsMutationInFlight || _redirectState.IsPending ? "disabled" : "")}")">
+                     class="@($"btn btn-secondary {(IsMutationInFlight || _redirect.IsPending ? "disabled" : "")}")">
                 Cancel
             </NavLink>
         </div>
@@ -274,16 +274,16 @@ else if (_booking is not null)
         Cancel="HandleCancel"
         Delete="HandleDelete" />
 
-    @if (_redirectState.IsPending)
+    @if (_redirect.IsPending)
     {
         <div class="alert alert-info d-flex align-items-center justify-content-between mt-4" role="alert">
             <span>
                 Redirecting to bookings page in 3 seconds...
             </span>
-            <button class="btn btn-sm btn-outline-danger ms-3" @onclick="CancelRedirect">Cancel</button>
+            <button class="btn btn-sm btn-outline-danger ms-3" @onclick="_redirect.Cancel">Cancel</button>
         </div>
     }
-    else if (_redirectState.IsCancelled)
+    else if (_redirect.IsCancelled)
     {
         <div class="alert alert-success d-flex align-items-center justify-content-between mt-4" role="alert">
             <span>Booking updated successfully!</span>
@@ -306,7 +306,7 @@ else if (_booking is not null)
     private bool _notFound;
     private bool _isSubmitting;
     private bool _success;
-    private readonly BookingEditRedirectState _redirectState = new();
+    private readonly PendingRedirect _redirect = new();
     private string? _loadErrorMessage;
     private string? _errorMessage;
     private string? _refreshWarningMessage;
@@ -373,7 +373,7 @@ else if (_booking is not null)
         _success = false;
         _errorMessage = null;
         _refreshWarningMessage = null;
-        await _redirectState.Reset();
+        _redirect.Reset();
         var mutationAttempted = false;
 
         try
@@ -448,19 +448,11 @@ else if (_booking is not null)
 
             await TryRefreshBookingAndSyncModel();
             _success = true;
-            var token = _redirectState.BeginPendingRedirect();
+            var redirect = _redirect.Wait(TimeProvider);
             StateHasChanged();
-
-            try
+            if (await redirect)
             {
-                if (await RedirectDelay.Elapsed(TimeSpan.FromSeconds(3), TimeProvider, token) && _redirectState.CanNavigate(token))
-                {
-                    Navigation.NavigateTo("/bookings");
-                }
-            }
-            finally
-            {
-                await _redirectState.DisposeCancellation();
+                GoToBookings();
             }
         }
         catch (Exception exception)
@@ -478,15 +470,7 @@ else if (_booking is not null)
         }
     }
 
-    private async Task CancelRedirect()
-    {
-        await _redirectState.CancelPendingRedirect();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _redirectState.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => _redirect.DisposeAsync();
 
     private void GoToBookings()
     {
