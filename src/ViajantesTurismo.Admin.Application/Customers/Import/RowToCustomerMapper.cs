@@ -182,7 +182,7 @@ public static class RowToCustomerMapper
 
         decimal weightKg = 0;
         if (!string.IsNullOrWhiteSpace(weightKgText)
-            && !decimal.TryParse(weightKgText, out weightKg))
+            && !TryParseWeight(weightKgText, out weightKg))
         {
             errors.Add(Result.Invalid(
                 detail: "WeightKg has invalid format.",
@@ -192,7 +192,7 @@ public static class RowToCustomerMapper
 
         var heightCentimeters = 0;
         if (!string.IsNullOrWhiteSpace(heightCentimetersText)
-            && !int.TryParse(heightCentimetersText, out heightCentimeters))
+            && !int.TryParse(heightCentimetersText, NumberStyles.Integer, CultureInfo.InvariantCulture, out heightCentimeters))
         {
             errors.Add(Result.Invalid(
                 detail: "HeightCentimeters has invalid format.",
@@ -217,6 +217,14 @@ public static class RowToCustomerMapper
 
         return PhysicalInfo.Create(weightKg, heightCentimeters, bikeType);
     }
+
+    /// <summary>Reads a weight with a decimal point or a decimal comma. It has no group separators, so 49,5 can only mean 49.5.</summary>
+    private static bool TryParseWeight(string text, out decimal weightKg) =>
+        decimal.TryParse(
+            text.Replace(',', '.'),
+            NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out weightKg);
 
     private static Result<AccommodationPreferences> MapAccommodationPreferences(IImportDocument document, IImportRow row)
     {

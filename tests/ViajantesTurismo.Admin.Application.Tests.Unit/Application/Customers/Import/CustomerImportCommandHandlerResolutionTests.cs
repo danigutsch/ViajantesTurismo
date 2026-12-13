@@ -8,16 +8,6 @@ public sealed class CustomerImportCommandHandlerResolutionTests
     private const string Email = "existing@example.com";
 
     [Fact]
-    public void Conflict_resolutions_state_whether_the_existing_customer_is_kept_and_the_import_skipped()
-    {
-        // Assert
-        ConflictResolution.Keep.PreservesExistingCustomer.ShouldBeTrue();
-        ConflictResolution.Keep.SkipsImport.ShouldBeTrue();
-        ConflictResolution.Overwrite.PreservesExistingCustomer.ShouldBeFalse();
-        ConflictResolution.Overwrite.SkipsImport.ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task Handle_counts_a_row_for_an_existing_email_as_an_error_when_no_resolutions_are_given()
     {
         // Arrange

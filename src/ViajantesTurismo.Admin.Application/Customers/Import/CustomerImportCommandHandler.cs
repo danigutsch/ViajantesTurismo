@@ -50,6 +50,8 @@ public sealed class CustomerImportCommandHandler(
 
         var duplicateLineNumbers = new HashSet<int>(DuplicateDetector.FindDuplicateEmailLineNumbers(document));
 
+        var decisions = new CustomerImportDecisions(document, command.ConflictResolutions);
+
         var customersToCreate = new List<Customer>();
         var customersToOverwrite = new List<CustomerOverwritePair>();
         var errorCount = 0;
@@ -67,7 +69,7 @@ public sealed class CustomerImportCommandHandler(
             var outcome = await ProcessImportRow(
                 document,
                 row,
-                command.ConflictResolutions,
+                decisions,
                 customersToCreate,
                 customersToOverwrite,
                 today,
@@ -87,7 +89,7 @@ public sealed class CustomerImportCommandHandler(
     private async Task<ImportRowOutcome> ProcessImportRow(
         IImportDocument document,
         IImportRow row,
-        IReadOnlyDictionary<string, string>? conflictResolutions,
+        CustomerImportDecisions decisions,
         List<Customer> customersToCreate,
         List<CustomerOverwritePair> customersToOverwrite,
         DateOnly today,
@@ -102,25 +104,31 @@ public sealed class CustomerImportCommandHandler(
         var customer = customerResult.Value;
         if (!await customerStore.EmailExists(customer.ContactInfo.Email.Value, ct))
         {
+            if (decisions.SkipsNewCustomer(customer.ContactInfo.Email.Value))
+            {
+                return ImportRowOutcome.Skipped;
+            }
+
             customersToCreate.Add(customer);
             return ImportRowOutcome.Created;
         }
 
-        return await ResolveExistingCustomer(customer, conflictResolutions, customersToOverwrite, ct);
+        return await ResolveExistingCustomer(customer, decisions, customersToOverwrite, ct);
     }
 
     private async Task<ImportRowOutcome> ResolveExistingCustomer(
         Customer customer,
-        IReadOnlyDictionary<string, string>? conflictResolutions,
+        CustomerImportDecisions decisions,
         List<CustomerOverwritePair> customersToOverwrite,
         CancellationToken ct)
     {
-        if (!TryResolveConflict(conflictResolutions, customer.ContactInfo.Email.Value, out var resolution))
+        var resolution = decisions.Find(customer.ContactInfo.Email.Value);
+        if (resolution is null)
         {
             return ImportRowOutcome.Error;
         }
 
-        if (resolution.SkipsImport)
+        if (resolution is ConflictResolution.Keep)
         {
             return ImportRowOutcome.Skipped;
         }
@@ -161,34 +169,6 @@ public sealed class CustomerImportCommandHandler(
 
         ct.ThrowIfCancellationRequested();
         await unitOfWork.SaveEntities(ct);
-    }
-
-    private static bool TryResolveConflict(
-        IReadOnlyDictionary<string, string>? conflictResolutions,
-        string email,
-        out ConflictResolution resolution)
-    {
-        resolution = default;
-
-        if (conflictResolutions is null)
-        {
-            return false;
-        }
-
-        var matched = conflictResolutions.FirstOrDefault(kvp =>
-            string.Equals(kvp.Key, email, StringComparison.OrdinalIgnoreCase));
-
-        if (string.IsNullOrWhiteSpace(matched.Key))
-        {
-            return false;
-        }
-
-        resolution = matched.Value.Equals("overwrite", StringComparison.OrdinalIgnoreCase)
-            || matched.Value.Equals("mixed", StringComparison.OrdinalIgnoreCase)
-            ? ConflictResolution.Overwrite
-            : ConflictResolution.Keep;
-
-        return true;
     }
 
     private static void ApplyOverwrite(Customer existingCustomer, Customer incomingCustomer, DateOnly today)
