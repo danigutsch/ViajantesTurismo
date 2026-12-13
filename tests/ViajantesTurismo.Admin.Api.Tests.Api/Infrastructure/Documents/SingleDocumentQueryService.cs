@@ -14,6 +14,22 @@ internal sealed class SingleDocumentQueryService(GetDocumentDto document) : IDoc
     public Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GetDocumentDto>>([.. ids.Where(id => id == document.Id).Select(_ => document)]);
 
+    /// <summary>Returns a summary of the held document for its booking, and nothing for any other.</summary>
+    public Task<IReadOnlyList<GetDocumentSummaryDto>> ListForBooking(Guid bookingId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GetDocumentSummaryDto>>(bookingId != document.BookingId
+            ? []
+            :
+            [
+                new GetDocumentSummaryDto
+                {
+                    Id = document.Id,
+                    Type = DocumentTypeDto.BookingConfirmationContract,
+                    Revision = document.Revision,
+                    Status = document.Status,
+                    UpdatedAt = document.UpdatedAt
+                }
+            ]);
+
     /// <summary>Returns the audit metadata of the held document, and nothing for any other identifier.</summary>
     public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
         Task.FromResult(id == document.Id ? new DocumentAuditMetadata(document.BookingId, document.Revision) { TourId = document.TourId } : null);

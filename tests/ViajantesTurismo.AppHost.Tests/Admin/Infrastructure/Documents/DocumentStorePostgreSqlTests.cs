@@ -928,4 +928,34 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var stored = await Scenario.GetDocument(document.Latest().Id, ct);
         stored.ShouldNotBeNull().TourId.ShouldBe(tourId);
     }
+
+    [Fact]
+    public async Task ListForBooking_lists_every_revision_of_the_bookings_contract_and_briefing_newest_first()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var created = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var bookingId = Guid.CreateVersion7();
+        var contract = DocumentInfrastructureTestData.CreateFinalizedDocument(created, bookingId);
+        var first = contract.Latest();
+        _ = contract.Regenerated(first.Id, created.AddMinutes(1), DocumentInfrastructureTestData.CreateDraft(bookingId, "2"));
+        var second = contract.Latest();
+        var briefing = TravelDocumentBuilder.Create(bookingId, created, DocumentType.PartnerBriefing);
+        var instructions = TravelDocumentBuilder.Create(bookingId, created, DocumentType.PaymentInstructions);
+        var otherBooking = DocumentInfrastructureTestData.CreateDocument(created);
+        await Scenario.Seed(contract, briefing, instructions, otherBooking);
+
+        // Act
+        var documents = await Scenario.ListDocumentsOfBooking(bookingId, ct);
+
+        // Assert
+        documents.Select(document => (document.Id, document.Type, document.Revision, document.Status)).ShouldBe(
+        [
+            (second.Id, DocumentTypeDto.BookingConfirmationContract, 2, DocumentStatusDto.DraftGenerated),
+            (first.Id, DocumentTypeDto.BookingConfirmationContract, 1, DocumentStatusDto.Finalized),
+            (briefing.Latest().Id, DocumentTypeDto.PartnerBriefing, 1, DocumentStatusDto.DraftGenerated)
+        ]);
+        documents[0].UpdatedAt.ShouldBe(second.UpdatedAt.UtcDateTime);
+    }
+
 }

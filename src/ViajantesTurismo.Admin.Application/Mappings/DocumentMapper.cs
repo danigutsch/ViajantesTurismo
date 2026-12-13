@@ -50,6 +50,19 @@ public static class DocumentMapper
         };
     }
 
+    /// <summary>Maps a document type to its public DTO representation.</summary>
+    public static DocumentTypeDto MapToDocumentTypeDto(DocumentType type)
+    {
+        return type switch
+        {
+            DocumentType.BookingConfirmationContract => DocumentTypeDto.BookingConfirmationContract,
+            DocumentType.PaymentInstructions => DocumentTypeDto.PaymentInstructions,
+            DocumentType.PartnerBriefing => DocumentTypeDto.PartnerBriefing,
+            DocumentType.TourPresentation => DocumentTypeDto.TourPresentation,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Invalid document type value.")
+        };
+    }
+
     /// <summary>Maps a document lifecycle status to its public DTO representation.</summary>
     public static DocumentStatusDto MapToDocumentStatusDto(DocumentLifecycleStatus status)
     {

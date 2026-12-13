@@ -51,6 +51,37 @@ internal sealed class DocumentQueryService(
         return projections;
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GetDocumentSummaryDto>> ListForBooking(Guid bookingId, CancellationToken ct)
+    {
+        var rows = await (
+            from revision in lineages.Revisions
+            join document in dbContext.TravelDocuments on revision.LineageId equals document.Id
+            where document.BookingId == bookingId && document.Type != DocumentType.PaymentInstructions
+            orderby document.Type, revision.Number descending
+            select new
+            {
+                revision.Id,
+                document.Type,
+                revision.Number,
+                revision.Status,
+                revision.UpdatedAt
+            })
+            .ToArrayAsync(ct);
+
+        return
+        [
+            .. rows.Select(row => new GetDocumentSummaryDto
+            {
+                Id = row.Id,
+                Type = DocumentMapper.MapToDocumentTypeDto(row.Type),
+                Revision = row.Number,
+                Status = DocumentMapper.MapToDocumentStatusDto(row.Status),
+                UpdatedAt = row.UpdatedAt.UtcDateTime
+            })
+        ];
+    }
+
     /// <summary>Returns the booking or tour and the revision of the document for auditing, or null when not found.</summary>
     public async Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
         await (

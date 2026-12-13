@@ -1,0 +1,71 @@
+@using SharedKernel.HttpClients
+@using ViajantesTurismo.Admin.Contracts.Application
+@using ViajantesTurismo.Management.Web.Helpers
+@inject IUiFailureReporter Failures
+@inject IDocumentsApiClient DocumentsApi
+
+<section class="card mb-4" aria-labelledby="booking-documents-title">
+    <div class="card-header">
+        <h2 id="booking-documents-title" class="card-title h5 mb-0">Documents</h2>
+    </div>
+    <div class="card-body">
+        @if (_loadErrorMessage is not null)
+        {
+            <div class="alert alert-danger mb-0" role="alert">@_loadErrorMessage</div>
+        }
+        else if (_documents is null)
+        {
+            <p class="mb-0" role="status"><em>Loading documents...</em></p>
+        }
+        else if (_documents.Count == 0)
+        {
+            <p class="mb-0">No documents have been generated for this booking.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled mb-0">
+                @foreach (var document in _documents)
+                {
+                    <li @key="document.Id" class="mb-2">
+                        <a href="/documents/@document.Id">@DocumentName(document.Type), revision @document.Revision</a><br />
+                        <small class="text-muted">@EnumFormatter.Format(document.Status), changed @DateFormatter.FormatDateTime(document.UpdatedAt)</small>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+@code {
+    private const string LoadFailureMessage = "The documents of this booking could not be loaded.";
+
+    /// <summary>The booking whose documents are listed.</summary>
+    [Parameter, EditorRequired]
+    public Guid BookingId { get; set; }
+
+    private IReadOnlyList<GetDocumentSummaryDto>? _documents;
+    private string? _loadErrorMessage;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var outcome = await DocumentsApi.ListForBooking(BookingId, CancellationToken.None);
+            _documents = outcome.Kind == HttpOutcomeKind.Succeeded ? outcome.Value : null;
+            _loadErrorMessage = _documents is null ? new HttpOutcomeMessages(LoadFailureMessage).For(outcome.Kind) : null;
+        }
+        catch (Exception exception)
+        {
+            Failures.Report(exception, "bookings.details.load-documents");
+            _loadErrorMessage = LoadFailureMessage;
+        }
+    }
+
+    private static string DocumentName(DocumentTypeDto type) => type switch
+    {
+        DocumentTypeDto.BookingConfirmationContract => "Contract",
+        DocumentTypeDto.PartnerBriefing => "Partner briefing",
+        _ => EnumFormatter.Format(type)
+    };
+}

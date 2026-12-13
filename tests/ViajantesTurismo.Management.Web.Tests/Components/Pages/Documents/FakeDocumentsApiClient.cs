@@ -14,6 +14,31 @@ internal sealed class FakeDocumentsApiClient : IDocumentsApiClient
         get; set;
     }
 
+    /// <summary>Document summaries returned for each booking.</summary>
+    public Dictionary<Guid, IReadOnlyList<GetDocumentSummaryDto>> BookingDocuments { get; } = [];
+
+    /// <summary>When set, listing the documents of a booking returns this failure kind.</summary>
+    public HttpOutcomeKind? ListForBookingFailure
+    {
+        get; set;
+    }
+
+    /// <summary>Ids received by calls that list the documents of a booking.</summary>
+    public List<Guid> ListedBookingIds { get; } = [];
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>>> ListForBooking(Guid bookingId, CancellationToken ct)
+    {
+        ListedBookingIds.Add(bookingId);
+        return Task.FromResult(ListForBookingFailure is { } failure
+            ? new HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>> { Kind = failure }
+            : new HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>>
+            {
+                Kind = HttpOutcomeKind.Succeeded,
+                Value = BookingDocuments.GetValueOrDefault(bookingId, [])
+            });
+    }
+
     /// <summary>Document returned by a generate call.</summary>
     public GetDocumentDto? GeneratedDocument
     {

@@ -17,6 +17,10 @@ internal sealed class FakeDocumentsBrowserApiClient(GetDocumentDto document, Get
     public List<string> ReleaseReasonCodes { get; } = [];
 
     /// <inheritdoc />
+    public Task<HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>>> ListForBooking(Guid bookingId, CancellationToken ct) =>
+        Task.FromResult(new HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>> { Kind = HttpOutcomeKind.Succeeded, Value = [] });
+
+    /// <inheritdoc />
     public Task<HttpOutcome<GetDocumentDto>> GetDocumentById(Guid id, CancellationToken ct) =>
         Task.FromResult(HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, document));
 

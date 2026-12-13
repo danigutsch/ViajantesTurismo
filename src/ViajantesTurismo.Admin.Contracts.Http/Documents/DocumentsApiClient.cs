@@ -24,6 +24,16 @@ public sealed class DocumentsApiClient(HttpClient httpClient) : IDocumentsApiCli
     }
 
     /// <inheritdoc />
+    public async Task<HttpOutcome<IReadOnlyList<GetDocumentSummaryDto>>> ListForBooking(Guid bookingId, CancellationToken ct) =>
+        await HttpOutcomeMapper.Send(
+            httpClient,
+            new HttpRequestMessage(HttpMethod.Get, new Uri($"{RoutePrefix}/bookings/{bookingId}", UriKind.Relative)),
+            HttpStatusCode.OK,
+            Json.IReadOnlyListGetDocumentSummaryDto,
+            Json.ContractValidationProblemDto,
+            ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<HttpOutcome<GetDocumentDto>> GenerateContractDraft(Guid bookingId, string idempotencyKey, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(idempotencyKey);

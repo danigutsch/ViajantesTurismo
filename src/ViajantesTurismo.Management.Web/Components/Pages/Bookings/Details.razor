@@ -167,6 +167,9 @@
             </div>
 
             <div class="col-md-4">
+                <AuthorizeView Roles="Admin">
+                    <BookingDocuments BookingId="@_booking.Id" />
+                </AuthorizeView>
                 <div class="card mb-4">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Payments</h5>

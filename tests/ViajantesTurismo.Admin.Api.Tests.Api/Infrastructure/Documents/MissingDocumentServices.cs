@@ -30,6 +30,10 @@ internal sealed class MissingDocumentServices : IDocumentStore, IDocumentQuerySe
     public Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GetDocumentDto>>([]);
 
+    /// <summary>Returns no documents.</summary>
+    public Task<IReadOnlyList<GetDocumentSummaryDto>> ListForBooking(Guid bookingId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GetDocumentSummaryDto>>([]);
+
     /// <summary>Returns no audit metadata.</summary>
     public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
         Task.FromResult<DocumentAuditMetadata?>(null);

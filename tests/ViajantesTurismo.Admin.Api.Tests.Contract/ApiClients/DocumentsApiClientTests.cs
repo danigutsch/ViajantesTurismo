@@ -492,4 +492,30 @@ public sealed class DocumentsApiClientTests
         // Assert
         exception.Message.ShouldBe("The document artifact response must be HTML.");
     }
+
+    [Fact]
+    public async Task ListForBooking_requests_the_documents_of_the_booking_and_returns_their_summaries()
+    {
+        // Arrange
+        var requestPath = string.Empty;
+        using var httpClient = ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            return ContractHttpClientTestHelper.JsonResponse(
+                """[{"id":"22222222-2222-2222-2222-222222222222","type":2,"revision":3,"status":4,"updatedAt":"2026-07-11T00:00:00Z"}]""");
+        });
+        var sut = new DocumentsApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.ListForBooking(Guid.Parse("11111111-1111-1111-1111-111111111111"), TestContext.Current.CancellationToken);
+
+        // Assert
+        requestPath.ShouldBe("/api/v1/documents/bookings/11111111-1111-1111-1111-111111111111");
+        var summary = outcome.Value.ShouldNotBeNull().ShouldHaveSingleItem();
+        summary.Id.ShouldBe(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+        summary.Type.ShouldBe(DocumentTypeDto.PartnerBriefing);
+        summary.Revision.ShouldBe(3);
+        summary.Status.ShouldBe(DocumentStatusDto.Finalized);
+    }
+
 }

@@ -447,10 +447,14 @@ route is Admin-only. Each route requires an authenticated staff identity and one
 | Scope | Decision |
 | --- | --- |
 | Role | `Admin` only. `Operator` and `Reader` receive `403` on every document route; anonymous callers receive `401`. A rejection happens before any audit, write, or log of request content. |
-| Purpose | `document.manage` covers generate, preview (`GET /api/v1/documents/{id}`), review, change requests, change acknowledgement, field edits, approval, finalization, regeneration, voiding and download. `document.hold` covers holds; `payment.manage` covers payment instructions. |
+| Purpose | `document.manage` covers generate, the list of a booking's documents (`GET /api/v1/documents/bookings/{bookingId}`), preview (`GET /api/v1/documents/{id}`), review, change requests, change acknowledgement, field edits, approval, finalization, regeneration, voiding and download. `document.hold` covers holds; `payment.manage` covers payment instructions. |
 | Audience | Every document audience uses the same Admin-only permission. Customer, partner, prospect and staff documents have no separate audience permission until a non-Admin role needs document access. |
 | Booking or document scope | Global. An Admin can act on any booking's or tour's documents; there is no per-booking assignment model. The same Admin can generate, review, approve and finalize one revision, and each step is audited separately. |
 | Audit read | No audit-read endpoint is exposed. Operations reads the metadata-only audit records directly under the [retention policy](operations/document-retention-and-legal-hold.md). |
+
+The list of a booking's documents carries only the kind, revision, status and last change of each contract
+and partner briefing revision, so it writes no audit record. The booking page shows it to Admin staff with a link
+to each revision. Payment instructions are listed on the booking's finances page.
 
 The audit store is append-only. `IDocumentAuditStore` adds and purges records but has no read path,
 and the Admin read model does not map `DocumentAuditRecords`. A listing endpoint would need a new
