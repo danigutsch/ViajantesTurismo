@@ -195,7 +195,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
         var at = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
-        context.StaffDirectories.Add(new StaffDirectory());
+        context.StaffDirectories.Add(StaffDirectory.Create());
         context.StaffMembers.Add(StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value);
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))

@@ -5,7 +5,7 @@ namespace ViajantesTurismo.Admin.Testing.Fakes;
 /// <summary>Keeps staff members in memory; added members are visible immediately, as after a save.</summary>
 public sealed class InMemoryStaffDirectoryStore : IStaffDirectoryStore
 {
-    private readonly StaffDirectory _directory = new();
+    private readonly StaffDirectory _directory = StaffDirectory.Create();
     private readonly List<StaffMember> _members = [];
 
     /// <summary>Gets the stored members in insertion order.</summary>

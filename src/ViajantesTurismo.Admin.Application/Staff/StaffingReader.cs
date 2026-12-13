@@ -38,7 +38,7 @@ public sealed class StaffingReader(IStaffDirectoryStore store, TimeProvider cloc
             throw new InvalidOperationException("The authenticated subject cannot become the initial staff member.");
         }
 
-        store.Add(new StaffDirectory());
+        store.Add(StaffDirectory.Create());
         store.Add(initial.Value);
         return ActiveStaff.Of([actorId]);
     }

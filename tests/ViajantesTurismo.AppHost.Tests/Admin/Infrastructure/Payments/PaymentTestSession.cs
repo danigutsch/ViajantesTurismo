@@ -111,7 +111,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(subjects);
         var initial = StaffMember.RegisterInitial(subjects[0], "Initial member", at).Value;
-        Context.StaffDirectories.Add(new StaffDirectory());
+        Context.StaffDirectories.Add(StaffDirectory.Create());
         Context.StaffMembers.Add(initial);
         var active = new List<string> { subjects[0] };
         foreach (var subject in subjects.Skip(1))

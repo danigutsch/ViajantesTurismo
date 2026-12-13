@@ -18,7 +18,7 @@ public sealed class StaffDirectoryPersistenceTests
         var store = new StaffDirectoryStore(scope.DbContext);
         var initial = StaffMember.RegisterInitial("admin-0001", "Ana Private", Now).Value;
         var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno Private", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
-        store.Add(new StaffDirectory());
+        store.Add(StaffDirectory.Create());
         store.Add(initial);
         store.Add(second);
 
@@ -61,7 +61,7 @@ public sealed class StaffDirectoryPersistenceTests
         var second = StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "admin-0001", Now, ActiveStaff.Of(["admin-0001"])).Value;
         _ = second.Deactivate("admin-0001", Now.AddMinutes(1), ActiveStaff.Of(["admin-0001", "staff-0002"]));
         var writer = new StaffDirectoryStore(scope.DbContext);
-        writer.Add(new StaffDirectory());
+        writer.Add(StaffDirectory.Create());
         writer.Add(initial);
         writer.Add(second);
         await scope.DbContext.SaveEntities(ct);
