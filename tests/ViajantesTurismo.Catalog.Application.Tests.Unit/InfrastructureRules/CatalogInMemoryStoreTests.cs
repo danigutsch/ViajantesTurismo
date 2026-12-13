@@ -1,3 +1,4 @@
+using SharedKernel.Testing.Messaging;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.PublicContent;

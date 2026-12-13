@@ -1,5 +1,6 @@
 using ImageMagick;
 using SharedKernel.Results;
+using SharedKernel.Testing.Messaging;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain;
@@ -270,7 +271,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         result.Value.ScanStatus.ShouldBe(MediaUploadScanStatus.Passed);
         uploads.Fingerprints.ShouldHaveSingleItem().ShouldNotBeEmpty();
         uploads.SaveCount.ShouldBe(0);
-        outbox.IntegrationEvent.ShouldBeNull();
+        outbox.Enqueued.ShouldBeEmpty();
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
 
@@ -294,7 +295,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         // Assert
         result.ErrorDetails.ShouldBe(CreationErrors.AlreadyCreated().ErrorDetails);
         uploads.SaveCount.ShouldBe(0);
-        outbox.IntegrationEvent.ShouldBeNull();
+        outbox.Enqueued.ShouldBeEmpty();
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
 
@@ -329,7 +330,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         errors["Content"].ShouldHaveSingleItem()
             .ShouldBe("Image content could not be decoded or exceeds the configured decoded image limits.");
         uploads.SaveCount.ShouldBe(0);
-        outbox.IntegrationEvent.ShouldBeNull();
+        outbox.Enqueued.ShouldBeEmpty();
         objectStore.ObjectKeys.ShouldBeEmpty();
     }
 
@@ -352,7 +353,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         // Assert
         cancelled.CancellationToken.ShouldBe(cancellation.Token);
         objectStore.ObjectKeys.ShouldBeEmpty();
-        outbox.IntegrationEvent.ShouldBeNull();
+        outbox.Enqueued.ShouldBeEmpty();
         imageStore.Current.Id.ShouldBe(originalImage.Id);
     }
 }

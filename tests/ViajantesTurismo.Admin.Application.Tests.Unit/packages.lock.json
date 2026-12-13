@@ -156,6 +156,15 @@
           "xunit.v3.assert": "4.0.0"
         }
       },
+      "PandaBear.SharedKernel.Testing.Domain": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1423.1, )",
+        "resolved": "0.1.0-alpha.1423.1",
+        "contentHash": "7RmKgHIzFvHPeXhwex+YAlSwEOc5uZNdpbN21YszrEWywJ8Zt2TbRZdB+iHdHJs8GOpjwmcNdc8m7OK9WdcnAg==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Domain": "0.1.0-alpha.1423.1"
+        }
+      },
       "PandaBear.SharedKernel.Testing.Logging": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1423.1, )",
@@ -169,6 +178,16 @@
         "contentHash": "kJZH7rdi02MEJaw6TxMoGOuajqcOJr5/Scqh4BNM54KuEN3eUsR9ZOFsto3QU2eX8b4Q7t1xVbwceKUVdlxEKQ==",
         "dependencies": {
           "PandaBear.SharedKernel.MalwareScanning": "0.1.0-alpha.1423.1"
+        }
+      },
+      "PandaBear.SharedKernel.Testing.Messaging": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1423.1, )",
+        "resolved": "0.1.0-alpha.1423.1",
+        "contentHash": "bIhnKSDV7DudZQTtiZVyReratIK+HaQ5avL8RAIjt2qFDjGInlZdoW5KEzUellUGM5Ilq+my+2/l+cpRJ/JUVA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Messaging": "0.1.0-alpha.1423.1",
+          "PandaBear.SharedKernel.Messaging.IntegrationEvents": "0.1.0-alpha.1423.1"
         }
       },
       "PandaBear.SharedKernel.Testing.Xunit": {

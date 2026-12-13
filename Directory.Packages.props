@@ -217,10 +217,12 @@
     <PackageVersion Include="PandaBear.SharedKernel.Testing.AspNetCore" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Assertions" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Contracts" Version="0.1.0-alpha.1423.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Domain" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Roslyn" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Http" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Logging" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.MalwareScanning" Version="0.1.0-alpha.1423.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.Testing.Messaging" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.ObjectStorage" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Playwright" Version="0.1.0-alpha.1423.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Testing.Snapshots" Version="0.1.0-alpha.1423.1" />

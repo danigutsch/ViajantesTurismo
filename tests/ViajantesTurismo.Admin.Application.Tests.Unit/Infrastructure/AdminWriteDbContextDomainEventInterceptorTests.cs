@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.CloudEvents;
+using SharedKernel.Testing.Domain;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
@@ -24,7 +25,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
 
         await dbContext.SaveEntities(CancellationToken.None);
 
-        dispatcher.DispatchedEvents.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
+        dispatcher.Dispatched.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
         tour.GetDomainEvents().ShouldBeEmpty();
         var outboxMessage = scope.ReadSavedOutboxMessages().ShouldHaveSingleItem();
         outboxMessage.EnvelopeSpec.ShouldBe(CloudEventConstants.Spec);
@@ -56,7 +57,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
         // Assert
         var exception = invocationException.InnerException.ShouldBeOfType<InvalidOperationException>();
         exception.Message.ShouldBe("Synchronous SaveChanges is not supported; use SaveChangesAsync.");
-        dispatcher.DispatchedEvents.ShouldBeEmpty();
+        dispatcher.Dispatched.ShouldBeEmpty();
         tour.GetDomainEvents().ShouldNotBeEmpty();
         scope.ReadSavedOutboxMessages().ShouldBeEmpty();
     }
@@ -165,7 +166,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
     [Fact]
     public async Task SaveEntities_does_not_clear_domain_events_when_save_fails_after_dispatch()
     {
-        var dispatcher = new CapturingDomainEventDispatcher();
+        var dispatcher = new RecordingDomainEventDispatcher();
         var failingInterceptor = new FailingSaveChangesInterceptor();
         await using var scope = AdminWriteDbContextTestFactory.CreateWithDomainEventDispatcher(dispatcher, failingInterceptor);
         var dbContext = scope.DbContext;
@@ -175,7 +176,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
         Func<Task> action = () => dbContext.SaveEntities(CancellationToken.None);
 
         await action.ShouldThrow<InvalidOperationException>();
-        dispatcher.DispatchedEvents.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
+        dispatcher.Dispatched.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
         tour.GetDomainEvents().ShouldNotBeEmpty();
     }
 
@@ -196,7 +197,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
         await firstSave.ShouldThrow<InvalidOperationException>();
         await dbContext.SaveEntities(CancellationToken.None);
 
-        dispatcher.DispatchedEvents.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
+        dispatcher.Dispatched.ShouldHaveSingleItem().ShouldBeOfType<TourCreatedDomainEvent>();
         tour.GetDomainEvents().ShouldBeEmpty();
         var outboxMessage = scope.ReadSavedOutboxMessages().ShouldHaveSingleItem();
         outboxMessage.EventType.ShouldBe(AdminTourCreatedIntegrationEvent.EventType);
@@ -207,7 +208,7 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
     public async Task SaveEntities_redispatches_after_a_failed_context_pool_lease()
     {
         // Arrange
-        var dispatcher = new CapturingDomainEventDispatcher();
+        var dispatcher = new RecordingDomainEventDispatcher();
         var failingInterceptor = new FailingSaveChangesInterceptor();
         await using var scope = AdminWriteDbContextTestFactory.CreateWithDomainEventDispatcher(dispatcher, failingInterceptor);
         var firstContext = scope.DbContext;
@@ -224,9 +225,9 @@ public sealed class AdminWriteDbContextDomainEventInterceptorTests
 
         // Assert
         secondContext.ShouldBeSameAs(firstContext);
-        dispatcher.DispatchedEvents.ShouldHaveCount(2);
-        dispatcher.DispatchedEvents[0].ShouldBeSameAs(domainEvent);
-        dispatcher.DispatchedEvents[1].ShouldBeSameAs(domainEvent);
+        dispatcher.Dispatched.ShouldHaveCount(2);
+        dispatcher.Dispatched[0].ShouldBeSameAs(domainEvent);
+        dispatcher.Dispatched[1].ShouldBeSameAs(domainEvent);
         tour.GetDomainEvents().ShouldBeEmpty();
     }
 

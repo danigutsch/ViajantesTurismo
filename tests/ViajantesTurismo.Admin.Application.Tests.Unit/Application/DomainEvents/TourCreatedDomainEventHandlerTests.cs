@@ -15,7 +15,7 @@ public sealed class TourCreatedDomainEventHandlerTests
 
         await dispatchScope.Dispatcher.Dispatch(domainEvent, CancellationToken.None);
 
-        var integrationEvent = dispatchScope.Outbox.IntegrationEvent.ShouldBeOfType<AdminTourCreatedIntegrationEvent>();
+        var integrationEvent = dispatchScope.Outbox.Enqueued.ShouldHaveSingleItem().IntegrationEvent.ShouldBeOfType<AdminTourCreatedIntegrationEvent>();
         integrationEvent.AdminTourId.ShouldBe(tourId);
         integrationEvent.Identifier.ShouldBe(domainEvent.Identifier);
         integrationEvent.Name.ShouldBe(domainEvent.Name);

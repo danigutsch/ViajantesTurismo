@@ -4,6 +4,7 @@ using ViajantesTurismo.Catalog.Domain.Media;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Logging;
+using SharedKernel.Testing.Messaging;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
@@ -206,7 +207,7 @@ public sealed class MediaImageUploadIntakeTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var integrationEvent = outbox.IntegrationEvent.ShouldBeOfType<MediaImageOriginalStoredIntegrationEvent>();
+        var integrationEvent = outbox.Enqueued.ShouldHaveSingleItem().IntegrationEvent.ShouldBeOfType<MediaImageOriginalStoredIntegrationEvent>();
         integrationEvent.MediaImageId.ShouldBe(mediaImageId);
         var originalStored = result.Value.OriginalStoredEvent.ShouldNotBeNull();
         integrationEvent.SourceObjectKey.ShouldBe(originalStored.SourceObjectKey);

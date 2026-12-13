@@ -3,7 +3,6 @@ using Microsoft.Playwright;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
-using ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure;
 
 namespace ViajantesTurismo.AppHost.Tests.Management.Browser;
 
@@ -27,7 +26,7 @@ public sealed class UploadImageFolderIntakeTests : ManagementWebBrowserTestBase
     public async Task A_native_folder_selection_uploads_nested_images_with_only_basename_metadata()
     {
         // Arrange
-        using var directory = new TemporaryMediaDirectory();
+        using var directory = new TemporaryDirectory();
         var album = Directory.CreateDirectory(Path.Combine(directory.Path, "catalog-test-album"));
         var nested = album.CreateSubdirectory("catalog-test-nested");
         var ct = TestContext.Current.CancellationToken;

@@ -14,7 +14,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_preserves_open_reader_bytes_across_replacements(int replacementCount)
     {
         // Arrange
-        using var directory = new TemporaryMediaDirectory();
+        using var directory = new TemporaryDirectory();
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
         await using var originalContent = new MemoryStream([9, 8, 7]);
         _ = await store.Put(

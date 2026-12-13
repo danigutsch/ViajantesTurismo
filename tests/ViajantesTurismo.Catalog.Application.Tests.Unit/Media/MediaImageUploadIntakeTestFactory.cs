@@ -1,4 +1,5 @@
 using SharedKernel.ObjectStorage;
+using SharedKernel.Testing.Messaging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;

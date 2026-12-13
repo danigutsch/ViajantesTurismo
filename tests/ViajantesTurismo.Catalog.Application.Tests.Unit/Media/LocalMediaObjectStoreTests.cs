@@ -16,7 +16,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Listing_preserves_local_empty_and_trailing_slash_prefix_semantics(string prefix, string expected)
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         Directory.CreateDirectory(Path.Combine(directory.Path, "images"));
         await File.WriteAllBytesAsync(Path.Combine(directory.Path, "images", "photo.jpg"), [1], TestContext.Current.CancellationToken);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
@@ -34,7 +34,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_writes_object_under_configured_media_root()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2, 3]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions
         {
@@ -58,7 +58,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_rewinds_a_seekable_stream_before_copying()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2, 3, 4]);
         content.Position = 3;
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
@@ -75,7 +75,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_refuses_a_stream_shorter_than_the_declared_length_and_leaves_no_file()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
 
@@ -93,7 +93,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_refuses_a_stream_longer_than_the_declared_length_and_leaves_no_file()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2, 3, 4, 5]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
 
@@ -111,7 +111,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_refuses_a_wrong_checksum_and_leaves_no_file()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2, 3]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
 
@@ -129,7 +129,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_accepts_a_matching_checksum_case_insensitively()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1, 2, 3]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
         var checksum = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData([1, 2, 3]));
@@ -147,7 +147,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task OpenRead_returns_stored_object_content()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var objectPath = Path.Combine(directory.Path, "images", "tour", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(objectPath) ?? directory.Path);
         await File.WriteAllBytesAsync(objectPath, [1, 2, 3], TestContext.Current.CancellationToken);
@@ -169,7 +169,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_escapes_public_URI_segments()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions
         {
@@ -190,7 +190,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_builds_relative_public_URI_when_base_URI_is_relative()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions
         {
@@ -211,7 +211,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_failure_does_not_publish_a_new_object_or_leave_temporary_files()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new ThrowingReadStream([1, 2], new IOException("synthetic copy failure"));
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
 
@@ -233,7 +233,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_failure_preserves_existing_object_bytes_and_last_modified_time()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "images", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(path).ShouldNotBeNull());
         await File.WriteAllBytesAsync(path, [9, 8, 7], TestContext.Current.CancellationToken);
@@ -258,7 +258,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_does_not_publish_a_new_object_until_copy_completes()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new BlockingReadStream([1, 2], [3, 4]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
         var path = Path.Combine(directory.Path, "images", "photo.jpg");
@@ -286,7 +286,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_cancellation_does_not_publish_or_inventory_a_temporary_object()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new BlockingReadStream([1, 2], [3, 4]);
         using var cancellation = new CancellationTokenSource();
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
@@ -314,7 +314,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_preserves_the_existing_object_until_replacement_completes()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "images", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(path).ShouldNotBeNull());
         await File.WriteAllBytesAsync(path, [9, 8, 7], TestContext.Current.CancellationToken);
@@ -340,7 +340,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_replaces_an_object_while_an_existing_reader_is_open()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
         await using var originalContent = new MemoryStream([9, 8, 7]);
         _ = await store.Put(
@@ -373,7 +373,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Delete_removes_object_when_it_exists()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var objectPath = Path.Combine(directory.Path, "images", "tour", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(objectPath) ?? directory.Path);
         await File.WriteAllBytesAsync(objectPath, [1, 2, 3], TestContext.Current.CancellationToken);
@@ -390,7 +390,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Delete_ignores_missing_object()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions { RootPath = directory.Path }));
 
         // Act
@@ -404,7 +404,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Exists_returns_whether_object_is_stored()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var objectPath = Path.Combine(directory.Path, "media", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(objectPath) ?? directory.Path);
         await File.WriteAllBytesAsync(objectPath, [1], TestContext.Current.CancellationToken);
@@ -423,7 +423,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task ListKeys_returns_keys_under_prefix()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var mediaPath = Path.Combine(directory.Path, "media", "photo.jpg");
         var otherPath = Path.Combine(directory.Path, "other", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(mediaPath) ?? directory.Path);
@@ -444,7 +444,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task ListObjects_returns_keys_and_last_modified_times_under_prefix()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         var mediaPath = Path.Combine(directory.Path, "media", "photo.jpg");
         var otherPath = Path.Combine(directory.Path, "other", "photo.jpg");
         Directory.CreateDirectory(Path.GetDirectoryName(mediaPath) ?? directory.Path);
@@ -482,7 +482,7 @@ public sealed class LocalMediaObjectStoreTests
     public async Task Put_accepts_valid_keys_when_root_path_has_trailing_separator()
     {
         // Arrange
-        using var directory = TemporaryMediaDirectory.Create();
+        using var directory = new TemporaryDirectory();
         await using var content = new MemoryStream([1]);
         var store = new LocalMediaObjectStore(Options.Create(new LocalMediaObjectStorageOptions
         {

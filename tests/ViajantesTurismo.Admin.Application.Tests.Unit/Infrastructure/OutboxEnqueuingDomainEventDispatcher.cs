@@ -1,7 +1,8 @@
+using SharedKernel.Domain;
 using SharedKernel.Messaging.IntegrationEvents;
+using SharedKernel.Testing.Domain;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 
@@ -9,8 +10,15 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 /// Captures dispatched domain events and enqueues an admin tour-created integration event for each tour-created event.
 /// </summary>
 /// <param name="timeProvider">The clock used to stamp enqueued integration events.</param>
-internal sealed class OutboxEnqueuingDomainEventDispatcher(TimeProvider timeProvider) : CapturingDomainEventDispatcher
+internal sealed class OutboxEnqueuingDomainEventDispatcher(TimeProvider timeProvider) : IDomainEventDispatcher
 {
+    private readonly RecordingDomainEventDispatcher recorder = new();
+
+    /// <summary>
+    /// Gets the events dispatched so far, in dispatch order.
+    /// </summary>
+    public IList<IDomainEvent> Dispatched => recorder.Dispatched;
+
     /// <summary>
     /// Gets the clock used to stamp enqueued integration events.
     /// </summary>
@@ -24,14 +32,14 @@ internal sealed class OutboxEnqueuingDomainEventDispatcher(TimeProvider timeProv
         get; set;
     }
 
-    public override async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
-    {
-        await Dispatch((SharedKernel.Domain.IDomainEvent)domainEvent, ct);
-    }
+    /// <inheritdoc />
+    public async ValueTask Dispatch<TDomainEvent>(TDomainEvent domainEvent, CancellationToken ct)
+        where TDomainEvent : IDomainEvent => await Dispatch((IDomainEvent)domainEvent, ct);
 
-    public override async ValueTask Dispatch(SharedKernel.Domain.IDomainEvent domainEvent, CancellationToken ct)
+    /// <inheritdoc />
+    public async ValueTask Dispatch(IDomainEvent domainEvent, CancellationToken ct)
     {
-        await base.Dispatch(domainEvent, ct);
+        await recorder.Dispatch(domainEvent, ct);
 
         if (domainEvent is not TourCreatedDomainEvent tourCreated)
         {
