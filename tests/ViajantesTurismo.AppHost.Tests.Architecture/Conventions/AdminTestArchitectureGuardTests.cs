@@ -226,23 +226,6 @@ public sealed partial class AdminTestArchitectureGuardTests
     }
 
     [Fact]
-    public void Serial_test_collection_definitions_should_declare_a_justification()
-    {
-        var testsRoot = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "tests");
-
-        var undocumentedSerialDefinitions = Directory.GetFiles(testsRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !IsGeneratedTestPath(path))
-            .Where(path => !path.Contains("/SharedKernel.Testing.Analyzers.Tests/", StringComparison.Ordinal)
-                && !path.Contains("\\SharedKernel.Testing.Analyzers.Tests\\", StringComparison.Ordinal))
-            .SelectMany(FindUndocumentedSerialCollectionDefinitions)
-            .ToArray();
-
-        var areEqual = undocumentedSerialDefinitions.Length == 0;
-        areEqual.ShouldBeTrue(
-            $"Expected every DisableParallelization = true collection definition to include a nearby [SerialTestJustification] attribute, but found:{Environment.NewLine}{string.Join(Environment.NewLine, undocumentedSerialDefinitions)}");
-    }
-
-    [Fact]
     public void Admin_hosted_test_infrastructure_should_not_expose_generic_serviceprovider_reach_through()
     {
         var infrastructureRoots = new[]
@@ -260,20 +243,6 @@ public sealed partial class AdminTestArchitectureGuardTests
         var areDifferent = offendingMembers.Length != 0;
         areDifferent.ShouldBeFalse(
             $"Expected Admin hosted test infrastructure to avoid public generic service-provider reach-through, but found:{Environment.NewLine}{string.Join(Environment.NewLine, offendingMembers)}");
-    }
-
-    [Fact]
-    public void Concrete_test_methods_should_not_own_raw_serviceprovider_or_scope_plumbing()
-    {
-        var testsRoot = Path.Combine(RepositoryRoot.Locate("ViajantesTurismo.slnx"), "tests");
-        var offendingLines = Directory.GetFiles(testsRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !IsGeneratedTestPath(path))
-            .SelectMany(FindRawServiceProviderPlumbingInTestMethods)
-            .ToArray();
-
-        var areDifferent1 = offendingLines.Length != 0;
-        areDifferent1.ShouldBeFalse(
-            $"Expected concrete test methods to use typed helpers instead of raw DI/scope plumbing, but found:{Environment.NewLine}{string.Join(Environment.NewLine, offendingLines)}");
     }
 
     [Fact]

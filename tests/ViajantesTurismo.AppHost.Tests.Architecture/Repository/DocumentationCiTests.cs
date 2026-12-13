@@ -48,8 +48,6 @@ public sealed class DocumentationCiTests
 
         // Act
         var detection = workflow.Split("  detect-changes:", StringSplitOptions.None)[1]
-            .Split("\n  calculate-version:", StringSplitOptions.None)[0];
-        var version = workflow.Split("  calculate-version:", StringSplitOptions.None)[1]
             .Split("\n  test-slices:", StringSplitOptions.None)[0];
         var lint = workflow.Split("  lint:", StringSplitOptions.None)[1];
         var slices = workflow.Split("  test-slices:", StringSplitOptions.None)[1]
@@ -63,8 +61,6 @@ public sealed class DocumentationCiTests
         detection.ShouldContain("PUSH_BEFORE: ${{ github.event.before }}", StringComparison.Ordinal);
         detection.ShouldContain("MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}", StringComparison.Ordinal);
         detection.ShouldContain("select --base \"$BASE_SHA\" --github-output \"$GITHUB_OUTPUT\"", StringComparison.Ordinal);
-        version.ShouldContain("needs: detect-changes", StringComparison.Ordinal);
-        version.ShouldContain("needs.detect-changes.outputs.build_required == 'true'", StringComparison.Ordinal);
         lint.ShouldNotContain("documentation_only", StringComparison.Ordinal);
         lint.ShouldNotContain("python3", StringComparison.Ordinal);
         lint.ShouldNotContain("scripts/lint-", StringComparison.Ordinal);

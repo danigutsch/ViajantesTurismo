@@ -18,7 +18,7 @@ public sealed class CiSliceConfigurationTests
         string[] slices = [.. configuration.RootElement.GetProperty("slices").EnumerateArray()
             .Select(static slice => slice.GetProperty("name").GetString().ShouldNotBeNull())];
         var detection = workflow.Split("\n  detect-changes:", StringSplitOptions.None)[1]
-            .Split("\n  calculate-version:", StringSplitOptions.None)[0];
+            .Split("\n  test-slices:", StringSplitOptions.None)[0];
         string[] matrix = [.. workflow.Split("\n  test-slices:", StringSplitOptions.None)[1]
             .Split("\n  build-and-test:", StringSplitOptions.None)[0]
             .Split('\n')

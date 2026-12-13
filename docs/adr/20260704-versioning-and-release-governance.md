@@ -7,7 +7,7 @@
 The application and its HTTP API are alpha: nothing is deployed to production and no external consumer depends on an
 earlier contract. Semantic Versioning and Conventional Commits are the default release signals. CI computes the
 application version and release impact from commit messages with `dotnet release` (see
-[Calculate Version](../ci/main-workflow.md#calculate-version)), and `PandaBear.SharedKernel.*` package versioning and
+[Release Prep](../ci/supplemental-workflows.md#release-prep)), and `PandaBear.SharedKernel.*` package versioning and
 release channels belong to the SharedKernel repository.
 
 The question is how to change an alpha contract: keep earlier shapes alive next to the new one, or change the

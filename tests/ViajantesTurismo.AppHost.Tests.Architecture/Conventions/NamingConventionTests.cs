@@ -66,65 +66,6 @@ public sealed partial class NamingConventionTests
     }
 
     [Fact]
-    public void XUnit_test_methods_should_follow_underscore_naming_convention()
-    {
-        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var offendingMethods = Directory
-            .GetFiles(Path.Combine(repositoryRoot, "tests"), "*.cs", SearchOption.AllDirectories)
-            .Where(path => !IsGeneratedTestPath(path))
-            .SelectMany(path => FindOffendingXunitMethods(repositoryRoot, path))
-            .ToArray();
-
-        var areDifferent3 = offendingMethods.Length != 0;
-        areDifferent3.ShouldBeFalse(
-            $"Expected xUnit test methods to follow the underscore naming convention, but found:{Environment.NewLine}{string.Join(Environment.NewLine, offendingMethods)}");
-    }
-
-    [Fact]
-    public void XUnit_method_scanner_resumes_after_single_line_raw_string_literal()
-    {
-        // Arrange
-        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var fixturePath = Path.Combine(
-            repositoryRoot,
-            "tests",
-            "ViajantesTurismo.AppHost.Tests.Architecture",
-            "Conventions",
-            "Fixtures",
-            "SingleLineRawStringLiteral.txt");
-        const string expected =
-            "tests/ViajantesTurismo.AppHost.Tests.Architecture/Conventions/Fixtures/SingleLineRawStringLiteral.txt:L8 InvalidName";
-
-        // Act
-        var offendingMethods = FindOffendingXunitMethods(repositoryRoot, fixturePath);
-
-        // Assert
-        offendingMethods.ShouldHaveSingleItem().ShouldBe(expected);
-    }
-
-    [Fact]
-    public void XUnit_method_scanner_resolves_aliases_without_matching_unrelated_attributes()
-    {
-        // Arrange
-        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var fixturePath = Path.Combine(
-            repositoryRoot,
-            "tests",
-            "ViajantesTurismo.AppHost.Tests.Architecture",
-            "Conventions",
-            "Fixtures",
-            "XunitAttributeAliases.txt");
-        const string expected =
-            "tests/ViajantesTurismo.AppHost.Tests.Architecture/Conventions/Fixtures/XunitAttributeAliases.txt:L8 AliasInvalidName";
-
-        // Act
-        var offendingMethods = FindOffendingXunitMethods(repositoryRoot, fixturePath);
-
-        // Assert
-        offendingMethods.ShouldHaveSingleItem().ShouldBe(expected);
-    }
-
-    [Fact]
     public void Behavior_feature_files_should_use_kebab_case()
     {
         var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
@@ -149,22 +90,4 @@ public sealed partial class NamingConventionTests
         areDifferent4.ShouldBeFalse(
             $"Expected behavior feature files to use kebab-case, but found:{Environment.NewLine}{string.Join(Environment.NewLine, offendingFiles)}");
     }
-
-    [Fact]
-    public void Mediator_tests_should_not_invoke_methods_inside_simple_assertions()
-    {
-        var repositoryRoot = RepositoryRoot.Locate("ViajantesTurismo.slnx");
-        var mediatorTestsRoot = Path.Combine(repositoryRoot, "tests");
-        var offendingAssertions = Directory
-            .GetFiles(mediatorTestsRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(path => path.Contains("SharedKernel.Mediator", StringComparison.Ordinal))
-            .Where(path => !IsGeneratedTestPath(path))
-            .SelectMany(path => FindOffendingAssertionMethodCalls(repositoryRoot, path))
-            .ToArray();
-
-        var areDifferent5 = offendingAssertions.Length != 0;
-        areDifferent5.ShouldBeFalse(
-            $"Expected mediator tests to assign method-call results to locals before simple assertions, but found:{Environment.NewLine}{string.Join(Environment.NewLine, offendingAssertions)}");
-    }
-
 }

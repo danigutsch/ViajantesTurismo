@@ -21,7 +21,6 @@ This diagram is generated from `.github/workflows/ci.yml` job names and `needs` 
 flowchart TB
     trigger[Pull request, push to main, merge queue, nightly schedule, or manual run]
     detect_changes[Detect Changes]
-    calculate_version[Calculate Version]
     test_slices[test-slices]
     build_and_test[build-and-test]
     solution_build[Solution Build]
@@ -31,7 +30,6 @@ flowchart TB
     lint[lint]
     ci_manifest[CI Run Manifest]
     trigger --> detect_changes
-    detect_changes --> calculate_version
     detect_changes --> test_slices
     detect_changes --> build_and_test
     test_slices --> build_and_test
@@ -46,7 +44,6 @@ flowchart TB
     lint --> warning_summary
     trigger --> lint
     detect_changes --> ci_manifest
-    calculate_version --> ci_manifest
     test_slices --> ci_manifest
     build_and_test --> ci_manifest
     solution_build --> ci_manifest
@@ -64,7 +61,6 @@ Workflow details: [CI overview](../ci/overview.md) and [main workflow](../ci/mai
 
 | Lane | Current purpose | Cost posture |
 | --- | --- | --- |
-| `Calculate Version` | Run the versioning tool and expose release-version outputs. | Runs after change selection. |
 | `Test slices` | Run the selected test projects of the fast, provider/database, full-host API, and browser/system rows. | Matrix rows run independently. |
 | `Lint` | Markdown, scripts, specs, and repository quality checks. | Runs after change selection. |
 | `Dependency Review` | Scan dependency manifest and lock-file diffs. | Fast governance lane. |
