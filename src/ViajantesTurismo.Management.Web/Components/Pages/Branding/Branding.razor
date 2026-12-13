@@ -33,16 +33,16 @@
 else
 {
     UpdatePreview();
-    <EditForm EditContext="@FormContext" OnValidSubmit="@SaveBranding" OnInvalidSubmit="@ShowSummary" FormName="brandingEditor">
+    <EditForm Context="form" EditContext="@FormContext" OnValidSubmit="@SaveBranding" OnInvalidSubmit="@ShowSummary" FormName="brandingEditor">
         <DataAnnotationsValidator />
         <ErrorSummary Title="There is a problem" Items="_summaryItems" id="error-summary" class="border border-danger rounded p-3 mb-3" />
 
         <fieldset class="border rounded p-3 mb-3">
             <legend class="float-none w-auto px-2 h5">Brand</legend>
             <div class="mb-3">
-                <label for="branding-brand-name" class="form-label">Brand name</label>
-                <InputText id="branding-brand-name" class="form-control" @bind-Value="_model.BrandName" />
-                <ValidationMessage For="() => _model.BrandName" />
+                <FormField Label="Brand name" InputId="branding-brand-name" For="() => _model.BrandName">
+                    <InputText id="branding-brand-name" class="form-control" @bind-Value="_model.BrandName" @attributes="context" />
+                </FormField>
             </div>
             <div class="mb-3">
                 <label for="branding-logo-file" class="form-label">Logo image</label>
@@ -68,24 +68,24 @@ else
         <fieldset class="border rounded p-3 mb-3">
             <legend class="float-none w-auto px-2 h5">Colors</legend>
             <div class="mb-3">
-                <label for="branding-primary-color" class="form-label">Primary color</label>
-                <InputText id="branding-primary-color" class="form-control" @bind-Value="_model.PrimaryColor" />
-                <ValidationMessage For="() => _model.PrimaryColor" />
+                <FormField Label="Primary color" InputId="branding-primary-color" For="() => _model.PrimaryColor">
+                    <InputText id="branding-primary-color" class="form-control" @bind-Value="_model.PrimaryColor" @attributes="context" />
+                </FormField>
             </div>
             <div class="mb-3">
-                <label for="branding-accent-color" class="form-label">Accent color</label>
-                <InputText id="branding-accent-color" class="form-control" @bind-Value="_model.AccentColor" />
-                <ValidationMessage For="() => _model.AccentColor" />
+                <FormField Label="Accent color" InputId="branding-accent-color" For="() => _model.AccentColor">
+                    <InputText id="branding-accent-color" class="form-control" @bind-Value="_model.AccentColor" @attributes="context" />
+                </FormField>
             </div>
             <div class="mb-3">
-                <label for="branding-background-color" class="form-label">Background color</label>
-                <InputText id="branding-background-color" class="form-control" @bind-Value="_model.BackgroundColor" />
-                <ValidationMessage For="() => _model.BackgroundColor" />
+                <FormField Label="Background color" InputId="branding-background-color" For="() => _model.BackgroundColor">
+                    <InputText id="branding-background-color" class="form-control" @bind-Value="_model.BackgroundColor" @attributes="context" />
+                </FormField>
             </div>
             <div class="mb-3">
-                <label for="branding-text-color" class="form-label">Text color</label>
-                <InputText id="branding-text-color" class="form-control" @bind-Value="_model.TextColor" />
-                <ValidationMessage For="() => _model.TextColor" />
+                <FormField Label="Text color" InputId="branding-text-color" For="() => _model.TextColor">
+                    <InputText id="branding-text-color" class="form-control" @bind-Value="_model.TextColor" @attributes="context" />
+                </FormField>
             </div>
             <div class="form-text">Colors must use safe #RRGGBB hex values. Text, primary and accent colors must keep a 4.5:1 contrast with the background and with white button text.</div>
         </fieldset>
@@ -93,24 +93,24 @@ else
         <fieldset class="border rounded p-3 mb-3">
             <legend class="float-none w-auto px-2 h5">Typography</legend>
             <div class="mb-3">
-                <label for="branding-heading-font" class="form-label">Heading font</label>
-                <InputSelect id="branding-heading-font" class="form-select" @bind-Value="_model.HeadingFontFamily">
-                    @foreach (var font in AllowedFontFamilies)
-                    {
-                        <option value="@font">@font</option>
-                    }
-                </InputSelect>
-                <ValidationMessage For="() => _model.HeadingFontFamily" />
+                <FormField Label="Heading font" InputId="branding-heading-font" For="() => _model.HeadingFontFamily">
+                    <InputSelect id="branding-heading-font" class="form-select" @bind-Value="_model.HeadingFontFamily" @attributes="context">
+                        @foreach (var font in AllowedFontFamilies)
+                        {
+                            <option value="@font">@font</option>
+                        }
+                    </InputSelect>
+                </FormField>
             </div>
             <div class="mb-3">
-                <label for="branding-body-font" class="form-label">Body font</label>
-                <InputSelect id="branding-body-font" class="form-select" @bind-Value="_model.BodyFontFamily">
-                    @foreach (var font in AllowedFontFamilies)
-                    {
-                        <option value="@font">@font</option>
-                    }
-                </InputSelect>
-                <ValidationMessage For="() => _model.BodyFontFamily" />
+                <FormField Label="Body font" InputId="branding-body-font" For="() => _model.BodyFontFamily">
+                    <InputSelect id="branding-body-font" class="form-select" @bind-Value="_model.BodyFontFamily" @attributes="context">
+                        @foreach (var font in AllowedFontFamilies)
+                        {
+                            <option value="@font">@font</option>
+                        }
+                    </InputSelect>
+                </FormField>
             </div>
         </fieldset>
 

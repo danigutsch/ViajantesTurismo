@@ -44,7 +44,7 @@ else
         </div>
     }
 
-    <EditForm Model="@_model" OnValidSubmit="@HandleSubmit" FormName="editCustomer">
+    <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleSubmit" FormName="editCustomer">
         <DataAnnotationsValidator/>
         <ValidationSummary/>
 
@@ -56,45 +56,51 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="firstName" class="form-label">First Name</label>
-                            <InputText id="firstName" class="form-control" @bind-Value="_model.PersonalInfo.FirstName"/>
+                            <FormField Label="First Name" InputId="firstName" For="() => _model.PersonalInfo.FirstName">
+                                <InputText id="firstName" class="form-control" @bind-Value="_model.PersonalInfo.FirstName" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="lastName" class="form-label">Last Name</label>
-                            <InputText id="lastName" class="form-control" @bind-Value="_model.PersonalInfo.LastName"/>
+                            <FormField Label="Last Name" InputId="lastName" For="() => _model.PersonalInfo.LastName">
+                                <InputText id="lastName" class="form-control" @bind-Value="_model.PersonalInfo.LastName" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="birthDate" class="form-label">Date of Birth</label>
-                            <InputDate id="birthDate" class="form-control" @bind-Value="_model.PersonalInfo.BirthDate"/>
+                            <FormField Label="Date of Birth" InputId="birthDate" For="() => _model.PersonalInfo.BirthDate">
+                                <InputDate id="birthDate" class="form-control" @bind-Value="_model.PersonalInfo.BirthDate" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="gender" class="form-label">Gender</label>
-                            <InputText id="gender" class="form-control" @bind-Value="_model.PersonalInfo.Gender"/>
+                            <FormField Label="Gender" InputId="gender" For="() => _model.PersonalInfo.Gender">
+                                <InputText id="gender" class="form-control" @bind-Value="_model.PersonalInfo.Gender" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="nationality" class="form-label">Nationality</label>
-                            @if (_countries == null)
-                            {
-                                <div class="form-control">
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="nationality" @bind-Value="_model.PersonalInfo.Nationality"
-                                                 Countries="_countries"/>
-                            }
+                            <FormField Label="Nationality" InputId="nationality" For="() => _model.PersonalInfo.Nationality">
+                                @if (_countries == null)
+                                {
+                                    <div class="form-control">
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        Loading countries...
+                                    </div>
+                                }
+                                else
+                                {
+                                    <CountrySelector id="nationality" @bind-Value="_model.PersonalInfo.Nationality"
+                                                     Countries="_countries" @attributes="context"/>
+                                }
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="occupation" class="form-label">Occupation</label>
-                            <InputText id="occupation" class="form-control"
-                                       @bind-Value="_model.PersonalInfo.Occupation"/>
+                            <FormField Label="Occupation" InputId="occupation" For="() => _model.PersonalInfo.Occupation">
+                                <InputText id="occupation" class="form-control"
+                                           @bind-Value="_model.PersonalInfo.Occupation" @attributes="context"/>
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -107,25 +113,29 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <InputText id="email" class="form-control" @bind-Value="_model.ContactInfo.Email"/>
+                            <FormField Label="Email" InputId="email" For="() => _model.ContactInfo.Email">
+                                <InputText id="email" class="form-control" @bind-Value="_model.ContactInfo.Email" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="mobile" class="form-label">Mobile</label>
-                            <InputText id="mobile" class="form-control" @bind-Value="_model.ContactInfo.Mobile"/>
+                            <FormField Label="Mobile" InputId="mobile" For="() => _model.ContactInfo.Mobile">
+                                <InputText id="mobile" class="form-control" @bind-Value="_model.ContactInfo.Mobile" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="instagram" class="form-label">Instagram</label>
-                            <InputText id="instagram" class="form-control" @bind-Value="_model.ContactInfo.Instagram"
-                                       placeholder="username"/>
+                            <FormField Label="Instagram" InputId="instagram" For="() => _model.ContactInfo.Instagram">
+                                <InputText id="instagram" class="form-control" @bind-Value="_model.ContactInfo.Instagram"
+                                           placeholder="username" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="facebook" class="form-label">Facebook</label>
-                            <InputText id="facebook" class="form-control" @bind-Value="_model.ContactInfo.Facebook"
-                                       placeholder="facebook.com/username"/>
+                            <FormField Label="Facebook" InputId="facebook" For="() => _model.ContactInfo.Facebook">
+                                <InputText id="facebook" class="form-control" @bind-Value="_model.ContactInfo.Facebook"
+                                           placeholder="facebook.com/username" @attributes="context"/>
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -140,26 +150,28 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="nationalId" class="form-label">National ID</label>
-                            <InputText id="nationalId" class="form-control"
-                                       @bind-Value="_model.IdentificationInfo.NationalId"/>
+                            <FormField Label="National ID" InputId="nationalId" For="() => _model.IdentificationInfo.NationalId">
+                                <InputText id="nationalId" class="form-control"
+                                           @bind-Value="_model.IdentificationInfo.NationalId" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="idNationality" class="form-label">ID Nationality</label>
-                            @if (_countries == null)
-                            {
-                                <div class="form-control">
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="idNationality"
-                                                 @bind-Value="_model.IdentificationInfo.IdNationality"
-                                                 Countries="_countries"/>
-                            }
+                            <FormField Label="ID Nationality" InputId="idNationality" For="() => _model.IdentificationInfo.IdNationality">
+                                @if (_countries == null)
+                                {
+                                    <div class="form-control">
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        Loading countries...
+                                    </div>
+                                }
+                                else
+                                {
+                                    <CountrySelector id="idNationality"
+                                                     @bind-Value="_model.IdentificationInfo.IdNationality"
+                                                     Countries="_countries" @attributes="context"/>
+                                }
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -172,50 +184,57 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="street" class="form-label">Street</label>
-                            <InputText id="street" class="form-control" @bind-Value="_model.Address.Street"/>
+                            <FormField Label="Street" InputId="street" For="() => _model.Address.Street">
+                                <InputText id="street" class="form-control" @bind-Value="_model.Address.Street" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="complement" class="form-label">Complement</label>
-                            <InputText id="complement" class="form-control" @bind-Value="_model.Address.Complement"/>
+                            <FormField Label="Complement" InputId="complement" For="() => _model.Address.Complement">
+                                <InputText id="complement" class="form-control" @bind-Value="_model.Address.Complement" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="neighborhood" class="form-label">Neighborhood</label>
-                            <InputText id="neighborhood" class="form-control"
-                                       @bind-Value="_model.Address.Neighborhood"/>
+                            <FormField Label="Neighborhood" InputId="neighborhood" For="() => _model.Address.Neighborhood">
+                                <InputText id="neighborhood" class="form-control"
+                                           @bind-Value="_model.Address.Neighborhood" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="postalCode" class="form-label">Postal Code</label>
-                            <InputText id="postalCode" class="form-control" @bind-Value="_model.Address.PostalCode"/>
+                            <FormField Label="Postal Code" InputId="postalCode" For="() => _model.Address.PostalCode">
+                                <InputText id="postalCode" class="form-control" @bind-Value="_model.Address.PostalCode" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="city" class="form-label">City</label>
-                            <InputText id="city" class="form-control" @bind-Value="_model.Address.City"/>
+                            <FormField Label="City" InputId="city" For="() => _model.Address.City">
+                                <InputText id="city" class="form-control" @bind-Value="_model.Address.City" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="state" class="form-label">State</label>
-                            <InputText id="state" class="form-control" @bind-Value="_model.Address.State"/>
+                            <FormField Label="State" InputId="state" For="() => _model.Address.State">
+                                <InputText id="state" class="form-control" @bind-Value="_model.Address.State" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="country" class="form-label">Country</label>
-                            @if (_countries == null)
-                            {
-                                <div class="form-control" role="status" aria-live="polite" aria-busy="true">
-                                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                    Loading countries...
-                                </div>
-                            }
-                            else
-                            {
-                                <CountrySelector id="country" @bind-Value="_model.Address.Country" Countries="_countries"
-                                                 BindCode="true"/>
-                            }
+                            <FormField Label="Country" InputId="country" For="() => _model.Address.Country">
+                                @if (_countries == null)
+                                {
+                                    <div class="form-control" role="status" aria-live="polite" aria-busy="true">
+                                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                        Loading countries...
+                                    </div>
+                                }
+                                else
+                                {
+                                    <CountrySelector id="country" @bind-Value="_model.Address.Country" Countries="_countries"
+                                                     BindCode="true" @attributes="context"/>
+                                }
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -230,23 +249,26 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="weight" class="form-label">Weight (kg)</label>
-                            <InputNumber id="weight" class="form-control" @bind-Value="_model.PhysicalInfo.WeightKg"/>
+                            <FormField Label="Weight (kg)" InputId="weight" For="() => _model.PhysicalInfo.WeightKg">
+                                <InputNumber id="weight" class="form-control" @bind-Value="_model.PhysicalInfo.WeightKg" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="height" class="form-label">Height (cm)</label>
-                            <InputNumber id="height" class="form-control"
-                                         @bind-Value="_model.PhysicalInfo.HeightCentimeters"/>
+                            <FormField Label="Height (cm)" InputId="height" For="() => _model.PhysicalInfo.HeightCentimeters">
+                                <InputNumber id="height" class="form-control"
+                                             @bind-Value="_model.PhysicalInfo.HeightCentimeters" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="bikeType" class="form-label">Bike Type</label>
-                            <InputSelect id="bikeType" class="form-control" @bind-Value="_model.PhysicalInfo.BikeType">
-                                <option value="@BikeTypeDto.None">None</option>
-                                <option value="@BikeTypeDto.Regular">Regular</option>
-                                <option value="@BikeTypeDto.EBike">E-Bike</option>
-                            </InputSelect>
+                            <FormField Label="Bike Type" InputId="bikeType" For="() => _model.PhysicalInfo.BikeType">
+                                <InputSelect id="bikeType" class="form-control" @bind-Value="_model.PhysicalInfo.BikeType" @attributes="context">
+                                    <option value="@BikeTypeDto.None">None</option>
+                                    <option value="@BikeTypeDto.Regular">Regular</option>
+                                    <option value="@BikeTypeDto.EBike">E-Bike</option>
+                                </InputSelect>
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -259,21 +281,23 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="roomType" class="form-label">Room Type</label>
-                            <InputSelect id="roomType" class="form-control"
-                                         @bind-Value="_model.AccommodationPreferences.RoomType">
-                                <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
-                                <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
-                            </InputSelect>
+                            <FormField Label="Room Type" InputId="roomType" For="() => _model.AccommodationPreferences.RoomType">
+                                <InputSelect id="roomType" class="form-control"
+                                             @bind-Value="_model.AccommodationPreferences.RoomType" @attributes="context">
+                                    <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
+                                    <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
+                                </InputSelect>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="bedType" class="form-label">Bed Type</label>
-                            <InputSelect id="bedType" class="form-control"
-                                         @bind-Value="_model.AccommodationPreferences.BedType">
-                                <option value="@BedTypeDto.SingleBed">Single Bed</option>
-                                <option value="@BedTypeDto.DoubleBed">Double Bed</option>
-                            </InputSelect>
+                            <FormField Label="Bed Type" InputId="bedType" For="() => _model.AccommodationPreferences.BedType">
+                                <InputSelect id="bedType" class="form-control"
+                                             @bind-Value="_model.AccommodationPreferences.BedType" @attributes="context">
+                                    <option value="@BedTypeDto.SingleBed">Single Bed</option>
+                                    <option value="@BedTypeDto.DoubleBed">Double Bed</option>
+                                </InputSelect>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
@@ -296,15 +320,17 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="emergencyName" class="form-label">Name</label>
-                            <InputText id="emergencyName" class="form-control"
-                                       @bind-Value="_model.EmergencyContact.Name"/>
+                            <FormField Label="Name" InputId="emergencyName" For="() => _model.EmergencyContact.Name">
+                                <InputText id="emergencyName" class="form-control"
+                                           @bind-Value="_model.EmergencyContact.Name" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="emergencyMobile" class="form-label">Mobile</label>
-                            <InputText id="emergencyMobile" class="form-control"
-                                       @bind-Value="_model.EmergencyContact.Mobile"/>
+                            <FormField Label="Mobile" InputId="emergencyMobile" For="() => _model.EmergencyContact.Mobile">
+                                <InputText id="emergencyMobile" class="form-control"
+                                           @bind-Value="_model.EmergencyContact.Mobile" @attributes="context"/>
+                            </FormField>
                         </div>
                     </div>
                 </div>
@@ -317,15 +343,17 @@ else
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label for="allergies" class="form-label">Allergies</label>
-                            <InputTextArea id="allergies" class="form-control"
-                                           @bind-Value="_model.MedicalInfo.Allergies" rows="3"/>
+                            <FormField Label="Allergies" InputId="allergies" For="() => _model.MedicalInfo.Allergies">
+                                <InputTextArea id="allergies" class="form-control"
+                                               @bind-Value="_model.MedicalInfo.Allergies" rows="3" @attributes="context"/>
+                            </FormField>
                         </div>
 
                         <div class="mb-3">
-                            <label for="additionalInfo" class="form-label">Additional Information</label>
-                            <InputTextArea id="additionalInfo" class="form-control"
-                                           @bind-Value="_model.MedicalInfo.AdditionalInfo" rows="3"/>
+                            <FormField Label="Additional Information" InputId="additionalInfo" For="() => _model.MedicalInfo.AdditionalInfo">
+                                <InputTextArea id="additionalInfo" class="form-control"
+                                               @bind-Value="_model.MedicalInfo.AdditionalInfo" rows="3" @attributes="context"/>
+                            </FormField>
                         </div>
                     </div>
                 </div>

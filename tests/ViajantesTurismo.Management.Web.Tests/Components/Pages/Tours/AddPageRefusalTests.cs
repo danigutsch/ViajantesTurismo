@@ -46,4 +46,18 @@ public sealed class AddPageRefusalTests : BunitContext
             .ShouldBe("We couldn't create the tour right now. Please try again."));
         cut.FindAll(".alert-success").ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task A_missing_value_is_reported_next_to_its_control()
+    {
+        // Arrange
+        var cut = Render<Add>();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("#services").GetAttribute("aria-describedby").ShouldBe("services-help services-error");
+        cut.Find("#services-error").TextContent.ShouldBe("The Included Services field is required.");
+    }
 }

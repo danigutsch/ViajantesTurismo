@@ -15,28 +15,28 @@
             <h2 class="h4">Step 6 of 8: Accommodation Preferences</h2>
         </div>
         <div class="card-body">
-            <EditForm Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerAccommodation">
+            <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerAccommodation">
                 <DataAnnotationsValidator/>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="roomType" class="form-label">Room Type <span class="text-danger">*</span></label>
-                        <InputSelect id="roomType" @bind-Value="_model.RoomType" class="form-select">
-                            <option value="">-- Select --</option>
-                            <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
-                            <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
-                        </InputSelect>
-                        <ValidationMessage For="@(() => _model.RoomType)"/>
+                        <FormField Label="Room Type" InputId="roomType" For="() => _model.RoomType" Required>
+                            <InputSelect id="roomType" @bind-Value="_model.RoomType" class="form-select" @attributes="context">
+                                <option value="">-- Select --</option>
+                                <option value="@RoomTypeDto.DoubleOccupancy">Double Room</option>
+                                <option value="@RoomTypeDto.SingleOccupancy">Single Room</option>
+                            </InputSelect>
+                        </FormField>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="bedType" class="form-label">Bed Type <span class="text-danger">*</span></label>
-                        <InputSelect id="bedType" @bind-Value="_model.BedType" class="form-select">
-                            <option value="">-- Select --</option>
-                            <option value="@BedTypeDto.SingleBed">Single Bed</option>
-                            <option value="@BedTypeDto.DoubleBed">Double Bed</option>
-                        </InputSelect>
-                        <ValidationMessage For="@(() => _model.BedType)"/>
+                        <FormField Label="Bed Type" InputId="bedType" For="() => _model.BedType" Required>
+                            <InputSelect id="bedType" @bind-Value="_model.BedType" class="form-select" @attributes="context">
+                                <option value="">-- Select --</option>
+                                <option value="@BedTypeDto.SingleBed">Single Bed</option>
+                                <option value="@BedTypeDto.DoubleBed">Double Bed</option>
+                            </InputSelect>
+                        </FormField>
                     </div>
                 </div>
 

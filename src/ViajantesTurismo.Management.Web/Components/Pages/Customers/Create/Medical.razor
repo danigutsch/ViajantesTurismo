@@ -14,21 +14,21 @@
             <h2 class="h4">Step 8 of 8: Medical Information</h2>
         </div>
         <div class="card-body">
-            <EditForm Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerMedical">
+            <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerMedical">
                 <DataAnnotationsValidator/>
 
                 <div class="mb-3">
-                    <label for="allergies" class="form-label">Allergies</label>
-                    <InputTextArea id="allergies" @bind-Value="_model.Allergies" class="form-control" rows="3"
-                                   placeholder="List any known allergies (food, medication, environmental)..."/>
-                    <ValidationMessage For="@(() => _model.Allergies)"/>
+                    <FormField Label="Allergies" InputId="allergies" For="() => _model.Allergies">
+                        <InputTextArea id="allergies" @bind-Value="_model.Allergies" class="form-control" rows="3"
+                                       placeholder="List any known allergies (food, medication, environmental)..." @attributes="context"/>
+                    </FormField>
                 </div>
 
                 <div class="mb-3">
-                    <label for="additionalInfo" class="form-label">Additional Medical Information</label>
-                    <InputTextArea id="additionalInfo" @bind-Value="_model.AdditionalInfo" class="form-control" rows="4"
-                                   placeholder="Any relevant medical conditions, medications, mobility limitations, etc..."/>
-                    <ValidationMessage For="@(() => _model.AdditionalInfo)"/>
+                    <FormField Label="Additional Medical Information" InputId="additionalInfo" For="() => _model.AdditionalInfo">
+                        <InputTextArea id="additionalInfo" @bind-Value="_model.AdditionalInfo" class="form-control" rows="4"
+                                       placeholder="Any relevant medical conditions, medications, mobility limitations, etc..." @attributes="context"/>
+                    </FormField>
                 </div>
 
                 <div class="alert alert-warning">

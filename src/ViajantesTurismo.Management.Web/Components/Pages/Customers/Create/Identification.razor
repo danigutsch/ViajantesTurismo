@@ -16,32 +16,31 @@
             <h2 class="h4">Step 2 of 8: Identification Information</h2>
         </div>
         <div class="card-body">
-            <EditForm Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerIdentification">
+            <EditForm Context="form" Model="@_model" OnValidSubmit="@HandleValidSubmit" FormName="createCustomerIdentification">
                 <DataAnnotationsValidator/>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="nationalId" class="form-label">National ID <span
-                                class="text-danger">*</span></label>
-                        <InputText id="nationalId" @bind-Value="_model.NationalId" class="form-control"
-                                   placeholder="e.g., 123.456.789-00"/>
-                        <ValidationMessage For="@(() => _model.NationalId)"/>
+                        <FormField Label="National ID" InputId="nationalId" For="() => _model.NationalId" Required>
+                            <InputText id="nationalId" @bind-Value="_model.NationalId" class="form-control"
+                                       placeholder="e.g., 123.456.789-00" @attributes="context"/>
+                        </FormField>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="idNationality" class="form-label">ID Nationality <span class="text-danger">*</span></label>
-                        @if (_countries == null)
-                        {
-                            <div class="form-control">
-                                <span class="spinner-border spinner-border-sm me-2"></span>
-                                Loading countries...
-                            </div>
-                        }
-                        else
-                        {
-                            <CountrySelector id="idNationality" @bind-Value="_model.IdNationality" Countries="_countries"/>
-                        }
-                        <ValidationMessage For="@(() => _model.IdNationality)"/>
+                        <FormField Label="ID Nationality" InputId="idNationality" For="() => _model.IdNationality" Required>
+                            @if (_countries == null)
+                            {
+                                <div class="form-control">
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    Loading countries...
+                                </div>
+                            }
+                            else
+                            {
+                                <CountrySelector id="idNationality" @bind-Value="_model.IdNationality" Countries="_countries" @attributes="context"/>
+                            }
+                        </FormField>
                     </div>
                 </div>
 

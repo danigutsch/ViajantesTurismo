@@ -35,87 +35,99 @@
 
 <RepeatedCreateNotice Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" />
 
-<EditForm EditContext="@_editContext" OnValidSubmit="@HandleSubmit" FormName="addTour">
+<EditForm Context="form" EditContext="@_editContext" OnValidSubmit="@HandleSubmit" FormName="addTour">
     <DataAnnotationsValidator/>
     <ValidationSummary/>
 
     <div class="mb-3">
-        <label for="identifier" class="form-label">Tour Identifier</label>
-        <InputText id="identifier" class="form-control" @bind-Value="_model.Identifier" placeholder="e.g., CUBA2024"/>
+        <FormField Label="Tour Identifier" InputId="identifier" For="() => _model.Identifier">
+            <InputText id="identifier" class="form-control" @bind-Value="_model.Identifier" placeholder="e.g., CUBA2024" @attributes="context"/>
+        </FormField>
     </div>
 
     <div class="mb-3">
-        <label for="name" class="form-label">Tour Name</label>
-        <InputText id="name" class="form-control" @bind-Value="_model.Name" placeholder="e.g., Isla de Cuba"/>
+        <FormField Label="Tour Name" InputId="name" For="() => _model.Name">
+            <InputText id="name" class="form-control" @bind-Value="_model.Name" placeholder="e.g., Isla de Cuba" @attributes="context"/>
+        </FormField>
     </div>
 
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="startDate" class="form-label"><DisplayName For="@(() => _model.StartDate)" /></label>
-            <InputDate id="startDate" class="form-control" @bind-Value="_model.StartDate"/>
+            <FormField Label="Start Date" InputId="startDate" For="() => _model.StartDate">
+                <InputDate id="startDate" class="form-control" @bind-Value="_model.StartDate" @attributes="context"/>
+            </FormField>
         </div>
         <div class="col-md-6 mb-3">
-            <label for="endDate" class="form-label"><DisplayName For="@(() => _model.EndDate)" /></label>
-            <InputDate id="endDate" class="form-control" @bind-Value="_model.EndDate"/>
+            <FormField Label="End Date" InputId="endDate" For="() => _model.EndDate">
+                <InputDate id="endDate" class="form-control" @bind-Value="_model.EndDate" @attributes="context"/>
+            </FormField>
         </div>
     </div>
 
     <div class="mb-3">
-        <label for="currency" class="form-label">Currency</label>
-        <InputSelect id="currency" class="form-control" @bind-Value="_model.Currency">
-            @foreach (var isoCode in CurrencyChoices.Tour.Select(currency => currency.Code))
-            {
-                <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
-            }
-        </InputSelect>
+        <FormField Label="Currency" InputId="currency" For="() => _model.Currency">
+            <InputSelect id="currency" class="form-control" @bind-Value="_model.Currency" @attributes="context">
+                @foreach (var isoCode in CurrencyChoices.Tour.Select(currency => currency.Code))
+                {
+                    <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
+                }
+            </InputSelect>
+        </FormField>
     </div>
 
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="price" class="form-label"><DisplayName For="@(() => _model.Price)" /></label>
-            <InputNumber id="price" class="form-control" @bind-Value="_model.Price" @bind-Value:format="F2"/>
+            <FormField Label="Base Price" InputId="price" For="() => _model.Price">
+                <InputNumber id="price" class="form-control" @bind-Value="_model.Price" @bind-Value:format="F2" @attributes="context"/>
+            </FormField>
         </div>
         <div class="col-md-6 mb-3">
-            <label for="singleRoom" class="form-label"><DisplayName For="@(() => _model.SingleRoomSupplementPrice)" /></label>
-            <InputNumber id="singleRoom" class="form-control" @bind-Value="_model.SingleRoomSupplementPrice"
-                         @bind-Value:format="F2"/>
+            <FormField Label="Single Room Supplement" InputId="singleRoom" For="() => _model.SingleRoomSupplementPrice">
+                <InputNumber id="singleRoom" class="form-control" @bind-Value="_model.SingleRoomSupplementPrice"
+                             @bind-Value:format="F2" @attributes="context"/>
+            </FormField>
         </div>
     </div>
 
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="regularBike" class="form-label"><DisplayName For="@(() => _model.RegularBikePrice)" /></label>
-            <InputNumber id="regularBike" class="form-control" @bind-Value="_model.RegularBikePrice"
-                         @bind-Value:format="F2"/>
+            <FormField Label="Regular Bike Price" InputId="regularBike" For="() => _model.RegularBikePrice">
+                <InputNumber id="regularBike" class="form-control" @bind-Value="_model.RegularBikePrice"
+                             @bind-Value:format="F2" @attributes="context"/>
+            </FormField>
         </div>
         <div class="col-md-6 mb-3">
-            <label for="eBike" class="form-label"><DisplayName For="@(() => _model.EBikePrice)" /></label>
-            <InputNumber id="eBike" class="form-control" @bind-Value="_model.EBikePrice" @bind-Value:format="F2"/>
+            <FormField Label="E-Bike Price" InputId="eBike" For="() => _model.EBikePrice">
+                <InputNumber id="eBike" class="form-control" @bind-Value="_model.EBikePrice" @bind-Value:format="F2" @attributes="context"/>
+            </FormField>
         </div>
     </div>
 
     <div class="mb-3">
-        <label for="services" class="form-label"><DisplayName For="@(() => _model.ServicesInput)" /></label>
-        <InputTextArea id="services" class="form-control" @bind-Value="_model.ServicesInput" rows="5"
-                       placeholder="Enter one service per line, e.g.:
+        <FormField Label="Included Services" InputId="services" For="() => _model.ServicesInput" DescribedBy="services-help">
+            <InputTextArea id="services" class="form-control" @bind-Value="_model.ServicesInput" rows="5"
+                           placeholder="Enter one service per line, e.g.:
 Hotel
 Breakfast
 Lunch
 City Tour
-Bike rental"/>
-        <div class="form-text">Enter one service per line. Empty lines will be ignored.</div>
+Bike rental" @attributes="context"/>
+            <div id="services-help" class="form-text">Enter one service per line. Empty lines will be ignored.</div>
+        </FormField>
     </div>
 
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="minCustomers" class="form-label"><DisplayName For="@(() => _model.MinCustomers)" /></label>
-            <InputNumber id="minCustomers" class="form-control" @bind-Value="_model.MinCustomers"/>
-            <div class="form-text">Minimum number of customers required (1-20)</div>
+            <FormField Label="Minimum Customers" InputId="minCustomers" For="() => _model.MinCustomers" DescribedBy="minCustomers-help">
+                <InputNumber id="minCustomers" class="form-control" @bind-Value="_model.MinCustomers" @attributes="context"/>
+                <div id="minCustomers-help" class="form-text">Minimum number of customers required (1-20)</div>
+            </FormField>
         </div>
         <div class="col-md-6 mb-3">
-            <label for="maxCustomers" class="form-label"><DisplayName For="@(() => _model.MaxCustomers)" /></label>
-            <InputNumber id="maxCustomers" class="form-control" @bind-Value="_model.MaxCustomers"/>
-            <div class="form-text">Maximum number of customers allowed (1-20)</div>
+            <FormField Label="Maximum Customers" InputId="maxCustomers" For="() => _model.MaxCustomers" DescribedBy="maxCustomers-help">
+                <InputNumber id="maxCustomers" class="form-control" @bind-Value="_model.MaxCustomers" @attributes="context"/>
+                <div id="maxCustomers-help" class="form-text">Maximum number of customers allowed (1-20)</div>
+            </FormField>
         </div>
     </div>
 

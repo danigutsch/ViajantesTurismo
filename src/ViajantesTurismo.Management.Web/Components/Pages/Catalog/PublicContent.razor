@@ -61,26 +61,26 @@
     </div>
 
     <div class="col-lg-8">
-        <EditForm EditContext="@FormContext" OnValidSubmit="@SaveContent" OnInvalidSubmit="@ShowSummary" FormName="publicContentEditor">
+        <EditForm Context="form" EditContext="@FormContext" OnValidSubmit="@SaveContent" OnInvalidSubmit="@ShowSummary" FormName="publicContentEditor">
             <DataAnnotationsValidator />
             <ErrorSummary Title="There is a problem" Items="_summaryItems" id="error-summary" class="border border-danger rounded p-3 mb-3" />
 
             <div class="mb-3">
-                <label for="content-key" class="form-label">Content key</label>
-                <InputText id="content-key" class="form-control" @bind-Value="_model.Key" placeholder="home.hero" />
-                <ValidationMessage For="() => _model.Key" />
-                <div class="form-text">Use a stable page or section key.</div>
+                <FormField Label="Content key" InputId="content-key" For="() => _model.Key" DescribedBy="content-key-help">
+                    <InputText id="content-key" class="form-control" @bind-Value="_model.Key" placeholder="home.hero" @attributes="context" />
+                    <div id="content-key-help" class="form-text">Use a stable page or section key.</div>
+                </FormField>
             </div>
 
             <div class="mb-3">
-                <label for="source-language" class="form-label">Source language</label>
-                <InputSelect id="source-language" class="form-select" @bind-Value="_model.SourceLanguage">
-                    @foreach (var language in SupportedLanguages)
-                    {
-                        <option value="@language">@GetLanguageLabel(language)</option>
-                    }
-                </InputSelect>
-                <ValidationMessage For="() => _model.SourceLanguage" />
+                <FormField Label="Source language" InputId="source-language" For="() => _model.SourceLanguage">
+                    <InputSelect id="source-language" class="form-select" @bind-Value="_model.SourceLanguage" @attributes="context">
+                        @foreach (var language in SupportedLanguages)
+                        {
+                            <option value="@language">@GetLanguageLabel(language)</option>
+                        }
+                    </InputSelect>
+                </FormField>
             </div>
 
             <div class="row g-3">
@@ -212,24 +212,29 @@
 
     private RenderFragment RenderVariant(string idPrefix, PublicContentVariantFormModel variant) => @<div>
         <div class="mb-3">
-            <label for="@($"{idPrefix}-title")" class="form-label">Title</label>
-            <InputText id="@($"{idPrefix}-title")" class="form-control" @bind-Value="variant.Title" />
+            <FormField Label="Title" InputId="@($"{idPrefix}-title")" For="() => variant.Title">
+                <InputText id="@($"{idPrefix}-title")" class="form-control" @bind-Value="variant.Title" @attributes="context" />
+            </FormField>
         </div>
         <div class="mb-3">
-            <label for="@($"{idPrefix}-body")" class="form-label">Body</label>
-            <InputTextArea id="@($"{idPrefix}-body")" class="form-control" rows="7" @bind-Value="variant.Body" />
+            <FormField Label="Body" InputId="@($"{idPrefix}-body")" For="() => variant.Body">
+                <InputTextArea id="@($"{idPrefix}-body")" class="form-control" rows="7" @bind-Value="variant.Body" @attributes="context" />
+            </FormField>
         </div>
         <div class="mb-3">
-            <label for="@($"{idPrefix}-seo-title")" class="form-label">SEO title</label>
-            <InputText id="@($"{idPrefix}-seo-title")" class="form-control" @bind-Value="variant.SeoTitle" />
+            <FormField Label="SEO title" InputId="@($"{idPrefix}-seo-title")" For="() => variant.SeoTitle">
+                <InputText id="@($"{idPrefix}-seo-title")" class="form-control" @bind-Value="variant.SeoTitle" @attributes="context" />
+            </FormField>
         </div>
         <div class="mb-3">
-            <label for="@($"{idPrefix}-meta-description")" class="form-label">Meta description</label>
-            <InputTextArea id="@($"{idPrefix}-meta-description")" class="form-control" rows="2" @bind-Value="variant.MetaDescription" />
+            <FormField Label="Meta description" InputId="@($"{idPrefix}-meta-description")" For="() => variant.MetaDescription">
+                <InputTextArea id="@($"{idPrefix}-meta-description")" class="form-control" rows="2" @bind-Value="variant.MetaDescription" @attributes="context" />
+            </FormField>
         </div>
         <div class="mb-3">
-            <label for="@($"{idPrefix}-share-summary")" class="form-label">Share summary</label>
-            <InputTextArea id="@($"{idPrefix}-share-summary")" class="form-control" rows="2" @bind-Value="variant.ShareSummary" />
+            <FormField Label="Share summary" InputId="@($"{idPrefix}-share-summary")" For="() => variant.ShareSummary">
+                <InputTextArea id="@($"{idPrefix}-share-summary")" class="form-control" rows="2" @bind-Value="variant.ShareSummary" @attributes="context" />
+            </FormField>
         </div>
         <div class="form-check">
             <InputCheckbox id="@($"{idPrefix}-review")" class="form-check-input" @bind-Value="variant.RequiresHumanReview" />
