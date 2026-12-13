@@ -104,7 +104,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
     }
 
     [Fact]
-    public async Task A_tour_details_header_reads_confirmed_capacity_without_loading_bookings()
+    public async Task A_tour_details_header_counts_confirmed_and_completed_bookings_without_loading_them()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -121,7 +121,7 @@ public sealed class BookingHistoryPrerenderTests(HostedTestFixture fixture)
 
         // Assert
         var details = outcome.Value.ShouldNotBeNull();
-        details.CurrentCustomerCount.ShouldBe(3);
+        details.CurrentCustomerCount.ShouldBe(4);
         details.AvailableSpots.ShouldBe(full.AvailableSpots);
         details.IsAtMinimumCapacity.ShouldBe(full.IsAtMinimumCapacity);
         details.IsFullyBooked.ShouldBe(full.IsFullyBooked);

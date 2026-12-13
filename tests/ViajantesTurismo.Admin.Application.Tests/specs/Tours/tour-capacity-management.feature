@@ -10,15 +10,15 @@ economically viable (minimum participants) while not exceeding safety or resourc
 - Minimum capacity: 1-20 customers
 - Maximum capacity: 1-20 customers
 - Minimum must be less than or equal to maximum
-- Only confirmed bookings count toward capacity
-- Cannot exceed maximum capacity with confirmed bookings
+- Confirmed and completed bookings count toward capacity; pending and cancelled bookings do not
+- Cannot exceed maximum capacity with the bookings that count
 
 **Related Invariants:**
 - INV-TOUR-010: Minimum customers must be between 1 and 20
 - INV-TOUR-011: Maximum customers must be between 1 and 20
 - INV-TOUR-012: Minimum customers must be less than or equal to maximum
-- INV-TOUR-013: Cannot exceed maximum customer capacity (confirmed bookings only)
-- INV-TOUR-014: Cannot reduce maximum capacity below current confirmed bookings
+- INV-TOUR-013: Cannot exceed maximum customer capacity (confirmed and completed bookings)
+- INV-TOUR-014: Cannot reduce maximum capacity below the customers of confirmed and completed bookings
 
     Background:
         Given I am authenticated as a tour operator
@@ -83,7 +83,7 @@ economically viable (minimum participants) while not exceeding safety or resourc
             Then the tour creation should fail
             And the error should indicate maximum cannot exceed 20
 
-    Rule: Only confirmed bookings count toward capacity limits
+    Rule: Confirmed and completed bookings count toward capacity limits
 
         @Invariant:INV-TOUR-013
         @happy_path
@@ -118,10 +118,22 @@ economically viable (minimum participants) while not exceeding safety or resourc
 
         @Invariant:INV-TOUR-013
         @happy_path
-        Scenario: Exclude non-confirmed bookings from capacity calculation
+        Scenario: Exclude pending and cancelled bookings from capacity calculation
             Given a tour exists with minimum 4 and maximum 10 customers
             And the tour has 2 confirmed bookings with 1 customer each
             And the tour has 1 pending booking with 1 customer
             And the tour has 1 cancelled booking with 1 customer
             Then the current customer count should be 2
             And the available spots should be 8
+
+        @Invariant:INV-TOUR-013
+        @happy_path
+        Scenario: Keep the places of completed bookings taken
+            Given a tour exists with minimum 2 and maximum 3 customers
+            And the tour has 1 confirmed booking with 2 customers
+            And the tour has 1 confirmed booking with 1 customer
+            When every confirmed booking is completed
+            Then the current customer count should be 3
+            And the available spots should be 0
+            And the tour should be fully booked
+            And the tour should be at minimum capacity

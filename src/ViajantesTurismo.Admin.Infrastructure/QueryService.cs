@@ -38,8 +38,8 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             tour.Pricing.EBikePrice,
             tour.Pricing.Currency,
             tour.Capacity,
-            // Match Tour.CurrentCustomerCount when counting confirmed travelers in SQL.
-            CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed)
+            // Match Tour.CurrentCustomerCount when counting travelers in SQL.
+            CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         });
         var ordered = sort switch
@@ -103,7 +103,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         {
             Tour = tour,
             // Match Tour.CurrentCustomerCount without materializing the booking history.
-            CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed)
+            CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         }).SingleOrDefaultAsync(ct);
         return row is null ? null : new Versioned<GetTourDto>(MapTour(row.Tour, row.CurrentCustomerCount), row.Tour.Version);

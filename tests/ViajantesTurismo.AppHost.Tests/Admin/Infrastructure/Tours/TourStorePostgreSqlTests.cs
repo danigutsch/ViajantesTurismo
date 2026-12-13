@@ -1,5 +1,7 @@
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using SharedKernel.Testing;
+using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Testing.Behavior;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Tours;
@@ -83,6 +85,41 @@ public sealed class TourStorePostgreSqlTests(PostgreSqlTestServerFixture fixture
         whileEditingTheTour.ShouldBeFalse();
         whileEditingAnotherTour.ShouldBeTrue();
         unusedIdentifier.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Yearly_editions_share_a_name_under_their_own_identifiers()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var firstEdition = EntityBuilders.BuildTour(new TourOptions(Identifier: "ANDES-2030", Name: "Andes Crossing"));
+        var nextEdition = EntityBuilders.BuildTour(new TourOptions(Identifier: "ANDES-2031", Name: "Andes Crossing"));
+        await Scenario.Seed(firstEdition, ct);
+
+        // Act
+        await Scenario.Seed(nextEdition, ct);
+        var first = await Scenario.GetById(firstEdition.Id, ct);
+        var next = await Scenario.GetById(nextEdition.Id, ct);
+
+        // Assert
+        first.ShouldNotBeNull().Name.ShouldBe("Andes Crossing");
+        next.ShouldNotBeNull().Name.ShouldBe("Andes Crossing");
+    }
+
+    [Fact]
+    public async Task Losing_a_race_for_an_identifier_reports_the_lost_race()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await Scenario.Seed(EntityBuilders.BuildTour(new TourOptions(Identifier: "ANDES-2030")), ct);
+        var late = EntityBuilders.BuildTour(new TourOptions(Identifier: "ANDES-2030"));
+
+        // Act
+        Func<Task> save = () => Scenario.Seed(late, ct);
+        var violation = await save.ShouldThrow<UniqueConstraintViolationException>();
+
+        // Assert
+        violation.Rule.ShouldBe(AdminUniqueRules.LostRace);
     }
 
     [Fact]

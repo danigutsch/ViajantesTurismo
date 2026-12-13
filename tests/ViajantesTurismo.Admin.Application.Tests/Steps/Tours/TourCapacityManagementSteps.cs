@@ -278,4 +278,25 @@ public sealed class TourCapacityManagementSteps(
     {
         tourContext.Tour.IsFullyBooked.ShouldBeFalse();
     }
+
+    [When("every confirmed booking is completed")]
+    public void WhenEveryConfirmedBookingIsCompleted()
+    {
+        foreach (var booking in tourContext.Tour.Bookings.Where(booking => booking.IsConfirmed).ToArray())
+        {
+            tourContext.Tour.CompleteBooking(booking.Id).IsSuccess.ShouldBeTrue();
+        }
+    }
+
+    [Then("the tour should be fully booked")]
+    public void ThenTheTourShouldBeFullyBooked()
+    {
+        tourContext.Tour.IsFullyBooked.ShouldBeTrue();
+    }
+
+    [Then("the tour should be at minimum capacity")]
+    public void ThenTheTourShouldBeAtMinimumCapacity()
+    {
+        tourContext.Tour.IsAtMinimumCapacity.ShouldBeTrue();
+    }
 }

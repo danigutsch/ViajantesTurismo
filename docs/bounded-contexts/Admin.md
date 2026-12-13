@@ -157,7 +157,7 @@ Admin rules:
   outbox entry in one transaction. A repeat after commit finds the marker and fails as already created, without a
   second audit or outbox record. A rollback leaves the tour active and emits nothing.
 - Active tour reads exclude retired tours. Historical booking, payment and document reads, including the document
-  source reader, still resolve them. Identifier and name uniqueness still include retired tours.
+  source reader, still resolve them. A retired tour keeps its identifier; tour names may repeat.
 - Bookings, payment history, document lineages, artifacts, audit rows and holds are kept, and refunds and hold actions
   stay available. Retirement is not a retention disposition; a physical purge needs its own approved policy.
 

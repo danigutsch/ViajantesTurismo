@@ -303,7 +303,7 @@ public class AddPageTests : BunitContext
         {
             Kind = HttpOutcomeKind.ValidationProblem,
             StatusCode = System.Net.HttpStatusCode.BadRequest,
-            ValidationErrors = new Dictionary<string, string[]> { ["Name"] = ["Tour name already exists."] }
+            ValidationErrors = new Dictionary<string, string[]> { ["Name"] = ["Tour name cannot be empty."] }
         });
         var cut = Render<Add>();
 
@@ -321,7 +321,7 @@ public class AddPageTests : BunitContext
         await cut.InvokeAsync(() => cut.Find("form").Submit());
 
         // Assert
-        await cut.WaitForStateAsync(() => cut.Markup.Contains("Tour name already exists.", StringComparison.Ordinal));
+        await cut.WaitForStateAsync(() => cut.Markup.Contains("Tour name cannot be empty.", StringComparison.Ordinal));
 
         var errorAlert = cut.Find(".alert-danger");
         errorAlert.TextContent.ShouldContain("Please correct the highlighted fields.", StringComparison.Ordinal);

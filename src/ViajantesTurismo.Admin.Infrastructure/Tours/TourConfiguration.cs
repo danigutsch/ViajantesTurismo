@@ -10,15 +10,14 @@ namespace ViajantesTurismo.Admin.Infrastructure.Tours;
 /// <summary>Maps the tour aggregate, owned schedule, pricing and capacity, and cascading bookings.</summary>
 internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
 {
-    /// <summary>Configures the tour key, unique identifier and name, owned value objects and bookings.</summary>
+    /// <summary>Configures the tour key, unique identifier, owned value objects and bookings.</summary>
     public void Configure(EntityTypeBuilder<Tour> entity)
     {
         entity.HasKey(tour => tour.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(tour => tour.Id).ValueGeneratedNever();
         entity.Property(tour => tour.Version).IsRecordVersion();
 
-        entity.HasIndex(tour => tour.Identifier).IsUnique();
-        entity.HasIndex(tour => tour.Name).IsUnique();
+        entity.HasIndex(tour => tour.Identifier).IsUnique().HasUniqueRule(AdminUniqueRules.LostRace);
         entity.HasIndex(tour => tour.RetirementId).IsUnique();
         entity.ToTable(table => table.HasCheckConstraint(
             "CK_Tours_RetirementState",

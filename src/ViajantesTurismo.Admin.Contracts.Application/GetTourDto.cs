@@ -121,7 +121,7 @@ public sealed record GetTourDto
     }
 
     /// <summary>
-    /// Current count of customers across all confirmed bookings (principal + companions).
+    /// Current count of customers across all confirmed and completed bookings (principals and companions).
     /// </summary>
     public required int CurrentCustomerCount
     {

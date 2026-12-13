@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261213104213_InitialAdmin")]
-partial class _20261213104213_InitialAdmin
+[Migration("20261213165148_InitialAdmin")]
+partial class _20261213165148_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1223,10 +1223,8 @@ partial class _20261213104213_InitialAdmin
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("Identifier")
-                    .IsUnique();
-
-                b.HasIndex("Name")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("RetirementId")
                     .IsUnique();

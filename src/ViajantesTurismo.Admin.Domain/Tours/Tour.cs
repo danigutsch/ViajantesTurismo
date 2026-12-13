@@ -95,11 +95,11 @@ public sealed partial class Tour : IAggregateRoot<Guid>
     public IReadOnlyList<string> IncludedServices => _includedServices.AsReadOnly();
 
     /// <summary>
-    /// Gets the current count of customers across all confirmed bookings (principal and companions).
+    /// Gets the current count of customers across all confirmed and completed bookings (principals and companions).
     /// </summary>
     public int CurrentCustomerCount =>
         _bookings
-            .Where(booking => booking.IsConfirmed)
+            .Where(booking => booking.OccupiesPlaces)
             .Sum(booking => booking.ParticipantCount);
 
     /// <summary>
@@ -876,7 +876,7 @@ public sealed partial class Tour : IAggregateRoot<Guid>
         var proposedParticipantCount = companionCustomer is null ? 1 : 2;
         var proposedCount = CurrentCustomerCount - booking.ParticipantCount + proposedParticipantCount;
 
-        return booking.Status == BookingStatus.Confirmed && proposedCount > Capacity.MaxCustomers
+        return booking.OccupiesPlaces && proposedCount > Capacity.MaxCustomers
             ? TourErrors.ConfirmedCapacityExceeded(Capacity.MaxCustomers, CurrentCustomerCount, proposedCount)
             : Result.Ok();
     }
