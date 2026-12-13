@@ -122,14 +122,16 @@ public sealed class CatalogPhotoCreditEndpointTests
         using var client = scenario.CreateClient();
         using var recorded = await client.PutAsJsonAsync(
             PhotoCreditEndpointTestData.Address(image.Id), PhotoCreditEndpointTestData.Credit(), ct);
+        var current = recorded.Headers.ETag?.ToString();
         if (completed is not null)
         {
-            using var done = await client.PostAsync(PhotoCreditEndpointTestData.Address(image.Id, completed), content: null, ct);
+            using var done = await client.PostIfMatch(PhotoCreditEndpointTestData.Address(image.Id, completed), current, ct);
             done.EnsureSuccessStatusCode();
+            current = done.Headers.ETag?.ToString();
         }
 
         // Act
-        using var response = await client.PostAsync(PhotoCreditEndpointTestData.Address(image.Id, step), content: null, ct);
+        using var response = await client.PostIfMatch(PhotoCreditEndpointTestData.Address(image.Id, step), current, ct);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
         using var read = await client.GetAsync(PhotoCreditEndpointTestData.Address(image.Id), ct);
         var review = await read.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);

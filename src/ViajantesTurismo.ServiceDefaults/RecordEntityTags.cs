@@ -45,6 +45,22 @@ public static class RecordEntityTags
         return true;
     }
 
+    /// <summary>Reads which versions the caller accepts. Use it for a request that creates the record when none is stored.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="isExpectedVersion">Returns whether the caller accepts a stored version, or null without <c>If-Match</c>.</param>
+    /// <param name="problem">The 400 for an unusable <c>If-Match</c>.</param>
+    public static bool TryReadOptionalIfMatch(
+        HttpRequest request,
+        out Func<long, bool>? isExpectedVersion,
+        [NotNullWhen(false)] out ProblemHttpResult? problem)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        isExpectedVersion = null;
+        problem = null;
+        return !request.Headers.ContainsKey(HeaderNames.IfMatch) || TryReadIfMatch(request, out isExpectedVersion, out problem);
+    }
+
     /// <summary>Creates the 428 of an edit without <c>If-Match</c>.</summary>
     public static ProblemHttpResult Required() => PreconditionProblems.Required(extensions: ProblemCode(ApiProblemCodes.PreconditionRequired));
 

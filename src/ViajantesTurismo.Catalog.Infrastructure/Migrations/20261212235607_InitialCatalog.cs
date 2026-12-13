@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212230617_InitialCatalog : Migration
+public partial class _20261212235607_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -185,6 +185,7 @@ public partial class _20261212230617_InitialCatalog : Migration
             columns: table => new
             {
                 ImageId = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 CreatorName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                 CreatorKind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 WorkTitle = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),

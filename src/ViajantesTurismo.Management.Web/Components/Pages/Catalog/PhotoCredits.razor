@@ -3,6 +3,7 @@
 @using CatalogContractConstants = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants
 @using SharedKernel.HttpClients
 @using ViajantesTurismo.Catalog.Contracts.Application
+@using ViajantesTurismo.Management.Web.StoredRecords
 @inject ICatalogToursApiClient CatalogToursApi
 @inject ICatalogPhotoCreditsApiClient PhotoCreditsApi
 
@@ -18,6 +19,38 @@
 @if (_errorMessage is not null)
 {
     <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+@if (_current is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>The credit of this photo was changed after you opened it. Nothing was saved, and your text is still here.</p>
+        <p>The current credit is in the state @_current.Status:</p>
+        <dl class="mb-2">
+            <dt>Credit name</dt>
+            <dd id="currentCreatorName">@_current.Credit.CreatorName</dd>
+            <dt>Credited party</dt>
+            <dd>@_current.Credit.CreatorKind</dd>
+            @if (_current.Credit.WorkTitle is { } title)
+            {
+                <dt>Original work title</dt>
+                <dd>@title</dd>
+            }
+            @if (_current.Credit.SourceUrl is { } source)
+            {
+                <dt>Source address</dt>
+                <dd>@source.OriginalString</dd>
+            }
+            <dt>License</dt>
+            <dd>@_current.Credit.License</dd>
+            @if (_current.Credit.LicenseTermsUrl is { } terms)
+            {
+                <dt>Terms address</dt>
+                <dd>@terms.OriginalString</dd>
+            }
+        </dl>
+        <p class="mb-0">Save your text to replace it, or use the current credit.</p>
+        <button type="button" class="btn btn-outline-danger mt-2" disabled="@_busy" @onclick="UseCurrentCredit">Use the current credit</button>
+    </div>
 }
 @if (_statusMessage is not null)
 {
@@ -134,6 +167,11 @@ else
     private IReadOnlyList<CatalogMediaImageDto> _images = [];
     private Guid? _selectedImageId;
     private CatalogPhotoCreditReviewDto? _review;
+    private string? _entityTag;
+    private RecordEdit<PhotoCreditState> _edit = new();
+
+    /// <summary>The credit that someone else stored while the page was open, until the administrator continues.</summary>
+    private CatalogPhotoCreditReviewDto? _current;
     private string _creatorName = string.Empty;
     private CatalogPhotoCreditCreatorKind _creatorKind;
     private string? _workTitle;
@@ -166,26 +204,39 @@ else
 
     private async Task Select(Guid imageId)
     {
-        _busy = true;
-        _errorMessage = null;
-        _statusMessage = null;
+        Start();
         _selectedImageId = imageId;
+        _review = null;
+        _entityTag = null;
+        _edit = new RecordEdit<PhotoCreditState>();
+        ShowFields(null);
         var outcome = await PhotoCreditsApi.GetCredit(imageId, CancellationToken.None);
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } review })
         {
-            Show(review);
+            StartEdit(review, outcome.ETag);
+            ShowFields(review.Credit);
         }
-        else if (outcome.Kind == HttpOutcomeKind.NotFound)
-        {
-            _review = null;
-            ShowFields(null);
-        }
-        else
+        else if (outcome.Kind != HttpOutcomeKind.NotFound)
         {
             _errorMessage = new HttpOutcomeMessages("The credit could not be loaded. Try again later.").For(outcome.Kind);
         }
 
         _busy = false;
+    }
+
+    private void Start()
+    {
+        _busy = true;
+        _errorMessage = null;
+        _statusMessage = null;
+        _current = null;
+    }
+
+    private void StartEdit(CatalogPhotoCreditReviewDto review, string? entityTag)
+    {
+        _review = review;
+        _entityTag = entityTag;
+        _edit = new RecordEdit<PhotoCreditState>(new PhotoCreditState(review.Credit, review.Status), entityTag);
     }
 
     private async Task Record()
@@ -209,46 +260,77 @@ else
             License = _license,
             LicenseTermsUrl = terms,
         };
-        await Change(ct => PhotoCreditsApi.RecordCredit(imageId, credit, ct), "Credit saved. Approve and publish it to show it in the Gallery.");
-    }
-
-    private Task Approve() => _selectedImageId is { } imageId
-        ? Change(ct => PhotoCreditsApi.ApproveCredit(imageId, ct), "Credit approved.")
-        : Task.CompletedTask;
-
-    private Task Publish() => _selectedImageId is { } imageId
-        ? Change(ct => PhotoCreditsApi.PublishCredit(imageId, ct), "Credit published in the Gallery.")
-        : Task.CompletedTask;
-
-    private Task Withdraw() => _selectedImageId is { } imageId
-        ? Change(ct => PhotoCreditsApi.WithdrawCredit(imageId, ct), "Credit withdrawn from the Gallery.")
-        : Task.CompletedTask;
-
-    private async Task Change(Func<CancellationToken, Task<HttpOutcome<CatalogPhotoCreditReviewDto>>> send, string success)
-    {
-        _busy = true;
-        _errorMessage = null;
-        _statusMessage = null;
-        var outcome = await send(CancellationToken.None);
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } review })
+        Start();
+        var record = new PhotoCreditRecord(PhotoCreditsApi, imageId);
+        var request = new PhotoCreditState(credit, CatalogPhotoCreditStatus.Recorded);
+        var outcome = await SaveFields(request, record);
+        Finish(outcome, record, _edit.ChangedByOthers, "Credit saved. Approve and publish it to show it in the Gallery.");
+        if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
-            Show(review);
-            _statusMessage = success;
-        }
-        else
-        {
-            _errorMessage = outcome.Kind == HttpOutcomeKind.ValidationProblem
-                ? "Check the credit fields: the name is required and addresses must be absolute web addresses that match the license."
-                : new HttpOutcomeMessages("The credit could not be changed. Reload it and try again.").For(outcome.Kind);
+            ShowFields(_review?.Credit);
         }
 
         _busy = false;
     }
 
-    private void Show(CatalogPhotoCreditReviewDto review)
+    /// <summary>Records the first credit. When the photo has one by now, or had one before, saves the fields as a change of it.</summary>
+    private async Task<HttpOutcome> SaveFields(PhotoCreditState request, PhotoCreditRecord record)
     {
-        _review = review;
-        ShowFields(review.Credit);
+        if (_review is null)
+        {
+            _edit.Remember(request, record);
+            var created = await record.Create(request, CancellationToken.None);
+            if (!created.AlreadyExisted())
+            {
+                return created;
+            }
+        }
+
+        return await _edit.Save(request, record, CancellationToken.None);
+    }
+
+    private Task Approve() => ChangeStatus(CatalogPhotoCreditStatus.Approved, "Credit approved.");
+
+    private Task Publish() => ChangeStatus(CatalogPhotoCreditStatus.Published, "Credit published in the Gallery.");
+
+    private Task Withdraw() => ChangeStatus(CatalogPhotoCreditStatus.Withdrawn, "Credit withdrawn from the Gallery.");
+
+    /// <summary>Changes the state of the credit that the page loaded, and never the state of fields that the administrator did not see.</summary>
+    private async Task ChangeStatus(CatalogPhotoCreditStatus status, string success)
+    {
+        if (_selectedImageId is not { } imageId || _review is null)
+        {
+            return;
+        }
+
+        Start();
+        var record = new PhotoCreditRecord(PhotoCreditsApi, imageId);
+        var edit = new RecordEdit<PhotoCreditState>(new PhotoCreditState(_review.Credit, _review.Status), _entityTag);
+        var outcome = await edit.Save(new PhotoCreditState(_review.Credit, status), record, CancellationToken.None);
+        Finish(outcome, record, edit.ChangedByOthers, success);
+        _busy = false;
+    }
+
+    /// <summary>Continues with the stored credit. The typed text stays, also when someone else changed the credit.</summary>
+    private void Finish(HttpOutcome outcome, PhotoCreditRecord record, bool changedByOthers, string success)
+    {
+        if ((outcome.Kind == HttpOutcomeKind.Succeeded || changedByOthers) && record.Stored is { Value: { } stored } current)
+        {
+            StartEdit(stored, current.ETag);
+            _current = changedByOthers ? stored : null;
+            _statusMessage = changedByOthers ? null : success;
+            return;
+        }
+
+        _errorMessage = outcome.Kind == HttpOutcomeKind.ValidationProblem
+            ? "Check the credit fields: the name is required and addresses must be absolute web addresses that match the license."
+            : new HttpOutcomeMessages("The credit could not be changed. Reload it and try again.").For(outcome.Kind);
+    }
+
+    private void UseCurrentCredit()
+    {
+        ShowFields(_current?.Credit);
+        _current = null;
     }
 
     private void ShowFields(CatalogPhotoCreditDto? credit)

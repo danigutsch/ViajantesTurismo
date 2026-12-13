@@ -665,8 +665,8 @@ problem code `concurrency_conflict`, and the caller reads the record again. `Los
 - The version reaches a client as a strong `ETag`, and an edit that replaces what the client read requires it in
   `If-Match`. Both APIs use `RecordEntityTags` of `ViajantesTurismo.ServiceDefaults` for this.
 
-In Catalog, the domain raises the version: `EditablePublicContent.ReplaceWith` for a content entry, and
-`PublicMediaImage.NextVersion`, which the image store calls for every save.
+In Catalog, the domain raises the version: `EditablePublicContent.ReplaceWith` for a content entry, every change of a
+`PhotoCredit`, and `PublicMediaImage.NextVersion`, which the image store calls for every save.
 
 ### CreateSlimBuilder
 

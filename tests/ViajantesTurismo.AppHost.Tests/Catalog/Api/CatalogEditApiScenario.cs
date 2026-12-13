@@ -82,12 +82,31 @@ internal sealed class CatalogEditApiScenario(string connectionString, HttpClient
         return (image.ShouldNotBeNull().AltText, response.Headers.ETag?.ToString());
     }
 
+    /// <summary>Records a credit of the photo.</summary>
+    public async Task<HttpResponseMessage> RecordCredit(Guid imageId, string creatorName, string? ifMatch, CancellationToken ct) =>
+        await client.PutIfMatch(CreditOf(imageId), new CatalogPhotoCreditDto { CreatorName = creatorName }, ifMatch, ct);
+
+    /// <summary>Approves, publishes or withdraws the credit of the photo.</summary>
+    public async Task<HttpResponseMessage> ChangeCredit(Guid imageId, string step, string? ifMatch, CancellationToken ct) =>
+        await client.PostIfMatch(CreditOf(imageId, "/" + step), ifMatch, ct);
+
+    /// <summary>Reads the stored credit of the photo and its entity tag.</summary>
+    public async Task<(CatalogPhotoCreditReviewDto Review, string? EntityTag)> ReadCredit(Guid imageId, CancellationToken ct)
+    {
+        using var response = await client.GetAsync(CreditOf(imageId), ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var review = await response.Content.ReadFromJsonAsync<CatalogPhotoCreditReviewDto>(ct);
+        return (review.ShouldNotBeNull(), response.Headers.ETag?.ToString());
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         client.Dispose();
         await host.DisposeAsync();
     }
+
+    private static Uri CreditOf(Guid imageId, string step = "") => new($"/api/v1/catalog/media/images/{imageId}/credit{step}", UriKind.Relative);
 
     private static CatalogDbContext Open(string connectionString)
     {

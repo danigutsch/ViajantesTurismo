@@ -209,17 +209,17 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var fields = new PhotoCreditFields(creatorName, ContentCreditEntityKind.Person, "Sunrise over Serra",
             WebUrl.Restore("https://archive.example.org/photos/serra"), ContentLicenseKind.CcBy,
             WebUrl.Restore("https://creativecommons.org/licenses/by/4.0/"));
-        var recorded = await PhotoCredits.Record(imageId, fields, "sole-admin", ct);
+        var recorded = await PhotoCredits.Record(imageId, fields, null, "sole-admin", ct);
         recorded.IsSuccess.ShouldBeTrue();
         if (status is PhotoCreditStatus.Approved or PhotoCreditStatus.Published)
         {
-            var approved = await PhotoCredits.Approve(imageId, "sole-admin", ct);
+            var approved = await PhotoCredits.Approve(imageId, static _ => true, "sole-admin", ct);
             approved.IsSuccess.ShouldBeTrue();
         }
 
         if (status is PhotoCreditStatus.Published)
         {
-            var published = await PhotoCredits.Publish(imageId, "sole-admin", ct);
+            var published = await PhotoCredits.Publish(imageId, static _ => true, "sole-admin", ct);
             published.IsSuccess.ShouldBeTrue();
         }
     }

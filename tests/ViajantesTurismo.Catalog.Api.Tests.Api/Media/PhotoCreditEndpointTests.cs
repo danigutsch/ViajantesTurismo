@@ -17,10 +17,10 @@ public sealed class PhotoCreditEndpointTests
         using var admin = scope.CreateCatalogCaller("Admin");
 
         // Act
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ct);
-        using var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", ct);
-        using var published = await PhotoCreditRequests.Transition(admin, imageId, "publish", ct);
-        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", ct);
+        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
+        using var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", "\"1\"", ct);
+        using var published = await PhotoCreditRequests.Transition(admin, imageId, "publish", "\"2\"", ct);
+        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", "\"3\"", ct);
         using var read = await admin.GetAsync(PhotoCreditRequests.Address(imageId), ct);
 
         // Assert
@@ -95,7 +95,7 @@ public sealed class PhotoCreditEndpointTests
         using var admin = scope.CreateCatalogCaller("Admin");
 
         // Act
-        using var response = await PhotoCreditRequests.Record(admin, Guid.CreateVersion7(), PhotoCreditRequests.Credit(), ct);
+        using var response = await PhotoCreditRequests.Record(admin, Guid.CreateVersion7(), PhotoCreditRequests.Credit(), ifMatch: null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -125,10 +125,10 @@ public sealed class PhotoCreditEndpointTests
         await using var scope = new PublicCatalogProxyTestScope();
         var imageId = await scope.SeedCreditedGalleryPhoto("conflict", "Caption", ct);
         using var admin = scope.CreateCatalogCaller("Admin");
-        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ct);
+        using var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(), ifMatch: null, ct);
 
         // Act
-        using var response = await PhotoCreditRequests.Transition(admin, imageId, "publish", ct);
+        using var response = await PhotoCreditRequests.Transition(admin, imageId, "publish", "\"1\"", ct);
 
         // Assert
         recorded.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -150,7 +150,7 @@ public sealed class PhotoCreditEndpointTests
         };
 
         // Act
-        using var response = await PhotoCreditRequests.Record(admin, imageId, credit, ct);
+        using var response = await PhotoCreditRequests.Record(admin, imageId, credit, ifMatch: null, ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);

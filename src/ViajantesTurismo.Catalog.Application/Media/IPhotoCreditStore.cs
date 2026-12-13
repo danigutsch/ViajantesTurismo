@@ -1,3 +1,4 @@
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Domain.Media;
 
 namespace ViajantesTurismo.Catalog.Application.Media;
@@ -15,7 +16,8 @@ public interface IPhotoCreditStore
     /// <param name="credit">The changed credit.</param>
     /// <param name="auditRecord">The audit record of the change.</param>
     /// <param name="ct">The cancellation token.</param>
-    ValueTask Save(PhotoCredit credit, PhotoCreditAuditRecord auditRecord, CancellationToken ct);
+    /// <returns>A success, or a conflict that stores nothing when another change of the credit was stored after this one was read.</returns>
+    ValueTask<Result> Save(PhotoCredit credit, PhotoCreditAuditRecord auditRecord, CancellationToken ct);
 
     /// <summary>Lists the audit records of an image's credit, oldest first.</summary>
     /// <param name="imageId">The credited image.</param>

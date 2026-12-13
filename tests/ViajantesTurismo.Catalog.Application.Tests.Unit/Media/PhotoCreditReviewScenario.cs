@@ -47,9 +47,9 @@ internal sealed class PhotoCreditReviewScenario
     public static async Task<PhotoCreditReviewScenario> WithPublishedCredit(string actorId)
     {
         var scenario = await WithImage();
-        await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), actorId, CancellationToken.None);
-        await scenario.Service.Approve(scenario.ImageId, actorId, CancellationToken.None);
-        await scenario.Service.Publish(scenario.ImageId, actorId, CancellationToken.None);
+        await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), null, actorId, CancellationToken.None);
+        await scenario.Service.Approve(scenario.ImageId, static _ => true, actorId, CancellationToken.None);
+        await scenario.Service.Publish(scenario.ImageId, static _ => true, actorId, CancellationToken.None);
         return scenario;
     }
 }

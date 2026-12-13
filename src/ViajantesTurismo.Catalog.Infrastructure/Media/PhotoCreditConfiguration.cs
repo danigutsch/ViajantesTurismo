@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Domain;
 using ViajantesTurismo.Catalog.Domain.Media;
 
@@ -16,8 +17,9 @@ internal sealed class PhotoCreditConfiguration : IEntityTypeConfiguration<PhotoC
     public void Configure(EntityTypeBuilder<PhotoCredit> entity)
     {
         entity.ToTable(TableName);
-        entity.HasKey(credit => credit.ImageId);
+        entity.HasKey(credit => credit.ImageId).HasUniqueRule(EfPhotoCreditStore.ImageRule);
         entity.Property(credit => credit.ImageId).ValueGeneratedNever();
+        entity.Property(credit => credit.Version).IsConcurrencyToken();
         entity.Property(credit => credit.CreatorName).HasMaxLength(CatalogDomainLimits.MaxPhotoCreditTextLength).IsRequired();
         entity.Property(credit => credit.CreatorKind).HasConversion<string>().HasMaxLength(32).IsRequired();
         entity.Property(credit => credit.WorkTitle).HasMaxLength(CatalogDomainLimits.MaxPhotoCreditTextLength);

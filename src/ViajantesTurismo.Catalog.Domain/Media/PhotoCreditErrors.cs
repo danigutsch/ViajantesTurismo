@@ -29,6 +29,24 @@ public static class PhotoCreditErrors
         detail: "The photo credit is already withdrawn.",
         code: "photo_credit_withdrawn");
 
+    /// <summary>Indicates that a revision of a recorded credit does not name the version it is based on.</summary>
+    /// <returns>A conflict result.</returns>
+    public static Result VersionRequired() => Result.Conflict(
+        detail: "A credit is already recorded for this photo. Read it before you change it.",
+        code: "precondition_required");
+
+    /// <summary>Indicates that the credit is no longer the version that the change is based on.</summary>
+    /// <returns>A conflict result with the code <see cref="ResultErrorCodes.ConcurrencyConflict"/>.</returns>
+    public static Result ChangedSinceRead() => Result.Conflict(
+        detail: "This photo credit was changed after it was read. Read it again before you change it.",
+        code: ResultErrorCodes.ConcurrencyConflict);
+
+    /// <summary>Indicates that another request recorded the first credit of the image at the same moment.</summary>
+    /// <returns>A conflict result with the code <see cref="ResultErrorCodes.ConcurrencyConflict"/>.</returns>
+    public static Result RecordedMeanwhile() => Result.Conflict(
+        detail: "Another credit was recorded for this photo at the same moment. Read it before you change it.",
+        code: ResultErrorCodes.ConcurrencyConflict);
+
     /// <summary>Indicates that no credit is recorded for the image.</summary>
     /// <returns>A not-found result.</returns>
     public static Result NotRecorded() => Result.NotFound("No photo credit is recorded for this image.");

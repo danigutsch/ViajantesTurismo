@@ -6,6 +6,7 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 public sealed class PhotoCreditReviewServiceTests
 {
     private const string Admin = "sole-admin";
+    private static readonly Func<long, bool> AnyVersion = static _ => true;
 
     [Fact]
     public async Task A_sole_admin_records_approves_and_publishes_with_one_audit_record_per_step()
@@ -15,9 +16,9 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var recorded = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), Admin, ct);
-        var approved = await scenario.Service.Approve(scenario.ImageId, Admin, ct);
-        var published = await scenario.Service.Publish(scenario.ImageId, Admin, ct);
+        var recorded = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), null, Admin, ct);
+        var approved = await scenario.Service.Approve(scenario.ImageId, AnyVersion, Admin, ct);
+        var published = await scenario.Service.Publish(scenario.ImageId, AnyVersion, Admin, ct);
 
         // Assert
         recorded.IsSuccess.ShouldBeTrue();
@@ -43,7 +44,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var withdrawn = await scenario.Service.Withdraw(scenario.ImageId, Admin, ct);
+        var withdrawn = await scenario.Service.Withdraw(scenario.ImageId, AnyVersion, Admin, ct);
 
         // Assert
         withdrawn.IsSuccess.ShouldBeTrue();
@@ -62,7 +63,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await scenario.Service.Record(Guid.CreateVersion7(), PhotoCreditTestData.Fields(), Admin, ct);
+        var result = await scenario.Service.Record(Guid.CreateVersion7(), PhotoCreditTestData.Fields(), null, Admin, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -77,7 +78,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await scenario.Service.Approve(scenario.ImageId, Admin, ct);
+        var result = await scenario.Service.Approve(scenario.ImageId, AnyVersion, Admin, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
@@ -91,7 +92,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(creatorName: " "), Admin, ct);
+        var result = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(creatorName: " "), null, Admin, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -106,7 +107,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), " ", ct);
+        var result = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), null, " ", ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -120,10 +121,10 @@ public sealed class PhotoCreditReviewServiceTests
         // Arrange
         var scenario = await PhotoCreditReviewScenario.WithImage();
         var ct = TestContext.Current.CancellationToken;
-        await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), Admin, ct);
+        await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(), null, Admin, ct);
 
         // Act
-        var result = await scenario.Service.Publish(scenario.ImageId, Admin, ct);
+        var result = await scenario.Service.Publish(scenario.ImageId, AnyVersion, Admin, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
@@ -138,7 +139,7 @@ public sealed class PhotoCreditReviewServiceTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        var revised = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(creatorName: "Bruno Costa"), Admin, ct);
+        var revised = await scenario.Service.Record(scenario.ImageId, PhotoCreditTestData.Fields(creatorName: "Bruno Costa"), AnyVersion, Admin, ct);
 
         // Assert
         revised.IsSuccess.ShouldBeTrue();
@@ -162,5 +163,22 @@ public sealed class PhotoCreditReviewServiceTests
         // Assert
         review.IsSuccess.ShouldBeTrue();
         review.Value.Audit.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task A_change_that_the_store_refuses_is_a_conflict()
+    {
+        // Arrange
+        var scenario = await PhotoCreditReviewScenario.WithPublishedCredit(Admin);
+        var ct = TestContext.Current.CancellationToken;
+        scenario.Credits.RefuseNextSaveWith = PhotoCreditErrors.ChangedSinceRead();
+
+        // Act
+        var result = await scenario.Service.Withdraw(scenario.ImageId, AnyVersion, Admin, ct);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        scenario.Credits.AuditRecords.Count.ShouldBe(3);
     }
 }

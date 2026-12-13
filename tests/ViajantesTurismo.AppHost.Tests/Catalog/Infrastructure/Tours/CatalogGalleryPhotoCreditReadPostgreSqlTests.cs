@@ -37,8 +37,8 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         // Act
         var indexBefore = await scenario.PublicGallery.ListAlbums(culture, null, ct);
         var albumBefore = await scenario.PublicGallery.GetAlbum(tour.Slug, culture, null, ct);
-        var withdrawnCover = await scenario.PhotoCredits.Withdraw(cover.Id, "sole-admin", ct);
-        var withdrawnSecond = await scenario.PhotoCredits.Withdraw(second.Id, "sole-admin", ct);
+        var withdrawnCover = await scenario.PhotoCredits.Withdraw(cover.Id, static _ => true, "sole-admin", ct);
+        var withdrawnSecond = await scenario.PhotoCredits.Withdraw(second.Id, static _ => true, "sole-admin", ct);
         var indexAfter = await scenario.PublicGallery.ListAlbums(culture, null, ct);
         var albumAfter = await scenario.PublicGallery.GetAlbum(tour.Slug, culture, null, ct);
 

@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Net.Http.Headers;
-using Microsoft.OpenApi;
 using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
@@ -42,8 +40,7 @@ internal static class CatalogPublicContentEndpoints
             .WithSummary("Creates a public content entry, or updates it when If-Match names the entity tag of its latest read.")
             .Produces(StatusCodes.Status200OK)
             .WithEntityTagResponseHeader()
-            .WithIfMatchPrecondition("The entity tag of the latest read. Required for a stored entry, and omitted for a new one.")
-            .AddOpenApiOperationTransformer((operation, _, _) => MakeIfMatchOptional(operation))
+            .WithIfMatchForStoredRecord("The entity tag of the latest read. Required for a stored entry, and omitted for a new one.")
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
@@ -131,9 +128,7 @@ internal static class CatalogPublicContentEndpoints
             return TypedResults.BadRequest();
         }
 
-        Func<long, bool>? isExpectedVersion = null;
-        if (context.Request.Headers.ContainsKey(HeaderNames.IfMatch)
-            && !RecordEntityTags.TryReadIfMatch(context.Request, out isExpectedVersion, out var problem))
+        if (!RecordEntityTags.TryReadOptionalIfMatch(context.Request, out var isExpectedVersion, out var problem))
         {
             return problem;
         }
@@ -156,17 +151,6 @@ internal static class CatalogPublicContentEndpoints
         ApiProblemCodes.PreconditionRequired => RecordEntityTags.Required(),
         _ => content.ToProblem()
     };
-
-    /// <summary>A new entry has no version, so the header is required only when the entry is stored.</summary>
-    private static Task MakeIfMatchOptional(OpenApiOperation operation)
-    {
-        foreach (var parameter in (operation.Parameters ?? []).OfType<OpenApiParameter>().Where(parameter => parameter.Name == HeaderNames.IfMatch))
-        {
-            parameter.Required = false;
-        }
-
-        return Task.CompletedTask;
-    }
 
     private static PublicContentDto MapPublicContent(EditablePublicContent content, LinkGenerator routes, HttpContext context)
     {

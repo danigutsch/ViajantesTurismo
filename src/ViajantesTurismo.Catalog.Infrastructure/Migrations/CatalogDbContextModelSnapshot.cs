@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212230617_InitialCatalog";
+    public override string LastMigrationId => "20261212235607_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -349,11 +349,16 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.Property<string>("WorkTitle")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.HasKey("ImageId");
+                b.HasKey("ImageId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.photo-credit-image");
 
                 b.HasIndex("Status");
 

@@ -266,6 +266,11 @@ Owner defaults, pending owner review.
   `Recorded`. `POST .../approve`, `.../publish` and `.../withdraw` move it through `Approved`, `Published` and
   `Withdrawn`. `GET` returns the credit with its audit history. A wrong-state transition is `409`
   with a code of [its own](#conflict-codes).
+- **Versions.** Each answer that contains the credit returns its version as a strong `ETag`. `PUT` records the first credit
+  without `If-Match`. A `PUT` of a recorded credit and every transition require `If-Match` with that entity tag, so an
+  administrator never approves or publishes fields that someone else changed after the read. The answers are `428`, `400` and
+  `412` as for [public content](#edits-of-public-content). Of two first credits at the same moment, one is stored and the other
+  answers `409` with the code `concurrency_conflict`. The **Photo credits** page then shows the current credit and keeps the typed text.
 - **Withdrawal.** Withdrawing removes the credit from the next Gallery response, because those responses are
   `no-store`. The photo stays published, the audit history is kept, and the credit can be recorded again.
 
@@ -314,7 +319,7 @@ refused the change. [Edits of public content](#edits-of-public-content) lists th
 
 | Problem code | Meaning |
 | --- | --- |
-| `concurrency_conflict` | Another change of the tour, its publication or its gallery was stored first. |
+| `concurrency_conflict` | Another change of the tour, its publication or its gallery, or another first credit of a photo, was stored first. |
 | `already_created` | The identifier that the caller chose already names a record. |
 | `tour_slug_in_use` | Another tour has the slug. |
 | `tour_published` | The presentation of a published tour cannot change. |

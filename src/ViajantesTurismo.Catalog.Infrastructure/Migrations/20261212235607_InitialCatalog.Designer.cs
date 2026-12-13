@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261212230617_InitialCatalog")]
-partial class _20261212230617_InitialCatalog
+[Migration("20261212235607_InitialCatalog")]
+partial class _20261212235607_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -347,11 +347,16 @@ partial class _20261212230617_InitialCatalog
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.Property<string>("WorkTitle")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.HasKey("ImageId");
+                b.HasKey("ImageId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.photo-credit-image");
 
                 b.HasIndex("Status");
 
