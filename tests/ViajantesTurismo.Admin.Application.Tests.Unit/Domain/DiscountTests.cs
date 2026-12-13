@@ -55,6 +55,30 @@ public class DiscountTests
     }
 
     [Fact]
+    public void A_percentage_with_more_than_two_decimals_is_rejected_instead_of_rounded()
+    {
+        // Act
+        var result = Discount.Create(DiscountType.Percentage, 33.333m, "Returning customer");
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.ErrorDetails.ShouldNotBeNull();
+        result.ErrorDetails.ValidationErrors.ShouldNotBeNull();
+        result.ErrorDetails.ValidationErrors["discountAmount"].ShouldBe(["Percentage discount cannot have more than 2 decimal places."]);
+    }
+
+    [Fact]
+    public void A_percentage_with_two_decimals_is_kept_as_entered()
+    {
+        // Act
+        var result = Discount.Create(DiscountType.Percentage, 33.33m, "Returning customer");
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Amount.ShouldBe(33.33m);
+    }
+
+    [Fact]
     public void Absolute_discount_exceeds_subtotal_should_return_invalid_result()
     {
         // Act

@@ -138,7 +138,7 @@ public sealed class RepeatedCreateApiTests(ApiFixture fixture) : IClassFixture<A
             tourId: tour.Id,
             principalCustomerId: customer.Id,
             notes: " Window seat\nNear the door ",
-            discountType: DiscountTypeDto.Percentage,
+            discountType: DiscountTypeDto.Absolute,
             discountAmount: 10.005m,
             discountReason: " Loyalty customer ");
         var earlier = typed with

@@ -46,6 +46,14 @@ public static class DiscountValidation
                 [discountAmountMemberName]);
         }
 
+        if (discountType == DiscountTypeDto.Percentage
+            && decimal.Round(discountAmount, ContractConstants.MaxDiscountPercentageDecimals) != discountAmount)
+        {
+            yield return new ValidationResult(
+                $"Percentage discount cannot have more than {ContractConstants.MaxDiscountPercentageDecimals} decimal places.",
+                [discountAmountMemberName]);
+        }
+
         if (string.IsNullOrWhiteSpace(discountReason))
         {
             yield return new ValidationResult(

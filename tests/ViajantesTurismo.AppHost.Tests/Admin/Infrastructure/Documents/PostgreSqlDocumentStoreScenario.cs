@@ -1633,13 +1633,15 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         do
         {
             await using var dbContext = CreateDbContext();
+            // The wait event of a blocked session is empty for a moment when PostgreSQL checks for a deadlock; its lock request is not.
             var hasBlockedSession = await dbContext.Database
                 .SqlQueryRaw<bool>(
                     """
                     SELECT EXISTS (
-                        SELECT 1 FROM pg_stat_activity
-                        WHERE datname = current_database()
-                          AND wait_event_type = 'Lock') AS "Value"
+                        SELECT 1 FROM pg_locks AS requested
+                        JOIN pg_stat_activity AS session ON session.pid = requested.pid
+                        WHERE session.datname = current_database()
+                          AND NOT requested.granted) AS "Value"
                     """)
                 .SingleAsync(timeout.Token);
             if (hasBlockedSession == blocked)

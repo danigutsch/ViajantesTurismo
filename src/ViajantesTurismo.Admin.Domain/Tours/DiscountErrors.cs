@@ -39,6 +39,16 @@ public static class DiscountErrors
             message: "Percentage discount cannot exceed the maximum allowed value.");
 
     /// <summary>
+    /// Indicates that a percentage discount has more decimal places than allowed.
+    /// </summary>
+    /// <returns>A Result representing the error.</returns>
+    public static Result PercentageTooPrecise() =>
+        Result.Invalid(
+            detail: $"Percentage discount cannot have more than {AdminDomainLimits.MaxDiscountPercentageDecimals} decimal places.",
+            field: "discountAmount",
+            message: $"Percentage discount cannot have more than {AdminDomainLimits.MaxDiscountPercentageDecimals} decimal places.");
+
+    /// <summary>
     /// Indicates that an absolute discount amount exceeds the subtotal.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
