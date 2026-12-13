@@ -6,7 +6,7 @@ using ViajantesTurismo.Branding.Contracts.Http;
 namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Branding;
 
 /// <summary>Configurable in-memory fake of the branding management client for page tests.</summary>
-internal sealed class FakeBrandingApiClient : IBrandingManagementClient
+internal sealed class FakeBrandingManagementClient : IBrandingManagementClient
 {
     /// <summary>Source epoch reported in entity tags and returned settings.</summary>
     public Guid SourceEpoch { get; } = Guid.CreateVersion7();

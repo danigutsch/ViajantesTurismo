@@ -1,6 +1,5 @@
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
-using ReadyImages = ViajantesTurismo.Catalog.Testing.Infrastructure.PublicMediaImageTestFactory;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 
@@ -36,7 +35,7 @@ internal sealed class PhotoCreditReviewScenario
     /// <summary>Creates a scenario with one image and no credit.</summary>
     public static async Task<PhotoCreditReviewScenario> WithImage()
     {
-        var image = ReadyImages.CreateReadyImage(
+        var image = PublicMediaImageTestFactory.CreateReadyImage(
             Guid.CreateVersion7(), "gallery/credit-source.jpg", "gallery/credit-640.jpg", "sha256:credit", "Reviewed photo");
         var scenario = new PhotoCreditReviewScenario(image.Id);
         await scenario.images.Upsert(image, GalleryEditPermit.Unrestricted, CancellationToken.None);

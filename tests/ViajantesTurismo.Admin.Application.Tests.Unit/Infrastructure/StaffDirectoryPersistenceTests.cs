@@ -38,20 +38,6 @@ public sealed class StaffDirectoryPersistenceTests
     }
 
     [Fact]
-    public async Task Staging_directory_audit_evidence_outside_a_save_is_refused()
-    {
-        // Arrange
-        var record = new StaffDirectoryAuditRecord(Guid.CreateVersion7(), Guid.CreateVersion7(), StaffDirectoryChange.Initialized, "admin-0001", 1, Now.UtcDateTime);
-        Func<Task> append = async () => await new StaffDirectoryAuditTrailSink().Append(record, CancellationToken.None);
-
-        // Act
-        var exception = await append.ShouldThrow<InvalidOperationException>();
-
-        // Assert
-        exception.Message.ShouldContain("current AdminWriteDbContext SaveChanges", StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task A_saved_member_is_found_by_ID_and_by_subject_including_after_deactivation()
     {
         // Arrange

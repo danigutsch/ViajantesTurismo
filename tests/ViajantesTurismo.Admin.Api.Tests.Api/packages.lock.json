@@ -916,7 +916,10 @@
         }
       },
       "viajantesturismo.testing": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.MalwareScanning": "[0.1.0-alpha.1430.1, )"
+        }
       },
       "viajantesturismo.uploadwire.testing": {
         "type": "Project",

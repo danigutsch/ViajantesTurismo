@@ -28,14 +28,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given("I have valid address information")]
     public void GivenIHaveValidAddressInformation()
     {
-        context.AddressResult = Address.Create(
-            "123 Main Street",
-            "Apt 4B",
-            "Downtown",
-            "12345",
-            "New York",
-            "NY",
-            "US");
+        context.AddressResult = new AddressDefinition("123 Main Street", "Apt 4B", "Downtown", "12345", "New York", "NY", "US").ToPostalAddress();
     }
 
     [Given("I have valid physical information")]
@@ -185,14 +178,7 @@ public sealed class CustomerManagementSteps(CustomerContext context)
     [Given(@"I have address for sanitization with city ""(.*)"" and country ""(.*)""")]
     public void GivenIHaveAddressForSanitizationWithCityAndCountry(string city, string country)
     {
-        context.AddressResult = Address.Create(
-            "123 Main St",
-            null,
-            "Downtown",
-            "12345",
-            city,
-            "State",
-            country);
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "12345", city, "State", country).ToPostalAddress();
     }
 
     [When("I create address information from sanitization inputs")]

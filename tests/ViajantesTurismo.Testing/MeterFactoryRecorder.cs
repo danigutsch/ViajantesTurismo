@@ -1,9 +1,9 @@
 using System.Diagnostics.Metrics;
 
-namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
+namespace ViajantesTurismo.Testing;
 
 /// <summary>Records measurements from one host's meter factory.</summary>
-internal sealed class MeterFactoryRecorder : IDisposable
+public sealed class MeterFactoryRecorder : IDisposable
 {
     private readonly MeterListener listener = new();
     private readonly List<(string Instrument, long Value, KeyValuePair<string, object?>[] Tags)> measurements = [];
@@ -36,6 +36,9 @@ internal sealed class MeterFactoryRecorder : IDisposable
         listener.Start();
     }
 
+    /// <summary>Records the current values of observable instruments.</summary>
+    public void Observe() => listener.RecordObservableInstruments();
+
     /// <summary>Returns counter measurements for the named instrument.</summary>
     public (long Value, KeyValuePair<string, object?>[] Tags)[] Counters(string instrument)
     {
@@ -62,6 +65,28 @@ internal sealed class MeterFactoryRecorder : IDisposable
             return measurements
                 .Where(m => m.Instrument == instrument && m.Tags.Any(t => t.Key == tagName && Equals(t.Value, tagValue)))
                 .Sum(m => m.Value);
+        }
+    }
+
+    /// <summary>Returns the most recent integer value recorded for the instrument.</summary>
+    public long Last(string instrument)
+    {
+        lock (measurements)
+        {
+            return measurements.Last(m => m.Instrument == instrument).Value;
+        }
+    }
+
+    /// <summary>Returns the distinct, sorted tag names of the integer measurements of the instrument.</summary>
+    public string[] TagNames(string instrument)
+    {
+        lock (measurements)
+        {
+            return [.. measurements
+                .Where(m => m.Instrument == instrument)
+                .SelectMany(m => m.Tags.Select(t => t.Key))
+                .Distinct()
+                .Order()];
         }
     }
 

@@ -14,7 +14,7 @@ public sealed class BrandingCacheTelemetryTests
         // Arrange
         await using var factory = BrandingApiTestHost.CreateAnonymous(TestBrandingSettingsStore.Seeded());
         using var client = factory.CreateClient();
-        using var recorder = BrandingApiTestHost.RecordBrandingMetrics(factory);
+        using var recorder = BrandingApiTestHost.RecordMetrics(factory);
 
         // Act
         using var first = await client.GetAsync(new Uri(PublicSettingsPath, UriKind.Relative), TestContext.Current.CancellationToken);
@@ -34,7 +34,7 @@ public sealed class BrandingCacheTelemetryTests
         await using var factory = BrandingApiTestHost.CreateAnonymous(store);
         using var client = factory.CreateClient();
         BrandingApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        using var recorder = BrandingApiTestHost.RecordBrandingMetrics(factory);
+        using var recorder = BrandingApiTestHost.RecordMetrics(factory);
         var request = new BrandingSettingsDto
         {
             BrandName = "Updated",
@@ -65,7 +65,7 @@ public sealed class BrandingCacheTelemetryTests
         var cacheStore = new RecordingOutputCacheStore { EvictionException = new InvalidOperationException("synthetic") };
         await using var factory = BrandingApiTestHost.Create(store, cacheStore);
         using var client = factory.CreateClient();
-        using var recorder = BrandingApiTestHost.RecordBrandingMetrics(factory);
+        using var recorder = BrandingApiTestHost.RecordMetrics(factory);
         var request = new BrandingSettingsDto
         {
             BrandName = "Updated",

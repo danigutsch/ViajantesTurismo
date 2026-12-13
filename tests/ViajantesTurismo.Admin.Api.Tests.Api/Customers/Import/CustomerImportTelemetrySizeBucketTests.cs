@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ViajantesTurismo.Admin.Api.Customers.Import;
+using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;
 

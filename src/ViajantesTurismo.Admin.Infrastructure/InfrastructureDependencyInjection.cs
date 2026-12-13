@@ -314,9 +314,9 @@ public static class InfrastructureDependencyInjection
         where TApplicationBuilder : IHostApplicationBuilder
     {
         builder.Services.TryAddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
-        builder.Services.TryAddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
-        builder.Services.TryAddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
-        builder.Services.TryAddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
         builder.Services.AddDomainEventDispatch<AdminWriteDbContext>();
         builder.Services.AddIdempotencyStore<AdminWriteDbContext>();
         builder.Services.AddAdminDispositionHolds();

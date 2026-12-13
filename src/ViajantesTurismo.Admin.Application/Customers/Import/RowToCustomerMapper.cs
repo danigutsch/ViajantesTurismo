@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using System.Globalization;
 using ViajantesTurismo.Admin.Application.Import;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -152,7 +153,7 @@ public static class RowToCustomerMapper
         return ContactInfo.Create(email!, mobile!, instagram, facebook);
     }
 
-    private static Result<Address> MapAddress(IImportDocument document, IImportRow row)
+    private static Result<PostalAddress> MapAddress(IImportDocument document, IImportRow row)
     {
         var errors = new ValidationErrors();
 
@@ -166,10 +167,10 @@ public static class RowToCustomerMapper
 
         if (errors.HasErrors)
         {
-            return errors.ToResult<Address>();
+            return errors.ToResult<PostalAddress>();
         }
 
-        return Address.Create(street, complement, neighborhood, postalCode, city, state, country);
+        return new AddressDefinition(street, complement, neighborhood, postalCode, city, state, country).ToPostalAddress();
     }
 
     private static Result<PhysicalInfo> MapPhysicalInfo(IImportDocument document, IImportRow row)

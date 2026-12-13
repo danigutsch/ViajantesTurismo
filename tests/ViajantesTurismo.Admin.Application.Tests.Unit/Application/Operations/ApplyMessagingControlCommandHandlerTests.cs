@@ -2,6 +2,7 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Operations;
 
@@ -19,7 +20,7 @@ public sealed class ApplyMessagingControlCommandHandlerTests
     public async Task Invalid_reason_event_or_actor_never_reaches_the_store(string? reason, string eventId, string actorId)
     {
         // Arrange
-        var store = new CountingMessagingControlStore();
+        var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         var handler = new ApplyMessagingControlCommandHandler(store);
         var command = new ApplyMessagingControlCommand(MessagingControlAction.ReadOutboxBody, eventId,
             new CreateMessagingControlDto { RequestId = Guid.CreateVersion7(), Confirmed = true, Reason = reason }, actorId);
@@ -36,7 +37,7 @@ public sealed class ApplyMessagingControlCommandHandlerTests
     public async Task An_overlong_actor_or_an_undefined_action_never_reaches_the_store()
     {
         // Arrange
-        var store = new CountingMessagingControlStore();
+        var store = new RecordingMessagingControlStore(Result.Ok(MessagingControlResult.Completed));
         var handler = new ApplyMessagingControlCommandHandler(store);
         var input = new CreateMessagingControlDto { RequestId = Guid.CreateVersion7(), Confirmed = true, Reason = Reason };
         var ct = TestContext.Current.CancellationToken;

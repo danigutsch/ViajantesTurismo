@@ -142,85 +142,16 @@ public static class CustomerErrors
     public static Result IdNationalityTooLong() => InvalidField.TooLong("IdNationality", AdminDomainLimits.MaxDefaultLength, "ID nationality");
 
     /// <summary>
-    /// Indicates that the street is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyStreet() => InvalidField.Required("Street");
-
-    /// <summary>
-    /// Indicates that the street exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result StreetTooLong() => InvalidField.TooLong("Street", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the complement exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result ComplementTooLong() => InvalidField.TooLong("Complement", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
     /// Indicates that the neighborhood is empty.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
     public static Result EmptyNeighborhood() => InvalidField.Required("Neighborhood");
 
     /// <summary>
-    /// Indicates that the neighborhood exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result NeighborhoodTooLong() => InvalidField.TooLong("Neighborhood", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the postal code is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyPostalCode() => InvalidField.Required("PostalCode", "Postal code");
-
-    /// <summary>
-    /// Indicates that the postal code exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result PostalCodeTooLong() => InvalidField.TooLong("PostalCode", AdminDomainLimits.MaxDefaultLength, "Postal code");
-
-    /// <summary>
-    /// Indicates that the city is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyCity() => InvalidField.Required("City");
-
-    /// <summary>
-    /// Indicates that the city exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result CityTooLong() => InvalidField.TooLong("City", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
     /// Indicates that the state is empty.
     /// </summary>
     /// <returns>A Result representing the error.</returns>
     public static Result EmptyState() => InvalidField.Required("State");
-
-    /// <summary>
-    /// Indicates that the state exceeds maximum length.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result StateTooLong() => InvalidField.TooLong("State", AdminDomainLimits.MaxNameLength);
-
-    /// <summary>
-    /// Indicates that the country is empty.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result EmptyCountry() => InvalidField.Required("Country");
-
-    /// <summary>
-    /// Indicates that the country is not an officially assigned ISO 3166-1 alpha-2 code.
-    /// </summary>
-    /// <returns>A Result representing the error.</returns>
-    public static Result InvalidCountry() => Result.Invalid(
-        detail: "Country must be an ISO 3166-1 alpha-2 code, such as BR.",
-        field: "Country",
-        message: "Country must be an ISO 3166-1 alpha-2 code, such as BR.");
 
     /// <summary>
     /// Indicates that the emergency contact name is empty.

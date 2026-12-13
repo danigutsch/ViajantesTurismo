@@ -15,9 +15,6 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Infrastructure.Privacy;
-using ViajantesTurismo.Admin.Infrastructure.Staff;
-using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Resources;
 using PostgreSqlTestDatabase = SharedKernel.Npgsql.Testing.PostgreSqlTestDatabaseLease;
 
@@ -195,9 +192,9 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
         var services = new ServiceCollection();
         InfrastructureDependencyInjection.AddAdminTourIntegrationEventContracts(services);
         services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, DocumentAuditTrailSink>();
-        services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
-        services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
-        services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
+        services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
         services.AddDomainEventProcessing();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();

@@ -12,11 +12,11 @@ internal sealed class GalleryOperationsReads
     private GalleryOperationsReads(Guid tourId)
     {
         Placement = new GetCatalogGalleryPlacementStatusDto(
-            tourId, 3, Guid.CreateVersion7(), CatalogGalleryPlacementStatusDto.Pending, null, TimeProvider.System.GetUtcNow(), null);
-        Query = new StubCatalogGalleryOperationsQuery(
-            Placement,
-            OriginalWakeEventId,
-            [new CatalogGalleryPendingWakeDeliveryDto(Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), 0, null, null)]);
+            tourId, 3, Guid.CreateVersion7(), CatalogGalleryPlacementStatusDto.Pending, null, TimeProvider.System.GetUtcNow(), null)
+        {
+            RelatedPendingWakes = [new CatalogGalleryPendingWakeDeliveryDto(Guid.CreateVersion7(), TimeProvider.System.GetUtcNow(), 0, null, null)]
+        };
+        Query = new StubCatalogGalleryOperationsQuery(Placement);
     }
 
     /// <summary>Gets the only placement the host knows.</summary>
@@ -26,10 +26,10 @@ internal sealed class GalleryOperationsReads
     }
 
     /// <summary>Gets the wake event that originally requested <see cref="Placement" />.</summary>
-    public Guid OriginalWakeEventId { get; } = Guid.CreateVersion7();
+    public Guid OriginalWakeEventId => Placement.IntentId;
 
     /// <summary>Gets the workflow whose pending wakes are traced.</summary>
-    public Guid WorkflowCorrelationId { get; } = Guid.CreateVersion7();
+    public Guid WorkflowCorrelationId => Placement.IntentId;
 
     /// <summary>Gets the query behind the operations reads.</summary>
     public StubCatalogGalleryOperationsQuery Query

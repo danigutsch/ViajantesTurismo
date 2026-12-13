@@ -22,6 +22,7 @@ using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Resources;
+using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Infrastructure;
 

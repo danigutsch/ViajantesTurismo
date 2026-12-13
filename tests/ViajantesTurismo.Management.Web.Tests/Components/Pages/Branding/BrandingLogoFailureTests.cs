@@ -12,7 +12,7 @@ namespace ViajantesTurismo.Management.Web.Tests.Components.Pages.Branding;
 public sealed class BrandingLogoFailureTests : BunitContext
 {
     private const string GeneratedLogoUri = "/api/v1/public/branding/logo/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    private readonly FakeBrandingApiClient brandingApi = new();
+    private readonly FakeBrandingManagementClient brandingApi = new();
 
     public BrandingLogoFailureTests()
     {

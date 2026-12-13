@@ -2,6 +2,7 @@ using SharedKernel.Testing;
 using SharedKernel.Testing.Logging;
 using ViajantesTurismo.Admin.Api.Operations;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Api.Operations;
 
@@ -14,7 +15,7 @@ public sealed class DispositionHistoryFileScanCancellationTests
         // Arrange
         using var body = new MemoryStream(DispositionHistoryFileTestData.Bytes(DispositionHistoryFileTestData.Export()));
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var scanner = new RequestCancellingMalwareScanner(cancellation);
+        var scanner = new CancellingMalwareScanner(cancellation);
         var logger = new RecordingLogger();
 
         // Act

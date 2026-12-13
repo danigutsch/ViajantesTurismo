@@ -2,17 +2,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AuditTrail;
 using SharedKernel.Domain;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Testing.Messaging;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
-using ViajantesTurismo.Admin.Infrastructure.Tours;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Staff;
-using ViajantesTurismo.Admin.Infrastructure.Privacy;
-using ViajantesTurismo.Admin.Infrastructure.Staff;
+using ViajantesTurismo.Admin.Infrastructure;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.DomainEvents;
 
@@ -43,9 +42,9 @@ internal sealed class TestDomainEventDispatchScope(
         builder.Services.AddSingleton<IIntegrationEventOutbox>(_ => outbox);
         builder.Services.AddSingleton<IDomainEventIntegrationEventOutbox>(_ => outbox);
         builder.Services.AddSingleton<IAuditTrailSink<DocumentAuditRecord>, CapturingDocumentAuditTrailSink>();
-        builder.Services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
-        builder.Services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
-        builder.Services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
+        builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(now));
 
         var serviceProvider = builder.Services.BuildServiceProvider();

@@ -7,119 +7,115 @@ public sealed class AddressValidationSteps(CustomerContext context)
     [When("I attempt to create an address without a street")]
     public void WhenIAttemptToCreateAnAddressWithoutAStreet()
     {
-        context.AddressResult = Address.Create("", null, "Downtown", "10001", "New York", "NY", "US");
+        context.AddressResult = new AddressDefinition("", null, "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a street of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithAStreetOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create(new string('A', length), null, "Downtown", "10001", "New York", "NY", "US");
+            new AddressDefinition(new string('A', length), null, "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a street of (\d+) characters")]
     public void WhenICreateAnAddressWithAStreetOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create(new string('A', length), null, "Downtown", "10001", "New York", "NY", "US");
+            new AddressDefinition(new string('A', length), null, "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When("I attempt to create an address without a neighborhood")]
     public void WhenIAttemptToCreateAnAddressWithoutANeighborhood()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "", "10001", "New York", "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a neighborhood of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithANeighborhoodOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create("123 Main St", null, new string('C', length), "10001", "New York", "NY", "US");
+            new AddressDefinition("123 Main St", null, new string('C', length), "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a neighborhood of (\d+) characters")]
     public void WhenICreateAnAddressWithANeighborhoodOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create("123 Main St", null, new string('C', length), "10001", "New York", "NY", "US");
+            new AddressDefinition("123 Main St", null, new string('C', length), "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When("I attempt to create an address without a postal code")]
     public void WhenIAttemptToCreateAnAddressWithoutAPostalCode()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "", "New York", "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a postal code of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithAPostalCodeOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", new string('D', length), "New York",
-            "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", new string('D', length), "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a postal code of (\d+) characters")]
     public void WhenICreateAnAddressWithAPostalCodeOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", new string('D', length), "New York",
-            "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", new string('D', length), "New York", "NY", "US").ToPostalAddress();
     }
 
     [When("I attempt to create an address without a city")]
     public void WhenIAttemptToCreateAnAddressWithoutACity()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "", "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a city of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithACityOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create("123 Main St", null, "Downtown", "10001", new string('E', length), "NY", "US");
+            new AddressDefinition("123 Main St", null, "Downtown", "10001", new string('E', length), "NY", "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a city of (\d+) characters")]
     public void WhenICreateAnAddressWithACityOfCharacters(int length)
     {
         context.AddressResult =
-            Address.Create("123 Main St", null, "Downtown", "10001", new string('E', length), "NY", "US");
+            new AddressDefinition("123 Main St", null, "Downtown", "10001", new string('E', length), "NY", "US").ToPostalAddress();
     }
 
     [When("I attempt to create an address without a state")]
     public void WhenIAttemptToCreateAnAddressWithoutAState()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York", "", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", "", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a state of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithAStateOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York",
-            new string('F', length), "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", new string('F', length), "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a state of (\d+) characters")]
     public void WhenICreateAnAddressWithAStateOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York",
-            new string('F', length), "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", new string('F', length), "US").ToPostalAddress();
     }
 
     [When("I attempt to create an address without a country")]
     public void WhenIAttemptToCreateAnAddressWithoutACountry()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York", "NY", "");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", "NY", "").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with country ""(.*)""")]
     public void WhenIAttemptToCreateAnAddressWithCountry(string country)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York", "NY", country);
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", "NY", country).ToPostalAddress();
     }
 
     [When(@"I create an address with country ""(.*)""")]
     public void WhenICreateAnAddressWithCountry(string country)
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York", "NY", country);
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", "NY", country).ToPostalAddress();
     }
 
     [Then(@"the country should be ""(.*)""")]
@@ -131,27 +127,25 @@ public sealed class AddressValidationSteps(CustomerContext context)
     [When(@"I create an address with complement ""(.*)""")]
     public void WhenICreateAnAddressWithComplement(string complement)
     {
-        context.AddressResult = Address.Create("123 Main St", complement, "Downtown", "10001", "New York", "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", complement, "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When("I create an address without a complement")]
     public void WhenICreateAnAddressWithoutAComplement()
     {
-        context.AddressResult = Address.Create("123 Main St", null, "Downtown", "10001", "New York", "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", null, "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I attempt to create an address with a complement of (\d+) characters")]
     public void WhenIAttemptToCreateAnAddressWithAComplementOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", new string('B', length), "Downtown", "10001", "New York",
-            "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", new string('B', length), "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(@"I create an address with a complement of (\d+) characters")]
     public void WhenICreateAnAddressWithAComplementOfCharacters(int length)
     {
-        context.AddressResult = Address.Create("123 Main St", new string('B', length), "Downtown", "10001", "New York",
-            "NY", "US");
+        context.AddressResult = new AddressDefinition("123 Main St", new string('B', length), "Downtown", "10001", "New York", "NY", "US").ToPostalAddress();
     }
 
     [When(
@@ -159,20 +153,20 @@ public sealed class AddressValidationSteps(CustomerContext context)
     public void WhenICreateAnAddressWithAllFields(string street, string city, string state, string country,
         string postalCode, string neighborhood)
     {
-        context.AddressResult = Address.Create(street, null, neighborhood, postalCode, city, state, country);
+        context.AddressResult = new AddressDefinition(street, null, neighborhood, postalCode, city, state, country).ToPostalAddress();
     }
 
     [When("I create an address with fields containing extra whitespace")]
     public void WhenICreateAnAddressWithFieldsContainingExtraWhitespace()
     {
-        context.AddressResult = Address.Create(
+        context.AddressResult = new AddressDefinition(
             "  123    Main    St  ",
             "  Apt   5B  ",
             "  Downtown    Area  ",
             "  10001  ",
             "  New York  ",
             "  NY  ",
-            "  us  ");
+            "  us  ").ToPostalAddress();
     }
 
     [Then("the address should be successfully created")]
@@ -227,13 +221,13 @@ public sealed class AddressValidationSteps(CustomerContext context)
         allErrors.ShouldContain("Postal code is required.");
     }
 
-    [Then("I should be informed that postal code cannot exceed 64 characters")]
-    public void ThenIShouldBeInformedThatPostalCodeCannotExceed64Characters()
+    [Then("I should be informed that postal code cannot exceed 32 characters")]
+    public void ThenIShouldBeInformedThatPostalCodeCannotExceed32Characters()
     {
         context.AddressResult.IsFailure.ShouldBeTrue("Expected failure but got success");
         var errors = context.AddressResult.ErrorDetails?.ValidationErrors;
         var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Postal code cannot exceed 64 characters.");
+        allErrors.ShouldContain("Postal code cannot exceed 32 characters.");
     }
 
     [Then("I should be informed that city is required")]
@@ -272,22 +266,13 @@ public sealed class AddressValidationSteps(CustomerContext context)
         allErrors.ShouldContain("State cannot exceed 128 characters.");
     }
 
-    [Then("I should be informed that country is required")]
-    public void ThenIShouldBeInformedThatCountryIsRequired()
-    {
-        context.AddressResult.IsFailure.ShouldBeTrue("Expected failure but got success");
-        var errors = context.AddressResult.ErrorDetails?.ValidationErrors;
-        var allErrors = errors?.Values.SelectMany(e => e).ToList() ?? new List<string>();
-        allErrors.ShouldContain("Country is required.");
-    }
-
-    [Then("I should be informed that country must be an ISO 3166-1 alpha-2 code")]
+    [Then("I should be informed that country must be a valid ISO 3166-1 alpha-2 code")]
     public void ThenIShouldBeInformedThatCountryMustBeAnIsoCode()
     {
         context.AddressResult.IsFailure.ShouldBeTrue("Expected failure but got success");
         var errors = context.AddressResult.ErrorDetails?.ValidationErrors;
         errors.ShouldNotBeNull().Keys.ShouldContain("Country");
-        errors["Country"].ShouldContain("Country must be an ISO 3166-1 alpha-2 code, such as BR.");
+        errors["Country"].ShouldContain("Country must be a valid ISO 3166-1 alpha-2 code.");
     }
 
     [Then("I should be informed that complement cannot exceed 128 characters")]

@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Tours;
 
@@ -25,11 +26,11 @@ public sealed class ProfileValueEqualityTests
     public void Equivalent_addresses_share_value_identity()
     {
         // Arrange
-        var first = Address.Create("Street 1", null, "Center", "12345", "Berlin", "Berlin", "DE").Value;
-        var second = Address.Create("Street 1", null, "Center", "12345", "Berlin", "Berlin", " de ").Value;
+        var first = new AddressDefinition("Street 1", null, "Center", "12345", "Berlin", "Berlin", "DE").ToPostalAddress().Value;
+        var second = new AddressDefinition("Street 1", null, "Center", "12345", "Berlin", "Berlin", " de ").ToPostalAddress().Value;
 
         // Act
-        var count = new HashSet<Address> { first, second }.Count;
+        var count = new HashSet<PostalAddress> { first, second }.Count;
 
         // Assert
         count.ShouldBe(1);

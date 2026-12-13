@@ -263,7 +263,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             Neighborhood = customer.Address.Neighborhood,
             PostalCode = customer.Address.PostalCode,
             City = customer.Address.City,
-            State = customer.Address.State,
+            State = customer.Address.State!, // Required of every customer, see AddressDefinition.
             Country = customer.Address.Country.Value
         },
         PhysicalInfo = new PhysicalInfoDto

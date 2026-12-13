@@ -92,7 +92,7 @@ internal sealed class CatalogTourAuthoringScenario
     internal async Task<Guid> AddPhoto(Guid catalogTourId, CancellationToken ct)
     {
         var number = Interlocked.Increment(ref photoCount);
-        var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
+        var image = PublicMediaImageTestFactory.CreateReadyImage(
             catalogTourId, $"source-{number}.jpg", $"variant-{number}.jpg", $"sha256:{number}", $"Photo {number}");
         await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         return image.Id;

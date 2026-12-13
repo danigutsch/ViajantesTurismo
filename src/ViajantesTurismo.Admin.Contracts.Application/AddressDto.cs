@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
@@ -42,7 +43,7 @@ public sealed record AddressDto
     /// The postal code or ZIP code of the address.
     /// </summary>
     [Required]
-    [StringLength(ContractConstants.MaxDefaultLength, MinimumLength = 1)]
+    [StringLength(PostalAddress.MaxPostalCodeLength, MinimumLength = 1)]
     public required string PostalCode
     {
         get; init;

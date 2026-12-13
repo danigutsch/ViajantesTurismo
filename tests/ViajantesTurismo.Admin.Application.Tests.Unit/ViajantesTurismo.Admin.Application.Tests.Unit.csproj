@@ -48,6 +48,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Testing.Logging" />
         <PackageReference Include="PandaBear.SharedKernel.Testing.AspNetCore" />
         <ProjectReference Include="..\ViajantesTurismo.Admin.Testing\ViajantesTurismo.Admin.Testing.csproj"/>
+        <ProjectReference Include="..\ViajantesTurismo.Testing\ViajantesTurismo.Testing.csproj" />
     </ItemGroup>
 
 </Project>

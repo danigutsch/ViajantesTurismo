@@ -8,6 +8,7 @@ using ViajantesTurismo.Catalog.Infrastructure.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Catalog.Application.Tests.Unit.PublicContent;
 using ViajantesTurismo.Catalog.Application.Tests.Unit.Tours;
+using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.InfrastructureRules;
 

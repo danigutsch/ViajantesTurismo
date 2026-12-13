@@ -190,9 +190,10 @@ failing test before the production change.
 - **The caller identifies what it creates.** A create command carries the identifier that the caller chose. Factories
   require it and reject an empty one. A second create with the same identifier is a conflict, and the aggregate rejects a
   second child with the same identifier.
-- **Value objects compare structurally.** `ContactInfo`, `Address`, and `Discount` derive from the SharedKernel
-  `ValueObject` base. `BookingPriceBreakdown` owns component price limits and the positive discounted-total invariant,
-  and `Tour.UpdateBookingDetails` validates the complete candidate selection before applying it.
+- **Value objects compare structurally.** `ContactInfo`, `Discount`, and the SharedKernel `PostalAddress` derive from
+  the SharedKernel `ValueObject` base. `BookingPriceBreakdown` owns component price limits and the positive
+  discounted-total invariant, and `Tour.UpdateBookingDetails` validates the complete candidate selection before applying
+  it.
 - **Value object factories validate selections.** Preference and pricing factories reject undefined enum values and
   currencies outside the `FinancialCurrencies` set.
 - **Catalog decisions return results.** `CatalogTour.ChangePresentation` and `Publish` return `Result` values from
