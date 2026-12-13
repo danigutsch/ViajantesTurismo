@@ -13,6 +13,7 @@ public sealed class PublicCatalogResilienceTests
     [InlineData("/api/v1/public/catalog/tours/browse/page", HttpStatusCode.TooManyRequests, false)]
     [InlineData("/api/v1/public/branding", HttpStatusCode.TooManyRequests, false)]
     [InlineData("/api/v1/public/branding", HttpStatusCode.ServiceUnavailable, true)]
+    [InlineData("/api/v1/public/branding/logo/aaaa", HttpStatusCode.TooManyRequests, false)]
     [InlineData("/api/v1/public/other", HttpStatusCode.TooManyRequests, true)]
     [InlineData("/api/v1/public/catalog/tours/browse/page", HttpStatusCode.ServiceUnavailable, true)]
     public async Task Only_a_public_visitor_quota_answer_is_final(string path, HttpStatusCode status, bool retried)

@@ -1,4 +1,7 @@
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using SharedKernel.AspNetCore.Seo;
 using SharedKernel.Branding;
 using SharedKernel.Blazor.Site.Theming;
@@ -11,7 +14,7 @@ using ViajantesTurismo.Public.Web.Components;
 
 namespace ViajantesTurismo.Public.Web;
 
-/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, catalog media and Razor components.</summary>
+/// <summary>Maps the Public Web endpoints: error, robots.txt, sitemap, theme stylesheet, brand logo, catalog media and Razor components.</summary>
 internal static class PublicWebEndpoints
 {
     private const string SitemapPath = "/sitemap.xml";
@@ -52,6 +55,10 @@ internal static class PublicWebEndpoints
         app.MapGet("/catalog/media/{id:guid}/{width:int}/{format}", GetPublicMedia)
             .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
             .WithName(PublicMediaByRenditionEndpointName)
+            .ExcludeFromDescription();
+
+        app.MapGet(PublicBrandLogoClient.Route, GetBrandLogo)
+            .RequireRateLimiting(PublicWebSecurityBaseline.PublicReadRateLimitPolicy)
             .ExcludeFromDescription();
 
         app.MapStaticAssets();
@@ -121,36 +128,75 @@ internal static class PublicWebEndpoints
         IPublicCatalogApiClient catalogApi,
         ILoggerFactory loggerFactory,
         HttpContext httpContext,
+        CancellationToken ct) =>
+        await ServeImage(
+            httpContext,
+            loggerFactory,
+            nameof(IPublicCatalogApiClient.GetPublicMedia),
+            () => catalogApi.GetPublicMedia(id, width, format, ct),
+            media =>
+            {
+                PublicWebHttpCache.SetNoStore(httpContext);
+                httpContext.Response.RegisterForDisposeAsync(media);
+                return Results.Stream(media.Content, media.ContentType, enableRangeProcessing: false);
+            },
+            ct);
+
+    private static async Task<IResult> GetBrandLogo(
+        string sha256,
+        PublicBrandLogoClient logos,
+        ILoggerFactory loggerFactory,
+        HttpContext httpContext,
+        CancellationToken ct) =>
+        await ServeImage(
+            httpContext,
+            loggerFactory,
+            nameof(GetBrandLogo),
+            () => PublicBrandLogoClient.IsContentHash(sha256) ? logos.Get(sha256, ct) : Task.FromResult<byte[]?>(null),
+            logo =>
+            {
+                HttpCacheHeaders.SetImmutable(httpContext);
+                return Results.Bytes(logo, PublicBrandLogoClient.ContentType, entityTag: new EntityTagHeaderValue($"\"{sha256}\""));
+            },
+            ct);
+
+    /// <summary>Reads an image from Catalog and serves it; a missing image is 404 and an unreachable Catalog is 503, neither of them stored.</summary>
+    private static async Task<IResult> ServeImage<TImage>(
+        HttpContext httpContext,
+        ILoggerFactory loggerFactory,
+        string operation,
+        Func<Task<TImage?>> read,
+        Func<TImage, IResult> serve,
         CancellationToken ct)
+        where TImage : class
     {
-        PublicMediaObjectResponse? media;
+        TImage? image;
         try
         {
-            media = await catalogApi.GetPublicMedia(id, width, format, ct).ConfigureAwait(false);
+            image = await read();
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception is HttpRequestException or BrokenCircuitException)
         {
             loggerFactory.CreateLogger(typeof(PublicWebEndpoints)).CatalogRequestFailed(
-                nameof(IPublicCatalogApiClient.GetPublicMedia), exception.GetType().Name, exception.HttpRequestError);
+                operation, exception.GetType().Name, (exception as HttpRequestException)?.HttpRequestError ?? HttpRequestError.Unknown);
             PublicWebHttpCache.SetServiceUnavailableNoStore(httpContext);
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
-        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
+        catch (Exception exception) when (exception is TimeoutRejectedException
+            || (exception is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            loggerFactory.CreateLogger(typeof(PublicWebEndpoints)).CatalogRequestCanceled(
-                nameof(IPublicCatalogApiClient.GetPublicMedia), exception.GetType().Name);
+            loggerFactory.CreateLogger(typeof(PublicWebEndpoints)).CatalogRequestCanceled(operation, exception.GetType().Name);
             PublicWebHttpCache.SetServiceUnavailableNoStore(httpContext);
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
-        if (media is null)
+
+        if (image is null)
         {
             PublicWebHttpCache.SetNoStore(httpContext);
             return Results.NotFound();
         }
 
-        PublicWebHttpCache.SetNoStore(httpContext);
-        httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        httpContext.Response.RegisterForDisposeAsync(media);
-        return Results.Stream(media.Content, media.ContentType, enableRangeProcessing: false);
+        httpContext.Response.Headers.XContentTypeOptions = "nosniff";
+        return serve(image);
     }
 }

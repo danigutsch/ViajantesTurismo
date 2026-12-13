@@ -16,6 +16,7 @@ and mutations, use non-cacheable responses.
 | Branding management settings routes | No cache; `Cache-Control: no-store` | None | Not applicable |
 | Public Web home, tour list and detail, gallery, sitemap, and Catalog rendition proxy | `Cache-Control: no-store` | None | Reads current public visibility |
 | Public Web `/theme.css` | Public for anonymous successful reads | 60 seconds, immutable when the URL carries the content hash | A new content hash produces a new URL |
+| Public Web `/api/v1/public/branding/logo/{sha256}` | Public, immutable | One year | A new logo has a new content hash and URL |
 | Public Web redirects to a culture (`/`, `/gallery`) | Not public: they vary on `Accept-Language` and `Cookie` | None | Not applicable |
 
 ## Non-cacheable responses

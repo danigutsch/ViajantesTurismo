@@ -20,11 +20,11 @@ internal static class PublicSiteCultures
 
     /// <summary>
     /// Path prefixes that are not pages and therefore never carry a culture: the error and health endpoints and the
-    /// catalog media proxy. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
+    /// catalog media and brand logo proxies. Files (a last segment with a <c>.</c>) are skipped by the culture redirect itself.
     /// </summary>
     public static IReadOnlyCollection<PathString> UnlocalizedPrefixes => Unlocalized;
 
-    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog")];
+    private static readonly PathString[] Unlocalized = [new("/Error"), new("/health"), new("/alive"), new("/catalog"), new("/api")];
 
     /// <summary>Maps a URL culture to the content language the Catalog API and the page metadata use.</summary>
     /// <param name="urlCulture">A supported URL culture.</param>

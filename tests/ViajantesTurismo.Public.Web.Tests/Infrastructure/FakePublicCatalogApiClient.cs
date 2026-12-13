@@ -338,6 +338,12 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
             : HttpOutcomeMapper.Succeeded(HttpStatusCode.OK, content);
     }
 
+    /// <summary>The exception every media read throws, if set.</summary>
+    public Exception? MediaFailure
+    {
+        get; set;
+    }
+
     /// <summary>Records the requested id, width and format, then returns <see cref="Media"/> or throws per the failure switches.</summary>
     public Task<PublicMediaObjectResponse?> GetPublicMedia(Guid id, int width, string format, CancellationToken ct)
     {
@@ -345,6 +351,11 @@ internal sealed class FakePublicCatalogApiClient : IPublicCatalogApiClient
         LastMediaId = id;
         LastMediaWidth = width;
         LastMediaFormat = format;
+
+        if (MediaFailure is { } failure)
+        {
+            throw failure;
+        }
 
         if (ThrowOperationCanceledExceptionOnMediaRequests)
         {
