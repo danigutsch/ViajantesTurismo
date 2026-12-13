@@ -6,6 +6,7 @@ using SharedKernel.AuditTrail;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -138,6 +139,7 @@ internal static class AdminInfrastructureModuleTestServices
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
         builder.Services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
+        builder.Services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         builder.Services.AddDbContext<AdminWriteDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")).UseRecordVersions());
 
         return builder;
