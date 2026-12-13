@@ -1,4 +1,3 @@
-using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Staff;
 
@@ -23,30 +22,12 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Invalid("refund").ConvertError<Guid>();
         }
-        decimal actual;
-        if (receipt.Currency == Currency.Eur)
+        var settlement = SettleRefund(receipt, refundQuoteId, originalCashBasis, amountPayable, performedAt);
+        if (settlement.IsFailure)
         {
-            if (refundQuoteId is not null || amountPayable != originalCashBasis)
-            {
-                return FinancialErrors.Invalid("refundSettlement").ConvertError<Guid>();
-            }
-            actual = originalCashBasis;
+            return settlement.ConvertError<decimal, Guid>();
         }
-        else
-        {
-            var quote = _state.Quotes.SingleOrDefault(item => item.Id == refundQuoteId);
-            if (quote is not { Approval: not null, ForRefund: true } || quote.Id == Reconciliation(receiptId)?.QuoteId || Withdrawn(quote.Id)
-                || !QuoteTerms(quote).IsTimely(performedAt) || receipt.SettledAt is { } receivedAt && quote.AgreedAt < receivedAt)
-            {
-                return FinancialErrors.Invalid("refundQuote").ConvertError<Guid>();
-            }
-            var settlement = QuoteTerms(quote).Settle(amountPayable);
-            if (settlement.IsFailure || settlement.Value.Amount <= 0)
-            {
-                return FinancialErrors.Invalid("refundSettlement").ConvertError<Guid>();
-            }
-            actual = settlement.Value.Amount;
-        }
+        var actual = settlement.Value;
         if (actualSettlement is { } evidenced && evidenced != actual)
         {
             return FinancialErrors.Invalid("actualRefundSettlement").ConvertError<Guid>();
@@ -63,6 +44,27 @@ public sealed partial class BookingFinancialHistory
         };
         Changed(draft.Id, actorId, now, "RefundDrafted", FinancialReason.RefundPerformed, false);
         return Result.Ok(draft.Id);
+    }
+
+    /// <summary>Gets the amount to transfer in the currency of the receipt; another currency than that of the tour needs its own refund quote.</summary>
+    private Result<decimal> SettleRefund(PaymentReceiptState receipt, Guid? refundQuoteId, decimal originalCashBasis, decimal amountPayable, DateTimeOffset performedAt)
+    {
+        if (receipt.Currency == Currency)
+        {
+            return refundQuoteId is null && amountPayable == originalCashBasis
+                ? Result.Ok(originalCashBasis)
+                : FinancialErrors.Invalid("refundSettlement").ConvertError<decimal>();
+        }
+        var quote = _state.Quotes.SingleOrDefault(item => item.Id == refundQuoteId);
+        if (quote is null || !QuoteMatches(_state, receipt.Currency, refundQuoteId, forRefund: true) || quote.Id == Reconciliation(receipt.Id)?.QuoteId || Withdrawn(quote.Id)
+            || !QuoteTerms(quote).IsTimely(performedAt) || receipt.SettledAt is { } receivedAt && quote.AgreedAt < receivedAt)
+        {
+            return FinancialErrors.Invalid("refundQuote").ConvertError<decimal>();
+        }
+        var settlement = QuoteTerms(quote).Settle(amountPayable);
+        return settlement.IsSuccess && settlement.Value.Amount > 0
+            ? Result.Ok(settlement.Value.Amount)
+            : FinancialErrors.Invalid("refundSettlement").ConvertError<decimal>();
     }
 
     /// <summary>Approves a drafted refund.</summary>

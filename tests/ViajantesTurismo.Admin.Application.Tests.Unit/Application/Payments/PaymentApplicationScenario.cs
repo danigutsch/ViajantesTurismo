@@ -165,7 +165,7 @@ internal sealed class PaymentApplicationScenario
     /// <summary>Drafts and approves an FX quote of 5 BRL per EUR that expires at the given instant.</summary>
     public Guid ApproveQuote(DateTimeOffset expiresAt)
     {
-        var terms = AgreedFxQuote.Create(5m, "bank", "quote-1", PaymentScenario.Now, expiresAt, PaymentScenario.Now).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "quote-1", PaymentScenario.Now, expiresAt, PaymentScenario.Now).Value;
         var quote = Payments.Tour.DraftBookingPaymentQuote(BookingId, HistoryVersion, terms, false, "owner", PaymentScenario.Now).Value;
         var approval = FinancialApproval.Create("owner", PaymentScenario.Now, FinancialReason.QuoteAgreed, true).Value;
         Require(Payments.Tour.ApproveBookingPaymentQuote(BookingId, HistoryVersion, quote, approval, TestStaffing.SoleAdmin).IsSuccess, "The quote could not be approved.");

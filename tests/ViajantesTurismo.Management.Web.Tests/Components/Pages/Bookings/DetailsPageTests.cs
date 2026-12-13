@@ -67,7 +67,7 @@ public sealed class DetailsPageTests : BunitContext
     [InlineData("BRL")]
     [InlineData("USD")]
     [InlineData("EUR")]
-    public void Displays_booking_prices_in_the_booking_currency_and_payments_in_euros(string currency)
+    public void Displays_booking_prices_and_payments_in_the_booking_currency(string currency)
     {
         // Arrange
         var booking = BuildBookingDto(
@@ -91,8 +91,8 @@ public sealed class DetailsPageTests : BunitContext
         var balance = terms.ShouldHaveSingleItem(term => term.TextContent.Trim() == "Remaining Balance").NextElementSibling;
 
         total.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.TotalPrice, currency));
-        paid.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, "EUR"));
-        balance.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, "EUR"));
+        paid.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.AmountPaid, currency));
+        balance.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.RemainingBalance, currency));
         discount.ShouldNotBeNull().TextContent.Trim().ShouldBe(MoneyText.Of(booking.DiscountAmount, currency));
     }
 

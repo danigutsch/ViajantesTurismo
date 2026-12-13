@@ -18,7 +18,7 @@ internal static class PaymentEndpointInputs
     public static string ForRoute(string route) => route switch
     {
         "schedules" => """{"expectedVersion":2,"obligation":100,"installments":[{"amount":100,"dueDate":"2030-01-10"}]}""",
-        "quotes" => """{"expectedVersion":2,"rate":5.25,"source":"Bank","reference":"agreement","agreedAt":"2030-01-05T12:00:00Z","expiresAt":"2030-01-06T12:00:00Z","forRefund":false}""",
+        "quotes" => """{"expectedVersion":2,"settlementCurrency":"BRL","rate":5.25,"source":"Bank","reference":"agreement","agreedAt":"2030-01-05T12:00:00Z","expiresAt":"2030-01-06T12:00:00Z","forRefund":false}""",
         "receipts" => """{"expectedVersion":2,"settlementCurrency":"EUR","gross":100,"fees":0,"paymentDate":"2030-01-05","method":1,"reference":"receipt","proposedAllocations":[]}""",
         "receipts/{id}/reconciliations" => """{"expectedVersion":2,"credit":100,"allocations":[]}""",
         "receipts/{id}/allocations" or "allocation-releases" => """{"expectedVersion":2,"allocations":[],"reason":11,"confirmed":true}""",

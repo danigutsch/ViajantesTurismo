@@ -1,4 +1,3 @@
-using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
@@ -117,7 +116,7 @@ public sealed partial class Tour
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(installmentIds);
         var booking = _bookings.SingleOrDefault(item => item.Id == bookingId);
-        return Pricing.Currency == Currency.Eur && booking?.FinancialHistory is { } history ? FrozenPaymentInstruction.Create(history, booking.TotalPrice, booking.Status, account, installmentIds, quoteId, reference, now)
+        return booking?.FinancialHistory is { } history ? FrozenPaymentInstruction.Create(history, booking.TotalPrice, booking.Status, account, installmentIds, quoteId, reference, now)
             : FinancialErrors.Unavailable().ConvertError<FrozenPaymentInstruction>();
     }
 
@@ -127,21 +126,17 @@ public sealed partial class Tour
         ArgumentNullException.ThrowIfNull(instruction);
         ArgumentNullException.ThrowIfNull(account);
         var booking = _bookings.SingleOrDefault(item => item.Id == instruction.BookingId);
-        return Pricing.Currency == Currency.Eur && booking?.FinancialHistory is { } history && instruction.CanDeliver(history, booking.TotalPrice, booking.Status, account, now);
+        return booking?.FinancialHistory is { } history && instruction.CanDeliver(history, booking.TotalPrice, booking.Status, account, now);
     }
 
     private Result<Guid> ApplyBookingFinancialChange(Guid bookingId, DateTimeOffset now, Func<Booking, BookingFinancialHistory, Result<Guid>> operation)
     {
-        if (Pricing.Currency != Currency.Eur)
-        {
-            return FinancialErrors.Invalid("obligationCurrency").ConvertError<Guid>();
-        }
         var booking = _bookings.SingleOrDefault(item => item.Id == bookingId);
         if (booking is null)
         {
             return BookingErrors.BookingNotFound().ConvertError<Guid>();
         }
-        var history = booking.FinancialHistory ?? BookingFinancialHistory.Create(booking.Id, now);
+        var history = booking.FinancialHistory ?? BookingFinancialHistory.Create(booking.Id, Pricing.Currency, now);
         var result = operation(booking, history);
         if (result.IsSuccess)
         {

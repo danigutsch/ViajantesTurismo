@@ -33,7 +33,12 @@ public sealed record GetPaymentInstructionDto
     {
         get; init;
     }
-    /// <summary>Gets the selected EUR amount.</summary>
+    /// <summary>Gets the ISO 4217 code of the tour's currency, in which the booking owes.</summary>
+    public required string ObligationCurrency
+    {
+        get; init;
+    }
+    /// <summary>Gets the selected amount in the tour's currency.</summary>
     public required decimal ObligationAmount
     {
         get; init;

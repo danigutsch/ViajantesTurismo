@@ -1,13 +1,12 @@
 using ViajantesTurismo.Admin.Contracts.Application;
-using SharedKernel.BuildingBlocks;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
 /// <summary>Editable form state for recording a payment receipt.</summary>
 internal sealed class PaymentReceiptFormModel
 {
-    /// <summary>Currency in which the payment settled.</summary>
-    public string SettlementCurrency { get; set; } = Currency.Eur.Code;
+    /// <summary>ISO 4217 code of the currency in which the payment settled.</summary>
+    public string SettlementCurrency { get; set; } = string.Empty;
     /// <summary>Gross amount received, in the settlement currency.</summary>
     public decimal Gross
     {

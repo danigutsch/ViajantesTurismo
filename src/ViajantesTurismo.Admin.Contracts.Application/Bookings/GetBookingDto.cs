@@ -20,7 +20,7 @@ public sealed record GetBookingDto
     {
         get; init;
     }
-    /// <summary>Gets the approved EUR obligation independently of the booking-price snapshot.</summary>
+    /// <summary>Gets the approved obligation independently of the booking-price snapshot.</summary>
     public decimal? ApprovedObligation
     {
         get; init;
@@ -167,7 +167,7 @@ public sealed record GetBookingDto
         get; init;
     }
 
-    /// <summary>The ISO 4217 code of the booking price currency; approved payment obligations are in EUR.</summary>
+    /// <summary>The ISO 4217 code of the tour's currency, in which the booking is priced and owes.</summary>
     public required string Currency
     {
         get; init;

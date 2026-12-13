@@ -29,7 +29,7 @@ public enum FinancialReasonDto
     AllocationSelected = 11,
     /// <summary>An erroneous receipt is reversed in full.</summary>
     ReceiptError = 12,
-    /// <summary>A performed refund reverses selected EUR credit.</summary>
+    /// <summary>A performed refund reverses selected credit.</summary>
     RefundPerformed = 13,
     /// <summary>A refund record is corrected; this is not a return transfer.</summary>
     RefundRecordError = 14,

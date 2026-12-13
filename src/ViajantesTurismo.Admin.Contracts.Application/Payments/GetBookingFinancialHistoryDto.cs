@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Contains immutable EUR terms and masked settlement history, with overdue separate from payment state.</summary>
+/// <summary>Contains immutable terms and masked settlement history, with overdue separate from payment state.</summary>
 public sealed record GetBookingFinancialHistoryDto
 {
     /// <summary>Gets BookingId.</summary>

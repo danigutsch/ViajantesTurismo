@@ -42,21 +42,26 @@ public sealed class FinancesPageStateTests : BunitContext
         Handler.Transport.Requests.Select(request => request.Message.RequestUri?.AbsolutePath).ToArray().ShouldBe(["/api/v1/staff"]);
     }
 
-    [Fact]
-    public void A_booking_priced_outside_the_euro_has_no_payment_obligations()
+    [Theory]
+    [InlineData("BRL", "EUR", "USD")]
+    [InlineData("EUR", "BRL", "USD")]
+    [InlineData("USD", "BRL", "EUR")]
+    public void Payments_are_kept_in_the_tours_currency_and_quoted_into_the_others(string currency, string quoted, string alsoQuoted)
     {
         // Arrange
-        var booking = BuildBookingDto(currency: "BRL");
+        var booking = BuildBookingDto(currency: currency);
         bookings.AddBooking(booking);
+        Handler.ReadStatus = HttpStatusCode.NotFound;
 
         // Act
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Markup.ShouldContain("Payment obligations require a tour priced in EUR.", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.Find("#schedule-obligation"));
 
         // Assert
-        page.FindAll("#schedule-obligation").ShouldBeEmpty();
-        page.FindAll("[role='alert']").ShouldBeEmpty();
-        Handler.Transport.Requests.Select(request => request.Message.RequestUri?.AbsolutePath).ToArray().ShouldBe(["/api/v1/staff"]);
+        page.Find("label[for='schedule-obligation']").TextContent.ShouldBe($"{currency} obligation");
+        page.Find("#receipt-currency").GetAttribute("value").ShouldBe(currency);
+        page.FindAll("#quote-currency option").Select(option => option.TextContent).ShouldBe([quoted, alsoQuoted]);
+        page.Find("label[for='quote-rate']").TextContent.ShouldBe($"{quoted} per {currency}");
     }
 
     [Fact]

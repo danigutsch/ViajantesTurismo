@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Domain;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -5,7 +6,7 @@ using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
-/// <summary>Owns the append-only EUR obligation and settlement history of a booking, mutated through Tour.</summary>
+/// <summary>Owns the append-only obligation and settlement history of a booking, kept in its tour's currency, mutated through Tour.</summary>
 public sealed partial class BookingFinancialHistory
 {
     private BookingFinancialState _state;
@@ -13,21 +14,24 @@ public sealed partial class BookingFinancialHistory
     private BookingFinancialHistory(BookingFinancialState state) => _state = state;
     /// <summary>Gets the owning booking.</summary>
     public Guid BookingId => _state.BookingId;
+    /// <summary>Gets the tour's currency, in which the obligation, credits and allocations are kept.</summary>
+    public Currency Currency => _state.Currency;
+
     /// <summary>Gets the optimistic concurrency version.</summary>
     public long Version => _state.Version;
     /// <summary>Gets the current approved terms; drafts never imply approval.</summary>
-    public PaymentScheduleRevision? ApprovedSchedule => _state.Schedules.LastOrDefault(item => item.Approval is not null && !item.Superseded) is { } state ? PaymentScheduleRevision.Restore(state).Value : null;
-    /// <summary>Gets active EUR allocations to the current approved installments, net of refunds and reversals.</summary>
+    public PaymentScheduleRevision? ApprovedSchedule => _state.Schedules.LastOrDefault(item => item.Approval is not null && !item.Superseded) is { } state ? PaymentScheduleRevision.Restore(state, Currency).Value : null;
+    /// <summary>Gets active allocations to the current approved installments, net of refunds and reversals.</summary>
     public decimal AllocatedCredit => ApprovedSchedule?.Installments.Sum(item => PaidToInstallment(item.Id)) ?? 0;
-    /// <summary>Gets outstanding EUR debt without conflating overdue status.</summary>
+    /// <summary>Gets outstanding debt without conflating overdue status.</summary>
     public decimal Outstanding => (ApprovedSchedule?.Obligation.Amount ?? 0) - AllocatedCredit;
-    /// <summary>Gets approved unapplied customer EUR credit, separately from pending receipts.</summary>
+    /// <summary>Gets approved unapplied customer credit, separately from pending receipts.</summary>
     public decimal UnallocatedCredit => _state.Receipts.Where(receipt => !Reversed(receipt.Id)).Sum(receipt => AvailableCredit(receipt.Id));
     /// <summary>Gets whether a calendar due date has passed with debt remaining, using the caller's controlled business date.</summary>
     public bool IsOverdue(DateOnly businessDate) => ApprovedSchedule?.Installments.Any(item => item.DueDate < businessDate && OutstandingFor(item.Id) > 0) == true;
-    /// <summary>Gets the remaining EUR balance for an approved installment.</summary>
+    /// <summary>Gets the remaining balance for an approved installment.</summary>
     public decimal OutstandingFor(Guid installmentId) => ApprovedSchedule?.Installments.FirstOrDefault(item => item.Id == installmentId) is { } item
-        ? item.Amount.Amount - PaidToInstallment(installmentId) : 0;
+        ? item.Amount - PaidToInstallment(installmentId) : 0;
     /// <summary>Checks approved terms and the current booking price before issuing or delivering instructions.</summary>
     public bool CanInstruct(decimal bookingPrice, BookingStatus status) => status != BookingStatus.Cancelled
         && !TermsAreStale(bookingPrice);
@@ -41,8 +45,8 @@ public sealed partial class BookingFinancialHistory
     public override string ToString() => "BookingFinancialHistory [redacted]";
 
     /// <summary>Creates an empty history for a booking.</summary>
-    internal static BookingFinancialHistory Create(Guid bookingId, DateTimeOffset now) =>
-        new(new BookingFinancialState(1, bookingId, 0, now, [], [], [], [], [], [], [], [], [], [], []));
+    internal static BookingFinancialHistory Create(Guid bookingId, Currency currency, DateTimeOffset now) =>
+        new(new BookingFinancialState(1, bookingId, currency, 0, now, [], [], [], [], [], [], [], [], [], [], []));
 
     /// <summary>Drafts a new payment schedule revision.</summary>
     internal Result<Guid> DraftSchedule(long expectedVersion, decimal obligation, decimal bookingPrice, IReadOnlyList<PaymentInstallment> installments, string actorId, DateTimeOffset now)
@@ -52,7 +56,7 @@ public sealed partial class BookingFinancialHistory
         {
             return check.ConvertError<Guid>();
         }
-        var draft = PaymentScheduleRevision.Create(_state.Schedules.Length + 1, obligation, bookingPrice, installments, actorId, now);
+        var draft = PaymentScheduleRevision.Create(_state.Schedules.Length + 1, Currency, obligation, bookingPrice, installments, actorId, now);
         if (draft.IsFailure)
         {
             return draft.ConvertError<PaymentScheduleRevision, Guid>();
@@ -85,7 +89,7 @@ public sealed partial class BookingFinancialHistory
         {
             return staffed.ConvertError<FinancialApproval, Guid>();
         }
-        var updated = PaymentScheduleRevision.Restore(draft).Value.Approve(staffed.Value).ExportState();
+        var updated = PaymentScheduleRevision.Restore(draft, Currency).Value.Approve(staffed.Value).ExportState();
         _state = _state with
         {
             Schedules = [.. _state.Schedules.Select(item => item.Id == scheduleId ? updated : item.Approval is null ? item : item with { Superseded = true })]
@@ -103,6 +107,11 @@ public sealed partial class BookingFinancialHistory
         {
             return check.ConvertError<Guid>();
         }
+        if (terms.SettlementCurrency == Currency)
+        {
+            return FinancialErrors.Invalid("settlementCurrency").ConvertError<Guid>();
+        }
+
         if (terms.AgreedAt > now)
         {
             return FinancialErrors.Invalid("agreementTime").ConvertError<Guid>();
@@ -110,7 +119,7 @@ public sealed partial class BookingFinancialHistory
         var id = Guid.CreateVersion7();
         _state = _state with
         {
-            Quotes = [.. _state.Quotes, new BookingQuoteState(id, terms.Rate, terms.Source, terms.Reference, terms.AgreedAt, terms.ExpiresAt, forRefund, actorId, now, null)]
+            Quotes = [.. _state.Quotes, new BookingQuoteState(id, terms.SettlementCurrency, terms.Rate, terms.Source, terms.Reference, terms.AgreedAt, terms.ExpiresAt, forRefund, actorId, now, null)]
         };
         Changed(id, actorId, now, "QuoteDrafted", FinancialReason.QuoteAgreed, false);
         return Result.Ok(id);
@@ -207,7 +216,7 @@ public sealed partial class BookingFinancialHistory
             ? Result.Ok(approval.WithActiveStaffCount(staffing.Count))
             : FinancialErrors.IndependentReviewRequired().ConvertError<FinancialApproval>();
     }
-    private static AgreedFxQuote QuoteTerms(BookingQuoteState quote) => AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value;
+    private static AgreedFxQuote QuoteTerms(BookingQuoteState quote) => AgreedFxQuote.Create(quote.SettlementCurrency, quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).Value;
     private Result CanChange(long expectedVersion, string actorId, DateTimeOffset now) => expectedVersion != Version ? FinancialErrors.Changed()
         : !FinancialApproval.ValidActor(actorId) || now == default || now.Offset != TimeSpan.Zero || now < _state.LastChangedAt ? FinancialErrors.Invalid("action") : Result.Ok();
     private void Changed(Guid targetId, string actorId, DateTimeOffset now, string operation, FinancialReason reason, bool selfApproved, int? activeStaffCount = null)

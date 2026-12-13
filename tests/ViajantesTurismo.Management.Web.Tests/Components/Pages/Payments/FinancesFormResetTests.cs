@@ -38,7 +38,7 @@ public sealed class FinancesFormResetTests : BunitContext
     [InlineData(RecordReceipt, "#receipt-reference", "bank-evidence", "The receipt was recorded. It is pending reconciliation.")]
     [InlineData("Save unapproved schedule", "#schedule-obligation", "100", "The schedule draft was saved. It is not approved yet.")]
     [InlineData("Save unapproved quote", "#quote-reference", "agreement", "The quote draft was saved. It is not approved yet.")]
-    [InlineData("Save unapproved reconciliation", "#reconcile-eur", "100", "The reconciliation draft was saved. It is not approved yet.")]
+    [InlineData("Save unapproved reconciliation", "#reconcile-credit", "100", "The reconciliation draft was saved. It is not approved yet.")]
     [InlineData("Save unapproved refund record", "#refund-actual", "100", "The refund record was saved. It is not approved yet.")]
     public void A_saved_form_is_emptied_and_its_outcome_announced(string button, string field, string entered, string announcement)
     {
@@ -102,7 +102,7 @@ public sealed class FinancesFormResetTests : BunitContext
     }
 
     [Theory]
-    [InlineData("Review allocation", "allocate", "Explicit EUR installment selections")]
+    [InlineData("Review allocation", "allocate", "Explicit installment selections")]
     [InlineData("Review release", "release", "Historical allocations to release before reassigning")]
     public void Confirmed_allocations_are_removed_from_the_form(string review, string operation, string legend)
     {

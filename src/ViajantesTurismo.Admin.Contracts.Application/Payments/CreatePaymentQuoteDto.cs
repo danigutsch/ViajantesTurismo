@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Records a manually agreed BRL-per-EUR quote without approving it.</summary>
+/// <summary>Records a manually agreed exchange quote without approving it.</summary>
 public sealed record CreatePaymentQuoteDto
 {
     /// <summary>Gets ExpectedVersion.</summary>
@@ -11,7 +11,14 @@ public sealed record CreatePaymentQuoteDto
     {
         get; init;
     }
-    /// <summary>Gets Rate.</summary>
+    /// <summary>Gets the ISO 4217 code of the currency the quote settles in, which differs from the tour's.</summary>
+    [Required]
+    [StringLength(3, MinimumLength = 3)]
+    public required string SettlementCurrency
+    {
+        get; init;
+    }
+    /// <summary>Gets the agreed settlement units per unit of the tour's currency.</summary>
     public required decimal Rate
     {
         get; init;

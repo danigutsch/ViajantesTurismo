@@ -39,7 +39,7 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         if (brl)
         {
             quoteId = tour.DraftBookingPaymentQuote(booking.Id, booking.FinancialHistory?.Version ?? 0,
-                AgreedFxQuote.Create(5.55555555m, "recipient", "agreed-bank-reference", now, now.AddHours(1), now).Value, false, "owner", now).Value;
+                AgreedFxQuote.Create(Currency.Brl, 5.55555555m, "recipient", "agreed-bank-reference", now, now.AddHours(1), now).Value, false, "owner", now).Value;
             tour.ApproveBookingPaymentQuote(booking.Id, booking.FinancialHistory?.Version ?? 0, quoteId.Value,
                 FinancialApproval.Create("owner", now, FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         }
@@ -205,6 +205,7 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
             var refundQuote = await restarted.Send(new DraftBookingPaymentQuoteCommand(booking.Id,
                 new CreatePaymentQuoteDto
                 {
+                    SettlementCurrency = "BRL",
                     ExpectedVersion = paid.Version,
                     Rate = 6m,
                     Source = "recipient",

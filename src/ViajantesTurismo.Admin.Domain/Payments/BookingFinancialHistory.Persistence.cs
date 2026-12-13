@@ -45,7 +45,7 @@ public sealed partial class BookingFinancialHistory
     }
 
     private static bool HasValidShell([NotNullWhen(true)] BookingFinancialState? state) => state is not null && state.SchemaVersion == 1
-        && state.BookingId != Guid.Empty && state.Version >= 0 && Utc(state.LastChangedAt) && HasAllCollections(state) && HasNoNullItems(state);
+        && state.BookingId != Guid.Empty && FinancialCurrencies.IsSupported(state.Currency) && state.Version >= 0 && Utc(state.LastChangedAt) && HasAllCollections(state) && HasNoNullItems(state);
 
     private static bool HasAllCollections(BookingFinancialState state) => !state.Schedules.IsDefault && !state.Quotes.IsDefault && !state.Receipts.IsDefault
         && !state.Reconciliations.IsDefault && !state.Allocations.IsDefault && !state.Releases.IsDefault && !state.Refunds.IsDefault
@@ -70,7 +70,7 @@ public sealed partial class BookingFinancialHistory
         var scheduleNumber = 0;
         foreach (var schedule in state.Schedules)
         {
-            if (schedule.Number != ++scheduleNumber || PaymentScheduleRevision.Restore(schedule).IsFailure || schedule.Superseded && schedule.Approval is null
+            if (schedule.Number != ++scheduleNumber || PaymentScheduleRevision.Restore(schedule, state.Currency).IsFailure || schedule.Superseded && schedule.Approval is null
                 || schedule.CreatedAt > state.LastChangedAt || schedule.Approval is { } approval && (!ValidApproval(approval, schedule.CreatedAt)
                     || approval.Reason is not (FinancialReason.InitialObligation or FinancialReason.TermsChanged or FinancialReason.CancellationAdjustment) || !ConsistentStaffing(state, schedule.Id, schedule.Number, schedule.CreatedBy, approval)))
             {
@@ -86,7 +86,8 @@ public sealed partial class BookingFinancialHistory
         foreach (var quote in state.Quotes)
         {
             if (!Creator(quote.CreatedBy, quote.CreatedAt, state.LastChangedAt)
-                || AgreedFxQuote.Create(quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).IsFailure
+                || quote.SettlementCurrency == state.Currency
+                || AgreedFxQuote.Create(quote.SettlementCurrency, quote.Rate, quote.Source, quote.Reference, quote.AgreedAt, quote.ExpiresAt, quote.CreatedAt).IsFailure
                 || quote.Approval is { } approval && (!ValidApproval(approval, quote.CreatedAt) || approval.Reason != FinancialReason.QuoteAgreed || !ConsistentStaffing(state, quote.Id, 1, quote.CreatedBy, approval)))
             {
                 return false;
@@ -118,8 +119,7 @@ public sealed partial class BookingFinancialHistory
             if (receipt is null || !ExactCents(reconciliation.Credit) || !Creator(reconciliation.CreatedBy, reconciliation.CreatedAt, state.LastChangedAt)
                 || !ValidStoredSelections(reconciliation.Allocations) || reconciliation.Allocations.Sum(item => item.Amount) > reconciliation.Credit
                 || reconciliation.Allocations.Any(item => !state.Schedules.SelectMany(schedule => schedule.Installments).Any(installment => installment.Id == item.TargetId))
-                || receipt.Currency == Currency.Eur && reconciliation.QuoteId is not null
-                || receipt.Currency == Currency.Brl && !state.Quotes.Any(item => item.Id == reconciliation.QuoteId && !item.ForRefund && item.Approval is not null)
+                || !QuoteMatches(state, receipt.Currency, reconciliation.QuoteId, forRefund: false)
                 || reconciliation.Approval is { } approval && (!ValidApproval(approval, reconciliation.CreatedAt)
                     || approval.Reason is not (FinancialReason.ExactReceipt or FinancialReason.LateReceipt or FinancialReason.ShortReceipt or FinancialReason.ExcessReceipt or FinancialReason.FeeDifference or FinancialReason.MismatchedReceipt) || !ConsistentStaffing(state, reconciliation.Id, 1, reconciliation.CreatedBy, approval)))
             {
@@ -165,11 +165,11 @@ public sealed partial class BookingFinancialHistory
             {
                 return false;
             }
-            if (receipt.Currency == Currency.Eur && (refund.QuoteId is not null || refund.AmountPayable != refund.OriginalCashBasis || refund.ActualSettlement != refund.OriginalCashBasis))
+            if (receipt.Currency == state.Currency && (refund.QuoteId is not null || refund.AmountPayable != refund.OriginalCashBasis || refund.ActualSettlement != refund.OriginalCashBasis))
             {
                 return false;
             }
-            if (receipt.Currency == Currency.Brl && !ValidRealRefundQuote(state, refund))
+            if (receipt.Currency != state.Currency && !ValidRefundQuote(state, refund, receipt.Currency))
             {
                 return false;
             }
@@ -187,10 +187,10 @@ public sealed partial class BookingFinancialHistory
         && refund.ReversedAllocations.Sum(item => item.Amount) <= refund.CreditReversed
         && !(refund.Approval is { } approval && (!ValidApproval(approval, refund.CreatedAt) || approval.Reason != FinancialReason.RefundPerformed || !ConsistentStaffing(state, refund.Id, 1, refund.CreatedBy, approval)));
 
-    private static bool ValidRealRefundQuote(BookingFinancialState state, PaymentRefundState refund)
+    private static bool ValidRefundQuote(BookingFinancialState state, PaymentRefundState refund, Currency settlementCurrency)
     {
         var quote = state.Quotes.SingleOrDefault(item => item.Id == refund.QuoteId);
-        return quote is { Approval: not null, ForRefund: true } && QuoteTerms(quote).IsTimely(refund.PerformedAt)
+        return quote is not null && QuoteMatches(state, settlementCurrency, refund.QuoteId, forRefund: true) && QuoteTerms(quote).IsTimely(refund.PerformedAt)
             && QuoteTerms(quote).Settle(refund.AmountPayable).IsSuccess && QuoteTerms(quote).Settle(refund.AmountPayable).Value.Amount == refund.ActualSettlement;
     }
 

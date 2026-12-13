@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Defines an exact positive EUR installment and its calendar due date.</summary>
+/// <summary>Defines an exact positive installment in the tour's currency and its calendar due date.</summary>
 public sealed record PaymentInstallmentDto
 {
     /// <summary>Gets Amount.</summary>

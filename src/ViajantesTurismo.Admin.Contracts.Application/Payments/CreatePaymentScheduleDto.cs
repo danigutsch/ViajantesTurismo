@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Saves unapproved EUR terms; approval is a separate action.</summary>
+/// <summary>Saves unapproved terms; approval is a separate action.</summary>
 public sealed record CreatePaymentScheduleDto
 {
     /// <summary>Gets ExpectedVersion.</summary>

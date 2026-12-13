@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Contains an immutable installment and its active EUR allocation balance.</summary>
+/// <summary>Contains an immutable installment and its active allocation balance.</summary>
 public sealed record GetPaymentInstallmentDto
 {
     /// <summary>Gets Id.</summary>

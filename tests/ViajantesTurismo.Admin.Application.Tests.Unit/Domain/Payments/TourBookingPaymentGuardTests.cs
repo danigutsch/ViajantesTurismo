@@ -34,23 +34,6 @@ public sealed class TourBookingPaymentGuardTests
     }
 
     [Fact]
-    public void Bookings_of_a_tour_not_priced_in_euro_cannot_start_a_financial_history()
-    {
-        // Arrange
-        var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(Currency: Currency.Brl)));
-        var booking = BookingTestHelpers.AddSingleCustomerBooking(tour).Value;
-        var installment = PaymentInstallment.Create(100m, PaymentScenario.DueDate).Value;
-
-        // Act
-        var result = tour.DraftBookingPaymentSchedule(booking.Id, 0, 100m, [installment], "owner", PaymentScenario.Now);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["obligationCurrency"]);
-        booking.HasFinancialHistory.ShouldBeFalse();
-    }
-
-    [Fact]
     public void A_financial_change_for_a_booking_the_tour_does_not_hold_is_not_found()
     {
         // Arrange
@@ -70,7 +53,7 @@ public sealed class TourBookingPaymentGuardTests
     {
         // Arrange
         var scenario = new PaymentScenario();
-        var terms = AgreedFxQuote.Create(5m, "bank", "agreement", PaymentScenario.Now, PaymentScenario.Now.AddHours(1), PaymentScenario.Now).Value;
+        var terms = AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", PaymentScenario.Now, PaymentScenario.Now.AddHours(1), PaymentScenario.Now).Value;
 
         // Act
         var result = scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, 7, terms, false, "owner", PaymentScenario.Now);

@@ -73,6 +73,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var handler = new DraftBookingPaymentQuoteCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = new CreatePaymentQuoteDto
         {
+            SettlementCurrency = "BRL",
             ExpectedVersion = scenario.HistoryVersion,
             Rate = 6m,
             Source = "bank",
@@ -104,6 +105,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var handler = new DraftBookingPaymentQuoteCommandHandler(scenario.BookingOperations, scenario.Clock);
         var input = new CreatePaymentQuoteDto
         {
+            SettlementCurrency = "BRL",
             ExpectedVersion = scenario.HistoryVersion,
             Rate = 6m,
             Source = "bank",

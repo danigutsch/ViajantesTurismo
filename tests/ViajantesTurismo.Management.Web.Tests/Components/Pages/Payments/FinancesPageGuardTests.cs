@@ -99,13 +99,14 @@ public sealed class FinancesPageGuardTests : BunitContext
         var otherBooking = BuildBookingDto(currency: "EUR");
         _bookings.AddBooking(booking);
         _bookings.AddBooking(otherBooking);
-        Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(otherBooking.Id, 2);
+        Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(booking.Id, 3);
         var page = Render<Finances>(parameters => parameters.Add(value => value.BookingId, booking.Id));
-        page.WaitForAssertion(() => page.Markup.ShouldContain("Payment obligations require a tour priced in EUR.", StringComparison.Ordinal));
+        page.WaitForAssertion(() => page.FindAll("h3").Count.ShouldBe(3));
         var refresh = PaymentPageAuthentication.ReviewButtons(page, Refresh).ShouldHaveSingleItem();
         var started = _gatedBookings.HoldNextRead();
         var pending = refresh.ClickAsync(new MouseEventArgs());
         await started.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Handler.FinancialHistory = PaymentPageData.HistoryWithReceipts(otherBooking.Id, 2);
         page.Render(parameters => parameters.Add(value => value.BookingId, otherBooking.Id));
         page.WaitForAssertion(() => page.FindAll("h3").Count.ShouldBe(2));
 
@@ -115,7 +116,7 @@ public sealed class FinancesPageGuardTests : BunitContext
 
         // Assert
         page.FindAll("h3").Count.ShouldBe(2);
-        page.Markup.ShouldNotContain("Payment obligations require a tour priced in EUR.", StringComparison.Ordinal);
+        page.Find("label[for='schedule-obligation']").TextContent.ShouldBe("EUR obligation");
         page.FindAll("[role=alert]").ShouldBeEmpty();
     }
 

@@ -35,7 +35,7 @@ public sealed partial class BookingFinancialHistory
         return Result.Ok(id);
     }
 
-    /// <summary>Drafts a reconciliation that converts a receipt into EUR credit.</summary>
+    /// <summary>Drafts a reconciliation that converts a receipt into credit in the tour's currency.</summary>
     internal Result<Guid> DraftReconciliation(long expectedVersion, Guid receiptId, decimal credit, Guid? quoteId,
         IReadOnlyList<InstallmentAllocation> allocations, string actorId, DateTimeOffset now, Guid? instructionId = null)
     {
@@ -48,8 +48,7 @@ public sealed partial class BookingFinancialHistory
         var receipt = _state.Receipts.SingleOrDefault(item => item.Id == receiptId);
         if (receipt is null || Reversed(receiptId) || !ExactCents(credit) || !ValidSelections(allocations)
             || !SelectionsFit(allocations, credit) || Reconciliation(receiptId) is { } original && original.QuoteId != quoteId
-            || receipt.Currency == Currency.Brl && (quoteId is null || !_state.Quotes.Any(item => item.Id == quoteId && !item.ForRefund && item.Approval is not null))
-            || receipt.Currency == Currency.Eur && quoteId is not null
+            || !QuoteMatches(_state, receipt.Currency, quoteId, forRefund: false)
             || quoteId is { } selectedQuote && QuoteTerms(_state.Quotes.Single(item => item.Id == selectedQuote)).Settle(credit).IsFailure)
         {
             return FinancialErrors.Invalid("reconciliation").ConvertError<Guid>();
@@ -184,7 +183,7 @@ public sealed partial class BookingFinancialHistory
         return Result.Ok(reversal.Id);
     }
 
-    /// <summary>Gets explicit remaining cash credit in the receipt currency, independently of pending or approved EUR credit.</summary>
+    /// <summary>Gets explicit remaining cash credit in the receipt currency, independently of pending or approved credit.</summary>
     public decimal UnallocatedCashCredit(Guid receiptId)
     {
         var receipt = _state.Receipts.SingleOrDefault(item => item.Id == receiptId);
@@ -208,9 +207,9 @@ public sealed partial class BookingFinancialHistory
     public DateTimeOffset? GetReconciliationSettlementInstant(Guid id) => _state.Receipts.SingleOrDefault(item => item.Id == _state.Reconciliations.SingleOrDefault(reconciliation => reconciliation.Id == id)?.ReceiptId)?.SettledAt;
     /// <summary>Gets an immutable reconciliation's pinned instruction identifier for validated frozen-term lookup.</summary>
     public Guid? GetReconciliationInstructionId(Guid id) => _state.Reconciliations.SingleOrDefault(item => item.Id == id)?.InstructionId;
-    /// <summary>Gets the approved EUR credit, before selected refund credit reversals.</summary>
+    /// <summary>Gets the approved credit, before selected refund credit reversals.</summary>
     public decimal GetReceiptApprovedCredit(Guid receiptId) => ApprovedCredit(receiptId);
-    /// <summary>Gets approved EUR credit still awaiting allocation or refund.</summary>
+    /// <summary>Gets approved credit still awaiting allocation or refund.</summary>
     public decimal GetReceiptUnallocatedCredit(Guid receiptId) => AvailableCredit(receiptId);
     /// <summary>Gets a receipt's remaining refundable cash in its original settlement currency.</summary>
     public decimal GetReceiptRefundableCash(Guid receiptId) => Reversed(receiptId) ? 0 : _state.Receipts.Single(item => item.Id == receiptId).Gross
@@ -246,7 +245,7 @@ public sealed partial class BookingFinancialHistory
         {
             return false;
         }
-        var converted = quote is null ? PaymentMoney.Create(prior + draft.Credit, Currency.Eur) : QuoteTerms(quote).Settle(prior + draft.Credit);
+        var converted = quote is null ? PaymentMoney.Create(prior + draft.Credit, Currency) : QuoteTerms(quote).Settle(prior + draft.Credit);
         if (converted.IsFailure)
         {
             return false;
@@ -277,6 +276,12 @@ public sealed partial class BookingFinancialHistory
         }
         return true;
     }
+    /// <summary>Checks that a settlement in the tour's currency names no quote and any other names an approved quote in its currency.</summary>
+    private static bool QuoteMatches(BookingFinancialState state, Currency settlementCurrency, Guid? quoteId, bool forRefund) =>
+        settlementCurrency == state.Currency
+            ? quoteId is null
+            : state.Quotes.Any(item => item.Id == quoteId && item.ForRefund == forRefund && item.SettlementCurrency == settlementCurrency && item.Approval is not null);
+
     private static bool ExactCents(decimal amount) => amount >= 0 && decimal.Round(amount, 2) == amount;
     private static bool ValidReference(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128 && value == value.Trim() && !value.Any(char.IsControl);
     private static bool ValidSelections(IReadOnlyList<InstallmentAllocation> selections) => selections.All(item => item is not null)

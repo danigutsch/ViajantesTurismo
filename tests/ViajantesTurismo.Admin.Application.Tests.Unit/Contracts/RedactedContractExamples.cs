@@ -104,6 +104,7 @@ internal static class RedactedContractExamples
             {
                 new CreatePaymentQuoteDto
                 {
+                    SettlementCurrency = "BRL",
                     ExpectedVersion = 1,
                     Rate = 6.05m,
                     Source = "Bank desk",

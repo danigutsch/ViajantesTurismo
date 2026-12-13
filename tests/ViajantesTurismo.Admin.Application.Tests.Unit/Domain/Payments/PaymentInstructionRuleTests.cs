@@ -32,7 +32,7 @@ public sealed class PaymentInstructionRuleTests
         instruction.ScheduleId.ShouldBe(scenario.History.ApprovedSchedule.ShouldNotBeNull().Id);
         instruction.AccountId.ShouldBe(account.Id);
         instruction.AccountRevisionId.ShouldBe(account.Current.Id);
-        instruction.Currency.ShouldBe(Currency.Eur);
+        instruction.SettlementCurrency.ShouldBe(Currency.Eur);
         instruction.ObligationAmount.ShouldBe(100m);
         instruction.SettlementAmount.ShouldBe(100m);
         instruction.Reference.ShouldBe("reference");
@@ -61,7 +61,7 @@ public sealed class PaymentInstructionRuleTests
 
         // Assert
         var instruction = result.Value;
-        instruction.Currency.ShouldBe(Currency.Brl);
+        instruction.SettlementCurrency.ShouldBe(Currency.Brl);
         instruction.ObligationAmount.ShouldBe(100m);
         instruction.SettlementAmount.ShouldBe(550m);
         instruction.Quote.ShouldNotBeNull().Rate.ShouldBe(5.5m);

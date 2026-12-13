@@ -31,7 +31,7 @@ public sealed partial class Instructions
             await installments is not { Kind: HttpOutcomeKind.Succeeded, Value: { } installmentPage })
         {
             ResetInstructionChoices();
-            _error = "Approve a EUR schedule before generating instructions.";
+            _error = "Approve a schedule before generating instructions.";
             return;
         }
 
@@ -118,4 +118,6 @@ public sealed partial class Instructions
         _selectedQuote = null;
         _selectedInstallments.Clear();
     }
+
+    private string RateText(GetPaymentQuoteDto quote) => $"{quote.Rate} {quote.SettlementCurrency}/{_history?.ObligationCurrency}";
 }

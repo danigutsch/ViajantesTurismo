@@ -11,7 +11,7 @@ public sealed class FrozenPaymentInstallment : ValueObject
     public Guid InstallmentId => _state.InstallmentId;
     /// <summary>Gets the civil calendar due date.</summary>
     public DateOnly DueDate => _state.DueDate;
-    /// <summary>Gets the selected outstanding EUR amount.</summary>
+    /// <summary>Gets the selected outstanding amount in the tour's currency.</summary>
     public decimal ObligationAmount => _state.ObligationAmount;
     /// <summary>Gets the exact settlement cents assigned to this installment.</summary>
     public decimal SettlementAmount => _state.SettlementAmount;

@@ -87,7 +87,7 @@ else
         <div class="mb-3">
             <FormField Label="Currency" InputId="currency" For="() => _model.Currency">
                 <InputSelect id="currency" class="form-control" @bind-Value="_model.Currency" disabled="@_hasBookings" @attributes="context">
-                    @foreach (var isoCode in CurrencyChoices.Tour.Select(currency => currency.Code))
+                    @foreach (var isoCode in CurrencyChoices.All.Select(currency => currency.Code))
                     {
                         <option value="@isoCode">@CurrencyChoices.DisplayName(isoCode)</option>
                     }

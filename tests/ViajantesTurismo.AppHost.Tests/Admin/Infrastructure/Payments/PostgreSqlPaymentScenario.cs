@@ -145,7 +145,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
             [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, 60m).Value], "owner", now).Value;
         history.ApproveReconciliation(history.Version, reconciliation,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.ExcessReceipt, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
-        var quote = history.DraftQuote(history.Version, ViajantesTurismo.Admin.Domain.Payments.AgreedFxQuote.Create(5m, "bank", "agreement", now, now.AddHours(1), now).Value, false, "owner", now).Value;
+        var quote = history.DraftQuote(history.Version, ViajantesTurismo.Admin.Domain.Payments.AgreedFxQuote.Create(Currency.Brl, 5m, "bank", "agreement", now, now.AddHours(1), now).Value, false, "owner", now).Value;
         history.ApproveQuote(history.Version, quote,
             ViajantesTurismo.Admin.Domain.Payments.FinancialApproval.Create("owner", now, ViajantesTurismo.Admin.Domain.Payments.FinancialReason.QuoteAgreed, true).Value, TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         var allocation = history.ExportState().Allocations.Single();
@@ -174,7 +174,7 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     private static Guid RecordReceipt(ViajantesTurismo.Admin.Domain.Tours.Tour tour, ViajantesTurismo.Admin.Domain.Tours.Booking booking, ViajantesTurismo.Admin.Domain.Payments.PaymentInstallment installment, decimal gross, DateTimeOffset now) =>
         tour.RecordBookingReceipt(booking.Id, booking.FinancialHistory?.Version ?? 0,
             ViajantesTurismo.Admin.Domain.Payments.ReceiptSettlement.Create(Currency.Eur, gross, 0m).Value, new DateOnly(2030, 1, 5), now,
-            ViajantesTurismo.Admin.Domain.Tours.PaymentMethod.BankTransfer, "receipt", [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, Math.Min(gross, installment.Amount.Amount)).Value], "owner", now, new DateOnly(2030, 1, 5)).Value;
+            ViajantesTurismo.Admin.Domain.Tours.PaymentMethod.BankTransfer, "receipt", [ViajantesTurismo.Admin.Domain.Payments.InstallmentAllocation.Create(installment.Id, Math.Min(gross, installment.Amount)).Value], "owner", now, new DateOnly(2030, 1, 5)).Value;
     /// <summary>Disposes payment protection and the test database.</summary>
     public async ValueTask DisposeAsync()
     {

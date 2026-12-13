@@ -55,6 +55,7 @@ internal static class PaymentFinancialContractExamples
     /// <summary>Builds an approved settlement quote.</summary>
     public static GetPaymentQuoteDto Quote() => new()
     {
+        SettlementCurrency = "BRL",
         Id = new Guid("0198f2a0-0000-7000-8000-0000000000c1"),
         Rate = 6.05m,
         Source = "Bank desk",

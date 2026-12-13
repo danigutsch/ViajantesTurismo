@@ -177,7 +177,7 @@ public sealed class PaymentAccountCommandHandlerTests
         var handler = new UpdatePaymentAccountCommandHandler(scenario.AccountOperations, scenario.Clock);
         var recipient = PaymentApplicationInputs.IbanRecipient() with
         {
-            SettlementCurrency = "USD"
+            SettlementCurrency = "JPY"
         };
         var input = new UpdatePaymentAccountDto { ExpectedVersion = account.Version, Label = "Renamed", Recipient = recipient };
         var command = new UpdatePaymentAccountCommand(account.Id, input, "owner", PaymentApplicationInputs.Key());

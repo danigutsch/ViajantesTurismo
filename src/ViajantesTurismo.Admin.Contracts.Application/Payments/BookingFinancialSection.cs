@@ -29,7 +29,7 @@ public enum BookingFinancialSection
     ApprovedInstallmentChoices,
     /// <summary>Installments in the latest schedule revision.</summary>
     ProposedInstallmentChoices,
-    /// <summary>Allocations with remaining active EUR credit.</summary>
+    /// <summary>Allocations with remaining active credit.</summary>
     ActiveAllocationChoices,
     /// <summary>Installment terms belonging to a particular schedule revision.</summary>
     ScheduleInstallments,

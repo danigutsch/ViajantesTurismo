@@ -12,7 +12,7 @@ public sealed class PaymentFinancialContractJsonTests
     [InlineData("history/schedules/0", "id,revision,obligation,bookingPrice,status,approvalWithdrawn,approval,installments")]
     [InlineData("history/schedules/0/installments/0", "id,amount,dueDate,allocated,outstanding")]
     [InlineData("history/schedules/0/approval", "createdBy,createdAt,approvedBy,approvedAt,approvalReason,selfApproved,activeStaffCount")]
-    [InlineData("history/quotes/0", "id,rate,source,reference,agreedAt,expiresAt,forRefund,approvalWithdrawn,approval")]
+    [InlineData("history/quotes/0", "id,settlementCurrency,rate,source,reference,agreedAt,expiresAt,forRefund,approvalWithdrawn,approval")]
     [InlineData("history/receipts/0", "id,settlementCurrency,gross,fees,net,paymentDate,settledAt,reference,createdBy,createdAt,method,reversed,pendingReconciliation,approvedCredit,unallocatedCredit,unallocatedCashCredit,refundableCashBasis,settlementDifference")]
     [InlineData("history/reconciliations/0", "id,receiptId,credit,quoteId,instructionId,allocations,approval")]
     [InlineData("history/reconciliations/0/allocations/0", "targetId,amount")]

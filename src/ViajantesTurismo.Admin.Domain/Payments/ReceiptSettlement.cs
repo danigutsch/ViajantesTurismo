@@ -4,7 +4,7 @@ using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
-/// <summary>Separates gross receipt, fees and net settlement from any subsequently approved EUR credit.</summary>
+/// <summary>Separates gross receipt, fees and net settlement from any subsequently approved credit.</summary>
 public sealed class ReceiptSettlement : ValueObject
 {
     private ReceiptSettlement(PaymentMoney gross, PaymentMoney fees)

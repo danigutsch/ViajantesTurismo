@@ -20,6 +20,7 @@ public sealed class PaymentInstructionStoredTermsTests
     [InlineData("no-account", "storedInstruction")]
     [InlineData("no-account-revision", "storedInstruction")]
     [InlineData("unsupported-currency", "storedInstruction")]
+    [InlineData("unsupported-tour-currency", "storedInstruction")]
     [InlineData("missing-creation-instant", "storedInstruction")]
     [InlineData("local-creation-instant", "storedInstruction")]
     [InlineData("blank-reference", "storedInstruction")]
@@ -35,9 +36,9 @@ public sealed class PaymentInstructionStoredTermsTests
     [InlineData("negative-installment-settlement", "storedInstruction")]
     [InlineData("sub-cent-installment-settlement", "storedInstruction")]
     [InlineData("installment-frozen-twice", "storedInstruction")]
-    [InlineData("euro-total-differs-from-installments", "storedInstruction")]
+    [InlineData("obligation-total-differs-from-installments", "storedInstruction")]
     [InlineData("settlement-total-differs-from-installments", "storedInstruction")]
-    [InlineData("quote-identifier-on-euro-terms", "storedInstruction")]
+    [InlineData("quote-identifier-without-an-exchange", "storedInstruction")]
     [InlineData("installments-out-of-due-order", "storedInstructionInstallments")]
     [InlineData("misreported-rounding-adjustment", "storedInstructionInstallments")]
     [InlineData("totals-that-cannot-be-represented", "storedInstructionTotals")]
@@ -57,7 +58,8 @@ public sealed class PaymentInstructionStoredTermsTests
             "no-terms-revision" => terms with { ScheduleId = Guid.Empty },
             "no-account" => terms with { AccountId = Guid.Empty },
             "no-account-revision" => terms with { AccountRevisionId = Guid.Empty },
-            "unsupported-currency" => terms with { Currency = Currency.Usd },
+            "unsupported-currency" => terms with { SettlementCurrency = Currency.Create("JPY").Value },
+            "unsupported-tour-currency" => terms with { ObligationCurrency = Currency.Create("JPY").Value },
             "missing-creation-instant" => terms with { CreatedAt = default },
             "local-creation-instant" => terms with { CreatedAt = PaymentScenario.Now.ToOffset(TimeSpan.FromHours(1)) },
             "blank-reference" => terms with { Reference = " " },
@@ -73,9 +75,9 @@ public sealed class PaymentInstructionStoredTermsTests
             "negative-installment-settlement" => terms with { Installments = [first with { SettlementAmount = -60m }, second] },
             "sub-cent-installment-settlement" => terms with { Installments = [first with { SettlementAmount = 60.001m }, second] },
             "installment-frozen-twice" => terms with { Installments = [first, second with { InstallmentId = first.InstallmentId }] },
-            "euro-total-differs-from-installments" => terms with { ObligationAmount = 99m },
+            "obligation-total-differs-from-installments" => terms with { ObligationAmount = 99m },
             "settlement-total-differs-from-installments" => terms with { SettlementAmount = 99m },
-            "quote-identifier-on-euro-terms" => terms with { QuoteId = Guid.CreateVersion7() },
+            "quote-identifier-without-an-exchange" => terms with { QuoteId = Guid.CreateVersion7() },
             "installments-out-of-due-order" => terms with { Installments = [first with { DueDate = second.DueDate }, second with { DueDate = first.DueDate }] },
             "misreported-rounding-adjustment" => terms with { Installments = [first with { RoundingAdjustment = 0.01m }, second] },
             "totals-that-cannot-be-represented" => terms with { Installments = [first with { ObligationAmount = decimal.MaxValue }, second with { ObligationAmount = decimal.MaxValue }] },
@@ -94,6 +96,7 @@ public sealed class PaymentInstructionStoredTermsTests
     [InlineData("quote-missing", "storedInstruction")]
     [InlineData("quote-never-approved", "storedInstruction")]
     [InlineData("refund-quote", "storedInstruction")]
+    [InlineData("quote-into-another-currency", "storedInstruction")]
     [InlineData("another-quote-identifier", "storedInstruction")]
     [InlineData("quote-with-an-invalid-rate", "storedQuote")]
     [InlineData("quote-approved-after-the-instruction", "storedQuote")]
@@ -115,6 +118,7 @@ public sealed class PaymentInstructionStoredTermsTests
             "quote-missing" => terms with { Quote = null },
             "quote-never-approved" => terms with { Quote = quote with { Approval = null } },
             "refund-quote" => terms with { Quote = quote with { ForRefund = true } },
+            "quote-into-another-currency" => terms with { Quote = quote with { SettlementCurrency = Currency.Usd } },
             "another-quote-identifier" => terms with { QuoteId = Guid.CreateVersion7() },
             "quote-with-an-invalid-rate" => terms with { Quote = quote with { Rate = -5m } },
             "quote-approved-after-the-instruction" => terms with { Quote = quote with { Approval = approval with { ApprovedAt = terms.CreatedAt.AddSeconds(1) } } },
@@ -151,7 +155,7 @@ public sealed class PaymentInstructionStoredTermsTests
         });
         var otherSettlement = FrozenPaymentInstruction.Restore(real with
         {
-            Currency = Currency.Eur,
+            SettlementCurrency = Currency.Eur,
             Quote = null,
             QuoteId = null
         });

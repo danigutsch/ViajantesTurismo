@@ -39,6 +39,7 @@ internal static class BookingPaymentsApiClientTestsHelpers
             "ApproveSchedule" => await sut.ApproveSchedule(BookingId, RecordId, approve, key, ct),
             "DraftQuote" => await sut.DraftQuote(BookingId, new CreatePaymentQuoteDto
             {
+                SettlementCurrency = "BRL",
                 ExpectedVersion = 7,
                 Rate = 6.1m,
                 Source = "Bank desk",

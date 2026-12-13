@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Explicitly assigns or releases selected EUR credit with Admin confirmation.</summary>
+/// <summary>Explicitly assigns or releases selected credit with Admin confirmation.</summary>
 public sealed record AllocatePaymentCreditDto
 {
     /// <summary>Gets ExpectedVersion.</summary>

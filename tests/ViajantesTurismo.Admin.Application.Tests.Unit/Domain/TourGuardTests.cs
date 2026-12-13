@@ -1,6 +1,4 @@
-using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
-using ViajantesTurismo.Admin.Domain.Shared;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Domain.Payments;
@@ -8,7 +6,7 @@ using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Domain;
 
-public sealed class TourCapacityAndCurrencyGuardTests
+public sealed class TourGuardTests
 {
     [Fact]
     public void A_capacity_whose_minimum_exceeds_its_maximum_is_refused_and_the_capacity_is_kept()
@@ -74,22 +72,6 @@ public sealed class TourCapacityAndCurrencyGuardTests
         result.IsSuccess.ShouldBeTrue();
         booking.CompanionCustomer.ShouldNotBeNull();
         booking.TotalPrice.ShouldBe(before * 0.9m);
-    }
-
-    [Fact]
-    public void A_tour_that_is_not_priced_in_euros_cannot_issue_a_payment_instruction()
-    {
-        // Arrange
-        var tour = EntityBuilders.BuildTour(new TourOptions(Pricing: new TourPricingOptions(BasePrice: 99m, RegularBikePrice: 1m, Currency: Currency.Usd)));
-        var booking = tour.AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(Guid.CreateVersion7(), BikeType.Regular, RoomType.DoubleOccupancy), PaymentScenario.Now.UtcDateTime).Value;
-
-        // Act
-        var result = tour.CreateBookingPaymentInstruction(
-            booking.Id, FinancialHistoryTestData.VerifiedEuroAccount(), [Guid.CreateVersion7()], null, "reference", PaymentScenario.Now);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        booking.FinancialHistory.ShouldBeNull();
     }
 
     [Theory]

@@ -5,7 +5,7 @@ internal sealed class PaymentReconciliationFormModel
 {
     /// <summary>Identifier of the receipt being reconciled.</summary>
     public Guid ReceiptId { get; set; } = Guid.Empty;
-    /// <summary>Euro credit the receipt provides.</summary>
+    /// <summary>Credit the receipt provides.</summary>
     public decimal Credit
     {
         get; set;
@@ -20,7 +20,7 @@ internal sealed class PaymentReconciliationFormModel
     {
         get; set;
     }
-    /// <summary>Rows allocating the euro credit across obligations.</summary>
+    /// <summary>Rows allocating the credit across obligations.</summary>
     public List<PaymentAllocationFormRow> Allocations { get; set; } = [];
     public override string ToString() => "PaymentReconciliationFormModel [redacted]";
 }

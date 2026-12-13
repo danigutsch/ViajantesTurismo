@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Blazor;
-using SharedKernel.BuildingBlocks;
+using ViajantesTurismo.Management.Web.Helpers;
 
 namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 
-/// <summary>Manages explicit EUR terms and actual settlement without automatic approvals.</summary>
+/// <summary>Manages explicit terms and actual settlement without automatic approvals.</summary>
 public sealed partial class Finances : IDisposable
 {
     /// <summary>Gets or sets the booking whose financial history is managed.</summary>
@@ -105,13 +105,14 @@ public sealed partial class Finances : IDisposable
                 _error = "Booking could not be loaded.";
                 return;
             }
+            var currencyChanged = Owed != value.Currency;
             _booking = value;
-            if (value.Currency != Currency.Eur.Code)
+            if (currencyChanged)
             {
-                ResetProjection();
-                Cancel();
-                return;
+                _receipt = NewReceipt();
+                _quote = NewQuote();
             }
+
             var result = await PaymentsApi.GetPage(bookingId, new BookingFinancialPageRequestDto(), CancellationToken.None);
             if (serial != _requestSerial)
             {
@@ -148,9 +149,21 @@ public sealed partial class Finances : IDisposable
         }
     }
 
+    /// <summary>The tour's currency, in which the booking owes.</summary>
+    private string Owed => _booking?.Currency ?? string.Empty;
+
+    /// <summary>The currencies that need an agreed quote to settle what the booking owes.</summary>
+    private IEnumerable<string> QuotedCurrencies => CurrencyChoices.All.Select(currency => currency.Code).Where(code => code != Owed);
+
+    private string RateText(GetPaymentQuoteDto quote) => $"{quote.Rate} {quote.SettlementCurrency}/{Owed}";
+
+    private PaymentReceiptFormModel NewReceipt() => new() { SettlementCurrency = Owed };
+
+    private PaymentQuoteFormModel NewQuote() => new() { SettlementCurrency = QuotedCurrencies.First() };
+
     private void SelectReconciliation(GetReceiptReconciliationDto reconciliation)
     {
-        var summary = $"Approve the full reconciliation for receipt {reconciliation.ReceiptId}, crediting {reconciliation.Credit} EUR";
+        var summary = $"Approve the full reconciliation for receipt {reconciliation.ReceiptId}, crediting {reconciliation.Credit} {Owed}";
         if (Window(BookingFinancialSection.ReconciliationSelections, reconciliation.Id) is { } window)
         {
             summary += $". The total number of allocations across all pages is {window.TotalCount}";
@@ -194,6 +207,7 @@ public sealed partial class Finances : IDisposable
         var input = new CreatePaymentQuoteDto
         {
             ExpectedVersion = Version,
+            SettlementCurrency = _quote.SettlementCurrency,
             Rate = _quote.Rate,
             Source = _quote.Source,
             Reference = _quote.Reference,
@@ -201,7 +215,7 @@ public sealed partial class Finances : IDisposable
             ExpiresAt = Utc(_quote.ExpiresAtUtc),
             ForRefund = _quote.ForRefund
         };
-        await Submit("saving quote draft", new("The quote draft was saved. It is not approved yet.", () => _quote = new()), (key, ct) => PaymentsApi.DraftQuote(BookingId, input, key, ct));
+        await Submit("saving quote draft", new("The quote draft was saved. It is not approved yet.", () => _quote = NewQuote()), (key, ct) => PaymentsApi.DraftQuote(BookingId, input, key, ct));
     }
     private async Task RecordReceipt()
     {
@@ -217,7 +231,7 @@ public sealed partial class Finances : IDisposable
             Method = _receipt.Method,
             ProposedAllocations = Selections(_receipt.Allocations)
         };
-        await Submit("recording pending receipt", new("The receipt was recorded. It is pending reconciliation.", () => _receipt = new()), (key, ct) => PaymentsApi.RecordReceipt(BookingId, input, key, ct));
+        await Submit("recording pending receipt", new("The receipt was recorded. It is pending reconciliation.", () => _receipt = NewReceipt()), (key, ct) => PaymentsApi.RecordReceipt(BookingId, input, key, ct));
     }
     private async Task SaveReconciliation()
     {

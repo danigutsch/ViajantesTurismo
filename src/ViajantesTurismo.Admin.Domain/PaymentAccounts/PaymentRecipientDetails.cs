@@ -51,7 +51,7 @@ public sealed class PaymentRecipientDetails : ValueObject
     /// <param name="recipientName">The recipient's bank-recorded name.</param>
     /// <param name="iban">The canonical IBAN.</param>
     /// <param name="bic">The canonical ISO 9362 BIC.</param>
-    /// <param name="settlementCurrency">The bank-checked EUR or BRL account currency.</param>
+    /// <param name="settlementCurrency">The bank-checked account currency.</param>
     /// <returns>Validated details or an input-independent failure.</returns>
     public static Result<PaymentRecipientDetails> CreateIban(string recipientName, string? iban, string? bic, Currency settlementCurrency) =>
         Restore(new PaymentRecipientState(PaymentAccountKind.Iban, recipientName, iban, bic, PixKeyType.None, null, null, null, null, BrazilianAccountType.None, null, settlementCurrency));

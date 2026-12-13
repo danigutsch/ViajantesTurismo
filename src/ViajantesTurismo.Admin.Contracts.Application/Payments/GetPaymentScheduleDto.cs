@@ -1,6 +1,6 @@
 namespace ViajantesTurismo.Admin.Contracts.Application;
 
-/// <summary>Contains immutable draft, approved or superseded EUR terms.</summary>
+/// <summary>Contains immutable draft, approved or superseded terms.</summary>
 public sealed record GetPaymentScheduleDto
 {
     /// <summary>Gets Id.</summary>

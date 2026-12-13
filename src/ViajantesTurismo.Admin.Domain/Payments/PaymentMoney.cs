@@ -4,7 +4,7 @@ using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Payments;
 
-/// <summary>A nonnegative, exact two-decimal EUR or BRL monetary value; never silently rounds submitted amounts.</summary>
+/// <summary>A nonnegative, exact two-decimal monetary value in a supported currency; never silently rounds submitted amounts.</summary>
 public sealed class PaymentMoney : ValueObject
 {
     private PaymentMoney(decimal amount, Currency currency)

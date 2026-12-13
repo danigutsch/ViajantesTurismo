@@ -86,7 +86,7 @@ public sealed class TourPricing : ValueObject
 
         var errors = new ValidationErrors();
 
-        if (!FinancialCurrencies.IsTourCurrency(currency))
+        if (!FinancialCurrencies.IsSupported(currency))
         {
             errors.Add(TourErrors.InvalidCurrency());
         }
