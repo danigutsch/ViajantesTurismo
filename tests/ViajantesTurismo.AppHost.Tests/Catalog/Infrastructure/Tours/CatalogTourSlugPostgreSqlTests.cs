@@ -65,6 +65,26 @@ public sealed class CatalogTourSlugPostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
+    public async Task The_tour_list_shows_the_address_that_another_editor_saved()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var reader = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var andes = await reader.SeedDraft("andes", "Andes", ct);
+        var update = new CatalogTourPresentationUpdate("Summer ride", "summer-ride", "Ride with us.", "", "", "", "");
+        var moved = await editor.Writer.UpdatePresentation(andes.Id, update, 1, ct);
+
+        // Act
+        var tours = await reader.Tours.ListTours(ct);
+
+        // Assert
+        moved.IsSuccess.ShouldBeTrue();
+        tours.ShouldHaveSingleItem().Slug.ShouldBe("summer-ride");
+    }
+
+    [Fact]
     public async Task Of_two_new_tours_with_one_preferred_address_the_second_gets_its_own_address()
     {
         // Arrange
