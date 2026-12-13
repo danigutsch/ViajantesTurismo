@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using SharedKernel.Testing.Logging;
 
 namespace ViajantesTurismo.Public.Web.Tests.Catalog;
@@ -189,5 +191,41 @@ public sealed class PublicMediaEndpointTests
         var entry = logs.Records.Where(record => record.EventId.Name == "CatalogRequestCanceled").ShouldHaveSingleItem();
         entry.Level.ShouldBe(LogLevel.Warning);
         entry.Message.ShouldBe("Public Catalog request GetPublicMedia was canceled before the public site request ended (OperationCanceledException).");
+    }
+
+    [Fact]
+    public async Task Public_media_is_unavailable_and_not_an_error_while_the_catalog_circuit_is_open()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient { MediaFailure = new BrokenCircuitException("The Catalog circuit is open.") };
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(
+            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Public_media_is_unavailable_and_not_an_error_when_catalog_does_not_answer_in_time()
+    {
+        // Arrange
+        var catalogApi = new FakePublicCatalogApiClient { MediaFailure = new TimeoutRejectedException("Catalog did not answer in time.") };
+        await using var factory = PublicWebTestHost.CreateFactory(catalogApi);
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync(
+            new Uri("/catalog/media/6db0b8be-e4e8-4500-a398-b44e7709a640/640/jpg", UriKind.Relative),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
     }
 }

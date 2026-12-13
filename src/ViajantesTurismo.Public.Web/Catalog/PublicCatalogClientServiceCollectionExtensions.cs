@@ -26,6 +26,7 @@ internal static class PublicCatalogClientServiceCollectionExtensions
 
         options.DisableRetryOnTooManyRequests(static request => request.RequestUri is { IsAbsoluteUri: true } uri
             && (uri.AbsolutePath.StartsWith(PublicCatalogApiClient.RoutePrefix + "/", StringComparison.OrdinalIgnoreCase)
-                || uri.AbsolutePath.Equals(PublicBrandingPath, StringComparison.OrdinalIgnoreCase)));
+                || uri.AbsolutePath.Equals(PublicBrandingPath, StringComparison.OrdinalIgnoreCase)
+                || uri.AbsolutePath.StartsWith(PublicBrandingPath + "/", StringComparison.OrdinalIgnoreCase)));
     }
 }

@@ -169,6 +169,9 @@ remove action; it has no logo address field.
   `Cache-Control: public, max-age=31536000, immutable`, a strong `ETag` equal to the hash,
   `X-Content-Type-Options: nosniff` and `image/webp`. `If-None-Match` gives `304`. Malformed or missing addresses
   and rows with inconsistent hash or media type return `404`.
+- Public Web serves the same path on the public host name and reads the logo from Catalog, because visitors reach
+  Public Web only. It accepts a lowercase SHA-256 and at most 40 KiB, and answers `503` without caching when Catalog
+  does not answer.
 - Catalog caches successful anonymous logo responses for one minute in its bounded output cache. The cache varies by
   the exact content address and CORS origin. Logos are immutable, so there is no settings tag to evict. On a cache
   miss, the store checks the media type and recomputes SHA-256 before constructing the logo.
