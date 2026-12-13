@@ -7,24 +7,15 @@ public static class DocumentLineageErrors
 {
     /// <summary>Returns a failure when a caller supplied an empty lineage identifier.</summary>
     public static Result<DocumentLineage> LineageIdRequired() =>
-        Result.Invalid(
-            detail: "lineageId is required.",
-            field: "lineageId",
-            message: "lineageId is required.").ConvertError<DocumentLineage>();
+        InvalidField.Required("lineageId").ConvertError<DocumentLineage>();
 
     /// <summary>Returns a failure when the booking identifier is missing.</summary>
     public static Result<DocumentLineage> BookingIdRequired() =>
-        Result.Invalid(
-            detail: "bookingId is required.",
-            field: "bookingId",
-            message: "bookingId is required.").ConvertError<DocumentLineage>();
+        InvalidField.Required("bookingId").ConvertError<DocumentLineage>();
 
     /// <summary>Returns a failure when the tour identifier of a tour document is missing.</summary>
     public static Result<DocumentLineage> TourIdRequired() =>
-        Result.Invalid(
-            detail: "tourId is required.",
-            field: "tourId",
-            message: "tourId is required.").ConvertError<DocumentLineage>();
+        InvalidField.Required("tourId").ConvertError<DocumentLineage>();
 
     /// <summary>Returns a failure when the document type is invalid.</summary>
     public static Result<DocumentLineage> InvalidDocumentType() =>

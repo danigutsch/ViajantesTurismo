@@ -135,10 +135,7 @@ public static class DocumentErrors
         message: "Document fields must be declared by the template.");
 
     /// <summary>Returns a length-validation failure.</summary>
-    public static Result ValueTooLong(string field, int maxLength) => Result.Invalid(
-        detail: $"{field} cannot exceed {maxLength} characters.",
-        field: field,
-        message: $"{field} cannot exceed {maxLength} characters.");
+    public static Result ValueTooLong(string field, int maxLength) => InvalidField.TooLong(field, maxLength);
 
     /// <summary>Returns an invalid-value failure.</summary>
     public static Result InvalidValue(string field) => Result.Invalid(
@@ -147,8 +144,5 @@ public static class DocumentErrors
         message: $"{field} has an invalid value.");
 
     /// <summary>Returns an empty-value validation failure.</summary>
-    public static Result ValueRequired(string field) => Result.Invalid(
-        detail: $"{field} is required.",
-        field: field,
-        message: $"{field} is required.");
+    public static Result ValueRequired(string field) => InvalidField.Required(field);
 }
