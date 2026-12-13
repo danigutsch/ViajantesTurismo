@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using SharedKernel.ImageProcessing;
 using SharedKernel.IO;
 using SharedKernel.Messaging.IntegrationEvents;
+using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.IntegrationEvents.Media;
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Domain.Media;
@@ -53,6 +54,9 @@ public sealed partial class MediaImageUploadIntake(
     private const string SignatureMismatchMessage = "File signature does not match the allowed content type.";
 
     private const string DecodedImageLimitMessage = "Image content could not be decoded or exceeds the configured decoded image limits.";
+
+    private static readonly string ImageTooNarrowMessage = string.Create(
+        CultureInfo.InvariantCulture, $"Image must be at least {ContractConstants.MinMediaImageWidth} pixels wide.");
 
     private const int SignaturePrefixBytes = 12;
 
@@ -172,23 +176,11 @@ public sealed partial class MediaImageUploadIntake(
             using var cleaned = new MemoryStream(buffer, cleanedBytes.Offset, cleanedBytes.Count, writable: false);
             content = cleaned;
             actualLength = cleaned.Length;
-            ImageProcessingResult decoded;
-            try
-            {
-                decoded = MagickImageProcessor.Process(
-                    new ImageProcessingRequest(
-                        content,
-                        ProbeVariants,
-                        new ImageProcessingLimits(options.MaxDecodedWidth, options.MaxDecodedHeight, options.MaxDecodedPixelCount)),
-                    ct);
-            }
-            catch (ImageProcessingException)
+            var dimensions = ReadDimensions(content, ct);
+            if (dimensions.IsFailure)
             {
                 MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.InvalidFile);
-                return Result.Invalid<MediaImageUploadIntakeResult>(
-                    InvalidUploadMessage,
-                    nameof(request.Content),
-                    DecodedImageLimitMessage);
+                return dimensions.ConvertError<MediaImageDimensions, MediaImageUploadIntakeResult>();
             }
 
             content.Position = 0;
@@ -205,7 +197,7 @@ public sealed partial class MediaImageUploadIntake(
                     Checksum = checksum,
                     ContentType = stored.ContentType,
                     FileSizeBytes = stored.Length,
-                    Dimensions = new MediaImageDimensions(decoded.Width, decoded.Height),
+                    Dimensions = dimensions.Value,
                     ProcessingStatus = MediaImageProcessingStatus.Pending,
                     AltText = request.AltText,
                     Caption = request.Caption,
@@ -252,6 +244,28 @@ public sealed partial class MediaImageUploadIntake(
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>Decodes the image within the configured limits and refuses one that is too narrow for any public size.</summary>
+    private Result<MediaImageDimensions> ReadDimensions(Stream content, CancellationToken ct)
+    {
+        try
+        {
+            var decoded = MagickImageProcessor.Process(
+                new ImageProcessingRequest(
+                    content,
+                    ProbeVariants,
+                    new ImageProcessingLimits(options.MaxDecodedWidth, options.MaxDecodedHeight, options.MaxDecodedPixelCount)),
+                ct);
+
+            return decoded.Width < ContractConstants.MinMediaImageWidth
+                ? Result.Invalid<MediaImageDimensions>(InvalidUploadMessage, ContentField, ImageTooNarrowMessage)
+                : Result.Ok(new MediaImageDimensions(decoded.Width, decoded.Height));
+        }
+        catch (ImageProcessingException)
+        {
+            return Result.Invalid<MediaImageDimensions>(InvalidUploadMessage, ContentField, DecodedImageLimitMessage);
         }
     }
 

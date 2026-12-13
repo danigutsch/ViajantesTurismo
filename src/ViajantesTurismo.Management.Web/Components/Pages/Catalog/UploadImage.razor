@@ -35,7 +35,7 @@
         </div>
         <div id="imageFileHelp" class="form-text">
             Drop images here or use the file picker.
-            JPEG, PNG, WebP, or AVIF. Maximum size: @MaximumFileSizeInMebibytes MiB.
+            JPEG, PNG, WebP, or AVIF, at least @MinimumImageWidth pixels wide. Maximum size: @MaximumFileSizeInMebibytes MiB.
             Select up to @MaximumSelectionCount images. A new selection replaces this list.
             <p class="mb-0">The gallery shows only the first frame of animated images.</p>
         </div>
@@ -139,10 +139,11 @@
     private const long MaximumFileSize = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxMediaUploadBytes;
     private const long MaximumSelectionSize = MaximumSelectionCount * MaximumFileSize;
     private const long MaximumFileSizeInMebibytes = MaximumFileSize / BytesPerMebibyte;
+    private const int MinimumImageWidth = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MinMediaImageWidth;
     private const int MaximumDescriptionLength = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxAltTextLength;
     private const int MaximumCaptionLength = ViajantesTurismo.Catalog.Contracts.Application.ContractConstants.MaxCaptionLength;
     private const string AcceptedImageTypes = "image/jpeg,image/png,image/webp,image/avif";
-    private const string ValidationFailureMessage = "Image could not be uploaded. Check the file and try again.";
+    private static string ValidationFailureMessage => $"Image could not be uploaded. Check that it is a valid image at least {MinimumImageWidth} pixels wide.";
     private static readonly HashSet<string> AcceptedImageTypeSet = new(AcceptedImageTypes.Split(','), StringComparer.OrdinalIgnoreCase);
     private readonly List<CatalogImageUploadEntry> _entries = [];
     private string? _selectionError;

@@ -61,6 +61,11 @@ public static class ContractConstants
     public const long MaxMediaUploadBytes = 5 * 1024 * 1024;
 
     /// <summary>
+    /// The minimum accepted image width in pixels, which is the width of the smallest public image size.
+    /// </summary>
+    public const int MinMediaImageWidth = 320;
+
+    /// <summary>
     /// The maximum length for public content body text.
     /// </summary>
     public const int MaxBodyLength = 4000;

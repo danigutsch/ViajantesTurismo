@@ -376,8 +376,8 @@ public sealed class UploadImagePageTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check the file and try again.");
-        cut.Find("[data-upload-status]").TextContent.ShouldContain("Image could not be uploaded. Check the file and try again.", StringComparison.Ordinal);
+        cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.");
+        cut.Find("[data-upload-status]").TextContent.ShouldContain("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("NullReferenceException", StringComparison.Ordinal);
@@ -400,7 +400,7 @@ public sealed class UploadImagePageTests : BunitContext
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check the file and try again.");
+        cut.Find("[role='alert']").TextContent.ShouldBe("Image could not be uploaded. Check that it is a valid image at least 320 pixels wide.");
         cut.Markup.ShouldNotContain("alert(1)", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("Secret.cs", StringComparison.Ordinal);
     }

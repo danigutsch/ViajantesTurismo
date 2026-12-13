@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.TestHost;
 using SharedKernel.Testing.ObjectStorage;
+using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.UploadWire.Testing;
@@ -12,8 +13,8 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 /// </summary>
 internal sealed class MediaUploadKestrelScenario : IAsyncDisposable
 {
-    /// <summary>A valid 2 by 2 PNG image.</summary>
-    public static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAD0lEQVR4nGNgSDsDRXAWAEMEBy263W6BAAAAAElFTkSuQmCC");
+    /// <summary>A valid PNG image of the minimum accepted width.</summary>
+    public static readonly byte[] Png = BrandingTestImages.CreateTransparentPng(ContractConstants.MinMediaImageWidth, 160);
 
     private readonly WebApplicationFactory<CatalogApiMarker> root;
     private readonly KestrelTestHost<CatalogApiMarker> host;
