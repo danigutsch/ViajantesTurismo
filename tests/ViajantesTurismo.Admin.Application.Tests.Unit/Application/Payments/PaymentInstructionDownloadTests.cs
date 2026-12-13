@@ -32,7 +32,7 @@ public sealed class PaymentInstructionDownloadTests
         artifact.DocumentId.ShouldBe(documentId);
         artifact.BookingId.ShouldBe(scenario.BookingId);
         artifact.Revision.ShouldBe(1);
-        artifact.FileName.ShouldBe(scenario.Document(documentId).FinalizedArtifactName);
+        artifact.FileName.ShouldBe(scenario.Revision(documentId).Artifact.ShouldNotBeNull().Name);
         var snapshot = await scenario.Snapshot(documentId, ct);
         Encoding.UTF8.GetString(artifact.Content.Span).ShouldContain(snapshot.Terms.Reference, StringComparison.Ordinal);
         var audit = scenario.Instructions.Audits[^1];

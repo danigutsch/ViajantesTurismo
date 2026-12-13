@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
@@ -5,76 +6,98 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 /// <summary>In-memory document store fake.</summary>
 internal sealed class FakeDocumentStore(Exception? purgeFailure = null) : IDocumentStore
 {
-    /// <summary>Document drafts added through lineages.</summary>
-    public List<DocumentDraft> AddedDocuments { get; } = [];
+    private readonly List<TravelDocument> _documents = [];
 
-    /// <summary>Stored document drafts keyed by document id.</summary>
-    public Dictionary<Guid, DocumentDraft> Documents { get; } = [];
+    /// <summary>Gets the documents that were stored by <see cref="Save"/> for the first time.</summary>
+    public List<TravelDocument> AddedDocuments { get; } = [];
 
-    /// <summary>Lineages added to the store.</summary>
-    public List<DocumentLineage> AddedLineages { get; } = [];
+    /// <summary>Gets the lifecycle audit entries that were stored with the documents.</summary>
+    public List<DocumentLifecycleAuditEntry> AuditEntries { get; } = [];
 
-    /// <summary>Lineage returned by the last successful load, or null when none was loaded.</summary>
-    public DocumentLineage? LastLoadedLineage
+    /// <summary>Gets the domain events of the stored documents.</summary>
+    public List<DocumentChangesAcknowledgedDomainEvent> Acknowledgements { get; } = [];
+
+    /// <summary>Gets how often a document was saved.</summary>
+    public int SaveCount
     {
         get; private set;
     }
 
-    /// <summary>Stores the lineage and indexes each of its revisions.</summary>
-    public void Add(DocumentLineage lineage)
+    /// <summary>Gets the document returned by the last successful load, or null when none was loaded.</summary>
+    public TravelDocument? LastLoadedDocument
     {
-        AddedLineages.Add(lineage);
-        foreach (var document in lineage.Revisions)
+        get; private set;
+    }
+
+    /// <summary>Gets or sets the number of expired revisions that a disposition hold keeps.</summary>
+    public int HeldDrafts
+    {
+        get; set;
+    }
+
+    /// <summary>Gets or sets the number of expired revisions that the next purge removes.</summary>
+    public int ExpiredDrafts
+    {
+        get; set;
+    }
+
+    /// <summary>Gets the cutoffs of the purges.</summary>
+    public List<DateTimeOffset> PurgeCutoffs { get; } = [];
+
+    /// <summary>Holds a document as if it had been stored before.</summary>
+    public void Add(TravelDocument document)
+    {
+        document.Attach(document.Lineage, Math.Max(document.Version, 1));
+        document.Lineage.ClearPendingAuditEntries();
+        document.ClearDomainEvents();
+        _documents.Add(document);
+    }
+
+    /// <summary>Returns the document of the revision, or null when the revision is unknown.</summary>
+    public Task<TravelDocument?> GetByDocumentId(Guid documentId, CancellationToken ct)
+    {
+        var document = _documents.Find(candidate => candidate.Lineage.GetRevision(documentId) is not null);
+        LastLoadedDocument = document ?? LastLoadedDocument;
+        return Task.FromResult(document);
+    }
+
+    /// <inheritdoc />
+    public Task Save(TravelDocument document, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (document.Version == 0)
         {
+            _documents.Add(document);
             AddedDocuments.Add(document);
-            Documents.Add(document.Id, document);
         }
+
+        SaveCount++;
+        AuditEntries.AddRange(document.Lineage.PendingAuditEntries);
+        Acknowledgements.AddRange(document.GetDomainEvents().Cast<DocumentChangesAcknowledgedDomainEvent>());
+        document.Lineage.ClearPendingAuditEntries();
+        document.ClearDomainEvents();
+        document.Attach(document.Lineage, document.Version + 1);
+        return Task.CompletedTask;
     }
 
-    /// <summary>Loads the lineage containing the document, restoring it from stored revisions when not added, or null when the document is unknown.</summary>
-    public Task<DocumentLineage?> GetByDocumentId(Guid documentId, CancellationToken ct)
+    /// <summary>Returns the stored bytes only for a currently finalized revision.</summary>
+    public Task<ReadOnlyMemory<byte>?> ReadFinalizedArtifactContent(Guid documentId, CancellationToken ct)
     {
-        var targetDocument = Documents.GetValueOrDefault(documentId);
-        if (targetDocument is null)
-        {
-            return Task.FromResult<DocumentLineage?>(null);
-        }
-
-        var lineage = AddedLineages.FirstOrDefault(candidate => candidate.Id == targetDocument.DocumentLineageId);
-        if (lineage is null)
-        {
-            lineage = DocumentLineage.Restore(Documents.Values
-                .Where(revision => revision.DocumentLineageId == targetDocument.DocumentLineageId));
-            AddedLineages.Add(lineage);
-        }
-
-        LastLoadedLineage = lineage;
-        return Task.FromResult<DocumentLineage?>(lineage);
+        var document = _documents.Find(candidate => candidate.Lineage.GetRevision(documentId) is { IsFinalized: true });
+        return Task.FromResult(document?.GetFacts(documentId)?.CopyArtifactContent());
     }
 
-    /// <summary>Returns the stored bytes only for an available finalized revision.</summary>
-    public Task<ReadOnlyMemory<byte>?> ReadFinalizedArtifactContent(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(Documents.GetValueOrDefault(documentId) is { HasAvailableFinalizedArtifact: true } document
-            ? document.CopyFinalizedArtifactContent()
-            : null);
-
-    /// <summary>Removes expired drafts as of the given time and returns how many were removed.</summary>
-    public async Task<DocumentPurgeCounts> PurgeExpiredDrafts(DateTime now, HeldDocumentLineages heldLineages, CancellationToken ct)
+    /// <summary>Reports the configured counts once, or fails as configured.</summary>
+    public Task<DocumentPurgeCounts> PurgeExpiredDrafts(DateTimeOffset now, CancellationToken ct)
     {
         if (purgeFailure is not null)
         {
             throw purgeFailure;
         }
 
-        var candidates = Documents.Values.Where(document => document.IsExpiredDraft(now)).ToArray();
-        var held = await heldLineages([.. candidates.Select(document => document.DocumentLineageId).Distinct()], ct);
-        var expired = candidates.Where(document => !held.Contains(document.DocumentLineageId)).ToArray();
-        foreach (var document in expired)
-        {
-            AddedDocuments.Remove(document);
-            Documents.Remove(document.Id);
-        }
-
-        return new DocumentPurgeCounts(expired.Length, candidates.Length - expired.Length);
+        PurgeCutoffs.Add(now);
+        var counts = new DocumentPurgeCounts(ExpiredDrafts, HeldDrafts);
+        ExpiredDrafts = 0;
+        return Task.FromResult(counts);
     }
 }

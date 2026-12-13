@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -39,8 +40,8 @@ public sealed class SubjectAccessExportDeliveryTests
         var bookingId = Guid.CreateVersion7();
         var lineageId = Guid.CreateVersion7();
         var created = SubjectRequestTestData.Now.UtcDateTime.AddDays(-10);
-        var replacement = new SubjectDocumentRecord(Guid.CreateVersion7(), lineageId, bookingId, DocumentType.BookingConfirmationContract, DocumentStatus.DraftGenerated, 2, created.AddDays(1), null);
-        var original = new SubjectDocumentRecord(Guid.CreateVersion7(), lineageId, bookingId, DocumentType.BookingConfirmationContract, DocumentStatus.Finalized, 1, created, created.AddHours(2));
+        var replacement = new SubjectDocumentRecord(Guid.CreateVersion7(), lineageId, bookingId, DocumentType.BookingConfirmationContract, DocumentLifecycleStatus.DraftGenerated, 2, created.AddDays(1), null);
+        var original = new SubjectDocumentRecord(Guid.CreateVersion7(), lineageId, bookingId, DocumentType.BookingConfirmationContract, DocumentLifecycleStatus.Finalized, 1, created, created.AddHours(2));
         harness.Records.Link(harness.Customer.Id, replacement);
         harness.Records.Link(harness.Customer.Id, original);
         harness.Records.Link(harness.Customer.Id, new SubjectBookingRecord(bookingId, BookingStatus.Confirmed, IsPrincipal: false, HasNotes: true, HasFinancialRecords: true));

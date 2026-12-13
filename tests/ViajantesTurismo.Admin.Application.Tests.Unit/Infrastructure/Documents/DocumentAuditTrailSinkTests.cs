@@ -1,6 +1,6 @@
 using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -12,10 +12,9 @@ public sealed class DocumentAuditTrailSinkTests
         // Arrange
         await using var scope = DocumentAuditTrailSinkTestData.CreateContext();
         var dbContext = scope.DbContext;
-        var lineage = DocumentLineageTestData.Create();
-        var draft = lineage.Revisions[0];
-        dbContext.DocumentLineages.Add(lineage);
-        var record = DocumentAuditTrailSinkTestData.CreateRecord(draft.Id);
+        var document = TravelDocumentBuilder.Create();
+        dbContext.TravelDocuments.Add(document);
+        var record = DocumentAuditTrailSinkTestData.CreateRecord(document.Latest().Id);
         using var ambient = CurrentSaveChangesDbContext.Enter(dbContext);
 
         // Act
@@ -23,7 +22,7 @@ public sealed class DocumentAuditTrailSinkTests
 
         // Assert
         dbContext.Entry(record).Property(DocumentAuditLineage.PropertyName).CurrentValue
-            .ShouldBe(draft.DocumentLineageId);
+            .ShouldBe(document.Id);
     }
 
     [Fact]

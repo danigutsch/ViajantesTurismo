@@ -1,6 +1,6 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Application.Payments;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 
@@ -20,7 +20,7 @@ internal sealed class EmptyPaymentInstructionStore : IPaymentInstructionStore
     /// <summary>Returns no snapshot.</summary>
     public Task<PaymentInstructionSnapshot?> GetSnapshot(Guid documentId, CancellationToken ct) => Task.FromResult<PaymentInstructionSnapshot?>(null);
     /// <summary>Always throws because the HTTP boundary test must not write.</summary>
-    public Task SaveSnapshot(DocumentDraft document, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct) => throw new InvalidOperationException("Unexpected write in HTTP boundary test.");
+    public Task SaveSnapshot(DocumentRevision revision, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct) => throw new InvalidOperationException("Unexpected write in HTTP boundary test.");
     /// <summary>Always throws because the HTTP boundary test must not write artifacts.</summary>
     public byte[] ProtectArtifact(Guid documentId, byte[] artifact) => throw new InvalidOperationException("Unexpected artifact write in HTTP boundary test.");
     /// <summary>Always throws because the HTTP boundary test must not write audits.</summary>

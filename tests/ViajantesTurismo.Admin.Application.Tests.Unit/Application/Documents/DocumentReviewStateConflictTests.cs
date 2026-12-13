@@ -1,8 +1,9 @@
+using ViajantesTurismo.Admin.Testing.Builders;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Testing;
 
@@ -15,16 +16,16 @@ public sealed class DocumentReviewStateConflictTests
     public async Task BeginReview_defers_state_conflict_evidence_for_a_finalized_document()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftTestData.Create(now);
-        document.BeginReview(now).IsSuccess.ShouldBeTrue();
-        document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
+        var now = TimeProvider.System.GetUtcNow();
+        var document = TravelDocumentBuilder.Create(createdAt: now);
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
+        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
+        document.Finalize(revision.Id, "artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new BeginDocumentReviewCommandHandler(store, unitOfWork, TimeProvider.System);
-        var command = new BeginDocumentReviewCommand(document.Id, DocumentAuditTestData.CreateContext());
+        store.Add(document);
+        var handler = new BeginDocumentReviewCommandHandler(store, TimeProvider.System);
+        var command = new BeginDocumentReviewCommand(revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -33,21 +34,21 @@ public sealed class DocumentReviewStateConflictTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(document.Id);
-        document.Status.ShouldBe(DocumentStatus.Finalized);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        audit.DocumentId.ShouldBe(revision.Id);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task RequestChanges_defers_state_conflict_evidence_for_a_draft_that_is_not_in_review()
     {
         // Arrange
-        var document = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
+        var revision = document.Latest();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new RequestDocumentChangesCommandHandler(store, unitOfWork, TimeProvider.System);
-        var command = new RequestDocumentChangesCommand(document.Id, DocumentAuditTestData.CreateContext());
+        store.Add(document);
+        var handler = new RequestDocumentChangesCommandHandler(store, TimeProvider.System);
+        var command = new RequestDocumentChangesCommand(revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -56,9 +57,9 @@ public sealed class DocumentReviewStateConflictTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(document.Id);
-        document.Status.ShouldBe(DocumentStatus.DraftGenerated);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        audit.DocumentId.ShouldBe(revision.Id);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]

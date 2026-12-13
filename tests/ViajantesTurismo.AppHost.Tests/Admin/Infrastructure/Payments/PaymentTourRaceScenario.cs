@@ -150,14 +150,6 @@ internal sealed class PaymentTourRaceScenario : IAsyncDisposable
             ct);
 
     private async Task<(ResultError? First, ResultError? Overtaken)> Overtake(
-        Func<PaymentTestSession, Task<ResultError?>> first, Func<PaymentTestSession, Task<ResultError?>> overtaken, CancellationToken ct)
-    {
-        var pause = new BookingSavePauseInterceptor();
-        await using var overtakenSession = database.Open(pause);
-        var waiting = overtaken(overtakenSession);
-        _ = await Task.WhenAny(pause.Reached, waiting).WaitAsync(ct);
-        var committed = await first(bookingSession);
-        pause.Release();
-        return (committed, await waiting);
-    }
+        Func<PaymentTestSession, Task<ResultError?>> first, Func<PaymentTestSession, Task<ResultError?>> overtaken, CancellationToken ct) =>
+        await database.Overtake(() => first(bookingSession), overtaken, ct);
 }

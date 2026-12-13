@@ -1,11 +1,11 @@
+using ViajantesTurismo.Admin.Testing.Builders;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
@@ -32,12 +32,12 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var lineage = scenario.Documents.AddedLineages.ShouldHaveSingleItem();
-        lineage.BookingId.ShouldBe(scenario.BookingId);
-        lineage.RequiresPaymentInstructionWorkflow.ShouldBeTrue();
-        var document = lineage.Revisions.ShouldHaveSingleItem();
-        document.Id.ShouldBe(result.Value);
-        document.Status.ShouldBe(DocumentStatus.DraftGenerated);
+        var document = scenario.Documents.AddedDocuments.ShouldHaveSingleItem();
+        document.BookingId.ShouldBe(scenario.BookingId);
+        document.RequiresPaymentInstructionWorkflow.ShouldBeTrue();
+        var revision = document.Lineage.Revisions.ShouldHaveSingleItem();
+        revision.Id.ShouldBe(result.Value);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         var snapshot = await scenario.Snapshot(result.Value, ct);
         snapshot.Terms.EuroAmount.ShouldBe(100m);
         snapshot.Terms.SettlementAmount.ShouldBe(100m);
@@ -70,13 +70,14 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         var document = scenario.Document(documentId);
+        var content = scenario.Revision(documentId).Content;
         var snapshot = await scenario.Snapshot(documentId, ct);
-        document.BrandingName.ShouldBe("Viajantes");
-        document.TravelerCustomerIds.ShouldBe(scenario.Payments.Tour.GetBookingTravelerCustomerIds(scenario.BookingId));
-        var field = document.Fields.ShouldHaveSingleItem();
-        field.FieldId.ShouldBe("payment-instructions");
-        field.Value.ShouldNotContain(snapshot.Terms.Reference, StringComparison.Ordinal);
-        field.Value.ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
+        content.Branding.ShouldNotBeNull().BrandName.ShouldBe("Viajantes");
+        document.GetFacts(documentId).ShouldNotBeNull().TravelerCustomerIds.ShouldBe(scenario.Payments.Tour.GetBookingTravelerCustomerIds(scenario.BookingId));
+        var field = content.Sections.ShouldHaveSingleItem().Fields.ShouldHaveSingleItem();
+        field.Id.ShouldBe("payment-instructions");
+        field.RenderedValue.ShouldNotContain(snapshot.Terms.Reference, StringComparison.Ordinal);
+        field.RenderedValue.ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["installments"]);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.IdempotencyStore.CompletedCount.ShouldBe(0);
     }
 
@@ -117,7 +118,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.Instructions.Audits.ShouldBeEmpty();
     }
 
@@ -139,7 +140,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
     }
 
     [Theory]
@@ -164,7 +165,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.Instructions.Audits.ShouldBeEmpty();
     }
 
@@ -188,7 +189,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
     }
 
     [Fact]
@@ -207,7 +208,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Unavailable);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
@@ -226,7 +227,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
         scenario.Instructions.Audits.ShouldBeEmpty();
     }
 
@@ -245,7 +246,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
     }
 
     [Fact]
@@ -265,7 +266,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Documents.AddedLineages.ShouldHaveSingleItem().Revisions.ShouldHaveSingleItem();
+        scenario.Documents.AddedDocuments.ShouldHaveSingleItem().Lineage.Revisions.ShouldHaveSingleItem();
         scenario.Instructions.Audits.ShouldHaveSingleItem();
     }
 
@@ -285,7 +286,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["documentVersion"]);
-        scenario.Documents.AddedLineages.ShouldBeEmpty();
+        scenario.Documents.AddedDocuments.ShouldBeEmpty();
     }
 
     [Fact]
@@ -306,9 +307,8 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBe(first);
-        var lineage = scenario.Documents.AddedLineages.ShouldHaveSingleItem();
-        lineage.Revisions.Count.ShouldBe(2);
-        scenario.Document(result.Value).Revision.ShouldBe(2);
+        scenario.Documents.AddedDocuments.ShouldHaveSingleItem().Lineage.Revisions.Count.ShouldBe(2);
+        scenario.Revision(result.Value).Number.ShouldBe(2);
         var regenerated = await scenario.Snapshot(result.Value, ct);
         var original = await scenario.Snapshot(first, ct);
         regenerated.Revision.ShouldBe(2);
@@ -335,7 +335,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Lineage(first).Revisions.ShouldHaveSingleItem();
+        scenario.Document(first).Lineage.Revisions.ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -345,10 +345,11 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         var scenario = new PaymentApplicationScenario();
         var installment = scenario.Payments.ApproveSchedule();
         var account = scenario.AddVerifiedAccount();
-        var contract = DocumentDraftTestData.Create(PaymentScenario.Now.UtcDateTime);
-        scenario.Documents.Documents.Add(contract.Id, contract);
+        var contract = TravelDocumentBuilder.Create(createdAt: PaymentScenario.Now);
+        var contractRevision = contract.Latest();
+        scenario.Documents.Add(contract);
         var input = scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: 0);
-        var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, contract.Id, input, "owner", PaymentApplicationInputs.Key());
+        var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, contractRevision.Id, input, "owner", PaymentApplicationInputs.Key());
 
         // Act
         var result = await scenario.GenerateHandler().Handle(command, TestContext.Current.CancellationToken);

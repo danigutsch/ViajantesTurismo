@@ -1,5 +1,7 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
@@ -19,10 +21,11 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var audit = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var audit = DocumentInfrastructureTestData.CreateAuditContext();
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var beforeFinalization = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
-        var draft = await source.SeedReviewedDraft(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
+        var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
+        var draft = document.Latest();
         var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
         var finalized = await source.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
@@ -40,13 +43,15 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: recoveryClock);
 
         // Act
-        var restored = await replayed.GetDocumentById(draft.Id, ct);
+        var restored = await replayed.GetRevision(draft.Id, ct);
+        var downloadable = await replayed.ReadFinalizedArtifactContent(draft.Id, ct);
         var uncovered = await replayHarness.Replay(backupPoint, beforeVoid, ct);
-        var afterUncovered = await replayed.GetDocumentById(draft.Id, ct);
+        var afterUncovered = await replayed.GetRevision(draft.Id, ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var afterReplay = await replayed.GetDocumentById(draft.Id, ct);
+        var afterReplay = await replayed.GetRevision(draft.Id, ct);
+        var afterReplayDownload = await replayed.ReadFinalizedArtifactContent(draft.Id, ct);
         var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var sourceRevision = await source.GetDocumentById(draft.Id, ct);
+        var sourceRevision = await source.GetRevision(draft.Id, ct);
 
         // Assert
         approved.IsSuccess.ShouldBeTrue();
@@ -54,34 +59,34 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
         voided.IsSuccess.ShouldBeTrue();
         earlyWatermark.IsSuccess.ShouldBeTrue();
         watermark.IsSuccess.ShouldBeTrue();
-        sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Voided);
+        sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
 
         // The history names the revision and its lineage with the reason code and the time of the void, and nothing else.
         var entry = authoritative.Entries.Where(candidate => candidate.Kind == DocumentDispositionKind.RevisionVoided).ShouldHaveSingleItem();
         entry.TargetId.ShouldBe(draft.Id);
-        entry.DocumentLineageId.ShouldBe(draft.DocumentLineageId);
+        entry.DocumentLineageId.ShouldBe(document.Id);
         entry.ReasonCode.ShouldBe("AdministrativeVoid");
-        entry.OccurredAt.UtcDateTime.ShouldBe(sourceRevision.UpdatedAt);
+        entry.OccurredAt.ShouldBe(sourceRevision.UpdatedAt);
         entry.ActorId.ShouldBeNull();
         entry.ContentSha256.ShouldBeNull();
 
         // The restore taken before the void brings the revision back finalized and downloadable.
-        restored.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
-        restored.HasAvailableFinalizedArtifact.ShouldBeTrue();
+        restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        downloadable.ShouldNotBeNull();
 
         // A watermark that ends before the void leaves it unapplied.
         uncovered.IsSuccess.ShouldBeTrue();
         uncovered.Value.Applied.ShouldBe(0);
         uncovered.Value.BeyondWatermark.ShouldBeGreaterThanOrEqualTo(1);
-        afterUncovered.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
+        afterUncovered.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
 
         // The covering replay voids the revision with the reason and the time the source recorded.
         replay.IsSuccess.ShouldBeTrue();
         replay.Value.Applied.ShouldBe(1);
-        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Voided);
-        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.FinalizedArtifactSha256)
-            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.FinalizedArtifactSha256));
-        afterReplay.HasAvailableFinalizedArtifact.ShouldBeFalse();
+        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
+        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.Artifact)
+            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.Artifact));
+        afterReplayDownload.ShouldBeNull();
         rerun.IsSuccess.ShouldBeTrue();
         rerun.Value.Applied.ShouldBe(0);
     }
@@ -91,9 +96,10 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var audit = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var audit = DocumentInfrastructureTestData.CreateAuditContext();
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var draft = await source.SeedReviewedDraft(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
+        var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
+        var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
         var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
@@ -107,11 +113,11 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: recoveryClock);
 
         // Act
-        var restored = await replayed.GetDocumentById(draft.Id, ct);
+        var restored = await replayed.GetRevision(draft.Id, ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var afterReplay = await replayed.GetDocumentById(draft.Id, ct);
-        var lineage = await replayed.GetLineageByDocumentId(draft.Id, ct);
-        var sourceRevision = await source.GetDocumentById(draft.Id, ct);
+        var afterReplay = await replayed.GetRevision(draft.Id, ct);
+        var reloaded = await replayed.GetDocument(draft.Id, ct);
+        var sourceRevision = await source.GetRevision(draft.Id, ct);
 
         // Assert
         approved.IsSuccess.ShouldBeTrue();
@@ -120,15 +126,15 @@ public sealed class DocumentVoidReplayPostgreSqlTests(PostgreSqlTestServerFixtur
         watermark.IsSuccess.ShouldBeTrue();
         authoritative.Entries.Select(entry => entry.Kind).Order().ToArray()
             .ShouldBe([DocumentDispositionKind.RevisionFinalized, DocumentDispositionKind.RevisionVoided]);
-        restored.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.InReview);
+        restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
 
         // The replay seals the revision as the source did and then voids it, so the restore never presents it as issued.
         replay.IsSuccess.ShouldBeTrue();
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((2, 0));
-        sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Voided);
-        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Voided);
-        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.FinalizedArtifactSha256)
-            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.FinalizedArtifactSha256));
-        lineage.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();
+        sourceRevision.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
+        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Voided);
+        (afterReplay.VoidReason, afterReplay.UpdatedAt, afterReplay.FinalizedAt, afterReplay.Artifact)
+            .ShouldBe((sourceRevision.VoidReason, sourceRevision.UpdatedAt, sourceRevision.FinalizedAt, sourceRevision.Artifact));
+        reloaded.ShouldNotBeNull().Lineage.RequiresRegeneration.ShouldBeFalse();
     }
 }

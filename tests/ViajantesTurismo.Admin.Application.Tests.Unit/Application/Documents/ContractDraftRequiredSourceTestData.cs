@@ -2,7 +2,6 @@ using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -23,19 +22,18 @@ internal static class ContractDraftRequiredSourceTestData
     public static GenerateContractDraftCommand CreateCommand(Guid bookingId) => new(
         bookingId, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
-    /// <summary>Creates a generation handler reading the given sources, with a fresh store and unit of work.</summary>
-    public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store, FakeUnitOfWork UnitOfWork) CreateHandler(
+    /// <summary>Creates a generation handler reading the given sources, with a fresh store.</summary>
+    public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store) CreateHandler(
         IDocumentSourceQuery sources, DocumentTourTestData tourData)
     {
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             sources,
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
-        return (handler, store, unitOfWork);
+            DocumentIdempotencyTestData.Create());
+        return (handler, store);
     }
 }

@@ -550,4 +550,32 @@ public sealed class DocumentAuditRecordTests
         withId.IsFailure.ShouldBeTrue();
         withoutId.IsSuccess.ShouldBeTrue();
     }
+
+    [Theory]
+    [InlineData(DocumentAuditOperation.Finalize, DocumentAuditOutcome.Succeeded, DocumentAuditReasonCode.ManualFinalize, true)]
+    [InlineData(DocumentAuditOperation.Generate, DocumentAuditOutcome.Rejected, DocumentAuditReasonCode.TourNotFound, false)]
+    public void An_audit_record_may_name_the_tour_of_a_tour_document_instead_of_a_booking(
+        DocumentAuditOperation operation, DocumentAuditOutcome outcome, DocumentAuditReasonCode reason, bool namesDocument)
+    {
+        // Arrange
+        var tourId = Guid.CreateVersion7();
+        var occurredAt = new DateTime(2026, 7, 16, 8, 30, 0, DateTimeKind.Utc);
+
+        // Act
+        var tourOnly = DocumentAuditRecord.Create(
+            "actor", namesDocument ? Guid.CreateVersion7() : null, null, namesDocument ? 1 : null, operation, outcome, reason,
+            "9a3ca841b4354928861c660a6e4e1b99", occurredAt, tourId: tourId);
+        var both = DocumentAuditRecord.Create(
+            "actor", namesDocument ? Guid.CreateVersion7() : null, Guid.CreateVersion7(), namesDocument ? 1 : null, operation, outcome,
+            reason, "9a3ca841b4354928861c660a6e4e1b99", occurredAt, tourId: tourId);
+        var neither = DocumentAuditRecord.Create(
+            "actor", namesDocument ? Guid.CreateVersion7() : null, null, namesDocument ? 1 : null, operation, outcome, reason,
+            "9a3ca841b4354928861c660a6e4e1b99", occurredAt);
+
+        // Assert
+        tourOnly.Value.TourId.ShouldBe(tourId);
+        tourOnly.Value.BookingId.ShouldBeNull();
+        both.IsFailure.ShouldBeTrue();
+        neither.IsFailure.ShouldBeTrue();
+    }
 }

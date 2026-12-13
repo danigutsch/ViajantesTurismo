@@ -1,6 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -143,7 +145,7 @@ public sealed class DocumentTemplateRegistryTests
     {
         // Arrange
         var template = DocumentTemplates.TourServiceContract;
-        DocumentField[] fields =
+        DocumentContentField[] fields =
         [
             DocumentTemplateTestData.Field("greeting"),
             DocumentTemplateTestData.Field("tour-name"),
@@ -151,10 +153,10 @@ public sealed class DocumentTemplateRegistryTests
         ];
 
         // Act
-        var arranged = template.Arrange(fields);
+        var content = template.CreateContent(fields, TravelDocumentBuilder.Branding);
 
         // Assert
-        arranged.Value.Select(field => field.FieldId).ShouldBe(["booking-reference", "tour-name", "greeting"]);
+        content.Value.Sections[0].Fields.Select(field => field.Id).ShouldBe(["booking-reference", "tour-name", "greeting"]);
     }
 
     [Fact]
@@ -164,11 +166,12 @@ public sealed class DocumentTemplateRegistryTests
         var template = DocumentTemplates.TourServiceContract;
 
         // Act
-        var arranged = template.Arrange([DocumentTemplateTestData.Field("booking-reference"), DocumentTemplateTestData.Field("customer-email")]);
+        var content = template.CreateContent(
+            [DocumentTemplateTestData.Field("booking-reference"), DocumentTemplateTestData.Field("customer-email")], TravelDocumentBuilder.Branding);
 
         // Assert
-        arranged.Status.ShouldBe(ResultStatus.Invalid);
-        arranged.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Document field 'customer-email' is not declared by the template.");
+        content.Status.ShouldBe(ResultStatus.Invalid);
+        content.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Document field 'customer-email' is not declared by the template.");
     }
 
     [Theory]
@@ -225,9 +228,9 @@ public sealed class DocumentTemplateRegistryTests
     public void IsCurrent_accepts_only_the_registered_current_version_of_a_known_template()
     {
         // Act and Assert
-        DocumentTemplates.IsCurrent(DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion).ShouldBeTrue();
-        DocumentTemplates.IsCurrent(DocumentTemplates.TourServiceContractId, "0").ShouldBeFalse();
-        DocumentTemplates.IsCurrent("unknown-template", "1").ShouldBeFalse();
+        DocumentTemplates.Registry.IsCurrent(DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion).ShouldBeTrue();
+        DocumentTemplates.Registry.IsCurrent(DocumentTemplates.TourServiceContractId, "0").ShouldBeFalse();
+        DocumentTemplates.Registry.IsCurrent("unknown-template", "1").ShouldBeFalse();
     }
 
     [Theory]

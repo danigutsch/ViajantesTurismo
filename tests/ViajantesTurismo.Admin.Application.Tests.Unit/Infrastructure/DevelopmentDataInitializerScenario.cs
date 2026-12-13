@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -35,6 +36,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
     public static DevelopmentDataInitializerScenario Create()
     {
         var services = new ServiceCollection();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {
@@ -95,15 +97,15 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         var tourCount = await DbContext.Tours.CountAsync(ct);
         var customerCount = await DbContext.Customers.CountAsync(ct);
         var bookingCount = await DbContext.Tours.SelectMany(tour => tour.Bookings).CountAsync(ct);
-        var documentLineageCount = await DbContext.DocumentLineages.CountAsync(ct);
-        var documentDraftCount = await DbContext.DocumentDrafts.CountAsync(ct);
+        var documentCount = await DbContext.TravelDocuments.CountAsync(ct);
+        var documentRevisionCount = await DbContext.TravelDocumentRevisions.CountAsync(ct);
         var documentAuditCount = await DbContext.DocumentAuditRecords.CountAsync(ct);
 
         tourCount.ShouldBe(5);
         customerCount.ShouldBe(15);
         bookingCount.ShouldBe(10);
-        documentLineageCount.ShouldBe(0);
-        documentDraftCount.ShouldBe(0);
+        documentCount.ShouldBe(0);
+        documentRevisionCount.ShouldBe(0);
         documentAuditCount.ShouldBe(0);
     }
 

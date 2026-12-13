@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
 using SharedKernel.Npgsql;
 using SharedKernel.Testing;
@@ -47,31 +49,30 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var draft = DocumentDraftInfrastructureTestData.CreateDraft(new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc));
+        var draft = DocumentInfrastructureTestData.CreateDocument(new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero));
         await Scenario.Seed(draft);
 
         // Act
-        var clearRevision = () => Scenario.ClearBrandingSourceRevision(draft.Id, ct);
+        var clearRevision = () => Scenario.ClearBrandingSourceRevision(draft.Latest().Id, ct);
 
         // Assert
         var rejected = await clearRevision.ShouldThrow<PostgresException>();
         rejected.SqlState.ShouldBe(PostgresErrorCodes.NotNullViolation);
         rejected.ColumnName.ShouldBe("BrandingSourceRevision");
-        var documents = await Scenario.GetDocuments(ct);
-        var reloaded = documents.ShouldHaveSingleItem();
-        reloaded.BrandingSourceRevision.ShouldBe(draft.BrandingSourceRevision);
+        var reloaded = await Scenario.GetDocument(draft.Latest().Id, ct);
+        reloaded.ShouldNotBeNull().Revisions.ShouldHaveSingleItem().BrandingSourceRevision.ShouldBe(1);
     }
 
     [Fact]
     public async Task PurgeExpiredDrafts_deletes_only_expired_unfinalized_documents()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var boundaryExpired = DocumentDraftInfrastructureTestData.CreateDraft(now.AddDays(-DocumentLimits.DraftRetentionDays));
-        var future = DocumentDraftInfrastructureTestData.CreateDraft(now.AddDays(-DocumentLimits.DraftRetentionDays).AddMinutes(1));
-        var current = DocumentDraftInfrastructureTestData.CreateDraft(now);
-        var finalized = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now.AddYears(-1));
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var expired = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var boundaryExpired = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays));
+        var future = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays).AddMinutes(1));
+        var current = DocumentInfrastructureTestData.CreateDocument(now);
+        var finalized = DocumentInfrastructureTestData.CreateFinalizedDocument(now.AddYears(-1));
         await Scenario.Seed(expired, boundaryExpired, future, current, finalized);
 
         // Act
@@ -79,17 +80,16 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
 
         // Assert
         removedCount.ShouldBe(2);
-        var remaining = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
-        remaining.Select(document => document.Id).ShouldContain(future.Id);
-        remaining.Select(document => document.Id).ShouldContain(current.Id);
-        remaining.Select(document => document.Id).ShouldContain(finalized.Id);
-        remaining.Select(document => document.Id).ShouldNotContain(expired.Id);
-        remaining.Select(document => document.Id).ShouldNotContain(boundaryExpired.Id);
-        var retainedFinalized = remaining.ShouldHaveSingleItem(document => document.Id == finalized.Id);
+        var remaining = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
+        remaining.Select(revision => revision.Id).ShouldContain(future.Latest().Id);
+        remaining.Select(revision => revision.Id).ShouldContain(current.Latest().Id);
+        remaining.Select(revision => revision.Id).ShouldContain(finalized.Latest().Id);
+        remaining.Select(revision => revision.Id).ShouldNotContain(expired.Latest().Id);
+        remaining.Select(revision => revision.Id).ShouldNotContain(boundaryExpired.Latest().Id);
+        var retainedFinalized = remaining.ShouldHaveSingleItem(revision => revision.Id == finalized.Latest().Id);
         retainedFinalized.RetentionExpiresAt.ShouldBeNull();
-        remaining.Sum(document => document.Fields.Count).ShouldBe(6);
-        var lineageCount = await Scenario.GetLineageCount(TestContext.Current.CancellationToken);
-        lineageCount.ShouldBe(3);
+        var documentCount = await Scenario.GetDocumentCount(TestContext.Current.CancellationToken);
+        documentCount.ShouldBe(3);
         var hasRetentionIndex = await Scenario.HasRetentionIndex(TestContext.Current.CancellationToken);
         hasRetentionIndex.ShouldBeTrue();
     }
@@ -98,11 +98,10 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task PurgeExpiredDrafts_rolls_back_revision_deletion_when_lineage_cleanup_fails()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(
-            now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var expired = lineage.Revisions.ShouldHaveSingleItem();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = document.Latest();
+        await Scenario.Seed(document);
         await Scenario.InstallLineageDeleteFailure(TestContext.Current.CancellationToken);
 
         // Act
@@ -110,12 +109,12 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
             _ = await Scenario.PurgeExpiredDrafts(now, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await purge.ShouldThrow<PostgresException>();
-        exception.MessageText.ShouldBe("Injected lineage cleanup failure.");
-        var remaining = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
-        remaining.Select(document => document.Id).ShouldContain(expired.Id);
-        var lineageCount = await Scenario.GetLineageCount(TestContext.Current.CancellationToken);
-        lineageCount.ShouldBe(1);
+        var exception = await purge.ShouldThrow<DbUpdateException>();
+        exception.InnerException.ShouldBeOfType<PostgresException>().MessageText.ShouldBe("Injected lineage cleanup failure.");
+        var remaining = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
+        remaining.Select(revision => revision.Id).ShouldContain(expired.Id);
+        var documentCount = await Scenario.GetDocumentCount(TestContext.Current.CancellationToken);
+        documentCount.ShouldBe(1);
     }
 
     [Fact]
@@ -123,21 +122,15 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        var lineage = DocumentLineage.Create(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DocumentType.BookingConfirmationContract,
-            DocumentAudience.Customer,
-            DocumentDraftInfrastructureTestData.CreateContent("2"),
-            now,
-            context).Value;
-        var draft = lineage.Revisions.ShouldHaveSingleItem();
-        lineage.BeginReview(draft.Id, now, context).IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        await Scenario.Seed(lineage);
-        var currentSource = await Scenario.GetDocumentSourceVersion(draft.BookingId!.Value, ct);
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var bookingId = Guid.CreateVersion7();
+        var document = TravelDocumentBuilder.Create(
+            createdAt: now, draft: DocumentInfrastructureTestData.CreateDraft(bookingId, templateVersion: "2"));
+        var draft = document.Latest();
+        document.BeginReview(draft.Id, now).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
+        var currentSource = await Scenario.GetDocumentSourceVersion(bookingId, ct);
         currentSource.Result.IsSuccess.ShouldBeTrue();
 
         // Act
@@ -148,7 +141,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var hasWarnings = payload.TryGetProperty("ReviewFreshnessWarnings", out var warnings);
         hasWarnings.ShouldBeTrue();
         warnings.GetInt32().ShouldBe(3);
-        payload.GetProperty("SourceVersion").GetString().ShouldBe(draft.SourceVersion);
+        payload.GetProperty("SourceVersion").GetString().ShouldBe(draft.Origin.SourceVersion);
         payload.GetRawText().ShouldNotContain(currentSource.Result.Value, StringComparison.Ordinal);
     }
 
@@ -156,31 +149,34 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task Manual_review_state_round_trips_through_the_database()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now);
-        var initial = lineage.Revisions.ShouldHaveSingleItem();
-        var changed = lineage.CreateRevision(initial.Id, DocumentDraftInfrastructureTestData.CreateContent("2"), now, context).Value;
-        lineage.BeginReview(changed.Id, now, context).IsSuccess.ShouldBeTrue();
-        var acknowledged = lineage.CreateRevision(changed.Id, DocumentDraftInfrastructureTestData.CreateContent("3"), now, context).Value;
-        lineage.BeginReview(acknowledged.Id, now, context).IsSuccess.ShouldBeTrue();
-        lineage.AcknowledgeChanges(acknowledged.Id, now, context).IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateDocument(now);
+        var bookingId = document.Lineage.SourceId;
+        var initial = document.Latest().Id;
+        var changed = document.Regenerated(initial, now, DocumentInfrastructureTestData.CreateDraft(bookingId, "2")).Id;
+        document.BeginReview(changed, now).IsSuccess.ShouldBeTrue();
+        var acknowledged = document.Regenerated(changed, now, DocumentInfrastructureTestData.CreateDraft(bookingId, "3")).Id;
+        document.BeginReview(acknowledged, now).IsSuccess.ShouldBeTrue();
+        document.AcknowledgeChanges(acknowledged, DocumentInfrastructureTestData.CreateAuditContext()).IsSuccess.ShouldBeTrue();
+        document.ClearDomainEvents();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
 
         // Act
-        var reloadedInitial = await Scenario.GetDocumentById(initial.Id, TestContext.Current.CancellationToken);
-        var reloadedChanged = await Scenario.GetDocumentById(changed.Id, TestContext.Current.CancellationToken);
-        var reloadedAcknowledged = await Scenario.GetDocumentById(acknowledged.Id, TestContext.Current.CancellationToken);
-        var projection = await Scenario.GetDocumentProjectionById(changed.Id, TestContext.Current.CancellationToken);
+        var stored = await Scenario.GetDocument(initial, TestContext.Current.CancellationToken);
+        var reloaded = stored.ShouldNotBeNull();
+        var projection = await Scenario.GetDocumentProjectionById(changed, TestContext.Current.CancellationToken);
 
         // Assert
-        reloadedInitial.ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        var reloadedInitial = reloaded.GetFacts(initial).ShouldNotBeNull();
+        reloadedInitial.RequiresManualReview.ShouldBeFalse();
         reloadedInitial.ManualReviewReasons.ShouldBe(DocumentManualReviewReasons.None);
-        reloadedChanged.ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
+        var reloadedChanged = reloaded.GetFacts(changed).ShouldNotBeNull();
+        reloadedChanged.RequiresManualReview.ShouldBeTrue();
         reloadedChanged.ManualReviewReasons.ShouldBe(
             DocumentManualReviewReasons.SourceChanged | DocumentManualReviewReasons.TemplateChanged);
-        reloadedAcknowledged.ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        var reloadedAcknowledged = reloaded.GetFacts(acknowledged).ShouldNotBeNull();
+        reloadedAcknowledged.RequiresManualReview.ShouldBeFalse();
         reloadedAcknowledged.ManualReviewReasons.ShouldBe(
             DocumentManualReviewReasons.SourceChanged | DocumentManualReviewReasons.TemplateChanged);
         projection.ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
@@ -190,32 +186,25 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task PurgeExpiredDrafts_invalidates_a_stale_surviving_lineage()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(
-            now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var expired = lineage.Revisions.ShouldHaveSingleItem();
-        var currentResult = lineage.CreateRevision(
-            expired.Id,
-            DocumentDraftInfrastructureTestData.CreateContent("2"),
-            now,
-            DocumentDraftInfrastructureTestData.CreateAuditContext());
-        currentResult.IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = document.Latest();
+        var current = document.Regenerated(expired.Id, now, DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "2"));
+        await Scenario.Seed(document);
 
         // Act
         var conflictDetected = await Scenario.HasPurgeInvalidatedStaleLineage(
-            currentResult.Value.Id,
+            current.Id,
             now,
             TestContext.Current.CancellationToken);
 
         // Assert
-        var purgedRevision = await Scenario.GetDocumentById(
+        var purgedRevision = await Scenario.GetRevision(
             expired.Id,
             TestContext.Current.CancellationToken);
         purgedRevision.ShouldBeNull();
-        var survivingRevision = await Scenario.GetDocumentById(
-            currentResult.Value.Id,
+        var survivingRevision = await Scenario.GetRevision(
+            current.Id,
             TestContext.Current.CancellationToken);
         survivingRevision.ShouldNotBeNull();
         conflictDetected.ShouldBeTrue();
@@ -225,49 +214,43 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task PurgeExpiredDrafts_limits_the_batch_and_preserves_the_surviving_lineage_high_water_mark()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 21, 12, 0, 0, DateTimeKind.Utc);
+        var now = new DateTimeOffset(2026, 7, 21, 12, 0, 0, TimeSpan.Zero);
         var firstCreatedAt = now
             .AddDays(-DocumentLimits.DraftRetentionDays)
             .AddMinutes(-501);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(firstCreatedAt, 501);
-        await Scenario.Seed(lineage);
+        var document = DocumentInfrastructureTestData.CreateDocumentWithRevisions(firstCreatedAt, 501);
+        await Scenario.Seed(document);
 
         // Act
         var removedCount = await Scenario.PurgeExpiredDrafts(now, TestContext.Current.CancellationToken);
 
         // Assert
         removedCount.ShouldBe(500);
-        var remaining = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
+        var remaining = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
         var survivor = remaining.ShouldHaveSingleItem();
-        survivor.Revision.ShouldBe(501);
+        survivor.Number.ShouldBe(501);
 
-        var reloaded = await Scenario.GetLineageByDocumentId(
-            survivor.Id,
-            TestContext.Current.CancellationToken);
-        var survivingLineage = reloaded.ShouldNotBeNull();
-        survivingLineage.HighestRevision.ShouldBe(501);
+        var stored = await Scenario.GetDocument(survivor.Id, TestContext.Current.CancellationToken);
+        var reloaded = stored.ShouldNotBeNull();
+        reloaded.Lineage.HighestRevision.ShouldBe(501);
 
-        var nextRevision = survivingLineage.CreateRevision(
-            survivor.Id,
-            DocumentDraftInfrastructureTestData.CreateContent("502"),
-            now,
-            DocumentDraftInfrastructureTestData.CreateAuditContext());
-        nextRevision.IsSuccess.ShouldBeTrue();
-        nextRevision.Value.Revision.ShouldBe(502);
+        var nextRevision = reloaded.Regenerated(
+            survivor.Id, now, DocumentInfrastructureTestData.CreateDraft(reloaded.Lineage.SourceId, "502"));
+        nextRevision.Number.ShouldBe(502);
     }
 
     [Fact]
     public async Task A_stored_raster_data_URI_logo_round_trips_unchanged()
     {
         // Arrange
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
 
         // Act
         await Scenario.Seed(document);
-        var documents = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
+        var documents = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
 
         // Assert
-        var logo = documents.ShouldHaveSingleItem().BrandingLogoUri.ShouldNotBeNull();
+        var logo = documents.ShouldHaveSingleItem().Content.Branding.ShouldNotBeNull().LogoUri.ShouldNotBeNull();
         logo.OriginalString.ShouldBe(DocumentLogoTestData.DataUri.OriginalString);
     }
 
@@ -298,67 +281,53 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task GetById_preserves_persisted_template_field_order()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        DocumentField[] fields =
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        DocumentContentField[] fields =
         [
-            DocumentField.Create("z-template-first", "Template first", "First value", DocumentPrivacyClassification.Public, false).Value,
-            DocumentField.Create("a-template-second", "Template second", "Second value", DocumentPrivacyClassification.Operational, false).Value,
+            new("z-template-first", "Template first", "First value", DocumentPrivacyClassification.Public, IsEditable: false),
+            new("a-template-second", "Template second", "Second value", DocumentPrivacyClassification.Operational, IsEditable: false),
         ];
-        var documentResult = DocumentDraftBuilder.Create(
-            Guid.CreateVersion7(),
-            DocumentType.BookingConfirmationContract,
-            DocumentAudience.Customer,
-            "tour-service-contract",
-            "1",
-            "SOURCE-VERSION",
-            fields,
-            "BRANDING-VERSION",
-            "Viajantes Turismo",
-            null,
-            brandingSourceRevision: 1,
-            now);
-        documentResult.IsSuccess.ShouldBeTrue();
-        var document = documentResult.Value;
+        var document = TravelDocumentBuilder.Create(
+            createdAt: now, draft: TravelDocumentBuilder.Draft(Guid.CreateVersion7(), content: TravelDocumentBuilder.Content(fields)));
         await Scenario.Seed(document);
 
         // Act
-        var reloaded = await Scenario.GetDocumentById(document.Id, TestContext.Current.CancellationToken);
+        var reloaded = await Scenario.GetRevision(document.Latest().Id, TestContext.Current.CancellationToken);
 
         // Assert
-        reloaded.ShouldNotBeNull().ShouldHaveFieldIdsInOrder(["z-template-first", "a-template-second"]);
+        reloaded.ShouldNotBeNull().Content.Sections.SelectMany(section => section.Fields).Select(field => field.Id).ToArray()
+            .ShouldBe(["z-template-first", "a-template-second"]);
     }
 
     [Fact]
     public async Task GetById_projects_the_complete_persisted_document()
     {
         // Arrange
-        var createdAt = new DateTime(2026, 7, 21, 9, 0, 0, DateTimeKind.Utc);
+        var createdAt = new DateTimeOffset(2026, 7, 21, 9, 0, 0, TimeSpan.Zero);
         var updatedAt = createdAt.AddMinutes(1);
         var replacementCreatedAt = createdAt.AddMinutes(2);
         var reviewAt = createdAt.AddMinutes(3);
         var approvedAt = createdAt.AddMinutes(4);
         var finalizedAt = createdAt.AddMinutes(5);
         const string expectedOverride = "Welcome back, traveler";
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(createdAt);
-        var first = lineage.Revisions.ShouldHaveSingleItem();
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.UpdateField(first.Id, "greeting", expectedOverride, updatedAt, auditContext)
-            .IsSuccess.ShouldBeTrue();
-        var replacementContent = DocumentDraftInfrastructureTestData.CreateContent("2");
-        var replacementResult = lineage.CreateRevision(
+        var document = DocumentInfrastructureTestData.CreateDocument(createdAt);
+        var first = document.Latest();
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
+        var replacementDraft = DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "2");
+        await Scenario.Seed(document);
+        var changed = await Scenario.Change(
             first.Id,
-            replacementContent,
-            replacementCreatedAt,
-            auditContext);
-        replacementResult.IsSuccess.ShouldBeTrue();
-        var replacement = replacementResult.Value;
-        lineage.BeginReview(replacement.Id, reviewAt, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.AcknowledgeChanges(replacement.Id, reviewAt, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Approve(replacement.Id, approvedAt, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(replacement.Id, "artifact"u8.ToArray(), finalizedAt, auditContext, TestRenderer.Version)
-            .IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        await Scenario.Seed(lineage);
+            loaded =>
+            {
+                loaded.EditField(first.Id, "greeting", expectedOverride, updatedAt, auditContext).IsSuccess.ShouldBeTrue();
+                var revision = loaded.Regenerated(first.Id, replacementCreatedAt, replacementDraft);
+                loaded.BeginReview(revision.Id, reviewAt).IsSuccess.ShouldBeTrue();
+                loaded.AcknowledgeChanges(revision.Id, auditContext).IsSuccess.ShouldBeTrue();
+                loaded.Approve(revision.Id, approvedAt).IsSuccess.ShouldBeTrue();
+                return loaded.Finalize(revision.Id, "artifact"u8.ToArray(), finalizedAt);
+            },
+            TestContext.Current.CancellationToken);
+        var replacement = changed.Latest();
 
         // Act
         var result = await Scenario.GetDocumentProjectionById(
@@ -368,15 +337,15 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Assert
         var projection = result.ShouldNotBeNull();
         projection.Id.ShouldBe(replacement.Id);
-        projection.BookingId.ShouldBe(replacement.BookingId);
+        projection.BookingId.ShouldBe(document.BookingId);
         projection.Revision.ShouldBe(2);
-        projection.TemplateId.ShouldBe(replacementContent.TemplateId);
-        projection.TemplateVersion.ShouldBe(replacementContent.TemplateVersion);
-        projection.SourceVersion.ShouldBe(replacementContent.SourceVersion);
+        projection.TemplateId.ShouldBe(replacementDraft.Origin.TemplateId);
+        projection.TemplateVersion.ShouldBe(replacementDraft.Origin.TemplateVersion);
+        projection.SourceVersion.ShouldBe(replacementDraft.Origin.SourceVersion);
         projection.Status.ShouldBe(DocumentStatusDto.Finalized);
-        projection.CreatedAt.ShouldBe(replacementCreatedAt);
-        projection.UpdatedAt.ShouldBe(finalizedAt);
-        projection.FinalizedAt.ShouldBe(finalizedAt);
+        projection.CreatedAt.ShouldBe(replacementCreatedAt.UtcDateTime);
+        projection.UpdatedAt.ShouldBe(finalizedAt.UtcDateTime);
+        projection.FinalizedAt.ShouldBe(finalizedAt.UtcDateTime);
         projection.ReplacesDocumentId.ShouldBe(first.Id);
         projection.HasFinalizedArtifact.ShouldBeTrue();
         projection.Fields.Count.ShouldBe(2);
@@ -394,68 +363,54 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task GetByDocumentId_rehydrates_version_and_revision_high_water_marks()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 11, 0, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now);
-        var first = lineage.Revisions.ShouldHaveSingleItem();
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        var secondResult = lineage.CreateRevision(
-            first.Id,
-            DocumentDraftInfrastructureTestData.CreateContent("2"),
-            now.AddMinutes(1),
-            auditContext);
-        secondResult.IsSuccess.ShouldBeTrue();
-        var second = secondResult.Value;
-        lineage.BeginReview(second.Id, now.AddMinutes(2), auditContext).IsSuccess.ShouldBeTrue();
-        lineage.AcknowledgeChanges(second.Id, now.AddMinutes(2), auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Approve(second.Id, now.AddMinutes(3), auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(second.Id, "artifact"u8.ToArray(), now.AddMinutes(4), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateDocument(now);
+        var first = document.Latest();
+        var second = document.Regenerated(
+            first.Id, now.AddMinutes(1), DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "2"));
+        _ = document.Finalized(second.Id, "artifact"u8.ToArray(), now.AddMinutes(4));
+        await Scenario.Seed(document);
 
         // Act
-        var reloaded = await Scenario.GetLineageByDocumentId(second.Id, TestContext.Current.CancellationToken);
-        var reloadedLineage = reloaded.ShouldNotBeNull();
-        var thirdResult = reloadedLineage.CreateRevision(
-            second.Id,
-            DocumentDraftInfrastructureTestData.CreateContent("3"),
-            now.AddMinutes(5),
-            auditContext);
+        var stored = await Scenario.GetDocument(second.Id, TestContext.Current.CancellationToken);
+        var reloaded = stored.ShouldNotBeNull();
+        var third = reloaded.Regenerated(
+            second.Id, now.AddMinutes(5), DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "3"));
 
         // Assert
-        reloadedLineage.HighestFinalizedRevision.ShouldBe(2);
-        reloadedLineage.HighestRevision.ShouldBe(3);
-        reloadedLineage.Version.ShouldBe(1);
-        thirdResult.IsSuccess.ShouldBeTrue();
-        thirdResult.Value.Revision.ShouldBe(3);
+        reloaded.Lineage.HighestFinalizedRevision.ShouldBe(2);
+        reloaded.Lineage.HighestRevision.ShouldBe(3);
+        reloaded.Version.ShouldBe(document.Version);
+        third.Number.ShouldBe(3);
     }
 
     [Fact]
     public async Task GetAuditMetadataById_returns_only_document_audit_identifiers()
     {
         // Arrange
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await Scenario.Seed(document);
 
         // Act
-        var metadata = await Scenario.GetAuditMetadataById(document.Id, TestContext.Current.CancellationToken);
+        var metadata = await Scenario.GetAuditMetadataById(document.Latest().Id, TestContext.Current.CancellationToken);
 
         // Assert
         var auditMetadata = metadata.ShouldNotBeNull();
         auditMetadata.BookingId.ShouldBe(document.BookingId);
-        auditMetadata.Revision.ShouldBe(document.Revision);
+        auditMetadata.Revision.ShouldBe(1);
     }
 
     [Fact]
-    public async Task DocumentLineage_rejects_concurrent_revision_updates()
+    public async Task A_document_rejects_concurrent_revision_updates()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(now);
+        var now = TimeProvider.System.GetUtcNow();
+        var document = DocumentInfrastructureTestData.CreateDocument(now);
         await Scenario.Seed(document);
 
         // Act
-        var conflictDetected = await Scenario.HasConcurrentLineageUpdateConflict(
-            document.Id,
+        var conflictDetected = await Scenario.HasConcurrentUpdateConflict(
+            document.Latest().Id,
             now,
             TestContext.Current.CancellationToken);
 
@@ -468,71 +423,67 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var bookingId = Guid.CreateVersion7();
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var first = DocumentDraftInfrastructureTestData.CreateDraft(now, bookingId);
-        var second = DocumentDraftInfrastructureTestData.CreateDraft(now, bookingId);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var first = DocumentInfrastructureTestData.CreateDocument(now, bookingId);
+        var second = DocumentInfrastructureTestData.CreateDocument(now, bookingId);
 
         // Act
         var errors = await Scenario.SaveInitialRevisionsConcurrently(
             first,
             second,
             TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
+        var persisted = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
         errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException);
-        var document = persisted.ShouldHaveSingleItem(item => item.BookingId == bookingId);
-        document.Revision.ShouldBe(1);
+        var revision = persisted.ShouldHaveSingleItem();
+        revision.Origin.SourceId.ShouldBe(bookingId);
+        revision.Number.ShouldBe(1);
     }
 
     [Fact]
     public async Task Concurrent_regeneration_allocates_exactly_one_revision_two()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now);
-        var initial = lineage.Revisions.ShouldHaveSingleItem();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateDocument(now);
+        var initial = document.Latest();
+        await Scenario.Seed(document);
 
         // Act
         var errors = await Scenario.SaveReplacementRevisionsConcurrently(
             initial.Id,
             now.AddMinutes(1),
             TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
-        var lineageDocuments = persisted
-            .Where(document => document.DocumentLineageId == lineage.Id)
-            .OrderBy(document => document.Revision)
-            .ToArray();
+        var persisted = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
         errors.ShouldHaveSingleItem(error => error is DocumentRevisionConflictException or ConcurrencyConflictException);
-        lineageDocuments.Select(document => document.Revision).ShouldBe([1, 2]);
+        persisted.Select(revision => revision.Number).ShouldBe([1, 2]);
     }
 
     [Fact]
     public async Task Lineage_reads_finalized_metadata_without_hydrating_artifact_bytes()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
 
         // Act
         var ct = TestContext.Current.CancellationToken;
-        var loaded = await Scenario.GetLineageByDocumentId(documentId, ct);
+        var loaded = await Scenario.GetDocument(documentId, ct);
         var sealedContent = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
 
         // Assert
-        var revision = loaded.ShouldNotBeNull().GetRevision(documentId).ShouldNotBeNull();
-        revision.HasAvailableFinalizedArtifact.ShouldBeTrue();
-        revision.FinalizedArtifactName.ShouldBe($"document-{documentId:N}-r1.html");
-        revision.CopyFinalizedArtifactContent().ShouldBeNull();
+        var revision = loaded.ShouldNotBeNull().Revision(documentId);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        revision.Artifact.ShouldNotBeNull().Name.ShouldBe($"document-{documentId:N}-r1.html");
         sealedContent.ShouldNotBeNull().ToArray().ShouldBe("sealed artifact"u8.ToArray());
     }
 
@@ -540,12 +491,12 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task The_artifact_store_rejects_bytes_beyond_the_finalized_artifact_limit()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
         var ct = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
@@ -573,12 +524,12 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
-        lineage.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        await Scenario.Seed(lineage);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = document.Latest().Id;
+        document.Finalize(documentId, "sealed artifact"u8.ToArray(), now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await Scenario.Seed(document);
         var original = await Scenario.ReadFinalizedArtifactContent(documentId, ct);
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
@@ -607,14 +558,23 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var superseded = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
-        var voided = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
-        var active = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
-        var missing = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
-        var draft = DocumentDraftInfrastructureTestData.CreateDraft(now);
-        superseded.Supersede(now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        voided.Void(DocumentVoidReason.AdministrativeVoid, now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var superseded = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var voided = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var active = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var missing = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var draft = DocumentInfrastructureTestData.CreateDocument(now);
+        var superseding = superseded.Regenerated(
+            superseded.Latest().Id, now.AddMinutes(1), DocumentInfrastructureTestData.CreateDraft(superseded.Lineage.SourceId));
+        _ = superseded.Finalized(superseding.Id, "artifact"u8.ToArray(), now.AddMinutes(2));
+        voided.Void(
+            voided.Latest().Id, DocumentVoidReason.AdministrativeVoid, now.AddMinutes(1), DocumentInfrastructureTestData.CreateAuditContext())
+            .IsSuccess.ShouldBeTrue();
+        voided.Lineage.ClearPendingAuditEntries();
+        var supersededId = superseded.Lineage.Revisions[0].Id;
+        var voidedId = voided.Latest().Id;
+        var activeId = active.Latest().Id;
+        var missingId = missing.Latest().Id;
         await Scenario.Seed(superseded, voided, active, missing, draft);
         await using var connection = new NpgsqlConnection(Scenario.ConnectionString);
         await connection.OpenAsync(ct);
@@ -623,31 +583,34 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
             UPDATE "DocumentArtifactBodies" SET "Content" = convert_to('tampered', 'UTF8') WHERE "DocumentId" = @voided;
             DELETE FROM "DocumentArtifactBodies" WHERE "DocumentId" = @missing;
             """, connection);
-        change.Parameters.AddWithValue("voided", voided.Id);
-        change.Parameters.AddWithValue("missing", missing.Id);
+        change.Parameters.AddWithValue("voided", voidedId);
+        change.Parameters.AddWithValue("missing", missingId);
         var changed = await change.ExecuteNonQueryAsync(ct);
         await using var dataSource = NpgsqlDataSource.Create(Scenario.ConnectionString);
         // Act
         var first = await FinalizedArtifactIntegrityReader.ReadPage(dataSource, afterId: null, pageSize: 2, ct);
         var second = await FinalizedArtifactIntegrityReader.ReadPage(dataSource, first[^1].Id, pageSize: 2, ct);
-        var exhausted = await FinalizedArtifactIntegrityReader.ReadPage(dataSource, second[^1].Id, pageSize: 2, ct);
-        var withheldIntact = await Scenario.ReadFinalizedArtifactContent(superseded.Id, ct);
-        var withheldCorrupt = await Scenario.ReadFinalizedArtifactContent(voided.Id, ct);
-        var deliverable = await Scenario.ReadFinalizedArtifactContent(active.Id, ct);
+        var third = await FinalizedArtifactIntegrityReader.ReadPage(dataSource, second[^1].Id, pageSize: 2, ct);
+        var exhausted = await FinalizedArtifactIntegrityReader.ReadPage(dataSource, third[^1].Id, pageSize: 2, ct);
+        var withheldIntact = await Scenario.ReadFinalizedArtifactContent(supersededId, ct);
+        var withheldCorrupt = await Scenario.ReadFinalizedArtifactContent(voidedId, ct);
+        var deliverable = await Scenario.ReadFinalizedArtifactContent(activeId, ct);
 
         // Assert
         changed.ShouldBe(2);
         first.Count.ShouldBe(2);
         second.Count.ShouldBe(2);
+        third.Count.ShouldBe(1);
         exhausted.ShouldBeEmpty();
         PostgreSqlArtifactIntegrityResult[] expected =
         [
-            new(superseded.Id, PostgreSqlArtifactIntegrityStatus.Intact),
-            new(voided.Id, PostgreSqlArtifactIntegrityStatus.DigestMismatch),
-            new(active.Id, PostgreSqlArtifactIntegrityStatus.Intact),
-            new(missing.Id, PostgreSqlArtifactIntegrityStatus.MissingBody)
+            new(supersededId, PostgreSqlArtifactIntegrityStatus.Intact),
+            new(superseding.Id, PostgreSqlArtifactIntegrityStatus.Intact),
+            new(voidedId, PostgreSqlArtifactIntegrityStatus.DigestMismatch),
+            new(activeId, PostgreSqlArtifactIntegrityStatus.Intact),
+            new(missingId, PostgreSqlArtifactIntegrityStatus.MissingBody)
         ];
-        first.Concat(second).ShouldBe(expected.OrderBy(result => result.Id));
+        first.Concat(second).Concat(third).ShouldBe(expected.OrderBy(result => result.Id));
         withheldIntact.ShouldBeNull();
         withheldCorrupt.ShouldBeNull();
         deliverable.ShouldNotBeNull();
@@ -658,20 +621,20 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var finalized = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
-        var draft = DocumentDraftInfrastructureTestData.CreateDraft(now);
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var finalized = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var draft = DocumentInfrastructureTestData.CreateDocument(now);
         await Scenario.Seed(finalized, draft);
 
         // Act
         var initial = await PostgreSqlDocumentStoreScenario.RunArtifactReport(Scenario.ConnectionString, ct);
-        var continued = await PostgreSqlDocumentStoreScenario.RunArtifactReport(Scenario.ConnectionString, ct, "--after", finalized.Id.ToString("D"));
+        var continued = await PostgreSqlDocumentStoreScenario.RunArtifactReport(Scenario.ConnectionString, ct, "--after", finalized.Latest().Id.ToString("D"));
 
         // Assert
         initial.ExitCode.ShouldBe(0);
         initial.StandardError.ShouldBeEmpty();
         initial.StandardOutput.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
-            .ShouldBe(["revision_id\tintegrity", $"{finalized.Id:D}\tIntact"]);
+            .ShouldBe(["revision_id\tintegrity", $"{finalized.Latest().Id:D}\tIntact"]);
         continued.ExitCode.ShouldBe(0);
         continued.StandardOutput.TrimEnd().ShouldBe("revision_id\tintegrity");
     }
@@ -703,54 +666,52 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task Concurrent_finalization_of_one_revision_commits_exactly_once()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await Scenario.Seed(lineage);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var approved = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = approved.Latest().Id;
+        await Scenario.Seed(approved);
 
         // Act
-        var errors = await Scenario.SaveLineageMutationsConcurrently(
+        var errors = await Scenario.SaveMutationsConcurrently(
             documentId,
-            loaded => loaded.Finalize(documentId, "first"u8.ToArray(), now.AddMinutes(1), auditContext, TestRenderer.Version),
-            loaded => loaded.Finalize(documentId, "second"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
+            loaded => loaded.Finalize(documentId, "first"u8.ToArray(), now.AddMinutes(1)),
+            loaded => loaded.Finalize(documentId, "second"u8.ToArray(), now.AddMinutes(2)),
             TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
+        var persisted = await Scenario.GetRevision(documentId, TestContext.Current.CancellationToken);
+        var artifact = await Scenario.ReadFinalizedArtifactContent(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors.Count(error => error is null).ShouldBe(1);
         errors.ShouldHaveSingleItem(error => error is ConcurrencyConflictException or UniqueConstraintViolationException);
-        var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatus.Finalized);
-        var artifact = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
-        artifact.ShouldBeOneOf("first"u8.ToArray(), "second"u8.ToArray());
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        artifact.ShouldNotBeNull().ToArray().ShouldBeOneOf("first"u8.ToArray(), "second"u8.ToArray());
     }
 
     [Fact]
     public async Task Concurrent_field_edit_committed_first_rejects_the_overlapping_finalization()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await Scenario.Seed(lineage);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var approved = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = approved.Latest().Id;
+        await Scenario.Seed(approved);
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
 
         // Act
-        var errors = await Scenario.SaveOverlappingLineageMutations(
+        var errors = await Scenario.SaveOverlappingMutations(
             documentId,
-            loaded => loaded.UpdateField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
-            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
+            loaded => loaded.EditField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
+            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2)),
             TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
+        var persisted = await Scenario.GetRevision(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors[0].ShouldBeNull();
         errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatus.InReview);
+        document.Status.ShouldBe(DocumentLifecycleStatus.InReview);
         document.FinalizedAt.ShouldBeNull();
-        var greeting = document.Fields.Where(field => field.FieldId == "greeting").ShouldHaveSingleItem();
+        var greeting = document.Content.FindField("greeting").ShouldNotBeNull();
         greeting.StaffOverride.ShouldBe("Edited greeting");
         greeting.RenderedValue.ShouldBe("Edited greeting");
         greeting.Value.ShouldBe("Dear customer");
@@ -760,150 +721,77 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task Concurrent_finalization_committed_first_rejects_the_overlapping_field_edit()
     {
         // Arrange
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentDraftInfrastructureTestData.CreateApprovedLineage(now);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        await Scenario.Seed(lineage);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
+        var approved = DocumentInfrastructureTestData.CreateApprovedDocument(now);
+        var documentId = approved.Latest().Id;
+        await Scenario.Seed(approved);
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
 
         // Act
-        var errors = await Scenario.SaveOverlappingLineageMutations(
+        var errors = await Scenario.SaveOverlappingMutations(
             documentId,
-            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2), auditContext, TestRenderer.Version),
-            loaded => loaded.UpdateField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
+            loaded => loaded.Finalize(documentId, "artifact"u8.ToArray(), now.AddMinutes(2)),
+            loaded => loaded.EditField(documentId, "greeting", "Edited greeting", now.AddMinutes(1), auditContext),
             TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocumentById(documentId, TestContext.Current.CancellationToken);
+        var persisted = await Scenario.GetRevision(documentId, TestContext.Current.CancellationToken);
+        var artifact = await Scenario.ReadFinalizedArtifactContent(documentId, TestContext.Current.CancellationToken);
 
         // Assert
         errors[0].ShouldBeNull();
         errors[1].ShouldBeOfType<ConcurrencyConflictException>();
         var document = persisted.ShouldNotBeNull();
-        document.Status.ShouldBe(DocumentStatus.Finalized);
-        document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray().ShouldBe("artifact"u8.ToArray());
-        var greeting = document.Fields.Where(field => field.FieldId == "greeting").ShouldHaveSingleItem();
+        document.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        artifact.ShouldNotBeNull().ToArray().ShouldBe("artifact"u8.ToArray());
+        var greeting = document.Content.FindField("greeting").ShouldNotBeNull();
         greeting.StaffOverride.ShouldBeNull();
         greeting.RenderedValue.ShouldBe("Dear customer");
     }
 
     [Fact]
-    public async Task Concurrent_same_key_generation_persists_one_success_one_conflict_and_no_replay_audit()
+    public async Task Concurrent_same_key_generation_stores_one_document_and_answers_both_requests_with_it()
     {
         // Arrange
-        const string requestMarker = "SYNTHETIC_TEMPLATE_INPUT_942C";
-        var bookingId = Guid.CreateVersion7();
-        var now = new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc);
-        var first = DocumentDraftInfrastructureTestData.CreateDraft(now, bookingId);
-        var second = DocumentDraftInfrastructureTestData.CreateDraft(now, bookingId);
+        var ct = TestContext.Current.CancellationToken;
+        var bookingId = await Scenario.SeedConfirmedBooking(new DateTime(2026, 7, 24, 12, 0, 0, DateTimeKind.Utc), ct);
+        await Scenario.SeedDocumentBranding(ct);
         var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var requestFingerprint = DocumentCommandIdempotency.CreateRequestFingerprint(
-            requestMarker,
-            "1");
 
         // Act
-        var (Attempts, Replay) = await Scenario.GenerateWithSameKeyConcurrently(
-            first,
-            second,
-            key,
-            requestFingerprint,
-            TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
-        var audits = await Scenario.GetDocumentAuditsForBooking(bookingId, TestContext.Current.CancellationToken);
-        var idempotencyState = await Scenario.GetIdempotencyState(
-            bookingId,
-            key,
-            TestContext.Current.CancellationToken);
+        var (attempts, replay) = await Scenario.GenerateWithSameKeyConcurrently(bookingId, key, ct);
+        var persisted = await Scenario.GetRevisions(ct);
+        var audits = await Scenario.GetDocumentAuditsForBooking(bookingId, ct);
+        var idempotencyState = await Scenario.GetIdempotencyState(bookingId, key, ct);
 
         // Assert
-        Attempts.Count(attempt => attempt.IsSuccess).ShouldBe(1);
-        Attempts.ShouldHaveSingleItem(attempt => attempt.IsFailure)
-            .Status.ShouldBe(SharedKernel.Results.ResultStatus.Conflict);
-        var returnedDocumentIds = Attempts
-            .Where(attempt => attempt.IsSuccess)
-            .Select(attempt => attempt.Value)
-            .Append(Replay.Value)
-            .Distinct()
-            .ToArray();
-        returnedDocumentIds.ShouldHaveSingleItem();
-        persisted.ShouldHaveSingleItem(document => document.BookingId == bookingId)
-            .Id.ShouldBe(returnedDocumentIds[0]);
-        var successfulAudit = audits.ShouldHaveSingleItem(audit => audit.Outcome == DocumentAuditOutcome.Succeeded);
-        successfulAudit.Operation.ShouldBe(DocumentAuditOperation.Generate);
-        var rejectedAudit = audits.ShouldHaveSingleItem(audit => audit.Outcome == DocumentAuditOutcome.Rejected);
-        rejectedAudit.Operation.ShouldBe(DocumentAuditOperation.Generate);
-        rejectedAudit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        rejectedAudit.DocumentId.ShouldBeNull();
-        rejectedAudit.BookingId.ShouldBe(bookingId);
-        rejectedAudit.DocumentRevision.ShouldBeNull();
-        var auditJson = JsonSerializer.Serialize(audits);
-        auditJson.ShouldNotContain(requestMarker, StringComparison.Ordinal);
-        auditJson.ShouldNotContain(requestFingerprint, StringComparison.Ordinal);
+        var revision = persisted.ShouldHaveSingleItem();
+        attempts.Select(attempt => attempt.Value).ShouldBe([revision.Id, revision.Id]);
+        replay.Value.ShouldBe(revision.Id);
+        var audit = audits.ShouldHaveSingleItem();
+        audit.Operation.ShouldBe(DocumentAuditOperation.Generate);
+        audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
+        audit.DocumentId.ShouldBe(revision.Id);
         idempotencyState.ShouldBe("Completed");
     }
 
     [Fact]
-    public async Task SaveEntities_translates_duplicate_lineage_constraint()
+    public async Task A_second_document_for_the_booking_and_type_is_a_conflict()
     {
         // Arrange
         var bookingId = Guid.CreateVersion7();
-        var now = new DateTime(2026, 7, 18, 0, 0, 0, DateTimeKind.Utc);
-        var first = DocumentDraftInfrastructureTestData.CreateDraft(now, bookingId);
-        var second = DocumentDraftInfrastructureTestData.CreateDraft(now.AddMinutes(1), bookingId);
+        var now = new DateTimeOffset(2026, 7, 18, 0, 0, 0, TimeSpan.Zero);
+        var first = DocumentInfrastructureTestData.CreateDocument(now, bookingId);
+        var second = DocumentInfrastructureTestData.CreateDocument(now.AddMinutes(1), bookingId);
 
         // Act
         Func<Task> save = async () =>
-            await Scenario.SaveDuplicateRevisions(first, second, TestContext.Current.CancellationToken);
+            await Scenario.SaveDocuments(first, second, TestContext.Current.CancellationToken);
 
         // Assert
         var conflict = await save.ShouldThrow<DocumentRevisionConflictException>();
         var updateException = conflict.InnerException.ShouldBeOfType<UniqueConstraintViolationException>().InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
         postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe("UX_DocumentLineages_BookingId_Type");
-    }
-
-    [Fact]
-    public async Task SaveEntities_translates_duplicate_revision_constraint()
-    {
-        // Arrange
-        var now = new DateTime(2026, 7, 21, 12, 0, 0, DateTimeKind.Utc);
-        var existing = DocumentDraftInfrastructureTestData.CreateDraft(now);
-        await Scenario.Seed(existing);
-        var duplicate = DocumentDraftInfrastructureTestData.CreateDraft(now.AddMinutes(1));
-
-        // Act
-        Func<Task> save = async () => await Scenario.SaveDuplicateRevision(
-            existing.DocumentLineageId,
-            duplicate,
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        var conflict = await save.ShouldThrow<DocumentRevisionConflictException>();
-        var updateException = conflict.InnerException.ShouldBeOfType<UniqueConstraintViolationException>().InnerException.ShouldBeOfType<DbUpdateException>();
-        var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe("UX_DocumentDrafts_DocumentLineageId_Revision");
-    }
-
-    [Fact]
-    public async Task SaveEntities_translates_duplicate_booking_type_revision_constraint()
-    {
-        // Arrange
-        var now = new DateTime(2026, 7, 22, 12, 0, 0, DateTimeKind.Utc);
-        var first = DocumentDraftInfrastructureTestData.CreateDraft(now);
-        var second = DocumentDraftInfrastructureTestData.CreateDraft(now.AddMinutes(1));
-
-        // Act
-        Func<Task> save = async () => await Scenario.SaveDuplicateBookingTypeRevision(
-            first,
-            second,
-            TestContext.Current.CancellationToken);
-
-        // Assert
-        var conflict = await save.ShouldThrow<DocumentRevisionConflictException>();
-        var updateException = conflict.InnerException.ShouldBeOfType<UniqueConstraintViolationException>().InnerException.ShouldBeOfType<DbUpdateException>();
-        var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe("UX_DocumentDrafts_BookingId_Type_Revision");
+        postgresException.ConstraintName.ShouldBe(TravelDocumentSchema.BookingUniqueIndex);
     }
 
     [Fact]
@@ -922,39 +810,25 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     }
 
     [Fact]
-    public async Task SaveEntities_rejects_multiple_active_finalized_revisions_in_one_lineage()
+    public async Task The_document_schema_rejects_two_active_finalized_revisions_of_one_document()
     {
         // Arrange
-        var bookingId = Guid.CreateVersion7();
-        var now = new DateTime(2026, 7, 18, 0, 0, 0, DateTimeKind.Utc);
-        var first = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now, bookingId);
-        var secondResult = first.CreateReplacement(
-            new DocumentDraftContent(
-                "tour-service-contract", "2", Guid.CreateVersion7().ToString("N"), first.Fields, Guid.CreateVersion7().ToString("N"),
-                "Viajantes Turismo", DocumentLogoTestData.DataUri, "#000000", "#000000", "#ffffff", "#000000",
-                "system-ui, sans-serif", "system-ui, sans-serif", "Viajantes Turismo")
-            {
-                BrandingSourceRevision = 1,
-                TravelerCustomerIds = first.TravelerCustomerIds,
-            },
-            first.Revision + 1,
-            now.AddMinutes(1));
-        secondResult.IsSuccess.ShouldBeTrue();
-        var second = secondResult.Value;
-        second.BeginReview(now).IsSuccess.ShouldBeTrue();
-        second.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
-        second.Approve(now).IsSuccess.ShouldBeTrue();
-        second.Finalize("second"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
+        var ct = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 7, 18, 0, 0, 0, TimeSpan.Zero);
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
+        var superseded = document.Latest();
+        var active = document.Regenerated(
+            superseded.Id, now.AddMinutes(1), DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "2"));
+        _ = document.Finalized(active.Id, "second"u8.ToArray(), now.AddMinutes(2));
+        await Scenario.Seed(document);
 
         // Act
-        Func<Task> save = async () =>
-            await Scenario.SaveDuplicateRevisions(first, second, TestContext.Current.CancellationToken);
+        Func<Task> reactivate = () => Scenario.ForceFinalizedStatus(superseded.Id, ct);
 
         // Assert
-        var conflict = await save.ShouldThrow<DocumentRevisionConflictException>();
-        var postgresException = conflict.InnerException.ShouldBeOfType<PostgresException>();
-        postgresException.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
-        postgresException.ConstraintName.ShouldBe("UQ_DocumentDrafts_ActiveFinalizedLineage");
+        var rejected = await reactivate.ShouldThrow<PostgresException>();
+        rejected.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
+        rejected.ConstraintName.ShouldBe("UQ_revisions_ActiveFinalizedLineage");
     }
 
     [Theory]
@@ -963,7 +837,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task SaveEntities_rejects_documents_for_pending_and_missing_bookings(BookingStatus? bookingStatus)
     {
         // Arrange
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
 
         // Act
         Func<Task> save = async () =>
@@ -974,7 +848,7 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         var updateException = conflict.InnerException.ShouldBeOfType<DbUpdateException>();
         var postgresException = updateException.InnerException.ShouldBeOfType<PostgresException>();
         postgresException.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        postgresException.ConstraintName.ShouldBe("CK_DocumentDrafts_BookingEligibility");
+        postgresException.ConstraintName.ShouldBe(TravelDocumentSchema.BookingEligibilityConstraint);
     }
 
     [Theory]
@@ -983,11 +857,11 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
     public async Task SaveEntities_accepts_documents_for_eligible_bookings(BookingStatus bookingStatus)
     {
         // Arrange
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
 
         // Act
         await Scenario.SaveDocumentForBookingStatus(document, bookingStatus, TestContext.Current.CancellationToken);
-        var persisted = await Scenario.GetDocumentById(document.Id, TestContext.Current.CancellationToken);
+        var persisted = await Scenario.GetDocument(document.Latest().Id, TestContext.Current.CancellationToken);
 
         // Assert
         persisted.ShouldNotBeNull().Id.ShouldBe(document.Id);
@@ -999,44 +873,39 @@ public sealed class DocumentStorePostgreSqlTests(PostgreSqlTestServerFixture fix
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
-        var lineage = DocumentDraftInfrastructureTestData.CreateTourLineage(TimeProvider.System.GetUtcNow().UtcDateTime, tourId);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var document = DocumentInfrastructureTestData.CreateTourDocument(TimeProvider.System.GetUtcNow(), tourId);
 
         // Act
-        await Scenario.SaveTourDocument(lineage, ct);
-        var persisted = await Scenario.GetDocumentById(documentId, ct);
+        await Scenario.SaveTourDocument(document, ct);
+        var persisted = await Scenario.GetDocument(document.Latest().Id, ct);
 
         // Assert
-        var revision = persisted.ShouldNotBeNull();
-        revision.TourId.ShouldBe(tourId);
-        revision.BookingId.ShouldBeNull();
+        var stored = persisted.ShouldNotBeNull();
+        stored.TourId.ShouldBe(tourId);
+        stored.BookingId.ShouldBeNull();
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    public async Task The_document_schema_rejects_a_source_naming_both_or_neither_booking_and_tour(bool lineageRow, bool namesBoth)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_document_schema_rejects_a_source_naming_both_or_neither_booking_and_tour(bool namesBoth)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tourId = Guid.CreateVersion7();
-        var lineage = DocumentDraftInfrastructureTestData.CreateTourLineage(TimeProvider.System.GetUtcNow().UtcDateTime, tourId);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var id = lineageRow ? lineage.Id : documentId;
-        await Scenario.SaveTourDocument(lineage, ct);
+        var document = DocumentInfrastructureTestData.CreateTourDocument(TimeProvider.System.GetUtcNow(), tourId);
+        await Scenario.SaveTourDocument(document, ct);
         Guid? bookingId = namesBoth ? Guid.CreateVersion7() : null;
         Guid? storedTourId = namesBoth ? tourId : null;
 
         // Act
-        var update = () => Scenario.UpdateDocumentSource(lineageRow, id, bookingId, storedTourId, ct);
+        var update = () => Scenario.UpdateDocumentSource(document.Id, bookingId, storedTourId, ct);
 
         // Assert
         var rejected = await update.ShouldThrow<PostgresException>();
         rejected.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
-        rejected.ConstraintName.ShouldBe(lineageRow ? DocumentDraftSchema.LineageSourceConstraint : DocumentDraftSchema.DraftSourceConstraint);
-        var stored = await Scenario.GetDocumentById(documentId, ct);
+        rejected.ConstraintName.ShouldBe(TravelDocumentSchema.SourceConstraint);
+        var stored = await Scenario.GetDocument(document.Latest().Id, ct);
         stored.ShouldNotBeNull().TourId.ShouldBe(tourId);
     }
 }

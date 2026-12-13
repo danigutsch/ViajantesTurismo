@@ -29,6 +29,7 @@ using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Infrastructure.Privacy;
 using ViajantesTurismo.Admin.Infrastructure.Staff;
 using ViajantesTurismo.Admin.Infrastructure.Tours;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Resources;
@@ -84,7 +85,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         services.AddScoped<ISubjectRequestCaseStore, SubjectRequestCaseStore>();
         services.AddScoped<ISubjectRecordStore, SubjectRecordStore>();
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
-        services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddDocumentPersistence();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();
         services.AddScoped<IDocumentHoldReleaseStore, DocumentHoldReleaseStore>();
@@ -96,15 +97,14 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         return new SubjectRequestPostgreSqlSession(services.BuildServiceProvider());
     }
 
-    /// <summary>Stores a lineage.</summary>
-    /// <param name="lineage">The lineage.</param>
+    /// <summary>Stores a document.</summary>
+    /// <param name="document">The document.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
-    public async Task Seed(DocumentLineage lineage, CancellationToken ct)
+    public async Task Seed(TravelDocument document, CancellationToken ct)
     {
         await using var scope = _provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
-        context.DocumentLineages.Add(lineage);
-        await context.SaveEntities(ct);
+        await DocumentInfrastructureTestData.Store(context, document, ct);
     }
 
     /// <summary>Places a hold on a lineage through the real hold store.</summary>
@@ -219,22 +219,21 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
     public async Task<Result> ChangePrincipalBike(Guid bookingId, Guid companionId, CancellationToken ct) =>
         await Send(new UpdateBookingDetailsCommand(bookingId, RoomTypeDto.DoubleOccupancy, BikeTypeDto.EBike, companionId, BikeTypeDto.Regular), ct);
 
-    /// <summary>Adds the next revision to a stored lineage, generated for the given travelers.</summary>
-    /// <param name="documentId">Any revision of the lineage; the new revision replaces it.</param>
+    /// <summary>Adds the next revision to a stored document, generated for the given travelers.</summary>
+    /// <param name="documentId">Any revision of the document; the new revision replaces it.</param>
     /// <param name="travelerCustomerIds">The travelers of the booking when the revision is generated.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
     public async Task AddRevision(Guid documentId, IReadOnlyList<Guid> travelerCustomerIds, CancellationToken ct)
     {
         await using var scope = _provider.CreateAsyncScope();
-        var lineage = await scope.ServiceProvider.GetRequiredService<IDocumentStore>().GetByDocumentId(documentId, ct)
-            ?? throw new InvalidOperationException("The hosted lineage was not found.");
-        var content = DocumentDraftInfrastructureTestData.CreateContent("3", travelerCustomerIds);
-        if (lineage.CreateRevision(documentId, content, TimeProvider.System.GetUtcNow().UtcDateTime, DocumentDraftInfrastructureTestData.CreateAuditContext()).IsFailure)
-        {
-            throw new InvalidOperationException("The hosted revision could not be added.");
-        }
-
-        await scope.ServiceProvider.GetRequiredService<AdminWriteDbContext>().SaveEntities(ct);
+        var store = scope.ServiceProvider.GetRequiredService<IDocumentStore>();
+        var document = await store.GetByDocumentId(documentId, ct)
+            ?? throw new InvalidOperationException("The hosted document was not found.");
+        _ = document.Regenerated(
+            documentId,
+            TimeProvider.System.GetUtcNow(),
+            DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, "3", travelerCustomerIds));
+        await store.Save(document, ct);
     }
 
     /// <summary>Reads a customer and the notes of a booking after a change.</summary>

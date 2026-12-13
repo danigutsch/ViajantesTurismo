@@ -1,3 +1,5 @@
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -9,13 +11,13 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 internal static class ContractDraftSourceTestData
 {
     /// <summary>Creates the current tour service contract draft with a fixed usable branding snapshot.</summary>
-    public static Result<DocumentDraftContent> CreateDraft(GetBookingDto booking, GetTourDto tour) =>
+    public static Result<TravelDocumentDraft> CreateDraft(GetBookingDto booking, GetTourDto tour) =>
         ContractDocumentDraftFactory.Create(
             booking,
             tour,
             DocumentTemplates.TourServiceContract,
             DocumentBrandingSnapshotFactory.FromProjection(
-                DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1)));
+                DocumentBrandingTestData.ProjectionMatching(DocumentBrandingTestData.CreateSettings(), 1)));
 
     /// <summary>Replaces one named traveler or tour source value.</summary>
     /// <param name="booking">The booking to vary.</param>
@@ -33,9 +35,9 @@ internal static class ContractDraftSourceTestData
 
     /// <summary>Asserts one source-bound, non-editable personal-data field.</summary>
     public static void ShouldBeSourceBoundPersonalData(
-        IReadOnlyList<DocumentField> fields, string fieldId, string label, string value)
+        IReadOnlyList<DocumentContentField> fields, string fieldId, string label, string value)
     {
-        var field = fields.ShouldHaveSingleItem(item => item.FieldId == fieldId);
+        var field = fields.ShouldHaveSingleItem(item => item.Id == fieldId);
         field.Label.ShouldBe(label);
         field.Value.ShouldBe(value);
         field.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);

@@ -1,12 +1,11 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Api;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -31,19 +30,18 @@ public sealed class SingleAdminContractDraftWorkflowTests
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
         var sources = new FakeQueryService(booking, tour);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var soleAdmin = DocumentAuditTestData.CreateContext();
         var generate = new GenerateContractDraftCommandHandler(
             sources,
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
-        var beginReview = new BeginDocumentReviewCommandHandler(store, unitOfWork, TimeProvider.System);
-        var updateField = new UpdateDocumentFieldCommandHandler(store, unitOfWork, TimeProvider.System);
+            DocumentIdempotencyTestData.Create());
+        var beginReview = new BeginDocumentReviewCommandHandler(store, TimeProvider.System);
+        var updateField = new UpdateDocumentFieldCommandHandler(store, TimeProvider.System);
         var approve = new ApproveDocumentCommandHandler(
-            store, unitOfWork, TimeProvider.System, new DocumentSourceVersionReader(sources));
+            store, TimeProvider.System, new DocumentSourceVersionReader(sources));
 
         // Act
         var generated = await generate.Handle(
@@ -61,13 +59,14 @@ public sealed class SingleAdminContractDraftWorkflowTests
         reviewed.IsSuccess.ShouldBeTrue();
         edited.IsSuccess.ShouldBeTrue();
         approved.IsSuccess.ShouldBeTrue();
-        var document = store.Documents[documentId];
-        document.Status.ShouldBe(DocumentStatus.Approved);
-        document.Fields.ShouldContain(field => field.FieldId == "primary-traveler-name" && field.Value == "Ada Lovelace");
-        document.Fields.ShouldContain(field => field.FieldId == "primary-traveler-bike-type");
-        document.Fields.ShouldContain(field => field.FieldId == "companion-traveler-1-name" && field.Value == "Charles Babbage");
-        document.Fields.ShouldContain(field => field.FieldId == "companion-traveler-1-bike-type");
-        document.Fields.ShouldHaveSingleItem(field => field.FieldId == "greeting").RenderedValue.ShouldBe("Dear Ada and Charles,");
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(4);
+        var document = store.AddedDocuments.ShouldHaveSingleItem();
+        document.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        var fields = document.ReviewedFields();
+        fields.ShouldContain(field => field.Id == "primary-traveler-name" && field.Value == "Ada Lovelace");
+        fields.ShouldContain(field => field.Id == "primary-traveler-bike-type");
+        fields.ShouldContain(field => field.Id == "companion-traveler-1-name" && field.Value == "Charles Babbage");
+        fields.ShouldContain(field => field.Id == "companion-traveler-1-bike-type");
+        fields.ShouldHaveSingleItem(field => field.Id == "greeting").RenderedValue.ShouldBe("Dear Ada and Charles,");
+        store.SaveCount.ShouldBe(4);
     }
 }

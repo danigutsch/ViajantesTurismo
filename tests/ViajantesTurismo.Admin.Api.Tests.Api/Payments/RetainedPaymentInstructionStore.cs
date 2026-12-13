@@ -1,6 +1,6 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Application.Payments;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 
@@ -33,7 +33,7 @@ internal sealed class RetainedPaymentInstructionStore(PaymentInstructionSnapshot
         Task.FromResult(documentId == snapshot.DocumentId ? snapshot : null);
 
     /// <inheritdoc />
-    public Task SaveSnapshot(DocumentDraft document, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct) =>
+    public Task SaveSnapshot(DocumentRevision revision, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct) =>
         throw new InvalidOperationException("Unexpected write in HTTP boundary test.");
 
     /// <inheritdoc />

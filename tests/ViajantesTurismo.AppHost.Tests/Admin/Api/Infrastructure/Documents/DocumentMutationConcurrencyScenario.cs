@@ -32,7 +32,7 @@ internal sealed class DocumentMutationConcurrencyScenario : IAsyncDisposable
         {
             await lookupConnection.OpenAsync(ct);
             await using var command = new NpgsqlCommand(
-                "SELECT \"DocumentLineageId\" FROM \"DocumentDrafts\" WHERE \"Id\" = @documentId;");
+                "SELECT \"LineageId\" FROM document_workflow.revisions WHERE \"Id\" = @documentId;");
             command.Connection = lookupConnection;
             command.Parameters.AddWithValue("documentId", documentId);
             var lineageIdValue = await command.ExecuteScalarAsync(ct);
@@ -67,7 +67,7 @@ internal sealed class DocumentMutationConcurrencyScenario : IAsyncDisposable
     {
         await using var command = dataSource.CreateCommand(
             $"""
-            DROP TRIGGER IF EXISTS "{triggerName}" ON "DocumentLineages";
+            DROP TRIGGER IF EXISTS "{triggerName}" ON document_workflow.lineages;
             DROP FUNCTION IF EXISTS "{functionName}"();
             """);
         _ = await command.ExecuteNonQueryAsync(CancellationToken.None);
@@ -92,7 +92,7 @@ internal sealed class DocumentMutationConcurrencyScenario : IAsyncDisposable
             $$;
 
             CREATE TRIGGER "{triggerName}"
-            BEFORE UPDATE ON "DocumentLineages"
+            BEFORE UPDATE ON document_workflow.lineages
             FOR EACH ROW
             EXECUTE FUNCTION "{functionName}"();
             """);

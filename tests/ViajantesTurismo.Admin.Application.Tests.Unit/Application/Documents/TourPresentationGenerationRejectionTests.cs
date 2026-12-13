@@ -1,9 +1,9 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -39,15 +39,14 @@ public sealed class TourPresentationGenerationRejectionTests
             _ => (DocumentTemplates.TourPresentation.Id, DocumentTemplates.TourPresentation.Version),
         };
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateTourPresentationCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour),
             store,
             rejection == "branding"
                 ? DocumentBrandingTestData.Projection(null)
-                : DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+                : DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
         var command = new GenerateTourPresentationCommand(
             tour.Id, templateId, templateVersion, DocumentAuditTestData.CreateContext(), AudienceDocumentTestData.Key());
 
@@ -56,8 +55,8 @@ public sealed class TourPresentationGenerationRejectionTests
 
         // Assert
         result.Status.ShouldBe(expectedStatus);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(expectedReason);
         audit.TourId.ShouldBe(tour.Id);
@@ -115,17 +114,22 @@ public sealed class TourPresentationGenerationRejectionTests
     }
 
     [Fact]
-    public void Rendering_a_revision_whose_template_version_is_not_registered_is_rejected()
+    public async Task Approving_a_revision_whose_template_version_is_not_registered_is_rejected()
     {
         // Arrange
-        var draft = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime, templateVersion: "99");
+        var document = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow(), templateVersion: "99");
+        var store = new FakeDocumentStore();
+        store.Add(document);
+        var handler = new ApproveDocumentCommandHandler(store, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        document.BeginReview(document.Latest().Id, TimeProvider.System.GetUtcNow()).IsSuccess.ShouldBeTrue();
 
         // Act
-        var result = DocumentArtifactRenderer.Render(draft, TestContext.Current.CancellationToken);
+        var result = await handler.Handle(
+            new ApproveDocumentCommand(document.Latest().Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.TemplateChangedSinceDraft().ErrorDetails?.Detail);
+        document.Latest().Status.ShouldBe(DocumentLifecycleStatus.InReview);
     }
 
     [Fact]

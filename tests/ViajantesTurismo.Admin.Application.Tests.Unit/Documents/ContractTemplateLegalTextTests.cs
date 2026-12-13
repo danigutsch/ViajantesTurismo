@@ -1,6 +1,8 @@
+using SharedKernel.DocumentRendering;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -69,10 +71,13 @@ public sealed class ContractTemplateLegalTextTests
         var legalText = DocumentTemplates.TourServiceContract.LegalText.ShouldNotBeNull();
 
         // Act
-        var fields = DocumentTemplates.TourServiceContract.CreateLegalClauseFields().Value;
+        var content = DocumentTemplates.TourServiceContract.CreateContent([TravelDocumentBuilder.Greeting("Dear customer")], TravelDocumentBuilder.Branding).Value;
+        var fields = legalText.Clauses.Select(clause => content.FindField(clause.FieldId).ShouldNotBeNull()).ToList();
 
         // Assert
-        fields.Select(field => field.FieldId).ShouldBe(legalText.Clauses.Select(clause => $"legal-clause-{clause.Id}"));
+        legalText.Clauses.Select(clause => clause.FieldId).ShouldBe(legalText.Clauses.Select(clause => $"legal-clause-{clause.Id}"));
+        var terms = content.Sections.ShouldHaveSingleItem(section => section.Fields.Contains(fields[0]));
+        terms.Fields.SequenceEqual(fields).ShouldBeTrue();
         fields.Select(field => field.Label).ShouldBe(legalText.Clauses.Select(clause => clause.Heading));
         fields.Select(field => field.Value).ShouldBe(legalText.Clauses.Select(clause => clause.Text));
         fields.ShouldNotContain(field => field.IsEditable || field.PrivacyClassification != DocumentPrivacyClassification.Public);
@@ -85,7 +90,7 @@ public sealed class ContractTemplateLegalTextTests
         var template = DocumentTemplateTestData.Template("1", DocumentTemplateApprovalState.Approved, legalText: null);
 
         // Act
-        var result = template.CreateLegalClauseFields();
+        var result = template.CreateContent([TravelDocumentBuilder.Greeting("Dear customer")], TravelDocumentBuilder.Branding);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
@@ -102,7 +107,7 @@ public sealed class ContractTemplateLegalTextTests
         var template = DocumentTemplateTestData.Template("1", DocumentTemplateApprovalState.Approved, pending);
 
         // Act
-        var result = template.CreateLegalClauseFields();
+        var result = template.CreateContent([TravelDocumentBuilder.Greeting("Dear customer")], TravelDocumentBuilder.Branding);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);

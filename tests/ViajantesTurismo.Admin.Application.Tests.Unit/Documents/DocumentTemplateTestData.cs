@@ -1,3 +1,5 @@
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
@@ -37,6 +39,6 @@ internal static class DocumentTemplateTestData
         ("2", DocumentTemplateApprovalState.Approved));
 
     /// <summary>Creates a classified operational field with the given identifier.</summary>
-    public static DocumentField Field(string fieldId) =>
-        DocumentField.Create(fieldId, fieldId, "value", DocumentPrivacyClassification.Operational, false).Value;
+    public static DocumentContentField Field(string fieldId) =>
+        new(fieldId, fieldId, "value", DocumentPrivacyClassification.Operational, IsEditable: false);
 }

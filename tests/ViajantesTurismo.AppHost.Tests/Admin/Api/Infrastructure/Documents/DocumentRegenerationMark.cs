@@ -18,12 +18,12 @@ internal static class DocumentRegenerationMark
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
         await using var command = dataSource.CreateCommand(
             """
-            UPDATE "DocumentLineages" AS lineage
-            SET "RegenerationRequiredRevisionId" = draft."Id",
-                "HighestFinalizedRevision" = GREATEST(lineage."HighestFinalizedRevision", draft."Revision"),
+            UPDATE document_workflow.lineages AS lineage
+            SET "RegenerationRequiredRevisionId" = revision."Id",
+                "HighestFinalizedRevision" = GREATEST(lineage."HighestFinalizedRevision", revision."Number"),
                 "Version" = lineage."Version" + 1
-            FROM "DocumentDrafts" AS draft
-            WHERE draft."Id" = @revisionId AND lineage."Id" = draft."DocumentLineageId";
+            FROM document_workflow.revisions AS revision
+            WHERE revision."Id" = @revisionId AND lineage."Id" = revision."LineageId";
             """);
         command.Parameters.AddWithValue("revisionId", revisionId);
         return await command.ExecuteNonQueryAsync(ct);

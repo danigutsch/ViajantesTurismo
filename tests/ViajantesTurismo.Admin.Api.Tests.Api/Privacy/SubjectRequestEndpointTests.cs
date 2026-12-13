@@ -1,6 +1,6 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Staff;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing;
@@ -21,7 +21,7 @@ public sealed class SubjectRequestEndpointTests
         var services = new SubjectRequestTestServices();
         var customer = EntityBuilders.BuildCustomer(null);
         services.Customers.Seed(customer);
-        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null);
+        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null);
         services.Records.Link(customer.Id, draft);
         await using var factory = services.CreateHost();
         using var client = factory.CreateClient();
@@ -57,7 +57,7 @@ public sealed class SubjectRequestEndpointTests
         var services = new SubjectRequestTestServices();
         var customer = EntityBuilders.BuildCustomer(null);
         services.Customers.Seed(customer);
-        services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null));
+        services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null));
         var now = SubjectRequestTestData.Now;
         services.Staff.Add(StaffMember.RegisterInitial("test-user", "Ana", now).Value);
         services.Staff.Add(StaffMember.Register(Guid.CreateVersion7(), "staff-0002", "Bruno", "test-user", now, ActiveStaff.Of(["test-user"])).Value);
@@ -89,7 +89,7 @@ public sealed class SubjectRequestEndpointTests
         var services = new SubjectRequestTestServices();
         var customer = EntityBuilders.BuildCustomer(null);
         services.Customers.Seed(customer);
-        services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.Finalized, SubjectRequestTestData.Now.UtcDateTime));
+        services.Records.Link(customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.Finalized, SubjectRequestTestData.Now));
         await using var factory = services.CreateHost();
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");

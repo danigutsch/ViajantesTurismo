@@ -1,6 +1,6 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Application.Payments;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
@@ -39,32 +39,31 @@ internal sealed class InMemoryPaymentInstructionStore(FakeDocumentStore document
     /// <inheritdoc />
     public async Task<(long Version, bool IsRetired)?> GetDocumentState(Guid documentId, CancellationToken ct)
     {
-        var lineage = await documents.GetByDocumentId(documentId, ct);
-        var revision = lineage?.GetRevision(documentId);
-        return lineage is null || revision is null ? null : (lineage.Version, revision.IsRetired);
+        var document = await documents.GetByDocumentId(documentId, ct);
+        var revision = document?.Lineage.GetRevision(documentId);
+        return document is null || revision is null ? null : (document.Version, revision.IsRetired);
     }
 
     /// <summary>Returns the stored snapshot with the revision's current finalization instant.</summary>
-    public Task<PaymentInstructionSnapshot?> GetSnapshot(Guid documentId, CancellationToken ct)
+    public async Task<PaymentInstructionSnapshot?> GetSnapshot(Guid documentId, CancellationToken ct)
     {
         if (!_snapshots.TryGetValue(documentId, out var snapshot))
         {
-            return Task.FromResult<PaymentInstructionSnapshot?>(null);
+            return null;
         }
 
-        DateTimeOffset? finalizedAt = documents.Documents.GetValueOrDefault(documentId)?.FinalizedAt is { } finalized ? new DateTimeOffset(finalized, TimeSpan.Zero) : null;
-        return Task.FromResult<PaymentInstructionSnapshot?>(snapshot with
+        var document = await documents.GetByDocumentId(documentId, ct);
+        return snapshot with
         {
-            FinalizedAt = finalizedAt
-        });
+            FinalizedAt = document?.Lineage.GetRevision(documentId)?.FinalizedAt
+        };
     }
 
-    /// <summary>Stores the snapshot and indexes the revision, as the tracked lineage would be after the command commits.</summary>
-    public Task SaveSnapshot(DocumentDraft document, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct)
+    /// <inheritdoc />
+    public Task SaveSnapshot(DocumentRevision revision, FrozenPaymentInstruction terms, PaymentAccount account, string actorId, DateTimeOffset now, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        _snapshots.Add(document.Id, new PaymentInstructionSnapshot(document.Id, document.Revision, terms, account.Current.Recipient, actorId, now));
-        documents.Documents[document.Id] = document;
+        _snapshots.Add(revision.Id, new PaymentInstructionSnapshot(revision.Id, revision.Number, terms, account.Current.Recipient, actorId, now));
         return Task.CompletedTask;
     }
 
@@ -97,10 +96,8 @@ internal sealed class InMemoryPaymentInstructionStore(FakeDocumentStore document
     }
 
     /// <summary>Returns the finalized artifact bytes unless the artifact was made unreadable.</summary>
-    public Task<byte[]?> GetArtifact(Guid documentId, CancellationToken ct) =>
-        Task.FromResult(!ArtifactUnreadable && documents.Documents.GetValueOrDefault(documentId) is { HasAvailableFinalizedArtifact: true } document
-            ? document.CopyFinalizedArtifactContent()?.ToArray()
-            : null);
+    public async Task<byte[]?> GetArtifact(Guid documentId, CancellationToken ct) =>
+        ArtifactUnreadable ? null : (await documents.ReadFinalizedArtifactContent(documentId, ct))?.ToArray();
 
     private Guid[] IdsFor(Guid bookingId) =>
         [.. _snapshots.Values.Where(snapshot => snapshot.Terms.BookingId == bookingId).OrderByDescending(snapshot => snapshot.Revision).Select(snapshot => snapshot.DocumentId)];

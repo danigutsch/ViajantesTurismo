@@ -139,8 +139,11 @@ public sealed class PaymentInstructionPostgreSqlTests(PostgreSqlTestServerFixtur
         var (recordedFinalization, sealedSha256) = await restarted.ReadRecordedFinalization(documentId, ct);
         recordedFinalization.ContentSha256.ShouldBe(sealedSha256.ShouldNotBeNull());
         recordedFinalization.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
+        var beforeDownload = await restarted.Instructions.GetById(documentId, ct);
         var downloaded = await restarted.Instructions.Download(documentId, "owner", ct);
         downloaded.IsSuccess.ShouldBeTrue();
+        var afterDownload = await restarted.Instructions.GetById(documentId, ct);
+        afterDownload.ShouldNotBeNull().DocumentVersion.ShouldBe(beforeDownload.ShouldNotBeNull().DocumentVersion);
         var provenance = await restarted.ReadArtifactProvenance(documentId, ct);
         var engineVersion = typeof(HtmlDocumentRenderer).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;

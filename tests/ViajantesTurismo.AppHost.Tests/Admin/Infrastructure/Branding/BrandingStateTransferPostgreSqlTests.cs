@@ -38,7 +38,7 @@ public sealed class BrandingStateTransferPostgreSqlTests(PostgreSqlTestServerFix
         projection.BrandName.ShouldBe("Viajantes ponta a ponta");
         snapshot.IsSuccess.ShouldBeTrue();
         snapshot.Value.SourceRevision.ShouldBe(1);
-        snapshot.Value.PrimaryColor.ShouldBe("#112233");
-        snapshot.Value.LogoUri.ShouldBeNull();
+        snapshot.Value.Snapshot.PrimaryColor.ShouldBe("#112233");
+        snapshot.Value.Snapshot.LogoUri.ShouldBeNull();
     }
 }

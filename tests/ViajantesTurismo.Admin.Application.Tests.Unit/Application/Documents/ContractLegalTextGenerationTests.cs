@@ -22,7 +22,7 @@ public sealed class ContractLegalTextGenerationTests
             ? DocumentLegalTextTestData.Create(approvalState: DocumentLegalTextApprovalState.NotApproved).Value
             : null;
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var (handler, store, unitOfWork) = ContractLegalTextTestData.GenerateHandler(
+        var (handler, store) = ContractLegalTextTestData.GenerateHandler(
             ContractLegalTextTestData.Sources(tourData), tourData, ContractLegalTextTestData.RegistryWith(legalText));
         var command = ContractLegalTextTestData.VersionOneCommand(tourData.BookingId);
 
@@ -32,8 +32,8 @@ public sealed class ContractLegalTextGenerationTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["legalText"]);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
         DocumentAuditRecord.Create(
@@ -47,7 +47,7 @@ public sealed class ContractLegalTextGenerationTests
         // Arrange
         var template = DocumentTemplateTestData.Template("1", DocumentTemplateApprovalState.Approved, legalText: null);
         var branding = DocumentBrandingSnapshotFactory.FromProjection(
-            DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1));
+            DocumentBrandingTestData.ProjectionMatching(DocumentBrandingTestData.CreateSettings(), 1));
 
         // Act
         var result = ContractDocumentDraftFactory.Create(DtoBuilders.BuildBookingDto(), DtoBuilders.BuildTourDto(), template, branding);
@@ -63,11 +63,11 @@ public sealed class ContractLegalTextGenerationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
-        var (generate, store, unitOfWork) = ContractDraftRequiredSourceTestData.CreateHandler(
+        var (generate, store) = ContractDraftRequiredSourceTestData.CreateHandler(
             ContractLegalTextTestData.Sources(tourData), tourData);
         var soleAdmin = DocumentAuditTestData.CreateContext();
-        var beginReview = new BeginDocumentReviewCommandHandler(store, unitOfWork, TimeProvider.System);
-        var updateField = new UpdateDocumentFieldCommandHandler(store, unitOfWork, TimeProvider.System);
+        var beginReview = new BeginDocumentReviewCommandHandler(store, TimeProvider.System);
+        var updateField = new UpdateDocumentFieldCommandHandler(store, TimeProvider.System);
         var legalText = DocumentTemplates.TourServiceContract.LegalText.ShouldNotBeNull();
         var clause = legalText.Clauses[0];
 
@@ -85,10 +85,9 @@ public sealed class ContractLegalTextGenerationTests
         edited.Status.ShouldBe(ResultStatus.Conflict);
         edited.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.FieldIsNotEditable(clause.FieldId).ErrorDetails?.Detail);
         editCommand.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        var fields = store.Documents[generated.Value].Fields.OrderBy(field => field.SortOrder).ToList();
-        fields.TakeLast(legalText.Clauses.Count).Select(field => field.FieldId)
-            .ShouldBe(legalText.Clauses.Select(item => item.FieldId));
-        var clauseField = fields.ShouldHaveSingleItem(field => field.FieldId == clause.FieldId);
+        var content = store.AddedDocuments.ShouldHaveSingleItem().Revision(generated.Value).Content;
+        content.Sections[1].Fields.Select(field => field.Id).ShouldBe(legalText.Clauses.Select(item => item.FieldId));
+        var clauseField = content.FindField(clause.FieldId).ShouldNotBeNull();
         clauseField.IsEditable.ShouldBeFalse();
         clauseField.StaffOverride.ShouldBeNull();
         clauseField.RenderedValue.ShouldBe(clause.Text);

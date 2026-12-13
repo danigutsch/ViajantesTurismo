@@ -5,7 +5,6 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -20,14 +19,13 @@ public sealed class AudienceDocumentTemplateSelectionTests
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GeneratePartnerBriefingCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId)),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork),
+            DocumentIdempotencyTestData.Create(),
             DocumentTemplates.Registry);
         var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
         {
@@ -42,8 +40,8 @@ public sealed class AudienceDocumentTemplateSelectionTests
         var rejection = command.TakeRejectionAudit().ShouldNotBeNull();
         rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
         rejection.BookingId.ShouldBe(booking.Id);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -57,9 +55,9 @@ public sealed class AudienceDocumentTemplateSelectionTests
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId)),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(new FakeUnitOfWork()));
+            DocumentIdempotencyTestData.Create());
         var command = new GeneratePartnerBriefingCommand(
             booking.Id, "unregistered-template", "1", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
         {
@@ -72,7 +70,7 @@ public sealed class AudienceDocumentTemplateSelectionTests
         // Assert
         result.ShouldBe(DocumentErrors.TemplateNotApproved().ConvertError<Guid>());
         command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        store.AddedLineages.ShouldBeEmpty();
+        store.AddedDocuments.ShouldBeEmpty();
     }
 
     [Fact]
@@ -84,9 +82,9 @@ public sealed class AudienceDocumentTemplateSelectionTests
         var handler = new GenerateTourPresentationCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour),
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(new FakeUnitOfWork()),
+            DocumentIdempotencyTestData.Create(),
             DocumentTemplates.Registry);
         var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -95,7 +93,7 @@ public sealed class AudienceDocumentTemplateSelectionTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var lineage = store.AddedLineages.ShouldHaveSingleItem();
+        var lineage = store.AddedDocuments.ShouldHaveSingleItem();
         lineage.Type.ShouldBe(DocumentType.TourPresentation);
         lineage.Revisions.ShouldHaveSingleItem().Id.ShouldBe(result.Value);
     }

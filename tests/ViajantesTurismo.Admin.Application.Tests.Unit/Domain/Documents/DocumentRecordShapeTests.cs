@@ -85,7 +85,6 @@ public sealed class DocumentRecordShapeTests
 
         // Assert
         body.DocumentId.ShouldBe(documentId);
-        body.Length.ShouldBe(3);
         body.CopyContent().ToArray().ShouldBe([1, 2, 3]);
     }
 

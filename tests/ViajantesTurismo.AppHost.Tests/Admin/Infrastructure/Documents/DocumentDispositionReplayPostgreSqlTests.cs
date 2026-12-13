@@ -26,9 +26,9 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         var laterHoldAt = purgedAt.AddMinutes(1);
         var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
         var expired = backupPoint.UtcDateTime.AddMonths(-DocumentAuditLimits.RetentionMonths - 1);
-        var first = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
-        var second = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
-        var third = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
+        var first = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
+        var second = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
+        var third = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
         var firstDocument = first.Revisions.ShouldHaveSingleItem().Id;
         var secondDocument = second.Revisions.ShouldHaveSingleItem().Id;
         var thirdDocument = third.Revisions.ShouldHaveSingleItem().Id;
@@ -159,9 +159,9 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
         var purgedAt = backupPoint.AddMinutes(1);
         var recoveryAt = purgedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var created = backupPoint.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1);
-        var unheld = DocumentDraftInfrastructureTestData.CreateLineage(created);
-        var released = DocumentDraftInfrastructureTestData.CreateLineage(created);
+        var created = backupPoint.AddDays(-DocumentLimits.DraftRetentionDays - 1);
+        var unheld = DocumentInfrastructureTestData.CreateDocument(created);
+        var released = DocumentInfrastructureTestData.CreateDocument(created);
         var unheldDraft = unheld.Revisions.ShouldHaveSingleItem().Id;
         var releasedDraft = released.Revisions.ShouldHaveSingleItem().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
@@ -184,10 +184,10 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         var staleCounts = await staleHarness.PurgeDrafts(ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
         var replayedCounts = await replayHarness.PurgeDrafts(ct);
-        var staleDocuments = await stale.GetDocuments(ct);
-        var replayedDocuments = await replayed.GetDocuments(ct);
-        var replayedLineages = await replayed.GetLineageCount(ct);
-        var sourceLineages = await source.GetLineageCount(ct);
+        var staleDocuments = await stale.GetRevisions(ct);
+        var replayedDocuments = await replayed.GetRevisions(ct);
+        var replayedLineages = await replayed.GetDocumentCount(ct);
+        var sourceLineages = await source.GetDocumentCount(ct);
         var replayedHolds = await replayHarness.ReadHolds(ct);
 
         // Assert
@@ -206,7 +206,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         var purges = authoritative.Entries.Skip(3).Select(entry => (entry.TargetId, entry.DocumentLineageId)).OrderBy(pair => pair.TargetId).ToArray();
         purges.ShouldBe(expectedPurges);
         staleCounts.ShouldBe(new DocumentPurgeCounts(1, 1));
-        staleDocuments.Select(document => document.Id).ShouldBe([releasedDraft]);
+        staleDocuments.Select(revision => revision.Id).ShouldBe([releasedDraft]);
         replay.Value.ShouldBe(new DocumentRestoreReplayReport(4, 0, 1, 0, purgedAt));
         replayedCounts.ShouldBe(new DocumentPurgeCounts(0, 0));
         replayedDocuments.ShouldBeEmpty();
@@ -291,7 +291,7 @@ public sealed class DocumentDispositionReplayPostgreSqlTests(PostgreSqlTestServe
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        await scenario.Seed(Array.Empty<DocumentLineage>());
+        await scenario.Seed();
         var now = TimeProvider.System.GetUtcNow();
         await using var harness = DocumentHoldPostgreSqlHarness.Create(scenario.ConnectionString, timeProvider: new FakeTimeProvider(now));
         var watermark = await harness.RecordWatermark(now - DocumentDispositionLimits.WatermarkSettlingPeriod, ct);

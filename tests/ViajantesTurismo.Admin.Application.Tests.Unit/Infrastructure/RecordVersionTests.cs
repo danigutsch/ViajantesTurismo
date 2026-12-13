@@ -23,31 +23,19 @@ public sealed class RecordVersionTests
     }
 
     [Fact]
-    public async Task A_download_of_a_payment_instruction_raises_no_version()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var scenario = await RecordVersionScenario.Create(ct);
-
-        // Act
-        await scenario.RecordDownload(ct);
-        var versions = await scenario.ReadVersions(ct);
-
-        // Assert
-        versions.Values.ShouldAllSatisfy(static version => version.ShouldBe(1));
-    }
-
-    [Fact]
     public void Every_foreign_key_of_the_model_is_known()
     {
         // Arrange
         // The save raises the version of the referenced record for each of them, except for the booking and the account of a payment
-        // instruction, and for the booking of a payment history, whose store marks it as changed. Decide the same for a new foreign key, and add a change of its record to the scenario.
+        // instruction, and for the booking of a payment history, whose store marks it as changed. The document store raises the version of a
+        // document lineage itself. Decide the same for a new foreign key, and add a change of its record to the scenario.
         string[] known =
         [
-            "Booking of Tour", "DocumentArtifactBody of DocumentDraft", "DocumentDraft of DocumentLineage", "PaymentHistoryRow of Booking",
-            "PaymentInstructionRow of Booking", "PaymentInstructionRow of DocumentDraft", "PaymentInstructionRow of PaymentAccountRow",
-            "StaffMember of StaffDirectory"
+            "Booking of Tour", "DocumentArtifactBody of TravelDocumentRevision", "DocumentRevisionRow of DocumentLineageRow",
+            "PaymentHistoryRow of Booking",
+            "PaymentInstructionRow of Booking", "PaymentInstructionRow of PaymentAccountRow",
+            "PaymentInstructionRow of TravelDocumentRevision", "StaffMember of StaffDirectory", "TravelDocument of DocumentLineageRow",
+            "TravelDocumentRevision of DocumentRevisionRow", "TravelDocumentRevision of TravelDocument"
         ];
 
         // Act

@@ -38,6 +38,7 @@ public sealed class DocumentRestoreReplayHandlerTests
         target.Calls.ShouldBe([$"remove-audit {purged.TargetId:N}", $"restore-hold {holdId:N}"]);
         restored.Entries.ShouldBe([purged, placed]);
         restored.Watermarks.ShouldBe([watermark]);
+        target.DocumentSaves.ShouldBe(1);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
     }
 
@@ -126,6 +127,7 @@ public sealed class DocumentRestoreReplayHandlerTests
         // Assert
         result.ShouldBe(DocumentDispositionHistoryErrors.ReplayInconsistent().ConvertError<DocumentRestoreReplayReport>());
         restored.Entries.ShouldBeEmpty();
+        target.DocumentSaves.ShouldBe(0);
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 

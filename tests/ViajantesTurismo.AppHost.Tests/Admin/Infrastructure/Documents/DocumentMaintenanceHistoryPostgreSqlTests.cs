@@ -3,6 +3,7 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -101,17 +102,17 @@ public sealed class DocumentMaintenanceHistoryPostgreSqlTests(PostgreSqlTestServ
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var live = DocumentDraftInfrastructureTestData.CreateDraft(now.UtcDateTime);
+        var expired = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var live = DocumentInfrastructureTestData.CreateDocument(now);
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired, live);
 
         // Act
         var (history, draftTimeline) = await scenario.ReadMaintenanceAfterWorkerStartup(now, ct);
-        var remaining = await scenario.GetDocuments(ct);
+        var remaining = await scenario.GetRevisions(ct);
 
         // Assert
-        remaining.ShouldHaveSingleItem().Id.ShouldBe(live.Id);
+        remaining.ShouldHaveSingleItem().Id.ShouldBe(live.Latest().Id);
         history.Schedules.Count.ShouldBe(3);
         history.Schedules.All(schedule => schedule.IsPaused == false).ShouldBeTrue();
         draftTimeline.Runs.ShouldBe(history.DraftRuns);
@@ -145,29 +146,29 @@ public sealed class DocumentMaintenanceHistoryPostgreSqlTests(PostgreSqlTestServ
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
         await scenario.SetDraftEvidenceRejected(true, ct);
 
         // Act
         var (faultedHistory, failure) = await scenario.ReadMaintenanceAfterDraftStartupFailure(now, ct);
-        var draftsAfterFailure = await scenario.GetDocuments(ct);
+        var draftsAfterFailure = await scenario.GetRevisions(ct);
         await scenario.SetDraftEvidenceRejected(false, ct);
         await scenario.RetryFailedDraftMaintenance(ct);
         var (recoveredHistory, recoveredTimeline) = await scenario.ReadMaintenanceAfterWorkerStartup(now.AddMinutes(1), ct);
-        var draftsAfterRestart = await scenario.GetDocuments(ct);
+        var draftsAfterRestart = await scenario.GetRevisions(ct);
 
         // Assert
         faultedHistory.Schedules[0].LatestRun.ShouldNotBeNull().Status.ShouldBe(DocumentMaintenanceExecutionStatus.Failed);
         faultedHistory.DraftRuns.ShouldBeEmpty();
         faultedHistory.AuditRuns.ShouldHaveSingleItem().Outcome.ShouldBe("Succeeded");
         faultedHistory.IdempotencyRuns.ShouldHaveSingleItem().Outcome.ShouldBe("Succeeded");
-        draftsAfterFailure.ShouldHaveSingleItem().Id.ShouldBe(expired.Id);
+        draftsAfterFailure.ShouldHaveSingleItem().Id.ShouldBe(expired.Latest().Id);
         failure.Exception.ShouldBeNull();
         failure.Message.ShouldContain("DbUpdateException", StringComparison.Ordinal);
         failure.Message.ShouldNotContain("RejectDraftMaintenanceEvidence", StringComparison.Ordinal);
-        failure.Message.ShouldNotContain(expired.Id.ToString("D"), StringComparison.Ordinal);
+        failure.Message.ShouldNotContain(expired.Latest().Id.ToString("D"), StringComparison.Ordinal);
 
         draftsAfterRestart.ShouldBeEmpty();
         recoveredHistory.DraftRuns.ShouldBe(recoveredTimeline.Runs);

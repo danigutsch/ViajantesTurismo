@@ -4,6 +4,7 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
@@ -19,8 +20,8 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var documentId = lineage.Latest().Id;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage);
         await using var harness = DocumentHoldPostgreSqlHarness.Create(scenario.ConnectionString, timeProvider: new FakeTimeProvider(now));
@@ -31,7 +32,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
 
         // Assert
         purged.ShouldBe(0);
-        var documents = await scenario.GetDocuments(ct);
+        var documents = await scenario.GetRevisions(ct);
         documents.ShouldHaveSingleItem().Id.ShouldBe(documentId);
         var history = await scenario.ReadMaintenanceHistory(ct);
         var run = history.DraftRuns.ShouldHaveSingleItem();
@@ -45,7 +46,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage);
         var guard = new FakeDispositionHoldGuard { Failure = new DispositionHoldStateUnknownException() };
@@ -62,7 +63,7 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         evidence.Outcome.ShouldBe(DocumentRetentionPurgeOutcome.Refused);
         evidence.PurgedCount.ShouldBe(0);
         evidence.HeldCount.ShouldBe(0);
-        var remaining = await scenario.GetDocuments(ct);
+        var remaining = await scenario.GetRevisions(ct);
         remaining.ShouldHaveSingleItem();
     }
 
@@ -72,8 +73,8 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
+        var documentId = lineage.Latest().Id;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage);
         await scenario.SeedIdempotencyEntry(
@@ -102,9 +103,9 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
         var expired = DocumentAuditInfrastructureTestData.CreateRecord(
-            now.UtcDateTime.AddMonths(-25), lineage.Revisions.ShouldHaveSingleItem().Id);
+            now.UtcDateTime.AddMonths(-25), lineage.Latest().Id);
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage);
         await scenario.SeedAudit(expired);
@@ -150,9 +151,9 @@ public sealed class DocumentMaintenanceDrainPostgreSqlTests(PostgreSqlTestServer
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var clock = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(clock.GetUtcNow().UtcDateTime);
-        var other = DocumentDraftInfrastructureTestData.CreateLineage(clock.GetUtcNow().UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(clock.GetUtcNow());
+        var other = DocumentInfrastructureTestData.CreateDocument(clock.GetUtcNow());
+        var documentId = lineage.Latest().Id;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(lineage, other);
         await using var harness = DocumentHoldPostgreSqlHarness.Create(scenario.ConnectionString, timeProvider: clock);

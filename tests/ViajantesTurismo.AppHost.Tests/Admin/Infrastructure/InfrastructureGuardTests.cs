@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Npgsql;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Maintenance;
@@ -85,23 +84,6 @@ public sealed class InfrastructureGuardTests
         // Assert
         text.ShouldBe("PaymentInstructionSnapshotState [redacted]");
         text.ShouldNotContain(Actor, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(PostgresErrorCodes.UniqueViolation, DocumentDraftSchema.ActiveFinalizedLineageConstraint, true)]
-    [InlineData(PostgresErrorCodes.UniqueViolation, DocumentDraftSchema.RevisionUniqueIndex, false)]
-    [InlineData(PostgresErrorCodes.CheckViolation, DocumentDraftSchema.ActiveFinalizedLineageConstraint, false)]
-    public void Only_a_unique_violation_of_the_active_finalized_constraint_is_a_finalized_lineage_conflict(
-        string sqlState, string constraint, bool expected)
-    {
-        // Arrange
-        var exception = new PostgresException("violation", "ERROR", "ERROR", sqlState, constraintName: constraint);
-
-        // Act
-        var conflict = DocumentDraftSchema.IsActiveFinalizedLineageConflict(exception);
-
-        // Assert
-        conflict.ShouldBe(expected);
     }
 
     [Theory]

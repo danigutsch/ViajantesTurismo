@@ -78,8 +78,8 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerF
         var ct = TestContext.Current.CancellationToken;
         var job = DocumentMaintenanceJob.Drafts;
         var jobName = DocumentMaintenanceSchedule.GetJobName(job);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(
-            TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = DocumentInfrastructureTestData.CreateDocument(
+            TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
         await using var pool = scenario.CreateMaintenanceDataSource();
@@ -91,7 +91,7 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerF
         idempotencyRegistered.ShouldBeTrue();
         await using var blocker = await pool.OpenConnectionAsync(ct);
         await using var held = await blocker.BeginTransactionAsync(ct);
-        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE public."DocumentDrafts" IN ACCESS EXCLUSIVE MODE""", blocker, held);
+        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE document_workflow.revisions IN ACCESS EXCLUSIVE MODE""", blocker, held);
         _ = await holdDrafts.ExecuteNonQueryAsync(ct);
         await using var host = scenario.CreateDurableMaintenanceHost();
         await host.Start(ct);
@@ -104,7 +104,7 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerF
         await held.RollbackAsync(ct);
         await scenario.WaitForUnblockedSessions(ct);
         var purged = await Eventually.Until(
-            async ct => (await scenario.GetDocuments(ct)).Length == 0 ? "purged" : null, TimeSpan.FromSeconds(30), ct);
+            async ct => (await scenario.GetRevisions(ct)).Length == 0 ? "purged" : null, TimeSpan.FromSeconds(30), ct);
         var current = await scheduler.ReadActive(jobName, null, 1, ct);
         var finalized = await scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Succeeded, null, ct);
 
@@ -119,34 +119,24 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerF
     }
 
     [Fact]
-    public async Task Removal_history_names_the_lineage_of_each_removed_record_and_none_for_an_unowned_audit_record()
+    public async Task Audit_removal_history_names_the_lineage_of_each_record_and_none_for_an_unowned_record()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var at = TimeProvider.System.GetUtcNow();
-        var revision = Guid.CreateVersion7();
+        await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var lineage = Guid.CreateVersion7();
 
         // Act
-        var purged = DocumentDispositionHistoryLog.DraftPurged(revision, lineage, at);
-        var purgedWithoutLineage = DocumentDispositionHistoryLog.DraftPurged(revision, null, at);
-        var erased = DocumentDispositionHistoryLog.DraftErased(revision, lineage, at);
-        var erasedWithoutLineage = DocumentDispositionHistoryLog.DraftErased(revision, null, at);
-        var audit = DocumentDispositionHistoryLog.AuditPurged(revision, lineage, at);
-        var unownedAudit = DocumentDispositionHistoryLog.AuditPurged(revision, DocumentAuditLineage.NoLineage, at);
-        var unlinkedAudit = DocumentDispositionHistoryLog.AuditPurged(revision, null, at);
+        var lineages = scenario.StageAuditPurgeHistory(
+        [
+            (Guid.CreateVersion7(), lineage),
+            (Guid.CreateVersion7(), DocumentAuditLineage.NoLineage),
+            (Guid.CreateVersion7(), null),
+        ]);
 
         // Assert
-        await Task.CompletedTask.WaitAsync(ct);
-        purged.IsSuccess.ShouldBeTrue();
-        purged.Value.DocumentLineageId.ShouldBe(lineage);
-        purgedWithoutLineage.IsFailure.ShouldBeTrue();
-        erased.IsSuccess.ShouldBeTrue();
-        erased.Value.DocumentLineageId.ShouldBe(lineage);
-        erasedWithoutLineage.IsFailure.ShouldBeTrue();
-        audit.Value.DocumentLineageId.ShouldBe(lineage);
-        unownedAudit.Value.DocumentLineageId.ShouldBeNull();
-        unlinkedAudit.Value.DocumentLineageId.ShouldBeNull();
+        lineages.Count(stamped => stamped == lineage).ShouldBe(1);
+        lineages.Count(stamped => stamped is null).ShouldBe(2);
     }
 
     [Fact]
@@ -157,22 +147,22 @@ public sealed class DocumentMaintenanceEdgePostgreSqlTests(PostgreSqlTestServerF
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var lineage = Guid.CreateVersion7();
         (Guid RecordId, Guid? LineageId)[] owned = [(Guid.CreateVersion7(), lineage), (Guid.CreateVersion7(), lineage)];
-        (Guid RecordId, Guid? LineageId)[] unowned = [(Guid.CreateVersion7(), null)];
+        (Guid RecordId, Guid? LineageId)[] unnamedRecord = [(Guid.Empty, lineage)];
         (string Scope, string Key, Guid? LineageId)[] purgedEntries = [("documents.generate", "synthetic-key-1", lineage)];
         (string Scope, string Key, Guid? LineageId)[] unnamedEntries = [(" ", "synthetic-key-2", lineage)];
 
         // Act
-        var staged = scenario.StageRemovalHistory(owned, DocumentDispositionHistoryLog.DraftPurged);
+        var staged = scenario.StageAuditPurgeHistory(owned);
         var stagedPurges = scenario.StageIdempotencyPurgeHistory(purgedEntries);
-        Action stageUnowned = () => scenario.StageRemovalHistory(unowned, DocumentDispositionHistoryLog.DraftPurged);
+        Action stageUnnamedRecord = () => scenario.StageAuditPurgeHistory(unnamedRecord);
         Action stageUnnamed = () => scenario.StageIdempotencyPurgeHistory(unnamedEntries);
 
         // Assert
-        staged.ShouldBe(2);
+        staged.Length.ShouldBe(2);
         stagedPurges.ShouldBe(1);
-        var unownedFailure = stageUnowned.ShouldThrow<InvalidOperationException>();
-        unownedFailure.Message.ShouldBe("A removed document record could not form its disposition history entry.");
+        var recordFailure = stageUnnamedRecord.ShouldThrow<InvalidOperationException>();
+        recordFailure.Message.ShouldBe("A removed document record could not form its disposition history entry.");
         var unnamedFailure = stageUnnamed.ShouldThrow<InvalidOperationException>();
-        unnamedFailure.Message.ShouldBe("A purged document idempotency entry could not form its disposition history entry.");
+        unnamedFailure.Message.ShouldBe("A removed document record could not form its disposition history entry.");
     }
 }

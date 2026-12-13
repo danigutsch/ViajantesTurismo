@@ -19,22 +19,22 @@ public sealed class DocumentDownloadOutcomeTests
         // Arrange
         byte[] artifact = [.. "<html>sealed</html>"u8];
         var store = LifecycleDocumentStore.Finalized(artifact);
-        var document = store.Document;
+        var revision = store.Revision;
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(
-            DocumentOutcomeTestData.Document(document.Id, document.Revision), new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
+            DocumentOutcomeTestData.Document(revision.Id, revision.Number), new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{document.Id}/download", UriKind.Relative), ct);
+        using var response = await client.GetAsync(new Uri($"/api/v1/documents/{revision.Id}/download", UriKind.Relative), ct);
         var content = await response.Content.ReadAsByteArrayAsync(ct);
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         content.ShouldBe(artifact);
-        response.Content.Headers.ContentDisposition.ShouldNotBeNull().FileName.ShouldBe(document.FinalizedArtifactName);
+        response.Content.Headers.ContentDisposition.ShouldNotBeNull().FileName.ShouldBe(revision.Artifact.ShouldNotBeNull().Name);
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         response.Headers.Pragma.ToString().ShouldBe("no-cache");
         response.Headers.GetValues("X-Content-Type-Options").ShouldHaveSingleItem().ShouldBe("nosniff");
@@ -42,9 +42,9 @@ public sealed class DocumentDownloadOutcomeTests
         var audit = auditStore.Records.ShouldHaveSingleItem();
         audit.Operation.ShouldBe(DocumentAuditOperation.Download);
         audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
-        audit.DocumentId.ShouldBe(document.Id);
-        audit.BookingId.ShouldBe(document.BookingId);
-        audit.DocumentRevision.ShouldBe(document.Revision);
+        audit.DocumentId.ShouldBe(revision.Id);
+        audit.BookingId.ShouldBe(store.BookingId);
+        audit.DocumentRevision.ShouldBe(revision.Number);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class DocumentDownloadOutcomeTests
     {
         // Arrange
         var store = LifecycleDocumentStore.Draft();
-        var readModel = DocumentOutcomeTestData.Document(store.Document.Id, revision: 4);
+        var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 4);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
         using var client = factory.CreateClient();
@@ -78,7 +78,7 @@ public sealed class DocumentDownloadOutcomeTests
     {
         // Arrange
         var store = LifecycleDocumentStore.Draft();
-        var readModel = DocumentOutcomeTestData.Document(store.Document.Id, revision: 0);
+        var readModel = DocumentOutcomeTestData.Document(store.Revision.Id, revision: 0);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = DocumentOutcomeTestData.CreateHost(readModel, new FixedOutcomeSender(ResultStatus.Ok), auditStore, store);
         using var client = factory.CreateClient();

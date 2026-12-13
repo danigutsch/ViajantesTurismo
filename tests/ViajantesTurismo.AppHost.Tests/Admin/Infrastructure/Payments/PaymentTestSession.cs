@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency.EntityFrameworkCore;
@@ -76,7 +77,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         services.AddScoped<PaymentHistoryStore>();
         services.AddScoped<IPaymentHistoryStore>(provider => provider.GetRequiredService<PaymentHistoryStore>());
         services.AddTourPersistence();
-        services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddDocumentPersistence();
+        services.AddDocumentWorkflowReader<AdminReadDbContext>();
         services.AddScoped<IDocumentDispositionHistoryStore, DocumentDispositionHistoryStore>();
         services.AddScoped<IDocumentQueryService, DocumentQueryService>();
         services.Replace(ServiceDescriptor.Singleton<IDocumentSourceVersionReader, UnexpectedContractSourceVersionReader>());
@@ -135,13 +137,14 @@ internal sealed class PaymentTestSession : IAsyncDisposable
 
     /// <summary>Reads the traveler customer IDs a document revision recorded when it was generated.</summary>
     public async Task<IReadOnlyList<Guid>> ReadRevisionTravelers(Guid documentId, CancellationToken ct) =>
-        await Context.DocumentDrafts.AsNoTracking().Where(document => document.Id == documentId).Select(document => document.TravelerCustomerIds).SingleAsync(ct);
+        (await _provider.GetRequiredService<IDocumentStore>().GetByDocumentId(documentId, ct))
+            .ShouldNotBeNull().GetFacts(documentId).ShouldNotBeNull().TravelerCustomerIds;
 
     /// <summary>Resolves the payment instruction workflow.</summary>
     public PaymentInstructionWorkflow Instructions => _provider.GetRequiredService<PaymentInstructionWorkflow>();
 
     /// <summary>Counts instruction documents loaded through the tracked write model.</summary>
-    public int TrackedInstructionRevisions => Context.ChangeTracker.Entries<DocumentDraft>().Count(entry => entry.Entity.RequiresPaymentInstructionWorkflow);
+    public int TrackedInstructionRevisions => Context.ChangeTracker.Entries<TravelDocument>().Count(entry => entry.Entity.RequiresPaymentInstructionWorkflow);
 
     /// <summary>Reads persisted metadata-only audit evidence for an instruction.</summary>
     public async Task<IReadOnlyList<PaymentInstructionAuditMetadata>> ReadInstructionAudits(Guid documentId, CancellationToken ct) =>
@@ -182,7 +185,7 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         var protector = _provider.GetRequiredService<PaymentProtection>().InstructionSnapshots;
         var key = documentId.ToString("N");
-        _ = (await new DocumentStore(Context).GetByDocumentId(documentId, ct)).ShouldNotBeNull();
+        _ = (await _provider.GetRequiredService<IDocumentStore>().GetByDocumentId(documentId, ct)).ShouldNotBeNull();
         var row = await Context.Set<PaymentInstructionRow>().SingleAsync(item => item.DocumentId == documentId, ct);
         var state = JsonSerializer.Deserialize(
             protector.Unprotect(key, row.ProtectedSnapshot), PaymentPersistenceJsonContext.Default.PaymentInstructionSnapshotState);
@@ -272,11 +275,11 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     /// <summary>Reads the metadata persisted on a finalized payment document revision.</summary>
     internal async Task<StoredArtifactProvenance> ReadArtifactProvenance(Guid documentId, CancellationToken ct) =>
         await Context.Database.SqlQuery<StoredArtifactProvenance>($"""
-            SELECT "FinalizedArtifactRendererVersion" AS "RendererVersion",
-                "FinalizedArtifactContentType" AS "ContentType",
-                "FinalizedArtifactRetentionPolicy" AS "RetentionPolicy",
+            SELECT "ArtifactRendererVersion" AS "RendererVersion",
+                "ArtifactMediaType" AS "ContentType",
+                "ArtifactRetentionPolicyId" AS "RetentionPolicy",
                 "RetentionExpiresAt"
-            FROM "DocumentDrafts"
+            FROM document_workflow.revisions
             WHERE "Id" = {documentId}
             """).SingleAsync(ct);
     /// <summary>Reads the finalization that the disposition history records for a document revision, and the digest the revision stores.</summary>
@@ -284,9 +287,9 @@ internal sealed class PaymentTestSession : IAsyncDisposable
     {
         var entry = await Context.DocumentDispositionEntries.AsNoTracking()
             .SingleAsync(candidate => candidate.Kind == DocumentDispositionKind.RevisionFinalized && candidate.TargetId == documentId, ct);
-        var sealedSha256 = await Context.DocumentDrafts.AsNoTracking()
-            .Where(document => document.Id == documentId)
-            .Select(document => document.FinalizedArtifactSha256)
+        var sealedSha256 = await _provider.GetRequiredService<DocumentWorkflowReader<AdminWriteDbContext>>().Revisions
+            .Where(revision => revision.Id == documentId)
+            .Select(revision => revision.ArtifactSha256)
             .SingleAsync(ct);
         return (entry, sealedSha256);
     }

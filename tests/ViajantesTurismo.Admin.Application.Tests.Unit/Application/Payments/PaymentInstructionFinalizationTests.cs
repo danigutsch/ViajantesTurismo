@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using System.Text;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -31,11 +32,12 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var document = scenario.Document(documentId);
-        document.Status.ShouldBe(DocumentStatus.Finalized);
+        var document = scenario.Revision(documentId);
+        document.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var snapshot = await scenario.Snapshot(documentId, ct);
         snapshot.FinalizedAt.ShouldBe(PaymentScenario.Now);
-        var html = Encoding.UTF8.GetString(document.CopyFinalizedArtifactContent().ShouldNotBeNull().Span);
+        var content = await scenario.Documents.ReadFinalizedArtifactContent(documentId, ct);
+        var html = Encoding.UTF8.GetString(content.ShouldNotBeNull().Span);
         html.ShouldContain(snapshot.Terms.Reference, StringComparison.Ordinal);
         html.ShouldContain("100.00 EUR", StringComparison.Ordinal);
         html.ShouldContain("DE89370400440532013000", StringComparison.Ordinal);
@@ -64,7 +66,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
     }
 
@@ -86,7 +88,7 @@ public sealed class PaymentInstructionFinalizationTests
         // Assert
         withdrawn.IsSuccess.ShouldBeTrue();
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).IsFinalized.ShouldBeFalse();
+        scenario.Revision(documentId).IsFinalized.ShouldBeFalse();
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
     }
 
@@ -107,7 +109,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Approved);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
     }
 
@@ -145,7 +147,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.ChangesRequested);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.ChangesRequested);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
         var audit = scenario.Instructions.Audits[^1];
         audit.Operation.ShouldBe(PaymentInstructionAuditOperation.ApprovalWithdrawn);
@@ -170,7 +172,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Voided);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Voided);
         scenario.DispositionHistory.Entries.Select(entry => entry.Kind).ShouldBe([DocumentDispositionKind.RevisionFinalized, DocumentDispositionKind.RevisionVoided]);
         scenario.Instructions.Audits[^1].Operation.ShouldBe(PaymentInstructionAuditOperation.ApprovalWithdrawn);
     }
@@ -190,7 +192,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Voided);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Voided);
         var voided = scenario.DispositionHistory.Entries[^1];
         voided.Kind.ShouldBe(DocumentDispositionKind.RevisionVoided);
         voided.TargetId.ShouldBe(documentId);
@@ -213,7 +215,7 @@ public sealed class PaymentInstructionFinalizationTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }

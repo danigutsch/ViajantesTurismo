@@ -93,51 +93,6 @@ public sealed class DocumentHoldPurgeTests
     }
 
     [Fact]
-    public async Task Draft_purge_keeps_the_expired_draft_of_a_held_lineage_and_counts_it()
-    {
-        // Arrange
-        var expired = DocumentDraftTestData.Create(Now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
-        var store = new FakeDocumentStore();
-        store.Documents.Add(expired.Id, expired);
-        var holds = new InMemoryDispositionHoldStore();
-        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now, Now, Now.AddDays(30));
-        holds.Holds.Add(hold);
-        var guard = new FakeDispositionHoldGuard();
-        guard.RestrainingHoldIds.Add(hold.Id);
-        var clock = new FakeTimeProvider(Now);
-        var handler = new PurgeExpiredDraftsCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), new DocumentHoldGate(guard, holds, clock), clock);
-
-        // Act
-        var counts = await handler.Handle(new PurgeExpiredDraftsCommand(), TestContext.Current.CancellationToken);
-
-        // Assert
-        counts.Value.ShouldBe(new DocumentPurgeCounts(0, 1));
-        store.Documents.ContainsKey(expired.Id).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task Draft_purge_after_release_removes_the_draft()
-    {
-        // Arrange
-        var expired = DocumentDraftTestData.Create(Now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
-        var store = new FakeDocumentStore();
-        store.Documents.Add(expired.Id, expired);
-        var holds = new InMemoryDispositionHoldStore();
-        var hold = Hold.Place(Guid.CreateVersion7(), DocumentHoldScopes.ForLineage(expired.DocumentLineageId), HoldBasis.Investigation, "purpose.review", "authority:case", "actor-1", Now.AddDays(-1), Now.AddDays(-1), Now.AddDays(30));
-        hold.Release("actor-2", "reason.closed", Now);
-        holds.Holds.Add(hold);
-        var clock = new FakeTimeProvider(Now);
-        var handler = new PurgeExpiredDraftsCommandHandler(store, new FakeDocumentPurgeEvidenceStore(), new FakeUnitOfWork(), new DocumentHoldGate(new FakeDispositionHoldGuard(), holds, clock), clock);
-
-        // Act
-        var counts = await handler.Handle(new PurgeExpiredDraftsCommand(), TestContext.Current.CancellationToken);
-
-        // Assert
-        counts.Value.ShouldBe(new DocumentPurgeCounts(1, 0));
-        store.Documents.ContainsKey(expired.Id).ShouldBeFalse();
-    }
-
-    [Fact]
     public async Task Idempotency_purge_aborts_when_hold_state_is_unknown()
     {
         // Arrange

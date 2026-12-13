@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -45,7 +46,7 @@ public static class SubjectRequestTestData
     /// <param name="finalizedAt">When it was finalized, or <see langword="null" />.</param>
     /// <param name="bookingId">The source booking, or a new identifier.</param>
     /// <returns>The record.</returns>
-    public static SubjectDocumentRecord Document(Guid lineageId, DocumentStatus status, DateTime? finalizedAt, Guid? bookingId = null) =>
+    public static SubjectDocumentRecord Document(Guid lineageId, DocumentLifecycleStatus status, DateTimeOffset? finalizedAt, Guid? bookingId = null) =>
         new(
             Guid.CreateVersion7(),
             lineageId,
@@ -53,7 +54,7 @@ public static class SubjectRequestTestData
             DocumentType.BookingConfirmationContract,
             status,
             1,
-            new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc),
+            new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),
             finalizedAt);
 
     /// <summary>Creates a linked booking.</summary>

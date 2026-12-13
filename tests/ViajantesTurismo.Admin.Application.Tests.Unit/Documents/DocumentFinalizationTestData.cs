@@ -1,9 +1,10 @@
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-/// <summary>Builds recorded finalizations and the lineages a restore replay applies them to.</summary>
+/// <summary>Builds recorded finalizations and the documents a restore replay applies them to.</summary>
 internal static class DocumentFinalizationTestData
 {
     /// <summary>Gets the instant the source of record finalized the revision.</summary>
@@ -13,38 +14,14 @@ internal static class DocumentFinalizationTestData
     public static byte[] Artifact => "sealed artifact"u8.ToArray();
 
     /// <summary>Returns the finalization of <paramref name="revisionId" /> recorded with the digest of <paramref name="content" />.</summary>
-    public static DocumentFinalizationRecord Recorded(DocumentLineage lineage, Guid revisionId, byte[] content)
-    {
-        ArgumentNullException.ThrowIfNull(lineage);
+    public static DocumentFinalizationRecord Recorded(TravelDocument document, Guid revisionId, byte[] content) =>
+        new(revisionId, document.Id, DocumentArtifactBody.ComputeSha256(content), FinalizedAt);
 
-        return new DocumentFinalizationRecord(revisionId, lineage.Id, DocumentArtifactBody.ComputeSha256(content), FinalizedAt);
-    }
+    /// <summary>Moves a revision through review and approval and finalizes it with <paramref name="content" /> before the recorded instant.</summary>
+    public static void Finalize(TravelDocument document, Guid revisionId, byte[] content) =>
+        document.Finalized(revisionId, content, FinalizedAt.AddDays(-1));
 
-    /// <summary>Moves a revision through review and approval and finalizes it with <paramref name="content" />.</summary>
-    public static void Finalize(DocumentLineage lineage, Guid revisionId, byte[] content)
-    {
-        ArgumentNullException.ThrowIfNull(lineage);
-
-        var now = FinalizedAt.UtcDateTime.AddDays(-1);
-        var context = DocumentAuditTestData.CreateContext();
-        lineage.BeginReview(revisionId, now, context).IsSuccess.ShouldBeTrue();
-        lineage.Approve(revisionId, now, context).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(revisionId, content, now, context, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-    }
-
-    /// <summary>Adds the next draft revision to the lineage, replacing <paramref name="replacesRevisionId" />, and returns it.</summary>
-    public static DocumentDraft AddRevision(DocumentLineage lineage, Guid replacesRevisionId)
-    {
-        ArgumentNullException.ThrowIfNull(lineage);
-
-        var created = lineage.CreateRevision(
-            replacesRevisionId,
-            DocumentLineageTestData.CreateContent(),
-            FinalizedAt.UtcDateTime.AddDays(-1),
-            DocumentAuditTestData.CreateContext());
-        created.IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        return created.Value;
-    }
+    /// <summary>Adds the next draft revision to the document, replacing <paramref name="replacesRevisionId" />, and returns it.</summary>
+    public static DocumentRevision AddRevision(TravelDocument document, Guid replacesRevisionId) =>
+        document.Regenerated(replacesRevisionId, FinalizedAt.AddDays(-1));
 }

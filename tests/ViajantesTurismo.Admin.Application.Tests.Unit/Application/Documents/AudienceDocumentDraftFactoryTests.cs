@@ -1,3 +1,5 @@
+using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using SharedKernel.DocumentRendering;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -36,9 +38,9 @@ public sealed class AudienceDocumentDraftFactoryTests
         var result = PartnerBriefingDraftFactory.Create(booking, tour, DocumentTemplates.TourPartnerBriefing, AudienceDocumentTestData.Branding());
 
         // Assert
-        var fields = result.Value.Fields;
-        fields.Select(field => field.FieldId).ShouldBe(DocumentTemplates.TourPartnerBriefing.FieldOrder);
-        fields.Select(field => field.FieldId).ShouldBe(PartnerBriefingDraftFactory.FieldAllowlist);
+        var fields = result.Value.Content.ReviewedFields();
+        fields.Select(field => field.Id).ShouldBe(DocumentTemplates.TourPartnerBriefing.FieldOrder);
+        fields.Select(field => field.Id).ShouldBe(PartnerBriefingDraftFactory.FieldAllowlist);
         fields.ShouldNotContain(field => field.PrivacyClassification == DocumentPrivacyClassification.PersonalData);
         fields.ShouldNotContain(field => field.PrivacyClassification == DocumentPrivacyClassification.SensitivePersonalData);
         foreach (var marker in new[] { PrimaryMarker, CompanionMarker, NotesMarker, "4321.98" })
@@ -46,13 +48,13 @@ public sealed class AudienceDocumentDraftFactoryTests
             fields.ShouldNotContain(field => field.Value.Contains(marker, StringComparison.Ordinal));
         }
 
-        fields.ShouldHaveSingleItem(field => field.FieldId == "traveler-count").Value.ShouldBe("2");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "regular-bike-count").Value.ShouldBe("1");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "e-bike-count").Value.ShouldBe("1");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "included-services").Value.ShouldBe("Guide, Breakfast");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "partner-instructions").IsEditable.ShouldBeTrue();
-        fields.Where(field => field.FieldId != "partner-instructions").ShouldNotContain(field => field.IsEditable);
-        result.Value.TemplateId.ShouldBe(DocumentTemplates.TourPartnerBriefing.Id);
+        fields.ShouldHaveSingleItem(field => field.Id == "traveler-count").Value.ShouldBe("2");
+        fields.ShouldHaveSingleItem(field => field.Id == "regular-bike-count").Value.ShouldBe("1");
+        fields.ShouldHaveSingleItem(field => field.Id == "e-bike-count").Value.ShouldBe("1");
+        fields.ShouldHaveSingleItem(field => field.Id == "included-services").Value.ShouldBe("Guide, Breakfast");
+        fields.ShouldHaveSingleItem(field => field.Id == "partner-instructions").IsEditable.ShouldBeTrue();
+        fields.Where(field => field.Id != "partner-instructions").ShouldNotContain(field => field.IsEditable);
+        result.Value.Origin.TemplateId.ShouldBe(DocumentTemplates.TourPartnerBriefing.Id);
     }
 
     [Fact]
@@ -66,10 +68,10 @@ public sealed class AudienceDocumentDraftFactoryTests
             booking, DtoBuilders.BuildTourDto(), DocumentTemplates.TourPartnerBriefing, AudienceDocumentTestData.Branding());
 
         // Assert
-        var fields = result.Value.Fields;
-        fields.ShouldHaveSingleItem(field => field.FieldId == "traveler-count").Value.ShouldBe("1");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "regular-bike-count").Value.ShouldBe("0");
-        fields.ShouldHaveSingleItem(field => field.FieldId == "e-bike-count").Value.ShouldBe("0");
+        var fields = result.Value.Content.ReviewedFields();
+        fields.ShouldHaveSingleItem(field => field.Id == "traveler-count").Value.ShouldBe("1");
+        fields.ShouldHaveSingleItem(field => field.Id == "regular-bike-count").Value.ShouldBe("0");
+        fields.ShouldHaveSingleItem(field => field.Id == "e-bike-count").Value.ShouldBe("0");
     }
 
     [Fact]
@@ -93,9 +95,9 @@ public sealed class AudienceDocumentDraftFactoryTests
 
         // Assert
         var content = result.Value;
-        content.TemplateId.ShouldBe(DocumentTemplates.TourPresentation.Id);
-        content.Fields.Select(field => field.FieldId).ShouldBe(DocumentTemplates.TourPresentation.FieldOrder);
-        content.Fields.ShouldNotContain(field => field.PrivacyClassification != DocumentPrivacyClassification.Public);
+        content.Origin.TemplateId.ShouldBe(DocumentTemplates.TourPresentation.Id);
+        content.Content.ReviewedFields().Select(field => field.Id).ShouldBe(DocumentTemplates.TourPresentation.FieldOrder);
+        content.Content.ReviewedFields().ShouldNotContain(field => field.PrivacyClassification != DocumentPrivacyClassification.Public);
         AudienceDocumentTestData.Value(content, "tour-reference").ShouldBe("ANDES-2027");
         AudienceDocumentTestData.Value(content, "tour-dates").ShouldBe("2027-03-01 to 2027-03-08");
         AudienceDocumentTestData.Value(content, "itinerary").ShouldBe("7 days from 2027-03-01 to 2027-03-08.");
@@ -104,7 +106,7 @@ public sealed class AudienceDocumentDraftFactoryTests
         AudienceDocumentTestData.Value(content, "price-single-supplement").ShouldBe("EUR 300.00");
         AudienceDocumentTestData.Value(content, "price-regular-bike").ShouldBe("EUR 120.00");
         AudienceDocumentTestData.Value(content, "price-e-bike").ShouldBe("EUR 220.00");
-        content.Fields.Where(field => field.IsEditable).Select(field => field.FieldId).ShouldBe(["itinerary", "call-to-action"]);
+        content.Content.ReviewedFields().Where(field => field.IsEditable).Select(field => field.Id).ShouldBe(["itinerary", "call-to-action"]);
     }
 
     [Theory]

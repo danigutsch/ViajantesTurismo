@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
@@ -6,7 +7,6 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -24,28 +24,27 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId));
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var soleAdmin = DocumentAuditTestData.CreateContext();
         var generate = new GeneratePartnerBriefingCommandHandler(
             sources,
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         // Act
         var generated = await generate.Handle(
             new GeneratePartnerBriefingCommand(booking.Id, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), ct);
-        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, unitOfWork, sources, generated.Value, soleAdmin, ct);
+        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
 
         // Assert
         AdminAuthorization.PermissionsByRole["Admin"].ShouldContain(AdminAuthorization.DocumentManage);
-        var lineage = store.AddedLineages.ShouldHaveSingleItem();
-        lineage.Type.ShouldBe(DocumentType.PartnerBriefing);
-        lineage.Audience.ShouldBe(DocumentAudience.Partner);
-        lineage.BookingId.ShouldBe(booking.Id);
-        lineage.Revisions[0].Status.ShouldBe(DocumentStatus.Finalized);
+        var document = store.AddedDocuments.ShouldHaveSingleItem();
+        document.Type.ShouldBe(DocumentType.PartnerBriefing);
+        document.Audience.ShouldBe(DocumentAudience.Partner);
+        document.BookingId.ShouldBe(booking.Id);
+        document.Latest().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         artifact.ShouldNotContain(booking.CustomerName, StringComparison.Ordinal);
         artifact.ShouldNotContain(booking.CompanionName!, StringComparison.Ordinal);
         artifact.ShouldContain("Partner briefing", StringComparison.Ordinal);
@@ -59,27 +58,26 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var tour = DtoBuilders.BuildTourDto(name: "Andes Explorer", includedServices: ["Guide"]);
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var soleAdmin = DocumentAuditTestData.CreateContext();
         var generate = new GenerateTourPresentationCommandHandler(
             sources,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         // Act
         var generated = await generate.Handle(
             new GenerateTourPresentationCommand(tour.Id, soleAdmin, IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), ct);
-        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, unitOfWork, sources, generated.Value, soleAdmin, ct);
+        var artifact = await AudienceDocumentWorkflow.ReviewApproveAndFinalize(store, sources, generated.Value, soleAdmin, ct);
 
         // Assert
-        var lineage = store.AddedLineages.ShouldHaveSingleItem();
-        lineage.Type.ShouldBe(DocumentType.TourPresentation);
-        lineage.Audience.ShouldBe(DocumentAudience.Prospect);
-        lineage.TourId.ShouldBe(tour.Id);
-        lineage.BookingId.ShouldBeNull();
-        lineage.Revisions[0].Status.ShouldBe(DocumentStatus.Finalized);
+        var document = store.AddedDocuments.ShouldHaveSingleItem();
+        document.Type.ShouldBe(DocumentType.TourPresentation);
+        document.Audience.ShouldBe(DocumentAudience.Prospect);
+        document.TourId.ShouldBe(tour.Id);
+        document.BookingId.ShouldBeNull();
+        document.Latest().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         artifact.ShouldContain("Andes Explorer", StringComparison.Ordinal);
         artifact.ShouldContain("Tour presentation", StringComparison.Ordinal);
     }
@@ -90,13 +88,12 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         // Arrange
         var tourId = Guid.CreateVersion7();
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateTourPresentationCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), null),
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
         var command = new GenerateTourPresentationCommand(tourId, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
@@ -104,8 +101,8 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.TourNotFound);
         audit.TourId.ShouldBe(tourId);
@@ -120,13 +117,12 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         // Arrange
         var tour = DtoBuilders.BuildTourDto();
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateTourPresentationCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.MissingBooking(), tour),
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
         var command = new GenerateTourPresentationCommand(tour.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
         {
             Locale = locale,
@@ -139,7 +135,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["locale"].ShouldHaveSingleItem()
             .ShouldBe($"The tour presentation template is not available in locale '{locale}'.");
-        store.AddedLineages.ShouldBeEmpty();
+        store.AddedDocuments.ShouldBeEmpty();
     }
 
     [Theory]
@@ -151,14 +147,13 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
         var tourData = DocumentTourTestData.WithBooking(status);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GeneratePartnerBriefingCommandHandler(
             new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId)),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
         var command = new GeneratePartnerBriefingCommand(booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
         // Act
@@ -166,7 +161,7 @@ public sealed class SingleAdminAudienceDocumentWorkflowTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        store.AddedLineages.ShouldBeEmpty();
+        store.AddedDocuments.ShouldBeEmpty();
         command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
     }
 }

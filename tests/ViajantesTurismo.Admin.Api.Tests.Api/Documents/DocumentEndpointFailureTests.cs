@@ -47,7 +47,7 @@ public sealed class DocumentEndpointFailureTests
         var missingDocuments = new MissingDocumentServices();
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
-        var idempotencyStore = new UnstartedDocumentIdempotencyStore();
+        var idempotencyStore = new UncompletedDocumentIdempotencyStore();
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IQueryService>();
@@ -88,7 +88,7 @@ public sealed class DocumentEndpointFailureTests
         problem.Errors.ContainsKey("Idempotency-Key").ShouldBeTrue();
         var expectedMessage = string.IsNullOrEmpty(key) ? "Idempotency-Key is required." : "Idempotency-Key is invalid.";
         problem.Errors["Idempotency-Key"].ShouldHaveSingleItem().ShouldBe(expectedMessage);
-        idempotencyStore.RequestedOperations.ShouldBeEmpty();
+        idempotencyStore.ClaimedOperations.ShouldBeEmpty();
         auditStore.Records.ShouldBeEmpty();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
@@ -104,7 +104,7 @@ public sealed class DocumentEndpointFailureTests
             ? $"/api/v1/documents/bookings/{resourceId}/contract-drafts"
             : $"/api/v1/documents/{resourceId}/regenerate";
         var missingDocuments = new MissingDocumentServices();
-        var idempotencyStore = new UnstartedDocumentIdempotencyStore();
+        var idempotencyStore = new UncompletedDocumentIdempotencyStore();
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IQueryService>();
@@ -129,8 +129,8 @@ public sealed class DocumentEndpointFailureTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
-        var requestedOperation = idempotencyStore.RequestedOperations.ShouldHaveSingleItem();
-        requestedOperation.Key.ShouldBe(DocumentCommandIdempotency.DigestKey(IdempotencyKey.From("valid-key")));
+        var claimedOperation = idempotencyStore.ClaimedOperations.ShouldHaveSingleItem();
+        claimedOperation.Key.ShouldBe(DocumentCommandIdempotency.DigestKey(IdempotencyKey.From("valid-key")));
     }
 
     [Theory]
@@ -144,7 +144,7 @@ public sealed class DocumentEndpointFailureTests
         var bookingId = Guid.CreateVersion7();
         var missingDocuments = new MissingDocumentServices();
         var auditStore = new CapturingDocumentAuditStore();
-        var idempotencyStore = new UnstartedDocumentIdempotencyStore();
+        var idempotencyStore = new UncompletedDocumentIdempotencyStore();
         var unitOfWork = new FakeUnitOfWork();
         await using var factory = AdminApiTestHost.Create(services =>
         {
@@ -179,7 +179,7 @@ public sealed class DocumentEndpointFailureTests
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         DocumentNoStoreHeaders.ArePresent(response).ShouldBeTrue();
         problem.ShouldNotBeNull().Errors["locale"].ShouldHaveSingleItem().ShouldBe(expectedMessage);
-        idempotencyStore.RequestedOperations.ShouldBeEmpty();
+        idempotencyStore.ClaimedOperations.ShouldBeEmpty();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
@@ -199,7 +199,7 @@ public sealed class DocumentEndpointFailureTests
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UnstartedDocumentIdempotencyStore>();
+            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore>(missingDocuments);
             services.RemoveAll<IDocumentQueryService>();
@@ -321,7 +321,7 @@ public sealed class DocumentEndpointFailureTests
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UnstartedDocumentIdempotencyStore>();
+            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore>(new ThrowingDocumentStore(exception));
             services.RemoveAll<IDocumentQueryService>();

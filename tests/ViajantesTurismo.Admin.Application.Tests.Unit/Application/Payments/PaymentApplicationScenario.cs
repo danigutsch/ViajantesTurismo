@@ -1,4 +1,5 @@
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -61,7 +62,7 @@ internal sealed class PaymentApplicationScenario
     /// <summary>Gets the payment account store.</summary>
     public InMemoryPaymentAccountStore Accounts { get; } = new();
 
-    /// <summary>Gets the document store holding instruction lineages.</summary>
+    /// <summary>Gets the document store holding the instructions.</summary>
     public FakeDocumentStore Documents { get; } = new();
 
     /// <summary>Gets the instruction snapshot and audit store.</summary>
@@ -195,16 +196,16 @@ internal sealed class PaymentApplicationScenario
     public async Task<Guid> GenerateEuroInstruction(CancellationToken ct) =>
         await GenerateInstruction(AddVerifiedAccount(), Payments.ApproveSchedule(), quoteId: null, ct);
 
-    /// <summary>Gets the lineage version a caller must present to change the instruction.</summary>
-    public long DocumentVersion(Guid documentId) => Lineage(documentId).Version;
+    /// <summary>Gets the document version a caller must present to change the instruction.</summary>
+    public long DocumentVersion(Guid documentId) => Document(documentId).Version;
 
     /// <summary>Gets the instruction revision.</summary>
-    public DocumentDraft Document(Guid documentId) =>
-        Lineage(documentId).GetRevision(documentId) ?? throw new InvalidOperationException("The instruction revision does not exist.");
+    public DocumentRevision Revision(Guid documentId) =>
+        Document(documentId).Lineage.GetRevision(documentId) ?? throw new InvalidOperationException("The instruction revision does not exist.");
 
-    /// <summary>Gets the lineage owning the instruction revision.</summary>
-    public DocumentLineage Lineage(Guid documentId) =>
-        Documents.AddedLineages.SingleOrDefault(lineage => lineage.GetRevision(documentId) is not null) ?? throw new InvalidOperationException("The instruction lineage does not exist.");
+    /// <summary>Gets the document owning the instruction revision.</summary>
+    public TravelDocument Document(Guid documentId) =>
+        Documents.AddedDocuments.SingleOrDefault(document => document.Lineage.GetRevision(documentId) is not null) ?? throw new InvalidOperationException("The instruction document does not exist.");
 
     /// <summary>Gets the stored snapshot of the instruction revision.</summary>
     public async Task<PaymentInstructionSnapshot> Snapshot(Guid documentId, CancellationToken ct) =>

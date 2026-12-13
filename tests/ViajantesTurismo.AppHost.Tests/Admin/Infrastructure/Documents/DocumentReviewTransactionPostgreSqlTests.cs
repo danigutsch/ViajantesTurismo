@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Logging;
@@ -6,6 +7,7 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -20,27 +22,27 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(PostgreSqlTestServe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now);
+        var now = TimeProvider.System.GetUtcNow();
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(now);
         var auditContext = DocumentAuditContext.Create("review-actor", Guid.CreateVersion7().ToString("N")).Value;
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
 
         // Act
-        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Id, auditContext), ct);
+        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Latest().Id, auditContext), ct);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
-        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
-        var audits = await scenario.GetDocumentAuditsForDocument(document.Id, ct);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        var audits = await scenario.GetDocumentAuditsForDocument(document.Latest().Id, ct);
         var rejection = audits.ShouldHaveSingleItem(entry => entry.CorrelationId == auditContext.CorrelationId);
         rejection.Operation.ShouldBe(DocumentAuditOperation.BeginReview);
         rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
         rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         rejection.ActorId.ShouldBe(auditContext.ActorId);
         rejection.BookingId.ShouldBe(document.BookingId);
-        rejection.DocumentRevision.ShouldBe(document.Revision);
+        rejection.DocumentRevision.ShouldBe(1);
     }
 
     [Fact]
@@ -48,10 +50,10 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(PostgreSqlTestServe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         var command = new BeginDocumentReviewCommand(Guid.CreateVersion7(), auditContext);
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var existing = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var existing = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await scenario.Seed(existing);
 
         // Act
@@ -77,21 +79,20 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(PostgreSqlTestServe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var document = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(TimeProvider.System.GetUtcNow());
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         var logger = new RecordingLogger<AdminTransactionBehavior<BeginDocumentReviewCommand, Result>>();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
         await scenario.InstallAuditInsertFailure(ct);
 
         // Act
-        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Id, auditContext), logger, ct);
+        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Latest().Id, auditContext), logger, ct);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var expected = DocumentErrors.InvalidStatusTransition(DocumentStatus.Finalized, DocumentStatus.InReview);
-        var expectedDetail = expected.ErrorDetails.ShouldNotBeNull().Detail;
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedDetail);
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("This revision cannot enter human review.");
         var logs = logger.Records;
         var hookFailure = logs.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
         hookFailure.EventId.Id.ShouldBe(2001);
@@ -99,8 +100,8 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(PostgreSqlTestServe
         hookFailure.Message.ShouldContain(nameof(DocumentRejectionRollbackAudit<BeginDocumentReviewCommand, Result>), StringComparison.Ordinal);
         hookFailure.Message.ShouldNotContain(auditContext.ActorId, StringComparison.Ordinal);
         hookFailure.Message.ShouldNotContain(auditContext.CorrelationId, StringComparison.Ordinal);
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
-        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         audits.ShouldBeEmpty();
     }
@@ -110,23 +111,23 @@ public sealed class DocumentReviewTransactionPostgreSqlTests(PostgreSqlTestServe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
 
         // Act
-        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Id, auditContext), ct);
+        var result = await scenario.BeginReview(new BeginDocumentReviewCommand(document.Latest().Id, auditContext), ct);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
-        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.InReview);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
         audit.Operation.ShouldBe(DocumentAuditOperation.BeginReview);
         audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualOperation);
-        audit.DocumentId.ShouldBe(document.Id);
+        audit.DocumentId.ShouldBe(document.Latest().Id);
     }
 }

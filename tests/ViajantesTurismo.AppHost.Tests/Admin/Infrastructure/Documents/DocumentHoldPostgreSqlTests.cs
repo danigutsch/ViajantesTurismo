@@ -5,6 +5,7 @@ using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -52,9 +53,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
-        var existingId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
+        var existingId = lineage.Latest().Id;
+        var context = DocumentInfrastructureTestData.CreateAuditContext();
         var command = new PlaceDocumentHoldCommand(
             missingDocument ? Guid.CreateVersion7() : existingId,
             Guid.CreateVersion7(),
@@ -92,9 +93,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
-        var document = lineage.Revisions.ShouldHaveSingleItem();
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
+        var document = lineage.Latest();
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         var command = new PlaceDocumentHoldCommand(
             document.Id, Guid.CreateVersion7(), HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", now.AddDays(30), null, auditContext);
         await Scenario.Seed(lineage);
@@ -126,15 +127,15 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(created);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(created);
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         var holdId = await Harness.Place(documentId, ct);
 
         // Act
         var whileHeld = await Harness.PurgeDrafts(ct);
-        var documentsWhileHeld = await Scenario.GetDocuments(ct);
+        var documentsWhileHeld = await Scenario.GetRevisions(ct);
         var remainingWhileHeld = documentsWhileHeld.Length;
         await Harness.Release(documentId, holdId, ct);
         var afterRelease = await Harness.PurgeDrafts(ct);
@@ -143,7 +144,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         whileHeld.ShouldBe(new DocumentPurgeCounts(0, 1));
         remainingWhileHeld.ShouldBe(1);
         afterRelease.ShouldBe(new DocumentPurgeCounts(1, 0));
-        var remainingAfterRelease = await Scenario.GetDocuments(ct);
+        var remainingAfterRelease = await Scenario.GetRevisions(ct);
         remainingAfterRelease.ShouldBeEmpty();
     }
 
@@ -152,9 +153,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(created);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(created);
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         var holdId = await Harness.Place(documentId, ct);
 
@@ -178,8 +179,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         _ = await Harness.Place(documentId, ct);
         await Scenario.SeedIdempotencyEntry($"admin.documents.regenerate-draft:{documentId:N}", "held-1", now.AddDays(-40), now.AddDays(-39), lineage.Id.ToString("N"), ct);
@@ -203,9 +204,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 10);
-        var heldLineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(created, 501);
-        var purgeable = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(created.AddDays(5), 2);
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 10);
+        var heldLineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 501);
+        var purgeable = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created.AddDays(5), 2);
         await Scenario.Seed(heldLineage, purgeable);
         _ = await Harness.Place(heldLineage.Revisions[0].Id, ct);
 
@@ -214,7 +215,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
 
         // Assert
         counts.ShouldBe(new DocumentPurgeCounts(2, 501));
-        var remaining = await Scenario.GetDocuments(ct);
+        var remaining = await Scenario.GetRevisions(ct);
         remaining.Length.ShouldBe(501);
     }
 
@@ -223,8 +224,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(created, 2);
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
+        var lineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 2);
         var purgedRevision = lineage.Revisions[0].Id;
         var keptRevision = lineage.Revisions[1].Id;
         await Scenario.Seed(lineage);
@@ -251,8 +252,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(created, 2);
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
+        var lineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 2);
         await Scenario.Seed(lineage);
         var audit = DocumentAuditInfrastructureTestData.CreateRecord(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc), lineage.Revisions[0].Id);
         await Harness.SaveAudit(audit, ct);
@@ -273,8 +274,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var cutoff = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(cutoff.UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(cutoff);
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         _ = await Harness.Place(documentId, ct);
         var heldScope = $"admin.documents.regenerate-draft:{documentId:N}";
@@ -297,8 +298,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var created = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(created, 2);
+        var created = TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays).AddSeconds(-30);
+        var lineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(created, 2);
         var purgedRevision = lineage.Revisions[0].Id;
         await Scenario.Seed(lineage);
         _ = await Harness.PurgeDrafts(ct);
@@ -340,7 +341,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var cutoff = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(cutoff.UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(cutoff);
         await Scenario.Seed(lineage);
         await Scenario.SeedIdempotencyEntry("admin.documents.regenerate-draft:gone", "clear", cutoff.AddDays(-40), cutoff.AddDays(-39), lineage.Id.ToString("N"), ct);
         await Scenario.SeedIdempotencyEntry("admin.payments.record:booking", "payment", cutoff.AddDays(-400), cutoff.AddDays(-399), ct);
@@ -405,7 +406,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await Scenario.Seed(DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime));
+        await Scenario.Seed(DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow()));
 
         // Act
         Func<Task> check = () => Harness.FindHeldLineagesWithoutTransaction(Guid.CreateVersion7(), ct);
@@ -419,7 +420,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await Scenario.Seed(lineage);
         await using var holdingHarness = DocumentHoldPostgreSqlHarness.Create(Scenario.ConnectionString);
         var commit = await holdingHarness.PlaceWithoutCommitting(lineage.Id, ct);
@@ -441,9 +442,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await Scenario.Seed(lineage);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var documentId = lineage.Latest().Id;
         var holdId = await Harness.Place(documentId, ct);
         await Harness.Release(documentId, holdId, ct);
         await Scenario.InstallAuditInsertFailure(ct);
@@ -466,8 +467,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
 
         // Act
@@ -495,9 +496,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        var other = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var documentId = lineage.Latest().Id;
+        var other = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await Scenario.Seed(lineage);
         await Scenario.Seed(other);
         var holdId = await Harness.Place(documentId, ct);
@@ -518,8 +519,8 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var first = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var second = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var first = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var second = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await Scenario.Seed(first);
         await Scenario.Seed(second);
         var firstHold = await Harness.Place(first.Revisions.ShouldHaveSingleItem().Id, ct);
@@ -548,9 +549,9 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(now, 2);
-        var other = DocumentDraftInfrastructureTestData.CreateLineage(now);
+        var now = TimeProvider.System.GetUtcNow();
+        var lineage = DocumentInfrastructureTestData.CreateDocumentWithRevisions(now, 2);
+        var other = DocumentInfrastructureTestData.CreateDocument(now);
         await Scenario.Seed(lineage);
         await Scenario.Seed(other);
         var revisionId = lineage.Revisions[0].Id;
@@ -579,10 +580,10 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var recent = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var multi = DocumentDraftInfrastructureTestData.CreateLineageWithRevisions(recent, 3);
-        var single = DocumentDraftInfrastructureTestData.CreateLineage(recent);
-        var purged = DocumentDraftInfrastructureTestData.CreateLineage(recent.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var recent = TimeProvider.System.GetUtcNow();
+        var multi = DocumentInfrastructureTestData.CreateDocumentWithRevisions(recent, 3);
+        var single = DocumentInfrastructureTestData.CreateDocument(recent);
+        var purged = DocumentInfrastructureTestData.CreateDocument(recent.AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await Scenario.Seed(multi);
         await Scenario.Seed(single);
         await Scenario.Seed(purged);
@@ -598,7 +599,7 @@ public sealed class DocumentHoldPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Assert
         var byLineage = page.Value.Items.ToDictionary(item => item.LineageId, item => item.DocumentId);
         byLineage.Count.ShouldBe(3);
-        byLineage[multi.Id].ShouldBe(multi.Revisions.OrderByDescending(revision => revision.Revision).First().Id);
+        byLineage[multi.Id].ShouldBe(multi.Latest().Id);
         byLineage[single.Id].ShouldBe(single.Revisions.ShouldHaveSingleItem().Id);
         byLineage[purged.Id].ShouldBeNull();
     }
