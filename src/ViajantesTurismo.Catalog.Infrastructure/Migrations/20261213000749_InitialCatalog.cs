@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212200927_InitialCatalog : Migration
+public partial class _20261213000749_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -185,6 +185,7 @@ public partial class _20261212200927_InitialCatalog : Migration
             columns: table => new
             {
                 ImageId = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 CreatorName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                 CreatorKind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 WorkTitle = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
@@ -203,6 +204,7 @@ public partial class _20261212200927_InitialCatalog : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Version = table.Column<long>(type: "bigint", nullable: false),
                 Key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 SourceLanguage = table.Column<string>(type: "character varying(35)", maxLength: 35, nullable: false),
                 PublicationState = table.Column<string>(type: "text", nullable: false)
@@ -374,9 +376,7 @@ public partial class _20261212200927_InitialCatalog : Migration
             columns: table => new
             {
                 CatalogTourId = table.Column<Guid>(type: "uuid", nullable: false),
-                PublicMediaImageId = table.Column<Guid>(type: "uuid", nullable: false),
-                DisplayOrder = table.Column<int>(type: "integer", nullable: false),
-                IsCover = table.Column<bool>(type: "boolean", nullable: false)
+                PublicMediaImageId = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
             {
@@ -487,17 +487,9 @@ public partial class _20261212200927_InitialCatalog : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
-            name: "UX_PublicMediaImageTourLinks_CatalogTourId_Cover",
+            name: "IX_PublicMediaImageTourLinks_CatalogTourId",
             table: "PublicMediaImageTourLinks",
-            column: "CatalogTourId",
-            unique: true,
-            filter: "\"IsCover\" = TRUE");
-
-        migrationBuilder.CreateIndex(
-            name: "UX_PublicMediaImageTourLinks_CatalogTourId_DisplayOrder",
-            table: "PublicMediaImageTourLinks",
-            columns: new[] { "CatalogTourId", "DisplayOrder" },
-            unique: true);
+            column: "CatalogTourId");
 
         migrationBuilder.CreateIndex(
             name: "IX_transport_messages_ConsumerName_EventId",

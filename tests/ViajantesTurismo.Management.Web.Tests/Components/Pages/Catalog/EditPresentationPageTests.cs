@@ -1,3 +1,4 @@
+using ViajantesTurismo.Resources;
 using SharedKernel.Testing;
 using EditPresentation = ViajantesTurismo.Management.Web.Components.Pages.Catalog.EditPresentation;
 using SharedKernel.HttpClients;
@@ -341,13 +342,17 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.Find(".alert-danger").TextContent.ShouldContain("Catalog tour presentation could not be saved", StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Conflict_prompts_reload_and_preserves_unsaved_presentation()
+    [Theory]
+    [InlineData(ApiProblemCodes.ConcurrencyConflict, "This tour changed after it was loaded. Reload it before saving again.")]
+    [InlineData(
+        ApiProblemCodes.TourSlugInUse,
+        "Nothing was saved, because another tour already uses this slug. Your text is still here. Choose another slug and save again.")]
+    public void A_conflict_says_what_happened_and_keeps_the_unsaved_presentation(string code, string expected)
     {
         // Arrange
         var tour = IndexPageTestsHelpers.CreateTour("TOUR-1", "Draft Tour", "draft-tour", isPublished: false);
         catalogApi.Tours = [tour];
-        catalogApi.ThrowConflictOnUpdate = true;
+        catalogApi.UpdateConflictCode = code;
 
         // Act
         var cut = Render<EditPresentation>(parameters => parameters.Add(component => component.Id, tour.Id));
@@ -355,10 +360,10 @@ public sealed class EditPresentationPageTests : BunitContext
         cut.Find("#title").Change("My unsaved title");
         cut.Find("#summary").Change("My unsaved summary");
         cut.Find("form").Submit();
-        cut.WaitForState(() => cut.Markup.Contains("reload", StringComparison.OrdinalIgnoreCase));
+        cut.WaitForState(() => cut.FindAll(".alert-danger").Count == 1);
 
         // Assert
-        cut.Find(".alert-danger").TextContent.ShouldContain("reload", StringComparison.OrdinalIgnoreCase);
+        cut.Find(".alert-danger").TextContent.ShouldBe(expected);
         cut.Find("#title").GetAttribute("value").ShouldBe("My unsaved title");
         cut.Find("#summary").GetAttribute("value").ShouldBe("My unsaved summary");
         catalogApi.LastPresentationRequest.ShouldNotBeNull();

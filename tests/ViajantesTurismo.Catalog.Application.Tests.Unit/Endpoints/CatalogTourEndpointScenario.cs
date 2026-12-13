@@ -117,7 +117,7 @@ internal sealed class CatalogTourEndpointScenario : IAsyncDisposable
     public async Task<PublicMediaImage> AddReadyImage(CancellationToken ct)
     {
         var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
-            TourId, "ride-source.jpg", RenditionObjectKey, "sha256:ride", "Riders on a mountain pass", displayOrder: 0, isCover: true);
+            TourId, "ride-source.jpg", RenditionObjectKey, "sha256:ride", "Riders on a mountain pass");
         await Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         await _tours.PlaceGallery(TourId, [image.Id], image.Id, ct);
         Objects.Seed(RenditionObjectKey, "rendition"u8, "image/jpeg", "sha256:ride");

@@ -5,7 +5,8 @@ using ViajantesTurismo.Admin.Contracts.Application;
 namespace ViajantesTurismo.Management.Web.StoredRecords;
 
 /// <summary>Is the tour of the form that adds or edits it.</summary>
-internal sealed class TourRecord(IToursApiClient tours) : IUpdatableRecord<CreateTourDto>
+internal sealed class TourRecord(IToursApiClient tours)
+    : ICreatedRecord<CreateTourDto>, IUpdatableRecord<CreateTourDto>
 {
     /// <inheritdoc />
     public async Task<HttpOutcome> Create(CreateTourDto request, CancellationToken ct) => await tours.CreateTour(request, ct);

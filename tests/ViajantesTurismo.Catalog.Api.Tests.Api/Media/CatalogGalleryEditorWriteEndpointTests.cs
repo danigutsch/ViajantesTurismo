@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 
@@ -38,12 +39,18 @@ public sealed class CatalogGalleryEditorWriteEndpointTests
         using var accepted = await editor.PutAsJsonAsync(scenario.EditorPath, request, ct);
         using var repeated = await editor.PutAsJsonAsync(scenario.EditorPath, request, ct);
         using var pending = await editor.PutAsJsonAsync(scenario.EditorPath, pendingPlacement, ct);
+        var staleProblem = await stale.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var repeatedProblem = await repeated.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var pendingProblem = await pending.Content.ReadFromJsonAsync<JsonElement>(ct);
 
         // Assert
         stale.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         accepted.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         repeated.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         pending.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        staleProblem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        repeatedProblem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
+        pendingProblem.GetProperty("code").GetString().ShouldBe("gallery_placement_pending");
         var location = accepted.Headers.Location.ShouldNotBeNull();
         location.ToString().ShouldBe($"{scenario.EditorPath}?placementSequence=1");
 

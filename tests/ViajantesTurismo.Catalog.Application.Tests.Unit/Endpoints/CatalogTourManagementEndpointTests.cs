@@ -153,6 +153,7 @@ public sealed class CatalogTourManagementEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString().ShouldBe(expectedDetail);
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
     }
 
     [Fact]

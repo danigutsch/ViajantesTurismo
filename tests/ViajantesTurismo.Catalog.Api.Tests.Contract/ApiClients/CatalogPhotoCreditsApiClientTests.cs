@@ -4,6 +4,7 @@ using SharedKernel.Testing;
 using SharedKernel.Testing.Contracts;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
+using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Contract.ApiClients;
 
@@ -90,7 +91,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         };
 
         // Act
-        var outcome = await sut.RecordCredit(Guid.Parse(Image), credit, TestContext.Current.CancellationToken);
+        var outcome = await sut.RecordCredit(Guid.Parse(Image), credit, entityTag: null, TestContext.Current.CancellationToken);
 
         // Assert
         method.ShouldBe(HttpMethod.Put);
@@ -115,7 +116,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         var sut = new CatalogPhotoCreditsApiClient(client);
 
         // Act
-        Func<Task> action = async () => await sut.RecordCredit(Guid.Parse(Image), null!, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await sut.RecordCredit(Guid.Parse(Image), null!, entityTag: null, TestContext.Current.CancellationToken);
 
         // Assert
         await action.ShouldThrow<ArgumentNullException>();
@@ -132,6 +133,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
         HttpMethod? method = null;
         string? path = null;
         var hasContent = true;
+        string? ifMatch = null;
         var body = $$"""
             {"imageId":"{{Image}}","status":"{{status}}",
              "credit":{"creatorName":"Ana Souza","creatorKind":"Person","license":"CcBy"},"audit":[]}
@@ -141,6 +143,7 @@ public sealed class CatalogPhotoCreditsApiClientTests
             method = request.Method;
             path = request.RequestUri?.PathAndQuery;
             hasContent = request.Content is not null;
+            ifMatch = request.Headers.IfMatch.ToString();
             return ContractHttpClientTestHelper.JsonResponse(body);
         });
         var sut = new CatalogPhotoCreditsApiClient(client);
@@ -150,15 +153,16 @@ public sealed class CatalogPhotoCreditsApiClientTests
         // Act
         var outcome = operation switch
         {
-            "approve" => await sut.ApproveCredit(imageId, ct),
-            "publish" => await sut.PublishCredit(imageId, ct),
-            _ => await sut.WithdrawCredit(imageId, ct)
+            "approve" => await sut.ApproveCredit(imageId, "\"7\"", ct),
+            "publish" => await sut.PublishCredit(imageId, "\"7\"", ct),
+            _ => await sut.WithdrawCredit(imageId, "\"7\"", ct)
         };
 
         // Assert
         method.ShouldBe(HttpMethod.Post);
         path.ShouldBe($"{CreditRoute}/{operation}");
         hasContent.ShouldBeFalse();
+        ifMatch.ShouldBe("\"7\"");
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
         outcome.Value.ShouldNotBeNull().Status.ShouldBe(status);
     }
@@ -171,11 +175,39 @@ public sealed class CatalogPhotoCreditsApiClientTests
         var sut = new CatalogPhotoCreditsApiClient(client);
 
         // Act
-        var outcome = await sut.PublishCredit(Guid.Parse(Image), TestContext.Current.CancellationToken);
+        var outcome = await sut.PublishCredit(Guid.Parse(Image), "\"2\"", TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
         outcome.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         outcome.Value.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired, HttpOutcomeKind.Conflict, CreditRoute)]
+    [InlineData(null, HttpStatusCode.Conflict, ApiProblemCodes.ConcurrencyConflict, HttpOutcomeKind.Conflict, CreditRoute)]
+    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed, HttpOutcomeKind.UnexpectedStatus, null)]
+    public async Task RecordCredit_tells_a_recorded_credit_from_a_changed_one(
+        string? entityTag, HttpStatusCode answer, string code, HttpOutcomeKind expectedKind, string? expectedLocation)
+    {
+        // Arrange
+        string? ifMatch = null;
+        using var client = ContractHttpClientTestHelper.CreateClient(request =>
+        {
+            ifMatch = request.Headers.IfMatch.Count == 0 ? null : request.Headers.IfMatch.ToString();
+            return ContractHttpClientTestHelper.JsonResponse($$"""{"{{ApiProblemCodes.ExtensionName}}":"{{code}}"}""", answer);
+        });
+        var sut = new CatalogPhotoCreditsApiClient(client);
+
+        // Act
+        var outcome = await sut.RecordCredit(
+            Guid.Parse(Image), new CatalogPhotoCreditDto { CreatorName = "Ana Souza" }, entityTag, TestContext.Current.CancellationToken);
+        var location = outcome.Location?.OriginalString;
+
+        // Assert
+        ifMatch.ShouldBe(entityTag);
+        outcome.Kind.ShouldBe(expectedKind);
+        outcome.StatusCode.ShouldBe(answer);
+        location.ShouldBe(expectedLocation);
     }
 }

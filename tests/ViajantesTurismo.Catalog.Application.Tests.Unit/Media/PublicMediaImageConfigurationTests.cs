@@ -5,24 +5,18 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Media;
 public sealed class PublicMediaImageConfigurationTests
 {
     [Fact]
-    public void Enforces_unique_gallery_display_order_and_cover_per_tour()
+    public void A_tour_takes_any_number_of_images_and_finds_them_by_an_index()
     {
         // Arrange
         using var dbContext = CatalogDbContextTestFactory.Create();
         var imageEntity = dbContext.Model.FindEntityType(typeof(PublicMediaImage)).ShouldNotBeNull();
-        var tourLinks = imageEntity.FindNavigation(nameof(PublicMediaImage.TourLinks)).ShouldNotBeNull().TargetEntityType;
 
         // Act
-        var displayOrderIndex = tourLinks.GetIndexes()
-            .ShouldHaveSingleItem(index => index.Properties.Select(property => property.Name)
-                .SequenceEqual([nameof(MediaImageTourLink.CatalogTourId), nameof(MediaImageTourLink.DisplayOrder)]));
-        var coverIndex = tourLinks.GetIndexes()
-            .ShouldHaveSingleItem(index => index.Properties.Select(property => property.Name)
-                .SequenceEqual([nameof(MediaImageTourLink.CatalogTourId)]));
+        var tourLinks = imageEntity.FindNavigation(nameof(PublicMediaImage.TourLinks)).ShouldNotBeNull().TargetEntityType;
 
         // Assert
-        displayOrderIndex.IsUnique.ShouldBeTrue();
-        coverIndex.IsUnique.ShouldBeTrue();
-        coverIndex.FindAnnotation("Relational:Filter").ShouldNotBeNull().Value.ShouldBe("\"IsCover\" = TRUE");
+        var index = tourLinks.GetIndexes().ShouldHaveSingleItem();
+        index.Properties.ShouldHaveSingleItem().Name.ShouldBe(nameof(MediaImageTourLink.CatalogTourId));
+        index.IsUnique.ShouldBeFalse();
     }
 }

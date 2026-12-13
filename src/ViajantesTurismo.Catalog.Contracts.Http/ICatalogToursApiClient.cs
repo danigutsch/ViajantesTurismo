@@ -42,9 +42,22 @@ public interface ICatalogToursApiClient
     Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct);
 
     /// <summary>
+    /// Gets one media image with the entity tag that a change of its accessibility text names.
+    /// </summary>
+    /// <param name="id">The media image identifier.</param>
+    /// <param name="ct">The cancellation token.</param>
+    Task<HttpOutcome<CatalogMediaImageDto>> GetMediaImage(Guid id, CancellationToken ct);
+
+    /// <summary>
     /// Generates AI-assisted draft accessibility text for a media image.
     /// </summary>
-    Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(Guid id, PublicMediaImageAccessibilityDraftRequest request, CancellationToken ct);
+    /// <param name="id">The media image identifier.</param>
+    /// <param name="request">The language and the context of the draft.</param>
+    /// <param name="entityTag">The entity tag from the read that the draft is based on.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The image with the stored draft and its new entity tag. The status is 412 when the image has another version.</returns>
+    Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(
+        Guid id, PublicMediaImageAccessibilityDraftRequest request, string entityTag, CancellationToken ct);
 
     /// <summary>
     /// Uploads a new image for a catalog tour.
@@ -70,7 +83,13 @@ public interface ICatalogToursApiClient
     /// <summary>
     /// Approves media image accessibility text.
     /// </summary>
-    Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(Guid id, PublicMediaImageAccessibilityReviewRequest request, CancellationToken ct);
+    /// <param name="id">The media image identifier.</param>
+    /// <param name="request">The approved text.</param>
+    /// <param name="entityTag">The entity tag from the read that the review is based on.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The stored image with its new entity tag. The status is 412 when the image has another version.</returns>
+    Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(
+        Guid id, PublicMediaImageAccessibilityReviewRequest request, string entityTag, CancellationToken ct);
 
     /// <summary>
     /// Gets an authenticated media preview stream.

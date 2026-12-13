@@ -32,11 +32,15 @@ public interface IPublicContentStore
         return await GetContent(key.Value, ct);
     }
 
-    /// <summary>
-    /// Saves an editable public content entry.
-    /// </summary>
-    /// <param name="content">The content entry to save.</param>
+    /// <summary>Stores a new entry.</summary>
+    /// <param name="content">The new content entry.</param>
     /// <param name="ct">A token to cancel the operation.</param>
-    /// <returns>Success, or a conflict when the key or the identifier belongs to another entry.</returns>
-    Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct);
+    /// <returns>Success, or a conflict when the key or the identifier belongs to a stored entry.</returns>
+    Task<Result> AddContent(EditablePublicContent content, CancellationToken ct);
+
+    /// <summary>Stores the changes of an entry that this store returned.</summary>
+    /// <param name="content">The changed content entry.</param>
+    /// <param name="ct">A token to cancel the operation.</param>
+    /// <returns>Success, or a conflict when another save changed the entry after it was read.</returns>
+    Task<Result> UpdateContent(EditablePublicContent content, CancellationToken ct);
 }

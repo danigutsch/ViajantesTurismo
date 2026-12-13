@@ -23,7 +23,7 @@ internal sealed class ReviewOnImageReadStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct) => await inner.Upsert(image, permit, ct);
+    public async ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct) => await inner.Upsert(image, permit, ct);
 
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<PublicMediaImage>> ListByTour(Guid catalogTourId, CancellationToken ct) => await inner.ListByTour(catalogTourId, ct);
@@ -31,10 +31,6 @@ internal sealed class ReviewOnImageReadStore(
     /// <inheritdoc />
     public async ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         await inner.GetNextPendingReviewByTour(catalogTourId, ct);
-
-    /// <inheritdoc />
-    public async ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds, CancellationToken ct) => await inner.ListByTours(catalogTourIds, ct);
 
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct) => await inner.ListReferencedObjectKeys(ct);

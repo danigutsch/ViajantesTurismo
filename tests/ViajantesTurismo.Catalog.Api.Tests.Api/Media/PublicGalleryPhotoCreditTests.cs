@@ -72,12 +72,12 @@ public sealed class PublicGalleryPhotoCreditTests
         using var admin = scope.CreateCatalogCaller("Admin");
         using var catalog = scope.CreateDirectCatalogCaller(IPAddress.Loopback);
         using var visitor = scope.CreateVisitor(IPAddress.Loopback);
-        using (var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(creatorName: "Unpublished creator marker"), ct))
+        using (var recorded = await PhotoCreditRequests.Record(admin, imageId, PhotoCreditRequests.Credit(creatorName: "Unpublished creator marker"), ifMatch: null, ct))
         {
             recorded.EnsureSuccessStatusCode();
         }
 
-        using (var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", ct))
+        using (var approved = await PhotoCreditRequests.Transition(admin, imageId, "approve", "\"1\"", ct))
         {
             approved.EnsureSuccessStatusCode();
         }
@@ -109,7 +109,7 @@ public sealed class PublicGalleryPhotoCreditTests
         var before = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Act
-        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", ct);
+        using var withdrawn = await PhotoCreditRequests.Transition(admin, imageId, "withdraw", "\"3\"", ct);
         var after = await PublicGalleryPages.Read(catalog, visitor, Slug, ct);
 
         // Assert

@@ -163,7 +163,7 @@ they cannot set a production concurrency limit by themselves.
    (`MediaObjectCompensation`), so a cancelled request still removes the object it wrote. The original exception keeps flowing;
    a delete that fails is left to `MediaObjectReconciliationService`. The variant handler deletes nothing, because a
    concurrent delivery can have published the same variant keys; the reconciliation removes variants without an image.
-5. The upload transaction commits the new image, its legacy links, its processing wake-up, and the ordered photo
+5. The upload transaction commits the new image, its tour links, its processing wake-up, and the ordered photo
    append with its separate placement wake-up. A change of the gallery or of the tour publication in the
    meantime fails the upload with `409`. See [Changes at the same time](media-image-processing.md#changes-at-the-same-time).
    Duplicate uploads exit before writing either wake-up. The placement write uses identifiers only.

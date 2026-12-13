@@ -23,7 +23,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
@@ -33,7 +33,6 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         var stale = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 0, canPublish: false, ct);
         var pending = await scenario.Writer.QueueGallery(tour.Id, [], null, 1, 1, canPublish: false, ct);
         var pendingState = await scenario.Writer.GetGalleryEditorState(tour.Id, placementSequence: null, canPublish: false, ct);
-        var direct = await scenario.Writer.ChangeGallery(tour.Id, [], null, 1, canPublish: false, ct);
         var through = await scenario.Intents.GetHighWatermark(tour.Id, ct);
         var outbox = await scenario.CountOutbox(ct);
         await scenario.Handler.Handle(wake, ct);
@@ -44,7 +43,6 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         accepted.Value.ShouldBe(1);
         stale.Status.ShouldBe(ResultStatus.Conflict);
         pending.Status.ShouldBe(ResultStatus.Conflict);
-        direct.Status.ShouldBe(ResultStatus.Conflict);
         through.ShouldBe(1);
         outbox.ShouldBe(1);
         afterDrain.Value.ShouldBe(2);
@@ -71,7 +69,7 @@ public sealed class CatalogGalleryEditorRevisionPostgreSqlTests(HostedTestFixtur
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 2, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);

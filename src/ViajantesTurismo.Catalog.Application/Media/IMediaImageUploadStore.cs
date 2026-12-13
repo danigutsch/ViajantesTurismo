@@ -5,12 +5,6 @@ namespace ViajantesTurismo.Catalog.Application.Media;
 /// <summary>Finds and stores uploaded images, each with the private fingerprint of its content and editorial values.</summary>
 public interface IMediaImageUploadStore
 {
-    /// <summary>Counts the images already linked to the tour for upload placement.</summary>
-    /// <param name="catalogTourId">The Catalog tour identifier.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The count of images linked to the tour.</returns>
-    ValueTask<int> CountByTour(Guid catalogTourId, CancellationToken ct);
-
     /// <summary>
     /// Finds the stored image that already has the identifier, or whose content, editorial attributes and gallery scope match.
     /// </summary>

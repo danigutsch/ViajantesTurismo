@@ -55,18 +55,8 @@ internal sealed class PublicMediaImageConfiguration : IEntityTypeConfiguration<P
             link.ToTable("PublicMediaImageTourLinks");
             link.WithOwner().HasForeignKey("PublicMediaImageId");
             link.HasKey("PublicMediaImageId", nameof(MediaImageTourLink.CatalogTourId));
-            link.HasIndex(item => new { item.CatalogTourId, item.DisplayOrder })
-                .HasDatabaseName(PublicMediaImageSchema.GalleryDisplayOrderUniqueIndex)
-                .HasUniqueRule(PublicMediaImageSchema.GalleryPlacementRule)
-                .IsUnique();
-            link.HasIndex(item => item.CatalogTourId)
-                .HasDatabaseName(PublicMediaImageSchema.GalleryCoverUniqueIndex)
-                .HasUniqueRule(PublicMediaImageSchema.GalleryPlacementRule)
-                .HasFilter("\"IsCover\" = TRUE")
-                .IsUnique();
+            link.HasIndex(item => item.CatalogTourId);
             link.Property(item => item.CatalogTourId).ValueGeneratedNever();
-            link.Property(item => item.DisplayOrder).IsRequired();
-            link.Property(item => item.IsCover).IsRequired();
         });
 
         entity.OwnsMany(image => image.AccessibilityTexts, text =>

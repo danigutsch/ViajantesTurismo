@@ -42,9 +42,9 @@ internal sealed class PublicGalleryPlacementScenario(
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "Shared image"
         }, [new MediaImageResponsiveVariant("shared-640.jpg", 640, 427, "image/jpeg", 20)], [],
-            [new MediaImageTourLink(firstTourId, 0, true), new MediaImageTourLink(secondTourId, 0, true)]).Value;
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(firstTourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 1, false);
-        var first = PublicMediaImageTestFactory.CreateReadyImage(firstTourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 2, false);
+            [new MediaImageTourLink(firstTourId), new MediaImageTourLink(secondTourId)]).Value;
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(firstTourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
+        var first = PublicMediaImageTestFactory.CreateReadyImage(firstTourId, "first.jpg", "first-640.jpg", "sha256:first", "First");
         var tours = new TestCatalogTourReadModelStore();
         var now = TimeProvider.System.GetUtcNow();
         await tours.UpsertDraft(new CatalogTourDraftReadModel(firstTourId, Guid.CreateVersion7(), "First", "First", "first", true, 4, now)

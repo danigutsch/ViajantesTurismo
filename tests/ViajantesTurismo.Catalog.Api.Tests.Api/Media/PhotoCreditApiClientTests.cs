@@ -20,10 +20,10 @@ public sealed class PhotoCreditApiClientTests
 
         // Act
         var missing = await client.GetCredit(imageId, ct);
-        var recorded = await client.RecordCredit(imageId, PhotoCreditRequests.Credit(), ct);
-        var approved = await client.ApproveCredit(imageId, ct);
-        var published = await client.PublishCredit(imageId, ct);
-        var withdrawn = await client.WithdrawCredit(imageId, ct);
+        var recorded = await client.RecordCredit(imageId, PhotoCreditRequests.Credit(), entityTag: null, ct);
+        var approved = await client.ApproveCredit(imageId, recorded.ETag.ShouldNotBeNull(), ct);
+        var published = await client.PublishCredit(imageId, approved.ETag.ShouldNotBeNull(), ct);
+        var withdrawn = await client.WithdrawCredit(imageId, published.ETag.ShouldNotBeNull(), ct);
         var read = await client.GetCredit(imageId, ct);
 
         // Assert
@@ -52,7 +52,7 @@ public sealed class PhotoCreditApiClientTests
         };
 
         // Act
-        var outcome = await client.RecordCredit(imageId, credit, ct);
+        var outcome = await client.RecordCredit(imageId, credit, entityTag: null, ct);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);

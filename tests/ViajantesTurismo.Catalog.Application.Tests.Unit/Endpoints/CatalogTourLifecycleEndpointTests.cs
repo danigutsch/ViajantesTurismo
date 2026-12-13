@@ -26,6 +26,7 @@ public sealed class CatalogTourLifecycleEndpointTests
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString()
             .ShouldBe("Published tours must be unpublished before their presentation can change.");
+        problem.GetProperty("code").GetString().ShouldBe("tour_published");
     }
 
     [Fact]
@@ -45,6 +46,7 @@ public sealed class CatalogTourLifecycleEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString().ShouldBe("Retired tours cannot be edited or published.");
+        problem.GetProperty("code").GetString().ShouldBe("tour_retired");
     }
 
     [Fact]

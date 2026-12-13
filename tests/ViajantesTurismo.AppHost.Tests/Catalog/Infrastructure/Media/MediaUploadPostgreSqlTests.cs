@@ -29,14 +29,13 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var secondContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var firstUpload = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", bytes.Length, "Blue boat", [new(tourId, 0, true)]);
+            Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", bytes.Length, "Blue boat", [new(tourId)]);
         var secondUpload = firstUpload with
         {
             MediaImageId = Guid.CreateVersion7(),
             Content = secondContent,
             FileName = "second.jpeg",
-            AltText = " Blue  boat ",
-            TourLinks = [new(tourId, 1, false)]
+            AltText = " Blue  boat "
         };
 
         await using var gate = await TableInsertLock.Take(scenario.ConnectionString, "\"PublicMediaImages\"", ct);
@@ -70,10 +69,47 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         objects.ObjectKeys.ShouldHaveSingleItem().ShouldBe(stored.SourceObjectKey);
     }
 
-    [Theory]
-    [InlineData("blank-tag")]
-    [InlineData("negative-order")]
-    public async Task Matching_clean_bytes_do_not_reuse_an_image_when_editorial_metadata_is_invalid(string invalidField)
+    [Fact]
+    public async Task Two_first_photos_of_one_tour_are_stored_at_the_same_time()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
+        await scenario.MigrateToLatest(ct);
+        var objects = MediaObjectStoreTestFactory.Create();
+        var scanner = new ConcurrentUploadScanner(2);
+        var tourId = Guid.CreateVersion7();
+        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        using var firstContent = new MemoryStream(bytes);
+        using var secondContent = new MemoryStream(bytes);
+        var firstUpload = new MediaImageUploadIntakeRequest(
+            Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", bytes.Length, "Blue boat", [new(tourId)]);
+        var secondUpload = firstUpload with
+        {
+            MediaImageId = Guid.CreateVersion7(),
+            Content = secondContent,
+            AltText = "Blue boat at noon"
+        };
+
+        await using var gate = await TableInsertLock.Take(scenario.ConnectionString, "\"PublicMediaImages\"", ct);
+
+        // Act
+        var pending = Task.WhenAll(
+            scenario.AcceptUpload(firstUpload, scanner, objects, ct).AsTask(),
+            scenario.AcceptUpload(secondUpload, scanner, objects, ct).AsTask());
+        await gate.WaitForWaiters(2, ct);
+        await gate.Commit(ct);
+        var uploads = await pending;
+        var (images, _) = await scenario.ReadUploadCounts(ct);
+
+        // Assert
+        uploads.ShouldAllSatisfy(static upload => upload.Status.ShouldBe(ResultStatus.Ok));
+        images.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Matching_clean_bytes_do_not_reuse_an_image_when_editorial_metadata_is_invalid()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -88,13 +124,12 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var secondContent = new MemoryStream(bytes);
         var first = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", bytes.Length, "Blue boat",
-            [new(tourId, 0, true)], Tags: ["river"]);
+            [new(tourId)], Tags: ["river"]);
         var second = first with
         {
             MediaImageId = Guid.CreateVersion7(),
             Content = secondContent,
-            Tags = invalidField == "blank-tag" ? ["river", " "] : first.Tags,
-            TourLinks = invalidField == "negative-order" ? [new(tourId, -1, false)] : first.TourLinks,
+            Tags = ["river", " "]
         };
 
         // Act
@@ -132,20 +167,19 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var firstContent = new MemoryStream(original);
         using var secondContent = new MemoryStream(changed);
         var firstUpload = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", original.Length, "Boat", [new(tourId, 0, true)]);
+            Guid.CreateVersion7(), firstContent, "first.jpg", "image/jpeg", original.Length, "Boat", [new(tourId)]);
         var secondUpload = firstUpload with
         {
             MediaImageId = Guid.CreateVersion7(),
             Content = secondContent,
-            Length = changed.Length,
-            TourLinks = [new(tourId, 1, false)]
+            Length = changed.Length
         };
         secondUpload = difference switch
         {
             "alt" => secondUpload with { AltText = "Sailing boat" },
             "caption" => secondUpload with { Caption = "On the lake" },
             "tags" => secondUpload with { Tags = ["sailing"] },
-            "gallery" => secondUpload with { TourLinks = [new(Guid.CreateVersion7(), 0, true)] },
+            "gallery" => secondUpload with { TourLinks = [new(Guid.CreateVersion7())] },
             _ => secondUpload
         };
 
@@ -169,55 +203,6 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         }
     }
 
-    [Fact]
-    public async Task Failed_gallery_save_removes_the_candidate_object_and_allows_retry()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var scenario = await GalleryPlacementPostgreSqlScenario.Create(shared, ct);
-        await scenario.MigrateToLatest(ct);
-        var objects = MediaObjectStoreTestFactory.Create();
-        var scanner = new ConcurrentUploadScanner(1);
-        var tourId = Guid.CreateVersion7();
-        using var image = new MagickImage(MagickColors.Blue, 64, 32);
-        var bytes = image.ToByteArray(MagickFormat.Jpeg);
-        using var occupiedContent = new MemoryStream(bytes);
-        using var failedContent = new MemoryStream(bytes);
-        using var retryContent = new MemoryStream(bytes);
-        var occupied = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), occupiedContent, "boat.jpg", "image/jpeg", bytes.Length, "First caption", [new(tourId, 0, true)]);
-        var candidate = occupied with
-        {
-            MediaImageId = Guid.CreateVersion7(),
-            Content = failedContent,
-            AltText = "Second caption"
-        };
-        var retry = candidate with
-        {
-            Content = retryContent,
-            TourLinks = [new(tourId, 1, false)]
-        };
-        var accepted = await scenario.AcceptUpload(occupied, scanner, objects, ct);
-
-        // Act
-        var failed = await scenario.AcceptUpload(candidate, scanner, objects, ct);
-        var retried = await scenario.AcceptUpload(retry, scanner, objects, ct);
-        var (images, events) = await scenario.ReadUploadCounts(ct);
-
-        // Assert
-        accepted.IsSuccess.ShouldBeTrue();
-        failed.Status.ShouldBe(ResultStatus.Conflict);
-        retried.IsSuccess.ShouldBeTrue();
-        retried.Value.Image.Id.ShouldBe(candidate.MediaImageId);
-        images.ShouldBe(2);
-        events.ShouldBe(2L);
-        objects.Puts.Count.ShouldBe(3);
-        objects.Deletes.Count.ShouldBe(1);
-        objects.ObjectKeys.Count.ShouldBe(2);
-        objects.ObjectKeys.ShouldContain(accepted.Value.Image.SourceObjectKey);
-        objects.ObjectKeys.ShouldContain(retried.Value.Image.SourceObjectKey);
-    }
-
     [Theory]
     [InlineData(MediaUploadScanStatus.Rejected, ResultStatus.Invalid)]
     [InlineData(MediaUploadScanStatus.Failed, ResultStatus.Unavailable)]
@@ -234,7 +219,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var firstContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var upload = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), firstContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(Guid.CreateVersion7(), 0, true)]);
+            Guid.CreateVersion7(), firstContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(Guid.CreateVersion7())]);
         var prior = await scenario.AcceptUpload(upload, new ConcurrentUploadScanner(1), objects, ct);
 
         // Act
@@ -272,7 +257,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var replayContent = new MemoryStream(bytes);
         using var nextContent = new MemoryStream(bytes);
         var initial = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), originalContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(tourId, 0, true)]);
+            Guid.CreateVersion7(), originalContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(tourId)]);
         var accepted = await scenario.AcceptUpload(initial, scanner, objects, ct);
         accepted.IsSuccess.ShouldBeTrue();
         await using var processingContext = scenario.CreateDbContext();
@@ -287,8 +272,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             initial with
             {
                 MediaImageId = Guid.CreateVersion7(),
-                Content = replayContent,
-                TourLinks = [new(tourId, 1, false)]
+                Content = replayContent
             },
             scanner, objects, ct);
         await using var editingContext = scenario.CreateDbContext();
@@ -301,8 +285,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
             initial with
             {
                 MediaImageId = Guid.CreateVersion7(),
-                Content = nextContent,
-                TourLinks = [new(tourId, 1, false)]
+                Content = nextContent
             },
             scanner, objects, ct);
         var storedEditedImage = await imageStore.GetImage(initial.MediaImageId, ct);
@@ -335,7 +318,7 @@ public sealed class MediaUploadPostgreSqlTests(HostedTestFixture shared)
         using var firstContent = new MemoryStream(bytes);
         using var retryContent = new MemoryStream(bytes);
         var upload = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), firstContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(Guid.CreateVersion7(), 0, true)]);
+            Guid.CreateVersion7(), firstContent, "boat.jpg", "image/jpeg", bytes.Length, "Boat", [new(Guid.CreateVersion7())]);
         var prior = await scenario.AcceptUpload(upload, scanner, objects, ct);
 
         // Act

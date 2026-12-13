@@ -28,10 +28,14 @@ public sealed class PhotoCreditReviewService(IPhotoCreditStore credits, IPublicM
     /// <summary>Records or revises an image's credit. The credit is private until approved and published.</summary>
     /// <param name="imageId">The credited image.</param>
     /// <param name="fields">The reviewed credit fields.</param>
+    /// <param name="isExpectedVersion">Returns whether the administrator changed this version of the credit, or null when there was no credit to change.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The credit review, or a not-found or validation failure.</returns>
-    public async Task<Result<PhotoCreditReview>> Record(Guid imageId, PhotoCreditFields fields, string actorId, CancellationToken ct)
+    /// <returns>
+    /// The credit review, a not-found or validation failure, or a conflict when the credit is not the version that the administrator changed.
+    /// </returns>
+    public async Task<Result<PhotoCreditReview>> Record(
+        Guid imageId, PhotoCreditFields fields, Func<long, bool>? isExpectedVersion, string actorId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(fields);
 
@@ -43,6 +47,12 @@ public sealed class PhotoCreditReviewService(IPhotoCreditStore credits, IPublicM
         var credit = await credits.GetCredit(imageId, ct).ConfigureAwait(false);
         if (credit is null)
         {
+            if (isExpectedVersion is not null)
+            {
+                // The administrator changed a credit that is not recorded, so no version of it can match.
+                return PhotoCreditErrors.ChangedSinceRead().ConvertError<PhotoCreditReview>();
+            }
+
             var recorded = PhotoCredit.Record(imageId, fields);
             if (recorded.IsFailure)
             {
@@ -52,41 +62,52 @@ public sealed class PhotoCreditReviewService(IPhotoCreditStore credits, IPublicM
             return await Change(recorded.Value, static _ => Result.Ok(), PhotoCreditOperation.Record, actorId, ct).ConfigureAwait(false);
         }
 
-        return await Change(credit, current => current.Revise(fields), PhotoCreditOperation.Record, actorId, ct).ConfigureAwait(false);
+        return isExpectedVersion is null
+            ? PhotoCreditErrors.VersionRequired().ConvertError<PhotoCreditReview>()
+            : await ChangeExpected(credit, isExpectedVersion, current => current.Revise(fields), PhotoCreditOperation.Record, actorId, ct).ConfigureAwait(false);
     }
 
     /// <summary>Approves an image's recorded credit.</summary>
     /// <param name="imageId">The credited image.</param>
+    /// <param name="isExpectedVersion">Returns whether the administrator reviewed this version of the credit.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public async Task<Result<PhotoCreditReview>> Approve(Guid imageId, string actorId, CancellationToken ct) =>
-        await Transition(imageId, credit => credit.Approve(), PhotoCreditOperation.Approve, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Approve(Guid imageId, Func<long, bool> isExpectedVersion, string actorId, CancellationToken ct) =>
+        await Transition(imageId, isExpectedVersion, credit => credit.Approve(), PhotoCreditOperation.Approve, actorId, ct);
 
     /// <summary>Publishes an image's approved credit.</summary>
     /// <param name="imageId">The credited image.</param>
+    /// <param name="isExpectedVersion">Returns whether the administrator reviewed this version of the credit.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public async Task<Result<PhotoCreditReview>> Publish(Guid imageId, string actorId, CancellationToken ct) =>
-        await Transition(imageId, credit => credit.Publish(), PhotoCreditOperation.Publish, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Publish(Guid imageId, Func<long, bool> isExpectedVersion, string actorId, CancellationToken ct) =>
+        await Transition(imageId, isExpectedVersion, credit => credit.Publish(), PhotoCreditOperation.Publish, actorId, ct);
 
     /// <summary>Withdraws an image's credit from public output and keeps its audit history.</summary>
     /// <param name="imageId">The credited image.</param>
+    /// <param name="isExpectedVersion">Returns whether the administrator reviewed this version of the credit.</param>
     /// <param name="actorId">The opaque identifier of the administrator.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The credit review, or a not-found or conflict failure.</returns>
-    public async Task<Result<PhotoCreditReview>> Withdraw(Guid imageId, string actorId, CancellationToken ct) =>
-        await Transition(imageId, credit => credit.Withdraw(), PhotoCreditOperation.Withdraw, actorId, ct);
+    public async Task<Result<PhotoCreditReview>> Withdraw(Guid imageId, Func<long, bool> isExpectedVersion, string actorId, CancellationToken ct) =>
+        await Transition(imageId, isExpectedVersion, credit => credit.Withdraw(), PhotoCreditOperation.Withdraw, actorId, ct);
 
     private async Task<Result<PhotoCreditReview>> Transition(
-        Guid imageId, Func<PhotoCredit, Result> change, PhotoCreditOperation operation, string actorId, CancellationToken ct)
+        Guid imageId, Func<long, bool> isExpectedVersion, Func<PhotoCredit, Result> change, PhotoCreditOperation operation, string actorId, CancellationToken ct)
     {
         var credit = await credits.GetCredit(imageId, ct).ConfigureAwait(false);
         return credit is null
             ? PhotoCreditErrors.NotRecorded().ConvertError<PhotoCreditReview>()
-            : await Change(credit, change, operation, actorId, ct).ConfigureAwait(false);
+            : await ChangeExpected(credit, isExpectedVersion, change, operation, actorId, ct).ConfigureAwait(false);
     }
+
+    private async Task<Result<PhotoCreditReview>> ChangeExpected(
+        PhotoCredit credit, Func<long, bool> isExpectedVersion, Func<PhotoCredit, Result> change, PhotoCreditOperation operation, string actorId, CancellationToken ct) =>
+        isExpectedVersion(credit.Version)
+            ? await Change(credit, change, operation, actorId, ct).ConfigureAwait(false)
+            : PhotoCreditErrors.ChangedSinceRead().ConvertError<PhotoCreditReview>();
 
     private async Task<Result<PhotoCreditReview>> Change(
         PhotoCredit credit, Func<PhotoCredit, Result> change, PhotoCreditOperation operation, string actorId, CancellationToken ct)
@@ -103,7 +124,9 @@ public sealed class PhotoCreditReviewService(IPhotoCreditStore credits, IPublicM
             return changed.ConvertError<PhotoCreditReview>();
         }
 
-        await credits.Save(credit, audit.Value, ct).ConfigureAwait(false);
-        return Result.Ok(new PhotoCreditReview(credit, await credits.ListAudit(credit.ImageId, ct).ConfigureAwait(false)));
+        var saved = await credits.Save(credit, audit.Value, ct).ConfigureAwait(false);
+        return saved.IsFailure
+            ? saved.ConvertError<PhotoCreditReview>()
+            : Result.Ok(new PhotoCreditReview(credit, await credits.ListAudit(credit.ImageId, ct).ConfigureAwait(false)));
     }
 }

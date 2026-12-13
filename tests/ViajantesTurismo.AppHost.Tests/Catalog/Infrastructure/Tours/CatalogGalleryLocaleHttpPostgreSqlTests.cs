@@ -27,7 +27,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "locale.jpg", objectKey, "sha256:locale", englishAlt, 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "locale.jpg", objectKey, "sha256:locale", englishAlt);
         var english = PublicContentCultures.EnglishUnitedStates;
         var portuguese = PublicContentCultures.PortugueseBrazil;
         photo.SetReviewedAccessibilityText(english, englishAlt, englishCaption, false).IsSuccess.ShouldBeTrue();
@@ -35,8 +35,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         var published = await scenario.Writer.Publish(tour.Id, 2, ct);
         published.IsSuccess.ShouldBeTrue();
         await scenario.Runner.Project(ct);
-        var placement = await scenario.Writer.ChangeGallery(tour.Id, [photo.Id], photo.Id, 3, canPublish: true, ct);
-        placement.IsSuccess.ShouldBeTrue();
+        await scenario.PlaceGallery(tour.Id, [photo.Id], photo.Id, canPublish: true, ct);
 
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed(objectKey, "stored rendition"u8, "image/jpeg", "sha256:locale");
@@ -69,7 +68,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         using var reviewed = await http.GetAsync(portuguesePath, ct);
         var reviewedJson = await reviewed.Content.ReadAsStringAsync(ct);
 
-        var removal = await scenario.Writer.ChangeGallery(tour.Id, [], null, 4, canPublish: true, ct);
+        await scenario.PlaceGallery(tour.Id, [], null, canPublish: true, ct);
         using var removedAlbum = await http.GetAsync(portuguesePath, ct);
         using var removedMedia = await http.GetAsync(renditionPath, HttpCompletionOption.ResponseHeadersRead, ct);
         var objectRemains = await objects.Exists(objectKey, ct);
@@ -97,7 +96,6 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         reviewedPhoto.Caption.ShouldBe(reviewedCaption);
         reviewedJson.ShouldNotContain("\"textLanguage\"", StringComparison.Ordinal);
 
-        removal.IsSuccess.ShouldBeTrue();
         removedAlbum.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         removedMedia.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         objectRemains.ShouldBeTrue();

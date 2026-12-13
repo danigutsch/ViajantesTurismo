@@ -106,7 +106,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
         {
             var image = PublicMediaImageTestFactory.CreateReadyImage(
                 tourId, $"gallery/source-{imageNumber}.jpg", $"gallery/image-{imageNumber}-640.jpg", "sha256:gallery",
-                $"Gallery image {imageNumber}", imageNumber, imageNumber == 0);
+                $"Gallery image {imageNumber}");
             await media.Upsert(image, GalleryEditPermit.Unrestricted, ct);
             objects.Seed($"gallery/image-{imageNumber}-640.jpg", "gallery-media"u8, "image/jpeg", "sha256:gallery");
             imageIds.Add(image.Id);
@@ -147,7 +147,7 @@ internal sealed class PublicCatalogProxyTestScope : IAsyncDisposable
             AltText = "Reviewed gallery photo",
             Caption = caption
         }, [new MediaImageResponsiveVariant("gallery/credit-640.jpg", 640, 427, "image/jpeg", 1024)], [],
-            [new MediaImageTourLink(tourId, 0, true)]).Value;
+            [new MediaImageTourLink(tourId)]).Value;
         await media.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         await tours.PlaceGallery(tourId, [image.Id], image.Id, ct);
         return image.Id;

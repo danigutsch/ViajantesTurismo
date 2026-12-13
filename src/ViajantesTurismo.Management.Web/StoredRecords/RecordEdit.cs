@@ -40,7 +40,7 @@ internal sealed class RecordEdit<TRequest>
     /// <summary>Keeps details that this form sends, because the reply can be lost after the API stored them.</summary>
     /// <param name="request">The details.</param>
     /// <param name="record">The record of the form.</param>
-    public void Remember(TRequest request, ICreatedRecord<TRequest> record)
+    public void Remember(TRequest request, IStoredRecord<TRequest> record)
     {
         if (!IsOwn(request, record))
         {
@@ -51,7 +51,7 @@ internal sealed class RecordEdit<TRequest>
     /// <summary>Returns whether this form loaded or sent the details.</summary>
     /// <param name="details">The details of a form or of a stored record.</param>
     /// <param name="record">The record of the form.</param>
-    public bool IsOwn(TRequest details, ICreatedRecord<TRequest> record) => _own.Exists(own => record.AreSame(own, details));
+    public bool IsOwn(TRequest details, IStoredRecord<TRequest> record) => _own.Exists(own => record.AreSame(own, details));
 
     /// <summary>
     /// Saves the form. When the record has a new version, reads it: the same details, for example after a new booking on a tour, are

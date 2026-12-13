@@ -144,7 +144,7 @@ Initial slug rules:
   that initial slug is already owned.
 - The unique `CatalogTourStreams.Slug` index decides who has a slug. A trigger writes the slug in the
   transaction that appends the event, so an event that takes the slug of another tour is not committed.
-  An edit then fails with `409`, and a new draft tour uses the id-based fallback.
+  An edit then fails with `409` and the code `tour_slug_in_use`, and a new draft tour uses the id-based fallback.
 - The index on `CatalogTourReadModels.Slug` is not unique. Two rows can share a slug while a projection
   is behind, and public reads show the tour that took the slug last.
 - The expected stream revision protects concurrent edits of one tour.
@@ -188,11 +188,27 @@ Current implementation:
 - `PublicContent` and `PublicContentVariants` are persisted by Catalog infrastructure.
 - `GET /catalog/public-content-overview` (paged), `GET /catalog/public-content/{**key}`, and
   `PUT /catalog/public-content/{**key}` are implemented as management-facing routes.
-- The `PUT` carries the required `id` of the entry. The `id` of the stored entry updates it. Another `id` for a used
-  key, or a used `id` for another key, is a `409`, so one editor cannot overwrite an entry that another editor created.
+- The `PUT` creates an entry, or updates the stored one. See [Edits of public content](#edits-of-public-content).
 - `GET /public/catalog/content/{**key}` is implemented as a published-only public route with approved
   language-variant selection.
 - Explicit review approval and manual publication endpoints are still planned/evolving.
+
+#### Edits of public content
+
+The editor chooses the `id` of a new entry and sends it without `If-Match`. `GET /catalog/public-content/{**key}` and the
+`PUT` return the version of the entry as a strong `ETag`. A `PUT` of a stored entry replaces all its values, so it requires
+`If-Match` with that entity tag.
+
+| Status | Problem code | Meaning |
+| --- | --- | --- |
+| `409 Conflict` | `content_key_in_use` | Another entry uses the key. |
+| `409 Conflict` | `content_key_cannot_change` | The `id` is stored under another key. |
+| `409 Conflict` | `already_created` | Another request with the same `id` created the entry at the same moment. |
+| `428 Precondition Required` | `precondition_required` | The entry is stored, and `If-Match` is missing. |
+| `400 Bad Request` | `invalid_if_match` | `If-Match` is not `*` or a list of entity tags. |
+| `412 Precondition Failed` | `precondition_failed` | The entry changed after the read, another save came first, or no entry is stored. |
+
+Nothing is stored in all these cases.
 
 See [Architecture flows](../architecture/FLOWS.md#public-content-localization-and-review-flows)
 for the localization and review flow.
@@ -211,6 +227,8 @@ Current implementation:
 - `POST /catalog/media/images/{id}/accessibility-draft` uses the SharedKernel LiteLLM-compatible image
   text generator to create review-required alt text/caption drafts from stored image bytes plus optional
   editorial context and trusted geolocation metadata.
+- A draft or a review requires `If-Match` with the entity tag of `GET /catalog/media/images/{id}`. See
+  [Changes by others](../media-accessibility-review.md#changes-by-others).
 - Public endpoints expose only images whose default accessibility text is reviewed and either non-empty
   or explicitly decorative.
 - The public gallery has a localized album index and a page for each published tour album. Catalog
@@ -246,7 +264,13 @@ Owner defaults, pending owner review.
   evidence stay outside Catalog.
 - **Lifecycle.** `PUT /catalog/media/images/{id}/credit` records or revises a credit, and revising returns it to
   `Recorded`. `POST .../approve`, `.../publish` and `.../withdraw` move it through `Approved`, `Published` and
-  `Withdrawn`. `GET` returns the credit with its audit history. A wrong-state transition is `409`.
+  `Withdrawn`. `GET` returns the credit with its audit history. A wrong-state transition is `409`
+  with a code of [its own](#conflict-codes).
+- **Versions.** Each answer that contains the credit returns its version as a strong `ETag`. `PUT` records the first credit
+  without `If-Match`. A `PUT` of a recorded credit and every transition require `If-Match` with that entity tag, so an
+  administrator never approves or publishes fields that someone else changed after the read. The answers are `428`, `400` and
+  `412` as for [public content](#edits-of-public-content). Of two first credits at the same moment, one is stored and the other
+  answers `409` with the code `concurrency_conflict`. The **Photo credits** page then shows the current credit and keeps the typed text.
 - **Withdrawal.** Withdrawing removes the credit from the next Gallery response, because those responses are
   `no-store`. The photo stays published, the audit history is kept, and the credit can be recorded again.
 
@@ -287,6 +311,24 @@ When the publication commits first, the save finds another revision, stores noth
 permission check again. When the save runs first, the publication waits for its commit and then includes the saved photo.
 Photo saves for the same draft do not conflict with each other through this column.
 
+## Conflict codes
+
+Every `409` of the Catalog API is a problem response with a `code`, and nothing is stored. A lost race always has the same
+code, so a client can ask the person to look at the current values and to try again. The other codes name the rule that
+refused the change. [Edits of public content](#edits-of-public-content) lists the codes of content entries.
+
+| Problem code | Meaning |
+| --- | --- |
+| `concurrency_conflict` | Another change of the tour, its publication or its gallery, or another first credit of a photo, was stored first. |
+| `already_created` | The identifier that the caller chose already names a record. |
+| `tour_slug_in_use` | Another tour has the slug. |
+| `tour_published` | The presentation of a published tour cannot change. |
+| `tour_retired` | The tour is retired. |
+| `gallery_placement_pending` | An accepted placement of photos is not applied yet. |
+| `photo_credit_not_awaiting_approval` | Only a recorded credit can be approved. |
+| `photo_credit_not_approved` | Only an approved credit can be published. |
+| `photo_credit_withdrawn` | The credit is already withdrawn. |
+
 ## Event Sourcing
 
 Catalog tours use append-only event streams.
@@ -326,6 +368,8 @@ Planned/evolving domain events:
   24 choices and their match count. An optional set of selected IDs supports loading a chosen
   page and searching for a cover within the editor's current selection. Choices expose only a
   label and one ready preview rendition, using the Management media proxy for the image.
+  The photos of the applied gallery come first, in its order, and the other photos follow in the
+  order of their upload. The photo list and the review queue of the tour use the same order.
 - The management `PUT /api/v1/catalog/tours/{id}/gallery-editor` accepts the editor's complete
   photo order and optional cover using the observed stream revision and accepted placement
   sequence. Catalog write permission is required, and edits to a published tour also require

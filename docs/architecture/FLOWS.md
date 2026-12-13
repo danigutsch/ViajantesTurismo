@@ -187,8 +187,9 @@ starts from the edited stream.
 
 Catalog can append a gallery order and cover snapshot or record a terminal placement rejection.
 Snapshot replay tracks gallery position and stream revision. A rejection advances only the
-stream revision. Upload acceptance commits the legacy media links and queues its placement in
-the same transaction. Public reads continue to use the legacy links during the transition.
+stream revision. Upload acceptance commits the link between the photo and its tour, and queues the
+placement in the same transaction. The link has no order and no cover. The gallery of the tour has
+them, and public reads and the photo lists of Management use it.
 
 <!-- doc-fact:catalog-tour-events:start -->
 - current-event: `CatalogTourDraftCreated`
@@ -295,12 +296,22 @@ sequenceDiagram
     participant Store as IPublicContentStore
     participant Db as PublicContent tables
 
-    Editor->>API: PUT /catalog/public-content/{**key}
+    Editor->>API: GET /catalog/public-content/{**key}
+    API-->>Editor: PublicContentDto + ETag
+    Editor->>API: PUT /catalog/public-content/{**key} + If-Match
     API->>Content: Create(key, sourceLanguage, variants)
     Content-->>API: Draft or ReviewRequired state
-    API->>Store: SaveContent(content)
-    Store->>Db: Upsert PublicContent + variants
-    API-->>Editor: PublicContentDto
+    API->>Store: GetContent(key)
+    alt no stored entry and no If-Match
+        API->>Store: AddContent(content)
+    else If-Match names the stored version
+        API->>Content: ReplaceWith(content)
+        API->>Store: UpdateContent(content)
+    else
+        API-->>Editor: 409, 412 or 428, nothing stored
+    end
+    Store->>Db: PublicContent + variants, guarded by the version
+    API-->>Editor: PublicContentDto + new ETag
 ```
 
 Current behavior:

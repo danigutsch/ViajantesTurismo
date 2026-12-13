@@ -12,6 +12,7 @@ using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain;
+using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tours;
 
@@ -198,7 +199,7 @@ internal static class CatalogTourEndpoints
         }
         catch (ExpectedStreamRevisionConflictException)
         {
-            return TypedResults.Problem("The tour changed while this edit was in progress. Reload it and try again.", statusCode: StatusCodes.Status409Conflict);
+            return CatalogTourErrors.ChangedDuring("this edit").ToProblem();
         }
 
         switch (queued.Status)
@@ -352,11 +353,11 @@ internal static class CatalogTourEndpoints
         }
         catch (CatalogTourSlugConflictException)
         {
-            return TypedResults.Problem("The public tour slug is already in use.", statusCode: StatusCodes.Status409Conflict);
+            return CatalogTourErrors.SlugInUse().ToProblem();
         }
         catch (ExpectedStreamRevisionConflictException)
         {
-            return TypedResults.Problem("The tour changed while this edit was in progress. Reload it and try again.", statusCode: StatusCodes.Status409Conflict);
+            return CatalogTourErrors.ChangedDuring("this edit").ToProblem();
         }
         catch (CatalogTourProjectionPendingException exception)
         {
@@ -413,7 +414,7 @@ internal static class CatalogTourEndpoints
         }
         catch (ExpectedStreamRevisionConflictException)
         {
-            return TypedResults.Problem("The tour changed while publication was in progress. Reload it and try again.", statusCode: StatusCodes.Status409Conflict);
+            return CatalogTourErrors.ChangedDuring("publication").ToProblem();
         }
         catch (CatalogTourProjectionPendingException exception)
         {
@@ -451,7 +452,7 @@ internal static class CatalogTourEndpoints
         }
         catch (ExpectedStreamRevisionConflictException)
         {
-            return TypedResults.Problem("The tour changed while unpublication was in progress. Reload it and try again.", statusCode: StatusCodes.Status409Conflict);
+            return CatalogTourErrors.ChangedDuring("unpublication").ToProblem();
         }
         catch (CatalogTourProjectionPendingException exception)
         {

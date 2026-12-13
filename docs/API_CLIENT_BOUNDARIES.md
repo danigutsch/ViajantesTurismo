@@ -125,11 +125,18 @@ with the problem code `already_created`.
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
 form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`.
 
+The public content editor creates and updates with the same `PUT`. A create sends no entity tag, so a repeat finds a stored
+entry and answers `428`, or `already_created` when two requests run at the same moment. The client returns both as the
+conflict with a location. The page decides about the other conflicts by the problem code, and keeps the text:
+
+- `content_key_in_use`: another entry uses the key.
+- `content_key_cannot_change`: an earlier save stored the entry with another key, and an entry keeps its key.
+
 | What the API has | What the page does |
 | --- | --- |
 | The current values | Follows its normal success path |
-| Earlier values of this form, and the update endpoint takes every value of the form (tour, customer) | Keeps the form, says that the latest changes are not saved yet, and offers **Save changes**, which calls the update endpoint |
-| Values that this form never sent (tour, customer) | Updates nothing, says that someone else changed the record, and links to it |
+| Earlier values of this form, and the update endpoint takes every value of the form (tour, customer, public content entry) | Keeps the form, says that the latest changes are not saved yet, and offers **Save changes**, which calls the update endpoint |
+| Values that this form never sent (tour, customer, public content entry) | Updates nothing, says that someone else changed the record, and links to it |
 | Other values, and no such update endpoint (booking, staff member, subject request, hold, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
 
 - When every attempt sent the same values, those are the stored ones. Otherwise `RepeatedCreate` reads the record, and
@@ -137,25 +144,19 @@ form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and
 - **Save changes** reads the record, compares it with everything that this form sent, and updates it with the entity tag
   of that read. A change by someone else between the read and the update gives `412`, so it is not overwritten.
 - The comparison applies the cleanup of the domain, such as trimmed text and rounded prices. `RepeatedCreateApiTests`
-  checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, or
+  checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, and also
   `IUpdatableRecord<TRequest>` when an update endpoint takes every value of the form.
-
-The public content editor is not such a form: a save under the same identifier updates the entry. Two saves that create
-one entry at the same moment give one success and one conflict, also when two editors chose the same key. The page
-keeps the text, reads the list of entries again, and says what happened by the problem code:
-
-- `already_created`: an earlier save of the form created the entry at the same moment. Saving again stores the text.
-- `content_key_in_use`: another entry uses the key.
-- `content_key_cannot_change`: an earlier save stored the entry with another key, and an entry keeps its key.
 
 The booking pages also decide by the code. `concurrency_conflict` means that another change was stored first, so the person
 can send the same values again. Any other conflict of a booking is a rule that refuses it, so the page says what to check.
 
-### Edits of tours and customers
+### Edits of stored records
 
-The read of one tour or one customer returns a strong `ETag`, and the `PUT` of their details requires `If-Match`. See
-[Edits of tours and customers](bounded-contexts/Admin.md#edits-of-tours-and-customers) for the answers of the API. The
-contract clients take the entity tag as an argument and return a `412` as an unexpected status.
+The read of one tour, customer, public content entry or Catalog image returns a strong `ETag`, and a change of it
+requires `If-Match`. See [Edits of tours and customers](bounded-contexts/Admin.md#edits-of-tours-and-customers),
+[Edits of public content](bounded-contexts/Catalog.md#edits-of-public-content) and
+[Changes by others](media-accessibility-review.md#changes-by-others) for the answers of the APIs. The contract
+clients take the entity tag as an argument and return a `412` as an unexpected status.
 
 The edit pages save through `RecordEdit<TRequest>` of Management Web. On `412` it reads the record again:
 
@@ -164,6 +165,8 @@ The edit pages save through `RecordEdit<TRequest>` of Management Web. On `412` i
 | The values that the form sends | Reports the edit as saved |
 | Details that this page loaded or sent, for example when only a booking was added | Sends the edit once more with the new entity tag, without a message |
 | Other details | Updates nothing, keeps the typed values, and shows `ChangedRecordNotice` with a link to the current record |
+
+The image review page shows the current description instead of a link, because a reviewed image leaves its queue.
 
 `RecordEdit` uses the comparison of `IUpdatableRecord<TRequest>`, and `RepeatedCreate<TRequest>` saves its changes through it.
 

@@ -15,10 +15,13 @@ public static class ApiProblemCodes
     /// <summary>The public content entry of the save is stored with another key, and an entry keeps its key (409).</summary>
     public const string ContentKeyCannotChange = "content_key_cannot_change";
 
+    /// <summary>Another tour uses the public slug of the save (409).</summary>
+    public const string TourSlugInUse = "tour_slug_in_use";
+
     /// <summary>Another command changed the record after this one read it, so nothing is stored (409).</summary>
     public const string ConcurrencyConflict = "concurrency_conflict";
 
-    /// <summary>An edit of a tour or a customer omitted <c>If-Match</c> (428).</summary>
+    /// <summary>An edit of a stored record omitted <c>If-Match</c> (428).</summary>
     public const string PreconditionRequired = "precondition_required";
 
     /// <summary>The <c>If-Match</c> of an edit is not <c>*</c> or a list of entity tags (400).</summary>

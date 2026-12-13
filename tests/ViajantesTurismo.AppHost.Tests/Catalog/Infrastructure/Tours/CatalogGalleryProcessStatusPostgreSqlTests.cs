@@ -30,7 +30,7 @@ public sealed class CatalogGalleryProcessStatusPostgreSqlTests(HostedTestFixture
         await scenario.Events.Append(retiringStream, ExpectedStreamRevision.NoStream, retiringTour.GetUncommittedEvents(), ct);
         await scenario.Runner.Project(ct);
         var retiringIntent = await scenario.Writer.QueueGallery(retiringTour.Id, [], null, 1, 0, canPublish: false, ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         var initial = await scenario.Writer.GetGalleryEditorState(tour.Id, placementSequence: null, canPublish: false, ct);

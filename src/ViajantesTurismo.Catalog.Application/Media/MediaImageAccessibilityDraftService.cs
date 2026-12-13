@@ -21,30 +21,23 @@ public sealed class MediaImageAccessibilityDraftService(
     /// <summary>
     /// Generates and stores AI-assisted draft accessibility text.
     /// </summary>
-    /// <param name="imageId">The media image identifier.</param>
+    /// <param name="edit">The media image as the caller read it, and the permit to change it.</param>
     /// <param name="input">The draft input.</param>
-    /// <param name="permit">The caller's permit to change the galleries of the image.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The updated media image.</returns>
+    /// <returns>The stored media image with its new version. Nothing is stored when the image changed during the generation.</returns>
     public async ValueTask<Result<PublicMediaImage>> GenerateDraft(
-        Guid imageId, MediaImageAccessibilityDraftInput input, GalleryEditPermit permit, CancellationToken ct)
+        MediaImageEdit edit, MediaImageAccessibilityDraftInput input, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(edit);
         ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(permit);
 
-        var language = Validate(imageId, input);
+        var language = Validate(input);
         if (language.IsFailure)
         {
             return language.ConvertError<ContentCulture, PublicMediaImage>();
         }
 
-        var image = await imageStore.GetImage(imageId, ct).ConfigureAwait(false);
-        if (image is null)
-        {
-            return Result.NotFound<PublicMediaImage>("Media image was not found.");
-        }
-
-        var source = await OpenSource(image, ct).ConfigureAwait(false);
+        var source = await OpenSource(edit.Image, ct).ConfigureAwait(false);
         if (source.IsFailure)
         {
             return source.ConvertError<ObjectReadResult, PublicMediaImage>();
@@ -60,16 +53,11 @@ public sealed class MediaImageAccessibilityDraftService(
             Latitude = input.Latitude,
             Longitude = input.Longitude
         };
-        return await GenerateAndRecord(image, language.Value, request, permit, ct).ConfigureAwait(false);
+        return await GenerateAndRecord(edit, language.Value, request, ct).ConfigureAwait(false);
     }
 
-    private static Result<ContentCulture> Validate(Guid imageId, MediaImageAccessibilityDraftInput input)
+    private static Result<ContentCulture> Validate(MediaImageAccessibilityDraftInput input)
     {
-        if (imageId == Guid.Empty)
-        {
-            return Result.Invalid<ContentCulture>("Media image identifier is required.", nameof(imageId), "Media image identifier is required.");
-        }
-
         if (input.Language is null)
         {
             return Result.Invalid<ContentCulture>("Draft language is required.", nameof(input.Language), "Draft language is required.");
@@ -105,7 +93,7 @@ public sealed class MediaImageAccessibilityDraftService(
     }
 
     private async ValueTask<Result<PublicMediaImage>> GenerateAndRecord(
-        PublicMediaImage image, ContentCulture language, ImageTextGenerationRequest request, GalleryEditPermit permit, CancellationToken ct)
+        MediaImageEdit edit, ContentCulture language, ImageTextGenerationRequest request, CancellationToken ct)
     {
         var started = Stopwatch.GetTimestamp();
         var outcome = "failure";
@@ -114,7 +102,7 @@ public sealed class MediaImageAccessibilityDraftService(
         TagProvenance(activity);
         try
         {
-            var stored = await GenerateAndStore(image, language, request, permit, ct).ConfigureAwait(false);
+            var stored = await GenerateAndStore(edit, language, request, ct).ConfigureAwait(false);
             outcome = stored.IsSuccess ? "success" : outcome;
             return stored;
         }
@@ -142,7 +130,7 @@ public sealed class MediaImageAccessibilityDraftService(
     }
 
     private async ValueTask<Result<PublicMediaImage>> GenerateAndStore(
-        PublicMediaImage image, ContentCulture language, ImageTextGenerationRequest request, GalleryEditPermit permit, CancellationToken ct)
+        MediaImageEdit edit, ContentCulture language, ImageTextGenerationRequest request, CancellationToken ct)
     {
         ImageTextGenerationResult draft;
         try
@@ -155,21 +143,12 @@ public sealed class MediaImageAccessibilityDraftService(
         }
 
         MediaAccessibilityTelemetry.RecordUsage(draft.Usage);
-        var result = image.SetAiDraftAccessibilityText(language, draft.AltText, draft.Caption, (timeProvider ?? TimeProvider.System).GetUtcNow());
+        var result = edit.Image.SetAiDraftAccessibilityText(language, draft.AltText, draft.Caption, (timeProvider ?? TimeProvider.System).GetUtcNow());
         if (result.IsFailure)
         {
             return result.ConvertError<PublicMediaImage>();
         }
 
-        try
-        {
-            await imageStore.Upsert(image, permit, ct).ConfigureAwait(false);
-            return Result.Ok(image);
-        }
-        catch (MediaGalleryPlacementConflictException)
-        {
-            return Result.Conflict<PublicMediaImage>(
-                "The photo or its tour changed while the draft was generated, and the draft was not saved. Generate it again.");
-        }
+        return await edit.SaveTo(imageStore, ct).ConfigureAwait(false);
     }
 }

@@ -120,25 +120,20 @@ internal sealed class EfBrandingSettingsStore(
             throw new InvalidOperationException("The generated logo URL is not a valid Branding logo URI.");
         }
 
-        if (logo is not null && dbContext.Database.IsNpgsql())
+        if (logo is null)
         {
-            await CommitPostgreSqlLogoRevision(existing, settings, logo, ct).ConfigureAwait(false);
+            existing.ApplyLogoRevision(settings, logoSha256: null);
+            await CommitRevision(existing, ct).ConfigureAwait(false);
         }
         else
         {
-            if (logo is not null && !await dbContext.BrandingLogos.AnyAsync(stored => stored.Sha256 == logo.Sha256, ct).ConfigureAwait(false))
-            {
-                dbContext.BrandingLogos.Add(BrandingLogoRecord.Create(logo, timeProvider.GetUtcNow()));
-            }
-
-            existing.ApplyLogoRevision(settings, logo?.Sha256);
-            await CommitRevision(existing, ct).ConfigureAwait(false);
+            await CommitLogoRevision(existing, settings, logo, ct).ConfigureAwait(false);
         }
 
         return ToSnapshot(existing);
     }
 
-    private async Task CommitPostgreSqlLogoRevision(
+    private async Task CommitLogoRevision(
         BrandingSettingsRecord current,
         BrandingSettings settings,
         BrandingLogo logo,

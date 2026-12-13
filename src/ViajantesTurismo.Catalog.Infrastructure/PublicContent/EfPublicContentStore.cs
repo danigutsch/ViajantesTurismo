@@ -63,24 +63,9 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
     }
 
     /// <inheritdoc />
-    public async Task<Result> SaveContent(EditablePublicContent content, CancellationToken ct)
+    public async Task<Result> AddContent(EditablePublicContent content, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
-
-        var existing = await dbContext.PublicContent
-            .SingleOrDefaultAsync(current => current.ContentKey == content.ContentKey, ct)
-            .ConfigureAwait(false);
-
-        if (existing is not null)
-        {
-            var replaced = existing.ReplaceWith(content);
-            if (replaced.IsSuccess)
-            {
-                await dbContext.SaveChangesAsync(ct).ConfigureAwait(false);
-            }
-
-            return replaced;
-        }
 
         if (await dbContext.PublicContent.AnyAsync(current => current.Id == content.Id, ct).ConfigureAwait(false))
         {
@@ -92,5 +77,21 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
             UniqueViolationParser,
             static rule => rule == IdRule ? CreationErrors.AlreadyCreated() : PublicContentErrors.KeyAlreadyUsed(),
             ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result> UpdateContent(EditablePublicContent content, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        try
+        {
+            await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+            return Result.Ok();
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return PublicContentErrors.ChangedSinceRead();
+        }
     }
 }

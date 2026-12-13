@@ -13,8 +13,8 @@ using ViajantesTurismo.Catalog.Infrastructure;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 [DbContext(typeof(CatalogDbContext))]
-[Migration("20261212200927_InitialCatalog")]
-partial class _20261212200927_InitialCatalog
+[Migration("20261213000749_InitialCatalog")]
+partial class _20261213000749_InitialCatalog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -347,11 +347,16 @@ partial class _20261212200927_InitialCatalog
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
                 b.Property<string>("WorkTitle")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.HasKey("ImageId");
+                b.HasKey("ImageId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.photo-credit-image");
 
                 b.HasIndex("Status");
 
@@ -473,6 +478,10 @@ partial class _20261212200927_InitialCatalog
                     .IsRequired()
                     .HasMaxLength(35)
                     .HasColumnType("character varying(35)");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "catalog.public-content-id");
@@ -763,24 +772,9 @@ partial class _20261212200927_InitialCatalog
                         b1.Property<Guid>("CatalogTourId")
                             .HasColumnType("uuid");
 
-                        b1.Property<int>("DisplayOrder")
-                            .HasColumnType("integer");
-
-                        b1.Property<bool>("IsCover")
-                            .HasColumnType("boolean");
-
                         b1.HasKey("PublicMediaImageId", "CatalogTourId");
 
-                        b1.HasIndex("CatalogTourId")
-                            .IsUnique()
-                            .HasDatabaseName("UX_PublicMediaImageTourLinks_CatalogTourId_Cover")
-                            .HasFilter("\"IsCover\" = TRUE")
-                            .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement");
-
-                        b1.HasIndex("CatalogTourId", "DisplayOrder")
-                            .IsUnique()
-                            .HasDatabaseName("UX_PublicMediaImageTourLinks_CatalogTourId_DisplayOrder")
-                            .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement");
+                        b1.HasIndex("CatalogTourId");
 
                         b1.ToTable("PublicMediaImageTourLinks");
 

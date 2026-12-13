@@ -33,7 +33,6 @@ internal static class MediaImageUploadFingerprint
             }
 
             writer.WriteEndArray();
-            writer.WriteBooleanValue(request.TourLinks.All(link => link.DisplayOrder >= 0));
             writer.WriteStartArray();
             foreach (var id in request.TourLinks.Select(link => link.CatalogTourId).Order())
             {

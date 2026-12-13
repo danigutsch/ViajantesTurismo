@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 
@@ -13,6 +14,12 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
     /// <summary>Gets every saved audit record in save order.</summary>
     public IReadOnlyList<PhotoCreditAuditRecord> AuditRecords => [.. audit];
 
+    /// <summary>Gets or sets the failure that the next save returns instead of storing the change.</summary>
+    public Result? RefuseNextSaveWith
+    {
+        get; set;
+    }
+
     /// <inheritdoc />
     public ValueTask<PhotoCredit?> GetCredit(Guid imageId, CancellationToken ct)
     {
@@ -21,15 +28,21 @@ public sealed class TestPhotoCreditStore : IPhotoCreditStore
     }
 
     /// <inheritdoc />
-    public ValueTask Save(PhotoCredit credit, PhotoCreditAuditRecord auditRecord, CancellationToken ct)
+    public ValueTask<Result> Save(PhotoCredit credit, PhotoCreditAuditRecord auditRecord, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(credit);
         ArgumentNullException.ThrowIfNull(auditRecord);
         ct.ThrowIfCancellationRequested();
 
+        if (RefuseNextSaveWith is { } refusal)
+        {
+            RefuseNextSaveWith = null;
+            return ValueTask.FromResult(refusal);
+        }
+
         creditsByImage[credit.ImageId] = credit;
         audit.Enqueue(auditRecord);
-        return ValueTask.CompletedTask;
+        return ValueTask.FromResult(Result.Ok());
     }
 
     /// <inheritdoc />

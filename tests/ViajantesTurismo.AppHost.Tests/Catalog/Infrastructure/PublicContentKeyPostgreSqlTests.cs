@@ -27,7 +27,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         var ptBr = PublicContentVariant.Create(PublicContentCultures.PortugueseBrazil, "Welcome", "Tour information", null, null, null, false).Value;
         var content = EditablePublicContent.Create(Guid.CreateVersion7(), input, PublicContentCultures.EnglishUnitedStates, [enUs, ptBr]).Value;
         var store = new EfPublicContentStore(dbContext);
-        await store.SaveContent(content, ct);
+        await store.AddContent(content, ct);
         dbContext.ChangeTracker.Clear();
 
         // Act
@@ -61,7 +61,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
 
         // Act
-        var saves = new[] { new EfPublicContentStore(firstContext).SaveContent(first, ct), new EfPublicContentStore(secondContext).SaveContent(second, ct) };
+        var saves = new[] { new EfPublicContentStore(firstContext).AddContent(first, ct), new EfPublicContentStore(secondContext).AddContent(second, ct) };
         await inserts.WaitForWaiters(2, ct);
         await inserts.Commit(ct);
         var results = await Task.WhenAll(saves);
@@ -89,7 +89,7 @@ public sealed class PublicContentKeyPostgreSqlTests(HostedTestFixture shared)
         await using var inserts = await TableInsertLock.Take(database.ConnectionString, "\"PublicContent\"", ct);
 
         // Act
-        var saves = new[] { new EfPublicContentStore(firstContext).SaveContent(first, ct), new EfPublicContentStore(secondContext).SaveContent(second, ct) };
+        var saves = new[] { new EfPublicContentStore(firstContext).AddContent(first, ct), new EfPublicContentStore(secondContext).AddContent(second, ct) };
         await inserts.WaitForWaiters(2, ct);
         await inserts.Commit(ct);
         var results = await Task.WhenAll(saves);

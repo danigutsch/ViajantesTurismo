@@ -16,7 +16,7 @@ public sealed class MediaImageUploadFingerprintTests
         byte[] original = [0xFF, 0xD8, 0xFF, 0xE0];
         var untagged = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), Stream.Null, "photo.jpg", "image/jpeg", original.Length, "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
         var tagged = untagged with
         {
             Tags = ["mountain", "coast"]

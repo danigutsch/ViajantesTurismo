@@ -29,7 +29,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
@@ -111,7 +111,7 @@ public sealed class CatalogCompletedDuplicatesPostgreSqlTests(HostedTestFixture 
         _ = await scenario.Database.Database.ExecuteSqlRawAsync("DROP TABLE messaging.integration_event_inbox_duplicates;", ct);
         var tour = await scenario.SeedDraft(ct);
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);

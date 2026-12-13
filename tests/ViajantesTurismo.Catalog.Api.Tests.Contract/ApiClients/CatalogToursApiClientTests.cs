@@ -683,12 +683,14 @@ public sealed class CatalogToursApiClientTests
         var requestMethod = string.Empty;
         var requestPath = string.Empty;
         var requestBody = string.Empty;
+        var ifMatch = string.Empty;
         var imageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestMethod = request.Method.Method;
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             requestBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
+            ifMatch = request.Headers.IfMatch.ToString();
             return CatalogToursApiClientTestsHelpers.JsonResponse("""
                 {
                   "id":"33333333-3333-3333-3333-333333333333",
@@ -711,6 +713,7 @@ public sealed class CatalogToursApiClientTests
                 AltText = "Cyclist on a mountain pass",
                 IsDecorative = false
             },
+            "\"3\"",
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -718,6 +721,7 @@ public sealed class CatalogToursApiClientTests
         image.RequiresHumanReview.ShouldBeFalse();
         requestMethod.ShouldBe(HttpMethods.Put);
         requestPath.ShouldBe("/api/v1/catalog/media/images/33333333-3333-3333-3333-333333333333/accessibility-review");
+        ifMatch.ShouldBe("\"3\"");
         requestBody.ShouldContain("Cyclist on a mountain pass", StringComparison.Ordinal);
     }
 
@@ -737,6 +741,7 @@ public sealed class CatalogToursApiClientTests
                 AltText = "Missing image",
                 IsDecorative = false
             },
+            "\"3\"",
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -771,12 +776,14 @@ public sealed class CatalogToursApiClientTests
         var requestMethod = string.Empty;
         var requestPath = string.Empty;
         var requestBody = string.Empty;
+        var ifMatch = string.Empty;
         var imageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
         using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
         {
             requestMethod = request.Method.Method;
             requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
             requestBody = request.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
+            ifMatch = request.Headers.IfMatch.ToString();
             return CatalogToursApiClientTestsHelpers.JsonResponse("""
                 {
                   "id":"33333333-3333-3333-3333-333333333333",
@@ -794,11 +801,13 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GenerateMediaImageAccessibilityDraft(
             imageId,
             new PublicMediaImageAccessibilityDraftRequest { Language = "pt-BR", Context = "Mountain stage" },
+            "\"3\"",
             TestContext.Current.CancellationToken);
 
         // Assert
         requestMethod.ShouldBe(HttpMethods.Post);
         requestPath.ShouldBe("/api/v1/catalog/media/images/33333333-3333-3333-3333-333333333333/accessibility-draft");
+        ifMatch.ShouldBe("\"3\"");
         requestBody.ShouldContain("\"language\":\"pt-BR\"", StringComparison.Ordinal);
         requestBody.ShouldContain("\"context\":\"Mountain stage\"", StringComparison.Ordinal);
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.Succeeded);
@@ -820,11 +829,41 @@ public sealed class CatalogToursApiClientTests
         var outcome = await sut.GenerateMediaImageAccessibilityDraft(
             Guid.CreateVersion7(),
             new PublicMediaImageAccessibilityDraftRequest(),
+            "\"3\"",
             TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Kind.ShouldBe(SharedKernel.HttpClients.HttpOutcomeKind.NotFound);
         outcome.Value.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GetMediaImage_reads_one_image_with_its_entity_tag()
+    {
+        // Arrange
+        var requestMethod = string.Empty;
+        var requestPath = string.Empty;
+        var imageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        using var httpClient = CatalogToursApiClientTestsHelpers.CreateClient(request =>
+        {
+            requestMethod = request.Method.Method;
+            requestPath = request.RequestUri?.PathAndQuery ?? string.Empty;
+            var response = CatalogToursApiClientTestsHelpers.JsonResponse("""
+                {"id":"33333333-3333-3333-3333-333333333333","responsiveVariants":[],"altText":"Cyclist on a mountain pass"}
+                """);
+            response.Headers.TryAddWithoutValidation("ETag", "\"3\"").ShouldBeTrue();
+            return response;
+        });
+        var sut = new CatalogToursApiClient(httpClient);
+
+        // Act
+        var outcome = await sut.GetMediaImage(imageId, TestContext.Current.CancellationToken);
+
+        // Assert
+        requestMethod.ShouldBe(HttpMethods.Get);
+        requestPath.ShouldBe("/api/v1/catalog/media/images/33333333-3333-3333-3333-333333333333");
+        outcome.Value.ShouldNotBeNull().AltText.ShouldBe("Cyclist on a mountain pass");
+        outcome.ETag.ShouldBe("\"3\"");
     }
 
     [Theory]

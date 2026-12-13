@@ -49,7 +49,7 @@ internal sealed class MediaImageUploadMetricsTestSupport : IDisposable
         "image/jpeg",
         length,
         "Synthetic private description",
-        [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+        [new MediaImageTourLink(Guid.CreateVersion7())]);
 
     /// <summary>Verifies the whole bounded attribute set, stage order, and measurement units.</summary>
     public void AssertMeasurements(string expectedOutcome, string[] expectedStages)

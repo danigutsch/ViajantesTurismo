@@ -1618,7 +1618,9 @@
           "OpenTelemetry.Instrumentation.GrpcNetClient": "[1.21.0-beta.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.AspNetCore.RateLimiting.Redis": "[0.1.0-alpha.1413.1, )",
+          "PandaBear.SharedKernel.HttpCaching.AspNetCore": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.Observability": "[0.1.0-alpha.1413.1, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.1413.1, )",
           "PandaBear.SharedKernel.ServiceDefaults": "[0.1.0-alpha.1413.1, )",
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }

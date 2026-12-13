@@ -104,7 +104,7 @@ public sealed class CatalogRedeliveryPostgreSqlTests(HostedTestFixture shared)
         await using var inbox = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var projector = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await inbox.SeedDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await inbox.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var queued = await inbox.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 1, 0, canPublish: false, ct);
         var intent = await inbox.Intents.GetIntent(tour.Id, queued.Value, ct);

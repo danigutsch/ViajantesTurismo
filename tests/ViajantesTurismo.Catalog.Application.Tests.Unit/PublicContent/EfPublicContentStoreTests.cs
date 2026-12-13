@@ -33,7 +33,7 @@ public sealed class EfPublicContentStoreTests
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
         var content = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, key: input);
-        await store.SaveContent(content, TestContext.Current.CancellationToken);
+        await store.AddContent(content, TestContext.Current.CancellationToken);
         dbContext.ChangeTracker.Clear();
 
         // Act
@@ -55,7 +55,7 @@ public sealed class EfPublicContentStoreTests
         var content = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: true);
 
         // Act
-        await store.SaveContent(content, TestContext.Current.CancellationToken);
+        await store.AddContent(content, TestContext.Current.CancellationToken);
         var saved = await store.GetContent($"  {content.Key}  ", TestContext.Current.CancellationToken);
 
         // Assert
@@ -76,37 +76,40 @@ public sealed class EfPublicContentStoreTests
         var replacement = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, id: original.Id);
 
         // Act
-        await store.SaveContent(original, TestContext.Current.CancellationToken);
-        await store.SaveContent(replacement, TestContext.Current.CancellationToken);
+        await store.AddContent(original, TestContext.Current.CancellationToken);
+        var replaced = original.ReplaceWith(replacement);
+        var updated = await store.UpdateContent(original, TestContext.Current.CancellationToken);
+        dbContext.ChangeTracker.Clear();
         var saved = await store.GetContent(replacement.Key, TestContext.Current.CancellationToken);
 
         // Assert
+        replaced.IsSuccess.ShouldBeTrue();
+        updated.IsSuccess.ShouldBeTrue();
         _ = saved.ShouldNotBeNull();
         saved.Id.ShouldBe(original.Id);
+        saved.Version.ShouldBe(2);
         saved.PublicationState.ShouldBe(replacement.PublicationState);
     }
 
-    [Theory]
-    [InlineData("home.hero", "Another public content entry already uses this key. Open that entry to change it.")]
-    [InlineData("home.footer", "A public content entry keeps its key. Create a new entry for another key.")]
-    public async Task Store_refuses_a_key_or_an_identifier_that_belongs_to_another_entry(string key, string expectedDetail)
+    [Fact]
+    public async Task Store_refuses_an_identifier_that_is_stored_under_another_key()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
         var original = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: true);
-        await store.SaveContent(original, ct);
+        await store.AddContent(original, ct);
         var other = EditablePublicContentTestFactory.CreateContent(
-            requiresHumanReview: false, key: key, id: key == "home.hero" ? Guid.CreateVersion7() : original.Id);
+            requiresHumanReview: false, key: "home.footer", id: original.Id);
 
         // Act
-        var result = await store.SaveContent(other, ct);
+        var result = await store.AddContent(other, ct);
         var saved = await store.ListOverviewPage(null, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(expectedDetail);
+        result.ErrorDetails.ShouldBe(PublicContentErrors.KeyCannotChange().ErrorDetails);
         var entry = saved.Items.ShouldHaveSingleItem();
         entry.Key.ShouldBe(original.Key);
         entry.PublicationState.ShouldBe(nameof(PublicContentPublicationState.ReviewRequired));
@@ -124,11 +127,15 @@ public sealed class EfPublicContentStoreTests
         publish.IsSuccess.ShouldBeTrue();
 
         // Act
-        await store.SaveContent(original, TestContext.Current.CancellationToken);
-        await store.SaveContent(replacement, TestContext.Current.CancellationToken);
+        await store.AddContent(original, TestContext.Current.CancellationToken);
+        var replaced = original.ReplaceWith(replacement);
+        var updated = await store.UpdateContent(original, TestContext.Current.CancellationToken);
+        dbContext.ChangeTracker.Clear();
         var saved = await store.GetContent(replacement.Key, TestContext.Current.CancellationToken);
 
         // Assert
+        replaced.IsSuccess.ShouldBeTrue();
+        updated.IsSuccess.ShouldBeTrue();
         _ = saved.ShouldNotBeNull();
         saved.PublicationState.ShouldBe(replacement.PublicationState);
     }
@@ -142,7 +149,7 @@ public sealed class EfPublicContentStoreTests
         var content = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, key: "Home.Hero");
 
         // Act
-        await store.SaveContent(content, TestContext.Current.CancellationToken);
+        await store.AddContent(content, TestContext.Current.CancellationToken);
         var saved = await store.GetContent("HOME.HERO", TestContext.Current.CancellationToken);
 
         // Assert
@@ -160,8 +167,8 @@ public sealed class EfPublicContentStoreTests
         var first = EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false, key: "section-a");
 
         // Act
-        await store.SaveContent(second, TestContext.Current.CancellationToken);
-        await store.SaveContent(first, TestContext.Current.CancellationToken);
+        await store.AddContent(second, TestContext.Current.CancellationToken);
+        await store.AddContent(first, TestContext.Current.CancellationToken);
         var saved = await store.ListOverviewPage(null, TestContext.Current.CancellationToken);
 
         // Assert

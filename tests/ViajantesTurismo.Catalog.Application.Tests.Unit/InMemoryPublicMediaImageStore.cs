@@ -11,12 +11,12 @@ internal sealed class InMemoryPublicMediaImageStore(PublicMediaImage image) : IP
     public PublicMediaImage Current { get; private set; } = image;
 
     /// <summary>Replaces the current image.</summary>
-    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         Current = image;
 
-        return ValueTask.CompletedTask;
+        return ValueTask.FromResult(image);
     }
 
     /// <summary>Returns the current image when its identifier matches, otherwise <see langword="null" />.</summary>
@@ -38,16 +38,6 @@ internal sealed class InMemoryPublicMediaImageStore(PublicMediaImage image) : IP
     /// <summary>Always returns an empty dictionary.</summary>
     public ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         throw new NotSupportedException();
-
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-
-        return ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(new Dictionary<Guid, IReadOnlyList<PublicMediaImage>>());
-    }
 
     /// <summary>Returns the source and responsive variant object keys of the current image.</summary>
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct)

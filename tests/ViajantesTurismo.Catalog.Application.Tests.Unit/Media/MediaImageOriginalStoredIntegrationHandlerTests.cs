@@ -124,7 +124,7 @@ public sealed class MediaImageOriginalStoredIntegrationHandlerTests
         var mediaImageId = Guid.CreateVersion7();
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed("uploads/not-image.bin", [0x01, 0x02, 0x03], "application/octet-stream");
-        var existingImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), mediaImageId, 0, true);
+        var existingImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), mediaImageId);
         var existingVariant = existingImage.ResponsiveVariants.ShouldHaveSingleItem();
         var imageStore = new InMemoryPublicMediaImageStore(existingImage);
         var handler = new MediaImageOriginalStoredIntegrationHandler(objectStore, imageStore);

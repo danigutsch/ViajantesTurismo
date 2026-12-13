@@ -89,11 +89,11 @@ internal sealed class CatalogTourAuthoringScenario
     }
 
     /// <summary>Links a ready photo to the tour and returns its identifier.</summary>
-    internal async Task<Guid> AddPhoto(Guid catalogTourId, int displayOrder, bool isCover, CancellationToken ct)
+    internal async Task<Guid> AddPhoto(Guid catalogTourId, CancellationToken ct)
     {
         var number = Interlocked.Increment(ref photoCount);
         var image = Testing.Infrastructure.PublicMediaImageTestFactory.CreateReadyImage(
-            catalogTourId, $"source-{number}.jpg", $"variant-{number}.jpg", $"sha256:{number}", $"Photo {number}", displayOrder, isCover);
+            catalogTourId, $"source-{number}.jpg", $"variant-{number}.jpg", $"sha256:{number}", $"Photo {number}");
         await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         return image.Id;
     }

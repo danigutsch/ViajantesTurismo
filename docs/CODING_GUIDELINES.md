@@ -662,6 +662,11 @@ problem code `concurrency_conflict`, and the caller reads the record again. `Los
   version, or let a unique index decide.
   The replay of the document disposition history is the one command that declares a transaction lock, because it compares
   the stored history with a file and changes records of many kinds.
+- The version reaches a client as a strong `ETag`, and an edit that replaces what the client read requires it in
+  `If-Match`. Both APIs use `RecordEntityTags` of `ViajantesTurismo.ServiceDefaults` for this.
+
+In Catalog, the domain raises the version: `EditablePublicContent.ReplaceWith` for a content entry, every change of a
+`PhotoCredit`, and `PublicMediaImage.NextVersion`, which the image store calls for every save.
 
 ### CreateSlimBuilder
 

@@ -21,72 +21,13 @@ public sealed class CatalogInMemoryStoreTests
         // Arrange
         await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
         var store = new EfPublicContentStore(dbContext);
-        await store.SaveContent(EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false), TestContext.Current.CancellationToken);
+        await store.AddContent(EditablePublicContentTestFactory.CreateContent(requiresHumanReview: false), TestContext.Current.CancellationToken);
 
         // Act
         var content = await store.GetContent(key, TestContext.Current.CancellationToken);
 
         // Assert
         content.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Image_count_includes_only_images_linked_to_the_tour()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var store = new EfPublicMediaImageStore(dbContext);
-        var tourId = Guid.CreateVersion7();
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 0, true), GalleryEditPermit.Unrestricted, ct);
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), GalleryEditPermit.Unrestricted, ct);
-        await store.Upsert(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true), GalleryEditPermit.Unrestricted, ct);
-
-        // Act
-        var count = await store.CountByTour(tourId, ct);
-
-        // Assert
-        count.ShouldBe(2);
-    }
-
-    [Fact]
-    public async Task Images_are_grouped_by_requested_tour_with_the_cover_first()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var store = new EfPublicMediaImageStore(dbContext);
-        var tourId = Guid.CreateVersion7();
-        var emptyTourId = Guid.CreateVersion7();
-        var second = PublicMediaImageTestFactory.CreateImage(tourId, 0, false);
-        var cover = PublicMediaImageTestFactory.CreateImage(tourId, 5, true);
-        var unrelated = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
-        await store.Upsert(second, GalleryEditPermit.Unrestricted, ct);
-        await store.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
-        await store.Upsert(unrelated, GalleryEditPermit.Unrestricted, ct);
-        dbContext.ChangeTracker.Clear();
-
-        // Act
-        var imagesByTour = await store.ListByTours([tourId, emptyTourId, tourId, Guid.Empty], ct);
-
-        // Assert
-        imagesByTour.Count.ShouldBe(2);
-        imagesByTour[tourId].Select(image => image.Id).ShouldBe([cover.Id, second.Id]);
-        imagesByTour[emptyTourId].ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Listing_images_for_no_real_tour_returns_no_groups()
-    {
-        // Arrange
-        await using var dbContext = EfPublicContentStoreTestDbContextFactory.Create();
-        var store = new EfPublicMediaImageStore(dbContext);
-
-        // Act
-        var imagesByTour = await store.ListByTours([Guid.Empty], TestContext.Current.CancellationToken);
-
-        // Assert
-        imagesByTour.ShouldBeEmpty();
     }
 
     [Fact]
@@ -158,9 +99,9 @@ public sealed class CatalogInMemoryStoreTests
         await new EfCatalogTourReadModelStore(dbContext).UpsertDraft(EfCatalogTourReadModelStoreTestsHelpers.CreateTour(tourId, "Andes"), ct);
         var images = new EfPublicMediaImageStore(dbContext);
         var longAltText = new string('a', 79) + "\U0001F6B4 riders";
-        var wanted = PublicMediaImageTestFactory.CreateImage(tourId, 0, true, altText: longAltText);
+        var wanted = PublicMediaImageTestFactory.CreateImage(tourId, altText: longAltText);
         await images.Upsert(wanted, GalleryEditPermit.Unrestricted, ct);
-        await images.Upsert(PublicMediaImageTestFactory.CreateImage(tourId, 1, false), GalleryEditPermit.Unrestricted, ct);
+        await images.Upsert(PublicMediaImageTestFactory.CreateImage(tourId), GalleryEditPermit.Unrestricted, ct);
         var query = new EfCatalogGalleryPhotoOptionsQuery(dbContext);
 
         // Act

@@ -19,9 +19,9 @@ public sealed class CatalogGalleryPhotoOptionsPostgreSqlTests(HostedTestFixture 
         var tour = await scenario.SeedDraft(ct);
         var photos = Enumerable.Range(0, 803).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             tour.Id, $"tour-{index}.jpg", $"tour-{index}-640.jpg", $"sha256:tour-{index}",
-            index == 801 ? "São Paulo 100%" : $"Photo {index}", index, index == 0)).ToArray();
+            index == 801 ? "São Paulo 100%" : $"Photo {index}")).OrderBy(photo => photo.Id).ToArray();
         var foreign = PublicMediaImageTestFactory.CreateReadyImage(
-            Guid.CreateVersion7(), "foreign.jpg", "foreign-640.jpg", "sha256:foreign", "São Paulo 100%", 0, true);
+            Guid.CreateVersion7(), "foreign.jpg", "foreign-640.jpg", "sha256:foreign", "São Paulo 100%");
         scenario.Database.PublicMediaImages.AddRange(photos);
         scenario.Database.PublicMediaImages.Add(foreign);
         await scenario.Database.SaveChangesAsync(ct);
@@ -39,7 +39,7 @@ public sealed class CatalogGalleryPhotoOptionsPostgreSqlTests(HostedTestFixture 
         page.Total.ShouldBe(photos.Length);
         page.Items.Select(photo => photo.Id).ShouldBe(photos.Take(CatalogGalleryPhotoOptionsRequest.MaxPageSize).Select(photo => photo.Id));
         var match = byText.ShouldNotBeNull().Items.ShouldHaveSingleItem();
-        match.Id.ShouldBe(photos[801].Id);
+        match.Id.ShouldBe(photos.ShouldHaveSingleItem(photo => photo.AltText == "São Paulo 100%").Id);
         match.Label.ShouldBe("São Paulo 100%");
         match.PreviewWidth.ShouldBe(640);
         match.PreviewContentType.ShouldBe("image/jpeg");

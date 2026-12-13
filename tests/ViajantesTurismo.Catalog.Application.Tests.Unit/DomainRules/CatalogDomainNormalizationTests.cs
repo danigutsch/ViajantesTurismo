@@ -89,7 +89,7 @@ public sealed class CatalogDomainNormalizationTests
             },
             [new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)],
             ["catalog"],
-            [new MediaImageTourLink(PublicMediaImageRuleTestData.TourId, 0, true)]).Value;
+            [new MediaImageTourLink(PublicMediaImageRuleTestData.TourId)]).Value;
 
         // Act
         var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.EnglishUnitedStates, 0, isCover: true, credit: null);

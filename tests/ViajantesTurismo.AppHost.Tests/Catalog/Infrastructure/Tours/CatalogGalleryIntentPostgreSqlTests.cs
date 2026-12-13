@@ -35,8 +35,8 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
             await writer.Runner.Project(ct);
             targetTourId = targetTour.Id;
             otherTourId = otherTour.Id;
-            var targetPhoto = PublicMediaImageTestFactory.CreateReadyImage(targetTourId, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
-            var otherPhoto = PublicMediaImageTestFactory.CreateReadyImage(otherTourId, "second.jpg", "second.jpg", "sha256:second", "Second", 0, true);
+            var targetPhoto = PublicMediaImageTestFactory.CreateReadyImage(targetTourId, "first.jpg", "first.jpg", "sha256:first", "First");
+            var otherPhoto = PublicMediaImageTestFactory.CreateReadyImage(otherTourId, "second.jpg", "second.jpg", "sha256:second", "Second");
             await writer.Images.Upsert(targetPhoto, GalleryEditPermit.Unrestricted, ct);
             await writer.Images.Upsert(otherPhoto, GalleryEditPermit.Unrestricted, ct);
             var target = await writer.Writer.QueueGallery(targetTourId, [targetPhoto.Id], targetPhoto.Id, 1, 0, canPublish: false, ct);
@@ -114,8 +114,8 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         await scenario.Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         var initialCount = await scenario.Runner.Project(ct);
         initialCount.ShouldBe(3);
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second", 1, false);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second");
         await scenario.Images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         await scenario.Images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         var relational = scenario.Database.Database;
@@ -233,13 +233,13 @@ public sealed class CatalogGalleryIntentPostgreSqlTests(HostedTestFixture shared
         var stream = CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId);
         await scenario.Events.Append(stream, ExpectedStreamRevision.NoStream, tour.GetUncommittedEvents(), ct);
         await scenario.Runner.Project(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first.jpg", "sha256:first", "First");
         await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var accepted = await scenario.Writer.QueueGallery(tour.Id, [photo.Id], photo.Id, 2, 0, canPublish: false, ct);
         var intent = await scenario.Intents.GetIntent(tour.Id, accepted.Value, ct);
         var wake = await scenario.GetWake(intent.ShouldNotBeNull().Id, ct);
         await scenario.Writer.Publish(tour.Id, 2, ct);
-        var laterPhoto = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second", 1, false);
+        var laterPhoto = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second.jpg", "sha256:second", "Second");
         await scenario.Images.Upsert(laterPhoto, GalleryEditPermit.Unrestricted, ct);
         const long laterSequence = 2;
         var laterAccepted = await scenario.Intents.TryEnqueue(tour.Id, laterSequence, [laterPhoto.Id], laterPhoto.Id, canPublish: true, ct);

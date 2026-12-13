@@ -12,7 +12,7 @@ internal sealed class ThrowingPublicMediaImageStore(PublicMediaImage image, Exce
     public PublicMediaImage Current { get; } = image;
 
     /// <summary>Always throws the configured exception.</summary>
-    public ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -38,16 +38,6 @@ internal sealed class ThrowingPublicMediaImageStore(PublicMediaImage image, Exce
     /// <summary>Always returns an empty dictionary.</summary>
     public ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         throw new NotSupportedException();
-
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-
-        return ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(new Dictionary<Guid, IReadOnlyList<PublicMediaImage>>());
-    }
 
     /// <summary>Always returns an empty list.</summary>
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct)

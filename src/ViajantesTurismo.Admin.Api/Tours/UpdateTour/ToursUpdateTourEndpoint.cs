@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
+using ViajantesTurismo.ServiceDefaults;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 
@@ -67,7 +68,7 @@ internal static class ToursUpdateTourEndpoint
             : result.Status switch
             {
                 ResultStatus.NotFound => result.ToNotFound(),
-                ResultStatus.Conflict when RecordEntityTags.IsStale(result) => RecordEntityTags.Stale(),
+                ResultStatus.Conflict when RecordEntityTags.IsStale(result.ErrorDetails) => RecordEntityTags.Stale(),
                 ResultStatus.Conflict => result.ToConflict(),
                 ResultStatus.Invalid => result.ToValidationProblem(),
                 _ => throw new InvalidOperationException($"Unsupported result status '{result.Status}' for update tour endpoint.")

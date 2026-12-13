@@ -91,7 +91,10 @@ internal sealed class FakeCatalogBrowserApiClient(CatalogTourDto tour) : ICatalo
     public Task<HttpOutcome> Unpublish(Guid id, CatalogTourPublicationRequest request, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(Guid id, PublicMediaImageAccessibilityDraftRequest request, CancellationToken ct) => throw new NotSupportedException();
+    public Task<HttpOutcome<CatalogMediaImageDto>> GenerateMediaImageAccessibilityDraft(Guid id, PublicMediaImageAccessibilityDraftRequest request, string entityTag, CancellationToken ct) => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task<HttpOutcome<CatalogMediaImageDto>> GetMediaImage(Guid id, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task<HttpOutcome<CatalogMediaImageDto[]>> GetTourImages(Guid id, CancellationToken ct) => throw new NotSupportedException();
@@ -101,7 +104,7 @@ internal sealed class FakeCatalogBrowserApiClient(CatalogTourDto tour) : ICatalo
         throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(Guid id, PublicMediaImageAccessibilityReviewRequest request, CancellationToken ct) => throw new NotSupportedException();
+    public Task<HttpOutcome<CatalogMediaImageDto>> ReviewMediaImageAccessibility(Guid id, PublicMediaImageAccessibilityReviewRequest request, string entityTag, CancellationToken ct) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task<PublicMediaObjectResponse?> GetMediaPreview(Guid id, int width, string format, CancellationToken ct) => throw new NotSupportedException();

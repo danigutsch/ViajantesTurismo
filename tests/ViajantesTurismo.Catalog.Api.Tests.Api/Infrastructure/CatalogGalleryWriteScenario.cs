@@ -1,7 +1,6 @@
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Application.Tours;
-using ViajantesTurismo.Catalog.Domain.Tours;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Infrastructure;
 
@@ -34,18 +33,6 @@ internal sealed class CatalogGalleryWriteScenario(
     public WebApplicationFactory<CatalogApiMarker> CreateHost() =>
         CatalogApiTestHost.CreateWithGalleryJournal(tours, images, journal, events);
 
-    /// <summary>Rejects the next in-request gallery projection after its event is committed.</summary>
-    public void FailNextGalleryProjection() => tours.FailNextGalleryProjection = true;
-
-    /// <summary>Replays the single committed gallery change through the ordinary tour projection.</summary>
-    public async Task ProjectCommittedGallery(CancellationToken ct)
-    {
-        var tour = await tours.GetTour(TourId, ct) ?? throw new InvalidOperationException("The seeded tour is missing.");
-        var stream = await events.Load(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), afterRevision: null, ct);
-        var gallery = stream.Single(envelope => envelope.Data is CatalogTourGalleryChanged);
-        await new CatalogTourReadModelProjection(tours).Apply(gallery, ct);
-    }
-
     /// <summary>Creates a draft or published tour with two existing photos on the actual Catalog API host.</summary>
     public static async Task<CatalogGalleryWriteScenario> Create(bool published, CancellationToken ct)
     {
@@ -62,8 +49,8 @@ internal sealed class CatalogGalleryWriteScenario(
         var events = new TestEventStore();
         events.SeedTour(tour);
         var images = new TestPublicMediaImageStore();
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "second.jpg", "second-640.jpg", "sha256:second", "Second");
         await images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         await images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         return new CatalogGalleryWriteScenario(tours, images, tourId, first.Id, second.Id, new CatalogGalleryWriteIntentStore(), events);

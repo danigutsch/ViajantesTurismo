@@ -46,6 +46,7 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
     public async Task<HttpOutcome<PublicContentDto>> SaveContent(
         string key,
         UpsertPublicContentRequest request,
+        string? entityTag,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -56,6 +57,11 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
         {
             Content = JsonContent.Create(request, Json.UpsertPublicContentRequest)
         };
+        if (entityTag is not null)
+        {
+            httpRequest.Headers.IfMatch.ParseAdd(entityTag);
+        }
+
         var outcome = await HttpOutcomeMapper.Send(
             httpClient,
             httpRequest,
@@ -63,8 +69,13 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
             Json.PublicContentDto,
             Json.ContractValidationProblemDto,
             ct).ConfigureAwait(false);
-        return outcome.ProblemCode == ApiProblemCodes.AlreadyCreated ? outcome with
+
+        // A create without an entity tag needs one when the entry is stored, so both answers say that the entry already exists.
+        var alreadyExists = outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
+            || (entityTag is null && outcome.ProblemCode == ApiProblemCodes.PreconditionRequired);
+        return alreadyExists ? outcome with
         {
+            Kind = HttpOutcomeKind.Conflict,
             Location = requestUri
         } : outcome;
     }

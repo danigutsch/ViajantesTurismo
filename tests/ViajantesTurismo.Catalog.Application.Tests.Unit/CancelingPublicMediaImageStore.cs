@@ -9,7 +9,7 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 internal sealed class CancelingPublicMediaImageStore(PublicMediaImage image, CancellationTokenSource cancellation) : IPublicMediaImageStore
 {
     /// <summary>Cancels the source, then throws the cancellation exception.</summary>
-    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public async ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         await cancellation.CancelAsync();
 
@@ -27,12 +27,6 @@ internal sealed class CancelingPublicMediaImageStore(PublicMediaImage image, Can
     /// <summary>Always returns an empty dictionary.</summary>
     public ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         throw new NotSupportedException();
-
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct) =>
-        ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(new Dictionary<Guid, IReadOnlyList<PublicMediaImage>>());
 
     /// <summary>Always returns an empty list.</summary>
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct) =>

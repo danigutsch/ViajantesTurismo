@@ -20,12 +20,6 @@ internal sealed class EfPublicMediaImageStore(
     private static readonly NpgsqlUniqueViolationParser UniqueViolationParser = new();
 
     /// <inheritdoc />
-    public async ValueTask<int> CountByTour(Guid catalogTourId, CancellationToken ct) =>
-        await dbContext.PublicMediaImages
-            .CountAsync(image => image.TourLinks.Any(link => link.CatalogTourId == catalogTourId), ct)
-            .ConfigureAwait(false);
-
-    /// <inheritdoc />
     public async ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct)
     {
         var existing = await ReadImages()
@@ -42,7 +36,7 @@ internal sealed class EfPublicMediaImageStore(
     {
         ArgumentNullException.ThrowIfNull(image);
 
-        AddImage(image.Copy(), fingerprint);
+        AddImage(image.NextVersion(), fingerprint);
         if (permit is not null)
         {
             await StageUploadPlacements(image, permit.CanPublish, ct).ConfigureAwait(false);
@@ -53,12 +47,12 @@ internal sealed class EfPublicMediaImageStore(
     }
 
     /// <inheritdoc />
-    public async ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
+    public async ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(permit);
 
-        var replacement = image.Copy();
+        var replacement = image.NextVersion();
         var existing = await dbContext.PublicMediaImages
             .Include(current => current.ResponsiveVariants)
             .Include(current => current.TourLinks)
@@ -69,14 +63,14 @@ internal sealed class EfPublicMediaImageStore(
         await RequireObservedPublications(permit, ct).ConfigureAwait(false);
         if (existing is null)
         {
-            if (replacement.Version > 0)
+            if (image.Version > 0)
             {
-                throw new MediaGalleryPlacementConflictException("The media image was deleted after it was read.");
+                throw new MediaImageChangedException("The media image was deleted after it was read.");
             }
 
             AddImage(replacement, fingerprint: null);
             await SaveChanges(ct).ConfigureAwait(false);
-            return;
+            return replacement.Copy();
         }
 
         var stored = dbContext.Entry(existing);
@@ -85,26 +79,16 @@ internal sealed class EfPublicMediaImageStore(
             : null;
 
         // The delete removes only the version that the caller read.
-        stored.Property(current => current.Version).OriginalValue = replacement.Version;
-
-        if (!dbContext.Database.IsRelational())
-        {
-            await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
-            return;
-        }
+        stored.Property(current => current.Version).OriginalValue = image.Version;
 
         var transaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using var ownedTransaction = transaction.ConfigureAwait(false);
-        await Replace(existing, replacement, fingerprint, ct).ConfigureAwait(false);
-        await transaction.CommitAsync(ct).ConfigureAwait(false);
-    }
-
-    private async Task Replace(PublicMediaImage existing, PublicMediaImage replacement, string? fingerprint, CancellationToken ct)
-    {
         dbContext.PublicMediaImages.Remove(existing);
         await SaveChanges(ct).ConfigureAwait(false);
         AddImage(replacement, fingerprint);
         await SaveChanges(ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return replacement.Copy();
     }
 
     /// <inheritdoc />
@@ -129,7 +113,6 @@ internal sealed class EfPublicMediaImageStore(
     {
         var added = dbContext.PublicMediaImages.Add(image);
         added.Property<string?>(PublicMediaImageSchema.UploadFingerprint).CurrentValue = fingerprint;
-        added.Property(stored => stored.Version).CurrentValue = checked(image.Version + 1);
     }
 
     private static bool MatchesUploadOrigin(PublicMediaImage current, PublicMediaImage updated) =>
@@ -150,36 +133,29 @@ internal sealed class EfPublicMediaImageStore(
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<PublicMediaImage>> ListByTour(Guid catalogTourId, CancellationToken ct)
     {
+        var gallery = await dbContext.ReadGalleryOrder(catalogTourId, ct).ConfigureAwait(false);
         var images = await dbContext.PublicMediaImages
             .Include(image => image.ResponsiveVariants)
             .Include(image => image.TourLinks)
             .Include(image => image.AccessibilityTexts)
             .AsSplitQuery()
             .Where(image => image.TourLinks.Any(link => link.CatalogTourId == catalogTourId))
+            .InGalleryOrder(gallery)
             .ToArrayAsync(ct)
             .ConfigureAwait(false);
 
-        return
-        [
-            .. images
-                .OrderByDescending(image => image.IsCoverForTour(catalogTourId))
-                .ThenBy(image => image.GetDisplayOrderForTour(catalogTourId))
-                .ThenBy(image => image.Id)
-                .Select(image => image.CopyForTour(catalogTourId))
-        ];
+        return [.. images.Select(image => image.CopyForTour(catalogTourId))];
     }
 
     /// <inheritdoc />
     public async ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct)
     {
+        var gallery = await dbContext.ReadGalleryOrder(catalogTourId, ct).ConfigureAwait(false);
         var image = await dbContext.PublicMediaImages
             .AsNoTracking()
             .Where(image => image.TourLinks.Any(link => link.CatalogTourId == catalogTourId))
             .Where(image => image.RequiresHumanReview || image.AccessibilityTexts.Any(text => text.RequiresHumanReview))
-            .OrderByDescending(image => image.TourLinks.Any(link => link.CatalogTourId == catalogTourId && link.IsCover))
-            .ThenBy(image => image.TourLinks.Where(link => link.CatalogTourId == catalogTourId)
-                .Select(link => link.DisplayOrder).FirstOrDefault())
-            .ThenBy(image => image.Id)
+            .InGalleryOrder(gallery)
             .Include(image => image.ResponsiveVariants)
             .Include(image => image.TourLinks.Where(link => link.CatalogTourId == catalogTourId))
             .Include(image => image.AccessibilityTexts)
@@ -188,39 +164,6 @@ internal sealed class EfPublicMediaImageStore(
             .ConfigureAwait(false);
 
         return image?.CopyForTour(catalogTourId);
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct)
-    {
-        var requestedIds = catalogTourIds.Where(id => id != Guid.Empty).Distinct().ToArray();
-        if (requestedIds.Length == 0)
-        {
-            return new Dictionary<Guid, IReadOnlyList<PublicMediaImage>>();
-        }
-
-        var images = await dbContext.PublicMediaImages
-            .Include(image => image.ResponsiveVariants)
-            .Include(image => image.TourLinks)
-            .Include(image => image.AccessibilityTexts)
-            .AsSplitQuery()
-            .Where(image => image.TourLinks.Any(link => requestedIds.Contains(link.CatalogTourId)))
-            .ToArrayAsync(ct)
-            .ConfigureAwait(false);
-
-        return requestedIds.ToDictionary(
-            tourId => tourId,
-            tourId => (IReadOnlyList<PublicMediaImage>)
-            [
-                .. images
-                    .Where(image => image.BelongsToTour(tourId))
-                    .OrderByDescending(image => image.IsCoverForTour(tourId))
-                    .ThenBy(image => image.GetDisplayOrderForTour(tourId))
-                    .ThenBy(image => image.Id)
-                    .Select(image => image.CopyForTour(tourId))
-            ]);
     }
 
     /// <inheritdoc />
@@ -284,9 +227,18 @@ internal sealed class EfPublicMediaImageStore(
         {
             throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
         }
+        catch (ConcurrencyConflictException exception) when (IsImageConflict(exception))
+        {
+            throw new MediaImageChangedException("The media image changed after it was read.", exception);
+        }
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {
             throw new MediaGalleryPlacementConflictException("The gallery changed while the media image was being saved.", exception);
         }
     }
+
+    private static bool IsImageConflict(ConcurrencyConflictException exception) =>
+        exception.InnerException is DbUpdateConcurrencyException conflict
+        && conflict.Entries.Any(entry => entry.Entity
+            is PublicMediaImage or MediaImageResponsiveVariant or MediaImageTourLink or PublicMediaImageAccessibilityText);
 }

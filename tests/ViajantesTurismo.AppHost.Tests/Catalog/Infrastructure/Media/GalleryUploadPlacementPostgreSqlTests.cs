@@ -20,10 +20,9 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
-        var authored = await scenario.Writer.ChangeGallery(tour.Id, [cover.Id], cover.Id, 1, canPublish: false, ct);
-        authored.IsSuccess.ShouldBeTrue();
+        await scenario.PlaceGallery(tour.Id, [cover.Id], cover.Id, canPublish: false, ct);
         using var blue = new MagickImage(MagickColors.Blue, 64, 32);
         var cleaned = blue.ToByteArray(MagickFormat.Jpeg);
         blue.Comment = "Test metadata stripped on storage";
@@ -51,9 +50,9 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         var accepted = await scenario.AcceptUpload(tour.Id, first, scanner, objects, ct);
         var another = await scenario.AcceptUpload(tour.Id, second, scanner, objects, ct);
         var duplicate = await scenario.AcceptUpload(tour.Id, retry, scanner, objects, ct);
-        var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 1, ct);
-        var secondPlacement = await scenario.Intents.GetIntent(tour.Id, 2, ct);
-        var thirdPlacement = await scenario.Intents.GetIntent(tour.Id, 3, ct);
+        var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 2, ct);
+        var secondPlacement = await scenario.Intents.GetIntent(tour.Id, 3, ct);
+        var thirdPlacement = await scenario.Intents.GetIntent(tour.Id, 4, ct);
         var wakes = await scenario.CountOutbox(ct);
         var lastWake = await scenario.GetWake(secondPlacement.ShouldNotBeNull().Id, ct);
         await scenario.Handler.Handle(lastWake, ct);
@@ -67,7 +66,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         firstPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([first.MediaImageId]);
         secondPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([second.MediaImageId]);
         thirdPlacement.ShouldBeNull();
-        wakes.ShouldBe(4L);
+        wakes.ShouldBe(5L);
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldNotBeNull().ShouldBe([cover.Id, first.MediaImageId, second.MediaImageId]);
         projected.GalleryCoverId.ShouldBe(cover.Id);
         scanner.Scans.ShouldBe(3);
@@ -139,7 +138,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced", 0, true);
+        var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced");
         await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -161,6 +160,6 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBe([request.MediaImageId]);
         projected.GalleryCoverId.ShouldBeNull();
         projected.StreamVersion.ShouldBe(2);
-        linked.Select(photo => photo.Id).ShouldBe([unplaced.Id, request.MediaImageId]);
+        linked.Select(photo => photo.Id).ShouldBe([request.MediaImageId, unplaced.Id]);
     }
 }

@@ -38,17 +38,26 @@ public sealed class GalleryReviewPrerenderTests(HostedTestFixture fixture)
         await seed.Database.MigrateAsync(ct);
         var images = Enumerable.Range(0, imageCount).Select(index =>
             PublicMediaImageTestFactory.CreateReadyImage(tourId, $"source-{index}.jpg", $"variant-{index}.jpg",
-                $"sha256:gallery-{index}", $"Reviewed image {index}", index, isCover: index == imageCount - 1)).ToArray();
+                $"sha256:gallery-{index}", $"Reviewed image {index}")).OrderBy(image => image.Id).ToArray();
         var cover = images[^1];
         cover.SetAiDraftAccessibilityText(portuguese, coverText, caption: null).IsSuccess.ShouldBeTrue();
         var nextExpected = images[10];
         nextExpected.SetDraftAccessibilityText(english, nextText, caption: null).IsSuccess.ShouldBeTrue();
         images[20].SetAiDraftAccessibilityText(portuguese, "Later pending description", caption: null).IsSuccess.ShouldBeTrue();
         var otherTourImage = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "other.jpg", "other-640.jpg",
-            "sha256:other-gallery", "Unrelated gallery image", 0, isCover: true);
+            "sha256:other-gallery", "Unrelated gallery image");
         otherTourImage.SetDraftAccessibilityText(english, "Unrelated pending description", caption: null).IsSuccess.ShouldBeTrue();
         seed.PublicMediaImages.AddRange(images);
         seed.PublicMediaImages.Add(otherTourImage);
+        seed.CatalogTourReadModels.Add(new()
+        {
+            CatalogTourId = tourId,
+            AdminTourId = Guid.CreateVersion7(),
+            Slug = "review-tour",
+            Title = "Review Tour",
+            GalleryPhotoIds = [cover.Id],
+            GalleryCoverId = cover.Id
+        });
         await seed.SaveChangesAsync(ct);
 
         var tours = new TestCatalogTourReadModelStore();

@@ -238,7 +238,7 @@ public sealed partial class MediaImageUploadIntake(
             catch (MediaGalleryPlacementConflictException)
             {
                 MediaImageUploadMetrics.RecordAttempt(MediaImageUploadMetrics.Outcome.GalleryConflict);
-                return Result.Conflict<MediaImageUploadIntakeResult>(GalleryPlacementConflictMessage);
+                return Result.Conflict<MediaImageUploadIntakeResult>(GalleryPlacementConflictMessage, ResultErrorCodes.ConcurrencyConflict);
             }
             catch (MediaImageAlreadyStoredException)
             {

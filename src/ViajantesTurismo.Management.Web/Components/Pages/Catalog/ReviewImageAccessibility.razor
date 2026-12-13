@@ -25,6 +25,29 @@ else
     {
         <div class="alert alert-danger" role="alert">@_errorMessage</div>
     }
+    @if (_current is not null)
+    {
+        <div class="alert alert-danger" role="alert">
+            <p>The description of this photo was changed after you opened it. Nothing was saved, and your text is still here.</p>
+            <p>
+                The current description is @(_current.IsApproved ? "approved" : "not approved yet"):
+                @if (_current.IsDecorative)
+                {
+                    <span>this image is decorative.</span>
+                }
+                else
+                {
+                    <q id="currentAltText">@_current.AltText</q>
+                }
+                @if (!string.IsNullOrWhiteSpace(_current.Caption))
+                {
+                    <span>Caption: <q>@_current.Caption</q></span>
+                }
+            </p>
+            <p class="mb-0">Continue with your text to replace it, or use the current description.</p>
+            <button type="button" class="btn btn-outline-danger mt-2" @onclick="ShowStoredText" disabled="@_saving">Use the current description</button>
+        </div>
+    }
     @if (_image is null)
     {
         @if (_errorMessage is null)
@@ -76,23 +99,66 @@ else
     private string? _caption;
     private string _language = PublicContentLanguageTags.EnglishUnitedStates;
 
-    private bool IsDefaultLanguage => string.Equals(_language, PublicContentLanguageTags.EnglishUnitedStates, StringComparison.OrdinalIgnoreCase);
+    private string? _entityTag;
+    private ImageDescription _loaded = new(PublicContentLanguageTags.EnglishUnitedStates, null, null, false, false);
+    private RecordEdit<ImageDescription> _edit = new();
+
+    /// <summary>The description that someone else stored while the page was open, until the reviewer continues.</summary>
+    private ImageDescription? _current;
 
     private void SelectLanguage()
     {
-        var text = _image?.AccessibilityTexts.FirstOrDefault(value => string.Equals(value.Language, _language, StringComparison.OrdinalIgnoreCase));
-        _altText = text?.AltText ?? (IsDefaultLanguage ? _image?.AltText : null) ?? string.Empty;
-        _caption = text?.Caption ?? (IsDefaultLanguage ? _image?.Caption : null);
-        _isDecorative = text?.IsDecorative ?? (IsDefaultLanguage && _image?.IsDecorative == true);
-        _isAiGenerated = text?.IsAiGenerated ?? (IsDefaultLanguage && _image?.IsAiGenerated == true);
+        if (_image is null)
+        {
+            return;
+        }
+
+        StartEdit(_image);
+        ShowStoredText();
     }
 
+    private void StartEdit(CatalogMediaImageDto image)
+    {
+        _loaded = ImageDescription.From(image, _language);
+        _edit = new RecordEdit<ImageDescription>(_loaded, _entityTag);
+    }
+
+    private void ShowStoredText()
+    {
+        _current = null;
+        _altText = _loaded.AltText ?? string.Empty;
+        _caption = _loaded.Caption;
+        _isDecorative = _loaded.IsDecorative;
+        _isAiGenerated = _image is not null && IsAiGenerated(_image);
+    }
+
+    /// <summary>Keeps the typed text and shows what someone else stored. The next request is based on that description.</summary>
+    private void ShowChangeByOthers(HttpOutcome<CatalogMediaImageDto>? stored)
+    {
+        if (stored?.Value is not { } image)
+        {
+            return;
+        }
+
+        _image = image;
+        _entityTag = stored.ETag;
+        StartEdit(image);
+        _current = _loaded;
+    }
+
+    private bool IsAiGenerated(CatalogMediaImageDto image) =>
+        image.AccessibilityTexts.FirstOrDefault(text => string.Equals(text.Language, _language, StringComparison.OrdinalIgnoreCase))?.IsAiGenerated
+        ?? (string.Equals(_language, PublicContentLanguageTags.EnglishUnitedStates, StringComparison.OrdinalIgnoreCase) && image.IsAiGenerated);
+
+    /// <summary>Opens the next image. The review queue has no entity tags, so the first change of the image reads the one it needs.</summary>
     private void SelectPendingImage(CatalogMediaImageDto? image)
     {
         _image = image;
+        _entityTag = null;
         _language = _image?.AccessibilityTexts.FirstOrDefault(text => text.RequiresHumanReview)?.Language ?? PublicContentLanguageTags.EnglishUnitedStates;
         SelectLanguage();
     }
+
     private bool _loading = true;
     private bool _saving;
     private bool _success;
@@ -125,22 +191,28 @@ else
         _saving = true;
         _success = false;
         _errorMessage = null;
+        _current = null;
         try
         {
-            var outcome = await CatalogToursApi.GenerateMediaImageAccessibilityDraft(
-                _image.Id,
-                new PublicMediaImageAccessibilityDraftRequest { Language = _language },
-                CancellationToken.None);
+            var record = new ImageDescriptionRecord(CatalogToursApi, _image.Id);
+            var outcome = await record.GenerateDraft(_loaded, _entityTag, CancellationToken.None);
+            if (outcome.WithoutValue().IsStale())
+            {
+                ShowChangeByOthers(record.Stored);
+                return;
+            }
+
             if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } draft })
             {
                 _errorMessage = new HttpOutcomeMessages("Accessibility draft could not be generated. Try again later.")
                     .With(HttpOutcomeKind.NotFound, "Image was not found.")
-                    .With(HttpOutcomeKind.Conflict, "The image or its tour changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")
+                    .With(HttpOutcomeKind.Conflict, "The tour of this image changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")
                     .For(outcome.Kind);
                 return;
             }
 
             _image = draft;
+            _entityTag = outcome.ETag;
             SelectLanguage();
         }
         finally
@@ -160,35 +232,33 @@ else
         _saving = true;
         _success = false;
         _errorMessage = null;
+        _current = null;
         try
         {
-            var outcome = await CatalogToursApi.ReviewMediaImageAccessibility(
-                _image.Id,
-                new PublicMediaImageAccessibilityReviewRequest
-                {
-                    Language = _language,
-                    AltText = _isDecorative ? null : _altText,
-                    Caption = _caption,
-                    IsDecorative = _isDecorative
-                },
-                CancellationToken.None);
+            var record = new ImageDescriptionRecord(CatalogToursApi, _image.Id);
+            var description = new ImageDescription(_language, _isDecorative ? null : _altText, _caption, _isDecorative, IsApproved: true);
+            var outcome = await _edit.Save(description, record, CancellationToken.None);
+            if (_edit.ChangedByOthers)
+            {
+                ShowChangeByOthers(record.Stored);
+                return;
+            }
+
             if (outcome.Kind == HttpOutcomeKind.ValidationProblem)
             {
                 _errorMessage = "Accessibility text could not be saved. Try again later.";
                 return;
             }
 
-            if (outcome is not { Kind: HttpOutcomeKind.Succeeded, Value: { } updated })
+            if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
                 _errorMessage = new HttpOutcomeMessages("Accessibility text could not be saved. Try again later.")
                     .With(HttpOutcomeKind.NotFound, "Image was not found.")
-                    .With(HttpOutcomeKind.Conflict, "The image or its tour changed at the same time, and your description was not saved. Your text is still here. Check it and approve it again.")
+                    .With(HttpOutcomeKind.Conflict, "The tour of this image changed at the same time, and your description was not saved. Your text is still here. Approve it again.")
                     .For(outcome.Kind);
                 return;
             }
 
-            _image = updated;
-            _altText = updated.AltText;
             _success = true;
             await LoadNextImage();
         }

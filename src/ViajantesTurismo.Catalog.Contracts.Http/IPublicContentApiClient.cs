@@ -14,13 +14,20 @@ public interface IPublicContentApiClient
     Task<HttpOutcome<PublicContentOverviewPageDto>> GetContentPage(string? page, CancellationToken ct);
 
     /// <summary>
-    /// Gets a public content entry by key.
+    /// Gets a public content entry by key, with the entity tag that a change of it names.
     /// </summary>
     Task<HttpOutcome<PublicContentDto>> GetContent(string key, CancellationToken ct);
 
     /// <summary>
-    /// Saves a public content entry. When another save of the same new entry was stored first, the outcome is a conflict with
-    /// the location of that entry, and nothing of this save is stored.
+    /// Creates a public content entry, or updates it when <paramref name="entityTag"/> still identifies its stored version.
     /// </summary>
-    Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, CancellationToken ct);
+    /// <param name="key">The content key.</param>
+    /// <param name="request">The values of the entry.</param>
+    /// <param name="entityTag">The entity tag from the read that the edit started from, or null to create the entry.</param>
+    /// <param name="ct">Cancels the request.</param>
+    /// <returns>
+    /// The stored entry with its new entity tag. When a create finds this entry already stored, a conflict with its location. When the
+    /// entry has another version than <paramref name="entityTag"/>, the status is 412. Nothing is stored in both cases.
+    /// </returns>
+    Task<HttpOutcome<PublicContentDto>> SaveContent(string key, UpsertPublicContentRequest request, string? entityTag, CancellationToken ct);
 }

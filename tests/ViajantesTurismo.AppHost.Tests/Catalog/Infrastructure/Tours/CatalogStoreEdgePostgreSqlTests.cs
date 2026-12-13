@@ -252,7 +252,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var later = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tourId = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One");
 
         // Act
         await first.Uploads.Add(image, "sha256:first-upload", permit: null, ct);
@@ -273,7 +273,7 @@ public sealed class CatalogStoreEdgePostgreSqlTests(HostedTestFixture shared)
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
         var photos = Enumerable.Range(0, 4).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
-            tour.Id, $"label-{index}.jpg", $"label-{index}-640.jpg", $"sha256:label-{index}", $"Photo {index}", index, index == 0)).ToArray();
+            tour.Id, $"label-{index}.jpg", $"label-{index}-640.jpg", $"sha256:label-{index}", $"Photo {index}")).ToArray();
         scenario.Database.PublicMediaImages.AddRange(photos);
         await scenario.Database.SaveChangesAsync(ct);
         var longText = new string('a', 79) + "\U0001F6B2 and the rest of a long description";

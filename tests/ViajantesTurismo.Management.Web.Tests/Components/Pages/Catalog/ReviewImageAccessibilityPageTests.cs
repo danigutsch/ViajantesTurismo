@@ -371,9 +371,9 @@ public sealed class ReviewImageAccessibilityPageTests : BunitContext
     }
 
     [Theory]
-    [InlineData("button.btn-primary", "The image or its tour changed at the same time, and your description was not saved. Your text is still here. Check it and approve it again.")]
-    [InlineData("button.btn-outline-primary", "The image or its tour changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")]
-    public void Keeps_the_typed_text_when_the_image_changed_at_the_same_time(string button, string message)
+    [InlineData("button.btn-primary", "The tour of this image changed at the same time, and your description was not saved. Your text is still here. Approve it again.")]
+    [InlineData("button.btn-outline-primary", "The tour of this image changed while the draft was generated, and the draft was not saved. Your text is still here. Generate the draft again.")]
+    public void Keeps_the_typed_text_when_the_tour_of_the_image_changed_at_the_same_time(string button, string message)
     {
         // Arrange
         catalogApi.Images =

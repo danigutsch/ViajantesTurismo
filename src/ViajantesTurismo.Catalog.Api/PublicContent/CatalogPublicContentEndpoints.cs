@@ -2,12 +2,15 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using SharedKernel.AspNetCore;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.HttpCaching.AspNetCore;
+using SharedKernel.OpenApi;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.PublicContent;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Contracts.Http;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
+using ViajantesTurismo.Resources;
+using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Catalog.Api.PublicContent;
 
@@ -30,10 +33,14 @@ internal static class CatalogPublicContentEndpoints
         managementCatalog.MapGet("/public-content/{**key}", GetPublicContentForManagement)
             .WithName("GetPublicContentForManagement")
             .Produces<PublicContentDto>(StatusCodes.Status200OK)
+            .WithEntityTagResponseHeader()
             .RequireAuthorization(CatalogAuthorization.CatalogRead);
         managementCatalog.MapPut("/public-content/{**key}", UpsertPublicContent)
             .WithName("UpsertPublicContent")
+            .WithSummary("Creates a public content entry, or updates it when If-Match names the entity tag of its latest read.")
             .Produces(StatusCodes.Status200OK)
+            .WithEntityTagResponseHeader()
+            .WithIfMatchForStoredRecord("The entity tag of the latest read. Required for a stored entry, and omitted for a new one.")
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
@@ -98,7 +105,13 @@ internal static class CatalogPublicContentEndpoints
         }
 
         var content = await store.GetContent(key, ct);
-        return content is null ? Results.NotFound() : Results.Ok(MapPublicContent(content, routes, context));
+        if (content is null)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.ETag = RecordEntityTags.Format(content.Version);
+        return Results.Ok(MapPublicContent(content, routes, context));
     }
 
     private static async Task<Results<Ok<PublicContentDto>, BadRequest, ValidationProblem, ProblemHttpResult>> UpsertPublicContent(
@@ -115,16 +128,29 @@ internal static class CatalogPublicContentEndpoints
             return TypedResults.BadRequest();
         }
 
-        var content = await service.Upsert(key, request, ct);
+        if (!RecordEntityTags.TryReadOptionalIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        {
+            return problem;
+        }
+
+        var content = await service.Upsert(key, request, isExpectedVersion, ct);
 
         if (content.IsFailure)
         {
-            return content.Status == ResultStatus.Conflict ? content.ToProblem() : content.ToValidationProblem();
+            return content.Status == ResultStatus.Conflict ? ToConflictProblem(content) : content.ToValidationProblem();
         }
 
         await cache.Invalidate();
+        context.Response.Headers.ETag = RecordEntityTags.Format(content.Value.Version);
         return TypedResults.Ok(MapPublicContent(content.Value, routes, context));
     }
+
+    private static ProblemHttpResult ToConflictProblem(Result<EditablePublicContent> content) => content.ErrorDetails?.Code switch
+    {
+        ApiProblemCodes.ConcurrencyConflict => RecordEntityTags.Stale(),
+        ApiProblemCodes.PreconditionRequired => RecordEntityTags.Required(),
+        _ => content.ToProblem()
+    };
 
     private static PublicContentDto MapPublicContent(EditablePublicContent content, LinkGenerator routes, HttpContext context)
     {

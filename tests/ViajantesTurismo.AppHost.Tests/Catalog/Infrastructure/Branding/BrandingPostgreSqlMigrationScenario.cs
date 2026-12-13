@@ -123,6 +123,17 @@ public sealed class BrandingPostgreSqlMigrationScenario(HostedTestFixture shared
         await command.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>Reads the payloads of the queued Branding events in the order of their revisions.</summary>
+    internal async Task<string[]> ReadOutboxPayloads(CancellationToken ct)
+    {
+        await using var context = CreateDbContext();
+        return await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT "Payload" AS "Value" FROM branding.outbox_messages
+            ORDER BY ("Payload"::jsonb ->> 'SourceRevision')::bigint
+            """).ToArrayAsync(ct);
+    }
+
     public async Task<(long CurrentRevision, long Revisions, long OutboxMessages)> ReadRevisionCounts(CancellationToken ct)
     {
         var dataSource = _dataSource ?? throw new InvalidOperationException("The Branding PostgreSQL migration scenario has not started.");

@@ -42,6 +42,7 @@ public sealed class CatalogGalleryEditorEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString().ShouldBe("Gallery placement changed. Read the current gallery before editing.");
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
     }
 
     [Fact]
@@ -105,5 +106,6 @@ public sealed class CatalogGalleryEditorEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         problem.GetProperty("detail").GetString().ShouldBe("The tour changed while this edit was in progress. Reload it and try again.");
+        problem.GetProperty("code").GetString().ShouldBe("concurrency_conflict");
     }
 }

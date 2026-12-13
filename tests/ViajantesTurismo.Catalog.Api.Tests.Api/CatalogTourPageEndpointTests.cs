@@ -44,7 +44,7 @@ public sealed class CatalogTourPageEndpointTests
         {
             var image = PublicMediaImageTestFactory.CreateReadyImage(
                 tourId, $"source-{index}.jpg", $"photo-{index}-640.jpg",
-                $"sha256:{index}", $"Photo {index}", index, index == 0);
+                $"sha256:{index}", $"Photo {index}");
             await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, ct);
             photoIds.Add(image.Id);
         }

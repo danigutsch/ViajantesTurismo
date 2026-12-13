@@ -34,6 +34,9 @@ public sealed class PhotoCredit
         get; private set;
     }
 
+    /// <summary>Gets the version of the credit. It starts at 1, and every change of the fields or the review state increases it.</summary>
+    public long Version { get; private set; } = 1;
+
     /// <summary>Gets the public credit name of the photo's creator.</summary>
     public string CreatorName
     {
@@ -118,6 +121,7 @@ public sealed class PhotoCredit
         }
 
         Apply(sanitized);
+        Version = checked(Version + 1);
         return Result.Ok();
     }
 
@@ -130,7 +134,7 @@ public sealed class PhotoCredit
             return PhotoCreditErrors.NotAwaitingApproval();
         }
 
-        Status = PhotoCreditStatus.Approved;
+        MoveTo(PhotoCreditStatus.Approved);
         return Result.Ok();
     }
 
@@ -143,7 +147,7 @@ public sealed class PhotoCredit
             return PhotoCreditErrors.NotApproved();
         }
 
-        Status = PhotoCreditStatus.Published;
+        MoveTo(PhotoCreditStatus.Published);
         return Result.Ok();
     }
 
@@ -156,7 +160,7 @@ public sealed class PhotoCredit
             return PhotoCreditErrors.AlreadyWithdrawn();
         }
 
-        Status = PhotoCreditStatus.Withdrawn;
+        MoveTo(PhotoCreditStatus.Withdrawn);
         return Result.Ok();
     }
 
@@ -165,6 +169,12 @@ public sealed class PhotoCredit
     public PublicContentCredit? GetPublicCredit() => IsPublished && CreateAttribution(Fields).TryGetValue(out var attribution)
         ? attribution.ToPublicCredit()
         : null;
+
+    private void MoveTo(PhotoCreditStatus status)
+    {
+        Status = status;
+        Version = checked(Version + 1);
+    }
 
     private void Apply(PhotoCreditFields fields)
     {

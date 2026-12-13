@@ -76,6 +76,13 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         return tour.ShouldNotBeNull();
     }
 
+    /// <summary>Reads a stored image, which must exist.</summary>
+    public async Task<PublicMediaImage> ReadImage(Guid imageId, CancellationToken ct)
+    {
+        var image = await Images.GetImage(imageId, ct);
+        return image.ShouldNotBeNull();
+    }
+
     /// <summary>Searches the photo choices of a tour, which must exist.</summary>
     public async Task<CatalogGalleryPhotoOptionsDto> SearchPhotoOptions(Guid catalogTourId, string? query, CancellationToken ct)
     {
@@ -166,11 +173,20 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async Task<(Guid IntentId, long Sequence)> QueuePhoto(Guid tourId, CancellationToken ct)
     {
         var filename = $"{tourId:N}.jpg";
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture");
         await Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var sequence = (await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct)).Value;
         var intent = await Intents.GetIntent(tourId, sequence, ct);
         return (intent.ShouldNotBeNull().Id, sequence);
+    }
+
+    /// <summary>Queues a gallery for the current tour revision and applies it.</summary>
+    public async Task PlaceGallery(Guid tourId, IReadOnlyList<Guid> photoIds, Guid? coverId, bool canPublish, CancellationToken ct)
+    {
+        var observed = (await Writer.GetGalleryEditorState(tourId, placementSequence: null, canPublish, ct)).Value;
+        var queued = await Writer.QueueGallery(
+            tourId, photoIds, coverId, observed.StreamVersion, observed.AcceptedPlacementSequence, canPublish, ct);
+        await Writer.ApplyGalleryIntents(tourId, queued.Value, ct);
     }
 
     /// <summary>Seeds the stream and projection of a tour ready to publish.</summary>
@@ -193,17 +209,17 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var fields = new PhotoCreditFields(creatorName, ContentCreditEntityKind.Person, "Sunrise over Serra",
             WebUrl.Restore("https://archive.example.org/photos/serra"), ContentLicenseKind.CcBy,
             WebUrl.Restore("https://creativecommons.org/licenses/by/4.0/"));
-        var recorded = await PhotoCredits.Record(imageId, fields, "sole-admin", ct);
+        var recorded = await PhotoCredits.Record(imageId, fields, null, "sole-admin", ct);
         recorded.IsSuccess.ShouldBeTrue();
         if (status is PhotoCreditStatus.Approved or PhotoCreditStatus.Published)
         {
-            var approved = await PhotoCredits.Approve(imageId, "sole-admin", ct);
+            var approved = await PhotoCredits.Approve(imageId, static _ => true, "sole-admin", ct);
             approved.IsSuccess.ShouldBeTrue();
         }
 
         if (status is PhotoCreditStatus.Published)
         {
-            var published = await PhotoCredits.Publish(imageId, "sole-admin", ct);
+            var published = await PhotoCredits.Publish(imageId, static _ => true, "sole-admin", ct);
             published.IsSuccess.ShouldBeTrue();
         }
     }
@@ -222,7 +238,6 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var services = uploadScope.ServiceProvider;
         var guard = services.GetRequiredService<CatalogGalleryMutationGuard>();
         var permission = await guard.Check([tourId], canPublish: false, ct);
-        var images = await services.GetRequiredService<IPublicMediaImageStore>().ListByTour(tourId, ct);
         var options = Options.Create(new MediaUploadValidationOptions());
         var intake = new MediaImageUploadIntake(
             new MediaUploadValidator(options.Value),
@@ -235,7 +250,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
             services.GetRequiredService<TimeProvider>());
         return await intake.Accept(request with
         {
-            TourLinks = [new MediaImageTourLink(tourId, images.Count, images.Count == 0)],
+            TourLinks = [new MediaImageTourLink(tourId)],
             GalleryPermit = permission.Value
         }, ct);
     }

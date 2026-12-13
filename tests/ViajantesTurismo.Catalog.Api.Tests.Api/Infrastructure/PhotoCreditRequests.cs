@@ -20,22 +20,24 @@ internal static class PhotoCreditRequests
     public static Uri Address(Guid imageId, string? transition = null) =>
         new($"/api/v1/catalog/media/images/{imageId:D}/credit{(transition is null ? string.Empty : "/" + transition)}", UriKind.Relative);
 
-    /// <summary>Records or revises an image's credit.</summary>
-    public static async Task<HttpResponseMessage> Record(HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct) =>
-        await client.PutAsJsonAsync(Address(imageId), credit, ct);
+    /// <summary>Records an image's credit, or revises the version that <paramref name="ifMatch"/> names.</summary>
+    public static async Task<HttpResponseMessage> Record(
+        HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, string? ifMatch, CancellationToken ct) =>
+        await client.PutIfMatch(Address(imageId), credit, ifMatch, ct);
 
-    /// <summary>Requests an approve, publish or withdraw transition.</summary>
-    public static async Task<HttpResponseMessage> Transition(HttpClient client, Guid imageId, string transition, CancellationToken ct) =>
-        await client.PostAsync(Address(imageId, transition), content: null, ct);
+    /// <summary>Requests an approve, publish or withdraw transition of the version that <paramref name="ifMatch"/> names.</summary>
+    public static async Task<HttpResponseMessage> Transition(
+        HttpClient client, Guid imageId, string transition, string? ifMatch, CancellationToken ct) =>
+        await client.PostIfMatch(Address(imageId, transition), ifMatch, ct);
 
     /// <summary>Records, approves and publishes a credit, failing when a step does not succeed.</summary>
     public static async Task Publish(HttpClient client, Guid imageId, CatalogPhotoCreditDto credit, CancellationToken ct)
     {
-        using var recorded = await Record(client, imageId, credit, ct);
+        using var recorded = await Record(client, imageId, credit, ifMatch: null, ct);
         recorded.EnsureSuccessStatusCode();
-        using var approved = await Transition(client, imageId, "approve", ct);
+        using var approved = await Transition(client, imageId, "approve", "\"1\"", ct);
         approved.EnsureSuccessStatusCode();
-        using var published = await Transition(client, imageId, "publish", ct);
+        using var published = await Transition(client, imageId, "publish", "\"2\"", ct);
         published.EnsureSuccessStatusCode();
     }
 }

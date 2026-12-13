@@ -13,10 +13,12 @@ public interface IPublicMediaImageStore
     /// <param name="image">The public media image metadata.</param>
     /// <param name="permit">The permit to change the galleries of the image.</param>
     /// <param name="ct">The cancellation token.</param>
+    /// <returns>The stored image with its new version.</returns>
+    /// <exception cref="MediaImageChangedException">The stored image is no longer the version that the given one was read from.</exception>
     /// <exception cref="MediaGalleryPlacementConflictException">
-    /// The image, the gallery or the publication of a tour in the permit changed at the same time.
+    /// The gallery or the publication of a tour in the permit changed at the same time.
     /// </exception>
-    ValueTask Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct);
+    ValueTask<PublicMediaImage> Upsert(PublicMediaImage image, GalleryEditPermit permit, CancellationToken ct);
 
     /// <summary>
     /// Gets public media image metadata by stable identifier.
@@ -31,24 +33,14 @@ public interface IPublicMediaImageStore
     /// </summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The linked media images ordered by the store implementation.</returns>
+    /// <returns>The linked images in gallery order, and then the images outside the gallery in the order of their upload.</returns>
     ValueTask<IReadOnlyList<PublicMediaImage>> ListByTour(Guid catalogTourId, CancellationToken ct);
 
-    /// <summary>Gets the first linked image with a pending accessibility review in gallery order.</summary>
+    /// <summary>Gets the first linked image with a pending accessibility review, in the order of <see cref="ListByTour"/>.</summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The pending image, or <see langword="null"/> when no linked image requires a review.</returns>
     ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct);
-
-    /// <summary>
-    /// Lists public media images linked to multiple Catalog tours.
-    /// </summary>
-    /// <param name="catalogTourIds">The Catalog tour identifiers.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The linked media images keyed by Catalog tour identifier.</returns>
-    ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct);
 
     /// <summary>
     /// Lists object keys referenced by public media metadata.

@@ -96,22 +96,6 @@ internal sealed class GalleryPlacementPostgreSqlScenario : IAsyncDisposable
         await dbContext.Database.MigrateAsync(ct);
     }
 
-    /// <summary>Gets the names of the unique gallery indexes on the public media image tour links table, ordered by name.</summary>
-    public async ValueTask<IReadOnlyList<string>> GetGalleryIndexNames(CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        return await dbContext.Database.SqlQueryRaw<string>(
-                """
-                SELECT indexname AS "Value"
-                FROM pg_indexes
-                WHERE schemaname = 'public'
-                  AND tablename = 'PublicMediaImageTourLinks'
-                  AND indexname LIKE 'UX_PublicMediaImageTourLinks_%'
-                ORDER BY indexname
-                """)
-            .ToArrayAsync(ct);
-    }
-
     /// <summary>Disposes the service provider and the database lease.</summary>
     public async ValueTask DisposeAsync()
     {

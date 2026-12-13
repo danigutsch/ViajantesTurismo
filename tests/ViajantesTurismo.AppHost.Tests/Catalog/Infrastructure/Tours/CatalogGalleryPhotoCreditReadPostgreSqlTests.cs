@@ -18,15 +18,13 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
-        var approved = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "approved.jpg", "approved-640.jpg", "sha256:approved", "Approved", 2, false);
-        var recorded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "recorded.jpg", "recorded-640.jpg", "sha256:recorded", "Recorded", 3, false);
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second");
+        var approved = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "approved.jpg", "approved-640.jpg", "sha256:approved", "Approved");
+        var recorded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "recorded.jpg", "recorded-640.jpg", "sha256:recorded", "Recorded");
         scenario.Database.PublicMediaImages.AddRange(cover, second, approved, recorded);
         await scenario.Database.SaveChangesAsync(ct);
-        var placed = await scenario.Writer.ChangeGallery(
-            tour.Id, [cover.Id, second.Id, approved.Id, recorded.Id], cover.Id, 2, canPublish: false, ct);
-        placed.IsSuccess.ShouldBeTrue();
+        await scenario.PlaceGallery(tour.Id, [cover.Id, second.Id, approved.Id, recorded.Id], cover.Id, canPublish: false, ct);
         var published = await scenario.Writer.Publish(tour.Id, 3, ct);
         published.IsSuccess.ShouldBeTrue();
         await scenario.Runner.Project(ct);
@@ -39,8 +37,8 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         // Act
         var indexBefore = await scenario.PublicGallery.ListAlbums(culture, null, ct);
         var albumBefore = await scenario.PublicGallery.GetAlbum(tour.Slug, culture, null, ct);
-        var withdrawnCover = await scenario.PhotoCredits.Withdraw(cover.Id, "sole-admin", ct);
-        var withdrawnSecond = await scenario.PhotoCredits.Withdraw(second.Id, "sole-admin", ct);
+        var withdrawnCover = await scenario.PhotoCredits.Withdraw(cover.Id, static _ => true, "sole-admin", ct);
+        var withdrawnSecond = await scenario.PhotoCredits.Withdraw(second.Id, static _ => true, "sole-admin", ct);
         var indexAfter = await scenario.PublicGallery.ListAlbums(culture, null, ct);
         var albumAfter = await scenario.PublicGallery.GetAlbum(tour.Slug, culture, null, ct);
 

@@ -24,6 +24,23 @@ public sealed class CatalogApplicationExceptionTests
     }
 
     [Fact]
+    public void Changed_image_keeps_its_message_and_cause()
+    {
+        // Arrange
+        var cause = new InvalidOperationException("cause");
+
+        // Act
+        var plain = new MediaImageChangedException("The image changed.");
+        var wrapped = new MediaImageChangedException("The image changed.", cause);
+
+        // Assert
+        plain.Message.ShouldBe("The image changed.");
+        plain.InnerException.ShouldBeNull();
+        wrapped.Message.ShouldBe("The image changed.");
+        wrapped.InnerException.ShouldBeSameAs(cause);
+    }
+
+    [Fact]
     public void Slug_conflict_keeps_its_message_and_cause()
     {
         // Arrange

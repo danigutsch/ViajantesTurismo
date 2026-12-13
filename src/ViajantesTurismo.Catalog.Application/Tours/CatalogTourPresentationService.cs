@@ -104,56 +104,6 @@ public sealed class CatalogTourPresentationService(
         return await PersistAndProject(catalogTourId, aggregate, streamId, expectedVersion, causationEventId: null, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Commits the authored ordering of photos linked to the tour and refreshes its projection.</summary>
-    /// <param name="catalogTourId">The Catalog tour identifier.</param>
-    /// <param name="photoIds">The photos in authored display order.</param>
-    /// <param name="coverId">The editor's optional cover selection.</param>
-    /// <param name="expectedVersion">The stream revision on which the edit is based.</param>
-    /// <param name="canPublish">Whether the caller has Catalog publish permission.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>The refreshed tour projection or the reason the placement could not be changed.</returns>
-    public async ValueTask<Result<CatalogTourDraftReadModel>> ChangeGallery(
-        Guid catalogTourId, IReadOnlyList<Guid> photoIds, Guid? coverId, long expectedVersion, bool canPublish, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(photoIds);
-
-        var (aggregate, streamId, current, _) = await LoadTour(catalogTourId, expectedVersion, ct).ConfigureAwait(false);
-        if (aggregate is null || current is null)
-        {
-            return TourNotFound();
-        }
-
-        if (!aggregate.CanEditGallery(canPublish, current.IsPubliclyVisible, current.StreamVersion))
-        {
-            return Result.Forbidden<CatalogTourDraftReadModel>("The current tour does not permit gallery changes by this caller.");
-        }
-
-        if (aggregate.GalleryIntentSequence != await placementIntents.GetHighWatermark(catalogTourId, ct).ConfigureAwait(false))
-        {
-            return Result.Conflict<CatalogTourDraftReadModel>("Accepted gallery placement is still pending.");
-        }
-
-        var images = await imageStore.ListByTour(catalogTourId, ct).ConfigureAwait(false);
-        var changed = aggregate.ChangeGallery(photoIds, coverId, new CatalogGalleryPhotoInventory(images));
-        if (changed.IsFailure)
-        {
-            return changed.ConvertError<CatalogTourDraftReadModel>();
-        }
-
-        if (aggregate.GetUncommittedEvents().Count == 0)
-        {
-            if (current.StreamVersion != expectedVersion || !current.GalleryPhotoIds.SequenceEqual(photoIds)
-                || current.GalleryCoverId != coverId)
-            {
-                throw new CatalogTourProjectionPendingException();
-            }
-
-            return Result.Ok(current);
-        }
-
-        return await PersistAndProject(catalogTourId, aggregate, streamId, expectedVersion, causationEventId: null, ct).ConfigureAwait(false);
-    }
-
     /// <summary>Queues an authorized gallery snapshot once the editor's observed placement has finished applying.</summary>
     /// <param name="catalogTourId">The affected tour.</param>
     /// <param name="photoIds">The complete desired photo order.</param>
@@ -184,12 +134,12 @@ public sealed class CatalogTourPresentationService(
         var acceptedSequence = await placementIntents.GetHighWatermark(catalogTourId, ct).ConfigureAwait(false);
         if (expectedPlacementSequence != acceptedSequence)
         {
-            return PlacementChanged();
+            return CatalogTourErrors.GalleryPlacementChanged().ConvertError<long>();
         }
 
         if (aggregate.GalleryIntentSequence != acceptedSequence || current.StreamVersion != expectedVersion)
         {
-            return Result.Conflict<long>("Accepted gallery placement is still pending.");
+            return CatalogTourErrors.GalleryPlacementPending().ConvertError<long>();
         }
 
         var images = await imageStore.ListByTour(catalogTourId, ct).ConfigureAwait(false);
@@ -202,7 +152,7 @@ public sealed class CatalogTourPresentationService(
         var sequence = checked(acceptedSequence + 1);
         return await placementIntents.TryEnqueue(catalogTourId, sequence, photoIds, coverId, canPublish, ct).ConfigureAwait(false)
             ? Result.Ok(sequence)
-            : PlacementChanged();
+            : CatalogTourErrors.GalleryPlacementChanged().ConvertError<long>();
     }
 
     /// <summary>Reads current editor tokens and the requested placement outcome without mutating Catalog.</summary>
@@ -354,9 +304,6 @@ public sealed class CatalogTourPresentationService(
             ExpectedStreamRevision.From(StreamRevision.From(expectedVersion)),
             StreamRevision.From(actualVersion));
     }
-
-    private static Result<long> PlacementChanged() =>
-        Result.Conflict<long>("Gallery placement changed. Read the current gallery before editing.");
 
     private static Result<CatalogTourDraftReadModel> TourNotFound() =>
         Result.NotFound<CatalogTourDraftReadModel>("The Catalog tour was not found.");

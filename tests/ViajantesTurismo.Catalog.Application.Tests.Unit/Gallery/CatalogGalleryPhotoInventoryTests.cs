@@ -12,7 +12,7 @@ public sealed class CatalogGalleryPhotoInventoryTests
     public void A_ready_photo_exists_and_is_eligible_while_a_pending_photo_only_exists()
     {
         // Arrange
-        var ready = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, isCover: true);
+        var ready = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var pending = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 2048);
         var unknown = Guid.CreateVersion7();
         var inventory = new CatalogGalleryPhotoInventory([ready, pending]);

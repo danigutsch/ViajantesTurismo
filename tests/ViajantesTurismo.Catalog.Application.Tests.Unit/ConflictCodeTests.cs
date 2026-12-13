@@ -1,6 +1,8 @@
 using SharedKernel.Results;
 using ViajantesTurismo.Catalog.Domain;
+using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
+using ViajantesTurismo.Catalog.Domain.Tours;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
@@ -12,7 +14,12 @@ public sealed class ConflictCodeTests
     {
         { CreationErrors.AlreadyCreated().ErrorDetails, ApiProblemCodes.AlreadyCreated },
         { PublicContentErrors.KeyAlreadyUsed().ErrorDetails, ApiProblemCodes.ContentKeyInUse },
-        { PublicContentErrors.KeyCannotChange().ErrorDetails, ApiProblemCodes.ContentKeyCannotChange }
+        { PublicContentErrors.KeyCannotChange().ErrorDetails, ApiProblemCodes.ContentKeyCannotChange },
+        { PublicContentErrors.VersionRequired().ErrorDetails, ApiProblemCodes.PreconditionRequired },
+        { PhotoCreditErrors.VersionRequired().ErrorDetails, ApiProblemCodes.PreconditionRequired },
+        { PhotoCreditErrors.ChangedSinceRead().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
+        { PhotoCreditErrors.RecordedMeanwhile().ErrorDetails, ApiProblemCodes.ConcurrencyConflict },
+        { CatalogTourErrors.SlugInUse().ErrorDetails, ApiProblemCodes.TourSlugInUse }
     };
 
     [Theory]
