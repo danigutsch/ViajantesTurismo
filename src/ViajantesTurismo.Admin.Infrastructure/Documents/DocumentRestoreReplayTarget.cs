@@ -254,7 +254,7 @@ internal sealed class DocumentRestoreReplayTarget(
 
         var revision = lineage.GetRevision(finalization.RevisionId);
         var rendered = revision is { FinalizedAt: null } ? DocumentFinalizationReproduction.Render(revision, _templates, ct) : null;
-        return lineage.RestoreFinalization(finalization, rendered, DocumentFinalizationReproduction.RendererVersion);
+        return lineage.RestoreFinalization(finalization, rendered);
     }
 
     /// <inheritdoc />

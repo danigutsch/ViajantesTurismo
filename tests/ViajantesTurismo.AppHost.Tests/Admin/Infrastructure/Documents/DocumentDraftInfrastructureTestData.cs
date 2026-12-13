@@ -1,6 +1,7 @@
 using System.Globalization;
 using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -140,7 +141,7 @@ internal static class DocumentDraftInfrastructureTestData
         var document = CreateDraft(createdAt, bookingId);
         document.BeginReview(createdAt).IsSuccess.ShouldBeTrue();
         document.Approve(createdAt).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), createdAt).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), createdAt, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         return document;
     }
 }

@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261212230641_InitialAdmin")]
-partial class _20261212230641_InitialAdmin
+[Migration("20261213000201_InitialAdmin")]
+partial class _20261213000201_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2180,7 +2180,7 @@ partial class _20261212230641_InitialAdmin
 
                         b1.Property<decimal>("SingleRoomSupplementPrice")
                             .HasColumnType("numeric")
-                            .HasColumnName("DoubleRoomSupplementPrice");
+                            .HasColumnName("SingleRoomSupplementPrice");
 
                         b1.HasKey("TourId");
 

@@ -387,13 +387,13 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     /// <param name="artifactContent">The sealed representation to retain.</param>
     /// <param name="now">The finalization timestamp.</param>
     /// <param name="auditContext">The authenticated context for the operation.</param>
-    /// <param name="rendererVersion">The build identities of the renderer that produced the artifact, when known.</param>
+    /// <param name="rendererVersion">The build identities of the renderer that produced the artifact.</param>
     public Result Finalize(
         Guid documentId,
         byte[] artifactContent,
         DateTime now,
         DocumentAuditContext auditContext,
-        string? rendererVersion = null)
+        string rendererVersion)
     {
         if (auditContext is null)
         {
@@ -460,15 +460,14 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
     /// nor an outdated artifact is presented as the finalized one.
     /// </summary>
     /// <param name="finalization">The recorded finalization.</param>
-    /// <param name="renderedArtifact">The artifact rendered from the restored revision, or null when it cannot be rendered.</param>
-    /// <param name="rendererVersion">The build identities of the renderer that produced the artifact, when known.</param>
+    /// <param name="rendered">The artifact rendered from the restored revision, or null when it cannot be rendered.</param>
     /// <returns>
     /// <see cref="DocumentReplayOutcome.Applied" /> when the revision was sealed, <see cref="DocumentReplayOutcome.AlreadyApplied" />
     /// when it already holds the recorded content, <see cref="DocumentReplayOutcome.RegenerationRequired" /> when the
     /// recorded content cannot be reproduced or the restore lacks the revision, and
     /// <see cref="DocumentReplayOutcome.Missing" /> when the restore finalized other content or a later revision.
     /// </returns>
-    public DocumentReplayOutcome RestoreFinalization(DocumentFinalizationRecord finalization, byte[]? renderedArtifact, string? rendererVersion)
+    public DocumentReplayOutcome RestoreFinalization(DocumentFinalizationRecord finalization, RenderedDocumentArtifact? rendered)
     {
         ArgumentNullException.ThrowIfNull(finalization);
 
@@ -483,14 +482,14 @@ public sealed class DocumentLineage : IAggregateRoot<Guid>
             return revision.HasSealedContent(finalization.ContentSha256) ? DocumentReplayOutcome.AlreadyApplied : DocumentReplayOutcome.Missing;
         }
 
-        if (renderedArtifact is null
-            || !string.Equals(DocumentArtifactBody.ComputeSha256(renderedArtifact), finalization.ContentSha256, StringComparison.Ordinal))
+        if (rendered is null
+            || !string.Equals(DocumentArtifactBody.ComputeSha256(rendered.Content), finalization.ContentSha256, StringComparison.Ordinal))
         {
             return RequireRegeneration(finalization, revision);
         }
 
         var finalizedAt = finalization.FinalizedAt.UtcDateTime;
-        if (CanFinalizeRevision(revision.Revision).IsFailure || revision.RestoreFinalization(renderedArtifact, finalizedAt, rendererVersion).IsFailure)
+        if (CanFinalizeRevision(revision.Revision).IsFailure || revision.RestoreFinalization(rendered, finalizedAt).IsFailure)
         {
             return DocumentReplayOutcome.Missing;
         }

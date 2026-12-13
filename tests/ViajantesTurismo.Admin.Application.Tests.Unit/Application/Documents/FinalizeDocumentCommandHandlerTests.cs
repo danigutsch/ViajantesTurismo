@@ -5,10 +5,11 @@ using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class FinalizeDocumentCommandHandlerTests
 {
     // Measured 49,481 bytes with the three editable fields at the maximum length of escaped characters.
@@ -136,7 +137,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         if (voided)
         {
             document.Void(DocumentVoidReason.AdministrativeVoid, now).IsSuccess.ShouldBeTrue();
@@ -523,7 +524,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var previous = DocumentDraftTestData.Create(now);
         previous.BeginReview(now).IsSuccess.ShouldBeTrue();
         previous.Approve(now).IsSuccess.ShouldBeTrue();
-        previous.Finalize("previous"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        previous.Finalize("previous"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         DocumentField[] replacementFields =
         [
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
@@ -568,7 +569,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         var first = DocumentDraftTestData.Create(now);
         first.BeginReview(now).IsSuccess.ShouldBeTrue();
         first.Approve(now).IsSuccess.ShouldBeTrue();
-        first.Finalize("first"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        first.Finalize("first"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         DocumentField[] fields =
         [
             DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
@@ -690,7 +691,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         newer.BeginReview(now).IsSuccess.ShouldBeTrue();
         newer.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         newer.Approve(now).IsSuccess.ShouldBeTrue();
-        newer.Finalize("newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        newer.Finalize("newer"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         older.BeginReview(now).IsSuccess.ShouldBeTrue();
         older.Approve(now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
@@ -741,7 +742,7 @@ public sealed class FinalizeDocumentCommandHandlerTests
         newer.BeginReview(now).IsSuccess.ShouldBeTrue();
         newer.AcknowledgeChanges(now).IsSuccess.ShouldBeTrue();
         newer.Approve(now).IsSuccess.ShouldBeTrue();
-        newer.Finalize("newer"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        newer.Finalize("newer"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         newer.Void(DocumentVoidReason.AdministrativeVoid, now).IsSuccess.ShouldBeTrue();
         older.BeginReview(now).IsSuccess.ShouldBeTrue();
         older.Approve(now).IsSuccess.ShouldBeTrue();

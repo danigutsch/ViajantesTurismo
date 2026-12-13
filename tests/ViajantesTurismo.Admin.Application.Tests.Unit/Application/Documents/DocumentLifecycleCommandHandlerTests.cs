@@ -4,10 +4,11 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLifecycleCommandHandlerTests
 {
     [Fact]
@@ -85,7 +86,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
@@ -112,7 +113,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
@@ -222,7 +223,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         if (voided)
         {
             document.Void(DocumentVoidReason.AdministrativeVoid, now).IsSuccess.ShouldBeTrue();
@@ -463,7 +464,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();
@@ -538,7 +539,7 @@ public sealed class DocumentLifecycleCommandHandlerTests
         var document = DocumentDraftTestData.Create(now);
         document.BeginReview(now).IsSuccess.ShouldBeTrue();
         document.Approve(now).IsSuccess.ShouldBeTrue();
-        document.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        document.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
         store.Documents.Add(document.Id, document);
         var unitOfWork = new FakeUnitOfWork();

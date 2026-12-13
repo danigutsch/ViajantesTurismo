@@ -39,8 +39,7 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
         entity.OwnsOne(tour => tour.Pricing, pricing =>
         {
             pricing.Property(p => p.BasePrice).HasColumnName("Price").IsRequired();
-            pricing.Property(p => p.SingleRoomSupplementPrice).HasColumnName("DoubleRoomSupplementPrice")
-                .IsRequired();
+            pricing.Property(p => p.SingleRoomSupplementPrice).HasColumnName("SingleRoomSupplementPrice").IsRequired();
             pricing.Property(p => p.RegularBikePrice).HasColumnName("RegularBikePrice").IsRequired();
             pricing.Property(p => p.EBikePrice).HasColumnName("EBikePrice").IsRequired();
             pricing.Property(p => p.Currency).HasColumnName("Currency").HasMaxLength(AdminDomainLimits.CurrencyCodeLength).HasConversion(currency => currency.Code, code => Currency.Restore(code)).IsRequired();

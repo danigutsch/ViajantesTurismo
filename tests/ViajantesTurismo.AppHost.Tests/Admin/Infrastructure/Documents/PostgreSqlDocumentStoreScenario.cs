@@ -1858,7 +1858,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 $"""
                 INSERT INTO "Tours" (
                     "Id", "Identifier", "Name", "StartDate", "EndDate", "Price",
-                    "DoubleRoomSupplementPrice", "RegularBikePrice", "EBikePrice", "Currency",
+                    "SingleRoomSupplementPrice", "RegularBikePrice", "EBikePrice", "Currency",
                     "MinCustomers", "MaxCustomers", "IncludedServices", "Version")
                 VALUES (
                     {tourId}, {tourIdentifier}, {tourIdentifier}, {bookingDate.AddDays(30)},

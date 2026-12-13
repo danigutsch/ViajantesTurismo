@@ -110,8 +110,9 @@ public sealed class DocumentFinalizationHistoryTests
         var reproduced = DocumentFinalizationReproduction.Render(draft, DocumentTemplates.Registry, ct);
 
         // Assert
-        reproduced.ShouldNotBeNull().ShouldBe(DocumentArtifactRenderer.Render(draft, ct).Value);
-        DocumentFinalizationReproduction.RendererVersion.ShouldBe(DocumentArtifactRendererVersion.Current);
+        var artifact = reproduced.ShouldNotBeNull();
+        artifact.Content.ShouldBe(DocumentArtifactRenderer.Render(draft, ct).Value);
+        artifact.RendererVersion.ShouldBe(DocumentArtifactRendererVersion.Current);
     }
 
     [Fact]

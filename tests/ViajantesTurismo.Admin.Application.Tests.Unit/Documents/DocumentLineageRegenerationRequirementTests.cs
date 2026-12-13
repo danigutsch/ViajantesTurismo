@@ -1,11 +1,12 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 [TestFocus(TestFocus.CoreBehavior)]
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageRegenerationRequirementTests
 {
     [Fact]
@@ -32,7 +33,7 @@ public sealed class DocumentLineageRegenerationRequirementTests
         DocumentFinalizationTestData.Finalize(lineage, first.Id, "older artifact"u8.ToArray());
         var second = DocumentFinalizationTestData.AddRevision(lineage, first.Id);
         var recorded = DocumentFinalizationTestData.Recorded(lineage, second.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1").ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
 
         // Act
         var marked = lineage.RequiresRegenerationOf(second);
@@ -50,7 +51,7 @@ public sealed class DocumentLineageRegenerationRequirementTests
         var lineage = DocumentLineageTestData.Create();
         var lost = lineage.Revisions.ShouldHaveSingleItem();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lost.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1").ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var regenerated = DocumentFinalizationTestData.AddRevision(lineage, lost.Id);
 
         // Act
@@ -75,7 +76,7 @@ public sealed class DocumentLineageRegenerationRequirementTests
         var held = lineage.Revisions.ShouldHaveSingleItem();
         DocumentFinalizationTestData.Finalize(lineage, held.Id, "older artifact"u8.ToArray());
         var recorded = DocumentFinalizationTestData.Recorded(lineage, Guid.CreateVersion7(), DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, rendered: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
 
         // Act
         var required = lineage.RequiresRegenerationOf(held);
@@ -98,11 +99,11 @@ public sealed class DocumentLineageRegenerationRequirementTests
         lineage.BeginReview(olderDraft.Id, now, context).IsSuccess.ShouldBeTrue();
         lineage.Approve(olderDraft.Id, now, context).IsSuccess.ShouldBeTrue();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, Guid.CreateVersion7(), DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, renderedArtifact: null, rendererVersion: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, rendered: null).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
 
         // Act
         var required = lineage.RequiresRegenerationOf(olderDraft);
-        var finalization = lineage.Finalize(olderDraft.Id, "other content"u8.ToArray(), now, context);
+        var finalization = lineage.Finalize(olderDraft.Id, "other content"u8.ToArray(), now, context, TestRenderer.Version);
         var regenerated = DocumentFinalizationTestData.AddRevision(lineage, olderDraft.Id);
         var regeneratedRequired = lineage.RequiresRegenerationOf(regenerated);
         DocumentFinalizationTestData.Finalize(lineage, regenerated.Id, "regenerated artifact"u8.ToArray());
@@ -124,7 +125,7 @@ public sealed class DocumentLineageRegenerationRequirementTests
         var lineage = DocumentLineageTestData.Create();
         var lost = lineage.Revisions.ShouldHaveSingleItem();
         var recorded = DocumentFinalizationTestData.Recorded(lineage, lost.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(recorded, "edited content"u8.ToArray(), "renderer-1").ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(recorded, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var foreign = DocumentLineageTestData.Create().Revisions.ShouldHaveSingleItem();
 
         // Act

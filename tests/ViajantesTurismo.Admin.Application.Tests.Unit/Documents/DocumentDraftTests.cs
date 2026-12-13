@@ -2,10 +2,11 @@ using System.Runtime.InteropServices;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing.Builders;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentDraftTests
 {
     [Fact]
@@ -19,7 +20,7 @@ public sealed class DocumentDraftTests
         byte[] artifact = "<html>Viajantes Turismo</html>"u8.ToArray();
 
         // Act
-        var finalize = draft.Finalize(artifact, createdAt);
+        var finalize = draft.Finalize(artifact, createdAt, TestRenderer.Version);
         artifact[0] = 0;
         var finalizedArtifact = draft.CopyFinalizedArtifactContent();
         var secondFinalizedArtifact = draft.CopyFinalizedArtifactContent();
@@ -55,7 +56,7 @@ public sealed class DocumentDraftTests
         var artifact = new byte[(1024 * 1024) + 1];
 
         // Act
-        var result = draft.Finalize(artifact, now);
+        var result = draft.Finalize(artifact, now, TestRenderer.Version);
 
         // Assert
         result.Status.ShouldBe(SharedKernel.Results.ResultStatus.Invalid);
@@ -76,7 +77,7 @@ public sealed class DocumentDraftTests
         var artifact = new byte[1024 * 1024];
 
         // Act
-        var result = draft.Finalize(artifact, now);
+        var result = draft.Finalize(artifact, now, TestRenderer.Version);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -157,7 +158,7 @@ public sealed class DocumentDraftTests
         var draft = DocumentDraftTestData.Create(now);
         var beginReview = draft.BeginReview(now);
         var approve = draft.Approve(now);
-        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Act
         var result = draft.Void(DocumentVoidReason.AdministrativeVoid, now);
@@ -229,7 +230,7 @@ public sealed class DocumentDraftTests
         var draft = DocumentDraftTestData.Create(now);
         var beginReview = draft.BeginReview(now);
         var approve = draft.Approve(now);
-        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Act
         var result = draft.BeginReview(now.AddMinutes(1));
@@ -251,7 +252,7 @@ public sealed class DocumentDraftTests
         var finalized = DocumentDraftTestData.Create(now);
         var beginReview = finalized.BeginReview(now);
         var approve = finalized.Approve(now);
-        var finalize = finalized.Finalize("artifact"u8.ToArray(), now);
+        var finalize = finalized.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Act
         var missingFieldResult = draft.UpdateField("missing-field", "value", now);
@@ -291,7 +292,7 @@ public sealed class DocumentDraftTests
         var approve = draft.Approve(now);
 
         // Act
-        var result = draft.Finalize([], now);
+        var result = draft.Finalize([], now, TestRenderer.Version);
 
         // Assert
         beginReview.IsSuccess.ShouldBeTrue();
@@ -309,7 +310,7 @@ public sealed class DocumentDraftTests
         var draft = DocumentDraftTestData.Create(now);
         var beginReview = draft.BeginReview(now);
         var approve = draft.Approve(now);
-        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Act
         var result = draft.Supersede(now.AddMinutes(1));
@@ -346,7 +347,7 @@ public sealed class DocumentDraftTests
         var draft = DocumentDraftTestData.Create(now);
         var beginReview = draft.BeginReview(now);
         var approve = draft.Approve(now);
-        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Act
         var result = draft.Void((DocumentVoidReason)99, now.AddMinutes(1));
@@ -771,7 +772,7 @@ public sealed class DocumentDraftTests
         var finalized = DocumentDraftTestData.Create(createdAt);
         var beginReview = finalized.BeginReview(createdAt);
         var approve = finalized.Approve(createdAt);
-        var finalize = finalized.Finalize("artifact"u8.ToArray(), createdAt);
+        var finalize = finalized.Finalize("artifact"u8.ToArray(), createdAt, TestRenderer.Version);
 
         // Act
         var expiredDraft = draft.IsExpiredDraft(createdAt.AddDays(DocumentLimits.DraftRetentionDays));
@@ -817,7 +818,7 @@ public sealed class DocumentDraftTests
         var availableBeforeFinalization = draft.HasAvailableFinalizedArtifact;
 
         // Act
-        var finalize = draft.Finalize("artifact"u8.ToArray(), now);
+        var finalize = draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version);
 
         // Assert
         beginReview.IsSuccess.ShouldBeTrue();

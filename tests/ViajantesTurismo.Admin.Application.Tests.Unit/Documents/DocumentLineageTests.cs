@@ -1,10 +1,11 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageTests
 {
     [Fact]
@@ -365,7 +366,7 @@ public sealed class DocumentLineageTests
         var auditContext = DocumentAuditTestData.CreateContext();
         lineage.BeginReview(document.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(document.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(document.Id, "artifact"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(document.Id, "artifact"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = lineage.CanFinalizeRevision(document.Revision);

@@ -1,10 +1,11 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 [TestFocus(TestFocus.CoreBehavior)]
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentLineageVoidRestoreTests
 {
     private static readonly DateTimeOffset VoidedAt = DocumentFinalizationTestData.FinalizedAt.AddHours(2);
@@ -77,7 +78,7 @@ public sealed class DocumentLineageVoidRestoreTests
         var lineage = DocumentLineageTestData.Create();
         var revision = lineage.Revisions.ShouldHaveSingleItem();
         var finalization = DocumentFinalizationTestData.Recorded(lineage, revision.Id, DocumentFinalizationTestData.Artifact);
-        lineage.RestoreFinalization(finalization, "edited content"u8.ToArray(), "renderer-1").ShouldBe(DocumentReplayOutcome.RegenerationRequired);
+        lineage.RestoreFinalization(finalization, new RenderedDocumentArtifact("edited content"u8.ToArray(), TestRenderer.Version)).ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         var recorded = new DocumentVoidRecord(revision.Id, lineage.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act

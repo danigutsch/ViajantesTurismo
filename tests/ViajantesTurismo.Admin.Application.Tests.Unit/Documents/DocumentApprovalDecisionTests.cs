@@ -1,9 +1,10 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentApprovalDecisionTests
 {
     [Fact]
@@ -61,7 +62,7 @@ public sealed class DocumentApprovalDecisionTests
         var draft = DocumentDraftTestData.Create(now);
         draft.BeginReview(now).IsSuccess.ShouldBeTrue();
         draft.Approve(now).IsSuccess.ShouldBeTrue();
-        draft.Finalize("artifact"u8.ToArray(), now).IsSuccess.ShouldBeTrue();
+        draft.Finalize("artifact"u8.ToArray(), now, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         var isFinalized = draft.IsFinalized;
@@ -82,13 +83,13 @@ public sealed class DocumentApprovalDecisionTests
         var older = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(older.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(older.Id, "older"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         var finalizedIsRetired = older.IsRetired;
         var newer = lineage.CreateRevision(older.Id, DocumentLineageTestData.CreateContent("2"), now, auditContext).Value;
         lineage.BeginReview(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.AcknowledgeChanges(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(newer.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(newer.Id, "newer"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.Void(newer.Id, DocumentVoidReason.AdministrativeVoid, now, auditContext).IsSuccess.ShouldBeTrue();
 
         // Act
@@ -130,7 +131,7 @@ public sealed class DocumentApprovalDecisionTests
         var revision = lineage.Revisions.ShouldHaveSingleItem();
         lineage.BeginReview(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
         lineage.Approve(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(revision.Id, "artifact"u8.ToArray(), now, auditContext).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(revision.Id, "artifact"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = lineage.WithdrawApproval(revision.Id, now, auditContext);

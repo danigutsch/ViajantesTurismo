@@ -57,9 +57,8 @@ Admin adapter and HTML renderer build versions. The media type describes the del
 including for payment artifacts whose stored bytes are encrypted. Admin verifies length and
 digest before delivery or decryption.
 
-The migration computes the integrity baseline from the existing bodies. It leaves historical
-renderer and media-type provenance unknown. Each finalized revision records `DOC-RET-1.0` and
-a null expiry, which together represent indefinite retention.
+Each finalized revision records `DOC-RET-1.0` and a null expiry, which together represent
+indefinite retention.
 
 A future PDF renderer or object store needs a new policy version before it holds finalized artifacts.
 

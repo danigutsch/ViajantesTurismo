@@ -1,4 +1,5 @@
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
@@ -28,7 +29,7 @@ internal static class DocumentFinalizationTestData
         var context = DocumentAuditTestData.CreateContext();
         lineage.BeginReview(revisionId, now, context).IsSuccess.ShouldBeTrue();
         lineage.Approve(revisionId, now, context).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(revisionId, content, now, context).IsSuccess.ShouldBeTrue();
+        lineage.Finalize(revisionId, content, now, context, TestRenderer.Version).IsSuccess.ShouldBeTrue();
         lineage.ClearDomainEvents();
     }
 

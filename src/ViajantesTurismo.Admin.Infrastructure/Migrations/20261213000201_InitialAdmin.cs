@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212230641_InitialAdmin : Migration
+public partial class _20261213000201_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -587,7 +587,7 @@ public partial class _20261212230641_InitialAdmin : Migration
                 StartDate = table.Column<DateOnly>(type: "date", nullable: false),
                 EndDate = table.Column<DateOnly>(type: "date", nullable: false),
                 Price = table.Column<decimal>(type: "numeric", nullable: false),
-                DoubleRoomSupplementPrice = table.Column<decimal>(type: "numeric", nullable: false),
+                SingleRoomSupplementPrice = table.Column<decimal>(type: "numeric", nullable: false),
                 RegularBikePrice = table.Column<decimal>(type: "numeric", nullable: false),
                 EBikePrice = table.Column<decimal>(type: "numeric", nullable: false),
                 Currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
