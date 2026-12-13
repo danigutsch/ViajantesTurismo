@@ -39,12 +39,10 @@ only preview releases.
 
 - `SKTEST018` requires execution traits in test projects. `.editorconfig` sets it to `warning`, which the repository
   treats as an error during builds.
-- HTTP test factories apply `AddTestRequestBindingDefaults` from `PandaBear.Testing.AspNetCore`. Direct TestServer and
+- HTTP test factories apply `AddTestRequestBindingDefaults` from `PandaBear.SharedKernel.Testing.AspNetCore`. Direct TestServer and
   Kestrel test hosts register the same extension. Invalid bodies return HTTP 400 in Development and Production test
   environments; ordinary application startup keeps framework defaults.
-- The named HTTP clients use `SharedKernel.AspNetCore.Authentication.Bff.IdentityProvider`,
-  `SharedKernel.AspNetCore.WebAnalytics.Umami`, and `SharedKernel.Aspire.Hosting.Umami` in their log and HTTP client
-  identifiers.
+- The HTTP client for the sign-in server appears in logs as `SharedKernel.AspNetCore.Authentication.Bff.IdentityProvider`.
 - The Results runtime includes its generator, so do not add a separate Results generator package.
 - CSV structure parsing and advisory-lock hashing use the Tabular and Npgsql packages. Application import interfaces,
   accepted headers, normalization, business errors, and lock identities stay local. The CSV parser splits on commas

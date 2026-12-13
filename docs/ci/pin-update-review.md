@@ -152,7 +152,7 @@ for the resource changed. Dev Container image/Feature changes require its smoke 
 
 `.config/sharedkernel-candidate.json` is the one SharedKernel pin. A bump changes these together:
 
-1. Copy the new release `candidate.json` into the pin, then update the `PandaBear.*` versions in
+1. Copy the new release `candidate.json` into the pin, then update the `PandaBear.SharedKernel.*` versions in
    `Directory.Packages.props` and the SharedKernel tool versions in `.config/dotnet-tools.json`.
 2. Keep the SDK in lockstep: `global.json` must match the SharedKernel `global.json` at the new
    `libraryRevision` in `sdk.version` and `sdk.rollForward`; only this repository's `errorMessage`

@@ -1,6 +1,6 @@
 ---
 name: io-streams
-description: Design, review, test, and measure ViajantesTurismo upload, import, and stream-handling code. Use for IFormFile or request-body handling, MemoryStream buffering, CopyTo or hand-rolled read loops, non-seekable or slow streams, multi-pass scan, validate, decode, hash, and store flows, PandaBear.IO SeekableContent, request size limits, stream cancellation and disposal, CA2022 or CA2016 findings, and upload benchmarks. Not for HTTP progress UI or realtime transports.
+description: Design, review, test, and measure ViajantesTurismo upload, import, and stream-handling code. Use for IFormFile or request-body handling, MemoryStream buffering, CopyTo or hand-rolled read loops, non-seekable or slow streams, multi-pass scan, validate, decode, hash, and store flows, SharedKernel.IO SeekableContent, request size limits, stream cancellation and disposal, CA2022 or CA2016 findings, and upload benchmarks. Not for HTTP progress UI or realtime transports.
 license: See repository LICENSE.txt
 ---
 
@@ -16,7 +16,7 @@ this skill is the workflow. The long form of every rule, with sources, is
 2. `docs/API_IO_AND_STREAMING.md`: current streamed and buffered flows (including the Branding logo), bounds, and decisions not taken.
 3. `docs/file-and-stream-benchmark-baselines.md`: BenchmarkDotNet and real-Kestrel k6 commands.
 4. `docs/media-image-processing.md` and `docs/sharedkernel/development.md` (candidate and pin workflow).
-5. SharedKernel `docs/stream-intake.md`: the `PandaBear.IO.SeekableContent` decision and lease contract. It lives in the external
+5. SharedKernel `docs/stream-intake.md`: the `SharedKernel.IO.SeekableContent` decision and lease contract. It lives in the external
    SharedKernel repository, not in this one; the pinned package READMEs under `~/.nuget/packages/pandabear.sharedkernel.*/` are the local copy.
 6. The nearest `AGENTS.md` for every file you touch.
 

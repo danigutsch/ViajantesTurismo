@@ -28,7 +28,7 @@ design matrix and memory-mapping caveats.
 ## CSV parse allocation
 
 `CsvParseBenchmarks` compares the customer import path (decode the received bytes to text, then
-`PandaBear.Tabular.CsvDocument.Parse`) with a byte-based parser prototype. The import parses the same text three
+`SharedKernel.Tabular.CsvDocument.Parse`) with a byte-based parser prototype. The import parses the same text three
 times, so the suite also measures that. Setup fails if the prototype yields different rows or fields than the text
 parser.
 
