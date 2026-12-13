@@ -7,9 +7,6 @@
 [Customers/AccommodationPreferences.cs]
 dotnet_diagnostic.CS8618.severity = none
 
-[Customers/Address.cs]
-dotnet_diagnostic.CS8618.severity = none
-
 [Customers/ContactInfo.cs]
 dotnet_diagnostic.CS8618.severity = none
 

@@ -51,8 +51,8 @@ For detailed aggregate documentation (invariants, commands, events), see
 
 - Root: `Customer`
 - Entities: None (self-contained)
-- Value Objects: `PersonalInfo`, `ContactInfo`, `Address`, `PhysicalInfo`, `IdentificationInfo`, `MedicalInfo`,
-  `EmergencyContact`, `AccommodationPreferences`, `Occupation`
+- Value Objects: `PersonalInfo`, `ContactInfo`, SharedKernel `PostalAddress`, `PhysicalInfo`, `IdentificationInfo`,
+  `MedicalInfo`, `EmergencyContact`, `AccommodationPreferences`, `Occupation`
 
 ## Application Services
 
@@ -186,10 +186,11 @@ Inventory of where country and currency data is used, and where each concern bel
 | `Management.Web` `CountryService`, `ICountryService` | Loads the list once, falls back to ten common countries, maps demonyms to names | Lookup, singleton |
 | `Management.Web` `CountrySelector` | Nationality and identification-country pickers on customer create and edit pages | UI |
 | `Management.Web` customer import | Header matching for a `Country` column | Import mapping |
-| `Admin.Domain` `Address`, `PersonalInfo`, `IdentificationInfo` | Free text, required, sanitized, 128 characters at most | Domain validation |
+| `Admin.Domain` `AddressDefinition` | SharedKernel `CountryCode`, an officially assigned ISO 3166-1 alpha-2 code | Domain validation |
+| `Admin.Domain` `PersonalInfo`, `IdentificationInfo` | Nationality: free text, required, sanitized, 128 characters at most | Domain validation |
 | `Admin.Contracts.Application` `AddressDto`, customer DTOs | Plain string, no code list | Contract |
 
-The domain accepts any non-empty string, so a stored value may be a name, a demonym, or a code.
+The domain accepts any non-empty nationality, so a stored nationality may be a name, a demonym, or a code.
 Only the Management Web picker constrains input, and only for people using that form.
 
 ### Currency usages

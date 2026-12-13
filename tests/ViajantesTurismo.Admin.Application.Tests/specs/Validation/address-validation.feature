@@ -1,6 +1,6 @@
 @BC:Admin
 @Agg:Customer
-@VO:Address
+@VO:PostalAddress
 @regression
 Feature: Address Validation
 
@@ -12,7 +12,7 @@ communicate with and locate customers when needed.
 - Optional complement field for additional location details (apartment number, floor, etc.)
 - Street, neighborhood, city, state: maximum 128 characters
 - Country: an ISO 3166-1 alpha-2 code such as BR, stored in upper case
-- Postal code: maximum 64 characters
+- Postal code: maximum 32 characters
 - Complement: maximum 128 characters
 - All fields automatically trimmed and whitespace normalized
 
@@ -73,13 +73,13 @@ communicate with and locate customers when needed.
         @error_case
         @critical
         Scenario: I cannot create an address with an excessively long postal code
-            When I attempt to create an address with a postal code of 65 characters
-            Then I should be informed that postal code cannot exceed 64 characters
+            When I attempt to create an address with a postal code of 33 characters
+            Then I should be informed that postal code cannot exceed 32 characters
 
         @Invariant:INV-CUST-024
         @happy_path
         Scenario: I can create an address with postal code at maximum allowed length
-            When I create an address with a postal code of 64 characters
+            When I create an address with a postal code of 32 characters
             Then the address should be successfully created
 
     Rule: City is required and must not exceed maximum length
@@ -133,14 +133,14 @@ communicate with and locate customers when needed.
         @smoke
         Scenario: I cannot create an address without a country
             When I attempt to create an address without a country
-            Then I should be informed that country is required
+            Then I should be informed that country must be a valid ISO 3166-1 alpha-2 code
 
         @Invariant:INV-CUST-027
         @error_case
         @critical
         Scenario Outline: I cannot create an address with a country that is not an ISO code
             When I attempt to create an address with country "<country>"
-            Then I should be informed that country must be an ISO 3166-1 alpha-2 code
+            Then I should be informed that country must be a valid ISO 3166-1 alpha-2 code
 
             Examples:
               | country |

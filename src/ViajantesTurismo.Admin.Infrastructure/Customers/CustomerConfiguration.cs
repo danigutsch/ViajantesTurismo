@@ -41,6 +41,12 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         entity.OwnsOne(customer => customer.Address, builder =>
         {
             builder.ToTable("CustomerAddress");
+            builder.Property(address => address.Street);
+            builder.Property(address => address.Complement);
+            builder.Property(address => address.Neighborhood).IsRequired();
+            builder.Property(address => address.PostalCode);
+            builder.Property(address => address.City);
+            builder.Property(address => address.State).IsRequired();
             builder.Property(address => address.Country)
                 .HasConversion(country => country.Value, value => CountryCode.Restore(value))
                 .HasMaxLength(2)

@@ -1758,29 +1758,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Customers.Customer", b =>
             {
-                b.OwnsOne("ViajantesTurismo.Admin.Domain.Customers.AccommodationPreferences", "AccommodationPreferences", b1 =>
-                    {
-                        b1.Property<Guid>("CustomerId")
-                            .HasColumnType("uuid");
-
-                        b1.Property<int>("BedType")
-                            .HasColumnType("integer");
-
-                        b1.Property<Guid?>("CompanionId")
-                            .HasColumnType("uuid");
-
-                        b1.Property<int>("RoomType")
-                            .HasColumnType("integer");
-
-                        b1.HasKey("CustomerId");
-
-                        b1.ToTable("CustomerAccommodationPreferences");
-
-                        b1.WithOwner()
-                            .HasForeignKey("CustomerId");
-                    });
-
-                b.OwnsOne("ViajantesTurismo.Admin.Domain.Customers.Address", "Address", b1 =>
+                b.OwnsOne("SharedKernel.BuildingBlocks.PostalAddress", "Address", b1 =>
                     {
                         b1.Property<Guid>("CustomerId")
                             .HasColumnType("uuid");
@@ -1817,6 +1795,28 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                         b1.HasKey("CustomerId");
 
                         b1.ToTable("CustomerAddress");
+
+                        b1.WithOwner()
+                            .HasForeignKey("CustomerId");
+                    });
+
+                b.OwnsOne("ViajantesTurismo.Admin.Domain.Customers.AccommodationPreferences", "AccommodationPreferences", b1 =>
+                    {
+                        b1.Property<Guid>("CustomerId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<int>("BedType")
+                            .HasColumnType("integer");
+
+                        b1.Property<Guid?>("CompanionId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<int>("RoomType")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("CustomerId");
+
+                        b1.ToTable("CustomerAccommodationPreferences");
 
                         b1.WithOwner()
                             .HasForeignKey("CustomerId");

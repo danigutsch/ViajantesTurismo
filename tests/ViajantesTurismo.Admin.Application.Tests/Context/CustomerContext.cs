@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Application.Customers.CreateCustomer;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
@@ -29,7 +30,7 @@ public sealed class CustomerContext
     {
         get; set;
     }
-    public required Result<Address> AddressResult
+    public required Result<PostalAddress> AddressResult
     {
         get; set;
     }

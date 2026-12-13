@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using SharedKernel.BuildingBlocks;
 using SharedKernel.Domain;
 using SharedKernel.Results;
 
@@ -15,7 +16,7 @@ public sealed partial class Customer : IEntity<Guid>
         PersonalInfo personalInfo,
         IdentificationInfo identificationInfo,
         ContactInfo contactInfo,
-        Address address,
+        PostalAddress address,
         PhysicalInfo physicalInfo,
         AccommodationPreferences accommodationPreferences,
         CustomerHealthInfo healthInfo)
@@ -59,7 +60,7 @@ public sealed partial class Customer : IEntity<Guid>
     public ContactInfo ContactInfo { get; private set; } = default!;
 
     /// <summary>Physical address.</summary>
-    public Address Address { get; private set; } = default!;
+    public PostalAddress Address { get; private set; } = default!;
 
     /// <summary>Physical characteristics and bike preferences.</summary>
     public PhysicalInfo PhysicalInfo { get; private set; } = default!;
@@ -108,7 +109,7 @@ public sealed partial class Customer : IEntity<Guid>
             definition.IdentificationInfo.IdNationality);
         var contact = definition.ContactInfo;
         var contactInfoResult = ContactInfo.Create(contact.Email, contact.Mobile, contact.Instagram, contact.Facebook);
-        var addressResult = CreateAddress(definition.Address);
+        var addressResult = definition.Address.ToPostalAddress();
         var physical = definition.PhysicalInfo;
         var physicalInfoResult = PhysicalInfo.Create(physical.WeightKg, physical.HeightCentimeters, physical.BikeType);
         var health = definition.HealthInfo;
@@ -160,16 +161,6 @@ public sealed partial class Customer : IEntity<Guid>
             personal.Nationality,
             personal.Occupation,
             today);
-
-    private static Result<Address> CreateAddress(AddressDefinition address) =>
-        Address.Create(
-            address.Street,
-            address.Complement,
-            address.Neighborhood,
-            address.PostalCode,
-            address.City,
-            address.State,
-            address.Country);
 
     /// <summary>
     /// Revises the whole customer profile at once.

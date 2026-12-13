@@ -223,11 +223,13 @@ accommodation information.
 
 **Address Information:**
 
-- Street, neighborhood, postal code, city, state: Required (max 128 chars each)
+- A SharedKernel `PostalAddress`
+- Street, neighborhood, city, state: Required (max 128 chars each); the shared type leaves the neighborhood and the state
+  optional, so the customer rule requires them
 - Country: Required; a SharedKernel `CountryCode` (officially assigned ISO 3166-1 alpha-2 code such as `BR`), stored in
   upper case
 - Address complement: Optional (max 128 chars)
-- Postal code: Max 64 chars
+- Postal code: Required (max 32 chars)
 
 **Physical Information:**
 

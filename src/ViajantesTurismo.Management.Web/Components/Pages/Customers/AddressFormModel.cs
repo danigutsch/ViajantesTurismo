@@ -1,3 +1,4 @@
+using SharedKernel.BuildingBlocks;
 using System.ComponentModel.DataAnnotations;
 using ViajantesTurismo.Admin.Contracts.Application;
 
@@ -35,7 +36,7 @@ internal sealed class AddressFormModel
     /// Postal code.
     /// </summary>
     [Required(ErrorMessage = "Postal code is required")]
-    [MaxLength(ContractConstants.MaxDefaultLength)]
+    [MaxLength(PostalAddress.MaxPostalCodeLength)]
     public string PostalCode { get; set; } = string.Empty;
 
     /// <summary>
