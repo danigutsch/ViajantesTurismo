@@ -39,7 +39,7 @@ internal readonly record struct BookingPricePreview
             + GetBikePrice(tour, selection.CompanionBikeType);
         var discountAmount = selection.DiscountAmount <= 0 ? 0m : selection.DiscountType switch
         {
-            DiscountTypeDto.Percentage => subtotal * (selection.DiscountAmount / 100m),
+            DiscountTypeDto.Percentage => Math.Round(subtotal * (selection.DiscountAmount / 100m), 2, MidpointRounding.AwayFromZero),
             DiscountTypeDto.Absolute => selection.DiscountAmount,
             _ => 0m
         };

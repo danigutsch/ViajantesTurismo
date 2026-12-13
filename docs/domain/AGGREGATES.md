@@ -164,12 +164,14 @@ Room pricing follows the tour operator model:
 Booking prices:
 
 - A booking stores its base price, room cost, and bike prices when it is created, so a later tour price change does not
-  reprice existing bookings. Changing a booking's room type or bikes takes the tour's current price for those items.
+  reprice existing bookings. A changed room type or bike, or a new companion, takes the tour's current price; every
+  unchanged item keeps the price it was sold at.
 - `Subtotal = BasePrice + RoomAdditionalCost + principal bike price + companion bike price`, and
   `TotalPrice = Subtotal - discount amount`. `TotalPrice` is calculated and not stored (`BookingConfiguration` ignores
   it), so it always agrees with its components.
-- `Discount` is a value object with a type (`None`, `Percentage`, `Absolute`), an amount, and a reason. A percentage
-  cannot exceed 100%, an absolute discount cannot exceed the subtotal, and the final price must stay above zero.
+- `Discount` is a value object with a type (`None`, `Percentage`, `Absolute`), an amount, and a reason. The amount of a
+  percentage discount is rounded to cents, half away from zero, so every total is payable. A percentage cannot exceed
+  100%, an absolute discount cannot exceed the subtotal, and the final price must stay above zero.
 - A discount that lowers the price requires a reason of 10 to 500 characters as an audit trail. `Discount.Create`
   rejects a missing reason on the `reason` field, and the request contract (`DiscountValidation`) rejects it first.
   A zero-amount discount needs no reason. Stored discounts may have no reason: an erasure clears it, and bookings

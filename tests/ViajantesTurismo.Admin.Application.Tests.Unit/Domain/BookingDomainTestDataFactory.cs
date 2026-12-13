@@ -47,6 +47,10 @@ internal static class BookingDomainTestDataFactory
         return (tour, bookingResult.Value);
     }
 
+    /// <summary>Raises the default test prices: single room 500 to 650, regular bike 100 to 150, e-bike 200 to 260.</summary>
+    public static void RaisePrices(Tour tour) =>
+        tour.UpdatePricing(650m, 150m, 260m, tour.Pricing.Currency).IsSuccess.ShouldBeTrue();
+
     /// <summary>Creates a valid companion booking customer with an e-bike and a fixed extra price, using a new customer id when none is given.</summary>
     public static BookingCustomer CreateValidCompanionCustomer(Guid? customerId = null)
     {

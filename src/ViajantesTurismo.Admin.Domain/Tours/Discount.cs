@@ -47,7 +47,7 @@ public sealed class Discount : ValueObject
     }
 
     /// <summary>
-    /// Calculates the discount amount based on the subtotal and discount type.
+    /// Calculates the discount amount based on the subtotal and discount type. A percentage is rounded to whole cents.
     /// </summary>
     /// <param name="subtotal">The subtotal before discount.</param>
     /// <returns>The calculated discount amount to subtract from the subtotal.</returns>
@@ -56,7 +56,7 @@ public sealed class Discount : ValueObject
         return Type switch
         {
             DiscountType.None => 0m,
-            DiscountType.Percentage => subtotal * (Amount / 100m),
+            DiscountType.Percentage => NumericSanitizer.SanitizePrice(subtotal * (Amount / 100m)),
             DiscountType.Absolute => Amount,
             _ => throw new InvalidOperationException($"Invalid discount type: {Type}")
         };

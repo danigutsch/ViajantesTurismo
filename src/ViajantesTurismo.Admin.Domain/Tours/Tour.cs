@@ -834,10 +834,13 @@ public sealed partial class Tour : IAggregateRoot<Guid>
             return BookingErrors.TravelersUnderDocumentHold();
         }
 
-        var principalBikePrice = GetBikePrice(principalBikeType);
+        // Only a changed item takes the current tour price; the others keep the price they were sold at.
+        var principalBikePrice = principalBikeType == booking.PrincipalCustomer.BikeType
+            ? booking.PrincipalCustomer.BikePrice
+            : GetBikePrice(principalBikeType);
 
         var companionCustomerResult = ValidateAndCreateCompanionForUpdate(
-            booking.PrincipalCustomer.CustomerId,
+            booking,
             companionCustomerId,
             companionBikeType);
 
@@ -846,25 +849,15 @@ public sealed partial class Tour : IAggregateRoot<Guid>
             return companionCustomerResult.ConvertError();
         }
 
-        var roomAdditionalCost = CalculateRoomAdditionalCost(roomType);
+        var roomAdditionalCost = roomType == booking.RoomType ? booking.RoomAdditionalCost : CalculateRoomAdditionalCost(roomType);
 
         var companionOption = companionCustomerResult.Value;
         var companionCustomer = companionOption.HasValue ? companionOption.Value : null;
 
-        if (roomType == RoomType.SingleOccupancy && companionCustomer is not null)
+        var occupancy = ValidateUpdatedOccupancy(booking, roomType, companionCustomer);
+        if (occupancy.IsFailure)
         {
-            return BookingErrors.SingleRoomCannotHaveCompanion();
-        }
-
-        var proposedParticipantCount = companionCustomer is null ? 1 : 2;
-        var proposedCount = CurrentCustomerCount - booking.ParticipantCount + proposedParticipantCount;
-
-        if (booking.Status == BookingStatus.Confirmed && proposedCount > Capacity.MaxCustomers)
-        {
-            return TourErrors.ConfirmedCapacityExceeded(
-                Capacity.MaxCustomers,
-                CurrentCustomerCount,
-                proposedCount);
+            return occupancy;
         }
 
         var principalCustomerResult = BookingCustomer.Create(booking.PrincipalCustomer.CustomerId, principalBikeType, principalBikePrice);
@@ -873,8 +866,23 @@ public sealed partial class Tour : IAggregateRoot<Guid>
             : booking.UpdateServices(new BookingRoom(roomType, roomAdditionalCost), principalCustomerResult.Value, companionCustomer);
     }
 
+    private Result ValidateUpdatedOccupancy(Booking booking, RoomType roomType, BookingCustomer? companionCustomer)
+    {
+        if (roomType == RoomType.SingleOccupancy && companionCustomer is not null)
+        {
+            return BookingErrors.SingleRoomCannotHaveCompanion();
+        }
+
+        var proposedParticipantCount = companionCustomer is null ? 1 : 2;
+        var proposedCount = CurrentCustomerCount - booking.ParticipantCount + proposedParticipantCount;
+
+        return booking.Status == BookingStatus.Confirmed && proposedCount > Capacity.MaxCustomers
+            ? TourErrors.ConfirmedCapacityExceeded(Capacity.MaxCustomers, CurrentCustomerCount, proposedCount)
+            : Result.Ok();
+    }
+
     private Result<Option<BookingCustomer>> ValidateAndCreateCompanionForUpdate(
-        Guid principalCustomerId,
+        Booking booking,
         Guid? companionCustomerId,
         BikeType? companionBikeType)
     {
@@ -893,12 +901,14 @@ public sealed partial class Tour : IAggregateRoot<Guid>
             return BookingErrors.CompanionBikeTypeRequired().ConvertError<Option<BookingCustomer>>();
         }
 
-        if (principalCustomerId == companionCustomerId.Value)
+        if (booking.PrincipalCustomer.CustomerId == companionCustomerId.Value)
         {
             return TourErrors.PrincipalAndCompanionCannotBeSame().ConvertError<Option<BookingCustomer>>();
         }
 
-        var companionBikePrice = GetBikePrice(companionBikeType.Value);
+        var companionBikePrice = booking.CompanionCustomer is { } sold && sold.CustomerId == companionCustomerId.Value && sold.BikeType == companionBikeType.Value
+            ? sold.BikePrice
+            : GetBikePrice(companionBikeType.Value);
         var companionCustomerResult = BookingCustomer.Create(
             companionCustomerId.Value,
             companionBikeType.Value,

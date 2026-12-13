@@ -25,7 +25,7 @@ public static class PricingHelper
 
         if (discountPercentage.HasValue)
         {
-            totalPrice -= totalPrice * (discountPercentage.Value / 100m);
+            totalPrice -= Math.Round(totalPrice * (discountPercentage.Value / 100m), 2, MidpointRounding.AwayFromZero);
         }
 
         if (absoluteDiscount.HasValue)
