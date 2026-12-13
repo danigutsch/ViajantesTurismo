@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Http.Resilience;
 using SharedKernel.AspNetCore;
+using SharedKernel.Branding;
 using SharedKernel.HttpClients;
 using ViajantesTurismo.Resources;
 
@@ -16,12 +17,15 @@ internal static class PublicCatalogClientServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Stops retries and circuit-breaker counting for public Catalog quota (429) responses.</summary>
+    private const string PublicBrandingPath = $"/api/v1/{BrandingRoutes.PublicSettingsPath}";
+
+    /// <summary>Stops retries and circuit-breaker counting for quota (429) responses to public Catalog and Branding reads.</summary>
     internal static void ConfigureResilience(HttpStandardResilienceOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         options.DisableRetryOnTooManyRequests(static request => request.RequestUri is { IsAbsoluteUri: true } uri
-            && uri.AbsolutePath.StartsWith(PublicCatalogApiClient.RoutePrefix + "/", StringComparison.OrdinalIgnoreCase));
+            && (uri.AbsolutePath.StartsWith(PublicCatalogApiClient.RoutePrefix + "/", StringComparison.OrdinalIgnoreCase)
+                || uri.AbsolutePath.Equals(PublicBrandingPath, StringComparison.OrdinalIgnoreCase)));
     }
 }

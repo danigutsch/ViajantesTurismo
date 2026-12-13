@@ -15,7 +15,14 @@ internal static class BrandingSecurityBaseline
     /// <summary>Rate limit policy name for management mutations.</summary>
     public const string MutationRateLimitPolicy = "branding-mutation";
 
-    /// <summary>Adds the Branding CORS and per-IP rate limit policies.</summary>
+    /// <summary>Requests allowed per resolved visitor per minute on public reads, across every replica of the host.</summary>
+    /// <remarks>Public Web reads the settings once for each page and stylesheet, so this stays above its own per-visitor allowance.</remarks>
+    public const int PublicReadPermitLimit = 240;
+
+    /// <summary>
+    /// Adds the Branding CORS policy and remote-IP rate limits: public reads spend one allowance per visitor from the shared quota
+    /// store, while the mutation limit stays process-local.
+    /// </summary>
     public static IServiceCollection AddBrandingSecurityBaseline(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -25,11 +32,9 @@ internal static class BrandingSecurityBaseline
             CorsPolicyName,
             configuration.GetSection("Security:Cors:AllowedOrigins")));
 
-        services.AddRateLimiter(options =>
-            options.AddRemoteIpFixedWindowPolicies([
-                new RemoteIpFixedWindowRateLimitPolicy(PublicReadRateLimitPolicy, 60, TimeSpan.FromMinutes(1)),
-                new RemoteIpFixedWindowRateLimitPolicy(MutationRateLimitPolicy, 20, TimeSpan.FromMinutes(1))
-            ]));
+        services.AddRateLimiter(options => options
+            .AddSharedRemoteIpFixedWindowPolicy(PublicReadRateLimitPolicy, PublicReadPermitLimit, TimeSpan.FromMinutes(1))
+            .AddRemoteIpFixedWindowPolicy(MutationRateLimitPolicy, 20, TimeSpan.FromMinutes(1)));
 
         return services;
     }

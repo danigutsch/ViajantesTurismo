@@ -115,6 +115,51 @@ public sealed class PublicCatalogProxyRateLimitTests
     }
 
     [Fact]
+    public async Task One_visitors_page_requests_do_not_take_the_brand_away_from_other_visitors()
+    {
+        // Arrange
+        await using var proxy = new PublicCatalogProxyTestScope();
+        using var attacker = proxy.CreateVisitor(IPAddress.Parse("203.0.113.10"));
+        using var attackerReplica = proxy.CreateVisitor(IPAddress.Parse("203.0.113.10"), frontendReplica: 1);
+        using var visitor = proxy.CreateVisitor(IPAddress.Parse("203.0.113.20"), frontendReplica: 2);
+        for (var requestNumber = 0; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit; requestNumber++)
+        {
+            var frontend = requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2 ? attacker : attackerReplica;
+            using var response = await frontend.GetAsync(new Uri("/theme.css", UriKind.Relative), TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        // Act
+        using var page = await visitor.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        html.ShouldContain("Seeded", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_visitor_keeps_the_brand_for_as_many_pages_as_the_public_site_admits()
+    {
+        // Arrange
+        await using var proxy = new PublicCatalogProxyTestScope();
+        using var visitor = proxy.CreateVisitor(IPAddress.Parse("203.0.113.10"));
+        for (var requestNumber = 1; requestNumber < CatalogSecurityBaseline.PublicReadPermitLimit / 2; requestNumber++)
+        {
+            using var response = await visitor.GetAsync(new Uri("/theme.css", UriKind.Relative), TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        // Act
+        using var lastPage = await visitor.GetAsync(new Uri("/en/", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await lastPage.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        lastPage.StatusCode.ShouldBe(HttpStatusCode.OK);
+        html.ShouldContain("Seeded", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_legitimate_gallery_can_page_through_and_stream_more_than_sixty_images()
     {
         // Arrange

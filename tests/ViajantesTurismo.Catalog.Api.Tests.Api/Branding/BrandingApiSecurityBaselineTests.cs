@@ -1,3 +1,4 @@
+using ViajantesTurismo.Branding.AspNetCore;
 
 namespace ViajantesTurismo.Catalog.Api.Tests.Api.Branding;
 
@@ -13,7 +14,7 @@ public sealed class BrandingApiSecurityBaselineTests
         using var client = factory.CreateClient();
 
         // Act
-        for (var requestNumber = 0; requestNumber < 60; requestNumber++)
+        for (var requestNumber = 0; requestNumber < BrandingSecurityBaseline.PublicReadPermitLimit; requestNumber++)
         {
             using var allowedResponse = await client.GetAsync(new Uri("/api/v1/public/branding", UriKind.Relative), TestContext.Current.CancellationToken);
             allowedResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
