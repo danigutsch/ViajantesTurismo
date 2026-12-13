@@ -21,7 +21,7 @@
                     var item = Items[index];
                     var conflictEmail = item.Email;
                     var decision = item.Decision;
-                    <tr>
+                    <tr @key="conflictIndex">
                         <td>@conflictEmail.ToLowerInvariant()</td>
                         <td>
                             <div class="btn-group btn-group-sm" role="group">
@@ -68,7 +68,7 @@
                                                 var existingValue = item.ExistingValues.GetValueOrDefault(fieldName, string.Empty);
                                                 var incomingValue = item.IncomingValues.GetValueOrDefault(fieldName, string.Empty);
 
-                                                <tr>
+                                                <tr @key="fieldName">
                                                     <td>@field.DisplayName</td>
                                                     <td>
                                                         <button type="button"

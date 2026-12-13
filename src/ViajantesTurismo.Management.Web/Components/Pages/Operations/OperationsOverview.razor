@@ -157,22 +157,28 @@ else
         _loading = true;
         _maintenanceLoadFailed = false;
         _messagingLoadFailed = false;
-        var ct = _lifetime.Token;
-        var maintenanceRead = ReadAvailable(MaintenanceApi.Read, ct);
-        var messagingRead = ReadAvailable(MessagingApi.ReadMessagingHealth, ct);
-        var inboxRead = ReadAvailable(InboxApi.ReadHealth, ct);
-        var galleryRead = ReadAvailable(GalleryApi.GetRetryHealth, ct);
-        await Task.WhenAll(maintenanceRead, messagingRead, inboxRead, galleryRead);
+        try
+        {
+            var ct = _lifetime.Token;
+            var maintenanceRead = ReadAvailable(MaintenanceApi.Read, ct);
+            var messagingRead = ReadAvailable(MessagingApi.ReadMessagingHealth, ct);
+            var inboxRead = ReadAvailable(InboxApi.ReadHealth, ct);
+            var galleryRead = ReadAvailable(GalleryApi.GetRetryHealth, ct);
+            await Task.WhenAll(maintenanceRead, messagingRead, inboxRead, galleryRead);
 
-        ct.ThrowIfCancellationRequested();
-        _maintenance = await maintenanceRead;
-        _messaging = await messagingRead;
-        _inbox = await inboxRead;
-        _galleryRetryHealth = await galleryRead;
-        _observedAtUtc = Clock.GetUtcNow();
-        _maintenanceLoadFailed = _maintenance is null;
-        _messagingLoadFailed = _messaging is null;
-        _loading = false;
+            ct.ThrowIfCancellationRequested();
+            _maintenance = await maintenanceRead;
+            _messaging = await messagingRead;
+            _inbox = await inboxRead;
+            _galleryRetryHealth = await galleryRead;
+            _observedAtUtc = Clock.GetUtcNow();
+            _maintenanceLoadFailed = _maintenance is null;
+            _messagingLoadFailed = _messaging is null;
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private static async Task<T?> ReadAvailable<T>(Func<CancellationToken, Task<HttpOutcome<T>>> read, CancellationToken ct) where T : class

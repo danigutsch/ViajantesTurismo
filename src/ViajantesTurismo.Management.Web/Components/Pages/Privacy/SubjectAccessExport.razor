@@ -82,7 +82,7 @@
         <ul>
             @foreach (var booking in Export.Bookings)
             {
-                <li>Booking @booking.BookingId.ToString("D") · @booking.Status · @booking.Role@(booking.NotesWithheld ? " · notes withheld" : string.Empty)@(booking.FinancialRecordsRestricted ? " · financial records restricted" : string.Empty)</li>
+                <li @key="(booking.BookingId, booking.Role)">Booking @booking.BookingId.ToString("D") · @booking.Status · @booking.Role@(booking.NotesWithheld ? " · notes withheld" : string.Empty)@(booking.FinancialRecordsRestricted ? " · financial records restricted" : string.Empty)</li>
             }
         </ul>
     }
@@ -96,7 +96,7 @@
         <ul>
             @foreach (var document in Export.Documents)
             {
-                <li>@document.Type revision @document.Revision.ToString(CultureInfo.InvariantCulture) · @document.Status · document @document.DocumentId.ToString("D")</li>
+                <li @key="document.DocumentId">@document.Type revision @document.Revision.ToString(CultureInfo.InvariantCulture) · @document.Status · document @document.DocumentId.ToString("D")</li>
             }
         </ul>
     }

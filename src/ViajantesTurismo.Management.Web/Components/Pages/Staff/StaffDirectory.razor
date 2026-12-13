@@ -49,7 +49,7 @@ else
         <tbody>
             @foreach (var member in _directory.Members)
             {
-                <tr id="staff-member-@member.Id" tabindex="-1" data-member="@member.Id">
+                <tr @key="member.Id" id="staff-member-@member.Id" tabindex="-1" data-member="@member.Id">
                     <td>@member.DisplayName</td>
                     <td><code>@member.SubjectId</code></td>
                     <td>@(member.IsActive ? "Active" : "Inactive")</td>
@@ -117,8 +117,10 @@ else
         {
             _directory = null;
         }
-
-        _loading = false;
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private async Task Register()
@@ -130,10 +132,8 @@ else
             return;
         }
 
-        _busy = true;
         var member = new CreateStaffMemberDto { Id = _form.MemberId, SubjectId = _form.SubjectId.Trim(), DisplayName = _form.DisplayName.Trim() };
-        var outcome = await _create.Submit(member, new StaffMemberRecord(StaffApi), CancellationToken.None);
-        _busy = false;
+        var outcome = await Change(() => _create.Submit(member, new StaffMemberRecord(StaffApi), CancellationToken.None));
         if (outcome.AlreadyExisted())
         {
             await Load();
@@ -162,9 +162,7 @@ else
     private async Task Deactivate(Guid memberId)
     {
         _message = null;
-        _busy = true;
-        var outcome = await StaffApi.Deactivate(memberId, CancellationToken.None);
-        _busy = false;
+        var outcome = await Change(() => StaffApi.Deactivate(memberId, CancellationToken.None));
         if (outcome.Kind == HttpOutcomeKind.Succeeded)
         {
             await Load();
@@ -180,6 +178,20 @@ else
         }
 
         Report("The staff member could not be deactivated.", failed: true);
+    }
+
+    /// <summary>Locks the page while a change of the directory runs.</summary>
+    private async Task<TOutcome> Change<TOutcome>(Func<Task<TOutcome>> change)
+    {
+        _busy = true;
+        try
+        {
+            return await change();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private void Report(string message, bool failed)

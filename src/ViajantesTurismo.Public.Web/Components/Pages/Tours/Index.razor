@@ -25,7 +25,7 @@
         <CardGrid>
             @foreach (var tour in _tourPage.Tours)
             {
-                <TourCard Tour="tour" />
+                <TourCard @key="tour.Slug" Tour="tour" />
             }
         </CardGrid>
         <Pager Window="@PageWindow.Create(_tourPage.Page, _tourPage.PageSize, _tourPage.Total)"

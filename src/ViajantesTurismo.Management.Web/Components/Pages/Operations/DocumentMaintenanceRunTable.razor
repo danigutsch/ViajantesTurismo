@@ -17,9 +17,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var run in Runs)
+                    @foreach (var (index, run) in Runs.Index())
                     {
-                        <tr>
+                        <tr @key="index">
                             <td><time datetime="@run.OccurredAtUtc.ToString("O", CultureInfo.InvariantCulture)">@run.OccurredAtUtc.ToString("u", CultureInfo.InvariantCulture)</time></td>
                             <td>@run.Outcome</td>
                             <td>@run.PurgedCount</td>

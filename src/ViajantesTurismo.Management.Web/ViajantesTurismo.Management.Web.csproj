@@ -11,6 +11,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="PandaBear.SharedKernel.Blazor.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.AspNetCore" />
         <PackageReference Include="PandaBear.SharedKernel.AspNetCore.Seo" />

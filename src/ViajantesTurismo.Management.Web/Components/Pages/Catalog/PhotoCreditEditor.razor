@@ -66,7 +66,7 @@ else
     <ul class="list-group mb-4" aria-label="Tour photos">
         @foreach (var image in _images)
         {
-            <li class="list-group-item d-flex justify-content-between align-items-center">
+            <li @key="image.Id" class="list-group-item d-flex justify-content-between align-items-center">
                 <span>@Label(image)</span>
                 <button type="button" class="btn btn-sm btn-outline-primary" disabled="@_busy"
                         @onclick="() => Select(image.Id)">Edit credit<span class="visually-hidden"> for @Label(image)</span></button>
@@ -141,9 +141,9 @@ else
                     <tr><th scope="col">Operation</th><th scope="col">Administrator</th><th scope="col">When (UTC)</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (var entry in review.Audit)
+                    @foreach (var (index, entry) in review.Audit.Index())
                     {
-                        <tr>
+                        <tr @key="index">
                             <td>@entry.Operation</td>
                             <td>@entry.ActorId</td>
                             <td>@entry.OccurredAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
