@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Application.Payments;
@@ -29,8 +29,13 @@ internal sealed class RecordVersionScenario
 
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
+    // EF Core caches one model per context type in its services, and the model of this scenario has no outbox. With services of its own the
+    // scenario does not hand that model to the other in-memory tests.
+    private static readonly ServiceProvider EntityFrameworkServices = new ServiceCollection().AddEntityFrameworkInMemoryDatabase().BuildServiceProvider();
+
     private readonly DbContextOptions<AdminWriteDbContext> options = new DbContextOptionsBuilder<AdminWriteDbContext>()
-        .UseInMemoryDatabase(Guid.NewGuid().ToString("N"), new InMemoryDatabaseRoot())
+        .UseInternalServiceProvider(EntityFrameworkServices)
+        .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
         .UseRecordVersions()
         .Options;
 
