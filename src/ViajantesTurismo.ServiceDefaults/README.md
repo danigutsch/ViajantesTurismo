@@ -64,7 +64,7 @@ The HTTP hosts call these extensions from `SharedKernel.AspNetCore` directly; th
 ## Usage
 
 ```csharp
-using PandaBear.ServiceDefaults;
+using SharedKernel.ServiceDefaults;
 using ViajantesTurismo.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);

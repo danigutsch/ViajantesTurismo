@@ -10,7 +10,7 @@ These synthetic reference answers test the gate; they are not human evaluation e
 deployed model passes.
 
 Copy the baseline score sheet outside source control for a candidate run. Generate text for every
-versioned image/context/language case through the configured `PandaBear.AI.IImageTextGenerator`.
+versioned image/context/language case through the configured `SharedKernel.AI.IImageTextGenerator`.
 Rasterize the SVG fixtures for providers that require PNG/JPEG; use the same rendered bytes for
 baseline and candidate. Record provider, actual model, prompt version, configuration version, reviewer,
 and review date in the candidate sheet. Replace the reference-fixture provenance with actual run and

@@ -25,7 +25,7 @@ by a different bounded context.
 ## Generated data ownership view
 
 The [repository documentation project](../../src/ViajantesTurismo.RepositoryDocumentation/Architecture/ArchitectureDataDiagram.cs)
-reads the metadata and renders the diagram with PandaBear.Documentation.
+reads the metadata and renders the diagram with SharedKernel.Documentation.
 Refresh and verify using the repository's pinned .NET SDK.
 
 ```bash

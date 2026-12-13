@@ -196,7 +196,7 @@ Only the Management Web picker constrains input, and only for people using that 
 
 | Project | Usage | Kind |
 | --- | --- | --- |
-| `PandaBear.BuildingBlocks` `Currency` | ISO 4217 value object; tour pricing carries one of BRL, EUR or USD; payments accept EUR and BRL | Domain value object |
+| `SharedKernel.BuildingBlocks` `Currency` | ISO 4217 value object; tour pricing carries one of BRL, EUR or USD; payments accept EUR and BRL | Domain value object |
 | `Admin.Domain` payments | Settlement is EUR or BRL only; BRL needs an approved FX quote; `AgreedFxQuote` rounds to cents | Business rules |
 | HTTP contracts (`Admin.Contracts.Application`) | Every currency field is the ISO 4217 code string (`BRL`, `EUR`, `USD`); there is no currency enum | Contract |
 | `Admin.Application` command handlers and `PaymentAccountMappings` | Parse request codes with `Currency.Create` and apply `FinancialCurrencies` (tours BRL/EUR/USD, payments EUR/BRL); an invalid code is a field validation error | Validation |

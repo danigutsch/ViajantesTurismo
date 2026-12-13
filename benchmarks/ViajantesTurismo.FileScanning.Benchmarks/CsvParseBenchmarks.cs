@@ -89,7 +89,7 @@ public class CsvParseBenchmarks
     [Benchmark]
     public int ParseBytes() => ParseFields(_csv).Length;
 
-    // ponytail: simple comma split like PandaBear.Tabular.CsvRow; quoted and multiline fields are unsupported there too.
+    // ponytail: simple comma split like SharedKernel.Tabular.CsvRow; quoted and multiline fields are unsupported there too.
     private static string[][] ParseFields(ReadOnlySpan<byte> csv)
     {
         var rows = new List<string[]>();

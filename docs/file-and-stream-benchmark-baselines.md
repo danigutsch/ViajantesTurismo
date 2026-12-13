@@ -31,7 +31,7 @@ The benchmark host exposes three routes that share a base response shape (`files
   limiter, or authentication.
 
 - `POST /upload/scan-seekable` (seekable): mirrors the production intake. It binds `IFormFile`, leases the content
-  with `PandaBear.IO.SeekableContent` (one counting pass, then the buffered form stream is passed through uncopied), scans
+  with `SharedKernel.IO.SeekableContent` (one counting pass, then the buffered form stream is passed through uncopied), scans
   once, hashes once, and returns the same response as `buffered`.
 
 `GET /diagnostics` returns the process allocation, GC collection counts and total GC pause as text, so a wrapper can take a

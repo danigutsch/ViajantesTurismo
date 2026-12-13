@@ -102,7 +102,7 @@ public sealed record TourPricing(Money BasePrice, Money RoomSupplement, Money Bi
 Use file-scoped namespaces (enforced by EditorConfig):
 
 ```csharp
-using PandaBear.Domain;
+using SharedKernel.Domain;
 
 namespace ViajantesTurismo.Admin.Domain.Tours;
 

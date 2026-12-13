@@ -30,7 +30,7 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 | --- | --- | --- | --- |
 | `AspireTestApplication` | SharedKernel package | 8 | Shared library (already consumed, not copied) |
 | `PostgreSqlPublicSchemaReset` | SharedKernel package | 3 | Shared library (already consumed, not copied) |
-| `PostgreSqlTestDatabasePool` | `PandaBear.Npgsql.Testing` package | wrapped by `PostgreSqlTestServerFixture` | Shared library (already consumed) |
+| `PostgreSqlTestDatabasePool` | `PandaBear.SharedKernel.Npgsql.Testing` package | wrapped by `PostgreSqlTestServerFixture` | Shared library (already consumed) |
 | `FakeTimeProvider` | `tests/ViajantesTurismo.Admin.Testing/Fakes` | 21 | Project-level reusable. Adds `AutoAdvance` and `ReadCount` beyond a plain fixed clock |
 | `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 36, 23, 13 | Project-level reusable. They implement Admin application ports |
 | `ThrowingUnitOfWork` | `Admin.Testing/Fakes` | 3 | Project-level reusable. Admin port, few callers |

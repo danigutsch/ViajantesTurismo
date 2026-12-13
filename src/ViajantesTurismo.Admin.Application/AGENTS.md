@@ -13,7 +13,7 @@ Instructions for files under `src/ViajantesTurismo.Admin.Application/`.
 - Commands are plain `sealed record` types.
 - Handlers are `sealed class` types using primary constructor dependency injection.
 - Admin commands implement `ICommand<TResponse>` and handlers implement
-  `ICommandHandler<TCommand, TResponse>` (`ValueTask<TResponse> Handle`) from `PandaBear.Mediator`.
+  `ICommandHandler<TCommand, TResponse>` (`ValueTask<TResponse> Handle`) from `SharedKernel.Mediator`.
   Endpoints and workflows dispatch through `ISender`. Result responses use the Admin transaction behavior.
   Handlers must be public; the assembly carries `[assembly: MediatorModule]` and the host calls `AddMediator()`.
 - Pipeline behaviors live in `Bookings/Pipeline` (booking-scoped) or `Pipeline` (all commands), must be open generic over exactly `<TRequest, TResponse>`,

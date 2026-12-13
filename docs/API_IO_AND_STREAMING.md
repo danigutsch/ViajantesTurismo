@@ -77,7 +77,7 @@ dotnet test --project tests/ViajantesTurismo.Management.Web.Tests/ViajantesTuris
 
 ## Upload and import pass trace
 
-Each upload flow reads the request stream once through one `PandaBear.IO.SeekableContent` lease and rewinds before
+Each upload flow reads the request stream once through one `SharedKernel.IO.SeekableContent` lease and rewinds before
 each pass. A seekable source at position zero passes through after one bounded counting pass; anything else spools to
 memory up to the flow's threshold and then to a private temporary file. The lease never disposes the source, so the
 endpoint keeps owning and disposing `IFormFile.OpenReadStream()`.

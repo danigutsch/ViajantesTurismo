@@ -14,7 +14,7 @@ it; it is a choice, not a fact about the platform. See [Unverified or project-po
   object storage, bytes served to browsers, and bytes carried in integration events.
 - Does not apply to: JSON or text payloads that have no binary part, HTTP progress UI, and realtime transports
   (see [Decisions not taken](API_IO_AND_STREAMING.md#decisions-not-taken)).
-- Reusable stream primitives (`PandaBear.IO.SeekableContent`, the IO analyzers) live in the external SharedKernel
+- Reusable stream primitives (`SharedKernel.IO.SeekableContent`, the IO analyzers) live in the external SharedKernel
   repository. This page describes only what the pinned packages and this repository show.
 
 ## Rules
