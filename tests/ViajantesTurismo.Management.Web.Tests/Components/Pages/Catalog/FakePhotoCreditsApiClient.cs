@@ -94,7 +94,7 @@ internal sealed class FakePhotoCreditsApiClient : ICatalogPhotoCreditsApiClient
 
         if (current is not null && entityTag != EntityTagOf(current))
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogPhotoCreditReviewDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed));
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogPhotoCreditReviewDto>(HttpOutcomeKind.PreconditionFailed, HttpStatusCode.PreconditionFailed));
         }
 
         var fields = credit ?? current?.Credit ?? throw new InvalidOperationException("A transition requires a recorded credit.");

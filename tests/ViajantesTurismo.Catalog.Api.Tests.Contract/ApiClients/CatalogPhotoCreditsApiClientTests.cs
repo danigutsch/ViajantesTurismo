@@ -184,9 +184,9 @@ public sealed class CatalogPhotoCreditsApiClientTests
     }
 
     [Theory]
-    [InlineData(null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired, HttpOutcomeKind.Conflict, CreditRoute)]
+    [InlineData(null, HttpStatusCode.PreconditionRequired, "precondition_required", HttpOutcomeKind.Conflict, CreditRoute)]
     [InlineData(null, HttpStatusCode.Conflict, ApiProblemCodes.ConcurrencyConflict, HttpOutcomeKind.Conflict, CreditRoute)]
-    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed, HttpOutcomeKind.UnexpectedStatus, null)]
+    [InlineData("\"3\"", HttpStatusCode.PreconditionFailed, "precondition_failed", HttpOutcomeKind.PreconditionFailed, null)]
     public async Task RecordCredit_tells_a_recorded_credit_from_a_changed_one(
         string? entityTag, HttpStatusCode answer, string code, HttpOutcomeKind expectedKind, string? expectedLocation)
     {

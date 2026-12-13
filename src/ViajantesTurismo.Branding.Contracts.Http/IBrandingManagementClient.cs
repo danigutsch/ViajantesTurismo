@@ -22,9 +22,10 @@ public interface IBrandingManagementClient
     /// <param name="entityTag">The entity tag from the read the edit started from.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>
-    /// The saved settings with their new revision on success. A lost update is an unexpected-status outcome with
-    /// status 412, a missing precondition has status 428, and a rejected <c>If-Match</c> syntax is a malformed body
-    /// with status 400. The client never retries a 412 full-state mutation.
+    /// The saved settings with their new revision on success. A lost update is
+    /// <see cref="HttpOutcomeKind.PreconditionFailed"/>, a missing precondition is
+    /// <see cref="HttpOutcomeKind.PreconditionRequired"/>, and a rejected <c>If-Match</c> syntax is a malformed body
+    /// with status 400. The client never retries a lost full-state mutation.
     /// </returns>
     Task<HttpOutcome<BrandingManagementSettingsDto>> SaveSettings(BrandingSettingsDto request, string entityTag, CancellationToken ct);
 

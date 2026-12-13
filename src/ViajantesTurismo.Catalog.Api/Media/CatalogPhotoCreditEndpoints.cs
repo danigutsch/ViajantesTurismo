@@ -1,13 +1,12 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Net.Http.Headers;
 using SharedKernel.AspNetCore.Authentication;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.OpenApi;
 using SharedKernel.Results;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using ViajantesTurismo.Resources;
-using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Catalog.Api.Media;
 
@@ -28,7 +27,7 @@ internal static class CatalogPhotoCreditEndpoints
             .WithName(nameof(RecordPhotoCredit))
             .WithSummary("Records or revises a photo credit. The credit stays private until approved and published.")
             .WithEntityTagResponseHeader()
-            .WithIfMatchForStoredRecord("The entity tag of the latest read. Required for a recorded credit, and omitted for a new one.")
+            .WithIfMatchPrecondition(required: false)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .RequireRateLimiting(CatalogSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(CatalogAuthorization.PhotoRights);
@@ -73,7 +72,8 @@ internal static class CatalogPhotoCreditEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (!RecordEntityTags.TryReadOptionalIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        IfMatchCondition? ifMatch = null;
+        if (context.Request.Headers.ContainsKey(HeaderNames.IfMatch) && !IfMatchCondition.TryRead(context.Request, out ifMatch, out var problem))
         {
             return problem;
         }
@@ -84,7 +84,7 @@ internal static class CatalogPhotoCreditEndpoints
             return fields.ToValidationProblem();
         }
 
-        return ToResponse(await credits.Record(id, fields.Value, isExpectedVersion, actorId, ct).ConfigureAwait(false), context);
+        return ToResponse(await credits.Record(id, fields.Value, ifMatch is null ? null : ifMatch.Matches, actorId, ct).ConfigureAwait(false), context);
     }
 
     private static async Task<Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> ApprovePhotoCredit(
@@ -107,12 +107,12 @@ internal static class CatalogPhotoCreditEndpoints
             return TypedResults.Unauthorized();
         }
 
-        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        if (!IfMatchCondition.TryRead(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
 
-        return ToResponse(await change(isExpectedVersion, actorId).ConfigureAwait(false), context);
+        return ToResponse(await change(ifMatch.Matches, actorId).ConfigureAwait(false), context);
     }
 
     private static Results<Ok<CatalogPhotoCreditReviewDto>, NotFound, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult> ToResponse(
@@ -128,14 +128,14 @@ internal static class CatalogPhotoCreditEndpoints
     /// <summary>A change that names a version is stale when the credit has another one. A lost first record names none, so it stays a conflict.</summary>
     private static ProblemHttpResult ToConflictProblem(Result<PhotoCreditReview> result, HttpRequest request) => result.ErrorDetails?.Code switch
     {
-        ApiProblemCodes.PreconditionRequired => RecordEntityTags.Required(),
-        ApiProblemCodes.ConcurrencyConflict when request.Headers.ContainsKey(HeaderNames.IfMatch) => RecordEntityTags.Stale(),
+        PreconditionProblems.RequiredCode => PreconditionProblems.Required(),
+        ResultErrorCodes.ConcurrencyConflict when request.Headers.ContainsKey(HeaderNames.IfMatch) => PreconditionProblems.Failed(),
         _ => result.ToProblem()
     };
 
     private static Ok<CatalogPhotoCreditReviewDto> OkWithEntityTag(PhotoCreditReview review, HttpContext context)
     {
-        context.Response.Headers.ETag = RecordEntityTags.Format(review.Credit.Version);
+        context.Response.Headers.ETag = VersionEntityTag.Format(review.Credit.Version);
         return TypedResults.Ok(PhotoCreditContract.ToReviewDto(review));
     }
 }

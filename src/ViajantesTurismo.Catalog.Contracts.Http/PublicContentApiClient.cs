@@ -72,7 +72,7 @@ public sealed class PublicContentApiClient(HttpClient httpClient) : IPublicConte
 
         // A create without an entity tag needs one when the entry is stored, so both answers say that the entry already exists.
         var alreadyExists = outcome.ProblemCode == ApiProblemCodes.AlreadyCreated
-            || (entityTag is null && outcome.ProblemCode == ApiProblemCodes.PreconditionRequired);
+            || (entityTag is null && outcome.Kind == HttpOutcomeKind.PreconditionRequired);
         return alreadyExists ? outcome with
         {
             Kind = HttpOutcomeKind.Conflict,

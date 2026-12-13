@@ -43,11 +43,6 @@ resilience, and service discovery.
 - Hosts keep their policy names, limits and routes. See
   [shared visitor quotas](../../docs/operations/public-visitor-deployment-validation.md#shared-visitor-quotas).
 
-### Entity tags of stored records
-
-- `RecordEntityTags` writes the version of a record as a strong `ETag`, reads `If-Match`, and creates the `428`, `400` and `412`
-  problems with their codes. The Admin and Catalog APIs use it, so an edit answers the same way in both.
-
 ### Service Discovery
 
 - .NET Aspire service discovery integration

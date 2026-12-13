@@ -20,13 +20,4 @@ public static class ApiProblemCodes
 
     /// <summary>Another command changed the record after this one read it, so nothing is stored (409).</summary>
     public const string ConcurrencyConflict = "concurrency_conflict";
-
-    /// <summary>An edit of a stored record omitted <c>If-Match</c> (428).</summary>
-    public const string PreconditionRequired = "precondition_required";
-
-    /// <summary>The <c>If-Match</c> of an edit is not <c>*</c> or a list of entity tags (400).</summary>
-    public const string InvalidIfMatch = "invalid_if_match";
-
-    /// <summary>The <c>If-Match</c> of an edit names an earlier version of the record (412).</summary>
-    public const string PreconditionFailed = "precondition_failed";
 }

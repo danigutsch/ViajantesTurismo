@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Resources;
@@ -38,11 +39,11 @@ public sealed class PublicContentPreconditionEndpointTests
     }
 
     [Theory]
-    [InlineData("home.hero", null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData("home.hero", "1", HttpStatusCode.BadRequest, ApiProblemCodes.InvalidIfMatch)]
-    [InlineData("home.hero", "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData("home.hero", "W/\"1\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData("home.footer", "\"1\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
+    [InlineData("home.hero", null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData("home.hero", "1", HttpStatusCode.BadRequest, PreconditionProblems.InvalidIfMatchCode)]
+    [InlineData("home.hero", "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData("home.hero", "W/\"1\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData("home.footer", "\"1\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
     public async Task A_change_that_does_not_name_the_stored_version_changes_nothing(
         string key, string? ifMatch, HttpStatusCode expectedStatus, string expectedCode)
     {

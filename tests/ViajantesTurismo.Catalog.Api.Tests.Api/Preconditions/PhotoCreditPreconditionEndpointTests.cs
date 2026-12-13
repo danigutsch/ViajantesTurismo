@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Resources;
@@ -11,15 +12,15 @@ namespace ViajantesTurismo.Catalog.Api.Tests.Api.Preconditions;
 public sealed class PhotoCreditPreconditionEndpointTests
 {
     [Theory]
-    [InlineData(null, null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData(null, "stale", HttpStatusCode.BadRequest, ApiProblemCodes.InvalidIfMatch)]
-    [InlineData(null, "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData("approve", null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData("approve", "stale", HttpStatusCode.BadRequest, ApiProblemCodes.InvalidIfMatch)]
-    [InlineData("approve", "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData("publish", "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
-    [InlineData("withdraw", null, HttpStatusCode.PreconditionRequired, ApiProblemCodes.PreconditionRequired)]
-    [InlineData("withdraw", "\"2\"", HttpStatusCode.PreconditionFailed, ApiProblemCodes.PreconditionFailed)]
+    [InlineData(null, null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData(null, "stale", HttpStatusCode.BadRequest, PreconditionProblems.InvalidIfMatchCode)]
+    [InlineData(null, "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData("approve", null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData("approve", "stale", HttpStatusCode.BadRequest, PreconditionProblems.InvalidIfMatchCode)]
+    [InlineData("approve", "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData("publish", "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
+    [InlineData("withdraw", null, HttpStatusCode.PreconditionRequired, PreconditionProblems.RequiredCode)]
+    [InlineData("withdraw", "\"2\"", HttpStatusCode.PreconditionFailed, PreconditionProblems.FailedCode)]
     public async Task A_change_that_does_not_name_the_stored_version_changes_nothing(
         string? step, string? ifMatch, HttpStatusCode expectedStatus, string expectedCode)
     {

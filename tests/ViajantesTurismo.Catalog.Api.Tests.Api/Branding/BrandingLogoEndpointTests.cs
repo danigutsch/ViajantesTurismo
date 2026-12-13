@@ -1,4 +1,5 @@
 using ImageMagick;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.MalwareScanning;
 using SharedKernel.Testing.MalwareScanning;
 using ViajantesTurismo.Branding.Contracts.Http;
@@ -797,7 +798,7 @@ public sealed class BrandingLogoEndpointTests
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
-        body.ShouldContain(BrandingManagementProblemCodes.PreconditionFailed, StringComparison.Ordinal);
+        body.ShouldContain(PreconditionProblems.FailedCode, StringComparison.Ordinal);
         body.ShouldNotContain("synthetic stale revision", StringComparison.Ordinal);
         store.WriteCount.ShouldBe(0);
     }

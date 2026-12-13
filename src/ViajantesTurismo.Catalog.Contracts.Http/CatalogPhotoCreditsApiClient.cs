@@ -29,7 +29,7 @@ public sealed class CatalogPhotoCreditsApiClient(HttpClient httpClient) : ICatal
 
         // A first credit needs no entity tag, so both answers say that the photo has a credit by now.
         var alreadyRecorded = entityTag is null
-            && outcome.ProblemCode is ApiProblemCodes.PreconditionRequired or ApiProblemCodes.ConcurrencyConflict;
+            && (outcome.Kind == HttpOutcomeKind.PreconditionRequired || outcome.ProblemCode == ApiProblemCodes.ConcurrencyConflict);
         return alreadyRecorded ? outcome with
         {
             Kind = HttpOutcomeKind.Conflict,

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
@@ -139,7 +138,7 @@ internal static class BrandingEndpoints
         HttpContext httpContext,
         CancellationToken ct)
     {
-        if (!TryReadIfMatch(httpContext, out var ifMatch, out var problem))
+        if (!IfMatchCondition.TryRead(httpContext.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
@@ -181,7 +180,7 @@ internal static class BrandingEndpoints
 
         if (saved is null)
         {
-            return StalePreconditionProblem();
+            return PreconditionProblems.Failed();
         }
 
         telemetry.ObserveRevision(saved.SourceRevision);
@@ -198,14 +197,14 @@ internal static class BrandingEndpoints
         HttpContext httpContext,
         CancellationToken ct)
     {
-        if (!TryReadIfMatch(httpContext, out var ifMatch, out var problem))
+        if (!IfMatchCondition.TryRead(httpContext.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
 
         if (await HasStaleSnapshot(store, ifMatch, ct).ConfigureAwait(false))
         {
-            return StalePreconditionProblem();
+            return PreconditionProblems.Failed();
         }
 
         var logo = await intake.Process(httpContext.Request.Body, httpContext.Request.ContentType, ct).ConfigureAwait(false);
@@ -226,11 +225,6 @@ internal static class BrandingEndpoints
     private static async Task<bool> HasStaleSnapshot(IBrandingSettingsRevisionStore store, IfMatchCondition ifMatch, CancellationToken ct) =>
         await store.GetCurrent(ct).ConfigureAwait(false) is { } current && !Matches(ifMatch, current);
 
-    private static ProblemHttpResult StalePreconditionProblem() =>
-        PreconditionProblems.Failed(
-            "Branding settings changed after they were loaded. Reload them and reapply your changes.",
-            ProblemCode(BrandingManagementProblemCodes.PreconditionFailed));
-
     private static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> RemoveLogo(
         IBrandingSettingsRevisionStore store,
         IOutputCacheStore outputCacheStore,
@@ -239,7 +233,7 @@ internal static class BrandingEndpoints
         HttpContext httpContext,
         CancellationToken ct)
     {
-        if (!TryReadIfMatch(httpContext, out var ifMatch, out var problem))
+        if (!IfMatchCondition.TryRead(httpContext.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
@@ -283,7 +277,7 @@ internal static class BrandingEndpoints
 
         if (saved is null)
         {
-            return StalePreconditionProblem();
+            return PreconditionProblems.Failed();
         }
 
         telemetry.ObserveRevision(saved.SourceRevision);
@@ -291,35 +285,8 @@ internal static class BrandingEndpoints
         return TypedResults.Ok(ToManagementDto(saved));
     }
 
-    private static bool TryReadIfMatch(
-        HttpContext httpContext,
-        [NotNullWhen(true)] out IfMatchCondition? ifMatch,
-        [NotNullWhen(false)] out ProblemHttpResult? problem)
-    {
-        ifMatch = null;
-        problem = null;
-        if (!httpContext.Request.Headers.TryGetValue(HeaderNames.IfMatch, out var ifMatchValues))
-        {
-            problem = PreconditionProblems.Required(
-                "Send If-Match with the entity tag from the latest Branding read.",
-                ProblemCode(BrandingManagementProblemCodes.PreconditionRequired));
-            return false;
-        }
-
-        if (!IfMatchCondition.TryParse(ifMatchValues, out ifMatch))
-        {
-            problem = PreconditionProblems.InvalidIfMatch(extensions: ProblemCode(BrandingManagementProblemCodes.InvalidIfMatch));
-            return false;
-        }
-
-        return true;
-    }
-
     private static bool Matches(IfMatchCondition ifMatch, BrandingSettingsSnapshot? current) =>
         current is not null && ifMatch.Matches(BrandingEntityTags.Format(current.SourceEpoch, current.SourceRevision));
-
-    private static KeyValuePair<string, object?>[] ProblemCode(string code) =>
-        [new(BrandingManagementProblemCodes.ExtensionName, code)];
 
     private static bool KeepsOrClearsLogo(BrandingSettingsSnapshot? current, BrandingSettings requested) =>
         requested.LogoUri is null || (current is not null && string.Equals(requested.LogoUri, current.Settings.LogoUri, StringComparison.Ordinal));

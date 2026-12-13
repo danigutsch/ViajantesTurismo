@@ -69,7 +69,7 @@ internal sealed class RecordEdit<TRequest>
         if (_entityTag is { } known)
         {
             var outcome = await Update(request, record, known, ct);
-            if (!outcome.IsStale())
+            if (outcome.Kind != HttpOutcomeKind.PreconditionFailed)
             {
                 return outcome;
             }
@@ -98,7 +98,7 @@ internal sealed class RecordEdit<TRequest>
 
         _entityTag = entityTag;
         var repeated = await Update(request, record, entityTag, ct);
-        ChangedByOthers = repeated.IsStale();
+        ChangedByOthers = repeated.Kind == HttpOutcomeKind.PreconditionFailed;
         return repeated;
     }
 

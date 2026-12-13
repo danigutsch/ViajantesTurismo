@@ -3,13 +3,13 @@ using ViajantesTurismo.Admin.Api.Customers.Import;
 using ViajantesTurismo.Admin.Api.Customers.CreateCustomer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.OpenApi;
 using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Customers.Import;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.ServiceDefaults;
 
 namespace ViajantesTurismo.Admin.Api.Customers;
 
@@ -128,7 +128,7 @@ internal static class CustomerEndpoints
             return CustomerErrors.CustomerNotFound().ToNotFound();
         }
 
-        context.Response.Headers.ETag = RecordEntityTags.Format(customer.Version);
+        context.Response.Headers.ETag = VersionEntityTag.Format(customer.Version);
         return TypedResults.Ok(customer.Value with
         {
             Links = GetResourceLinks(context, linkGenerator).For(id).Links

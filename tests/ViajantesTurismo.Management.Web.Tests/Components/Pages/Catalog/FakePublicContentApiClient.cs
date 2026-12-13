@@ -199,7 +199,7 @@ internal sealed class FakePublicContentApiClient : IPublicContentApiClient
 
         if (entityTag is not null && (stored is null || EntityTagOf(stored) != entityTag))
         {
-            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed);
+            return HttpOutcomeMapper.Status<PublicContentDto>(HttpOutcomeKind.PreconditionFailed, HttpStatusCode.PreconditionFailed);
         }
 
         SavedKey = key;

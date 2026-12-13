@@ -354,7 +354,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
 
         if (EntityTagOf(id) != entityTag)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed));
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.PreconditionFailed, HttpStatusCode.PreconditionFailed));
         }
 
         return AccessibilityDraftTask ?? Task.FromResult(Draft is null
@@ -562,7 +562,7 @@ internal sealed class FakeCatalogToursApiClient : ICatalogToursApiClient
 
         if (EntityTagOf(id) != entityTag)
         {
-            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.UnexpectedStatus, HttpStatusCode.PreconditionFailed));
+            return Task.FromResult(HttpOutcomeMapper.Status<CatalogMediaImageDto>(HttpOutcomeKind.PreconditionFailed, HttpStatusCode.PreconditionFailed));
         }
 
         var reviewed = StoreImage(AccessibilityReviewResult ?? Approve(stored, request));

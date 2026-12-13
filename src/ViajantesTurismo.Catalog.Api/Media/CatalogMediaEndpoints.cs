@@ -362,7 +362,7 @@ internal static class CatalogMediaEndpoints
             return TypedResults.BadRequest();
         }
 
-        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        if (!IfMatchCondition.TryRead(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
@@ -373,7 +373,7 @@ internal static class CatalogMediaEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        var edit = await edits.Open(id, isExpectedVersion, context, ct).ConfigureAwait(false);
+        var edit = await edits.Open(id, ifMatch.Matches, context, ct).ConfigureAwait(false);
         if (edit.IsFailure)
         {
             return ToFailedEdit(edit);
@@ -406,7 +406,7 @@ internal static class CatalogMediaEndpoints
             return TypedResults.BadRequest();
         }
 
-        if (!RecordEntityTags.TryReadIfMatch(context.Request, out var isExpectedVersion, out var problem))
+        if (!IfMatchCondition.TryRead(context.Request, out var ifMatch, out var problem))
         {
             return problem;
         }
@@ -414,7 +414,7 @@ internal static class CatalogMediaEndpoints
         var language = PublicContentCultures.Parse(request.Language);
         try
         {
-            var edit = await edits.Open(id, isExpectedVersion, context, ct).ConfigureAwait(false);
+            var edit = await edits.Open(id, ifMatch.Matches, context, ct).ConfigureAwait(false);
             if (edit.IsFailure)
             {
                 return ToFailedEdit(edit);
@@ -455,7 +455,7 @@ internal static class CatalogMediaEndpoints
             ResultStatus.NotFound => TypedResults.NotFound(),
             ResultStatus.Forbidden => TypedResults.Forbid(),
             ResultStatus.Invalid => result.ToValidationProblem(),
-            ResultStatus.Conflict when MediaImageEdit.IsChangedSinceRead(result.ErrorDetails) => RecordEntityTags.Stale(),
+            ResultStatus.Conflict when MediaImageEdit.IsChangedSinceRead(result.ErrorDetails) => PreconditionProblems.Failed(),
             ResultStatus.Conflict => result.ToProblem(),
             ResultStatus.Unavailable => TypedResults.Problem(result.ErrorDetails?.Detail, statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => TypedResults.Problem(result.ErrorDetails?.Detail)
@@ -463,7 +463,7 @@ internal static class CatalogMediaEndpoints
 
     private static Ok<CatalogMediaImageDto> OkWithEntityTag(PublicMediaImage image, LinkGenerator routes, HttpContext context)
     {
-        context.Response.Headers.ETag = RecordEntityTags.Format(image.Version);
+        context.Response.Headers.ETag = VersionEntityTag.Format(image.Version);
         return TypedResults.Ok(MapManagementMediaImage(image, routes, context));
     }
 
