@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261213184110_InitialAdmin")]
-partial class _20261213184110_InitialAdmin
+[Migration("20261213190308_InitialAdmin")]
+partial class _20261213190308_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1227,7 +1227,8 @@ partial class _20261213184110_InitialAdmin
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
 
                 b.HasIndex("RetirementId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.tour-retirement-id");
 
                 b.ToTable("Tours", t =>
                     {
@@ -1255,7 +1256,8 @@ partial class _20261213184110_InitialAdmin
                 b.Property<Guid>("TourId")
                     .HasColumnType("uuid");
 
-                b.HasKey("RetirementId");
+                b.HasKey("RetirementId")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.tour-retirement-id");
 
                 b.HasIndex("TourId");
 

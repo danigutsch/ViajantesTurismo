@@ -152,7 +152,7 @@ identifier that the caller chose for this retirement.
 | `204 No Content` | The retirement and the Catalog withdrawal are both complete. |
 | `404 Not Found` | No tour matches the identifier. |
 | `400 Bad Request` | `retirementId` is missing or empty. |
-| `409 Conflict` | A pending or confirmed booking must be resolved first, or another retirement already retired the tour. With the problem code `already_created`, this retirement is already committed; read its state from the status route. |
+| `409 Conflict` | A pending or confirmed booking must be resolved first, another retirement already retired the tour, or `retirementId` belongs to another retirement. With the problem code `already_created`, this retirement is already committed; read its state from the status route. |
 | `401`, `403`, `429` | The usual authentication, authorization and rate-limit outcomes. |
 
 `GET /api/v1/tours/{id:guid}/retirement` uses the same policy, returns the pending or completed state with

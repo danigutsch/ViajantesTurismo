@@ -202,6 +202,10 @@ public static class TourErrors
         field: "retirementId",
         message: "A retirement identifier is required.");
 
+    /// <summary>Indicates that a supplied identifier already names another retirement.</summary>
+    public static Result RetirementIdAlreadyUsed() => Result.Conflict(
+        detail: "This retirement identifier is already in use. Read the tour again, then retry with a new identifier.");
+
     /// <summary>
     /// Indicates that maximum capacity cannot be reduced below the current number of confirmed bookings.
     /// </summary>

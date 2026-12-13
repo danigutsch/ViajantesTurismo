@@ -18,7 +18,7 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
         entity.Property(tour => tour.Version).IsRecordVersion();
 
         entity.HasIndex(tour => tour.Identifier).IsUnique().HasUniqueRule(AdminUniqueRules.LostRace);
-        entity.HasIndex(tour => tour.RetirementId).IsUnique();
+        entity.HasIndex(tour => tour.RetirementId).IsUnique().HasUniqueRule(AdminUniqueRules.RetirementId);
         entity.ToTable(table => table.HasCheckConstraint(
             "CK_Tours_RetirementState",
             $"""
