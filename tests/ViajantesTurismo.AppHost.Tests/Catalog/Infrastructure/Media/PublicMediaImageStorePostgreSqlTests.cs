@@ -22,7 +22,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
         var tourId = Guid.CreateVersion7();
         var firstDraftAt = new DateTimeOffset(2026, 10, 21, 10, 0, 0, TimeSpan.Zero);
         var regeneratedAt = firstDraftAt.AddHours(1);
-        var pending = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One", 1, isCover: false);
+        var pending = PublicMediaImageTestFactory.CreateReadyImage(tourId, "one.jpg", "one-640.jpg", "sha256:one", "One");
         var image = pending.CompleteProcessing(pending.Dimensions,
         [
             new MediaImageResponsiveVariant("one-320.jpg", 320, 213, "image/jpeg", 512, 0),
@@ -46,7 +46,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
         reviewed.Version.ShouldBe(drafted.Version + 1);
         reviewed.AltText.ShouldBe("A calm sea");
         reviewed.Caption.ShouldBe("At noon");
-        reviewed.TourLinks.ShouldHaveSingleItem().DisplayOrder.ShouldBe(1);
+        reviewed.TourLinks.ShouldHaveSingleItem().CatalogTourId.ShouldBe(tourId);
         reviewed.ResponsiveVariants.Select(variant => variant.Width).ShouldBe([320, 640]);
         reviewed.AccessibilityTexts.Count.ShouldBe(2);
         reviewed.AccessibilityTexts.ShouldHaveSingleItem(text => text.Language == PublicContentCultures.EnglishUnitedStates)
@@ -66,7 +66,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
         await using var database = await shared.Databases.Create(ct);
         await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One");
         await first.Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var stale = await first.ReadImage(image.Id, ct);
         var changed = await second.ReadImage(image.Id, ct);
@@ -91,7 +91,7 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One");
         await scenario.Images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var read = await scenario.ReadImage(image.Id, ct);
         scenario.Database.RemoveRange(scenario.Database.PublicMediaImages.Local);
@@ -107,24 +107,53 @@ public sealed class PublicMediaImageStorePostgreSqlTests(HostedTestFixture share
     }
 
     [Fact]
-    public async Task The_images_of_a_tour_start_with_the_cover_and_every_stored_object_is_listed_once()
+    public async Task Management_reads_show_the_photos_in_the_order_of_the_gallery_and_then_in_the_order_of_their_upload()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var tour = await scenario.SeedDraft(ct);
+        var photos = Enumerable.Range(0, 4).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
+            tour.Id, $"source-{index}.jpg", $"variant-{index}.jpg", $"sha256:{index}", $"Photo {index}"))
+            .OrderBy(photo => photo.Id).ToArray();
+        foreach (var photo in photos)
+        {
+            photo.SetDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, $"Draft {photo.AltText}", null).IsSuccess.ShouldBeTrue();
+            await scenario.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
+        }
+
+        Guid[] expected = [photos[3].Id, photos[1].Id, photos[0].Id, photos[2].Id];
+
+        // Act
+        await scenario.PlaceGallery(tour.Id, [photos[3].Id, photos[1].Id], photos[1].Id, canPublish: false, ct);
+        var listed = await scenario.Images.ListByTour(tour.Id, ct);
+        var options = await scenario.SearchPhotoOptions(tour.Id, query: null, ct);
+        var nextReview = await scenario.Images.GetNextPendingReviewByTour(tour.Id, ct);
+
+        // Assert
+        listed.Select(image => image.Id).ShouldBe(expected);
+        options.Items.Select(option => option.Id).ShouldBe(expected);
+        nextReview.ShouldNotBeNull().Id.ShouldBe(photos[3].Id);
+    }
+
+    [Fact]
+    public async Task Every_stored_object_is_listed_once()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tourId = Guid.CreateVersion7();
-        var regular = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "regular-640.jpg", "sha256:one", "One", 1, isCover: false);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "cover-640.jpg", "sha256:one", "Two", 2, isCover: true);
-        await scenario.Images.Upsert(regular, GalleryEditPermit.Unrestricted, ct);
-        await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "first-640.jpg", "sha256:one", "One");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "shared.jpg", "second-640.jpg", "sha256:one", "Two");
+        await scenario.Images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
+        await scenario.Images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
 
         // Act
-        var images = await scenario.Images.ListByTour(tourId, ct);
         var keys = await scenario.Images.ListReferencedObjectKeys(ct);
 
         // Assert
-        images.Select(image => image.Id).ShouldBe([cover.Id, regular.Id]);
-        keys.ShouldBe(["cover-640.jpg", "regular-640.jpg", "shared.jpg"]);
+        keys.ShouldBe(["first-640.jpg", "second-640.jpg", "shared.jpg"]);
     }
 }

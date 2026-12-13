@@ -27,7 +27,7 @@ public sealed class CatalogGalleryLocaleHttpPostgreSqlTests(HostedTestFixture sh
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "locale.jpg", objectKey, "sha256:locale", englishAlt, 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "locale.jpg", objectKey, "sha256:locale", englishAlt);
         var english = PublicContentCultures.EnglishUnitedStates;
         var portuguese = PublicContentCultures.PortugueseBrazil;
         photo.SetReviewedAccessibilityText(english, englishAlt, englishCaption, false).IsSuccess.ShouldBeTrue();

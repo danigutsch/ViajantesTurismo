@@ -49,7 +49,7 @@ public sealed class PublicMediaImageTests
             new MediaImageResponsiveVariant("media/image-640-a.jpg", 640, 427, "image/jpeg", 640),
             new MediaImageResponsiveVariant("media/image-640-b.jpg", 640, 427, "IMAGE/JPEG", 640)
         };
-        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7(), 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, variants, ["mountain"], tourLinks);
@@ -64,7 +64,7 @@ public sealed class PublicMediaImageTests
     public void Has_public_variants_requires_ready_status_and_responsive_variants()
     {
         // Arrange
-        var readyImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var readyImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var pendingImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
 
         // Act
@@ -129,7 +129,7 @@ public sealed class PublicMediaImageTests
     public void Can_retain_public_variants_after_processing_failure_requires_existing_public_variants()
     {
         // Arrange
-        var readyImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var readyImage = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var pendingImage = PublicMediaImageTestFactory.CreatePendingImage(Guid.CreateVersion7(), 1024);
 
         // Act
@@ -145,7 +145,7 @@ public sealed class PublicMediaImageTests
     public void AI_generated_accessibility_text_requires_human_review_before_publication()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "Cyclists riding near a mountain trail", "Mountain cycling tour");
@@ -164,7 +164,7 @@ public sealed class PublicMediaImageTests
     public void Reviewed_accessibility_text_allows_publication()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "Cyclists riding near a mountain trail", null).IsSuccess.ShouldBeTrue();
 
         // Act
@@ -181,7 +181,7 @@ public sealed class PublicMediaImageTests
     public void Decorative_images_can_publish_without_alt_text_after_review()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetReviewedAccessibilityText(PublicContentCultures.EnglishUnitedStates, null, null, isDecorative: true);
@@ -197,7 +197,7 @@ public sealed class PublicMediaImageTests
     public void Reviewed_non_decorative_images_require_alt_text()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetReviewedAccessibilityText(PublicContentCultures.EnglishUnitedStates, null, null, isDecorative: false);
@@ -211,7 +211,7 @@ public sealed class PublicMediaImageTests
     public void AI_draft_accessibility_text_requires_alt_text()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetAiDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, string.Empty, null);
@@ -356,7 +356,7 @@ public sealed class PublicMediaImageTests
     public void Manual_draft_accessibility_text_requires_human_review_without_AI_flag()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, "Editor draft image description", "Editor draft caption");
@@ -375,7 +375,7 @@ public sealed class PublicMediaImageTests
     public void Pt_br_AI_draft_does_not_replace_default_public_accessibility_text()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, altText: "Reviewed default alt");
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), altText: "Reviewed default alt");
 
         // Act
         var result = image.SetAiDraftAccessibilityText(PublicContentCultures.PortugueseBrazil, "Rascunho em português", null);
@@ -392,7 +392,7 @@ public sealed class PublicMediaImageTests
     public void Accessibility_text_can_be_localized_independently_for_review()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.SetAiDraftAccessibilityText(PublicContentCultures.PortugueseBrazil, "Ciclistas em uma trilha de montanha", "Passeio de bicicleta");
@@ -406,57 +406,19 @@ public sealed class PublicMediaImageTests
     }
 
     [Fact]
-    public void Gallery_placement_exposes_cover_and_display_order_for_current_view()
-    {
-        // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 3, true);
-
-        // Act
-        var isCover = image.IsCover;
-        var displayOrder = image.DisplayOrder;
-
-        // Assert
-        isCover.ShouldBe(true);
-        displayOrder.ShouldBe(3);
-    }
-
-    [Fact]
-    public void Tour_placement_finds_cover_and_display_order_for_requested_tour()
+    public void An_image_belongs_only_to_the_tours_it_is_linked_to()
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateImage(tourId, 2, false);
+        var image = PublicMediaImageTestFactory.CreateImage(tourId);
 
         // Act
         var belongsToTour = image.BelongsToTour(tourId);
         var missingTour = image.BelongsToTour(Guid.CreateVersion7());
-        var isCover = image.IsCoverForTour(tourId);
-        var displayOrder = image.GetDisplayOrderForTour(tourId);
 
         // Assert
         belongsToTour.ShouldBe(true);
         missingTour.ShouldBe(false);
-        isCover.ShouldBe(false);
-        displayOrder.ShouldBe(2);
-    }
-
-    [Fact]
-    public void Tour_placement_returns_missing_outcome_for_unlinked_tour()
-    {
-        // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 2, false);
-        var missingTourId = Guid.CreateVersion7();
-
-        // Act
-        var found = image.TryGetTourLink(missingTourId, out var link);
-        var isCover = image.IsCoverForTour(missingTourId);
-        var displayOrder = image.GetDisplayOrderForTour(missingTourId);
-
-        // Assert
-        found.ShouldBe(false);
-        link.ShouldBeNull();
-        isCover.ShouldBe(false);
-        displayOrder.ShouldBe(int.MaxValue);
     }
 
     [Fact]
@@ -482,7 +444,7 @@ public sealed class PublicMediaImageTests
             new MediaImageResponsiveVariant("  media/one-640.jpg  ", 640, 427, "  image/jpeg  ", 1024),
         };
         var tags = new[] { "  mountain  " };
-        var tourLinks = new[] { new MediaImageTourLink(tourId, 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(tourId) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, variants, tags, tourLinks);
@@ -513,7 +475,7 @@ public sealed class PublicMediaImageTests
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "Cyclists in the mountains",
         };
-        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7(), 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, [], ["mountain"], tourLinks);
@@ -546,7 +508,7 @@ public sealed class PublicMediaImageTests
             ProcessingStatus = MediaImageProcessingStatus.Pending,
             AltText = "Cyclists in the mountains",
         };
-        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7(), 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, [], ["mountain"], tourLinks);
@@ -572,7 +534,7 @@ public sealed class PublicMediaImageTests
             ProcessingStatus = MediaImageProcessingStatus.Pending,
             AltText = "Cyclists in the mountains",
         };
-        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7(), 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, [], ["mountain"], tourLinks);
@@ -605,7 +567,7 @@ public sealed class PublicMediaImageTests
             AltText = "Cyclists in the mountains",
         };
         var variants = new[] { new MediaImageResponsiveVariant(objectKey, 640, 427, "image/jpeg", 1024) };
-        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7(), 0, true) };
+        var tourLinks = new[] { new MediaImageTourLink(Guid.CreateVersion7()) };
 
         // Act
         var result = PublicMediaImage.Create(metadata, variants, ["mountain"], tourLinks);
@@ -617,12 +579,11 @@ public sealed class PublicMediaImageTests
     }
 
     [Fact]
-    public void A_copy_keeps_the_whole_image_and_orders_its_placements()
+    public void A_copy_keeps_the_whole_image()
     {
         // Arrange
-        var first = Guid.CreateVersion7();
-        var second = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateGalleryImage([new MediaImageTourLink(second, 4, false), new MediaImageTourLink(first, 1, true)]);
+        var image = PublicMediaImageTestFactory.CreateGalleryImage(
+            [new MediaImageTourLink(Guid.CreateVersion7()), new MediaImageTourLink(Guid.CreateVersion7())]);
         image.SetReviewedAccessibilityText(ContentCulture.Create("pt-BR").Value, "Ciclistas nas montanhas", null, isDecorative: false).IsSuccess.ShouldBeTrue();
 
         // Act
@@ -642,14 +603,14 @@ public sealed class PublicMediaImageTests
         copy.Tags.ShouldBe(image.Tags);
         copy.ResponsiveVariants.ShouldBe(image.ResponsiveVariants);
         copy.AccessibilityTexts.ShouldBe(image.AccessibilityTexts);
-        copy.TourLinks.Select(link => link.CatalogTourId).ShouldBe([first, second]);
+        copy.TourLinks.ShouldBe(image.TourLinks);
     }
 
     [Fact]
     public void Changing_a_copy_leaves_the_original_image_unchanged()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var copy = image.Copy();
 
         // Act
@@ -663,27 +624,27 @@ public sealed class PublicMediaImageTests
     }
 
     [Fact]
-    public void A_copy_for_a_tour_keeps_only_that_tours_placement()
+    public void A_copy_for_a_tour_keeps_only_the_link_to_that_tour()
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
-        var placement = new MediaImageTourLink(tourId, 4, false);
-        var image = PublicMediaImageTestFactory.CreateGalleryImage([new MediaImageTourLink(Guid.CreateVersion7(), 1, true), placement]);
+        var link = new MediaImageTourLink(tourId);
+        var image = PublicMediaImageTestFactory.CreateGalleryImage([new MediaImageTourLink(Guid.CreateVersion7()), link]);
 
         // Act
         var copy = image.CopyForTour(tourId);
 
         // Assert
         copy.Id.ShouldBe(image.Id);
-        copy.TourLinks.ShouldHaveSingleItem().ShouldBe(placement);
+        copy.TourLinks.ShouldHaveSingleItem().ShouldBe(link);
         image.TourLinks.Count.ShouldBe(2);
     }
 
     [Fact]
-    public void An_image_cannot_be_copied_for_a_tour_it_is_not_placed_in()
+    public void An_image_cannot_be_copied_for_a_tour_it_does_not_belong_to()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var copy = () => image.CopyForTour(Guid.CreateVersion7());

@@ -17,8 +17,8 @@ public sealed class PublicGalleryEndpointTests
         var tours = new TestCatalogTourReadModelStore();
         await tours.UpsertDraft(new CatalogTourDraftReadModel(tourId, Guid.CreateVersion7(), "ALBUM-1", "Camino Norte", "camino-norte", true, 1, TimeProvider.System.GetUtcNow()), ct);
         var photos = new TestPublicMediaImageStore();
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, false);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 1, true);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First");
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(tourId, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         await photos.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         await photos.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         await tours.PlaceGallery(tourId, [first.Id, cover.Id], cover.Id, ct);

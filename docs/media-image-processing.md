@@ -104,7 +104,7 @@ An upload, a processing run and a description review each save once. A save that
 | What changed first | What detects it |
 | --- | --- |
 | The same image, such as a review during processing | The version of the stored image |
-| The place in the tour gallery, or an identical upload | The unique indexes on the photo order, the cover, the placement sequence and the fingerprint |
+| The place in the tour gallery, or an identical upload | The unique indexes on the placement sequence and the fingerprint |
 | The publication of the tour, for an editor who cannot publish | The publication revision of the tour stream. See [Catalog](bounded-contexts/Catalog.md#gallery-permission-and-publication) |
 
 An upload, a draft or a review answers `409`, and the page keeps the typed text and asks the person to try again. When

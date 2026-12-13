@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ViajantesTurismo.Catalog.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212235607_InitialCatalog : Migration
+public partial class _20261213000749_InitialCatalog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -376,9 +376,7 @@ public partial class _20261212235607_InitialCatalog : Migration
             columns: table => new
             {
                 CatalogTourId = table.Column<Guid>(type: "uuid", nullable: false),
-                PublicMediaImageId = table.Column<Guid>(type: "uuid", nullable: false),
-                DisplayOrder = table.Column<int>(type: "integer", nullable: false),
-                IsCover = table.Column<bool>(type: "boolean", nullable: false)
+                PublicMediaImageId = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
             {
@@ -489,17 +487,9 @@ public partial class _20261212235607_InitialCatalog : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
-            name: "UX_PublicMediaImageTourLinks_CatalogTourId_Cover",
+            name: "IX_PublicMediaImageTourLinks_CatalogTourId",
             table: "PublicMediaImageTourLinks",
-            column: "CatalogTourId",
-            unique: true,
-            filter: "\"IsCover\" = TRUE");
-
-        migrationBuilder.CreateIndex(
-            name: "UX_PublicMediaImageTourLinks_CatalogTourId_DisplayOrder",
-            table: "PublicMediaImageTourLinks",
-            columns: new[] { "CatalogTourId", "DisplayOrder" },
-            unique: true);
+            column: "CatalogTourId");
 
         migrationBuilder.CreateIndex(
             name: "IX_transport_messages_ConsumerName_EventId",

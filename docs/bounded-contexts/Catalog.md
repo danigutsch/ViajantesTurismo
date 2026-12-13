@@ -368,6 +368,8 @@ Planned/evolving domain events:
   24 choices and their match count. An optional set of selected IDs supports loading a chosen
   page and searching for a cover within the editor's current selection. Choices expose only a
   label and one ready preview rendition, using the Management media proxy for the image.
+  The photos of the applied gallery come first, in its order, and the other photos follow in the
+  order of their upload. The photo list and the review queue of the tour use the same order.
 - The management `PUT /api/v1/catalog/tours/{id}/gallery-editor` accepts the editor's complete
   photo order and optional cover using the observed stream revision and accepted placement
   sequence. Catalog write permission is required, and edits to a published tour also require

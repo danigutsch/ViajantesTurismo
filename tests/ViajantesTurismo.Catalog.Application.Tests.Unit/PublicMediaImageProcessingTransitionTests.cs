@@ -64,7 +64,7 @@ public sealed class PublicMediaImageProcessingTransitionTests
     public void Failing_processing_is_rejected_while_existing_public_variants_are_retained()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true);
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
 
         // Act
         var result = image.FailProcessing();

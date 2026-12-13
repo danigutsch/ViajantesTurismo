@@ -4,6 +4,7 @@ using SharedKernel.InputNormalization;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain.Media;
+using ViajantesTurismo.Catalog.Infrastructure.Media;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
 
@@ -49,9 +50,9 @@ internal sealed class EfCatalogGalleryPhotoOptionsQuery(CatalogDbContext dbConte
         }
 
         var total = await photos.CountAsync(ct).ConfigureAwait(false);
+        var gallery = await dbContext.ReadGalleryOrder(catalogTourId, ct).ConfigureAwait(false);
         var page = await photos
-            .OrderBy(image => image.TourLinks.Where(link => link.CatalogTourId == catalogTourId).Min(link => link.DisplayOrder))
-            .ThenBy(image => image.Id)
+            .InGalleryOrder(gallery)
             .Take(Math.Clamp(request.Limit, 1, CatalogGalleryPhotoOptionsRequest.MaxPageSize))
             .Select(image => new
             {

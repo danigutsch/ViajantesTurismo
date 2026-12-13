@@ -18,7 +18,7 @@ public sealed class CatalogAuthoredGalleryReadPostgreSqlTests(HostedTestFixture 
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
         var photos = Enumerable.Range(0, 27).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
-            tour.Id, $"source-{index}.jpg", $"public-{index}.jpg", $"sha256:{index}", $"Photo {index}", index, index == 0)).ToArray();
+            tour.Id, $"source-{index}.jpg", $"public-{index}.jpg", $"sha256:{index}", $"Photo {index}")).ToArray();
         scenario.Database.PublicMediaImages.AddRange(photos);
         await scenario.Database.SaveChangesAsync(ct);
         var published = await scenario.Writer.Publish(tour.Id, 2, ct);

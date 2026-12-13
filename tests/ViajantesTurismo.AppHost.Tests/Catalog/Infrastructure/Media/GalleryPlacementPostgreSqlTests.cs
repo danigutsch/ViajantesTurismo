@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.Testing;
-using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
 using ViajantesTurismo.Catalog.Infrastructure.Tours;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
-using ViajantesTurismo.Catalog.Infrastructure.Media;
 
 namespace ViajantesTurismo.AppHost.Tests.Catalog.Infrastructure.Media;
 
@@ -34,36 +32,6 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
     }
 
     [Fact]
-    public async Task Store_translates_gallery_placement_unique_constraints()
-    {
-        // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var tourId = Guid.CreateVersion7();
-        await Scenario.MigrateToLatest(ct);
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
-        await using var firstContext = Scenario.CreateDbContext();
-        await new EfPublicMediaImageStore(firstContext).Upsert(first, GalleryEditPermit.Unrestricted, ct);
-        var indexNames = await Scenario.GetGalleryIndexNames(ct);
-
-        // Assert
-        indexNames.Count.ShouldBe(2);
-        indexNames.ShouldContain(PublicMediaImageSchema.GalleryCoverUniqueIndex);
-        indexNames.ShouldContain(PublicMediaImageSchema.GalleryDisplayOrderUniqueIndex);
-
-        // Act and assert display-order conflict.
-        var displayOrderConflict = PublicMediaImageTestFactory.CreateReadyImage(tourId, "conflict-order.jpg", "conflict-order-640.jpg", "sha256:order", "Order", 0, false);
-        await using var displayOrderContext = Scenario.CreateDbContext();
-        Func<Task> saveDisplayOrderConflict = () => new EfPublicMediaImageStore(displayOrderContext).Upsert(displayOrderConflict, GalleryEditPermit.Unrestricted, ct).AsTask();
-        await saveDisplayOrderConflict.ShouldThrow<MediaGalleryPlacementConflictException>();
-
-        // Act and assert cover conflict.
-        var coverConflict = PublicMediaImageTestFactory.CreateReadyImage(tourId, "conflict-cover.jpg", "conflict-cover-640.jpg", "sha256:cover", "Cover", 2, true);
-        await using var coverContext = Scenario.CreateDbContext();
-        Func<Task> saveCoverConflict = () => new EfPublicMediaImageStore(coverContext).Upsert(coverConflict, GalleryEditPermit.Unrestricted, ct).AsTask();
-        await saveCoverConflict.ShouldThrow<MediaGalleryPlacementConflictException>();
-    }
-
-    [Fact]
     public async Task Public_album_pages_use_reviewed_localized_placements_and_a_visible_tour()
     {
         // Arrange
@@ -77,12 +45,12 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         var english = PublicContentCultures.EnglishUnitedStates;
         var portuguese = PublicContentCultures.PortugueseBrazil;
         var photos = Enumerable.Range(0, 26).Select(order => PublicMediaImageTestFactory.CreateReadyImage(
-            tourId, $"source-{order}.jpg", $"variant-{order}.jpg", $"sha256:{order}", $"Photo {order}", order, order == 1)).ToArray();
+            tourId, $"source-{order}.jpg", $"variant-{order}.jpg", $"sha256:{order}", $"Photo {order}")).ToArray();
         photos[0].SetReviewedAccessibilityText(portuguese, "Ciclistas", "Primeira foto", false).IsSuccess.ShouldBeTrue();
         photos[1].SetDraftAccessibilityText(portuguese, "Draft alt", "Draft caption").IsSuccess.ShouldBeTrue();
-        var draftPhoto = PublicMediaImageTestFactory.CreateReadyImage(draftId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Draft tour", 0, true);
-        var retiredPhoto = PublicMediaImageTestFactory.CreateReadyImage(retiredId, "retired.jpg", "retired-640.jpg", "sha256:retired", "Retired tour", 0, true);
-        var failedPhoto = PublicMediaImageTestFactory.CreateFailedImage(tourId, 26);
+        var draftPhoto = PublicMediaImageTestFactory.CreateReadyImage(draftId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Draft tour");
+        var retiredPhoto = PublicMediaImageTestFactory.CreateReadyImage(retiredId, "retired.jpg", "retired-640.jpg", "sha256:retired", "Retired tour");
+        var failedPhoto = PublicMediaImageTestFactory.CreateFailedImage(tourId);
         context.CatalogTourReadModels.AddRange(
             new()
             {
@@ -157,11 +125,11 @@ public sealed class GalleryPlacementPostgreSqlTests(HostedTestFixture shared) : 
         await Scenario.MigrateToLatest(ct);
         await using var context = Scenario.CreateDbContext();
         var tourId = Guid.CreateVersion7();
-        var visible = PublicMediaImageTestFactory.CreateReadyImage(tourId, "visible.jpg", "visible-640.jpg", "sha256:visible", "Tour photo", 0, true);
-        var excluded = PublicMediaImageTestFactory.CreateReadyImage(tourId, "excluded.jpg", "excluded-640.jpg", "sha256:excluded", "Unselected photo", 1, false);
-        var draft = PublicMediaImageTestFactory.CreateReadyImage(tourId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Previous photo text", 2, false);
-        var decorative = PublicMediaImageTestFactory.CreateReadyImage(tourId, "decorative.jpg", "decorative-640.jpg", "sha256:decorative", "Previous photo text", 3, false);
-        var undescribed = PublicMediaImageTestFactory.CreateReadyImage(tourId, "undescribed.jpg", "undescribed-640.jpg", "sha256:undescribed", "Previous photo text", 4, false);
+        var visible = PublicMediaImageTestFactory.CreateReadyImage(tourId, "visible.jpg", "visible-640.jpg", "sha256:visible", "Tour photo");
+        var excluded = PublicMediaImageTestFactory.CreateReadyImage(tourId, "excluded.jpg", "excluded-640.jpg", "sha256:excluded", "Unselected photo");
+        var draft = PublicMediaImageTestFactory.CreateReadyImage(tourId, "draft.jpg", "draft-640.jpg", "sha256:draft", "Previous photo text");
+        var decorative = PublicMediaImageTestFactory.CreateReadyImage(tourId, "decorative.jpg", "decorative-640.jpg", "sha256:decorative", "Previous photo text");
+        var undescribed = PublicMediaImageTestFactory.CreateReadyImage(tourId, "undescribed.jpg", "undescribed-640.jpg", "sha256:undescribed", "Previous photo text");
         var language = PublicContentCultures.Supported.Default;
         draft.SetDraftAccessibilityText(language, "Awaiting review", null).IsSuccess.ShouldBeTrue();
         decorative.SetReviewedAccessibilityText(language, null, null, isDecorative: true).IsSuccess.ShouldBeTrue();

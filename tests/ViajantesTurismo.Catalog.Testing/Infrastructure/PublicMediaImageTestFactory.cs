@@ -9,9 +9,7 @@ public static class PublicMediaImageTestFactory
         string sourceName,
         string variantName,
         string checksum,
-        string altText,
-        int displayOrder,
-        bool isCover)
+        string altText)
     {
         var result = PublicMediaImage.Create(
             new PublicMediaImageMetadata
@@ -27,12 +25,12 @@ public static class PublicMediaImageTestFactory
             },
             [new MediaImageResponsiveVariant(variantName, 640, 427, "image/jpeg", 1024)],
             ["catalog"],
-            [new MediaImageTourLink(tourId, displayOrder, isCover)]);
+            [new MediaImageTourLink(tourId)]);
 
         return result.Value;
     }
 
-    public static PublicMediaImage CreateFailedImage(Guid tourId, int displayOrder = 2)
+    public static PublicMediaImage CreateFailedImage(Guid tourId)
     {
         var result = PublicMediaImage.Create(
             new PublicMediaImageMetadata
@@ -48,7 +46,7 @@ public static class PublicMediaImageTestFactory
             },
             [new MediaImageResponsiveVariant("failed-640.jpg", 640, 427, "image/jpeg", 1024)],
             ["failed"],
-            [new MediaImageTourLink(tourId, displayOrder, false)]);
+            [new MediaImageTourLink(tourId)]);
 
         return result.Value;
     }

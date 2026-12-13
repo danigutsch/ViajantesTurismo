@@ -4,7 +4,7 @@ using ViajantesTurismo.Catalog.Domain.PublicContent;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.DomainRules;
 
-/// <summary>Verifies the metadata rules, gallery ordering and localized accessibility rules of public media images.</summary>
+/// <summary>Verifies the metadata rules, tour links and localized accessibility rules of public media images.</summary>
 [Trait(SharedKernel.Testing.TestTraitNames.CapabilityName, TestTraits.MediaCapability)]
 public sealed class PublicMediaImageCreationRuleTests
 {
@@ -93,28 +93,23 @@ public sealed class PublicMediaImageCreationRuleTests
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["Tags"].ShouldBe(["Tags cannot contain blank values."]);
     }
 
-    [Theory]
-    [InlineData(true, 0, "Tour links require a tour id and non-negative display order.")]
-    [InlineData(false, -1, "Tour links require a tour id and non-negative display order.")]
-    public void Image_requires_tour_links_with_a_tour_and_a_non_negative_position(bool emptyTourId, int displayOrder, string message)
+    [Fact]
+    public void Image_requires_tour_links_with_a_tour()
     {
-        // Arrange
-        var link = new MediaImageTourLink(emptyTourId ? Guid.Empty : PublicMediaImageRuleTestData.TourId, displayOrder, false);
-
         // Act
-        var result = PublicMediaImageRuleTestData.Create(tourLinks: [link]);
+        var result = PublicMediaImageRuleTestData.Create(tourLinks: [new MediaImageTourLink(Guid.Empty)]);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["TourLinks"].ShouldBe([message]);
+        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull()["TourLinks"].ShouldBe(["Tour links require a tour id."]);
     }
 
     [Fact]
     public void Image_cannot_be_linked_to_the_same_tour_twice()
     {
         // Arrange
-        var first = new MediaImageTourLink(PublicMediaImageRuleTestData.TourId, 0, true);
-        var second = new MediaImageTourLink(PublicMediaImageRuleTestData.TourId, 1, false);
+        var first = new MediaImageTourLink(PublicMediaImageRuleTestData.TourId);
+        var second = new MediaImageTourLink(PublicMediaImageRuleTestData.TourId);
 
         // Act
         var result = PublicMediaImageRuleTestData.Create(tourLinks: [first, second]);
@@ -132,7 +127,7 @@ public sealed class PublicMediaImageCreationRuleTests
     public void Responsive_variant_lookup_finds_nothing_for_a_non_positive_width_or_blank_content_type(int width, string contentType)
     {
         // Arrange
-        var image = PublicMediaImageRuleTestData.CreateLinked(0, true);
+        var image = PublicMediaImageRuleTestData.CreateLinked();
 
         // Act
         var variant = image.FindResponsiveVariant(width, contentType);
@@ -146,7 +141,7 @@ public sealed class PublicMediaImageCreationRuleTests
     public void Gallery_hides_a_translation_until_it_is_reviewed()
     {
         // Arrange
-        var image = PublicMediaImageRuleTestData.CreateLinked(0, true);
+        var image = PublicMediaImageRuleTestData.CreateLinked();
         var drafted = image.SetDraftAccessibilityText(PublicContentCultures.PortugueseBrazil, "Ciclistas nas montanhas", null);
 
         // Act
@@ -165,7 +160,7 @@ public sealed class PublicMediaImageCreationRuleTests
     public void Draft_accessibility_text_without_alt_text_is_rejected_and_leaves_the_image_unchanged()
     {
         // Arrange
-        var image = PublicMediaImageRuleTestData.CreateLinked(0, true);
+        var image = PublicMediaImageRuleTestData.CreateLinked();
 
         // Act
         var result = image.SetDraftAccessibilityText(PublicContentCultures.EnglishUnitedStates, " ", null);

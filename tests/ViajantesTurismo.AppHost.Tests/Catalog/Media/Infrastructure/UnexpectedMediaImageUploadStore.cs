@@ -7,10 +7,6 @@ namespace ViajantesTurismo.AppHost.Tests.Catalog.Media.Infrastructure;
 internal sealed class UnexpectedMediaImageUploadStore : IMediaImageUploadStore
 {
     /// <inheritdoc />
-    public ValueTask<int> CountByTour(Guid catalogTourId, CancellationToken ct) =>
-        throw new InvalidOperationException("Image metadata is not expected when scanning fails.");
-
-    /// <inheritdoc />
     public ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct) =>
         throw new InvalidOperationException("Image metadata is not expected when scanning fails.");
 

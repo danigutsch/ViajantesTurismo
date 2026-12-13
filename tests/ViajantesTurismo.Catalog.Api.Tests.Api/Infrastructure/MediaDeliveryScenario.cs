@@ -65,9 +65,7 @@ internal sealed class MediaDeliveryScenario : IAsyncDisposable
             "stream-source.jpg",
             ObjectKey,
             "sha256:stream",
-            "Stream image",
-            displayOrder: 0,
-            isCover: true);
+            "Stream image");
         var mediaStore = new TestPublicMediaImageStore();
         await mediaStore.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await tourStore.PlaceGallery(tourId, [image.Id], image.Id, TestContext.Current.CancellationToken);

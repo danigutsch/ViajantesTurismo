@@ -34,17 +34,6 @@ internal sealed class StubPublicMediaImageStore : IPublicMediaImageStore
     public ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         throw new NotSupportedException();
 
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-
-        return ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(
-            catalogTourIds.Distinct().ToDictionary(tourId => tourId, _ => (IReadOnlyList<PublicMediaImage>)[]));
-    }
-
     /// <summary>Always returns an empty list.</summary>
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct)
     {

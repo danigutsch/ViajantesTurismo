@@ -24,7 +24,7 @@ public sealed class ImageReviewPreconditionEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var images = new TestPublicMediaImageStore();
         var objects = MediaObjectStoreTestFactory.Create();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders");
         await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:one");
         await using var factory = CatalogApiTestHost.Create(images, objects, new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", null)));
@@ -69,7 +69,7 @@ public sealed class ImageReviewPreconditionEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var images = new TestPublicMediaImageStore();
         var objects = MediaObjectStoreTestFactory.Create();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders");
         await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:one");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Riders at dawn", null));
@@ -98,7 +98,7 @@ public sealed class ImageReviewPreconditionEndpointTests
         var ct = TestContext.Current.CancellationToken;
         var images = new TestPublicMediaImageStore();
         var objects = MediaObjectStoreTestFactory.Create();
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "Riders");
         var stored = await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:one");
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Generated", null))

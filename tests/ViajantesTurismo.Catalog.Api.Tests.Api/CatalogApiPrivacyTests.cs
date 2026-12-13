@@ -85,7 +85,7 @@ public sealed class CatalogApiPrivacyTests
             TestContext.Current.CancellationToken);
         var imageStore = new TestPublicMediaImageStore();
         await imageStore.Upsert(
-            PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:privacy", "Cyclists", 0, true),
+            PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:privacy", "Cyclists"),
             GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tourStore, new TestPublicContentStore(), imageStore);
         using var client = factory.CreateClient();

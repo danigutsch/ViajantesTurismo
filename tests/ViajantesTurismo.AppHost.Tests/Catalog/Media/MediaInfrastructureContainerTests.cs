@@ -81,7 +81,7 @@ public sealed class MediaInfrastructureContainerTests(MediaInfrastructureContain
             "image/jpeg",
             content.Length,
             "Test image",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);

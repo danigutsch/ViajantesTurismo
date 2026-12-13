@@ -26,7 +26,7 @@ public sealed class CatalogPendingImageReviewEndpointTests
         for (var index = 0; index < imageCount; index++)
         {
             var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, $"source-{index}.jpg", $"variant-{index}.jpg",
-                $"sha256:review-{index}", $"Image {index}", index, isCover: index == 0);
+                $"sha256:review-{index}", $"Image {index}");
             if (index == imageCount - 1)
             {
                 var language = ContentCulture.Restore(PublicContentLanguageTags.PortugueseBrazil);

@@ -37,7 +37,7 @@ internal sealed class PhotoCreditReviewScenario
     public static async Task<PhotoCreditReviewScenario> WithImage()
     {
         var image = ReadyImages.CreateReadyImage(
-            Guid.CreateVersion7(), "gallery/credit-source.jpg", "gallery/credit-640.jpg", "sha256:credit", "Reviewed photo", 0, true);
+            Guid.CreateVersion7(), "gallery/credit-source.jpg", "gallery/credit-640.jpg", "sha256:credit", "Reviewed photo");
         var scenario = new PhotoCreditReviewScenario(image.Id);
         await scenario.images.Upsert(image, GalleryEditPermit.Unrestricted, CancellationToken.None);
         return scenario;

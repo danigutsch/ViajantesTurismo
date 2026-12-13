@@ -92,7 +92,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
         var intake = IntakeTestSetup.CreateIntake(objectStore, imageStore, scanner);
         var request = new MediaImageUploadIntakeRequest(
             Guid.CreateVersion7(), stream, "photo.jpg", "image/jpeg", content.LongLength,
-            "Cyclists in the mountains", [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            "Cyclists in the mountains", [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -253,7 +253,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     {
         // Arrange
         var content = CatalogTestImages.CreateJpeg(64, 32);
-        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, isCover: true);
+        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var uploads = new ExistingImageUploadStore(existing);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var outbox = new CapturingIntegrationEventOutbox();
@@ -306,7 +306,7 @@ public sealed class MediaImageUploadIntakeHardeningTests
     {
         // Arrange
         var content = CatalogTestImages.CreateJpeg(64, 32);
-        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, isCover: true);
+        var existing = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7());
         var uploads = new ExistingImageUploadStore(existing);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var outbox = new CapturingIntegrationEventOutbox();

@@ -17,7 +17,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
         var other = await scenario.SeedDraft("patagonia-2026", ct);
-        var foreign = await scenario.AddPhoto(other.CatalogTourId, 0, isCover: false, ct);
+        var foreign = await scenario.AddPhoto(other.CatalogTourId, ct);
 
         // Act
         var result = await scenario.Service.QueueGallery(tour.CatalogTourId, [foreign], null, 1, 0, canPublish: true, ct);
@@ -36,7 +36,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
         var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], photo, 1, 0, canPublish: true, ct);
         scenario.ReadModel.FailNextGalleryProjection = true;
         Func<Task> apply = async () => await scenario.Service.ApplyGalleryIntents(tour.CatalogTourId, queued.Value, ct);
@@ -98,8 +98,8 @@ public sealed class CatalogTourGalleryAuthoringTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var first = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var second = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
+        var first = await scenario.AddPhoto(tour.CatalogTourId, ct);
+        var second = await scenario.AddPhoto(tour.CatalogTourId, ct);
 
         // Act
         var result = await scenario.Service.QueueGallery(tour.CatalogTourId, [second, first], second, 1, 0, canPublish: false, ct);
@@ -144,7 +144,7 @@ public sealed class CatalogTourGalleryAuthoringTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
         var earlier = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], null, 1, 0, canPublish: true, ct);
 
         // Act
@@ -165,8 +165,8 @@ public sealed class CatalogTourGalleryAuthoringTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
-        var outside = await scenario.AddPhoto(tour.CatalogTourId, 1, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
+        var outside = await scenario.AddPhoto(tour.CatalogTourId, ct);
 
         // Act
         var result = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], outside, 1, 0, canPublish: true, ct);

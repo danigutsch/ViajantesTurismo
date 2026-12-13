@@ -49,8 +49,8 @@ internal sealed class CatalogGalleryWriteScenario(
         var events = new TestEventStore();
         events.SeedTour(tour);
         var images = new TestPublicMediaImageStore();
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tourId, "first.jpg", "first-640.jpg", "sha256:first", "First");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tourId, "second.jpg", "second-640.jpg", "sha256:second", "Second");
         await images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         await images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         return new CatalogGalleryWriteScenario(tours, images, tourId, first.Id, second.Id, new CatalogGalleryWriteIntentStore(), events);

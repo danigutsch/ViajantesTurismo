@@ -20,7 +20,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
         await scenario.Images.Upsert(cover, GalleryEditPermit.Unrestricted, ct);
         await scenario.PlaceGallery(tour.Id, [cover.Id], cover.Id, canPublish: false, ct);
         using var blue = new MagickImage(MagickColors.Blue, 64, 32);
@@ -138,7 +138,7 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedDraft(ct);
-        var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced", 0, true);
+        var unplaced = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "unplaced.jpg", "unplaced-640.jpg", "sha256:unplaced", "Unplaced");
         await scenario.Images.Upsert(unplaced, GalleryEditPermit.Unrestricted, ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
@@ -160,6 +160,6 @@ public sealed class GalleryUploadPlacementPostgreSqlTests(HostedTestFixture shar
         projected.ShouldNotBeNull().GalleryPhotoIds.ShouldBe([request.MediaImageId]);
         projected.GalleryCoverId.ShouldBeNull();
         projected.StreamVersion.ShouldBe(2);
-        linked.Select(photo => photo.Id).ShouldBe([unplaced.Id, request.MediaImageId]);
+        linked.Select(photo => photo.Id).ShouldBe([request.MediaImageId, unplaced.Id]);
     }
 }

@@ -33,9 +33,5 @@ internal sealed class ReviewOnImageReadStore(
         await inner.GetNextPendingReviewByTour(catalogTourId, ct);
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds, CancellationToken ct) => await inner.ListByTours(catalogTourIds, ct);
-
-    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct) => await inner.ListReferencedObjectKeys(ct);
 }

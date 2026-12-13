@@ -18,10 +18,10 @@ public sealed class CatalogGalleryPhotoCreditReadPostgreSqlTests(HostedTestFixtu
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
-        var approved = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "approved.jpg", "approved-640.jpg", "sha256:approved", "Approved", 2, false);
-        var recorded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "recorded.jpg", "recorded-640.jpg", "sha256:recorded", "Recorded", 3, false);
+        var cover = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "cover.jpg", "cover-640.jpg", "sha256:cover", "Cover");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second");
+        var approved = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "approved.jpg", "approved-640.jpg", "sha256:approved", "Approved");
+        var recorded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "recorded.jpg", "recorded-640.jpg", "sha256:recorded", "Recorded");
         scenario.Database.PublicMediaImages.AddRange(cover, second, approved, recorded);
         await scenario.Database.SaveChangesAsync(ct);
         await scenario.PlaceGallery(tour.Id, [cover.Id, second.Id, approved.Id, recorded.Id], cover.Id, canPublish: false, ct);

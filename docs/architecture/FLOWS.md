@@ -187,8 +187,9 @@ starts from the edited stream.
 
 Catalog can append a gallery order and cover snapshot or record a terminal placement rejection.
 Snapshot replay tracks gallery position and stream revision. A rejection advances only the
-stream revision. Upload acceptance commits the legacy media links and queues its placement in
-the same transaction. Public reads continue to use the legacy links during the transition.
+stream revision. Upload acceptance commits the link between the photo and its tour, and queues the
+placement in the same transaction. The link has no order and no cover. The gallery of the tour has
+them, and public reads and the photo lists of Management use it.
 
 <!-- doc-fact:catalog-tour-events:start -->
 - current-event: `CatalogTourDraftCreated`

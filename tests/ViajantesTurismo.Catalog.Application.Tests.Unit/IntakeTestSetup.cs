@@ -24,5 +24,5 @@ internal static class IntakeTestSetup
             contentType,
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 }

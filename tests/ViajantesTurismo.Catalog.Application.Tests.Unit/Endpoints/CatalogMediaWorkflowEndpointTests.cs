@@ -103,7 +103,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
     }
 
     [Fact]
-    public async Task Upload_of_a_valid_image_creates_the_tour_photo_as_its_cover()
+    public async Task Upload_of_a_valid_image_creates_a_photo_of_the_tour()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -121,7 +121,7 @@ public sealed class CatalogMediaWorkflowEndpointTests
         var stored = tourImages.ShouldHaveSingleItem();
         stored.Id.ShouldBe(created.ShouldNotBeNull().Id);
         stored.AltText.ShouldBe("Riders on a mountain pass");
-        stored.IsCoverForTour(scenario.TourId).ShouldBeTrue();
+        stored.BelongsToTour(scenario.TourId).ShouldBeTrue();
         response.Headers.Location.ShouldNotBeNull().OriginalString.ShouldBe($"/catalog/media/images/{stored.Id}");
     }
 

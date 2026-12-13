@@ -6,29 +6,13 @@ namespace ViajantesTurismo.Catalog.Application.Tests.Unit;
 /// <summary>Builds valid <c>PublicMediaImage</c> instances for tests.</summary>
 internal static class PublicMediaImageTestFactory
 {
-    /// <summary>Creates a ready image linked to the tour, generating the image identifier when omitted.</summary>
-    public static PublicMediaImage CreateImage(
-        Guid tourId,
-        int displayOrder,
-        bool isCover,
-        Guid? imageId = null,
-        string altText = "Cyclists in the mountains")
-    {
-        return CreateImage(tourId, imageId ?? Guid.CreateVersion7(), displayOrder, isCover, altText);
-    }
-
-    /// <summary>Creates a ready image with one responsive variant linked to the tour.</summary>
-    public static PublicMediaImage CreateImage(
-        Guid tourId,
-        Guid imageId,
-        int displayOrder,
-        bool isCover,
-        string altText = "Cyclists in the mountains")
+    /// <summary>Creates a ready image with one responsive variant linked to the tour, generating the image identifier when omitted.</summary>
+    public static PublicMediaImage CreateImage(Guid tourId, Guid? imageId = null, string altText = "Cyclists in the mountains")
     {
         var result = PublicMediaImage.Create(
             new PublicMediaImageMetadata
             {
-                Id = imageId,
+                Id = imageId ?? Guid.CreateVersion7(),
                 SourceObjectKey = "media/source.jpg",
                 Checksum = "sha256:abc",
                 ContentType = "image/jpeg",
@@ -39,12 +23,12 @@ internal static class PublicMediaImageTestFactory
             },
             [new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)],
             ["mountain"],
-            [new MediaImageTourLink(tourId, displayOrder, isCover)]);
+            [new MediaImageTourLink(tourId)]);
 
         return result.Value;
     }
 
-    /// <summary>Creates a ready image with two renditions, a caption and the given gallery placements.</summary>
+    /// <summary>Creates a ready image with two renditions, a caption and the given tours.</summary>
     public static PublicMediaImage CreateGalleryImage(IReadOnlyList<MediaImageTourLink> tourLinks) =>
         PublicMediaImage.Create(
             new PublicMediaImageMetadata
@@ -83,7 +67,7 @@ internal static class PublicMediaImageTestFactory
             },
             [],
             ["test"],
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         return result.Value;
     }
@@ -108,7 +92,7 @@ internal static class PublicMediaImageTestFactory
             [new MediaImageResponsiveVariant(variantUri.AbsolutePath.TrimStart('/'), 640, 427, "image/jpeg", 1024)]);
     }
 
-    /// <summary>Creates an image with the given status and variants, linked as cover to the tour.</summary>
+    /// <summary>Creates an image with the given status and variants, linked to the tour.</summary>
     public static PublicMediaImage CreateImageWithVariants(
         Guid tourId,
         Guid imageId,
@@ -129,7 +113,7 @@ internal static class PublicMediaImageTestFactory
             },
             variants,
             ["mountain"],
-            [new MediaImageTourLink(tourId, 0, true)]);
+            [new MediaImageTourLink(tourId)]);
 
         return result.Value;
     }

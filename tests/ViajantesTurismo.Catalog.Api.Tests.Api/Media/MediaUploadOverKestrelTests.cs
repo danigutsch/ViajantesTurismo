@@ -19,7 +19,7 @@ public sealed class MediaUploadOverKestrelTests
     [Theory]
     [InlineData(0)]
     [InlineData(803)]
-    public async Task Upload_keeps_gallery_placement_without_loading_the_collection(int existingCount)
+    public async Task Upload_links_the_photo_to_its_tour_without_loading_the_other_photos(int existingCount)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -27,12 +27,12 @@ public sealed class MediaUploadOverKestrelTests
         for (var order = 0; order < existingCount; order++)
         {
             var image = PublicMediaImageTestFactory.CreateReadyImage(scenario.TourId, "source.jpg", "preview.jpg",
-                "sha256:seed", "Existing photo", order, isCover: order == 0);
+                "sha256:seed", "Existing photo");
             await scenario.MediaStore.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         }
 
         var unrelated = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "other.jpg", "other-preview.jpg",
-            "sha256:unrelated", "Other tour's photo", 0, isCover: true);
+            "sha256:unrelated", "Other tour's photo");
         await scenario.MediaStore.Upsert(unrelated, GalleryEditPermit.Unrestricted, ct);
         using var form = new MultipartFormDataContent();
         form.Add(MultipartPayload.FilePart(MediaUploadKestrelScenario.Png, "image/png"), "file", "tour.png");
@@ -46,10 +46,8 @@ public sealed class MediaUploadOverKestrelTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var stored = await scenario.MediaStore.GetImage(created.ShouldNotBeNull().Id, ct);
-        var placement = stored.ShouldNotBeNull().TourLinks.ShouldHaveSingleItem();
-        placement.CatalogTourId.ShouldBe(scenario.TourId);
-        placement.DisplayOrder.ShouldBe(existingCount);
-        placement.IsCover.ShouldBe(existingCount == 0);
+        var link = stored.ShouldNotBeNull().TourLinks.ShouldHaveSingleItem();
+        link.CatalogTourId.ShouldBe(scenario.TourId);
         scenario.MediaStore.ListByTourCallCount.ShouldBe(0);
     }
 

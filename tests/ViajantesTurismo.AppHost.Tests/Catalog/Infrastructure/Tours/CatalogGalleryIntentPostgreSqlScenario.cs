@@ -173,7 +173,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
     public async Task<(Guid IntentId, long Sequence)> QueuePhoto(Guid tourId, CancellationToken ct)
     {
         var filename = $"{tourId:N}.jpg";
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture", 0, true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tourId, filename, filename, $"sha256:{tourId:N}", "Fixture");
         await Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var sequence = (await Writer.QueueGallery(tourId, [photo.Id], photo.Id, 1, 0, canPublish: false, ct)).Value;
         var intent = await Intents.GetIntent(tourId, sequence, ct);
@@ -238,7 +238,6 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
         var services = uploadScope.ServiceProvider;
         var guard = services.GetRequiredService<CatalogGalleryMutationGuard>();
         var permission = await guard.Check([tourId], canPublish: false, ct);
-        var images = await services.GetRequiredService<IPublicMediaImageStore>().ListByTour(tourId, ct);
         var options = Options.Create(new MediaUploadValidationOptions());
         var intake = new MediaImageUploadIntake(
             new MediaUploadValidator(options.Value),
@@ -251,7 +250,7 @@ internal sealed class CatalogGalleryIntentPostgreSqlScenario(
             services.GetRequiredService<TimeProvider>());
         return await intake.Accept(request with
         {
-            TourLinks = [new MediaImageTourLink(tourId, images.Count, images.Count == 0)],
+            TourLinks = [new MediaImageTourLink(tourId)],
             GalleryPermit = permission.Value
         }, ct);
     }

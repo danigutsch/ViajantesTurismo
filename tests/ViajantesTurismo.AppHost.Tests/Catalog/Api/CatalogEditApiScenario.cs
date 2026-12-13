@@ -57,7 +57,7 @@ internal sealed class CatalogEditApiScenario(string connectionString, HttpClient
     /// <summary>Stores a photo whose description waits for a review, and returns its identifier.</summary>
     public async Task<Guid> SeedPendingImage(CancellationToken ct)
     {
-        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(Guid.CreateVersion7(), "one.jpg", "one-640.jpg", "sha256:one", "One");
         await using var database = Open(connectionString);
         var stored = database.PublicMediaImages.Add(image);
         stored.Property(added => added.Version).CurrentValue = 1;

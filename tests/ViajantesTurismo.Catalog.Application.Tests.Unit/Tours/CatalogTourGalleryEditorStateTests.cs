@@ -89,7 +89,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
         var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], photo, 1, 0, canPublish: true, ct);
         var intent = await scenario.Intents.GetIntent(tour.CatalogTourId, 1, ct);
 
@@ -120,7 +120,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
         var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], null, 1, 0, canPublish: false, ct);
         var presentation = new Application.Tours.CatalogTourPresentationUpdate("Andes 2026", "andes-2026", "Ride the Andes.", "", "", "", "");
         var edited = await scenario.Service.UpdatePresentation(tour.CatalogTourId, presentation, 1, ct);
@@ -150,7 +150,7 @@ public sealed class CatalogTourGalleryEditorStateTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new CatalogTourAuthoringScenario();
         var tour = await scenario.SeedDraft("andes-2026", ct);
-        var photo = await scenario.AddPhoto(tour.CatalogTourId, 0, isCover: false, ct);
+        var photo = await scenario.AddPhoto(tour.CatalogTourId, ct);
         var queued = await scenario.Service.QueueGallery(tour.CatalogTourId, [photo], null, 1, 0, canPublish: true, ct);
         await scenario.Retire(tour, ct);
 

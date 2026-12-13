@@ -26,7 +26,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Provider_usage_is_counted_with_only_bounded_token_dimensions(bool hasUsage, long? inputTokens, long? outputTokens, string? reportedCost)
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -94,7 +94,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generated_draft_records_a_persistable_pending_timestamp()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var store = new InMemoryPublicMediaImageStore(image);
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -114,7 +114,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generation_attempt_emits_completion_telemetry_without_private_input()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -149,7 +149,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -176,7 +176,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_invalid_when_language_is_missing()
     {
         // Arrange
-        var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7()));
+        var imageStore = new InMemoryPublicMediaImageStore(PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7()));
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
         var service = new MediaImageAccessibilityDraftService(imageStore, objectStore, generator);
@@ -196,7 +196,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_stores_AI_text_that_requires_human_review()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7(), altText: "Existing alt");
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7(), altText: "Existing alt");
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1, 2, 3], "image/jpeg", "sha256:abc");
@@ -240,7 +240,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_object_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
@@ -261,7 +261,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_source_object_cannot_be_opened()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailNext(ObjectStoreOperation.OpenRead, new IOException("Source unreadable."));
@@ -283,7 +283,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_file_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailNext(ObjectStoreOperation.OpenRead, new FileNotFoundException("Source missing."));
@@ -305,7 +305,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_the_store_does_not_know_the_source_object_key()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailNext(ObjectStoreOperation.OpenRead, new KeyNotFoundException("Source key unknown."));
@@ -328,7 +328,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_not_found_when_source_directory_is_missing()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailNext(ObjectStoreOperation.OpenRead, new DirectoryNotFoundException("Source directory missing."));
@@ -350,7 +350,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_source_object_access_is_denied()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.FailNext(ObjectStoreOperation.OpenRead, new UnauthorizedAccessException("Source denied."));
@@ -372,7 +372,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_invalid_when_location_is_partial()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("Draft alt", null));
@@ -393,7 +393,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_generator_fails()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -415,7 +415,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_unavailable_when_generator_is_misconfigured()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -437,7 +437,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_returns_invalid_when_generated_alt_text_is_empty()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -459,7 +459,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_uses_pt_br_language_tag()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");
@@ -482,7 +482,7 @@ public sealed class MediaImageAccessibilityDraftServiceTests
     public async Task Generate_draft_uses_undetermined_language_tag_for_unknown_language()
     {
         // Arrange
-        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), 0, true, imageId: Guid.CreateVersion7());
+        var image = PublicMediaImageTestFactory.CreateImage(Guid.CreateVersion7(), imageId: Guid.CreateVersion7());
         var imageStore = new InMemoryPublicMediaImageStore(image);
         var objectStore = MediaObjectStoreTestFactory.Create();
         objectStore.Seed(image.SourceObjectKey, [1], "image/jpeg", "sha256:abc");

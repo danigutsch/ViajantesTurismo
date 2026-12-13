@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.Results;
@@ -24,7 +23,7 @@ public sealed class PublicMediaImage
     /// <param name="metadata">The scalar media image metadata.</param>
     /// <param name="responsiveVariants">The public responsive renditions.</param>
     /// <param name="tags">The editorial tags for discovery and grouping.</param>
-    /// <param name="tourLinks">The tour gallery placements.</param>
+    /// <param name="tourLinks">The tours that the image belongs to.</param>
     /// <param name="accessibilityTexts">Optional localized accessibility text review states.</param>
     private PublicMediaImage(
         PublicMediaImageMetadata metadata,
@@ -192,16 +191,6 @@ public sealed class PublicMediaImage
     public IReadOnlyList<PublicMediaImageAccessibilityText> AccessibilityTexts => _accessibilityTexts.AsReadOnly();
 
     /// <summary>
-    /// Gets the image display order within its current tour gallery view.
-    /// </summary>
-    public int DisplayOrder => _tourLinks.Count == 0 ? 0 : _tourLinks.Min(link => link.DisplayOrder);
-
-    /// <summary>
-    /// Gets a value indicating whether the image is a cover image in its current tour gallery view.
-    /// </summary>
-    public bool IsCover => _tourLinks.Any(link => link.IsCover);
-
-    /// <summary>
     /// Gets a value indicating whether the image has public variants that can be shown in the catalog.
     /// </summary>
     public bool HasPublicVariants => ProcessingStatus == MediaImageProcessingStatus.Ready && _responsiveVariants.Count > 0 && HasReviewedAccessibilityText;
@@ -252,7 +241,7 @@ public sealed class PublicMediaImage
     /// <param name="metadata">The scalar media image metadata.</param>
     /// <param name="responsiveVariants">The public responsive renditions.</param>
     /// <param name="tags">The editorial tags for discovery and grouping.</param>
-    /// <param name="tourLinks">The tour gallery placements.</param>
+    /// <param name="tourLinks">The tours that the image belongs to.</param>
     /// <returns>A result containing the media image when valid.</returns>
     public static Result<PublicMediaImage> Create(
         PublicMediaImageMetadata metadata,
@@ -306,22 +295,22 @@ public sealed class PublicMediaImage
     }
 
     /// <summary>
-    /// Returns an independent copy with sanitized text, renditions in sort order, and placements in display order.
+    /// Returns an independent copy with sanitized text and renditions in sort order.
     /// </summary>
     /// <returns>The copied image.</returns>
     public PublicMediaImage Copy() => CopyWith(_tourLinks);
 
     /// <summary>
-    /// Returns an independent copy that keeps only the placement in one tour's gallery.
+    /// Returns an independent copy that keeps only the link to one tour.
     /// </summary>
     /// <param name="catalogTourId">The Catalog tour identifier.</param>
     /// <returns>The copied image.</returns>
-    /// <exception cref="ArgumentException">The image is not placed in the tour's gallery.</exception>
+    /// <exception cref="ArgumentException">The image does not belong to the tour.</exception>
     public PublicMediaImage CopyForTour(Guid catalogTourId)
     {
-        if (!TryGetTourLink(catalogTourId, out var link))
+        if (_tourLinks.Find(link => link.CatalogTourId == catalogTourId) is not { } link)
         {
-            throw new ArgumentException("The image is not placed in the tour's gallery.", nameof(catalogTourId));
+            throw new ArgumentException("The image does not belong to the tour.", nameof(catalogTourId));
         }
 
         return CopyWith([link]);
@@ -346,39 +335,6 @@ public sealed class PublicMediaImage
     public bool BelongsToTour(Guid catalogTourId)
     {
         return _tourLinks.Any(link => link.CatalogTourId == catalogTourId);
-    }
-
-    /// <summary>
-    /// Returns whether this image is the cover image for a Catalog tour.
-    /// </summary>
-    /// <param name="catalogTourId">The Catalog tour identifier.</param>
-    /// <returns><see langword="true" /> when the tour link marks this image as the cover.</returns>
-    public bool IsCoverForTour(Guid catalogTourId)
-    {
-        return TryGetTourLink(catalogTourId, out var link) && link.IsCover;
-    }
-
-    /// <summary>
-    /// Returns the display order for a Catalog tour.
-    /// </summary>
-    /// <param name="catalogTourId">The Catalog tour identifier.</param>
-    /// <returns>The image display order for the tour gallery.</returns>
-    public int GetDisplayOrderForTour(Guid catalogTourId)
-    {
-        return TryGetTourLink(catalogTourId, out var link) ? link.DisplayOrder : int.MaxValue;
-    }
-
-    /// <summary>
-    /// Attempts to get this image's placement for a Catalog tour.
-    /// </summary>
-    /// <param name="catalogTourId">The Catalog tour identifier.</param>
-    /// <param name="link">The tour placement when linked.</param>
-    /// <returns><see langword="true" /> when a placement exists for the requested tour.</returns>
-    public bool TryGetTourLink(Guid catalogTourId, [NotNullWhen(true)] out MediaImageTourLink? link)
-    {
-        link = _tourLinks.FirstOrDefault(tourLink => tourLink.CatalogTourId == catalogTourId);
-
-        return link is not null;
     }
 
     /// <summary>
@@ -466,7 +422,7 @@ public sealed class PublicMediaImage
         SanitizeMetadata(DescribeMetadata(Dimensions, ProcessingStatus)),
         [.. _responsiveVariants.OrderBy(variant => variant.SortOrder)],
         StringSanitizer.SanitizeCollection(_tags),
-        [.. tourLinks.OrderBy(link => link.DisplayOrder)],
+        [.. tourLinks],
         _accessibilityTexts)
     {
         Version = Version
@@ -608,9 +564,9 @@ public sealed class PublicMediaImage
         {
             errors[nameof(TourLinks)] = ["At least one tour link is required."];
         }
-        else if (tourLinks.Any(link => link.CatalogTourId == Guid.Empty || link.DisplayOrder < 0))
+        else if (tourLinks.Any(link => link.CatalogTourId == Guid.Empty))
         {
-            errors[nameof(TourLinks)] = ["Tour links require a tour id and non-negative display order."];
+            errors[nameof(TourLinks)] = ["Tour links require a tour id."];
         }
         else if (tourLinks.Select(link => link.CatalogTourId).Distinct().Count() != tourLinks.Count)
         {

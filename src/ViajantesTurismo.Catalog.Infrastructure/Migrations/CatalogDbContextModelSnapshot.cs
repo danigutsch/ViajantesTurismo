@@ -17,7 +17,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212235607_InitialCatalog";
+    public override string LastMigrationId => "20261213000749_InitialCatalog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -774,24 +774,9 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                         b1.Property<Guid>("CatalogTourId")
                             .HasColumnType("uuid");
 
-                        b1.Property<int>("DisplayOrder")
-                            .HasColumnType("integer");
-
-                        b1.Property<bool>("IsCover")
-                            .HasColumnType("boolean");
-
                         b1.HasKey("PublicMediaImageId", "CatalogTourId");
 
-                        b1.HasIndex("CatalogTourId")
-                            .IsUnique()
-                            .HasDatabaseName("UX_PublicMediaImageTourLinks_CatalogTourId_Cover")
-                            .HasFilter("\"IsCover\" = TRUE")
-                            .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement");
-
-                        b1.HasIndex("CatalogTourId", "DisplayOrder")
-                            .IsUnique()
-                            .HasDatabaseName("UX_PublicMediaImageTourLinks_CatalogTourId_DisplayOrder")
-                            .HasAnnotation("SharedKernel:UniqueRule", "catalog.gallery-placement");
+                        b1.HasIndex("CatalogTourId");
 
                         b1.ToTable("PublicMediaImageTourLinks");
 

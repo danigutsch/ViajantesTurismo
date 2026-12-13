@@ -23,7 +23,7 @@ public sealed class PublicRenditionLookupEndpointTests
         {
             GalleryPhotoIds = [imageId]
         }, ct);
-        var links = Enumerable.Range(0, 802).Select(_ => new MediaImageTourLink(Guid.CreateVersion7(), 0, true));
+        var links = Enumerable.Range(0, 802).Select(_ => new MediaImageTourLink(Guid.CreateVersion7()));
         var image = PublicMediaImage.Create(new PublicMediaImageMetadata
         {
             Id = imageId,
@@ -35,7 +35,7 @@ public sealed class PublicRenditionLookupEndpointTests
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "Shared photo"
         }, [new MediaImageResponsiveVariant("shared-640.jpg", 640, 427, "image/jpeg", 12)], [],
-            [.. links, new MediaImageTourLink(tourId, 0, true)]).Value;
+            [.. links, new MediaImageTourLink(tourId)]).Value;
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, ct);
         var objects = MediaObjectStoreTestFactory.Create();

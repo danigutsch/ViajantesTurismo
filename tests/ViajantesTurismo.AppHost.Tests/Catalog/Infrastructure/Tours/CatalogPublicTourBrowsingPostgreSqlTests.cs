@@ -103,13 +103,13 @@ public sealed class CatalogPublicTourBrowsingPostgreSqlTests(HostedTestFixture s
             RetirementId = Guid.CreateVersion7(),
             WithdrawnAt = DateTimeOffset.UnixEpoch
         });
-        var linkCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "link-cover.jpg", "link-cover-640.jpg", "sha256:link-cover", "Link cover", 0, true);
-        var authoredCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "authored.jpg", "authored-640.jpg", "sha256:authored", "Authored cover", 1, false);
+        var linkCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "link-cover.jpg", "link-cover-640.jpg", "sha256:link-cover", "Link cover");
+        var authoredCover = PublicMediaImageTestFactory.CreateReadyImage(rows[0].CatalogTourId, "authored.jpg", "authored-640.jpg", "sha256:authored", "Authored cover");
         rows[0].GalleryPhotoIds = [linkCover.Id, authoredCover.Id];
         rows[0].GalleryCoverId = authoredCover.Id;
         var stagePhotos = Enumerable.Range(0, 803).Select(index => PublicMediaImageTestFactory.CreateReadyImage(
             rows[1].CatalogTourId, FormattableString.Invariant($"stage-{index}.jpg"), FormattableString.Invariant($"stage-{index}-640.jpg"),
-            FormattableString.Invariant($"sha256:stage-{index}"), FormattableString.Invariant($"Stage {index}"), index, index == 29)).ToArray();
+            FormattableString.Invariant($"sha256:stage-{index}"), FormattableString.Invariant($"Stage {index}"))).ToArray();
         rows[1].GalleryPhotoIds = [.. stagePhotos.Select(photo => photo.Id)];
         rows[1].GalleryCoverId = stagePhotos[29].Id;
         context.PublicMediaImages.AddRange([linkCover, authoredCover, .. stagePhotos]);

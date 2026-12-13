@@ -299,7 +299,6 @@ internal static class CatalogMediaEndpoints
         Guid id,
         [AsParameters] MediaImageUploadFormDto form,
         ICatalogTourReadModelStore store,
-        IMediaImageUploadStore uploadStore,
         MediaImageUploadIntake intake,
         CatalogGalleryMutationGuard galleryGuard,
         IAuthorizationService authorization,
@@ -325,8 +324,6 @@ internal static class CatalogMediaEndpoints
             return TypedResults.Forbid();
         }
 
-        var existingImageCount = await uploadStore.CountByTour(id, ct).ConfigureAwait(false);
-
         await using var content = form.File.OpenReadStream();
         var result = await intake.Accept(
             new MediaImageUploadIntakeRequest(
@@ -336,7 +333,7 @@ internal static class CatalogMediaEndpoints
                 form.File.ContentType,
                 form.File.Length,
                 altText,
-                [new MediaImageTourLink(id, existingImageCount, existingImageCount == 0)],
+                [new MediaImageTourLink(id)],
                 Caption: form.Caption,
                 GalleryPermit: permission.Value),
             ct).ConfigureAwait(false);

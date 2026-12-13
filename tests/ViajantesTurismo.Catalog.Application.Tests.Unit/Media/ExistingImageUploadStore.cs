@@ -19,13 +19,6 @@ internal sealed class ExistingImageUploadStore(PublicMediaImage existing) : IMed
     }
 
     /// <inheritdoc />
-    public ValueTask<int> CountByTour(Guid catalogTourId, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(existing.BelongsToTour(catalogTourId) ? 1 : 0);
-    }
-
-    /// <inheritdoc />
     public ValueTask<PublicMediaImage?> FindExisting(Guid imageId, string fingerprint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

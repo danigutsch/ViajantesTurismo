@@ -45,8 +45,8 @@ public sealed class CatalogGalleryProjectionPostgreSqlTests(HostedTestFixture sh
         initializedCount.ShouldBe(3);
         var seeded = await store.GetTour(tour.Id, ct);
         var images = new EfPublicMediaImageStore(context);
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first-640.jpg", "sha256:first", "First", 0, true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second", 1, false);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "first.jpg", "first-640.jpg", "sha256:first", "First");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "second.jpg", "second-640.jpg", "sha256:second", "Second");
         await images.Upsert(first, GalleryEditPermit.Unrestricted, ct);
         await images.Upsert(second, GalleryEditPermit.Unrestricted, ct);
         var writer = new CatalogTourPresentationService(

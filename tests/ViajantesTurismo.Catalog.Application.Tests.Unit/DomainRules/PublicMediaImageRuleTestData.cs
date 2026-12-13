@@ -35,10 +35,10 @@ internal static class PublicMediaImageRuleTestData
             },
             [new MediaImageResponsiveVariant("media/one-640.jpg", 640, 427, "image/jpeg", 1024)],
             tags ?? ["catalog"],
-            tourLinks ?? [new MediaImageTourLink(TourId, 0, true)]);
+            tourLinks ?? [new MediaImageTourLink(TourId)]);
     }
 
-    /// <summary>Creates a valid image linked to the shared tour at the given position.</summary>
-    public static PublicMediaImage CreateLinked(int displayOrder, bool isCover) =>
-        Create(tourLinks: [new MediaImageTourLink(TourId, displayOrder, isCover)]).Value;
+    /// <summary>Creates a valid image linked to the shared tour.</summary>
+    public static PublicMediaImage CreateLinked() =>
+        Create().Value;
 }

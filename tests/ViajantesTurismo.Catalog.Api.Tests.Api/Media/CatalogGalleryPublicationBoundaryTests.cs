@@ -71,7 +71,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
             _ = await events.Append(CatalogTourStreamIds.FromAdminTourId(tour.AdminTourId), ExpectedStreamRevision.From(StreamRevision.From(1)),
                 [new CatalogTourPublished(tourId)], TestContext.Current.CancellationToken);
         }
-        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:boundary", "Existing text", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:boundary", "Existing text");
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, events);
@@ -102,7 +102,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         var tourId = Guid.CreateVersion7();
         var tours = new TestCatalogTourReadModelStore();
         await tours.UpsertDraft(new CatalogTourDraftReadModel(tourId, Guid.CreateVersion7(), "TOUR-DRAFT", "Draft Tour", "draft-tour", true, 1, TimeProvider.System.GetUtcNow()), TestContext.Current.CancellationToken);
-        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:draft", "Existing text", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:draft", "Existing text");
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, MediaObjectStoreTestFactory.Create());
@@ -144,7 +144,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
             ProcessingStatus = MediaImageProcessingStatus.Ready,
             AltText = "Shared image"
         }, [new MediaImageResponsiveVariant("public.jpg", 100, 100, "image/jpeg", 100)], [],
-            publishedFirst ? [new MediaImageTourLink(publishedId, 0, true), new MediaImageTourLink(draftId, 0, true)] : [new MediaImageTourLink(draftId, 0, true), new MediaImageTourLink(publishedId, 0, true)]);
+            publishedFirst ? [new MediaImageTourLink(publishedId), new MediaImageTourLink(draftId)] : [new MediaImageTourLink(draftId), new MediaImageTourLink(publishedId)]);
         imageResult.IsSuccess.ShouldBeTrue();
         var image = imageResult.Value;
         var images = new TestPublicMediaImageStore();
@@ -186,7 +186,7 @@ public sealed class CatalogGalleryPublicationBoundaryTests
         {
             _ = await tours.SetPublicationStatus(tourId, false, 4, 4, TimeProvider.System.GetUtcNow(), TestContext.Current.CancellationToken);
         }
-        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:pending", "Existing published text", 0, true);
+        var image = PublicMediaImageTestFactory.CreateReadyImage(tourId, "source.jpg", "public.jpg", "sha256:pending", "Existing published text");
         var images = new TestPublicMediaImageStore();
         await images.Upsert(image, GalleryEditPermit.Unrestricted, TestContext.Current.CancellationToken);
         await using var factory = CatalogApiTestHost.Create(tours, images, events);

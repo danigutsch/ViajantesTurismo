@@ -114,7 +114,7 @@ public sealed class CatalogGalleryProjectionTests
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateImage(tourId, 3, isCover: false);
+        var image = PublicMediaImageTestFactory.CreateImage(tourId);
 
         // Act
         var photo = CatalogGalleryProjection.MapPhoto(image, PublicContentCultures.PortugueseBrazil, 3, isCover: false, credit: null);
@@ -145,7 +145,7 @@ public sealed class CatalogGalleryProjectionTests
     {
         // Arrange
         var tourId = Guid.CreateVersion7();
-        var image = PublicMediaImageTestFactory.CreateImage(tourId, 0, isCover: true);
+        var image = PublicMediaImageTestFactory.CreateImage(tourId);
         var own = PhotoCredit.Record(image.Id, PhotoCreditTestData.Fields()).Value;
         own.Approve().IsSuccess.ShouldBeTrue();
         own.Publish().IsSuccess.ShouldBeTrue();

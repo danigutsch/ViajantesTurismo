@@ -72,20 +72,6 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
         return ValueTask.FromResult(image);
     }
 
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        var result = catalogTourIds
-            .Distinct()
-            .ToDictionary(
-                tourId => tourId,
-                ListByTour);
-
-        return ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(result);
-    }
-
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -106,9 +92,7 @@ public sealed class TestPublicMediaImageStore : IPublicMediaImageStore
         [
             .. imagesById.Values
                 .Where(image => image.BelongsToTour(catalogTourId))
-                .OrderByDescending(image => image.IsCoverForTour(catalogTourId))
-                .ThenBy(image => image.GetDisplayOrderForTour(catalogTourId))
-                .ThenBy(image => image.Id)
+                .OrderBy(image => image.Id)
         ];
     }
 }

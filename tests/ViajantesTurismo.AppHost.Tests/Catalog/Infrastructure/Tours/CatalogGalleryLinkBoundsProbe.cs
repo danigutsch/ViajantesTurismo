@@ -51,7 +51,7 @@ internal sealed class CatalogGalleryLinkBoundsProbe : IMaterializationIntercepto
             },
             [new MediaImageResponsiveVariant("shared-640.jpg", 640, 427, "image/jpeg", 1024)],
             [],
-            [.. tours.Select(tour => new MediaImageTourLink(tour.CatalogTourId, 0, true))]).Value;
+            [.. tours.Select(tour => new MediaImageTourLink(tour.CatalogTourId))]).Value;
         seed.PublicMediaImages.Add(image);
         foreach (var linked in tours)
         {

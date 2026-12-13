@@ -31,7 +31,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -63,7 +63,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -85,7 +85,7 @@ public sealed class MediaImageUploadIntakeTests
         var scanner = new StubMediaUploadScanner(MediaUploadScanResult.Passed);
         var intake = MediaImageUploadIntakeTestFactory.Create(scanner, objectStore, imageStore,
             timeProvider: new FakeTimeProvider(new DateTimeOffset(2030, 2, 3, 14, 0, 0, TimeSpan.Zero)));
-        var tourLink = new MediaImageTourLink(Guid.CreateVersion7(), 0, true);
+        var tourLink = new MediaImageTourLink(Guid.CreateVersion7());
         var request = new MediaImageUploadIntakeRequest(
             mediaImageId,
             new MemoryStream(content),
@@ -134,7 +134,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var first = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -169,7 +169,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -199,7 +199,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -263,7 +263,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         Func<Task> action = async () => await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -293,7 +293,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -322,7 +322,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -356,7 +356,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -388,7 +388,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -420,7 +420,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -454,7 +454,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -483,7 +483,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length + 1,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -512,7 +512,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -543,7 +543,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -569,7 +569,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             4,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -600,7 +600,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -629,7 +629,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.LongLength,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
         using var requestCancellation = new CancellationTokenSource();
 
         // Act
@@ -667,7 +667,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.LongLength,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -702,7 +702,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             payloadBytes,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
         var measured = warmUp with
         {
             MediaImageId = Guid.CreateVersion7(),
@@ -739,7 +739,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.LongLength,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
         var chunkReads = (content.Length + 299) / 300;
 
         // Act
@@ -783,7 +783,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.LongLength,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -816,7 +816,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length - 1,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -847,7 +847,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length - 1,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);
@@ -877,7 +877,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.LongLength,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
         using var requestCancellation = new CancellationTokenSource();
 
         // Act
@@ -913,7 +913,7 @@ public sealed class MediaImageUploadIntakeTests
             "image/jpeg",
             content.Length,
             "Cyclists in the mountains",
-            [new MediaImageTourLink(Guid.CreateVersion7(), 0, true)]);
+            [new MediaImageTourLink(Guid.CreateVersion7())]);
 
         // Act
         var result = await intake.Accept(request, TestContext.Current.CancellationToken);

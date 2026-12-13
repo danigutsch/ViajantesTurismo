@@ -28,12 +28,6 @@ internal sealed class CancelingPublicMediaImageStore(PublicMediaImage image, Can
     public ValueTask<PublicMediaImage?> GetNextPendingReviewByTour(Guid catalogTourId, CancellationToken ct) =>
         throw new NotSupportedException();
 
-    /// <inheritdoc />
-    public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>> ListByTours(
-        IReadOnlyCollection<Guid> catalogTourIds,
-        CancellationToken ct) =>
-        ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<PublicMediaImage>>>(new Dictionary<Guid, IReadOnlyList<PublicMediaImage>>());
-
     /// <summary>Always returns an empty list.</summary>
     public ValueTask<IReadOnlyList<string>> ListReferencedObjectKeys(CancellationToken ct) =>
         ValueTask.FromResult<IReadOnlyList<string>>([]);

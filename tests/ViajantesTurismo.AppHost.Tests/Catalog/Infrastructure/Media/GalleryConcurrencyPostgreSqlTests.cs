@@ -28,7 +28,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var publisher = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await editor.SeedPublishableDraft(ct);
-        var seeded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var seeded = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await editor.Images.Upsert(seeded, GalleryEditPermit.Unrestricted, ct);
         var read = await editor.Images.GetImage(seeded.Id, ct);
         var photo = read.ShouldNotBeNull();
@@ -64,7 +64,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var tour = await scenario.SeedPublishableDraft(ct);
         await scenario.Writer.Publish(tour.Id, 2, ct);
         await scenario.Writer.Unpublish(tour.Id, 3, ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
 
         // Act
         var permission = await scenario.MutationGuard.Check([tour.Id], canPublish: false, ct);
@@ -84,8 +84,8 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var database = await shared.Databases.Create(ct);
         await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await scenario.SeedPublishableDraft(ct);
-        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
-        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "two.jpg", "two-640.jpg", "sha256:two", "Two", 1, isCover: false);
+        var first = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
+        var second = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "two.jpg", "two-640.jpg", "sha256:two", "Two");
         var permission = await scenario.MutationGuard.Check([tour.Id], canPublish: false, ct);
 
         // Act
@@ -95,7 +95,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
 
         // Assert
         var images = await scenario.Images.ListByTour(tour.Id, ct);
-        images.Select(image => image.Id).ShouldBe([first.Id, second.Id]);
+        images.Select(image => image.Id).ShouldBe(new[] { first.Id, second.Id }.Order());
         var published = await scenario.ReadTour(tour.Id, ct);
         published.IsPubliclyVisible.ShouldBeTrue();
     }
@@ -137,7 +137,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
     }
 
     [Fact]
-    public async Task Of_two_uploads_to_one_gallery_at_the_same_time_the_late_one_fails_and_its_retry_comes_next()
+    public async Task An_upload_that_ends_after_another_upload_to_the_same_gallery_is_placed_after_it()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -146,43 +146,90 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         var tour = await scenario.SeedDraft(ct);
         using var image = new MagickImage(MagickColors.Blue, 64, 32);
         var bytes = image.ToByteArray(MagickFormat.Jpeg);
-        using var lateContent = new MemoryStream(bytes);
-        using var earlyContent = new MemoryStream(bytes);
-        using var retryContent = new MemoryStream(bytes);
-        var late = new MediaImageUploadIntakeRequest(
-            Guid.CreateVersion7(), lateContent, "late.jpg", "image/jpeg", bytes.Length, "Late boat", []);
-        var early = late with
+        using var slowContent = new MemoryStream(bytes);
+        using var fastContent = new MemoryStream(bytes);
+        var slow = new MediaImageUploadIntakeRequest(
+            Guid.CreateVersion7(), slowContent, "slow.jpg", "image/jpeg", bytes.Length, "Slow boat", []);
+        var fast = slow with
         {
             MediaImageId = Guid.CreateVersion7(),
-            Content = earlyContent,
-            AltText = "Early boat"
+            Content = fastContent,
+            AltText = "Fast boat"
         };
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var lateScanner = new ExactGalleryUploadScanner(bytes, release.Task);
-        var scanner = new ExactGalleryUploadScanner(bytes);
+        var slowScanner = new ExactGalleryUploadScanner(bytes, release.Task);
         var objects = MediaObjectStoreTestFactory.Create();
 
         // Act
-        var pending = scenario.AcceptUpload(tour.Id, late, lateScanner, objects, ct).AsTask();
-        await lateScanner.Started.WaitAsync(ct);
-        var first = await scenario.AcceptUpload(tour.Id, early, scanner, objects, ct);
+        var pending = scenario.AcceptUpload(tour.Id, slow, slowScanner, objects, ct).AsTask();
+        await slowScanner.Started.WaitAsync(ct);
+        var first = await scenario.AcceptUpload(tour.Id, fast, new ExactGalleryUploadScanner(bytes), objects, ct);
         release.SetResult();
-        var refused = await pending;
-        var retry = late with
+        var second = await pending;
+
+        // Assert
+        first.IsSuccess.ShouldBeTrue();
+        second.IsSuccess.ShouldBeTrue();
+        var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 1, ct);
+        firstPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([fast.MediaImageId]);
+        var secondPlacement = await scenario.Intents.GetIntent(tour.Id, 2, ct);
+        secondPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([slow.MediaImageId]);
+        objects.ObjectKeys.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Of_two_uploads_that_take_the_same_place_one_fails_without_a_trace_and_its_retry_comes_next()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await shared.Databases.Create(ct);
+        await using var scenario = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
+        var tour = await scenario.SeedDraft(ct);
+        using var image = new MagickImage(MagickColors.Blue, 64, 32);
+        var bytes = image.ToByteArray(MagickFormat.Jpeg);
+        using var oneContent = new MemoryStream(bytes);
+        using var otherContent = new MemoryStream(bytes);
+        using var retryContent = new MemoryStream(bytes);
+        var one = new MediaImageUploadIntakeRequest(
+            Guid.CreateVersion7(), oneContent, "boat.jpg", "image/jpeg", bytes.Length, "Blue boat", []);
+        var other = one with
+        {
+            MediaImageId = Guid.CreateVersion7(),
+            Content = otherContent,
+            AltText = "Blue boat at noon"
+        };
+        var scanner = new ExactGalleryUploadScanner(bytes);
+        var objects = MediaObjectStoreTestFactory.Create();
+        await using var gate = await TableInsertLock.Take(database.ConnectionString, "\"CatalogGalleryPlacementIntents\"", ct);
+
+        // Act
+        var pending = Task.WhenAll(
+            scenario.AcceptUpload(tour.Id, one, scanner, objects, ct).AsTask(),
+            scenario.AcceptUpload(tour.Id, other, scanner, objects, ct).AsTask());
+        await gate.WaitForWaiters(2, ct);
+        await gate.Commit(ct);
+        var uploads = await pending;
+        var stored = uploads.Where(static upload => upload.IsSuccess).ShouldHaveSingleItem().Value.Image;
+        var refused = uploads.Where(static upload => upload.IsFailure).ShouldHaveSingleItem();
+        var refusedUpload = stored.Id == one.MediaImageId ? other : one;
+        var deletedWithRefusal = objects.Deletes.Count;
+        var retry = refusedUpload with
         {
             Content = retryContent
         };
         var retried = await scenario.AcceptUpload(tour.Id, retry, scanner, objects, ct);
 
         // Assert
-        first.IsSuccess.ShouldBeTrue();
         refused.Status.ShouldBe(ResultStatus.Conflict);
+        deletedWithRefusal.ShouldBe(1);
         retried.IsSuccess.ShouldBeTrue();
         var firstPlacement = await scenario.Intents.GetIntent(tour.Id, 1, ct);
-        firstPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([early.MediaImageId]);
+        firstPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([stored.Id]);
         var secondPlacement = await scenario.Intents.GetIntent(tour.Id, 2, ct);
-        secondPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([late.MediaImageId]);
-        objects.ObjectKeys.Count.ShouldBe(2);
+        secondPlacement.ShouldNotBeNull().PhotoIds.ShouldBe([refusedUpload.MediaImageId]);
+        objects.ObjectKeys.Order().ShouldBe(new[] { stored.SourceObjectKey, retried.Value.Image.SourceObjectKey }.Order());
+        var wakes = await scenario.CountOutbox(ct);
+        wakes.ShouldBe(4L);
     }
 
     [Fact]
@@ -194,7 +241,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var first = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         await using var second = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         var tour = await first.SeedDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await first.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         await using var gate = await TableInsertLock.Take(database.ConnectionString, "\"CatalogGalleryPlacementIntents\"", ct);
 
@@ -227,7 +274,7 @@ public sealed class GalleryConcurrencyPostgreSqlTests(HostedTestFixture shared)
         await using var editor = await CatalogGalleryIntentPostgreSqlScenario.Create(database.ConnectionString, ct);
         using var picture = new MagickImage(MagickColors.Blue, 320, 160);
         var tour = await editor.SeedDraft(ct);
-        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One", 0, isCover: true);
+        var photo = PublicMediaImageTestFactory.CreateReadyImage(tour.Id, "one.jpg", "one-640.jpg", "sha256:one", "One");
         await editor.Images.Upsert(photo, GalleryEditPermit.Unrestricted, ct);
         var objects = MediaObjectStoreTestFactory.Create();
         objects.Seed(photo.SourceObjectKey, picture.ToByteArray(MagickFormat.Jpeg), "image/jpeg");
