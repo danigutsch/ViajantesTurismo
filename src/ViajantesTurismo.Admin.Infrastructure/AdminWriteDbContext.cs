@@ -39,10 +39,10 @@ internal sealed class AdminWriteDbContext(
     public DbSet<TourRetirementAuditRecord> TourRetirementAuditRecords => Set<TourRetirementAuditRecord>();
     /// <summary>Customer aggregates.</summary>
     public DbSet<Customer> Customers => Set<Customer>();
-    /// <summary>Document lineages.</summary>
-    public DbSet<DocumentLineage> DocumentLineages => Set<DocumentLineage>();
-    /// <summary>Document drafts.</summary>
-    public DbSet<DocumentDraft> DocumentDrafts => Set<DocumentDraft>();
+    /// <summary>Travel documents.</summary>
+    public DbSet<TravelDocument> TravelDocuments => Set<TravelDocument>();
+    /// <summary>The travel facts of document revisions.</summary>
+    public DbSet<TravelDocumentRevision> TravelDocumentRevisions => Set<TravelDocumentRevision>();
     /// <summary>Document audit records.</summary>
     public DbSet<DocumentAuditRecord> DocumentAuditRecords => Set<DocumentAuditRecord>();
     /// <summary>Document audit purge evidence.</summary>
@@ -70,24 +70,32 @@ internal sealed class AdminWriteDbContext(
     /// Saves tracked changes, translating lost races, violated unique rules and document conflicts into exceptions that name them. Every
     /// store saves through it, because a plain save reports a lost race as a database error.
     /// </summary>
-    public async Task SaveEntities(CancellationToken ct)
+    public async Task SaveEntities(CancellationToken ct) =>
+        _ = await TranslateConflicts(async ct => await this.SaveChangesTranslatingConflicts(ViolationParser, ct), ct);
+
+    /// <summary>Runs a save that a SharedKernel store performs on this context like <see cref="SaveEntities"/>.</summary>
+    /// <typeparam name="T">The result of the save.</typeparam>
+    /// <param name="save">The save.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The result of the save.</returns>
+    /// <exception cref="DocumentRevisionConflictException">Another writer stored the same document first.</exception>
+    /// <exception cref="DocumentBookingEligibilityConflictException">The booking of a new document is not eligible for it.</exception>
+    public async Task<T> TranslateConflicts<T>(Func<CancellationToken, Task<T>> save, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(save);
+
         try
         {
             await DocumentAuditLineage.StampAddedRecords(this, ct);
-            _ = await this.SaveChangesTranslatingConflicts(ViolationParser, ct);
+            return await save(ct);
         }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule == DocumentDraftSchema.RevisionUniqueRule)
+        catch (UniqueConstraintViolationException exception) when (exception.Rule == TravelDocumentSchema.SourceUniqueRule)
         {
             throw new DocumentRevisionConflictException(exception);
         }
-        catch (DbUpdateException exception) when (DocumentDraftSchema.IsBookingEligibilityConflict(exception))
+        catch (DbUpdateException exception) when (TravelDocumentSchema.IsBookingEligibilityConflict(exception))
         {
             throw new DocumentBookingEligibilityConflictException(exception);
-        }
-        catch (Npgsql.PostgresException exception) when (DocumentDraftSchema.IsActiveFinalizedLineageConflict(exception))
-        {
-            throw new DocumentRevisionConflictException(exception);
         }
     }
 
@@ -118,8 +126,8 @@ internal sealed class AdminWriteDbContext(
         modelBuilder.ApplyConfiguration(new TourRetirementAuditConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new BookingConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentLineageConfiguration());
-        modelBuilder.ApplyConfiguration(new DocumentDraftConfiguration());
+        modelBuilder.ApplyConfiguration(new TravelDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new TravelDocumentRevisionConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentArtifactBodyConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentAuditPurgeConfiguration());

@@ -1,4 +1,4 @@
-using ViajantesTurismo.Admin.Domain.Documents;
+using SharedKernel.DocumentWorkflow;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing;
@@ -14,9 +14,9 @@ public sealed class SubjectErasurePlanTests
     {
         // Arrange
         var lineage = Guid.CreateVersion7();
-        var draft = SubjectRequestTestData.Document(lineage, DocumentStatus.InReview, finalizedAt: null);
-        var finalized = SubjectRequestTestData.Document(lineage, DocumentStatus.Finalized, CreatedAt);
-        var superseded = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.Superseded, CreatedAt);
+        var draft = SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.InReview, finalizedAt: null);
+        var finalized = SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.Finalized, CreatedAt);
+        var superseded = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.Superseded, CreatedAt);
         var inventory = new SubjectRecordInventory(Guid.CreateVersion7(), [draft, finalized, superseded], []);
 
         // Act
@@ -37,7 +37,7 @@ public sealed class SubjectErasurePlanTests
         var held = Guid.CreateVersion7();
         var inventory = new SubjectRecordInventory(
             Guid.CreateVersion7(),
-            [SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null), SubjectRequestTestData.Document(held, DocumentStatus.Finalized, CreatedAt)], []);
+            [SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null), SubjectRequestTestData.Document(held, DocumentLifecycleStatus.Finalized, CreatedAt)], []);
 
         // Act
         var plan = SubjectErasurePlan.For(inventory, new HashSet<Guid> { held });
@@ -55,7 +55,7 @@ public sealed class SubjectErasurePlanTests
         var lineage = Guid.CreateVersion7();
         var inventory = new SubjectRecordInventory(
             Guid.CreateVersion7(),
-            [SubjectRequestTestData.Document(lineage, DocumentStatus.Finalized, CreatedAt), SubjectRequestTestData.Document(lineage, DocumentStatus.DraftGenerated, null)], []);
+            [SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.Finalized, CreatedAt), SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.DraftGenerated, null)], []);
 
         // Act
         var lineages = inventory.DocumentLineageIds;
@@ -70,7 +70,7 @@ public sealed class SubjectErasurePlanTests
     {
         // Arrange
         var lineage = Guid.CreateVersion7();
-        var documents = new[] { SubjectRequestTestData.Document(lineage, DocumentStatus.DraftGenerated, null) };
+        var documents = new[] { SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.DraftGenerated, null) };
         var active = new SubjectRecordInventory(Guid.CreateVersion7(), documents, [SubjectRequestTestData.Booking(BookingStatus.Confirmed)]);
         var pending = new SubjectRecordInventory(Guid.CreateVersion7(), [], [SubjectRequestTestData.Booking(BookingStatus.Pending)]);
 

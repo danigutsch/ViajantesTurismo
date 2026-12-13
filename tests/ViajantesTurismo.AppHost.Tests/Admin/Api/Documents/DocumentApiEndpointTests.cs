@@ -697,7 +697,7 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
     }
 
     [Fact]
-    public async Task Contract_draft_generation_completion_failure_rolls_back_state_and_audit_but_keeps_started_key()
+    public async Task Contract_draft_generation_completion_failure_rolls_back_state_and_audit_and_frees_the_key()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -728,16 +728,21 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         var draftCount = await fixture.GetDocumentDraftCountForBooking(booking.Id, cancellationToken);
         var audits = await fixture.GetDocumentAuditMetadataForBooking(booking.Id, cancellationToken);
+        using var retryResponse = await DocumentApiTestSetup.PostIdempotentCommand(
+            fixture.Client, new Uri($"/api/v1/documents/bookings/{booking.Id}/contract-drafts", UriKind.Relative), idempotencyKey.ToString("N"), cancellationToken);
+        var draftCountAfterRetry = await fixture.GetDocumentDraftCountForBooking(booking.Id, cancellationToken);
 
         // Assert
         responseStatus.ShouldBe(HttpStatusCode.InternalServerError);
-        idempotencyState.ShouldBe("Started");
+        idempotencyState.ShouldBeNull();
         draftCount.ShouldBe(0);
         audits.ShouldNotContain(audit => audit.Operation == "Generate");
+        retryResponse.StatusCode.ShouldBe(HttpStatusCode.Created);
+        draftCountAfterRetry.ShouldBe(1);
     }
 
     [Fact]
-    public async Task Contract_draft_regeneration_completion_failure_rolls_back_replacement_and_audit_but_keeps_started_key()
+    public async Task Contract_draft_regeneration_completion_failure_rolls_back_replacement_and_audit_and_frees_the_key()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -770,12 +775,17 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
 
         var draftCount = await fixture.GetDocumentDraftCountForBooking(booking.Id, cancellationToken);
         var audits = await fixture.GetDocumentAuditMetadataForBooking(booking.Id, cancellationToken);
+        using var retryResponse = await DocumentApiTestSetup.PostIdempotentCommand(
+            fixture.Client, new Uri($"/api/v1/documents/{generated.Id}/regenerate", UriKind.Relative), idempotencyKey.ToString("N"), cancellationToken);
+        var draftCountAfterRetry = await fixture.GetDocumentDraftCountForBooking(booking.Id, cancellationToken);
 
         // Assert
         responseStatus.ShouldBe(HttpStatusCode.InternalServerError);
-        idempotencyState.ShouldBe("Started");
+        idempotencyState.ShouldBeNull();
         draftCount.ShouldBe(1);
         audits.ShouldNotContain(audit => audit.Operation == "Regenerate");
+        retryResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        draftCountAfterRetry.ShouldBe(2);
     }
 
     [Fact]
@@ -996,8 +1006,9 @@ public sealed class DocumentApiEndpointTests(DocumentApiFixture fixture) : IClas
         voided.Status.ShouldBe(DocumentStatusDto.Voided);
         superseded.ShouldNotBeNull().Status.ShouldBe(DocumentStatusDto.Superseded);
 
-        originalAudits.Select(audit => audit.Operation).ShouldBe(
-            ["Generate", "UpdateField", "Approve", "Finalize", "Read"]);
+        // The first edit begins the review at the same moment, so the rows of both operations have no order between them.
+        originalAudits.Select(audit => audit.Operation).Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            ["Approve", "BeginReview", "Finalize", "Generate", "Read", "Supersede", "UpdateField"]);
         replacementAudits.Select(audit => audit.Operation).ShouldBe(
             ["Regenerate", "BeginReview", "Approve", "Finalize", "Void"]);
         replacementAudits.Select(audit => audit.ReasonCode).ShouldBe(

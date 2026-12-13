@@ -26,8 +26,8 @@ these source and test owners before widening the scope:
 
 | Boundary | Evidence | Open delivery gate |
 | --- | --- | --- |
-| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.Application.Tests.Unit/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
-| Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.Application.Tests.Unit/Application/Documents/`; `Admin.Application.Tests.Unit/Documents/DocumentLineageLifecycleTests.cs` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
+| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.Application.Tests.Unit/Documents/TravelDocumentCreationTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
+| Draft idempotency, review/finalization commands, lineage | `Admin.Domain/Documents/TravelDocument.cs` on the SharedKernel `DocumentLineage`; `Admin.Application/Documents/`; `Admin.Application.Tests.Unit/Application/Documents/`; `Admin.Application.Tests.Unit/Documents/` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
 | Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.Application.Tests.Unit/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
 | Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` captures values from the Admin-local Branding projection; `Admin.Application/Branding/BrandingProjectionRecovery.cs` fences generation during recovery | None beyond [ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md) |
@@ -55,20 +55,17 @@ document lifecycle routes retain their existing contracts.
 
 The server selects the template and calculates a fingerprint from the template identifier and
 version. HTTP callers never supply a fingerprint. Keys are scoped to the operation and booking or
-source document, preserving existing persisted operation identities. Reusing a key with the same
-inputs replays the completed document identifier; reusing it with different inputs returns a
-conflict. Different keys represent distinct intended operations, even when their inputs match.
+source document. Reusing a key with the same inputs replays the completed document identifier;
+reusing it with different inputs returns a conflict. Different keys represent distinct intended
+operations, even when their inputs match.
 
-A completed key that holds only the resulting document identifier cannot verify the original
-template inputs and returns a conflict, even when a caller retries with the same template. The
-document and key record remain intact. Staff inspect the existing document before deciding whether a
-new operation is needed; clients must not automatically retry these conflicts with a new key, which
-could create an unintended additional draft.
-
-Application command composition performs replay checks before mutable booking and document
-validation. Preparation validates source data before acquiring a durable processing claim; mutation
-starts only after ownership is acquired. Completion, the document change, and its successful audit
-events commit in the same unit of work. A failure must not leave a completed key without its document.
+SharedKernel's `IdempotentCommandRunner` claims the key in the transaction of the command, before the
+booking, the tour and the document are checked. The claim, the document change, the successful audit
+events and the completion commit together, and a generation makes no call outside the Admin database.
+A refused or failed generation rolls the claim back with everything else, so a retry with the same key
+runs again at once. Two requests with the same key at the same time create one document: the second
+waits for the first and repeats its document identifier. The rejection audit of a refused generation is
+written after the rollback.
 Endpoint code remains responsible for HTTP binding, authorization, and response mapping.
 
 Application commands, the coordinator, and typed client methods require an explicit operation key.
@@ -427,19 +424,18 @@ field is `Public`. The source version hashes the tour's identity, dates, prices,
 inclusions. A missing tour returns `404` and is audited as `TourNotFound`. A retired tour is not
 yet blocked; that rule belongs to a later slice.
 
-Tour documents are not tied to a booking. `DocumentLineages`, `DocumentDrafts` and
-`DocumentAuditRecords` gain a nullable `TourId`, and `BookingId` becomes nullable on lineages and
-drafts. The `CK_DocumentLineages_BookingOrTour` and `CK_DocumentDrafts_BookingOrTour` checks require
-exactly one of them. `UX_DocumentLineages_TourId_Type` allows one presentation lineage per tour. The
-booking eligibility trigger skips rows without a booking. An audit record names the booking of a
+Tour documents are not tied to a booking. A `TravelDocuments` row names either a booking or a tour,
+and the `CK_TravelDocuments_BookingOrTour` check requires exactly one of them.
+`UX_TravelDocuments_TourId_Type` allows one presentation per tour and `UX_TravelDocuments_BookingId_Type`
+one document of each type per booking. The booking eligibility trigger skips documents without a booking. An audit record names the booking of a
 booking document or the tour of a tour document, never both. `DocumentStorePostgreSqlTests` proves the trigger
-skips tour documents and that both checks reject a row naming both or neither source.
+skips tour documents and that the check rejects a row naming both or neither source.
 
 Approval and finalization check a tour document against the current tour version, and a booking
 document against the current booking version. Regeneration rebuilds a revision from the current
 approved template of its own document type. The Management Web document page links back to the
 booking or, for a tour document, to the tour. `AudienceDocumentDraftFactoryTests`,
-`SingleAdminAudienceDocumentWorkflowTests` and `DocumentTourScopeTests` cover the allowlist, the
+`SingleAdminAudienceDocumentWorkflowTests` and `TravelDocumentCreationTests` cover the allowlist, the
 presentation content, the sole-Admin workflows and the tour scope.
 
 ## Document authority
@@ -473,9 +469,22 @@ anonymous and unknown-role cases, the sole-Admin principal and the content-free 
 
 ### Storage
 
-Store document records separately from booking/customer/tour aggregates. A document record should
-reference source records by opaque identifiers and store only the document-specific draft and
-artifact metadata needed for review, finalization, retention, and audit.
+Document records are separate from the booking, customer and tour aggregates. They reference source
+records by opaque identifiers and store only the document-specific content and artifact metadata needed
+for review, finalization, retention, and audit:
+
+| Table | Owner | Content |
+| --- | --- | --- |
+| `document_workflow.lineages` | SharedKernel `DocumentLineage` | Source identifier, version, newest and highest finalized revision numbers, regeneration mark |
+| `document_workflow.revisions` | SharedKernel `DocumentLineage` | Status, origin, content with staff edits and captured branding, review history, artifact provenance, retention expiry, void reason |
+| `TravelDocuments` | `TravelDocument` | Booking or tour, document type, audience |
+| `TravelDocumentRevisions` | `TravelDocument` | Travelers, Branding revision, change acknowledgement |
+| `DocumentArtifactBodies` | `TravelDocument` | Sealed artifact bytes |
+
+A travel document shares its identifier with its lineage, and each travel revision with its workflow
+revision. The lineage owns the lifecycle rules; `TravelDocument` adds the rules about bookings, tours,
+travelers and change acknowledgement. The version of the lineage is the optimistic token of the whole
+document, so two changes to one document never both succeed.
 
 PDF artifacts should use non-PII object names. Store display names separately and build them only for
 authorized UI responses.

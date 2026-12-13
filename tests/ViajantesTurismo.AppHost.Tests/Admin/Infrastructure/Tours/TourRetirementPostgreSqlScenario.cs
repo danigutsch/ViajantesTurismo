@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application;
@@ -16,6 +17,7 @@ using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Application.Tours.DeleteTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Domain.Customers;
@@ -138,11 +140,12 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         services.GetRequiredService<IPaymentHistoryStore>().Save(tour, booking.Id);
         await db.SaveEntities(ct);
 
-        var document = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now.UtcDateTime, booking.Id);
-        db.DocumentLineages.Add(DocumentLineage.Restore([document]));
-        db.DocumentAuditRecords.Add(DocumentAuditInfrastructureTestData.CreateRecord(now.UtcDateTime, document.Id, booking.Id));
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(now, booking.Id);
+        var documentId = document.Latest().Id;
+        await DocumentInfrastructureTestData.Store(db, document, ct);
+        db.DocumentAuditRecords.Add(DocumentAuditInfrastructureTestData.CreateRecord(now.UtcDateTime, documentId, booking.Id));
         await db.SaveEntities(ct);
-        return (booking.Id, document.Id);
+        return (booking.Id, documentId);
     }
 
     /// <summary>Reads historical booking, protected payment and retained document records from fresh contexts.</summary>
@@ -156,8 +159,8 @@ internal sealed class TourRetirementPostgreSqlScenario(ServiceProvider provider)
         var financialVersion = await db.Set<PaymentHistoryRow>().Where(row => row.BookingId == bookingId)
             .Select(row => row.Version).SingleAsync(ct);
         var paymentAudits = await db.Set<PaymentAuditRow>().CountAsync(row => row.ResourceId == bookingId, ct);
-        var lineageId = await db.DocumentDrafts.Where(draft => draft.Id == documentId)
-            .Select(draft => draft.DocumentLineageId).SingleAsync(ct);
+        var lineageId = await services.GetRequiredService<DocumentWorkflowReader<AdminWriteDbContext>>().Revisions
+            .Where(revision => revision.Id == documentId).Select(revision => revision.LineageId).SingleAsync(ct);
         var artifacts = await db.Set<DocumentArtifactBody>().CountAsync(body => body.DocumentId == documentId, ct);
         var documentAudits = await db.DocumentAuditRecords.Where(record => record.DocumentId == documentId)
             .OrderBy(record => record.Id).Select(record => record.Id).ToArrayAsync(ct);

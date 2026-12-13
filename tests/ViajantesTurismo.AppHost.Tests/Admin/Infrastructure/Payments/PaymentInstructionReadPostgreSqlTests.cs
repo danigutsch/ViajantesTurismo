@@ -40,6 +40,7 @@ public sealed class PaymentInstructionReadPostgreSqlTests(PostgreSqlTestServerFi
             ExpectedAccountVersion = account.Version,
             InstallmentIds = [installment.Id]
         };
+        var probe = new DocumentContentQueryProbe();
         Guid firstId;
         Guid lastId;
         await using (var writer = scenario.Open())
@@ -69,14 +70,16 @@ public sealed class PaymentInstructionReadPostgreSqlTests(PostgreSqlTestServerFi
         }
 
         // Act
-        await using var reader = scenario.Open();
+        await using var reader = scenario.Open(probe);
         var retained = await reader.Instructions.ListPageForBooking(booking.Id, page: 1, pageSize: 10, ct);
+        var contentReadsOfOnePage = probe.Reads;
         var newest = await reader.Instructions.ListPageForBooking(booking.Id, page: null, pageSize: 1, ct);
         var oldest = await reader.Instructions.ListPageForBooking(booking.Id, page: 99, pageSize: 1, ct);
         var other = await reader.Instructions.ListPageForBooking(otherBooking.Id, page: 1, pageSize: 1, ct);
 
         // Assert
         retained.Items.Select(item => item.Document.Id).ShouldBe([lastId, firstId]);
+        contentReadsOfOnePage.ShouldBe(1);
         retained.Items[1].Reviews.ShouldHaveSingleItem().ReviewerId.ShouldBe("reviewer");
         retained.Items[0].Reviews.ShouldBeEmpty();
         retained.Items[1].MaskedRecipient.ShouldBe("…3000");

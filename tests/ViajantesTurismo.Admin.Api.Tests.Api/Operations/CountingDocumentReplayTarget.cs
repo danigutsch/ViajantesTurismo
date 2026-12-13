@@ -51,6 +51,9 @@ internal sealed class CountingDocumentReplayTarget : IDocumentRestoreReplayTarge
     /// <inheritdoc />
     public async Task<DocumentReplayOutcome> RestoreSubjectRequestChange(SubjectRequestRecordedChange change, CancellationToken ct) => await Count();
 
+    /// <summary>Saves nothing, because the target stores no document.</summary>
+    public Task SaveDocuments(CancellationToken ct) => Task.CompletedTask;
+
     private Task<DocumentReplayOutcome> Count()
     {
         _ = Interlocked.Increment(ref calls);

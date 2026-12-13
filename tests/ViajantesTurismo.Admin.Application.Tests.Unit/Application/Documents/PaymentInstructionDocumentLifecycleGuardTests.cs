@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Idempotency;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
@@ -22,9 +23,9 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
-        var statusBefore = scenario.Document(documentId).Status;
+        var statusBefore = scenario.Revision(documentId).Status;
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
-        var handler = new BeginDocumentReviewCommandHandler(scenario.Documents, scenario.UnitOfWork, scenario.Clock);
+        var handler = new BeginDocumentReviewCommandHandler(scenario.Documents, scenario.Clock);
         var command = new BeginDocumentReviewCommand(documentId, DocumentAuditTestData.CreateContext());
 
         // Act
@@ -33,7 +34,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         // Assert
         result.ShouldBe(FinancialErrors.Invalid("paymentInstructionLifecycle"));
         command.AuditOperation.ShouldBe(DocumentAuditOperation.BeginReview);
-        scenario.Document(documentId).Status.ShouldBe(statusBefore);
+        scenario.Revision(documentId).Status.ShouldBe(statusBefore);
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -44,9 +45,9 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
-        var statusBefore = scenario.Document(documentId).Status;
+        var statusBefore = scenario.Revision(documentId).Status;
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
-        var handler = new RequestDocumentChangesCommandHandler(scenario.Documents, scenario.UnitOfWork, scenario.Clock);
+        var handler = new RequestDocumentChangesCommandHandler(scenario.Documents, scenario.Clock);
         var command = new RequestDocumentChangesCommand(documentId, DocumentAuditTestData.CreateContext());
 
         // Act
@@ -55,7 +56,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         // Assert
         result.ShouldBe(FinancialErrors.Invalid("paymentInstructionLifecycle"));
         command.AuditOperation.ShouldBe(DocumentAuditOperation.RequestChanges);
-        scenario.Document(documentId).Status.ShouldBe(statusBefore);
+        scenario.Revision(documentId).Status.ShouldBe(statusBefore);
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -66,17 +67,17 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
-        var statusBefore = scenario.Document(documentId).Status;
+        var statusBefore = scenario.Revision(documentId).Status;
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
         var handler = new ApproveDocumentCommandHandler(
-            scenario.Documents, scenario.UnitOfWork, scenario.Clock, new FakeDocumentSourceVersionReader());
+            scenario.Documents, scenario.Clock, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(new ApproveDocumentCommand(documentId, DocumentAuditTestData.CreateContext()), ct);
 
         // Assert
         result.ShouldBe(FinancialErrors.Invalid("paymentInstructionLifecycle"));
-        scenario.Document(documentId).Status.ShouldBe(statusBefore);
+        scenario.Revision(documentId).Status.ShouldBe(statusBefore);
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -87,10 +88,10 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
-        var statusBefore = scenario.Document(documentId).Status;
+        var statusBefore = scenario.Revision(documentId).Status;
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
         var handler = new FinalizeDocumentCommandHandler(
-            new FakeDocumentDispositionHistoryStore(), scenario.Documents, scenario.UnitOfWork, scenario.Clock,
+            new FakeDocumentDispositionHistoryStore(), scenario.Documents, scenario.Clock,
             new FakeDocumentSourceVersionReader());
 
         // Act
@@ -98,8 +99,8 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
 
         // Assert
         result.ShouldBe(FinancialErrors.Invalid("paymentInstructionLifecycle"));
-        scenario.Document(documentId).Status.ShouldBe(statusBefore);
-        scenario.Document(documentId).HasAvailableFinalizedArtifact.ShouldBeFalse();
+        scenario.Revision(documentId).Status.ShouldBe(statusBefore);
+        scenario.Revision(documentId).IsFinalized.ShouldBeFalse();
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -113,7 +114,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         await scenario.ApproveAndFinalize(documentId, ct);
         var savesBefore = scenario.UnitOfWork.SaveEntitiesCallCount;
         var handler = new VoidDocumentCommandHandler(
-            new FakeDocumentDispositionHistoryStore(), scenario.Documents, scenario.UnitOfWork, scenario.Clock);
+            new FakeDocumentDispositionHistoryStore(), scenario.Documents, scenario.Clock);
         var command = new VoidDocumentCommand(documentId, DocumentVoidReason.AdministrativeVoid, DocumentAuditTestData.CreateContext());
 
         // Act
@@ -121,7 +122,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
 
         // Assert
         result.ShouldBe(FinancialErrors.Invalid("paymentInstructionLifecycle"));
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Finalized);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         scenario.UnitOfWork.SaveEntitiesCallCount.ShouldBe(savesBefore);
     }
 
@@ -132,18 +133,18 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
-        var revisionsBefore = scenario.Lineage(documentId).Revisions.Count;
+        var revisionsBefore = scenario.Document(documentId).Lineage.Revisions.Count;
         var handler = new RegenerateDocumentDraftCommandHandler(
             scenario.Documents,
             new FakeQueryService(null),
             scenario.Tours,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             scenario.Clock,
-            DocumentIdempotencyTestData.Create(new FakeUnitOfWork()));
+            DocumentIdempotencyTestData.Create());
         var command = new RegenerateDocumentDraftCommand(
             documentId,
-            scenario.Document(documentId).TemplateId,
-            scenario.Document(documentId).TemplateVersion,
+            scenario.Revision(documentId).Origin.TemplateId,
+            scenario.Revision(documentId).Origin.TemplateVersion,
             DocumentAuditTestData.CreateContext(),
             IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -153,7 +154,7 @@ public sealed class PaymentInstructionDocumentLifecycleGuardTests
         // Assert
         result.ErrorDetails.ShouldBe(FinancialErrors.Invalid("paymentInstructionRegeneration").ErrorDetails);
         command.AuditOperation.ShouldBe(DocumentAuditOperation.Regenerate);
-        scenario.Lineage(documentId).Revisions.Count.ShouldBe(revisionsBefore);
+        scenario.Document(documentId).Lineage.Revisions.Count.ShouldBe(revisionsBefore);
     }
 
     [Fact]

@@ -13,6 +13,7 @@ using ViajantesTurismo.Admin.Application.Bookings.ConfirmBooking;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 
@@ -95,6 +96,7 @@ internal sealed class TourStorePostgreSqlScenario : IAsyncDisposable
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
+        services.AddDocumentPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

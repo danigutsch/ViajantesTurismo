@@ -2,6 +2,7 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
 
@@ -13,8 +14,25 @@ internal sealed class MappedDocumentQueryService(FakeDocumentStore documents) : 
     public HashSet<Guid> Unprojected { get; } = [];
 
     /// <inheritdoc />
-    public Task<GetDocumentDto?> GetById(Guid id, CancellationToken ct) =>
-        Task.FromResult(!Unprojected.Contains(id) && documents.Documents.GetValueOrDefault(id) is { } document ? DocumentMapper.MapToGetDocumentDto(document) : null);
+    public async Task<GetDocumentDto?> GetById(Guid id, CancellationToken ct) =>
+        !Unprojected.Contains(id) && await documents.GetByDocumentId(id, ct) is { } document
+            ? DocumentMapper.MapToGetDocumentDto(document, document.Revision(id), default)
+            : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        var projections = new List<GetDocumentDto>();
+        foreach (var id in ids)
+        {
+            if (await GetById(id, ct) is { } projection)
+            {
+                projections.Add(projection);
+            }
+        }
+
+        return projections;
+    }
 
     /// <summary>Always throws because payment instruction projection never reads document audit metadata.</summary>
     public Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>

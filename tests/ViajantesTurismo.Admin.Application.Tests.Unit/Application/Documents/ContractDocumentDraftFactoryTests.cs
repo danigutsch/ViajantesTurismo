@@ -31,7 +31,7 @@ public sealed class ContractDocumentDraftFactoryTests
         var booking = DtoBuilders.BuildBookingDto();
         var tour = DtoBuilders.BuildTourDto(includedServices: services);
         var branding = DocumentBrandingSnapshotFactory.FromProjection(
-            DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1));
+            DocumentBrandingTestData.ProjectionMatching(DocumentBrandingTestData.CreateSettings(), 1));
 
         // Act
         var result = ContractDocumentDraftFactory.Create(booking, tour, DocumentTemplates.TourServiceContract, branding);
@@ -41,7 +41,7 @@ public sealed class ContractDocumentDraftFactoryTests
         if (bytesOverLimit == 0)
         {
             result.IsSuccess.ShouldBeTrue();
-            var includedServices = result.Value.Fields.ShouldHaveSingleItem(field => field.FieldId == "included-services");
+            var includedServices = result.Value.Content.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "included-services");
             includedServices.Value.ShouldBe(joined);
         }
         else
@@ -63,11 +63,11 @@ public sealed class ContractDocumentDraftFactoryTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var fields = result.Value.Fields;
+        var fields = result.Value.Content.ReviewedFields();
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "primary-traveler-name", "Primary traveler", "Ada Lovelace");
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "primary-traveler-bike-type", "Primary traveler bike", "EBike");
-        fields.ShouldNotContain(field => field.FieldId.StartsWith("companion", StringComparison.Ordinal));
-        fields.ShouldNotContain(field => field.FieldId == "customer-name");
+        fields.ShouldNotContain(field => field.Id.StartsWith("companion", StringComparison.Ordinal));
+        fields.ShouldNotContain(field => field.Id == "customer-name");
     }
 
     [Fact]
@@ -86,12 +86,12 @@ public sealed class ContractDocumentDraftFactoryTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var fields = result.Value.Fields;
+        var fields = result.Value.Content.ReviewedFields();
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "primary-traveler-name", "Primary traveler", "Ada Lovelace");
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "primary-traveler-bike-type", "Primary traveler bike", "Regular");
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "companion-traveler-1-name", "Companion traveler 1", "Charles Babbage");
         ContractDraftSourceTestData.ShouldBeSourceBoundPersonalData(fields, "companion-traveler-1-bike-type", "Companion traveler 1 bike", "None");
-        fields.ShouldNotContain(field => field.FieldId == "companion-name");
+        fields.ShouldNotContain(field => field.Id == "companion-name");
     }
 
     [Theory]
@@ -220,12 +220,12 @@ public sealed class ContractDocumentDraftFactoryTests
         var result = ContractDraftSourceTestData.CreateDraft(booking, DtoBuilders.BuildTourDto());
 
         // Assert
-        result.Value.TemplateId.ShouldBe(template.Id);
-        result.Value.TemplateVersion.ShouldBe(template.Version);
+        result.Value.Origin.TemplateId.ShouldBe(template.Id);
+        result.Value.Origin.TemplateVersion.ShouldBe(template.Version);
         var expectedOrder = template.FieldOrder
             .Where(fieldId => hasCompanion || !fieldId.StartsWith("companion-", StringComparison.Ordinal))
             .Concat(template.LegalText.ShouldNotBeNull().Clauses.Select(clause => clause.FieldId))
             .ToArray();
-        result.Value.Fields.Select(field => field.FieldId).ShouldBe(expectedOrder);
+        result.Value.Content.ReviewedFields().Select(field => field.Id).ShouldBe(expectedOrder);
     }
 }

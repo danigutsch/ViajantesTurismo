@@ -45,10 +45,10 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
     {
         var database = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         var (_, customerId, _) = await database.SeedConfirmedDoubleBooking(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
         await database.Seed(lineage);
         return new RepeatedCreateScenario(
-            database, SubjectRequestPostgreSqlSession.Create(database.ConnectionString), customerId, lineage.Revisions.ShouldHaveSingleItem().Id);
+            database, SubjectRequestPostgreSqlSession.Create(database.ConnectionString), customerId, lineage.Latest().Id);
     }
 
     /// <summary>Creates a record with the identifier and returns the error, or null when it was created.</summary>
@@ -109,7 +109,7 @@ internal sealed class RepeatedCreateScenario : IAsyncDisposable
 
     private PlaceDocumentHoldCommand CreatePlaceHoldCommand(Guid id) => new(
         documentId, id, HoldBasis.LegalClaim, "purpose.claim-001", "authority:case-0001", TimeProvider.System.GetUtcNow().AddDays(90), null,
-        DocumentDraftInfrastructureTestData.CreateAuditContext());
+        DocumentInfrastructureTestData.CreateAuditContext());
 
     private CreateSubjectRequestDto CreateSubjectRequest(Guid id) => new()
     {

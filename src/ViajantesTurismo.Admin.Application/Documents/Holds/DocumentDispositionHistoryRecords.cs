@@ -80,25 +80,25 @@ internal static class DocumentDispositionHistoryRecords
     }
 
     /// <summary>Returns the entry of a revision that was just finalized: identifiers, the content digest and a reason code.</summary>
-    /// <param name="lineage">The lineage that owns the revision.</param>
-    /// <param name="documentId">The finalized revision.</param>
+    /// <param name="document">The document that owns the revision.</param>
+    /// <param name="revisionId">The finalized revision.</param>
     /// <returns>The entry.</returns>
-    public static DocumentDispositionEntry Finalized(DocumentLineage lineage, Guid documentId)
+    public static DocumentDispositionEntry Finalized(TravelDocument document, Guid revisionId)
     {
-        ArgumentNullException.ThrowIfNull(lineage);
+        ArgumentNullException.ThrowIfNull(document);
 
-        return Required(lineage.DescribeFinalization(documentId), "A finalized revision could not form its disposition history entry.");
+        return Required(document.DescribeFinalization(revisionId), "A finalized revision could not form its disposition history entry.");
     }
 
     /// <summary>Returns the entry of a revision that was just voided: identifiers, the classified reason and the time.</summary>
-    /// <param name="lineage">The lineage that owns the revision.</param>
-    /// <param name="documentId">The voided revision.</param>
+    /// <param name="document">The document that owns the revision.</param>
+    /// <param name="revisionId">The voided revision.</param>
     /// <returns>The entry.</returns>
-    public static DocumentDispositionEntry Voided(DocumentLineage lineage, Guid documentId)
+    public static DocumentDispositionEntry Voided(TravelDocument document, Guid revisionId)
     {
-        ArgumentNullException.ThrowIfNull(lineage);
+        ArgumentNullException.ThrowIfNull(document);
 
-        return Required(lineage.DescribeVoid(documentId), "A voided revision could not form its disposition history entry.");
+        return Required(document.DescribeVoid(revisionId), "A voided revision could not form its disposition history entry.");
     }
 
     private static DocumentDispositionEntry Required(Result<DocumentDispositionEntry> entry, string failure) =>

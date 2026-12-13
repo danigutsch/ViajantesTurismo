@@ -107,7 +107,7 @@ public sealed class DocumentReadModelMappingTests
     public void A_branding_logo_that_is_not_a_raster_image_is_left_out_of_the_snapshot_and_of_its_version()
     {
         // Arrange
-        var withoutLogo = DocumentBrandingTestData.ProjectionMatching(DocumentDraftTestData.CreateBrandingSettings(), 1);
+        var withoutLogo = DocumentBrandingTestData.ProjectionMatching(DocumentBrandingTestData.CreateSettings(), 1);
         var withVectorLogo = withoutLogo with
         {
             Logo = new BrandingProjectionLogo(new string('a', 64), "image/svg+xml", "<svg/>"u8.ToArray())
@@ -117,20 +117,7 @@ public sealed class DocumentReadModelMappingTests
         var snapshot = DocumentBrandingSnapshotFactory.FromProjection(withVectorLogo);
 
         // Assert
-        snapshot.LogoUri.ShouldBeNull();
-        snapshot.Version.ShouldBe(DocumentBrandingSnapshotFactory.FromProjection(withoutLogo).Version);
-    }
-
-    [Fact]
-    public void A_logo_address_that_is_not_a_raster_data_image_never_reaches_the_renderer()
-    {
-        // Arrange
-        var external = new Uri("https://assets.example.test/logo.png");
-
-        // Act
-        var logo = RasterDataLogo.From(external);
-
-        // Assert
-        logo.ShouldBeNull();
+        snapshot.Snapshot.LogoUri.ShouldBeNull();
+        snapshot.Snapshot.Version.ShouldBe(DocumentBrandingSnapshotFactory.FromProjection(withoutLogo).Snapshot.Version);
     }
 }

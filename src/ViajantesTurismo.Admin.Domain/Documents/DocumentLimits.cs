@@ -17,9 +17,6 @@ public static class DocumentLimits
     /// <summary>The maximum length of one legal clause's text.</summary>
     public const int MaxLegalClauseTextLength = 16_000;
 
-    /// <summary>The maximum source-version length.</summary>
-    public const int MaxSourceVersionLength = 64;
-
     /// <summary>The maximum branding-version length.</summary>
     public const int MaxBrandingVersionLength = 64;
 
@@ -52,9 +49,6 @@ public static class DocumentLimits
 
     /// <summary>The maximum staff-entered field override length.</summary>
     public const int MaxStaffOverrideLength = 4_000;
-
-    /// <summary>The maximum persisted void reason code length.</summary>
-    public const int MaxVoidReasonLength = 64;
 
     /// <summary>The maximum persisted manual review reasons length.</summary>
     public const int MaxManualReviewReasonsLength = 64;

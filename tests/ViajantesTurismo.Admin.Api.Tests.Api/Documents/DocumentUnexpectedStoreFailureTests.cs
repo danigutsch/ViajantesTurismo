@@ -25,7 +25,7 @@ public sealed class DocumentUnexpectedStoreFailureTests
         await using var factory = AdminApiTestHost.Create(services =>
         {
             services.RemoveAll<IIdempotencyStore>();
-            services.AddSingleton<IIdempotencyStore, UnstartedDocumentIdempotencyStore>();
+            services.AddSingleton<IIdempotencyStore, UncompletedDocumentIdempotencyStore>();
             services.RemoveAll<IDocumentStore>();
             services.AddSingleton<IDocumentStore>(new ThrowingDocumentStore(new InvalidOperationException("Synthetic store failure.")));
             services.RemoveAll<IDocumentQueryService>();

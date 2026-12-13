@@ -30,36 +30,23 @@ internal static class ContractLegalTextTestData
         version: version,
         clauses: [DocumentLegalClause.Create("liability", "Liability", clauseText).Value]).Value;
 
-    /// <summary>Creates an approved contract draft generated from the given template version, ready to finalize.</summary>
-    public static DocumentDraft ApprovedDraft(DocumentTemplate template, DateTime now)
+    /// <summary>Creates a document whose approved revision was generated from the given template version, ready to finalize.</summary>
+    public static TravelDocument ApprovedDocument(DocumentTemplate template, DateTimeOffset now)
     {
-        var draft = DocumentDraftBuilder.Create(
-            Guid.CreateVersion7(),
-            DocumentType.BookingConfirmationContract,
-            DocumentAudience.Customer,
-            template.Id,
-            template.Version,
-            "SOURCE-VERSION",
-            [
-                DocumentField.Create("booking-reference", "Booking reference", "ABC123", DocumentPrivacyClassification.Operational, false).Value,
-                .. template.CreateLegalClauseFields().Value,
-            ],
-            "BRANDING-VERSION",
-            "Viajantes Turismo",
-            DocumentLogoTestData.DataUri,
-            brandingSourceRevision: 1,
-            now).Value;
-        draft.BeginReview(now).IsSuccess.ShouldBeTrue();
-        draft.Approve(now).IsSuccess.ShouldBeTrue();
-        return draft;
+        var content = template.CreateContent([TravelDocumentBuilder.Reference("ABC123")], TravelDocumentBuilder.Branding).Value;
+        var document = TravelDocumentBuilder.Create(
+            createdAt: now,
+            draft: TravelDocumentBuilder.Draft(Guid.CreateVersion7(), template.Version, content: content));
+        return document.Approved(document.Latest().Id, now);
     }
 
-    /// <summary>Creates a finalize handler over a store holding the given draft and rendering from the given registry.</summary>
-    public static FinalizeDocumentCommandHandler FinalizeHandler(DocumentDraft draft, DocumentTemplateRegistry templates)
+    /// <summary>Creates a finalize handler over a store holding the given document and rendering from the given registry.</summary>
+    public static FinalizeDocumentCommandHandler FinalizeHandler(TravelDocument document, DocumentTemplateRegistry templates)
     {
         var store = new FakeDocumentStore();
-        store.Documents.Add(draft.Id, draft);
-        return new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), store, new FakeUnitOfWork(), TimeProvider.System, new FakeDocumentSourceVersionReader(), templates);
+        store.Add(document);
+        return new FinalizeDocumentCommandHandler(
+            new FakeDocumentDispositionHistoryStore(), store, TimeProvider.System, new FakeDocumentSourceVersionReader(), templates);
     }
 
     /// <summary>Creates a generation command naming contract version 1 explicitly.</summary>
@@ -71,20 +58,19 @@ internal static class ContractLegalTextTestData
         IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
     /// <summary>Creates a generation handler that selects templates from the given registry.</summary>
-    public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store, FakeUnitOfWork UnitOfWork) GenerateHandler(
+    public static (GenerateContractDraftCommandHandler Handler, FakeDocumentStore Store) GenerateHandler(
         IDocumentSourceQuery sources, DocumentTourTestData tourData, DocumentTemplateRegistry templates)
     {
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             sources,
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork),
+            DocumentIdempotencyTestData.Create(),
             templates);
-        return (handler, store, unitOfWork);
+        return (handler, store);
     }
 
     /// <summary>Creates the source query for an accepted companion booking on the test tour.</summary>

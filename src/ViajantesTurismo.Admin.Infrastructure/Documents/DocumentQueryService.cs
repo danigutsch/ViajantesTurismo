@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Mappings;
@@ -8,55 +9,75 @@ using ViajantesTurismo.Admin.Domain.Documents;
 namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 
 /// <summary>Provides no-tracking Admin document read projections.</summary>
-internal sealed class DocumentQueryService(AdminReadDbContext dbContext, IDocumentSourceVersionReader sourceVersionReader) : IDocumentQueryService
+internal sealed class DocumentQueryService(
+    AdminReadDbContext dbContext,
+    DocumentWorkflowReader<AdminReadDbContext> lineages,
+    IDocumentSourceVersionReader sourceVersionReader) : IDocumentQueryService
 {
     /// <summary>
-    /// Returns the document with fields ordered by sort order, or null when not found. The read model states whether a
+    /// Returns the revision with its fields in document order, or null when not found. The read model states whether a
     /// restore replay requires the document to be regenerated.
     /// </summary>
-    public async Task<GetDocumentDto?> GetById(Guid id, CancellationToken ct)
-    {
-        var document = await dbContext.DocumentDrafts
-            .Include(document => document.Fields.OrderBy(field => field.SortOrder))
-            .SingleOrDefaultAsync(document => document.Id == id, ct);
+    public async Task<GetDocumentDto?> GetById(Guid id, CancellationToken ct) =>
+        await Load(id, ct) is { } document ? await Project(document, id, ct) : null;
 
-        if (document is null)
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GetDocumentDto>> GetByIds(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        var documents = new List<TravelDocument>();
+        var projections = new List<GetDocumentDto>(ids.Count);
+        foreach (var id in ids)
+        {
+            var document = documents.Find(loaded => loaded.Lineage.GetRevision(id) is not null);
+            if (document is null)
+            {
+                document = await Load(id, ct);
+                if (document is null)
+                {
+                    continue;
+                }
+
+                documents.Add(document);
+            }
+
+            if (await Project(document, id, ct) is { } projection)
+            {
+                projections.Add(projection);
+            }
+        }
+
+        return projections;
+    }
+
+    /// <summary>Returns the booking or tour and the revision of the document for auditing, or null when not found.</summary>
+    public async Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
+        await (
+            from revision in lineages.Revisions
+            join document in dbContext.TravelDocuments on revision.LineageId equals document.Id
+            where revision.Id == id
+            select new DocumentAuditMetadata(document.BookingId, revision.Number) { TourId = document.TourId })
+            .SingleOrDefaultAsync(ct);
+
+    private async Task<TravelDocument?> Load(Guid id, CancellationToken ct) =>
+        await dbContext.TravelDocuments.Attach(await lineages.LoadByRevision(id, ct), ct);
+
+    // A purge can remove the revision after its lineage was read; its facts are then gone and the revision is not found.
+    private async Task<GetDocumentDto?> Project(TravelDocument document, Guid id, CancellationToken ct)
+    {
+        if (document.Lineage.GetRevision(id) is not { } revision || document.GetFacts(id) is null)
         {
             return null;
         }
 
-        var projection = await Project(document, ct);
-        return projection with
+        var currentVersion = Option.None<string>();
+        if (document.CanAssessReviewFreshness(id))
         {
-            RequiresRegeneration = await RequiresRegeneration(document, ct)
-        };
-    }
-
-    private async Task<GetDocumentDto> Project(DocumentDraft document, CancellationToken ct)
-    {
-        if (!document.CanAssessReviewFreshness)
-        {
-            return DocumentMapper.MapToGetDocumentDto(document);
+            var source = await sourceVersionReader.ReadFor(document, ct);
+            currentVersion = source.Result.IsSuccess ? Option.Some(source.Result.Value) : currentVersion;
         }
 
-        var source = await sourceVersionReader.ReadFor(document, ct);
-        var currentVersion = source.Result.IsSuccess ? Option.Some(source.Result.Value) : Option.None<string>();
-        return DocumentMapper.MapToGetDocumentDto(document, currentVersion);
+        return DocumentMapper.MapToGetDocumentDto(document, revision, currentVersion);
     }
-
-    // Only a lineage that a restore replay marked is read; the lineage decides which of its revisions the mark covers.
-    private async Task<bool> RequiresRegeneration(DocumentDraft document, CancellationToken ct)
-    {
-        var marked = await dbContext.DocumentLineages
-            .SingleOrDefaultAsync(lineage => lineage.Id == document.DocumentLineageId && lineage.RegenerationRequiredRevisionId != null, ct);
-        return marked is not null && marked.RequiresRegenerationOf(document);
-    }
-
-    /// <summary>Returns the booking and revision of the document for auditing, or null when not found.</summary>
-    public async Task<DocumentAuditMetadata?> GetAuditMetadataById(Guid id, CancellationToken ct) =>
-        await dbContext.DocumentDrafts
-            .AsNoTracking()
-            .Where(document => document.Id == id)
-            .Select(document => new DocumentAuditMetadata(document.BookingId, document.Revision) { TourId = document.TourId })
-            .SingleOrDefaultAsync(ct);
 }

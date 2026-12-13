@@ -1,3 +1,5 @@
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
@@ -65,7 +67,7 @@ public sealed class DocumentLegalClause
         return Result.Ok(new DocumentLegalClause(id, heading, text));
     }
 
-    /// <summary>Creates the public, non-editable draft field that carries this clause.</summary>
-    internal DocumentField CreateField() =>
-        DocumentField.Create(FieldId, Heading, Text, DocumentPrivacyClassification.Public, isEditable: false).Value;
+    /// <summary>Creates the public, non-editable document field that carries this clause.</summary>
+    internal DocumentContentField CreateField() =>
+        new(FieldId, Heading, Text, DocumentPrivacyClassification.Public, IsEditable: false);
 }

@@ -1,10 +1,10 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.DispositionHold;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
 
@@ -22,8 +22,8 @@ public sealed class SubjectRequestHandlerTests
         var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
         var lineage = Guid.CreateVersion7();
-        var draft = SubjectRequestTestData.Document(lineage, DocumentStatus.InReview, null);
-        var finalized = SubjectRequestTestData.Document(lineage, DocumentStatus.Finalized, SubjectRequestTestData.Now.UtcDateTime);
+        var draft = SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.InReview, null);
+        var finalized = SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.Finalized, SubjectRequestTestData.Now.UtcDateTime);
         harness.Records.Link(harness.Customer.Id, draft);
         harness.Records.Link(harness.Customer.Id, finalized);
         var caseId = Guid.CreateVersion7();
@@ -62,7 +62,7 @@ public sealed class SubjectRequestHandlerTests
         var harness = new SubjectRequestHarness();
         harness.AddSecondStaffMember();
         var ct = TestContext.Current.CancellationToken;
-        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null);
+        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null);
         harness.Records.Link(harness.Customer.Id, draft);
         var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
 
@@ -87,7 +87,7 @@ public sealed class SubjectRequestHandlerTests
         var harness = new SubjectRequestHarness();
         harness.AddSecondStaffMember();
         var ct = TestContext.Current.CancellationToken;
-        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null);
+        var draft = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null);
         harness.Records.Link(harness.Customer.Id, draft);
         var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
         (await harness.RequestErasure.Handle(new RequestSubjectErasureCommand(caseId, AdminId), ct)).IsSuccess.ShouldBeTrue();
@@ -111,7 +111,7 @@ public sealed class SubjectRequestHandlerTests
         var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
         var lineage = Guid.CreateVersion7();
-        var draft = SubjectRequestTestData.Document(lineage, DocumentStatus.DraftGenerated, null);
+        var draft = SubjectRequestTestData.Document(lineage, DocumentLifecycleStatus.DraftGenerated, null);
         harness.Records.Link(harness.Customer.Id, draft);
         var hold = SubjectRequestHandlerTestData.PlaceHold(harness, lineage);
         harness.Guard.RestrainingHoldIds.Add(hold.Id);
@@ -134,7 +134,7 @@ public sealed class SubjectRequestHandlerTests
         // Arrange
         var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        harness.Records.Link(harness.Customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.DraftGenerated, null));
+        harness.Records.Link(harness.Customer.Id, SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.DraftGenerated, null));
         harness.Guard.Failure = new DispositionHoldStateUnknownException();
         var caseId = await SubjectRequestHandlerTestData.VerifiedCase(harness, "Erasure", ct);
 
@@ -213,9 +213,9 @@ public sealed class SubjectRequestHandlerTests
         // Arrange
         var harness = new SubjectRequestHarness();
         var ct = TestContext.Current.CancellationToken;
-        var document = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.Finalized, SubjectRequestTestData.Now.UtcDateTime);
+        var document = SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.Finalized, SubjectRequestTestData.Now.UtcDateTime);
         harness.Records.Link(harness.Customer.Id, document);
-        harness.Records.Link(Guid.CreateVersion7(), SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentStatus.Finalized, null));
+        harness.Records.Link(Guid.CreateVersion7(), SubjectRequestTestData.Document(Guid.CreateVersion7(), DocumentLifecycleStatus.Finalized, null));
         var caseId = Guid.CreateVersion7();
         (await harness.Open.Handle(new OpenSubjectRequestCommand(SubjectRequestHandlerTestData.CreateInput(caseId, harness.Customer.Id, "Access"), AdminId), ct)).IsSuccess.ShouldBeTrue();
 

@@ -1,3 +1,4 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
@@ -20,10 +21,10 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
-        await session.Seed(lineage, ct);
-        var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
-        var draftId = lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId);
+        await session.Seed(document, ct);
+        var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var draftId = document.Lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
         await session.CompleteWithNotes(bookingId, ct);
         var companionInventory = await session.Locate(companionId, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
@@ -62,7 +63,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         ]);
         dispositions.OrderBy(entry => entry.Kind).ToArray().ShouldBe(
         [
-            (DocumentDispositionKind.DraftRevisionErased, draftId, lineage.Id),
+            (DocumentDispositionKind.DraftRevisionErased, draftId, document.Id),
             (DocumentDispositionKind.CustomerAnonymized, principalId, null),
             (DocumentDispositionKind.BookingStaffTextErased, bookingId, null),
             (DocumentDispositionKind.SubjectRequestOpened, caseId, null),
@@ -81,9 +82,9 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId);
-        await session.Seed(lineage, ct);
-        await session.PlaceHold(lineage.Id, ct);
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId);
+        await session.Seed(document, ct);
+        await session.PlaceHold(document.Id, ct);
         var caseId = await session.OpenVerified("Erasure", principalId, ct);
 
         // Act
@@ -135,7 +136,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
         var before = await session.Locate(companionId, ct);
 
         // Act
@@ -158,7 +159,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, _) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId), ct);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId), ct);
         var caseId = await session.OpenVerified("Access", principalId, ct);
 
         // Act
@@ -168,7 +169,7 @@ public sealed class SubjectRequestPostgreSqlTests(PostgreSqlTestServerFixture fi
         // Assert
         export.Status.ShouldBe(ResultStatus.Ok);
         export.Value.Documents.Select(document => document.Status).Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            [nameof(DocumentStatus.DraftGenerated), nameof(DocumentStatus.Finalized)]);
+            [nameof(DocumentLifecycleStatus.DraftGenerated), nameof(DocumentLifecycleStatus.Finalized)]);
         read.ShouldNotBeNull().ExportDeliveryCount.ShouldBe(1);
     }
 

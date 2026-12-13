@@ -9,6 +9,7 @@ using Npgsql;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.MalwareScanning.ClamAv;
+using SharedKernel.Results;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Api;
 using ViajantesTurismo.Admin.Infrastructure;
@@ -36,6 +37,22 @@ internal sealed class PostgreSqlPaymentScenario : IAsyncDisposable
     /// <summary>Opens a payment test session against the scenario database.</summary>
     public PaymentTestSession Open(params IInterceptor[] interceptors) =>
         PaymentTestSession.Create(_database.ConnectionString, _protection, Clock, interceptors);
+
+    /// <summary>
+    /// Runs <paramref name="first"/> while <paramref name="overtaken"/>, which relies on an unchanged booking, has read its sources and is about
+    /// to save. The save has sent nothing at that point, so it holds no lock that <paramref name="first"/> waits for. Returns the error of each.
+    /// </summary>
+    public async Task<(ResultError? First, ResultError? Overtaken)> Overtake(
+        Func<Task<ResultError?>> first, Func<PaymentTestSession, Task<ResultError?>> overtaken, CancellationToken ct)
+    {
+        var pause = new BookingSavePauseInterceptor();
+        await using var session = Open(pause);
+        var waiting = overtaken(session);
+        _ = await Task.WhenAny(pause.Reached, waiting).WaitAsync(ct);
+        var committed = await first();
+        pause.Release();
+        return (committed, await waiting);
+    }
 
     /// <summary>Starts the actual Admin API using the scenario's verified instruction snapshots.</summary>
     public WebApplicationFactory<ApiMarker> StartAdminApi(params IInterceptor[] interceptors) =>

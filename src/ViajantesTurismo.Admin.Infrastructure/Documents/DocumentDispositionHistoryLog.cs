@@ -9,27 +9,30 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 /// </summary>
 internal static class DocumentDispositionHistoryLog
 {
-    /// <summary>Stages one entry per removed record; an entry that cannot be formed is a programming error.</summary>
+    /// <summary>Stages one entry; an entry that cannot be formed is a programming error.</summary>
     /// <param name="dbContext">The write context whose next save commits the removal.</param>
-    /// <param name="removed">The removed record identifiers and their lineages.</param>
-    /// <param name="create">The domain factory for the removal kind.</param>
-    /// <param name="removedAtUtc">When the removal ran, in UTC.</param>
-    public static void RecordRemovals(
-        AdminWriteDbContext dbContext,
-        IEnumerable<(Guid RecordId, Guid? LineageId)> removed,
-        Func<Guid, Guid?, DateTimeOffset, Result<DocumentDispositionEntry>> create,
-        DateTime removedAtUtc)
+    /// <param name="entry">The entry the domain formed for the removal.</param>
+    public static void Record(AdminWriteDbContext dbContext, Result<DocumentDispositionEntry> entry)
     {
-        var at = new DateTimeOffset(DateTime.SpecifyKind(removedAtUtc, DateTimeKind.Utc));
-        foreach (var (recordId, lineageId) in removed)
+        if (entry.IsFailure)
         {
-            var entry = create(recordId, lineageId, at);
-            if (entry.IsFailure)
-            {
-                throw new InvalidOperationException("A removed document record could not form its disposition history entry.");
-            }
+            throw new InvalidOperationException("A removed document record could not form its disposition history entry.");
+        }
 
-            _ = dbContext.DocumentDispositionEntries.Add(entry.Value);
+        _ = dbContext.DocumentDispositionEntries.Add(entry.Value);
+    }
+
+    /// <summary>Stages one entry per purged audit record; the no-lineage stamp is recorded as no lineage.</summary>
+    /// <param name="dbContext">The write context whose next save commits the removal.</param>
+    /// <param name="purged">The purged record identifiers and their lineages.</param>
+    /// <param name="purgedAt">When the purge ran, in UTC.</param>
+    public static void RecordAuditPurges(
+        AdminWriteDbContext dbContext, IEnumerable<(Guid RecordId, Guid? LineageId)> purged, DateTimeOffset purgedAt)
+    {
+        foreach (var (recordId, lineageId) in purged)
+        {
+            Record(dbContext, DocumentDispositionEntry.AuditRecordPurged(
+                recordId, lineageId == DocumentAuditLineage.NoLineage ? null : lineageId, purgedAt));
         }
     }
 
@@ -42,25 +45,7 @@ internal static class DocumentDispositionHistoryLog
     {
         foreach (var (scope, key, lineageId) in purged)
         {
-            var entry = DocumentDispositionEntry.IdempotencyEntryPurged(scope, key, lineageId, purgedAt);
-            if (entry.IsFailure)
-            {
-                throw new InvalidOperationException("A purged document idempotency entry could not form its disposition history entry.");
-            }
-
-            _ = dbContext.DocumentDispositionEntries.Add(entry.Value);
+            Record(dbContext, DocumentDispositionEntry.IdempotencyEntryPurged(scope, key, lineageId, purgedAt));
         }
     }
-
-    /// <summary>Creates a draft purge entry for a removed revision of a lineage.</summary>
-    public static Result<DocumentDispositionEntry> DraftPurged(Guid revisionId, Guid? lineageId, DateTimeOffset at) =>
-        DocumentDispositionEntry.DraftRevisionPurged(revisionId, lineageId ?? Guid.Empty, at);
-
-    /// <summary>Creates a data-subject erasure entry for a removed revision of a lineage.</summary>
-    public static Result<DocumentDispositionEntry> DraftErased(Guid revisionId, Guid? lineageId, DateTimeOffset at) =>
-        DocumentDispositionEntry.DraftRevisionErased(revisionId, lineageId ?? Guid.Empty, at);
-
-    /// <summary>Creates an audit purge entry; the no-lineage stamp is recorded as no lineage.</summary>
-    public static Result<DocumentDispositionEntry> AuditPurged(Guid recordId, Guid? lineageId, DateTimeOffset at) =>
-        DocumentDispositionEntry.AuditRecordPurged(recordId, lineageId == DocumentAuditLineage.NoLineage ? null : lineageId, at);
 }

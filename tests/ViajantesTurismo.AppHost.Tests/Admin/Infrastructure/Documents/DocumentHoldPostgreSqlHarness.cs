@@ -70,7 +70,7 @@ internal sealed class DocumentHoldPostgreSqlHarness : IAsyncDisposable
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
         services.AddDbContext<AdminWriteDbContext>(options => options.UseNpgsql(connectionString).UseRecordVersions());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AdminWriteDbContext>());
-        services.AddScoped<IDocumentStore, DocumentStore>();
+        services.AddDocumentPersistence();
         services.AddScoped<IDocumentAuditStore, DocumentAuditStore>();
         services.AddScoped<IDocumentIdempotencyRetentionStore, DocumentIdempotencyRetentionStore>();
         services.AddScoped<IDocumentHoldQuery, DocumentHoldQuery>();

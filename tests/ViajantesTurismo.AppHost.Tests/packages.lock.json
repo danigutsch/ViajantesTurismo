@@ -1427,6 +1427,14 @@
         "resolved": "0.1.0-alpha.1448.1",
         "contentHash": "ktLsVBfEoJv6D2uZfWmz3OvR1VrQHbdf2j16FqBsiPfpj/6FHID1k/NdTq9q/5dYIYjEpwlZ3xpRINw08bsCkQ=="
       },
+      "PandaBear.SharedKernel.Review": {
+        "type": "Transitive",
+        "resolved": "0.1.0-alpha.1448.1",
+        "contentHash": "hZvZJutIGBcuLU+AmlG+yMHV8I1+577aoYzaMPqWjtpiRs4NB1U0vRrYYbgIiewxDtylr7L0F6oRRWqqj+XCrA==",
+        "dependencies": {
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1448.1"
+        }
+      },
       "Pipelines.Sockets.Unofficial": {
         "type": "Transitive",
         "resolved": "2.2.16",
@@ -1673,6 +1681,8 @@
           "JetBrains.Annotations": "[2026.2.0, )",
           "PandaBear.SharedKernel.AuditTrail": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.1448.1, )",
+          "PandaBear.SharedKernel.DocumentRendering": "[0.1.0-alpha.1448.1, )",
+          "PandaBear.SharedKernel.DocumentWorkflow": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.1448.1, )"
@@ -1685,6 +1695,7 @@
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
           "PandaBear.SharedKernel.AuditTrail": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore": "[0.1.0-alpha.1448.1, )",
+          "PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.Domain.EntityFrameworkCore": "[0.1.0-alpha.1448.1, )",
           "PandaBear.SharedKernel.EntityFrameworkCore": "[0.1.0-alpha.1448.1, )",
@@ -2527,6 +2538,33 @@
         "contentHash": "qJRdUKYROzXext/ROakSa8ee2b1UypQoGUp0m/WYlxL/LZZ+TVqtmBY5KGcDndRbzeaaCRnCMJ2JSWaOZ/OTng==",
         "dependencies": {
           "PandaBear.SharedKernel.InputNormalization": "0.1.0-alpha.1448.1"
+        }
+      },
+      "PandaBear.SharedKernel.DocumentWorkflow": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1448.1, )",
+        "resolved": "0.1.0-alpha.1448.1",
+        "contentHash": "UmgxK8PNFvHxdhp00nxBeo4HgS1vZ0dkG7glwcneRarH0l5QPqPMsltTUNA1d0guBqgfzUExlYrCOyTYtRmMfw==",
+        "dependencies": {
+          "PandaBear.SharedKernel.AuditTrail": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.DocumentRendering": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.Results": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.Review": "0.1.0-alpha.1448.1"
+        }
+      },
+      "PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1448.1, )",
+        "resolved": "0.1.0-alpha.1448.1",
+        "contentHash": "+aD53zOZ5sTQF1FLGnSKVKYFpRldeiNkv7xO0kcxgAMxyNM48ejjcQlHYkShu3eqqdpn8oFPwOYEmKH1UYjLgg==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "11.0.1",
+          "Microsoft.Extensions.DependencyInjection": "11.0.1",
+          "PandaBear.SharedKernel.AuditTrail": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.DispositionHold.Abstractions": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.DocumentWorkflow": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.EntityFrameworkCore": "0.1.0-alpha.1448.1",
+          "PandaBear.SharedKernel.Idempotency.Abstractions": "0.1.0-alpha.1448.1"
         }
       },
       "PandaBear.SharedKernel.Domain": {

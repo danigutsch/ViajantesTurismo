@@ -1,5 +1,6 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
@@ -25,8 +26,8 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(PostgreSqlTe
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddMinutes(-5).ToUnixTimeSeconds());
         var proposedAt = backupPoint.AddMinutes(1);
         var recoveryAt = proposedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
+        var documentId = lineage.Latest().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await source.Seed(lineage);
         var sourceClock = new FakeTimeProvider(backupPoint);
@@ -77,8 +78,8 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(PostgreSqlTe
         var placedAt = backupPoint.AddMinutes(-1);
         var withdrawnAt = backupPoint.AddMinutes(1);
         var recoveryAt = withdrawnAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
+        var documentId = lineage.Latest().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await source.Seed(lineage);
         var sourceClock = new FakeTimeProvider(placedAt);
@@ -131,8 +132,8 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(PostgreSqlTe
         var proposedAgainAt = withdrawnAt.AddMinutes(1);
         var approvedAt = proposedAgainAt.AddMinutes(1);
         var recoveryAt = approvedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var held = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
-        var soleReleased = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
+        var held = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
+        var soleReleased = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var heldDocument = held.Revisions.ShouldHaveSingleItem().Id;
         var soleDocument = soleReleased.Revisions.ShouldHaveSingleItem().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
@@ -212,8 +213,8 @@ public sealed class DocumentHoldReleaseRequestReplayPostgreSqlTests(PostgreSqlTe
         var proposedAt = placedAt.AddMinutes(1);
         var approvedAt = proposedAt.AddMinutes(1);
         var recoveryAt = approvedAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
-        var released = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
-        var pending = DocumentDraftInfrastructureTestData.CreateLineage(backupPoint.UtcDateTime.AddDays(-1));
+        var released = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
+        var pending = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddDays(-1));
         var releasedDocument = released.Revisions.ShouldHaveSingleItem().Id;
         var pendingDocument = pending.Revisions.ShouldHaveSingleItem().Id;
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);

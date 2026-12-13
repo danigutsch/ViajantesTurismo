@@ -7,7 +7,6 @@ namespace ViajantesTurismo.Admin.Application.Documents;
 /// <summary>Approves a document after staff review completes.</summary>
 public sealed class ApproveDocumentCommandHandler(
     IDocumentStore documentStore,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IDocumentSourceVersionReader sourceVersionReader)
     : ICommandHandler<ApproveDocumentCommand, Result>
@@ -22,10 +21,9 @@ public sealed class ApproveDocumentCommandHandler(
             return DocumentAuditErrors.AuditContextRequired();
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lineage = await documentStore.GetByDocumentId(command.DocumentId, ct);
-        var document = lineage?.GetRevision(command.DocumentId);
-        if (lineage is null || document is null)
+        var now = timeProvider.GetUtcNow();
+        var document = await documentStore.GetByDocumentId(command.DocumentId, ct);
+        if (document?.Lineage.GetRevision(command.DocumentId) is not { } revision)
         {
             command.DeferRejectionAudit(DocumentAuditReasonCode.DocumentNotFound);
             return DocumentErrors.DocumentNotFound();
@@ -36,42 +34,31 @@ public sealed class ApproveDocumentCommandHandler(
             return Domain.Payments.FinancialErrors.Invalid("paymentInstructionLifecycle");
         }
 
-        var stateResult = lineage.EnsureCanApprove(document.Id);
+        var stateResult = document.Lineage.CheckApprovable(revision.Id);
         if (stateResult.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return stateResult;
         }
 
         var sourceVersionRead = await sourceVersionReader.ReadFor(document, ct);
         if (sourceVersionRead.Result.IsFailure)
         {
-            command.DeferRejectionAudit(sourceVersionRead.AuditReasonCode, document);
+            command.DeferRejectionAudit(sourceVersionRead.AuditReasonCode, document, revision);
             return sourceVersionRead.Result.ConvertError();
         }
 
-        var freshnessResult = lineage.EnsureSourceIsCurrent(document.Id, sourceVersionRead.Result.Value);
-        if (freshnessResult.IsFailure)
-        {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
-            return freshnessResult;
-        }
-
-        var templateResult = lineage.EnsureTemplateIsCurrent(document.Id);
-        if (templateResult.IsFailure)
-        {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
-            return templateResult;
-        }
-
-        var result = lineage.Approve(document.Id, now, command.AuditContext);
+        var currentOrigin = CurrentDocumentOrigin.Of(revision, sourceVersionRead.Result.Value, DocumentTemplates.Registry);
+        var result = currentOrigin.IsSuccess
+            ? document.Approve(revision.Id, currentOrigin.Value, now, command.AuditContext)
+            : currentOrigin.ConvertError();
         if (result.IsFailure)
         {
-            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document);
+            command.DeferRejectionAudit(DocumentAuditReasonCode.StateConflict, document, revision);
             return result;
         }
 
-        await unitOfWork.SaveEntities(ct);
+        await documentStore.Save(document, ct);
         return Result.Ok();
     }
 }

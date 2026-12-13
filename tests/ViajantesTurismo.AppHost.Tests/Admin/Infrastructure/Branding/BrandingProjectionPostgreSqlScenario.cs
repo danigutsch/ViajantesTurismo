@@ -11,6 +11,7 @@ using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Branding.Contracts.IntegrationEvents.Branding;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
+using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Branding;
@@ -93,6 +94,7 @@ internal sealed class BrandingProjectionPostgreSqlScenario : IAsyncDisposable
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
+        services.AddDocumentPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

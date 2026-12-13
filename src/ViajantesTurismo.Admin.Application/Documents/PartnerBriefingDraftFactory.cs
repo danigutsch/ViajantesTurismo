@@ -1,4 +1,6 @@
 using System.Globalization;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain;
@@ -16,11 +18,11 @@ internal static class PartnerBriefingDraftFactory
     public static IReadOnlyList<string> FieldAllowlist => DocumentTemplates.TourPartnerBriefing.FieldOrder;
 
     /// <summary>Creates the partner briefing content, or a failure when a bound field is invalid.</summary>
-    public static Result<DocumentDraftContent> Create(
+    public static Result<TravelDocumentDraft> Create(
         GetBookingDto booking,
         GetTourDto tour,
         DocumentTemplate template,
-        DocumentBrandingSnapshotValues branding)
+        CapturedBranding branding)
     {
         ArgumentNullException.ThrowIfNull(booking);
         ArgumentNullException.ThrowIfNull(tour);
@@ -29,18 +31,18 @@ internal static class PartnerBriefingDraftFactory
 
         if (string.IsNullOrWhiteSpace(tour.Name))
         {
-            return DocumentErrors.ValueRequired("tour-name").ConvertError<DocumentDraftContent>();
+            return DocumentErrors.ValueRequired("tour-name").ConvertError<TravelDocumentDraft>();
         }
 
         if (tour.Name.Length > AdminDomainLimits.MaxNameLength)
         {
-            return DocumentErrors.ValueTooLong("tour-name", AdminDomainLimits.MaxNameLength).ConvertError<DocumentDraftContent>();
+            return DocumentErrors.ValueTooLong("tour-name", AdminDomainLimits.MaxNameLength).ConvertError<TravelDocumentDraft>();
         }
 
         BikeTypeDto?[] bikes = booking.CompanionId is null
             ? [booking.PrincipalBikeType]
             : [booking.PrincipalBikeType, booking.CompanionBikeType];
-        AudienceDocumentField[] definitions =
+        DocumentContentField[] fields =
         [
             new("booking-reference", "Booking reference", booking.Id.ToString("N"), DocumentPrivacyClassification.Operational, false),
             new("tour-name", "Tour", tour.Name, DocumentPrivacyClassification.Public, false),
@@ -52,8 +54,13 @@ internal static class PartnerBriefingDraftFactory
             new("partner-instructions", "Partner instructions", string.Empty, DocumentPrivacyClassification.Operational, true),
         ];
 
-        return AudienceDocumentContent.Create(
-            template, definitions, ContractDocumentDraftFactory.CreateSourceVersion(booking, tour), branding, BookingDocumentTravelers.Of(booking));
+        return TravelDocumentDraftFactory.Create(
+            template,
+            fields,
+            booking.Id,
+            ContractDocumentDraftFactory.CreateSourceVersion(booking, tour),
+            branding,
+            BookingDocumentTravelers.Of(booking));
     }
 
     private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);

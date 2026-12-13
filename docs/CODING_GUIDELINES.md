@@ -561,10 +561,10 @@ DDL that the EF model cannot express lives in one static helper per context: `Ad
 of `Up` and, where the helper has one, its `Revert` at the start of `Down`, so a rescaffolded `Initial*` migration needs
 only those calls added back. The helpers hold:
 
-- Admin: the `LC_CTYPE` guard for customer email uniqueness, the stored generated `DocumentDrafts.ActiveFinalized`
-  column with its deferrable `UQ_DocumentDrafts_ActiveFinalizedLineage` constraint, the booking eligibility, document
-  audit, payment history and disposition history triggers, the `document_maintenance` scheduler tables, and the `Down`
-  guard that refuses to erase payment or disposition history.
+- Admin: the `LC_CTYPE` guard for customer email uniqueness, the stored generated `ActiveFinalized` column of
+  `document_workflow.revisions` with its deferrable `UQ_revisions_ActiveFinalizedLineage` constraint, the booking
+  eligibility, document audit, payment history and disposition history triggers, the `document_maintenance` scheduler
+  tables, and the `Down` guard that refuses to erase payment or disposition history.
 - Catalog: the `event_sourcing` event store, its two Gallery status indexes, the trigger that records the address and the
   last publication change of each tour stream in `CatalogTourStreams`, and the Branding payload size check on
   `messaging.transport_messages`.

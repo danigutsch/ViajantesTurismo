@@ -22,7 +22,7 @@ public sealed class AudienceDocumentEndpointTests
             : $"/api/v1/documents/tours/{sourceId}/presentations";
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
-        await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, new UnstartedDocumentIdempotencyStore());
+        await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, new UncompletedDocumentIdempotencyStore());
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative));
@@ -47,7 +47,7 @@ public sealed class AudienceDocumentEndpointTests
         // Arrange
         var auditStore = new CapturingDocumentAuditStore();
         var unitOfWork = new FakeUnitOfWork();
-        var idempotencyStore = new UnstartedDocumentIdempotencyStore();
+        var idempotencyStore = new UncompletedDocumentIdempotencyStore();
         await using var factory = AudienceDocumentTestHost.Create(auditStore, unitOfWork, idempotencyStore);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
@@ -62,7 +62,7 @@ public sealed class AudienceDocumentEndpointTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         problem.ShouldNotBeNull().Errors.Keys.ShouldBe(["locale"]);
-        idempotencyStore.RequestedOperations.ShouldBeEmpty();
+        idempotencyStore.ClaimedOperations.ShouldBeEmpty();
         unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 }

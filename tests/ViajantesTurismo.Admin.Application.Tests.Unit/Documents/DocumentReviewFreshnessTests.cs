@@ -1,3 +1,5 @@
+using ViajantesTurismo.Admin.Testing.Builders;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -5,7 +7,7 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 public sealed class DocumentReviewFreshnessTests
 {
-    private static readonly DateTime Now = new(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTimeOffset Now = new(2026, 7, 20, 0, 0, 0, TimeSpan.Zero);
 
     [Theory]
     [InlineData("1", "SOURCE-VERSION", DocumentReviewFreshnessWarnings.None)]
@@ -19,33 +21,35 @@ public sealed class DocumentReviewFreshnessTests
         DocumentReviewFreshnessWarnings expected)
     {
         // Arrange
-        var draft = DocumentDraftTestData.Create(Now, templateVersion: templateVersion);
-        draft.BeginReview(Now).IsSuccess.ShouldBeTrue();
+        var document = TravelDocumentBuilder.Create(createdAt: Now, templateVersion: templateVersion);
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
 
         // Act
-        var warnings = draft.AssessReviewFreshness(Option.FromNullable(sourceVersion));
+        var warnings = document.AssessReviewFreshness(revision.Id, Option.FromNullable(sourceVersion));
 
         // Assert
-        draft.CanAssessReviewFreshness.ShouldBeTrue();
+        document.CanAssessReviewFreshness(revision.Id).ShouldBeTrue();
         warnings.ShouldBe(expected);
-        draft.Status.ShouldBe(DocumentStatus.InReview);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.InReview);
     }
 
     [Fact]
     public void An_approved_contract_still_reports_staleness_before_finalization()
     {
         // Arrange
-        var draft = DocumentDraftTestData.Create(Now);
-        draft.BeginReview(Now).IsSuccess.ShouldBeTrue();
-        draft.Approve(Now).IsSuccess.ShouldBeTrue();
+        var document = TravelDocumentBuilder.Create(createdAt: Now);
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
+        document.Approve(revision.Id, Now).IsSuccess.ShouldBeTrue();
 
         // Act
-        var warnings = draft.AssessReviewFreshness(Option.Some("CHANGED-SOURCE"));
+        var warnings = document.AssessReviewFreshness(revision.Id, Option.Some("CHANGED-SOURCE"));
 
         // Assert
-        draft.CanAssessReviewFreshness.ShouldBeTrue();
+        document.CanAssessReviewFreshness(revision.Id).ShouldBeTrue();
         warnings.ShouldBe(DocumentReviewFreshnessWarnings.SourceChanged);
-        draft.Status.ShouldBe(DocumentStatus.Approved);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
     }
 
     [Theory]
@@ -56,17 +60,18 @@ public sealed class DocumentReviewFreshnessTests
         bool beginReview)
     {
         // Arrange
-        var draft = DocumentDraftTestData.Create(Now, type: type);
+        var document = TravelDocumentBuilder.Create(createdAt: Now, type: type);
+        var revision = document.Latest();
         if (beginReview)
         {
-            draft.BeginReview(Now).IsSuccess.ShouldBeTrue();
+            document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
         }
 
         // Act
-        var warnings = draft.AssessReviewFreshness(Option.None<string>());
+        var warnings = document.AssessReviewFreshness(revision.Id, Option.None<string>());
 
         // Assert
-        draft.CanAssessReviewFreshness.ShouldBeFalse();
+        document.CanAssessReviewFreshness(revision.Id).ShouldBeFalse();
         warnings.ShouldBe(DocumentReviewFreshnessWarnings.None);
     }
 }

@@ -1,4 +1,5 @@
-using ViajantesTurismo.Admin.Application.Idempotency;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -30,12 +31,11 @@ public sealed class GenerateContractDraftCommandHandlerTests
     {
         // Arrange
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(null), new FakeTourStore(), store,
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(new UnusedIdempotencyStore(), unitOfWork, TimeProvider.System));
+            DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore()));
 
         var auditCommand = new GenerateContractDraftCommand(Guid.CreateVersion7(), string.Empty, string.Empty, DocumentAuditTestData.CreateContext(), default);
 
@@ -47,7 +47,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Idempotency-Key is required.");
         auditCommand.TakeRejectionAudit().ShouldBeNull();
         store.AddedDocuments.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -58,14 +58,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var idempotencyKey = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var idempotencyScope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}");
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(null),
             new FakeTourStore(),
             store,
             DocumentBrandingTestData.From(new BrandingSettingsDto()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey), unitOfWork));
+            DocumentIdempotencyTestData.CreateStarted(idempotencyScope, DocumentCommandIdempotency.DigestKey(idempotencyKey)));
 
         var auditCommand = new GenerateContractDraftCommand(
             bookingId,
@@ -80,14 +79,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
-            "A document revision already exists for this booking. Reload and retry.");
+            "Another request with this idempotency key is still in progress; retry later.");
         store.AddedDocuments.ShouldBeEmpty();
         var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(bookingId);
         audit.DocumentRevision.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -99,7 +98,6 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var idempotencyKey = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var idempotencyScope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}");
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(null),
             new FakeTourStore(),
@@ -110,8 +108,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
                 idempotencyScope,
                 DocumentCommandIdempotency.DigestKey(idempotencyKey),
                 documentId,
-                ApplicationRequestFingerprint.Create(DocumentTemplates.TourServiceContractId, "1"),
-                unitOfWork));
+                DocumentCommandIdempotency.CreateRequestFingerprint(DocumentTemplates.TourServiceContractId, "1")));
 
         var auditCommand = new GenerateContractDraftCommand(
             bookingId,
@@ -128,7 +125,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         result.Value.ShouldBe(documentId);
         store.AddedDocuments.ShouldBeEmpty();
         auditCommand.TakeRejectionAudit().ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -148,15 +145,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
             identifier: "synthetic-idempotency-input",
             name: "Synthetic idempotency input");
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var idempotencyStore = new CapturingNewIdempotencyStore(unitOfWork);
+        var idempotencyStore = new CapturingNewIdempotencyStore();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            DocumentIdempotencyTestData.Over(idempotencyStore));
         var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var auditContext = DocumentAuditTestData.CreateContext();
 
@@ -171,15 +167,15 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         first.IsSuccess.ShouldBeTrue();
         conflicting.Status.ShouldBe(ResultStatus.Conflict);
-        store.AddedLineages.Count.ShouldBe(1);
+        store.AddedDocuments.Count.ShouldBe(1);
         var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(bookingId);
         audit.DocumentRevision.ShouldBeNull();
-        idempotencyStore.StartedRetentionOwner.ShouldBe(store.AddedLineages.ShouldHaveSingleItem().Id.ToString("N"));
-        idempotencyStore.StageCompletionCallCount.ShouldBe(1);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        idempotencyStore.StartedRetentionOwner.ShouldBe(store.AddedDocuments.ShouldHaveSingleItem().Id.ToString("N"));
+        idempotencyStore.CompletionCount.ShouldBe(1);
+        store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
@@ -192,7 +188,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tourId = tourData.TourId;
         var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}");
-        var operation = new IdempotencyOperation(scope, key);
+        var operation = new IdempotencyOperation(scope, DocumentCommandIdempotency.DigestKey(key));
         var competingEntry = new IdempotencyEntry(
             operation,
             IdempotencyEntryState.Started,
@@ -206,15 +202,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
             status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourId, name: contentMarker);
         var documentStore = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var idempotencyStore = new CapturingNewIdempotencyStore(unitOfWork, competingEntry);
+        var idempotencyStore = new CapturingNewIdempotencyStore(competingEntry);
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             documentStore,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            DocumentIdempotencyTestData.Over(idempotencyStore));
 
         var auditCommand = new GenerateContractDraftCommand(bookingId, DocumentAuditTestData.CreateContext(), key);
 
@@ -232,7 +227,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         audit.DocumentRevision.ShouldBeNull();
         auditJson.ShouldNotContain(contentMarker, StringComparison.Ordinal);
         idempotencyStore.TryStartCallCount.ShouldBe(1);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        documentStore.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -244,14 +239,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourId, status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourId);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(booking.Id, DocumentTemplates.TourServiceContractId, "1", null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -262,7 +256,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         result.IsFailure.ShouldBeTrue();
         store.AddedDocuments.ShouldBeEmpty();
         auditCommand.TakeRejectionAudit().ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Theory]
@@ -287,9 +281,8 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tour = DtoBuilders.BuildTourDto(id: tourId, name: "Andes", includedServices: ["Guide", "Breakfast"]);
         var queryService = new FakeQueryService(booking, tour);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var branding = new BrandingSettingsDto { BrandName = "Viajantes", PrimaryColor = "#102030", AccentColor = "#405060", BackgroundColor = "#fdfdfd", TextColor = "#111111", HeadingFontFamily = "Montserrat", BodyFontFamily = "Inter" };
-        var handler = new GenerateContractDraftCommandHandler(queryService, tourData.TourStore, store, DocumentBrandingTestData.From(branding), TimeProvider.System, DocumentIdempotencyTestData.Create(unitOfWork));
+        var handler = new GenerateContractDraftCommandHandler(queryService, tourData.TourStore, store, DocumentBrandingTestData.From(branding), TimeProvider.System, DocumentIdempotencyTestData.Create());
 
         // Act
         var result = await handler.Handle(new GenerateContractDraftCommand(bookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), CancellationToken.None);
@@ -297,41 +290,41 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        var customer = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "primary-traveler-name");
+        var customer = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "primary-traveler-name");
         customer.Value.ShouldBe("Ada");
         customer.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
         customer.IsEditable.ShouldBeFalse();
         if (companionName is null)
         {
-            draft.Fields.ShouldNotContain(field => field.FieldId.StartsWith("companion", StringComparison.Ordinal));
+            draft.ReviewedFields().ShouldNotContain(field => field.Id.StartsWith("companion", StringComparison.Ordinal));
         }
         else
         {
-            var companion = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "companion-traveler-1-name");
+            var companion = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "companion-traveler-1-name");
             companion.Value.ShouldBe(companionName);
             companion.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
             companion.IsEditable.ShouldBeFalse();
         }
-        var tourName = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "tour-name");
+        var tourName = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "tour-name");
         tourName.Value.ShouldBe("Andes");
         tourName.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.Public);
         tourName.IsEditable.ShouldBeFalse();
-        var services = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "included-services");
+        var services = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "included-services");
         services.Value.ShouldBe("Guide, Breakfast");
-        var greeting = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "greeting");
+        var greeting = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "greeting");
         greeting.PrivacyClassification.ShouldBe(DocumentPrivacyClassification.PersonalData);
         greeting.IsEditable.ShouldBeTrue();
-        draft.BrandingPrimaryColor.ShouldBe("#102030");
-        draft.BrandingAccentColor.ShouldBe("#405060");
-        draft.BrandingBackgroundColor.ShouldBe("#fdfdfd");
-        draft.BrandingTextColor.ShouldBe("#111111");
-        draft.BrandingHeadingFontFamily.ShouldBe("Montserrat");
-        draft.BrandingBodyFontFamily.ShouldBe("Inter");
-        draft.BrandingFooterText.ShouldBe("Viajantes");
-        var lineage = store.AddedLineages.ShouldHaveSingleItem();
-        var auditEvent = lineage.GetDomainEvents().ShouldHaveSingleItem().ShouldBeOfType<DocumentLifecycleAuditDomainEvent>();
-        auditEvent.Operation.ShouldBe(DocumentAuditOperation.Generate);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        var captured = draft.Latest().Content.Branding.ShouldNotBeNull();
+        captured.PrimaryColor.ShouldBe("#102030");
+        captured.AccentColor.ShouldBe("#405060");
+        captured.BackgroundColor.ShouldBe("#fdfdfd");
+        captured.TextColor.ShouldBe("#111111");
+        captured.HeadingFontFamily.ShouldBe("Montserrat");
+        captured.BodyFontFamily.ShouldBe("Inter");
+        captured.FooterText.ShouldBe("Viajantes");
+        var auditEvent = store.AuditEntries.ShouldHaveSingleItem();
+        auditEvent.Operation.ShouldBe(DocumentLifecycleOperation.Generate);
+        store.SaveCount.ShouldBe(1);
     }
 
     [Theory]
@@ -345,15 +338,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourId, status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourId);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var auditContext = DocumentAuditTestData.CreateContext();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(booking.Id, DocumentTemplates.TourServiceContractId, "1", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -368,7 +360,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(booking.Id);
         audit.DocumentRevision.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -378,8 +370,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var bookingId = Guid.CreateVersion7();
         var auditContext = DocumentAuditTestData.CreateContext();
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new GenerateContractDraftCommandHandler(new FakeQueryService(null), new FakeTourStore(), store, DocumentBrandingTestData.From(new BrandingSettingsDto()), TimeProvider.System, DocumentIdempotencyTestData.Create(unitOfWork));
+        var handler = new GenerateContractDraftCommandHandler(new FakeQueryService(null), new FakeTourStore(), store, DocumentBrandingTestData.From(new BrandingSettingsDto()), TimeProvider.System, DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(bookingId, DocumentTemplates.TourServiceContractId, "1", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -394,13 +385,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(bookingId);
         audit.DocumentRevision.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     [Trait(TestTraitNames.CategoryName, TestTraits.PersistenceCategory)]
     [TestScope(TestScope.Component)]
-    public async Task Handle_rejects_a_missing_primary_customer_before_claiming_or_saving()
+    public async Task Handle_rejects_a_missing_primary_customer_before_saving()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -412,15 +403,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tourStore = new FakeTourStore();
         tourStore.Add(tour);
         var documentStore = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
-        var idempotencyStore = new CapturingNewIdempotencyStore(unitOfWork);
+        var idempotencyStore = new CapturingNewIdempotencyStore();
         var handler = new GenerateContractDraftCommandHandler(
             scenario.DocumentSources,
             tourStore,
             documentStore,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            new DocumentCommandIdempotency(idempotencyStore, unitOfWork, TimeProvider.System));
+            DocumentIdempotencyTestData.Over(idempotencyStore));
         var command = new GenerateContractDraftCommand(
             booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -430,9 +420,9 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(CustomerErrors.CustomerNotFound().ErrorDetails?.Detail);
-        documentStore.AddedLineages.ShouldBeEmpty();
-        idempotencyStore.TryStartCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        documentStore.AddedDocuments.ShouldBeEmpty();
+        idempotencyStore.CompletionCount.ShouldBe(0);
+        documentStore.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         audit.BookingId.ShouldBe(booking.Id);
@@ -447,15 +437,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tourId = Guid.CreateVersion7();
         var booking = DtoBuilders.BuildBookingDto(tourId: tourId, status: BookingStatusDto.Confirmed);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var auditContext = DocumentAuditTestData.CreateContext();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, DtoBuilders.BuildTourDto(id: tourId)),
             new FakeTourStore(),
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(booking.Id, DocumentTemplates.TourServiceContractId, "1", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -468,7 +457,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var audit = auditCommand.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.BookingNotFound);
         audit.BookingId.ShouldBe(booking.Id);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -479,14 +468,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
             DocumentBrandingTestData.Projection(null),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(booking.Id, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -496,7 +484,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Unavailable);
         store.AddedDocuments.ShouldBeEmpty();
-        store.AddedLineages.ShouldBeEmpty();
+        store.AddedDocuments.ShouldBeEmpty();
         auditCommand.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.BrandingUnavailable);
     }
 
@@ -525,14 +513,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var encodedBytes = Encoding.UTF8.GetByteCount(WebUtility.HtmlEncode(serviceListText));
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId, includedServices: normalizedServices);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var command = new GenerateContractDraftCommand(
             booking.Id,
@@ -549,7 +536,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         encodedBytes.ShouldBeGreaterThan(DocumentLimits.MaxFinalizedArtifactBytes);
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.ArtifactContentTooLarge().ErrorDetails?.Detail);
-        store.AddedLineages.ShouldBeEmpty();
+        store.AddedDocuments.ShouldBeEmpty();
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
     }
@@ -561,16 +548,15 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
             DocumentBrandingTestData.Projection(DocumentBrandingTestData.ProjectionMatching(settings, 12)),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         // Act
         var result = await handler.Handle(
@@ -580,8 +566,8 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        draft.BrandingSourceRevision.ShouldBe(12);
-        draft.BrandingName.ShouldBe(settings.BrandName);
+        draft.Revisions.ShouldHaveSingleItem().BrandingSourceRevision.ShouldBe(12);
+        draft.Latest().Content.Branding.ShouldNotBeNull().BrandName.ShouldBe(settings.BrandName);
     }
 
     [Fact]
@@ -591,15 +577,14 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, status: BookingStatusDto.Confirmed);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var auditContext = DocumentAuditTestData.CreateContext();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
 
         var auditCommand = new GenerateContractDraftCommand(booking.Id, DocumentTemplates.TourServiceContractId, "1", auditContext, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
 
@@ -614,7 +599,7 @@ public sealed class GenerateContractDraftCommandHandlerTests
         audit.DocumentId.ShouldBeNull();
         audit.BookingId.ShouldBe(booking.Id);
         audit.DocumentRevision.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
@@ -628,17 +613,16 @@ public sealed class GenerateContractDraftCommandHandlerTests
             new GetBookingDto { Id = bookingId, TourId = tourId, TourIdentifier = "andes", TourName = "Andes", CustomerId = Guid.CreateVersion7(), CustomerName = "Ada", RoomType = RoomTypeDto.DoubleOccupancy, PrincipalBikeType = BikeTypeDto.Regular, BookingDate = TimeProvider.System.GetUtcNow().UtcDateTime, Status = BookingStatusDto.Confirmed, PaymentStatus = default, TotalPrice = 1200m, DiscountType = default, DiscountAmount = 0m, Currency = "BRL", AmountPaid = 0m, RemainingBalance = 1200m },
             new GetTourDto { Id = tourId, Identifier = "andes", Name = "Andes", StartDate = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), EndDate = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(7)), Price = 1200m, SingleRoomSupplementPrice = 0m, RegularBikePrice = 0m, EBikePrice = 0m, Currency = "BRL", IncludedServices = ["Guide"], MinCustomers = 1, MaxCustomers = 10, CurrentCustomerCount = 1 });
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var branding = new BrandingSettingsDto { BrandName = "Viajantes", LogoUri = "/\\evil.test/logo.svg", PrimaryColor = "#000", AccentColor = "#000", BackgroundColor = "#fff", TextColor = "#000", HeadingFontFamily = "sans", BodyFontFamily = "sans" };
-        var handler = new GenerateContractDraftCommandHandler(queryService, tourData.TourStore, store, DocumentBrandingTestData.From(branding), TimeProvider.System, DocumentIdempotencyTestData.Create(unitOfWork));
+        var handler = new GenerateContractDraftCommandHandler(queryService, tourData.TourStore, store, DocumentBrandingTestData.From(branding), TimeProvider.System, DocumentIdempotencyTestData.Create());
 
         // Act
         var result = await handler.Handle(new GenerateContractDraftCommand(bookingId, DocumentTemplates.TourServiceContractId, "1", DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N"))), CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        store.AddedDocuments.ShouldHaveSingleItem().BrandingLogoUri.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        store.AddedDocuments.ShouldHaveSingleItem().Latest().Content.Branding.ShouldNotBeNull().LogoUri.ShouldBeNull();
+        store.SaveCount.ShouldBe(1);
     }
 
     [Theory]
@@ -651,14 +635,13 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var booking = DtoBuilders.BuildBookingDto(id: tourData.BookingId, tourId: tourData.TourId, status: BookingStatusDto.Confirmed);
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(booking, tour),
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork));
+            DocumentIdempotencyTestData.Create());
         var command = new GenerateContractDraftCommand(
             booking.Id, DocumentAuditTestData.CreateContext(), IdempotencyKey.From(Guid.CreateVersion7().ToString("N")))
         {
@@ -671,10 +654,10 @@ public sealed class GenerateContractDraftCommandHandlerTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        draft.TemplateId.ShouldBe(DocumentTemplates.TourServiceContractId);
-        draft.TemplateVersion.ShouldBe(DocumentTemplates.TourServiceContractVersion);
+        draft.Latest().Origin.TemplateId.ShouldBe(DocumentTemplates.TourServiceContractId);
+        draft.Latest().Origin.TemplateVersion.ShouldBe(DocumentTemplates.TourServiceContractVersion);
         command.TakeRejectionAudit().ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        store.SaveCount.ShouldBe(1);
     }
 
     [Theory]
@@ -687,20 +670,18 @@ public sealed class GenerateContractDraftCommandHandlerTests
         var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
         var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{bookingId:N}");
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             new FakeQueryService(null),
             new FakeTourStore(),
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
             DocumentIdempotencyTestData.CreateCompleted(
                 scope,
                 DocumentCommandIdempotency.DigestKey(key),
                 Guid.CreateVersion7(),
                 DocumentCommandIdempotency.CreateRequestFingerprint(
-                    DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion),
-                unitOfWork));
+                    DocumentTemplates.TourServiceContractId, DocumentTemplates.TourServiceContractVersion)));
         var command = new GenerateContractDraftCommand(bookingId, DocumentAuditTestData.CreateContext(), key)
         {
             Locale = locale,
@@ -713,8 +694,8 @@ public sealed class GenerateContractDraftCommandHandlerTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         var errors = result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull();
         errors["locale"].ShouldHaveSingleItem().ShouldBe(expectedMessage);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
         audit.BookingId.ShouldBe(bookingId);

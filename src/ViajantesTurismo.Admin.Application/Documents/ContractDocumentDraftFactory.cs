@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain;
@@ -21,59 +23,32 @@ internal static class ContractDocumentDraftFactory
     /// Creates the draft content for a booking and tour in the order the registered template declares, followed by the
     /// template's required legal clauses, or a failure when a field is invalid or no approved legal text exists.
     /// </summary>
-    public static Result<DocumentDraftContent> Create(
+    public static Result<TravelDocumentDraft> Create(
         GetBookingDto booking,
         GetTourDto tour,
         DocumentTemplate template,
-        DocumentBrandingSnapshotValues branding)
+        CapturedBranding branding)
     {
         ArgumentNullException.ThrowIfNull(booking);
         ArgumentNullException.ThrowIfNull(tour);
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(branding);
 
-        var fieldsResult = CreateFields(booking, tour);
-        var arrangedResult = fieldsResult.IsSuccess ? template.Arrange(fieldsResult.Value) : fieldsResult;
-        if (arrangedResult.IsFailure)
-        {
-            return arrangedResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
-        }
-
-        var clausesResult = template.CreateLegalClauseFields();
-        if (clausesResult.IsFailure)
-        {
-            return clausesResult.ConvertError<IReadOnlyList<DocumentField>, DocumentDraftContent>();
-        }
-
-        return Result.Ok(new DocumentDraftContent(
-            template.Id,
-            template.Version,
-            CreateSourceVersion(booking, tour),
-            [.. arrangedResult.Value, .. clausesResult.Value],
-            branding.Version,
-            branding.BrandName,
-            branding.LogoUri,
-            branding.PrimaryColor,
-            branding.AccentColor,
-            branding.BackgroundColor,
-            branding.TextColor,
-            branding.HeadingFontFamily,
-            branding.BodyFontFamily,
-            branding.FooterText)
-        {
-            BrandingSourceRevision = branding.SourceRevision,
-            TravelerCustomerIds = BookingDocumentTravelers.Of(booking)
-        });
+        var fields = CreateFields(booking, tour);
+        return fields.IsFailure
+            ? fields.ConvertError<IReadOnlyList<DocumentContentField>, TravelDocumentDraft>()
+            : TravelDocumentDraftFactory.Create(
+                template, fields.Value, booking.Id, CreateSourceVersion(booking, tour), branding, BookingDocumentTravelers.Of(booking));
     }
 
-    private static Result<IReadOnlyList<DocumentField>> CreateFields(GetBookingDto booking, GetTourDto tour)
+    private static Result<IReadOnlyList<DocumentContentField>> CreateFields(GetBookingDto booking, GetTourDto tour)
     {
-        var travelers = new List<FieldDefinition>(4);
+        var travelers = new List<DocumentContentField>(4);
         var primaryResult = AddTravelerFields(
             travelers, PrimaryTravelerFieldPrefix, "Primary traveler", booking.CustomerName, booking.PrincipalBikeType);
         if (primaryResult.IsFailure)
         {
-            return primaryResult.ConvertError<IReadOnlyList<DocumentField>>();
+            return primaryResult.ConvertError<IReadOnlyList<DocumentContentField>>();
         }
 
         // The booking has at most one companion today; companion field sets are numbered from 1.
@@ -83,14 +58,14 @@ internal static class ContractDocumentDraftFactory
                 travelers, FirstCompanionFieldPrefix, "Companion traveler 1", booking.CompanionName, booking.CompanionBikeType);
             if (companionResult.IsFailure)
             {
-                return companionResult.ConvertError<IReadOnlyList<DocumentField>>();
+                return companionResult.ConvertError<IReadOnlyList<DocumentContentField>>();
             }
         }
 
         var tourNameResult = RequireText("tour-name", tour.Name, AdminDomainLimits.MaxNameLength);
         if (tourNameResult.IsFailure)
         {
-            return tourNameResult.ConvertError<IReadOnlyList<DocumentField>>();
+            return tourNameResult.ConvertError<IReadOnlyList<DocumentContentField>>();
         }
 
         // The included services alone must fit after the HTML renderer escapes their text.
@@ -103,17 +78,17 @@ internal static class ContractDocumentDraftFactory
             // Reject a service that cannot fit even before encoding it.
             if (Encoding.UTF8.GetByteCount(service.AsSpan()) > DocumentLimits.MaxFinalizedArtifactBytes - serviceBytes.ByteCount)
             {
-                return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentField>>();
+                return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentContentField>>();
             }
 
             WebUtility.HtmlEncode(service, serviceBytes);
             if (serviceBytes.ByteCount > DocumentLimits.MaxFinalizedArtifactBytes)
             {
-                return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentField>>();
+                return DocumentErrors.ArtifactContentTooLarge().ConvertError<IReadOnlyList<DocumentContentField>>();
             }
         }
 
-        FieldDefinition[] definitions =
+        return Result.Ok<IReadOnlyList<DocumentContentField>>(
         [
             new("booking-reference", "Booking reference", booking.Id.ToString("N"), DocumentPrivacyClassification.Operational, false),
             .. travelers,
@@ -125,20 +100,7 @@ internal static class ContractDocumentDraftFactory
             new("greeting", "Greeting", $"Dear {booking.CustomerName},", DocumentPrivacyClassification.PersonalData, true),
             new("trip-note", "Trip note", string.Empty, DocumentPrivacyClassification.PersonalData, true),
             new("support-contact", "Support contact", "Contact Viajantes Turismo support for assistance.", DocumentPrivacyClassification.Public, true),
-        ];
-        var fields = new List<DocumentField>(definitions.Length);
-        foreach (var (FieldId, Label, Value, Classification, IsEditable) in definitions)
-        {
-            var fieldResult = DocumentField.Create(FieldId, Label, Value, Classification, IsEditable);
-            if (fieldResult.IsFailure)
-            {
-                return fieldResult.ConvertError<DocumentField, IReadOnlyList<DocumentField>>();
-            }
-
-            fields.Add(fieldResult.Value);
-        }
-
-        return Result.Ok<IReadOnlyList<DocumentField>>(fields);
+        ]);
     }
 
     /// <summary>
@@ -146,7 +108,7 @@ internal static class ContractDocumentDraftFactory
     /// that staff cannot override because they come from the booking and customer records.
     /// </summary>
     private static Result AddTravelerFields(
-        List<FieldDefinition> fields, string fieldPrefix, string label, string? name, BikeTypeDto? bikeType)
+        List<DocumentContentField> fields, string fieldPrefix, string label, string? name, BikeTypeDto? bikeType)
     {
         var nameFieldId = $"{fieldPrefix}-name";
         var nameResult = RequireText(nameFieldId, name, DocumentLimits.MaxTravelerNameLength);
@@ -221,11 +183,4 @@ internal static class ContractDocumentDraftFactory
 
         public override void Write(ReadOnlySpan<char> buffer) => ByteCount += Encoding.GetByteCount(buffer);
     }
-
-    private readonly record struct FieldDefinition(
-        string FieldId,
-        string Label,
-        string Value,
-        DocumentPrivacyClassification Classification,
-        bool IsEditable);
 }

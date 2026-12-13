@@ -199,6 +199,7 @@ internal sealed class DevelopmentDataInitializationPostgreSqlScenario : IAsyncDi
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIdempotencyStore<AdminWriteDbContext>();
         services.AddAdminDispositionHolds();
+        services.AddDocumentPersistence();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);

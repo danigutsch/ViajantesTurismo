@@ -19,9 +19,10 @@ internal sealed class DocumentRestoreReplayTarget(
     IDispositionHoldStore holdStore,
     ICustomerStore customers,
     ITourStore tours,
-    DocumentTemplateRegistry? templates = null) : IDocumentRestoreReplayTarget
+    DocumentStore documents,
+    TimeProvider timeProvider) : IDocumentRestoreReplayTarget
 {
-    private readonly DocumentTemplateRegistry _templates = templates ?? DocumentTemplates.Registry;
+    private readonly Dictionary<Guid, TravelDocument> _changedDocuments = [];
 
     /// <inheritdoc />
     public async Task<DocumentReplayOutcome> RestoreHold(DocumentHoldPlacement placement, CancellationToken ct)
@@ -157,29 +158,26 @@ internal sealed class DocumentRestoreReplayTarget(
     /// <inheritdoc />
     public async Task<DocumentReplayOutcome> RemoveDraftRevision(Guid revisionId, CancellationToken ct)
     {
-        var revision = await dbContext.DocumentDrafts.AsNoTracking()
-            .Where(document => document.Id == revisionId)
-            .Select(document => new { document.DocumentLineageId, Finalized = document.FinalizedAt != null })
-            .SingleOrDefaultAsync(ct);
-        if (revision is null)
+        var document = _changedDocuments.Values.FirstOrDefault(changed => changed.Lineage.GetRevision(revisionId) is not null);
+        if (document is not null)
+        {
+            // The removal changes the stored document, so the changes this replay made to it are stored first.
+            await documents.Save(document, ct);
+            _ = _changedDocuments.Remove(document.Id);
+        }
+
+        document ??= await documents.GetByDocumentId(revisionId, ct);
+        if (document is null)
         {
             return DocumentReplayOutcome.AlreadyApplied;
         }
 
-        if (revision.Finalized)
+        if (document.Lineage.GetRevision(revisionId) is { FinalizedAt: not null })
         {
             return DocumentReplayOutcome.Missing;
         }
 
-        _ = await dbContext.DocumentDrafts
-            .Where(document => document.Id == revisionId && document.FinalizedAt == null)
-            .ExecuteDeleteAsync(ct);
-        _ = await dbContext.DocumentLineages
-            .Where(lineage => lineage.Id == revision.DocumentLineageId && lineage.Revisions.Any())
-            .ExecuteUpdateAsync(setters => setters.SetProperty(lineage => lineage.Version, lineage => lineage.Version + 1), ct);
-        _ = await dbContext.DocumentLineages
-            .Where(lineage => lineage.Id == revision.DocumentLineageId && !lineage.Revisions.Any())
-            .ExecuteDeleteAsync(ct);
+        _ = await documents.DiscardDrafts([revisionId], DraftDiscardReasons.RestoreReplay, timeProvider.GetUtcNow(), ct);
         return DocumentReplayOutcome.Applied;
     }
 
@@ -241,20 +239,16 @@ internal sealed class DocumentRestoreReplayTarget(
     {
         ArgumentNullException.ThrowIfNull(finalization);
 
-        var lineage = await dbContext.DocumentLineages
-            .Include(candidate => candidate.Revisions.OrderBy(revision => revision.Revision))
-            .ThenInclude(revision => revision.Fields.OrderBy(field => field.SortOrder))
-            .AsSplitQuery()
-            .SingleOrDefaultAsync(candidate => candidate.Id == finalization.DocumentLineageId, ct);
-        if (lineage is null)
+        if (await FindDocument(finalization.DocumentLineageId, ct) is not { } document)
         {
             // The restore holds nothing of this document, so there is no lineage to mark; the replay report counts it.
             return DocumentReplayOutcome.RegenerationRequired;
         }
 
-        var revision = lineage.GetRevision(finalization.RevisionId);
-        var rendered = revision is { FinalizedAt: null } ? DocumentFinalizationReproduction.Render(revision, _templates, ct) : null;
-        return lineage.RestoreFinalization(finalization, rendered);
+        var rendered = document.Lineage.GetRevision(finalization.RevisionId) is { FinalizedAt: null }
+            ? DocumentFinalizationReproduction.Render(document, finalization.RevisionId, ct)
+            : null;
+        return Track(document, document.RestoreFinalization(finalization, rendered));
     }
 
     /// <inheritdoc />
@@ -262,13 +256,21 @@ internal sealed class DocumentRestoreReplayTarget(
     {
         ArgumentNullException.ThrowIfNull(voided);
 
-        // A lineage this replay changed earlier is tracked, so the void meets the finalization the replay just restored.
-        var lineage = await dbContext.DocumentLineages
-            .Include(candidate => candidate.Revisions)
-            .SingleOrDefaultAsync(candidate => candidate.Id == voided.DocumentLineageId, ct);
-
         // A restore that holds nothing of this document presents no finalized revision to void.
-        return lineage?.RestoreVoid(voided) ?? DocumentReplayOutcome.AlreadyApplied;
+        return await FindDocument(voided.DocumentLineageId, ct) is { } document
+            ? Track(document, document.RestoreVoid(voided))
+            : DocumentReplayOutcome.AlreadyApplied;
+    }
+
+    /// <inheritdoc />
+    public async Task SaveDocuments(CancellationToken ct)
+    {
+        foreach (var document in _changedDocuments.Values)
+        {
+            await documents.Save(document, ct);
+        }
+
+        _changedDocuments.Clear();
     }
 
     /// <inheritdoc />
@@ -307,6 +309,20 @@ internal sealed class DocumentRestoreReplayTarget(
         }
 
         return subjectCase.Restore(change).IsSuccess ? DocumentReplayOutcome.Applied : DocumentReplayOutcome.Missing;
+    }
+
+    // A document this replay changed is not stored yet, so a later entry must meet the changed document.
+    private async Task<TravelDocument?> FindDocument(Guid lineageId, CancellationToken ct) =>
+        _changedDocuments.GetValueOrDefault(lineageId) ?? await documents.GetByLineageId(lineageId, ct);
+
+    private DocumentReplayOutcome Track(TravelDocument document, DocumentReplayOutcome outcome)
+    {
+        if (outcome is DocumentReplayOutcome.Applied or DocumentReplayOutcome.RegenerationRequired)
+        {
+            _changedDocuments[document.Id] = document;
+        }
+
+        return outcome;
     }
 
     // A hold this replay restored is tracked and not stored yet, so the store cannot find it; the tracked holds come first.

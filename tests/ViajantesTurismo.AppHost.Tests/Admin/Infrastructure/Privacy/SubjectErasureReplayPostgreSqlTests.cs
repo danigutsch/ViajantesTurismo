@@ -24,9 +24,9 @@ public sealed class SubjectErasureReplayPostgreSqlTests(PostgreSqlTestServerFixt
         var seededAt = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await source.SeedConfirmedDoubleBooking(seededAt, ct);
         await using var sourceSession = SubjectRequestPostgreSqlSession.Create(source.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(seededAt, bookingId);
-        await sourceSession.Seed(lineage, ct);
-        var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(seededAt, bookingId);
+        await sourceSession.Seed(document, ct);
+        var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
         await sourceSession.CompleteWithStaffText(bookingId, ct);
         await using var replayed = await source.CaptureBackup(fixture, ct);
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());

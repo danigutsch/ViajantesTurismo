@@ -1,6 +1,7 @@
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -45,8 +46,8 @@ public sealed class DocumentHoldReleaseWithdrawalPostgreSqlTests(PostgreSqlTestS
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var lineage = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var documentId = lineage.Latest().Id;
         await Scenario.Seed(lineage);
         await Harness.SeedStaff([Requester, SecondMember], ct);
         var holdId = await Harness.Place(documentId, ct);

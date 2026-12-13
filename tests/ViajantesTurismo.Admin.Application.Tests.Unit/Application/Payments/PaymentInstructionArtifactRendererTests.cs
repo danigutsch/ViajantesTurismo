@@ -26,7 +26,7 @@ public sealed class PaymentInstructionArtifactRendererTests
         var snapshot = await scenario.Snapshot(documentId, ct);
 
         // Act
-        var rendered = PaymentInstructionArtifactRenderer.Render(scenario.Document(documentId), snapshot);
+        var rendered = PaymentInstructionArtifactRenderer.Render(scenario.Revision(documentId).Content, snapshot);
 
         // Assert
         var html = Encoding.UTF8.GetString(rendered);

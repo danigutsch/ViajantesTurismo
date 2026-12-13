@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Testing.Builders;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -9,8 +10,6 @@ using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Testing.Behavior;
 using ViajantesTurismo.Admin.Testing.Fakes;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
-using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -23,11 +22,13 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
     private readonly InMemoryDispositionHoldStore holds = new();
     private readonly FakeCustomerStore customers = new();
     private readonly FakeTourStore tours = new();
+    private readonly DocumentStore documents;
 
     private DocumentRestoreReplayTargetScenario()
     {
         scope = DocumentAuditTrailSinkTestData.CreateContext();
-        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds, customers, tours);
+        documents = DocumentStoreTestData.CreateStore(scope.DbContext);
+        Target = new DocumentRestoreReplayTarget(scope.DbContext, holds, customers, tours, documents, new FakeTimeProvider(Now));
     }
 
     /// <summary>Gets the fixed UTC time the scenario's holds and revisions use.</summary>
@@ -105,44 +106,41 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
         return booking;
     }
 
-    /// <summary>Saves a lineage whose only revision is finalized and returns that revision's identifier.</summary>
+    /// <summary>Stores a document whose only revision is finalized and returns that revision's identifier.</summary>
     public async Task<Guid> AddFinalizedRevision(CancellationToken ct)
     {
-        var now = Now.UtcDateTime;
-        var auditContext = DocumentAuditTestData.CreateContext();
-        var lineage = DocumentLineageTestData.Create(now: now);
-        var revision = lineage.Revisions.ShouldHaveSingleItem();
-        lineage.BeginReview(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Approve(revision.Id, now, auditContext).IsSuccess.ShouldBeTrue();
-        lineage.Finalize(revision.Id, "artifact"u8.ToArray(), now, auditContext, TestRenderer.Version).IsSuccess.ShouldBeTrue();
-        lineage.ClearDomainEvents();
-        var dbContext = scope.DbContext;
-        dbContext.DocumentLineages.Add(lineage);
-        await dbContext.SaveChangesAsync(ct);
-        dbContext.ChangeTracker.Clear();
-        return revision.Id;
+        var document = TravelDocumentBuilder.Create(createdAt: Now);
+        var revisionId = document.Latest().Id;
+        await documents.Save(document, ct);
+        await Store(document.Finalized(revisionId, "artifact"u8.ToArray(), Now), ct);
+        return revisionId;
     }
 
-    /// <summary>Saves a lineage whose only revision is an unfinalized draft of a registered template and returns that revision.</summary>
-    public async Task<DocumentDraft> AddDraftRevision(CancellationToken ct)
+    /// <summary>Stores a document whose only revision is an unfinalized draft of a registered template and returns the document.</summary>
+    public async Task<TravelDocument> AddDraftRevision(CancellationToken ct)
     {
-        var lineage = DocumentLineageTestData.Create(now: Now.UtcDateTime);
-        var dbContext = scope.DbContext;
-        dbContext.DocumentLineages.Add(lineage);
-        await dbContext.SaveChangesAsync(ct);
-        dbContext.ChangeTracker.Clear();
-        return lineage.Revisions.ShouldHaveSingleItem();
+        var document = TravelDocumentBuilder.Create(createdAt: Now);
+        await Store(document, ct);
+        return document;
     }
 
-    /// <summary>Saves what the target tracked, then reads the lineage of the revision from the restored database.</summary>
-    public async Task<DocumentLineage> SaveAndReadLineage(Guid revisionId, CancellationToken ct)
+    /// <summary>Stores a document with an unfinalized draft and the unfinalized revision that replaces it, and returns the document.</summary>
+    public async Task<TravelDocument> AddRegeneratedRevision(CancellationToken ct)
     {
-        var dbContext = scope.DbContext;
-        await dbContext.SaveChangesAsync(ct);
-        dbContext.ChangeTracker.Clear();
-        return await dbContext.DocumentLineages.AsNoTracking()
-            .Include(lineage => lineage.Revisions)
-            .SingleAsync(lineage => lineage.Revisions.Any(revision => revision.Id == revisionId), ct);
+        var document = TravelDocumentBuilder.Create(createdAt: Now);
+        await documents.Save(document, ct);
+        _ = document.Regenerated(document.Latest().Id, Now);
+        await Store(document, ct);
+        return document;
+    }
+
+    /// <summary>Saves what the target tracked, then reads the document of the revision from the restored database.</summary>
+    public async Task<TravelDocument> SaveAndReadDocument(Guid revisionId, CancellationToken ct)
+    {
+        await Target.SaveDocuments(ct);
+        await scope.DbContext.SaveChangesAsync(ct);
+        scope.DbContext.ChangeTracker.Clear();
+        return (await documents.GetByDocumentId(revisionId, ct)).ShouldNotBeNull();
     }
 
     /// <summary>Saves what the target tracked, then reads the data-subject request case from the restored database.</summary>
@@ -156,8 +154,14 @@ internal sealed class DocumentRestoreReplayTargetScenario : IAsyncDisposable
 
     /// <summary>Returns whether the restored database still holds the revision.</summary>
     public async Task<bool> HasRevision(Guid revisionId, CancellationToken ct) =>
-        await scope.DbContext.DocumentDrafts.AsNoTracking().AnyAsync(document => document.Id == revisionId, ct);
+        await scope.DbContext.TravelDocumentRevisions.AsNoTracking().AnyAsync(revision => revision.Id == revisionId, ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await scope.DisposeAsync();
+
+    private async Task Store(TravelDocument document, CancellationToken ct)
+    {
+        await documents.Save(document, ct);
+        scope.DbContext.ChangeTracker.Clear();
+    }
 }

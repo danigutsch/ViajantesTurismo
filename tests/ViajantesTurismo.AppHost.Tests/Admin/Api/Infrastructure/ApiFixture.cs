@@ -155,15 +155,16 @@ public class ApiFixture(HostedTestFixture shared) : ViajantesTurismo.Admin.Testi
         return await DocumentAuditMetadataReader.ReadByBookingId(dataSource, bookingId, ct);
     }
 
-    /// <summary>Counts the document drafts stored for <paramref name="bookingId"/>.</summary>
+    /// <summary>Counts the document revisions stored for <paramref name="bookingId"/>.</summary>
     internal async Task<int> GetDocumentDraftCountForBooking(Guid bookingId, CancellationToken ct)
     {
         await using var dataSource = NpgsqlDataSource.Create(GetDatabaseConnectionString());
         await using var command = dataSource.CreateCommand(
             """
             SELECT COUNT(*)
-            FROM "DocumentDrafts"
-            WHERE "BookingId" = @bookingId;
+            FROM "TravelDocumentRevisions" AS revision
+            INNER JOIN "TravelDocuments" AS document ON document."Id" = revision."DocumentId"
+            WHERE document."BookingId" = @bookingId;
             """);
         command.Parameters.AddWithValue("bookingId", bookingId);
         var count = await command.ExecuteScalarAsync(ct);

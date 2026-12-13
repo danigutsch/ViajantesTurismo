@@ -1,8 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
@@ -36,7 +36,7 @@ public sealed class PaymentInstructionSourceLossTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 
@@ -61,7 +61,7 @@ public sealed class PaymentInstructionSourceLossTests
         // Assert
         second.IsSuccess.ShouldBeTrue();
         result.IsFailure.ShouldBeTrue();
-        scenario.Lineage(first).Revisions.Count.ShouldBe(2);
+        scenario.Document(first).Lineage.Revisions.Count.ShouldBe(2);
         scenario.Instructions.Audits.Count(audit => audit.Operation == PaymentInstructionAuditOperation.Generated).ShouldBe(2);
     }
 
@@ -75,7 +75,7 @@ public sealed class PaymentInstructionSourceLossTests
         var scenario = new PaymentApplicationScenario();
         var installment = scenario.Payments.ApproveSchedule();
         var account = scenario.AddVerifiedAccount();
-        scenario.Documents.Add(other.Lineage(foreign));
+        scenario.Documents.Add(other.Document(foreign));
         var command = new GeneratePaymentInstructionsCommand(scenario.BookingId, foreign,
             scenario.GenerateInput(account, [installment.Id], expectedDocumentVersion: other.DocumentVersion(foreign)), "owner", PaymentApplicationInputs.Key());
 
@@ -84,7 +84,7 @@ public sealed class PaymentInstructionSourceLossTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
-        other.Lineage(foreign).Revisions.ShouldHaveSingleItem();
+        other.Document(foreign).Lineage.Revisions.ShouldHaveSingleItem();
         scenario.Instructions.Audits.ShouldBeEmpty();
     }
 

@@ -1,7 +1,7 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Privacy;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -24,7 +24,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
         var caseId = await session.OpenVerified("Access", companionId, ct);
 
@@ -36,7 +36,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         export.Status.ShouldBe(ResultStatus.Ok);
         export.Value.Bookings.ShouldBeEmpty();
         export.Value.Documents.Select(document => document.Status).Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            [nameof(DocumentStatus.DraftGenerated), nameof(DocumentStatus.Finalized)]);
+            [nameof(DocumentLifecycleStatus.DraftGenerated), nameof(DocumentLifecycleStatus.Finalized)]);
         export.Value.Documents.All(document => document.BookingId == bookingId).ShouldBeTrue();
     }
 
@@ -49,9 +49,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(lineage, ct);
-        var finalizedId = lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
+        await session.Seed(document, ct);
+        var finalizedId = document.Lineage.Revisions.Where(revision => revision.IsFinalized).ShouldHaveSingleItem().Id;
         var removed = await session.RemoveCompanion(bookingId, ct);
         var caseId = await session.OpenVerified("Erasure", companionId, ct);
 
@@ -84,10 +84,10 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(lineage, ct);
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
+        await session.Seed(document, ct);
         var removed = await session.RemoveCompanion(bookingId, ct);
-        await session.PlaceHold(lineage.Id, ct);
+        await session.PlaceHold(document.Id, ct);
         var caseId = await session.OpenVerified("Erasure", companionId, ct);
 
         // Act
@@ -112,9 +112,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(lineage, ct);
-        await session.PlaceHold(lineage.Id, ct);
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
+        await session.Seed(document, ct);
+        await session.PlaceHold(document.Id, ct);
 
         // Act
         var removed = await session.RemoveCompanion(bookingId, ct);
@@ -136,9 +136,9 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        var lineage = SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]);
-        await session.Seed(lineage, ct);
-        var draftId = lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
+        var document = SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]);
+        await session.Seed(document, ct);
+        var draftId = document.Lineage.Revisions.Where(revision => !revision.IsFinalized).ShouldHaveSingleItem().Id;
         var removed = await session.RemoveCompanion(bookingId, ct);
 
         // Act
@@ -161,7 +161,7 @@ public sealed class FormerTravelerSubjectRequestPostgreSqlTests(PostgreSqlTestSe
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         var (bookingId, principalId, companionId) = await scenario.SeedConfirmedDoubleBooking(now, ct);
         await using var session = SubjectRequestPostgreSqlSession.Create(scenario.ConnectionString);
-        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedLineageWithDraft(now, bookingId, [principalId, companionId]), ct);
+        await session.Seed(SubjectRequestPostgreSqlTestData.FinalizedDocumentWithDraft(now, bookingId, [principalId, companionId]), ct);
 
         // Act
         var principalInventory = await session.Locate(principalId, ct);

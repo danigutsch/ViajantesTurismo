@@ -1,7 +1,8 @@
+using SharedKernel.DocumentWorkflow;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Mappings;
 
@@ -11,34 +12,30 @@ public sealed class DocumentMapperTests
     public void A_document_projection_lists_its_fields_in_sort_order()
     {
         // Arrange
-        var document = DocumentDraftTestData.Create(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc));
+        var document = TravelDocumentBuilder.Create(createdAt: new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero));
+        var revision = document.Latest();
 
         // Act
-        var dto = DocumentMapper.MapToGetDocumentDto(document);
+        var dto = DocumentMapper.MapToGetDocumentDto(document, revision, default);
 
         // Assert
-        dto.Id.ShouldBe(document.Id);
+        dto.Id.ShouldBe(revision.Id);
         dto.BookingId.ShouldBe(document.BookingId);
-        dto.Fields.Select(field => field.FieldId).ShouldBe(document.Fields.OrderBy(field => field.SortOrder).Select(field => field.FieldId));
-        dto.Fields.Count.ShouldBe(2);
+        dto.Fields.Select(field => field.FieldId).ShouldBe(["booking-reference", "greeting"]);
     }
 
     [Fact]
     public void A_document_projection_reports_whether_manual_review_is_required()
     {
         // Arrange
-        var now = new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentLineageTestData.Create(now: now);
-        var initial = lineage.Revisions.ShouldHaveSingleItem();
-        var replacement = lineage.CreateRevision(
-            initial.Id,
-            DocumentLineageTestData.CreateContent("2"),
-            now,
-            DocumentAuditTestData.CreateContext()).Value;
+        var now = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var document = TravelDocumentBuilder.Create(createdAt: now);
+        var initial = document.Latest();
+        var replacement = document.Regenerated(initial.Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, "2"));
 
         // Act
-        var initialDto = DocumentMapper.MapToGetDocumentDto(initial);
-        var replacementDto = DocumentMapper.MapToGetDocumentDto(replacement);
+        var initialDto = DocumentMapper.MapToGetDocumentDto(document, initial, default);
+        var replacementDto = DocumentMapper.MapToGetDocumentDto(document, replacement, default);
 
         // Assert
         initialDto.RequiresManualReview.ShouldBeFalse();
@@ -46,9 +43,9 @@ public sealed class DocumentMapperTests
     }
 
     [Theory]
-    [InlineData("1", "SOURCE-VERSION-1", DocumentManualReviewReasonsDto.None)]
+    [InlineData("1", "SOURCE-VERSION", DocumentManualReviewReasonsDto.None)]
     [InlineData("1", "SOURCE-VERSION-NEW", DocumentManualReviewReasonsDto.SourceChanged)]
-    [InlineData("2", "SOURCE-VERSION-1", DocumentManualReviewReasonsDto.TemplateChanged)]
+    [InlineData("2", "SOURCE-VERSION", DocumentManualReviewReasonsDto.TemplateChanged)]
     [InlineData("2", "SOURCE-VERSION-NEW", DocumentManualReviewReasonsDto.SourceChanged | DocumentManualReviewReasonsDto.TemplateChanged)]
     public void A_document_projection_reports_the_manual_review_reasons(
         string templateVersion,
@@ -56,16 +53,13 @@ public sealed class DocumentMapperTests
         DocumentManualReviewReasonsDto expected)
     {
         // Arrange
-        var now = new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc);
-        var lineage = DocumentLineageTestData.Create(now: now);
-        var replacement = lineage.CreateRevision(
-            lineage.Revisions.ShouldHaveSingleItem().Id,
-            DocumentLineageTestData.CreateContent(templateVersion, sourceVersion),
-            now,
-            DocumentAuditTestData.CreateContext()).Value;
+        var now = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var document = TravelDocumentBuilder.Create(createdAt: now);
+        var replacement = document.Regenerated(
+            document.Latest().Id, now, TravelDocumentBuilder.Draft(document.Lineage.SourceId, templateVersion, sourceVersion));
 
         // Act
-        var dto = DocumentMapper.MapToGetDocumentDto(replacement);
+        var dto = DocumentMapper.MapToGetDocumentDto(document, replacement, default);
 
         // Assert
         dto.ManualReviewReasons.ShouldBe(expected);
@@ -88,7 +82,7 @@ public sealed class DocumentMapperTests
     public void A_document_projection_rejects_a_missing_document()
     {
         // Arrange
-        Func<object?> map = () => DocumentMapper.MapToGetDocumentDto(null!);
+        Func<object?> map = () => DocumentMapper.MapToGetDocumentDto(null!, TravelDocumentBuilder.Create().Latest(), default);
 
         // Act
         var exception = map.ShouldThrow<ArgumentNullException>();
@@ -101,7 +95,7 @@ public sealed class DocumentMapperTests
     public void An_undefined_document_status_is_rejected_with_its_value()
     {
         // Arrange
-        Func<object?> map = () => DocumentMapper.MapToDocumentStatusDto((DocumentStatus)999);
+        Func<object?> map = () => DocumentMapper.MapToDocumentStatusDto((DocumentLifecycleStatus)999);
 
         // Act
         var exception = map.ShouldThrow<ArgumentOutOfRangeException>();

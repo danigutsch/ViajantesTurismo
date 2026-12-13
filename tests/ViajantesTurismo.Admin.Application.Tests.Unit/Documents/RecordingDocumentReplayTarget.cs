@@ -15,6 +15,12 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     /// <summary>Gets the outcomes of individual operations, keyed by the text <see cref="Calls" /> records for them.</summary>
     public Dictionary<string, DocumentReplayOutcome> OutcomeByCall { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets how often the restored documents were saved.</summary>
+    public int DocumentSaves
+    {
+        get; private set;
+    }
+
     /// <summary>Gets the last placement passed to <see cref="RestoreHold" />.</summary>
     public DocumentHoldPlacement? RestoredPlacement
     {
@@ -43,6 +49,13 @@ internal sealed class RecordingDocumentReplayTarget : IDocumentRestoreReplayTarg
     public SubjectRequestRecordedChange? RestoredSubjectRequestChange
     {
         get; private set;
+    }
+
+    /// <inheritdoc />
+    public Task SaveDocuments(CancellationToken ct)
+    {
+        DocumentSaves++;
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />

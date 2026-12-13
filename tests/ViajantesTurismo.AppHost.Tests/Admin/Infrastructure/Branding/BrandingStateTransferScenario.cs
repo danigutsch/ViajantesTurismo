@@ -88,7 +88,7 @@ internal sealed class BrandingStateTransferScenario : IAsyncDisposable
     }
 
     /// <summary>Captures the document branding snapshot from the Admin worker's current projection.</summary>
-    public async Task<SharedKernel.Results.Result<DocumentBrandingSnapshotValues>> CaptureDocumentBranding(CancellationToken ct)
+    public async Task<SharedKernel.Results.Result<CapturedBranding>> CaptureDocumentBranding(CancellationToken ct)
     {
         await using var scope = adminWorkerHost.Services.CreateAsyncScope();
         var source = new DocumentBrandingSource(scope.ServiceProvider.GetRequiredService<IBrandingProjectionStore>());

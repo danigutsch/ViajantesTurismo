@@ -78,7 +78,7 @@ public sealed class PaymentInstructionProjectionTests
         var documentId = await scenario.GenerateEuroInstruction(ct);
         var version = scenario.DocumentVersion(documentId);
         var requested = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version, ChangesRequested = true };
-        var accepted = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version, ChangesRequested = false };
+        var accepted = new ReviewPaymentInstructionsDto { ExpectedDocumentVersion = version + 1, ChangesRequested = false };
         (await scenario.Workflow.Review(documentId, requested, "reviewer", PaymentApplicationInputs.Key(), ct)).IsSuccess.ShouldBeTrue();
         (await scenario.Workflow.Review(documentId, accepted, "auditor", PaymentApplicationInputs.Key(), ct)).IsSuccess.ShouldBeTrue();
 
@@ -227,7 +227,7 @@ public sealed class PaymentInstructionProjectionTests
         var scenario = new PaymentApplicationScenario();
         var documentId = await scenario.GenerateEuroInstruction(ct);
         var snapshot = await scenario.Snapshot(documentId, ct);
-        var sources = new PaymentInstructionSources(scenario.Lineage(documentId), scenario.Document(documentId), snapshot);
+        var sources = new PaymentInstructionSources(scenario.Document(documentId), scenario.Revision(documentId), snapshot);
 
         // Act
         var snapshotText = snapshot.ToString();

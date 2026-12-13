@@ -1,6 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -16,24 +18,25 @@ public sealed class DocumentRestoreReplayFinalizationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var draft = await scenario.AddDraftRevision(ct);
-        var artifact = DocumentArtifactRenderer.Render(draft, ct).Value;
+        var stored = await scenario.AddDraftRevision(ct);
+        var draft = stored.Latest();
+        var artifact = DocumentFinalizationReproduction.Render(stored, draft.Id, ct).ShouldNotBeNull().Content;
         var digest = DocumentArtifactBody.ComputeSha256(artifact);
-        var recorded = new DocumentFinalizationRecord(draft.Id, draft.DocumentLineageId, digest, FinalizedAt);
+        var recorded = new DocumentFinalizationRecord(draft.Id, stored.Id, digest, FinalizedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreFinalization(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(draft.Id, ct);
+        var document = await scenario.SaveAndReadDocument(draft.Id, ct);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
-        var restored = lineage.Revisions.ShouldHaveSingleItem();
-        restored.Status.ShouldBe(DocumentStatus.Finalized);
-        restored.FinalizedAt.ShouldBe(FinalizedAt.UtcDateTime);
-        restored.FinalizedArtifactSha256.ShouldBe(digest);
-        restored.FinalizedArtifactRendererVersion.ShouldBe(DocumentArtifactRendererVersion.Current);
-        lineage.HighestFinalizedRevision.ShouldBe(1);
-        lineage.RequiresRegeneration.ShouldBeFalse();
+        var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
+        restored.Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        restored.FinalizedAt.ShouldBe(FinalizedAt);
+        restored.Artifact.ShouldNotBeNull().Sha256.ShouldBe(digest);
+        restored.Artifact.ShouldNotBeNull().RendererVersion.ShouldBe(DocumentArtifactRendererVersion.Current);
+        document.Lineage.HighestFinalizedRevision.ShouldBe(1);
+        document.Lineage.RequiresRegeneration.ShouldBeFalse();
     }
 
     [Fact]
@@ -42,21 +45,46 @@ public sealed class DocumentRestoreReplayFinalizationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var draft = await scenario.AddDraftRevision(ct);
+        var stored = await scenario.AddDraftRevision(ct);
+        var draft = stored.Latest();
         var otherDigest = DocumentArtifactBody.ComputeSha256("content the source sealed"u8);
-        var recorded = new DocumentFinalizationRecord(draft.Id, draft.DocumentLineageId, otherDigest, FinalizedAt);
+        var recorded = new DocumentFinalizationRecord(draft.Id, stored.Id, otherDigest, FinalizedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreFinalization(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(draft.Id, ct);
+        var document = await scenario.SaveAndReadDocument(draft.Id, ct);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
-        var restored = lineage.Revisions.ShouldHaveSingleItem();
+        var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
         restored.IsFinalized.ShouldBeFalse();
         restored.FinalizedAt.ShouldBeNull();
-        lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
-        lineage.HighestFinalizedRevision.ShouldBe(1);
+        document.Lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
+        document.Lineage.HighestFinalizedRevision.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_draft_removed_after_the_replay_finalized_an_older_revision_leaves_that_revision_finalized()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = DocumentRestoreReplayTargetScenario.Create();
+        var stored = await scenario.AddRegeneratedRevision(ct);
+        var (first, second) = (stored.Lineage.Revisions[0], stored.Latest());
+        var artifact = DocumentFinalizationReproduction.Render(stored, first.Id, ct).ShouldNotBeNull().Content;
+        var recorded = new DocumentFinalizationRecord(first.Id, stored.Id, DocumentArtifactBody.ComputeSha256(artifact), FinalizedAt);
+        var finalized = await scenario.Target.RestoreFinalization(recorded, ct);
+
+        // Act
+        var removed = await scenario.Target.RemoveDraftRevision(second.Id, ct);
+        var document = await scenario.SaveAndReadDocument(first.Id, ct);
+
+        // Assert
+        (finalized, removed).ShouldBe((DocumentReplayOutcome.Applied, DocumentReplayOutcome.Applied));
+        var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
+        (restored.Id, restored.Status).ShouldBe((first.Id, DocumentLifecycleStatus.Finalized));
+        var keepsFacts = await scenario.HasRevision(second.Id, ct);
+        keepsFacts.ShouldBeFalse();
     }
 
     [Fact]
@@ -81,15 +109,15 @@ public sealed class DocumentRestoreReplayFinalizationTests
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var revisionId = await scenario.AddFinalizedRevision(ct);
-        var lineageId = (await scenario.SaveAndReadLineage(revisionId, ct)).Id;
+        var lineageId = (await scenario.SaveAndReadDocument(revisionId, ct)).Id;
         var recorded = new DocumentFinalizationRecord(revisionId, lineageId, DocumentArtifactBody.ComputeSha256("artifact"u8), FinalizedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreFinalization(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(revisionId, ct);
+        var document = await scenario.SaveAndReadDocument(revisionId, ct);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
-        lineage.Revisions.ShouldHaveSingleItem().FinalizedAt.ShouldBe(DocumentRestoreReplayTargetScenario.Now.UtcDateTime);
+        document.Lineage.Revisions.ShouldHaveSingleItem().FinalizedAt.ShouldBe(DocumentRestoreReplayTargetScenario.Now);
     }
 }

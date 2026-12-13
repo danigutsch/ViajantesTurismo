@@ -1,32 +1,16 @@
 using SharedKernel.Idempotency;
-using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 /// <summary>
 /// Idempotency store fake that starts a new entry (or reports a competing one) and captures start and completion arguments.
 /// </summary>
-/// <param name="unitOfWork">The unit of work whose save count is inspected when completion is staged.</param>
 /// <param name="competingEntry">An existing entry reported as already started, or null to start a new one.</param>
-internal sealed class CapturingNewIdempotencyStore(
-    FakeUnitOfWork unitOfWork,
-    IdempotencyEntry? competingEntry = null) : IIdempotencyStore
+internal sealed class CapturingNewIdempotencyStore(IdempotencyEntry? competingEntry = null) : IIdempotencyStore
 {
     private IdempotencyEntry? entry;
 
-    /// <summary>Number of calls to <c>Get</c>.</summary>
-    internal int GetCallCount
-    {
-        get; private set;
-    }
-
-    /// <summary>Cancellation token passed to the last <c>Get</c>.</summary>
-    internal CancellationToken LastGetCancellationToken
-    {
-        get; private set;
-    }
-
-    /// <summary>Cancellation token passed to the last <c>StageCompletion</c>.</summary>
+    /// <summary>Cancellation token passed to the last <c>Complete</c>.</summary>
     internal CancellationToken LastCompletionCancellationToken
     {
         get; private set;
@@ -56,37 +40,31 @@ internal sealed class CapturingNewIdempotencyStore(
         get; private set;
     }
 
-    /// <summary>Number of calls to <c>StageCompletion</c>.</summary>
-    internal int StageCompletionCallCount
+    /// <summary>Number of calls to <c>Complete</c>.</summary>
+    internal int CompletionCount
     {
         get; private set;
     }
 
-    /// <summary>Operation passed to the last <c>StageCompletion</c>.</summary>
-    internal IdempotencyOperation? StagedOperation
+    /// <summary>Operation passed to the last <c>Complete</c>.</summary>
+    internal IdempotencyOperation? CompletedOperation
     {
         get; private set;
     }
 
-    /// <summary>Completion time passed to the last <c>StageCompletion</c>.</summary>
+    /// <summary>Completion time passed to the last <c>Complete</c>.</summary>
     internal DateTimeOffset? CompletedAt
     {
         get; private set;
     }
 
-    /// <summary>Result fingerprint passed to the last <c>StageCompletion</c>.</summary>
-    internal string? StagedResultFingerprint
+    /// <summary>Result fingerprint passed to the last <c>Complete</c>.</summary>
+    internal string? ResultFingerprint
     {
         get; private set;
     }
 
-    /// <summary>True when completion was staged before any save of the unit of work.</summary>
-    internal bool WasCompletionStagedBeforeSave
-    {
-        get; private set;
-    }
-
-    /// <summary>Retention owner passed to the last <c>TryStart</c>, or null when none was passed.</summary>
+    /// <summary>Retention owner of the started entry, or null when none was passed.</summary>
     internal string? StartedRetentionOwner
     {
         get; private set;
@@ -109,7 +87,6 @@ internal sealed class CapturingNewIdempotencyStore(
     {
         ct.ThrowIfCancellationRequested();
         TryStartCallCount++;
-        StartedRetentionOwner = retentionOwner;
         StartedOperation = operation;
         StartedAt = startedAt;
         LockDuration = lockDuration;
@@ -124,6 +101,7 @@ internal sealed class CapturingNewIdempotencyStore(
             return ValueTask.FromResult(IdempotencyStartResult.AlreadyStarted(competingEntry));
         }
 
+        StartedRetentionOwner = retentionOwner;
         entry = new IdempotencyEntry(
             operation,
             IdempotencyEntryState.Started,
@@ -133,16 +111,15 @@ internal sealed class CapturingNewIdempotencyStore(
         return ValueTask.FromResult(IdempotencyStartResult.StartedNew());
     }
 
-    /// <summary>Always throws because completion must be staged for the caller-owned unit of work.</summary>
-    public ValueTask Complete(
+    /// <summary>Always throws because the command runner completes operations directly.</summary>
+    public ValueTask StageCompletion(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         string? resultFingerprint,
-        CancellationToken ct) => throw new InvalidOperationException(
-            "Document command completion must be staged for the caller-owned unit of work.");
+        CancellationToken ct) => throw new InvalidOperationException("The command runner completes operations directly.");
 
     /// <summary>Captures the completion arguments and stores a completed entry.</summary>
-    public ValueTask StageCompletion(
+    public ValueTask Complete(
         IdempotencyOperation operation,
         DateTimeOffset completedAt,
         string? resultFingerprint,
@@ -150,11 +127,10 @@ internal sealed class CapturingNewIdempotencyStore(
     {
         LastCompletionCancellationToken = ct;
         ct.ThrowIfCancellationRequested();
-        StageCompletionCallCount++;
-        StagedOperation = operation;
+        CompletionCount++;
+        CompletedOperation = operation;
         CompletedAt = completedAt;
-        StagedResultFingerprint = resultFingerprint;
-        WasCompletionStagedBeforeSave = unitOfWork.SaveEntitiesCallCount == 0;
+        ResultFingerprint = resultFingerprint;
         entry = new IdempotencyEntry(
             operation,
             IdempotencyEntryState.Completed,
@@ -169,9 +145,7 @@ internal sealed class CapturingNewIdempotencyStore(
         IdempotencyOperation operation,
         CancellationToken ct)
     {
-        LastGetCancellationToken = ct;
         ct.ThrowIfCancellationRequested();
-        GetCallCount++;
         return ValueTask.FromResult(entry?.Operation == operation ? entry : null);
     }
 }

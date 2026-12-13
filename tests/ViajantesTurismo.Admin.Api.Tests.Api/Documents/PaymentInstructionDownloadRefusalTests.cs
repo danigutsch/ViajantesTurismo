@@ -29,8 +29,8 @@ public sealed class PaymentInstructionDownloadRefusalTests
     {
         // Arrange
         var store = LifecycleDocumentStore.PaymentInstructions();
-        var snapshot = RetainedPaymentInstruction.Snapshot(store.Document.Id);
-        var readModel = RetainedPaymentInstruction.Document(store.Document.Id, snapshot.Terms.BookingId);
+        var snapshot = RetainedPaymentInstruction.Snapshot(store.Revision.Id);
+        var readModel = RetainedPaymentInstruction.Document(store.Revision.Id, snapshot.Terms.BookingId);
         var auditStore = new CapturingDocumentAuditStore();
         await using var factory = AdminApiTestHost.Create(services =>
         {

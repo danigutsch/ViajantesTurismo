@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -15,15 +13,14 @@ public sealed class DocumentDraftRetentionDrainTests
         // Arrange
         const string privateData = "SYNTHETIC_PII_PURGE_6A71";
         var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftTestData.Create(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
-        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, expired, new InvalidOperationException(privateData));
+        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, new InvalidOperationException(privateData));
 
         // Act
         Func<Task> purge = () => fixture.RunDrain(TestContext.Current.CancellationToken).AsTask();
         await purge.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        fixture.DocumentStore.Documents.ContainsKey(expired.Id).ShouldBeTrue();
+        fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
         var (count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
         count.ShouldBe(1L);
         tags.ShouldBe(
@@ -42,9 +39,8 @@ public sealed class DocumentDraftRetentionDrainTests
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftTestData.Create(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, expired, new OperationCanceledException(stopping.Token));
+        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, new OperationCanceledException(stopping.Token));
         await stopping.CancelAsync();
 
         // Act
@@ -52,7 +48,7 @@ public sealed class DocumentDraftRetentionDrainTests
         await purge.ShouldThrow<OperationCanceledException>();
 
         // Assert
-        fixture.DocumentStore.Documents.ContainsKey(expired.Id).ShouldBeTrue();
+        fixture.DocumentStore.ExpiredDrafts.ShouldBe(1);
         var (count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
         count.ShouldBe(1L);
         tags.ShouldBe(
@@ -70,15 +66,14 @@ public sealed class DocumentDraftRetentionDrainTests
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftTestData.Create(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
-        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, expired);
+        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now);
 
         // Act
         var removedCount = await fixture.RunBatch(TestContext.Current.CancellationToken);
 
         // Assert
         removedCount.ShouldBe(1);
-        fixture.DocumentStore.Documents.ContainsKey(expired.Id).ShouldBeFalse();
+        fixture.DocumentStore.ExpiredDrafts.ShouldBe(0);
         var (count, tags) = fixture.Metrics.Measurements.ShouldHaveSingleItem();
         count.ShouldBe(1L);
         tags.ShouldBe(
@@ -93,14 +88,13 @@ public sealed class DocumentDraftRetentionDrainTests
     {
         // Arrange
         var now = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
-        var expired = DocumentDraftTestData.Create(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays));
-        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now, expired);
+        await using var fixture = DocumentDraftRetentionDrainFixture.Create(now);
 
         // Act
         await fixture.RunDrain(TestContext.Current.CancellationToken);
 
         // Assert
-        fixture.DocumentStore.Documents.ContainsKey(expired.Id).ShouldBeFalse();
+        fixture.DocumentStore.ExpiredDrafts.ShouldBe(0);
         var completed = fixture.Logs.Records.Count(record => record.EventId.Name == "DocumentOperationCompleted");
         completed.ShouldBe(2);
     }

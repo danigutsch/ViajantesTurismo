@@ -1,8 +1,9 @@
+using ViajantesTurismo.Admin.Testing.Builders;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -10,17 +11,16 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 [Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class AcknowledgeDocumentChangesCommandHandlerTests
 {
-    private static readonly DateTime Now = new(2026, 7, 20, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTimeOffset Now = new(2026, 7, 20, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Acknowledge_saves_the_acknowledgement_and_unblocks_approval()
     {
         // Arrange
-        var (store, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
-        var unitOfWork = new FakeUnitOfWork();
-        var acknowledge = new AcknowledgeDocumentChangesCommandHandler(store, unitOfWork, TimeProvider.System);
+        var (store, document, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
+        var acknowledge = new AcknowledgeDocumentChangesCommandHandler(store);
         var approve = new ApproveDocumentCommandHandler(
-            store, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
+            store, TimeProvider.System, new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
 
         // Act
         var acknowledged = await acknowledge.Handle(
@@ -33,24 +33,19 @@ public sealed class AcknowledgeDocumentChangesCommandHandlerTests
         // Assert
         acknowledged.IsSuccess.ShouldBeTrue();
         approved.IsSuccess.ShouldBeTrue();
-        revision.Status.ShouldBe(DocumentStatus.Approved);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(2);
-        var operations = store.LastLoadedLineage.ShouldNotBeNull().GetDomainEvents()
-            .OfType<DocumentLifecycleAuditDomainEvent>()
-            .Select(domainEvent => domainEvent.Operation)
-            .ToList();
-        operations.ShouldBe([DocumentAuditOperation.AcknowledgeChanges, DocumentAuditOperation.Approve]);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.Approved);
+        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeFalse();
+        store.Acknowledgements.ShouldHaveSingleItem().DocumentId.ShouldBe(revision.Id);
+        store.AuditEntries.ShouldHaveSingleItem().Operation.ShouldBe(DocumentLifecycleOperation.Approve);
     }
 
     [Fact]
     public async Task Approve_returns_a_conflict_and_defers_rejection_evidence_while_changes_are_unacknowledged()
     {
         // Arrange
-        var (store, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
-        var unitOfWork = new FakeUnitOfWork();
+        var (store, _, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
         var approve = new ApproveDocumentCommandHandler(
             store,
-            unitOfWork,
             TimeProvider.System,
             new FakeDocumentSourceVersionReader("SOURCE-VERSION-2"));
         var command = new ApproveDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext());
@@ -62,23 +57,22 @@ public sealed class AcknowledgeDocumentChangesCommandHandlerTests
         result.Status.ShouldBe(ResultStatus.Conflict);
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
             DocumentErrors.ManualReviewRequired().ErrorDetails.ShouldNotBeNull().Detail);
-        revision.Status.ShouldBe(DocumentStatus.InReview);
+        revision.Status.ShouldBe(DocumentLifecycleStatus.InReview);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Acknowledge_defers_rejection_evidence_when_no_changes_await_acknowledgement()
     {
         // Arrange
-        var document = DocumentDraftTestData.Create(Now);
-        document.BeginReview(Now).IsSuccess.ShouldBeTrue();
+        var document = TravelDocumentBuilder.Create(createdAt: Now);
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, Now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new AcknowledgeDocumentChangesCommandHandler(store, unitOfWork, TimeProvider.System);
-        var command = new AcknowledgeDocumentChangesCommand(document.Id, DocumentAuditTestData.CreateContext());
+        store.Add(document);
+        var handler = new AcknowledgeDocumentChangesCommandHandler(store);
+        var command = new AcknowledgeDocumentChangesCommand(revision.Id, DocumentAuditTestData.CreateContext());
 
         // Act
         var result = await handler.Handle(command, TestContext.Current.CancellationToken);
@@ -87,16 +81,15 @@ public sealed class AcknowledgeDocumentChangesCommandHandlerTests
         result.Status.ShouldBe(ResultStatus.Conflict);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
-        audit.DocumentId.ShouldBe(document.Id);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        audit.DocumentId.ShouldBe(revision.Id);
+        store.SaveCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Acknowledge_defers_redacted_rejection_evidence_for_a_missing_document()
     {
         // Arrange
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new AcknowledgeDocumentChangesCommandHandler(new FakeDocumentStore(), unitOfWork, TimeProvider.System);
+        var handler = new AcknowledgeDocumentChangesCommandHandler(new FakeDocumentStore());
         var command = new AcknowledgeDocumentChangesCommand(Guid.CreateVersion7(), DocumentAuditTestData.CreateContext());
 
         // Act
@@ -107,43 +100,40 @@ public sealed class AcknowledgeDocumentChangesCommandHandlerTests
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(DocumentAuditReasonCode.DocumentNotFound);
         audit.DocumentId.ShouldBeNull();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Acknowledge_requires_an_audit_context_before_any_mutation()
     {
         // Arrange
-        var (store, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new AcknowledgeDocumentChangesCommandHandler(store, unitOfWork, TimeProvider.System);
+        var (store, document, revision) = DocumentManualReviewTestData.CreateStoreWithChangedRevision();
+        var handler = new AcknowledgeDocumentChangesCommandHandler(store);
 
         // Act
         var result = await handler.Handle(new AcknowledgeDocumentChangesCommand(revision.Id, null!), CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        revision.RequiresManualReview.ShouldBeTrue();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        document.GetFacts(revision.Id).ShouldNotBeNull().RequiresManualReview.ShouldBeTrue();
     }
 
     [Fact]
     public async Task Acknowledge_rejects_a_payment_instruction_document()
     {
         // Arrange
-        var document = DocumentDraftTestData.Create(Now, type: DocumentType.PaymentInstructions);
+        var document = TravelDocumentBuilder.Create(createdAt: Now, type: DocumentType.PaymentInstructions);
+        var revision = document.Latest();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new AcknowledgeDocumentChangesCommandHandler(store, unitOfWork, TimeProvider.System);
+        store.Add(document);
+        var handler = new AcknowledgeDocumentChangesCommandHandler(store);
 
         // Act
         var result = await handler.Handle(
-            new AcknowledgeDocumentChangesCommand(document.Id, DocumentAuditTestData.CreateContext()),
+            new AcknowledgeDocumentChangesCommand(revision.Id, DocumentAuditTestData.CreateContext()),
             CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.SaveCount.ShouldBe(0);
     }
 }

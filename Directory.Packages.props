@@ -163,6 +163,8 @@
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.Abstractions" Version="0.1.0-alpha.1448.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DispositionHold.EntityFrameworkCore" Version="0.1.0-alpha.1448.1" />
     <PackageVersion Include="PandaBear.SharedKernel.DocumentRendering" Version="0.1.0-alpha.1448.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.DocumentWorkflow" Version="0.1.0-alpha.1448.1" />
+    <PackageVersion Include="PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore" Version="0.1.0-alpha.1448.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Documentation" Version="0.1.0-alpha.1448.1" />
         <PackageVersion Include="PandaBear.SharedKernel.Domain" Version="0.1.0-alpha.1448.1" />
     <PackageVersion Include="PandaBear.SharedKernel.Domain.Analyzers" Version="0.1.0-alpha.1448.1" />

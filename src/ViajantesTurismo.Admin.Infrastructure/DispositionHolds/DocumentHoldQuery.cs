@@ -1,27 +1,27 @@
 using Microsoft.EntityFrameworkCore;
 using SharedKernel.DispositionHold;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Infrastructure.DispositionHolds;
 
 /// <summary>Reads document lineages and their holds from the Admin write context without tracking.</summary>
-internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext) : IDocumentHoldQuery
+internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext, DocumentWorkflowReader<AdminWriteDbContext> lineages) : IDocumentHoldQuery
 {
     /// <inheritdoc />
     public async Task<Guid?> FindLineageId(Guid documentId, CancellationToken ct) =>
-        await dbContext.DocumentDrafts
-            .AsNoTracking()
-            .Where(draft => draft.Id == documentId)
-            .Select(draft => (Guid?)draft.DocumentLineageId)
+        await lineages.Revisions
+            .Where(revision => revision.Id == documentId)
+            .Select(revision => (Guid?)revision.LineageId)
             .SingleOrDefaultAsync(ct);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> FindLineageIdsOfBooking(Guid bookingId, CancellationToken ct) =>
-        await dbContext.DocumentLineages
+        await dbContext.TravelDocuments
             .AsNoTracking()
-            .Where(lineage => lineage.BookingId == bookingId)
-            .Select(lineage => lineage.Id)
+            .Where(document => document.BookingId == bookingId)
+            .Select(document => document.Id)
             .ToListAsync(ct);
 
     /// <inheritdoc />
@@ -70,16 +70,15 @@ internal sealed class DocumentHoldQuery(AdminWriteDbContext dbContext) : IDocume
             return new Dictionary<Guid, Guid>();
         }
 
-        var newest = await dbContext.DocumentDrafts
-            .AsNoTracking()
-            .Where(draft => lineageIds.Contains(draft.DocumentLineageId))
-            .GroupBy(draft => draft.DocumentLineageId)
+        var newest = await lineages.Revisions
+            .Where(revision => lineageIds.Contains(revision.LineageId))
+            .GroupBy(revision => revision.LineageId)
             .Select(group => group
-                .OrderByDescending(draft => draft.Revision)
-                .Select(draft => new { draft.DocumentLineageId, draft.Id })
+                .OrderByDescending(revision => revision.Number)
+                .Select(revision => new { revision.LineageId, revision.Id })
                 .First())
             .ToListAsync(ct);
-        return newest.ToDictionary(row => row.DocumentLineageId, row => row.Id);
+        return newest.ToDictionary(row => row.LineageId, row => row.Id);
     }
 
     /// <inheritdoc />

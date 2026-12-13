@@ -1,8 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
@@ -18,7 +18,7 @@ public sealed class PaymentInstructionReviewTests
     [Theory]
     [InlineData(false, PaymentInstructionAuditOperation.ReviewAccepted, FinancialReason.ReviewAccepted)]
     [InlineData(true, PaymentInstructionAuditOperation.ReviewChangesRequested, FinancialReason.ReviewChangesRequested)]
-    public async Task An_independent_reviewer_records_a_revision_bound_review_without_changing_the_instruction(
+    public async Task An_independent_reviewer_records_a_revision_bound_review_without_changing_the_instruction_status(
         bool changesRequested, PaymentInstructionAuditOperation expectedOperation, FinancialReason expectedReason)
     {
         // Arrange
@@ -41,8 +41,8 @@ public sealed class PaymentInstructionReviewTests
         audit.Revision.ShouldBe(1);
         audit.OccurredAt.ShouldBe(PaymentScenario.Now);
         audit.SelfApproved.ShouldBeFalse();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
-        scenario.DocumentVersion(documentId).ShouldBe(version);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
+        scenario.DocumentVersion(documentId).ShouldBe(version + 1);
     }
 
     [Fact]

@@ -2,152 +2,161 @@ using SharedKernel.Idempotency;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
-using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
+using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 
-[Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
+/// <summary>Protects which inputs identify a document command and how a repeated key is answered and audited.</summary>
+[Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentCommandIdempotencyTests
 {
     private static readonly string RequestFingerprint =
         DocumentCommandIdempotency.CreateRequestFingerprint("tour-service-contract", "1");
 
     [Fact]
-    public async Task Canceled_lookup_preserves_the_caller_token_without_preparing_or_claiming()
+    public async Task A_generated_document_completes_the_key_with_the_request_fingerprint_and_its_lineage_as_owner()
     {
         // Arrange
-        using var cancellation = new CancellationTokenSource();
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, TimeProvider.System);
-        var command = new GenerateContractDraftCommand(
-            Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
-        var preparationWasInvoked = false;
-        await cancellation.CancelAsync();
-
-        // Act
-        Func<Task> action = async () => await coordinator.Execute(
-            command, _ =>
-            {
-                preparationWasInvoked = true;
-                return Task.FromResult(Result.Ok(Guid.CreateVersion7()));
-            }, cancellation.Token);
-        var exception = await action.ShouldThrow<OperationCanceledException>();
-
-        // Assert
-        exception.CancellationToken.ShouldBe(cancellation.Token);
-        store.LastGetCancellationToken.ShouldBe(cancellation.Token);
-        preparationWasInvoked.ShouldBeFalse();
-        store.TryStartCallCount.ShouldBe(0);
-        store.StageCompletionCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-        command.TakeRejectionAudit().ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Cancellation_before_completion_preserves_the_caller_token_without_completing_or_saving()
-    {
-        // Arrange
-        using var cancellation = new CancellationTokenSource();
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, TimeProvider.System);
-        var command = new GenerateContractDraftCommand(
-            Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
-        var mutationWasInvoked = false;
-        var lineageId = Guid.CreateVersion7();
-
-        // Act
-        Func<Task> action = async () => await coordinator.Execute(
-            command, commit => commit(async () =>
-            {
-                mutationWasInvoked = true;
-                await cancellation.CancelAsync();
-                return Result.Ok(Guid.CreateVersion7());
-            }, lineageId, null, command.BookingId, null), cancellation.Token);
-        var exception = await action.ShouldThrow<OperationCanceledException>();
-
-        // Assert
-        exception.CancellationToken.ShouldBe(cancellation.Token);
-        store.LastCompletionCancellationToken.ShouldBe(cancellation.Token);
-        mutationWasInvoked.ShouldBeTrue();
-        store.TryStartCallCount.ShouldBe(1);
-        store.StageCompletionCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-        command.TakeRejectionAudit().ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Preparation_failure_does_not_claim_a_key_or_persist_work()
-    {
-        // Arrange
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, TimeProvider.System);
-        var command = new GenerateContractDraftCommand(
-            Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
-        var preparationWasInvoked = false;
-
-        // Act
-        var result = await coordinator.Execute(command, _ =>
-        {
-            preparationWasInvoked = true;
-            return Task.FromResult(Result.Invalid<Guid>(detail: "Source validation failed.", field: "TemplateId", message: "Template is invalid."));
-        }, CancellationToken.None);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        preparationWasInvoked.ShouldBeTrue();
-        store.GetCallCount.ShouldBe(1);
-        store.TryStartCallCount.ShouldBe(0);
-        store.StageCompletionCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-        command.TakeRejectionAudit().ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Prepared_mutation_claims_ownership_only_at_commit_and_stages_completion_before_save()
-    {
-        // Arrange
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, TimeProvider.System);
-        var command = new GenerateContractDraftCommand(
-            Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(),
-            IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var store = new CapturingNewIdempotencyStore();
+        var command = DocumentCommandTestData.CreateCommand();
         var documentId = Guid.CreateVersion7();
         var lineageId = Guid.CreateVersion7();
-        var ownershipCountBeforePreparation = -1;
-        var ownershipCountAtMutation = -1;
 
         // Act
-        var result = await coordinator.Execute(command, async commit =>
-        {
-            ownershipCountBeforePreparation = store.TryStartCallCount;
-            return await commit(() =>
-            {
-                ownershipCountAtMutation = store.TryStartCallCount;
-                return Task.FromResult(Result.Ok(documentId));
-            }, lineageId, null, command.BookingId, null);
-        }, CancellationToken.None);
+        var result = await DocumentIdempotencyTestData.Over(store).Execute(
+            command, DocumentCommandTestData.OperationOf(command, lineageId), _ => ValueTask.FromResult(Result.Ok(documentId)), TestContext.Current.CancellationToken);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(documentId);
-        ownershipCountBeforePreparation.ShouldBe(0);
-        ownershipCountAtMutation.ShouldBe(1);
-        var key = DocumentCommandIdempotency.DigestKey(command.IdempotencyKey);
-        store.StartedOperation.ShouldBe(new IdempotencyOperation(command.Scope, key));
+        var operation = new IdempotencyOperation(command.Scope, DocumentCommandIdempotency.DigestKey(command.IdempotencyKey));
+        store.StartedOperation.ShouldBe(operation);
+        store.CompletedOperation.ShouldBe(operation);
         store.StartedRetentionOwner.ShouldBe(lineageId.ToString("N"));
-        store.StagedResultFingerprint.ShouldBe($"{RequestFingerprint}:{documentId:N}");
-        store.WasCompletionStagedBeforeSave.ShouldBeTrue();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        store.ResultFingerprint.ShouldBe($"{RequestFingerprint}:{documentId}");
         command.TakeRejectionAudit().ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_failed_generation_completes_no_key_and_keeps_its_own_rejection_evidence()
+    {
+        // Arrange
+        var store = new CapturingNewIdempotencyStore();
+        var command = DocumentCommandTestData.CreateCommand();
+        var rejection = new DocumentRejectionAudit(DocumentAuditReasonCode.BookingNotFound);
+
+        // Act
+        var result = await DocumentIdempotencyTestData.Over(store).Execute(
+            command,
+            DocumentCommandTestData.OperationOf(command),
+            _ =>
+            {
+                command.DeferRejectionAudit(rejection);
+                return ValueTask.FromResult(Result.Conflict<Guid>("Document work failed."));
+            },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Document work failed.");
+        store.CompletionCount.ShouldBe(0);
+        command.TakeRejectionAudit().ShouldBeSameAs(rejection);
+    }
+
+    [Fact]
+    public async Task A_canceled_generation_completes_no_key()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var store = new CapturingNewIdempotencyStore();
+        var command = DocumentCommandTestData.CreateCommand();
+
+        // Act
+        Func<Task> execute = async () => await DocumentIdempotencyTestData.Over(store).Execute(
+            command,
+            DocumentCommandTestData.OperationOf(command),
+            async _ =>
+            {
+                await cancellation.CancelAsync();
+                return Result.Ok(Guid.CreateVersion7());
+            },
+            cancellation.Token);
+
+        // Assert
+        (await execute.ShouldThrow<OperationCanceledException>()).CancellationToken.ShouldBe(cancellation.Token);
+        store.CompletionCount.ShouldBe(0);
+        command.TakeRejectionAudit().ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_repeated_request_returns_the_stored_document_without_generating_another()
+    {
+        // Arrange
+        var command = DocumentCommandTestData.CreateCommand();
+        var documentId = Guid.CreateVersion7();
+        var idempotency = DocumentIdempotencyTestData.CreateCompleted(
+            command.Scope, DocumentCommandIdempotency.DigestKey(command.IdempotencyKey), documentId, RequestFingerprint);
+
+        // Act
+        var result = await idempotency.Execute(command, DocumentCommandTestData.OperationOf(command), DocumentCommandTestData.RefuseToGenerate, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Value.ShouldBe(documentId);
+        command.TakeRejectionAudit().ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("0000:11111111-1111-1111-1111-111111111111")]
+    public async Task A_key_of_another_request_is_a_conflict_with_rejection_evidence(string? storedOutcome)
+    {
+        // Arrange
+        var command = DocumentCommandTestData.CreateCommand();
+        var idempotency = DocumentIdempotencyTestData.CreateCompletedWithFingerprint(
+            command.Scope, DocumentCommandIdempotency.DigestKey(command.IdempotencyKey), storedOutcome);
+
+        // Act
+        var result = await idempotency.Execute(command, DocumentCommandTestData.OperationOf(command), DocumentCommandTestData.RefuseToGenerate, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
+    }
+
+    [Fact]
+    public async Task A_key_that_another_request_processes_is_a_concurrency_conflict()
+    {
+        // Arrange
+        var command = DocumentCommandTestData.CreateCommand();
+        var idempotency = DocumentIdempotencyTestData.CreateStarted(
+            command.Scope, DocumentCommandIdempotency.DigestKey(command.IdempotencyKey));
+
+        // Act
+        var result = await idempotency.Execute(command, DocumentCommandTestData.OperationOf(command), DocumentCommandTestData.RefuseToGenerate, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        command.TakeRejectionAudit().ShouldBe(new DocumentRejectionAudit(DocumentAuditReasonCode.StateConflict, BookingId: command.BookingId));
+    }
+
+    [Fact]
+    public async Task A_missing_key_or_audit_context_is_invalid_before_the_key_is_claimed()
+    {
+        // Arrange
+        var withoutKey = new GenerateContractDraftCommand(Guid.CreateVersion7(), DocumentAuditTestData.CreateContext(), default);
+        var withoutContext = new GenerateContractDraftCommand(
+            Guid.CreateVersion7(), null!, IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
+        var idempotency = DocumentIdempotencyTestData.Over(new UnusedIdempotencyStore());
+
+        // Act
+        var missingKey = await idempotency.Execute(withoutKey, DocumentCommandTestData.OperationOf(withoutKey), DocumentCommandTestData.RefuseToGenerate, TestContext.Current.CancellationToken);
+        var missingContext = await idempotency.Execute(
+            withoutContext, DocumentCommandTestData.OperationOf(withoutContext), DocumentCommandTestData.RefuseToGenerate, TestContext.Current.CancellationToken);
+
+        // Assert
+        missingKey.ShouldBeInvalid("Idempotency-Key");
+        missingContext.Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
@@ -199,271 +208,5 @@ public sealed class DocumentCommandIdempotencyTests
         generate.Scope.Value.ShouldBe($"admin.documents.generate-contract-draft:{bookingId:N}");
         regenerate.Scope.Value.ShouldBe($"admin.documents.regenerate-draft:{documentId:N}");
         fingerprint.ShouldBe(RequestFingerprint);
-    }
-
-    [Fact]
-    public async Task Fresh_key_acquires_ownership_stages_completion_before_save_and_returns_the_document_ID()
-    {
-        // Arrange
-        var now = new DateTimeOffset(2026, 7, 24, 12, 0, 0, TimeSpan.Zero);
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var operation = new IdempotencyOperation(scope, key);
-        var documentId = Guid.CreateVersion7();
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, new FakeTimeProvider(now));
-        var operationCallCount = 0;
-
-        // Act
-        var existingResult = await coordinator.GetExistingResult(
-            scope,
-            key,
-            RequestFingerprint,
-            CancellationToken.None);
-        var result = await coordinator.Execute(
-            scope,
-            key,
-            RequestFingerprint,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationCallCount++;
-                return Task.FromResult(Result.Ok(documentId));
-            },
-            CancellationToken.None);
-
-        // Assert
-        existingResult.ShouldBeNull();
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(documentId);
-        operationCallCount.ShouldBe(1);
-        store.GetCallCount.ShouldBe(1);
-        store.TryStartCallCount.ShouldBe(1);
-        store.StartedOperation.ShouldBe(operation);
-        store.StartedAt.ShouldBe(now);
-        store.LockDuration.ShouldBe(TimeSpan.FromMinutes(5));
-        store.StageCompletionCallCount.ShouldBe(1);
-        store.StagedOperation.ShouldBe(operation);
-        store.CompletedAt.ShouldBe(now);
-        store.StagedResultFingerprint.ShouldBe($"{RequestFingerprint}:{documentId:N}");
-        store.WasCompletionStagedBeforeSave.ShouldBeTrue();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task Execute_replays_the_completed_result_when_try_start_loses_the_race()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var completedDocumentId = Guid.CreateVersion7();
-        var unitOfWork = new FakeUnitOfWork();
-        var coordinator = DocumentIdempotencyTestData.CreateCompleted(
-            scope,
-            key,
-            completedDocumentId,
-            RequestFingerprint,
-            unitOfWork);
-        var operationWasInvoked = false;
-
-        // Act
-        var result = await coordinator.Execute(
-            scope,
-            key,
-            RequestFingerprint,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationWasInvoked = true;
-                return Task.FromResult(Result.Ok(Guid.CreateVersion7()));
-            },
-            CancellationToken.None);
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(completedDocumentId);
-        operationWasInvoked.ShouldBeFalse();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task Execute_does_not_complete_or_save_an_owned_failed_operation()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var unitOfWork = new FakeUnitOfWork();
-        var store = new CapturingNewIdempotencyStore(unitOfWork);
-        var coordinator = new DocumentCommandIdempotency(store, unitOfWork, TimeProvider.System);
-        var operationCallCount = 0;
-
-        // Act
-        var result = await coordinator.Execute(
-            scope,
-            key,
-            RequestFingerprint,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationCallCount++;
-                return Task.FromResult(Result.Conflict<Guid>("Document work failed."));
-            },
-            CancellationToken.None);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("Document work failed.");
-        operationCallCount.ShouldBe(1);
-        store.TryStartCallCount.ShouldBe(1);
-        store.StageCompletionCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("11111111-1111-1111-1111-111111111111")]
-    public async Task Completed_entry_without_a_valid_n_fingerprint_fails_closed(string? resultFingerprint)
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var unitOfWork = new FakeUnitOfWork();
-        var coordinator = DocumentIdempotencyTestData.CreateCompletedWithFingerprint(
-            scope,
-            key,
-            resultFingerprint,
-            unitOfWork);
-        var operationWasInvoked = false;
-
-        // Act
-        var existingResult = await coordinator.GetExistingResult(
-            scope,
-            key,
-            RequestFingerprint,
-            CancellationToken.None);
-        var executionResult = await coordinator.Execute(
-            scope,
-            key,
-            RequestFingerprint,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationWasInvoked = true;
-                return Task.FromResult(Result.Ok(Guid.CreateVersion7()));
-            },
-            CancellationToken.None);
-
-        // Assert
-        existingResult.ShouldNotBeNull().Status.ShouldBe(ResultStatus.Conflict);
-        executionResult.Status.ShouldBe(ResultStatus.Conflict);
-        operationWasInvoked.ShouldBeFalse();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task Uninitialized_key_is_invalid_before_lookup_or_mutation()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var unitOfWork = new FakeUnitOfWork();
-        var coordinator = DocumentIdempotencyTestData.Create(unitOfWork);
-        var operationCallCount = 0;
-
-        // Act
-        var existingResult = await coordinator.GetExistingResult(
-            scope,
-            default,
-            string.Empty,
-            CancellationToken.None);
-        var executionResult = await coordinator.Execute(
-            scope,
-            default,
-            string.Empty,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationCallCount++;
-                return Task.FromResult(Result.Conflict<Guid>("Document work failed."));
-            },
-            CancellationToken.None);
-
-        // Assert
-        existingResult.ShouldNotBeNull().Status.ShouldBe(ResultStatus.Invalid);
-        executionResult.Status.ShouldBe(ResultStatus.Invalid);
-        operationCallCount.ShouldBe(0);
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task GetExistingResult_returns_conflict_immediately_before_the_processing_lock_expires()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var elapsed = TimeSpan.FromMinutes(5) - TimeSpan.FromTicks(1);
-        var coordinator = DocumentIdempotencyTestData.CreateStarted(scope, key, new FakeUnitOfWork(), elapsed);
-
-        // Act
-        var result = await coordinator.GetExistingResult(
-            scope,
-            key,
-            RequestFingerprint,
-            CancellationToken.None);
-
-        // Assert
-        result.ShouldNotBeNull().Status.ShouldBe(ResultStatus.Conflict);
-    }
-
-    [Fact]
-    public async Task GetExistingResult_allows_ownership_exactly_when_the_processing_lock_expires()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var coordinator = DocumentIdempotencyTestData.CreateStarted(
-            scope,
-            key,
-            new FakeUnitOfWork(),
-            TimeSpan.FromMinutes(5));
-
-        // Act
-        var result = await coordinator.GetExistingResult(
-            scope,
-            key,
-            RequestFingerprint,
-            CancellationToken.None);
-
-        // Assert
-        result.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Execute_returns_canonical_conflict_without_running_an_operation_owned_by_another_request()
-    {
-        // Arrange
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{Guid.CreateVersion7():N}");
-        var key = IdempotencyKey.From(Guid.CreateVersion7().ToString("N"));
-        var coordinator = DocumentIdempotencyTestData.CreateStarted(scope, key, new FakeUnitOfWork());
-        var operationWasInvoked = false;
-
-        // Act
-        var result = await coordinator.Execute(
-            scope,
-            key,
-            RequestFingerprint,
-            Guid.CreateVersion7(),
-            () =>
-            {
-                operationWasInvoked = true;
-                return Task.FromResult(Result.Ok(Guid.CreateVersion7()));
-            },
-            CancellationToken.None);
-
-        // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(
-            "A document revision already exists for this booking. Reload and retry.");
-        operationWasInvoked.ShouldBeFalse();
     }
 }

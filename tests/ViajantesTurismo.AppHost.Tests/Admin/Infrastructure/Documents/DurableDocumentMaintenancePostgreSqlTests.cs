@@ -5,6 +5,7 @@ using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -69,8 +70,8 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var now = TimeProvider.System.GetUtcNow();
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(now.UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
-        var live = DocumentDraftInfrastructureTestData.CreateDraft(now.UtcDateTime);
+        var expired = DocumentInfrastructureTestData.CreateDocument(now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var live = DocumentInfrastructureTestData.CreateDocument(now);
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired, live);
         await using var pool = scenario.CreateMaintenanceDataSource();
@@ -96,8 +97,8 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         }
 
         // Assert
-        var documents = await scenario.GetDocuments(ct);
-        documents.ShouldHaveSingleItem().Id.ShouldBe(live.Id);
+        var documents = await scenario.GetRevisions(ct);
+        documents.ShouldHaveSingleItem().Id.ShouldBe(live.Latest().Id);
         foreach (var (job, run) in completions)
         {
             var jobName = DocumentMaintenanceSchedule.GetJobName(job);
@@ -114,8 +115,8 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         // Arrange
         const string draftServiceName = "admin-document-draft-retention";
         var ct = TestContext.Current.CancellationToken;
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(
-            TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = DocumentInfrastructureTestData.CreateDocument(
+            TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
         await using var pool = scenario.CreateMaintenanceDataSource();
@@ -123,7 +124,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         var jobName = DocumentMaintenanceSchedule.GetJobName(DocumentMaintenanceJob.Drafts);
         await using var blocker = await pool.OpenConnectionAsync(ct);
         await using var held = await blocker.BeginTransactionAsync(ct);
-        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE public."DocumentDrafts" IN ACCESS EXCLUSIVE MODE""", blocker, held);
+        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE document_workflow.revisions IN ACCESS EXCLUSIVE MODE""", blocker, held);
         _ = await holdDrafts.ExecuteNonQueryAsync(ct);
 
         // Act
@@ -174,7 +175,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         interrupted.FinishedAt.ShouldBeNull();
         expiredLeases.ShouldBe(1);
         recovered.RunId.ShouldBe(original.RunId);
-        var documents = await scenario.GetDocuments(ct);
+        var documents = await scenario.GetRevisions(ct);
         documents.ShouldBeEmpty();
     }
 
@@ -256,8 +257,8 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         var ct = TestContext.Current.CancellationToken;
         var job = DocumentMaintenanceJob.Drafts;
         var jobName = DocumentMaintenanceSchedule.GetJobName(job);
-        var expired = DocumentDraftInfrastructureTestData.CreateDraft(
-            TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var expired = DocumentInfrastructureTestData.CreateDocument(
+            TimeProvider.System.GetUtcNow().AddDays(-DocumentLimits.DraftRetentionDays - 1));
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(expired);
         await using var pool = scenario.CreateMaintenanceDataSource();
@@ -268,7 +269,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         idempotencyRegistered.ShouldBeTrue();
         await using var blocker = await pool.OpenConnectionAsync(ct);
         await using var held = await blocker.BeginTransactionAsync(ct);
-        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE public."DocumentDrafts" IN ACCESS EXCLUSIVE MODE""", blocker, held);
+        await using var holdDrafts = new NpgsqlCommand("""LOCK TABLE document_workflow.revisions IN ACCESS EXCLUSIVE MODE""", blocker, held);
         _ = await holdDrafts.ExecuteNonQueryAsync(ct);
         await using var host = scenario.CreateDurableMaintenanceHost();
         await host.Start(ct);
@@ -282,7 +283,7 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         await held.RollbackAsync(ct);
         var current = await scheduler.ReadActive(jobName, null, 1, ct);
         var finalized = await scheduler.Complete(replacement.ShouldNotBeNull(), PostgreSqlScheduleRunStatus.Cancelled, null, ct);
-        var documents = await scenario.GetDocuments(ct);
+        var documents = await scenario.GetRevisions(ct);
 
         // Assert
         expiredLeases.ShouldBe(1);
@@ -291,6 +292,6 @@ public sealed class DurableDocumentMaintenancePostgreSqlTests(PostgreSqlTestServ
         active.RunId.ShouldBe(replacement.RunId);
         active.FinishedAt.ShouldBeNull();
         finalized.ShouldBeTrue();
-        documents.ShouldHaveSingleItem().Id.ShouldBe(expired.Id);
+        documents.ShouldHaveSingleItem().Id.ShouldBe(expired.Latest().Id);
     }
 }

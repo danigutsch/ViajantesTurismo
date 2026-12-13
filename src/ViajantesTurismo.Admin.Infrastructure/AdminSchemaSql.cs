@@ -65,42 +65,46 @@ internal static class AdminSchemaSql
 
     // EF Core cannot declare a deferrable unique constraint, and the constraint needs the generated column.
     private const string SingleActiveFinalizedRevision = """
-        ALTER TABLE "DocumentDrafts"
+        ALTER TABLE document_workflow.revisions
         ADD COLUMN "ActiveFinalized" boolean
         GENERATED ALWAYS AS (
             CASE WHEN "Status" = 'Finalized' THEN TRUE ELSE NULL END
         ) STORED;
 
-        ALTER TABLE "DocumentDrafts"
-        ADD CONSTRAINT "UQ_DocumentDrafts_ActiveFinalizedLineage"
-        UNIQUE ("DocumentLineageId", "ActiveFinalized")
+        ALTER TABLE document_workflow.revisions
+        ADD CONSTRAINT "UQ_revisions_ActiveFinalizedLineage"
+        UNIQUE ("LineageId", "ActiveFinalized")
         DEFERRABLE INITIALLY DEFERRED;
         """;
 
     // FOR SHARE reads the committed status of the booking and keeps it until the document is stored. A booking is not a part of the
     // document, so no version of the document can tell that the booking was cancelled in between.
     private const string BookingEligibility = """
-        CREATE FUNCTION public."EnforceDocumentDraftBookingEligibility"()
+        CREATE FUNCTION public."EnforceTravelDocumentBookingEligibility"()
         RETURNS trigger LANGUAGE plpgsql AS $$
-        DECLARE booking_status text;
+        DECLARE
+            document_booking uuid;
+            document_type text;
+            booking_status text;
         BEGIN
-            IF NEW."BookingId" IS NULL THEN
+            SELECT "BookingId", "Type" INTO document_booking, document_type FROM public."TravelDocuments" WHERE "Id" = NEW."DocumentId";
+            IF document_booking IS NULL THEN
                 RETURN NEW;
             END IF;
 
-            SELECT "Status" INTO booking_status FROM public."Booking" WHERE "Id" = NEW."BookingId" FOR SHARE;
+            SELECT "Status" INTO booking_status FROM public."Booking" WHERE "Id" = document_booking FOR SHARE;
             IF NOT FOUND OR
-                (NEW."Type" = 'PaymentInstructions' AND booking_status NOT IN ('Pending', 'Confirmed', 'Completed')) OR
-                (NEW."Type" <> 'PaymentInstructions' AND booking_status NOT IN ('Confirmed', 'Completed')) THEN
-                RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'CK_DocumentDrafts_BookingEligibility', MESSAGE = 'The document booking is ineligible.';
+                (document_type = 'PaymentInstructions' AND booking_status NOT IN ('Pending', 'Confirmed', 'Completed')) OR
+                (document_type <> 'PaymentInstructions' AND booking_status NOT IN ('Confirmed', 'Completed')) THEN
+                RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'CK_TravelDocuments_BookingEligibility', MESSAGE = 'The document booking is ineligible.';
             END IF;
             RETURN NEW;
         END;
         $$;
 
-        CREATE TRIGGER "TR_DocumentDrafts_EnforceBookingEligibility"
-        BEFORE INSERT ON public."DocumentDrafts"
-        FOR EACH ROW EXECUTE FUNCTION public."EnforceDocumentDraftBookingEligibility"();
+        CREATE TRIGGER "TR_TravelDocumentRevisions_EnforceBookingEligibility"
+        BEFORE INSERT ON public."TravelDocumentRevisions"
+        FOR EACH ROW EXECUTE FUNCTION public."EnforceTravelDocumentBookingEligibility"();
         """;
 
     private const string DocumentAuditImmutability = """
@@ -209,8 +213,8 @@ internal static class AdminSchemaSql
         DROP TRIGGER "TR_DocumentAuditRecords_RejectTruncate" ON "DocumentAuditRecords";
         DROP TRIGGER "TR_DocumentAuditRecords_RejectMutation" ON "DocumentAuditRecords";
         DROP FUNCTION public."PreventDocumentAuditRecordMutation"();
-        DROP TRIGGER "TR_DocumentDrafts_EnforceBookingEligibility" ON public."DocumentDrafts";
-        DROP FUNCTION public."EnforceDocumentDraftBookingEligibility"();
+        DROP TRIGGER "TR_TravelDocumentRevisions_EnforceBookingEligibility" ON public."TravelDocumentRevisions";
+        DROP FUNCTION public."EnforceTravelDocumentBookingEligibility"();
         """;
 
     /// <summary>Creates the Admin objects outside the EF Core model after the model tables exist.</summary>

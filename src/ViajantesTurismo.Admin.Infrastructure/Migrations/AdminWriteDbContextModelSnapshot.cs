@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213022932_InitialAdmin";
+    public override string LastMigrationId => "20261213104213_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -88,6 +88,137 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Scope");
 
                 b.ToTable("holds", "disposition_hold");
+            });
+
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("HighestFinalizedRevision")
+                    .HasColumnType("integer");
+
+                b.Property<int>("HighestRevision")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("RegenerationRequiredRevisionId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SourceId")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.ToTable("lineages", "document_workflow");
+            });
+
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRow", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("Id");
+
+                b.Property<int?>("ArtifactLength")
+                    .HasColumnType("integer")
+                    .HasColumnName("ArtifactLength");
+
+                b.Property<string>("ArtifactMediaType")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("ArtifactName")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("ArtifactReference")
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<string>("ArtifactRendererVersion")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("ArtifactRetentionPolicyId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("ArtifactSha256")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("ArtifactSha256");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("FinalizedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("FinalizedAt");
+
+                b.Property<Guid>("LineageId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("PayloadVersion")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("ReplacesRevisionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("RetentionExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("RetentionExpiresAt");
+
+                b.Property<string>("SourceVersion")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("TemplateId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("TemplateVersion")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("VoidReason")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReplacesRevisionId")
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "document-workflow.replacement");
+
+                b.HasIndex("RetentionExpiresAt")
+                    .HasFilter("\"FinalizedAt\" IS NULL");
+
+                b.HasIndex("LineageId", "Number")
+                    .IsUnique()
+                    .HasAnnotation("SharedKernel:UniqueRule", "document-workflow.revision-number");
+
+                b.ToTable("revisions", "document_workflow");
             });
 
         modelBuilder.Entity("SharedKernel.Idempotency.EntityFrameworkCore.IdempotencyEntryEntity", b =>
@@ -608,188 +739,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("watermarks", "disposition_history");
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("Audience")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<Guid?>("BookingId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("BrandingAccentColor")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingBackgroundColor")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingBodyFontFamily")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingFooterText")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingHeadingFontFamily")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingLogoUri")
-                    .HasMaxLength(60000)
-                    .HasColumnType("character varying(60000)");
-
-                b.Property<string>("BrandingName")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingPrimaryColor")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<long>("BrandingSourceRevision")
-                    .HasColumnType("bigint");
-
-                b.Property<string>("BrandingTextColor")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("BrandingVersion")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<Guid>("DocumentLineageId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("FinalizedArtifactContentType")
-                    .HasColumnType("text");
-
-                b.Property<int?>("FinalizedArtifactLength")
-                    .HasColumnType("integer");
-
-                b.Property<string>("FinalizedArtifactName")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("FinalizedArtifactRendererVersion")
-                    .HasColumnType("text");
-
-                b.Property<string>("FinalizedArtifactRetentionPolicy")
-                    .HasColumnType("text");
-
-                b.Property<string>("FinalizedArtifactSha256")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<DateTime?>("FinalizedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("ManualReviewReasons")
-                    .IsRequired()
-                    .ValueGeneratedOnAdd()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasDefaultValue("None");
-
-                b.Property<Guid?>("ReplacesDocumentId")
-                    .HasColumnType("uuid");
-
-                b.Property<bool>("RequiresManualReview")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("boolean")
-                    .HasDefaultValue(false);
-
-                b.Property<DateTime?>("RetentionExpiresAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<int>("Revision")
-                    .HasColumnType("integer");
-
-                b.Property<string>("SourceVersion")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<string>("TemplateId")
-                    .IsRequired()
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
-
-                b.Property<string>("TemplateVersion")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<Guid?>("TourId")
-                    .HasColumnType("uuid");
-
-                b.PrimitiveCollection<Guid[]>("TravelerCustomerIds")
-                    .IsRequired()
-                    .HasColumnType("uuid[]");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("VoidReason")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
-                b.Property<bool>("_hasFinalizedArtifact")
-                    .HasColumnType("boolean")
-                    .HasColumnName("HasFinalizedArtifact");
-
-                b.HasKey("Id");
-
-                b.HasIndex("RetentionExpiresAt")
-                    .HasDatabaseName("IX_DocumentDrafts_RetentionExpiresAt_Unfinalized")
-                    .HasFilter("\"FinalizedAt\" IS NULL");
-
-                b.HasIndex("DocumentLineageId", "Revision")
-                    .IsUnique()
-                    .HasDatabaseName("UX_DocumentDrafts_DocumentLineageId_Revision")
-                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
-
-                b.HasIndex("BookingId", "Type", "Revision")
-                    .IsUnique()
-                    .HasDatabaseName("UX_DocumentDrafts_BookingId_Type_Revision")
-                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
-
-                b.HasIndex("TourId", "Type", "Revision")
-                    .IsUnique()
-                    .HasDatabaseName("UX_DocumentDrafts_TourId_Type_Revision")
-                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
-
-                b.ToTable("DocumentDrafts", t =>
-                    {
-                        t.HasCheckConstraint("CK_DocumentDrafts_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
-                    });
-            });
-
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentHoldReleaseRequest", b =>
             {
                 b.Property<Guid>("Id")
@@ -844,57 +793,6 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("release_requests", "disposition_hold");
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentLineage", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("Audience")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<Guid?>("BookingId")
-                    .HasColumnType("uuid");
-
-                b.Property<int>("HighestFinalizedRevision")
-                    .HasColumnType("integer");
-
-                b.Property<int>("HighestRevision")
-                    .HasColumnType("integer");
-
-                b.Property<Guid?>("RegenerationRequiredRevisionId")
-                    .HasColumnType("uuid");
-
-                b.Property<Guid?>("TourId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("Type")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasAnnotation("SharedKernel:RecordVersion", true);
-
-                b.HasKey("Id");
-
-                b.HasIndex("BookingId", "Type")
-                    .IsUnique()
-                    .HasDatabaseName("UX_DocumentLineages_BookingId_Type")
-                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
-
-                b.HasIndex("TourId", "Type")
-                    .IsUnique()
-                    .HasDatabaseName("UX_DocumentLineages_TourId_Type")
-                    .HasAnnotation("SharedKernel:UniqueRule", "document.revision");
-
-                b.ToTable("DocumentLineages", t =>
-                    {
-                        t.HasCheckConstraint("CK_DocumentLineages_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
-                    });
-            });
-
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentRetentionPurgeRecord", b =>
             {
                 b.Property<Guid>("Id")
@@ -920,6 +818,73 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("DocumentRetentionPurgeRecords");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Audience")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("BookingId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("TourId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BookingId", "Type")
+                    .IsUnique()
+                    .HasDatabaseName("UX_TravelDocuments_BookingId_Type")
+                    .HasAnnotation("SharedKernel:UniqueRule", "travel-document.source");
+
+                b.HasIndex("TourId", "Type")
+                    .IsUnique()
+                    .HasDatabaseName("UX_TravelDocuments_TourId_Type")
+                    .HasAnnotation("SharedKernel:UniqueRule", "travel-document.source");
+
+                b.ToTable("TravelDocuments", t =>
+                    {
+                        t.HasCheckConstraint("CK_TravelDocuments_BookingOrTour", "(\"BookingId\" IS NULL) <> (\"TourId\" IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("BrandingSourceRevision")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("DocumentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ManualReviewReasons")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<bool>("RequiresManualReview")
+                    .HasColumnType("boolean");
+
+                b.PrimitiveCollection<Guid[]>("TravelerCustomerIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DocumentId");
+
+                b.ToTable("TravelDocumentRevisions");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Privacy.SubjectRequestAuditRecord", b =>
@@ -1761,6 +1726,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("PaymentInstructionSnapshots");
             });
 
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRow", b =>
+            {
+                b.HasOne("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", null)
+                    .WithMany("Revisions")
+                    .HasForeignKey("LineageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Customers.Customer", b =>
             {
                 b.OwnsOne("SharedKernel.BuildingBlocks.PostalAddress", "Address", b1 =>
@@ -2007,62 +1981,35 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentArtifactBody", b =>
             {
-                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", null)
-                    .WithOne("_finalizedArtifact")
+                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", null)
+                    .WithOne("_artifactBody")
                     .HasForeignKey("ViajantesTurismo.Admin.Domain.Documents.DocumentArtifactBody", "DocumentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", b =>
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", b =>
             {
-                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.DocumentLineage", null)
+                b.HasOne("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", null)
+                    .WithMany()
+                    .HasForeignKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", b =>
+            {
+                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", null)
                     .WithMany("Revisions")
-                    .HasForeignKey("DocumentLineageId")
+                    .HasForeignKey("DocumentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.OwnsMany("ViajantesTurismo.Admin.Domain.Documents.DocumentField", "Fields", b1 =>
-                    {
-                        b1.Property<Guid>("DocumentDraftId")
-                            .HasColumnType("uuid");
-
-                        b1.Property<string>("FieldId")
-                            .HasMaxLength(64)
-                            .HasColumnType("character varying(64)");
-
-                        b1.Property<bool>("IsEditable")
-                            .HasColumnType("boolean");
-
-                        b1.Property<string>("Label")
-                            .IsRequired()
-                            .HasMaxLength(128)
-                            .HasColumnType("character varying(128)");
-
-                        b1.Property<string>("PrivacyClassification")
-                            .IsRequired()
-                            .HasColumnType("text");
-
-                        b1.Property<int>("SortOrder")
-                            .HasColumnType("integer");
-
-                        b1.Property<string>("StaffOverride")
-                            .HasMaxLength(4000)
-                            .HasColumnType("character varying(4000)");
-
-                        b1.Property<string>("Value")
-                            .IsRequired()
-                            .HasColumnType("text");
-
-                        b1.HasKey("DocumentDraftId", "FieldId");
-
-                        b1.ToTable("DocumentDraftFields");
-
-                        b1.WithOwner()
-                            .HasForeignKey("DocumentDraftId");
-                    });
-
-                b.Navigation("Fields");
+                b.HasOne("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentRevisionRow", null)
+                    .WithMany()
+                    .HasForeignKey("Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffMember", b =>
@@ -2277,21 +2224,26 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
 
-                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", null)
+                b.HasOne("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", null)
                     .WithOne()
                     .HasForeignKey("ViajantesTurismo.Admin.Infrastructure.Payments.PaymentInstructionRow", "DocumentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", b =>
-            {
-                b.Navigation("_finalizedArtifact");
-            });
-
-        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.DocumentLineage", b =>
+        modelBuilder.Entity("SharedKernel.DocumentWorkflow.EntityFrameworkCore.DocumentLineageRow", b =>
             {
                 b.Navigation("Revisions");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocument", b =>
+            {
+                b.Navigation("Revisions");
+            });
+
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Documents.TravelDocumentRevision", b =>
+            {
+                b.Navigation("_artifactBody");
             });
 
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.Tour", b =>

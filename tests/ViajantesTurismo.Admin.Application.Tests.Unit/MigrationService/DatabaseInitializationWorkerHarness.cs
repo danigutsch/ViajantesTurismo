@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Branding;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 using SharedKernel.Testing.AspNetCore;
 using ViajantesTurismo.Admin.Domain.Tours;
@@ -140,6 +141,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         });
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IBrandingSettingsStore, EmptyBrandingSettingsStore>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContext<AdminWriteDbContext>(options =>
         {

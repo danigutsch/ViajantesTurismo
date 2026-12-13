@@ -1,9 +1,9 @@
+using SharedKernel.DocumentWorkflow;
 using System.Text;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
 using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
@@ -43,7 +43,8 @@ public sealed class PaymentInstructionQuoteExpiryTests
         projected.SettlementAmount.ShouldBe(500m);
         projected.QuoteExpiresAt.ShouldBe(expiresAt);
         projected.Eligible.ShouldBeTrue();
-        var html = Encoding.UTF8.GetString(scenario.Document(documentId).CopyFinalizedArtifactContent().ShouldNotBeNull().Span);
+        var content = await scenario.Documents.ReadFinalizedArtifactContent(documentId, ct);
+        var html = Encoding.UTF8.GetString(content.ShouldNotBeNull().Span);
         html.ShouldContain("500.00 BRL", StringComparison.Ordinal);
         html.ShouldContain("Agreed BRL per EUR", StringComparison.Ordinal);
         html.ShouldContain("bank / quote-1", StringComparison.Ordinal);
@@ -71,7 +72,7 @@ public sealed class PaymentInstructionQuoteExpiryTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Approved);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         projected.ShouldNotBeNull().Eligible.ShouldBeFalse();
     }
 
@@ -93,7 +94,7 @@ public sealed class PaymentInstructionQuoteExpiryTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Approved);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         scenario.DispositionHistory.Entries.ShouldBeEmpty();
     }
 

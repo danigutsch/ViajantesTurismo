@@ -1,6 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Documents;
 
@@ -18,22 +20,22 @@ public sealed class DocumentRestoreReplayVoidTests
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
         var revisionId = await scenario.AddFinalizedRevision(ct);
-        var lineageId = (await scenario.SaveAndReadLineage(revisionId, ct)).Id;
+        var lineageId = (await scenario.SaveAndReadDocument(revisionId, ct)).Id;
         var recorded = new DocumentVoidRecord(revisionId, lineageId, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreVoid(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(revisionId, ct);
+        var document = await scenario.SaveAndReadDocument(revisionId, ct);
         var repeated = await scenario.Target.RestoreVoid(recorded, ct);
 
         // Assert
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
         repeated.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
-        var restored = lineage.Revisions.ShouldHaveSingleItem();
-        restored.Status.ShouldBe(DocumentStatus.Voided);
-        restored.VoidReason.ShouldBe(DocumentVoidReason.AdministrativeVoid);
-        restored.UpdatedAt.ShouldBe(VoidedAt.UtcDateTime);
-        restored.FinalizedAt.ShouldBe(DocumentRestoreReplayTargetScenario.Now.UtcDateTime);
+        var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
+        restored.Status.ShouldBe(DocumentLifecycleStatus.Voided);
+        restored.VoidReason.ShouldBe(nameof(DocumentVoidReason.AdministrativeVoid));
+        restored.UpdatedAt.ShouldBe(VoidedAt);
+        restored.FinalizedAt.ShouldBe(DocumentRestoreReplayTargetScenario.Now);
     }
 
     [Fact]
@@ -42,25 +44,26 @@ public sealed class DocumentRestoreReplayVoidTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var draft = await scenario.AddDraftRevision(ct);
-        var digest = DocumentArtifactBody.ComputeSha256(DocumentArtifactRenderer.Render(draft, ct).Value);
-        var finalization = new DocumentFinalizationRecord(draft.Id, draft.DocumentLineageId, digest, FinalizedAt);
-        var recorded = new DocumentVoidRecord(draft.Id, draft.DocumentLineageId, DocumentVoidReason.ApprovalWithdrawn, VoidedAt);
+        var stored = await scenario.AddDraftRevision(ct);
+        var draft = stored.Latest();
+        var digest = DocumentArtifactBody.ComputeSha256(DocumentFinalizationReproduction.Render(stored, draft.Id, ct).ShouldNotBeNull().Content);
+        var finalization = new DocumentFinalizationRecord(draft.Id, stored.Id, digest, FinalizedAt);
+        var recorded = new DocumentVoidRecord(draft.Id, stored.Id, DocumentVoidReason.ApprovalWithdrawn, VoidedAt);
 
         // Act
         var finalized = await scenario.Target.RestoreFinalization(finalization, ct);
         var outcome = await scenario.Target.RestoreVoid(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(draft.Id, ct);
+        var document = await scenario.SaveAndReadDocument(draft.Id, ct);
 
         // Assert
         finalized.ShouldBe(DocumentReplayOutcome.Applied);
         outcome.ShouldBe(DocumentReplayOutcome.Applied);
-        var restored = lineage.Revisions.ShouldHaveSingleItem();
-        restored.Status.ShouldBe(DocumentStatus.Voided);
-        restored.VoidReason.ShouldBe(DocumentVoidReason.ApprovalWithdrawn);
-        restored.FinalizedAt.ShouldBe(FinalizedAt.UtcDateTime);
-        restored.FinalizedArtifactSha256.ShouldBe(digest);
-        lineage.RequiresRegeneration.ShouldBeFalse();
+        var restored = document.Lineage.Revisions.ShouldHaveSingleItem();
+        restored.Status.ShouldBe(DocumentLifecycleStatus.Voided);
+        restored.VoidReason.ShouldBe(nameof(DocumentVoidReason.ApprovalWithdrawn));
+        restored.FinalizedAt.ShouldBe(FinalizedAt);
+        restored.Artifact.ShouldNotBeNull().Sha256.ShouldBe(digest);
+        document.Lineage.RequiresRegeneration.ShouldBeFalse();
     }
 
     [Fact]
@@ -69,21 +72,22 @@ public sealed class DocumentRestoreReplayVoidTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var draft = await scenario.AddDraftRevision(ct);
+        var stored = await scenario.AddDraftRevision(ct);
+        var draft = stored.Latest();
         var otherDigest = DocumentArtifactBody.ComputeSha256("content the source sealed"u8);
-        var finalization = new DocumentFinalizationRecord(draft.Id, draft.DocumentLineageId, otherDigest, FinalizedAt);
-        var recorded = new DocumentVoidRecord(draft.Id, draft.DocumentLineageId, DocumentVoidReason.AdministrativeVoid, VoidedAt);
+        var finalization = new DocumentFinalizationRecord(draft.Id, stored.Id, otherDigest, FinalizedAt);
+        var recorded = new DocumentVoidRecord(draft.Id, stored.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act
         var finalized = await scenario.Target.RestoreFinalization(finalization, ct);
         var outcome = await scenario.Target.RestoreVoid(recorded, ct);
-        var lineage = await scenario.SaveAndReadLineage(draft.Id, ct);
+        var document = await scenario.SaveAndReadDocument(draft.Id, ct);
 
         // Assert
         finalized.ShouldBe(DocumentReplayOutcome.RegenerationRequired);
         outcome.ShouldBe(DocumentReplayOutcome.AlreadyApplied);
-        lineage.Revisions.ShouldHaveSingleItem().IsFinalized.ShouldBeFalse();
-        lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
+        document.Lineage.Revisions.ShouldHaveSingleItem().IsFinalized.ShouldBeFalse();
+        document.Lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
     }
 
     [Fact]
@@ -92,8 +96,9 @@ public sealed class DocumentRestoreReplayVoidTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = DocumentRestoreReplayTargetScenario.Create();
-        var draft = await scenario.AddDraftRevision(ct);
-        var recorded = new DocumentVoidRecord(draft.Id, draft.DocumentLineageId, DocumentVoidReason.AdministrativeVoid, VoidedAt);
+        var stored = await scenario.AddDraftRevision(ct);
+        var draft = stored.Latest();
+        var recorded = new DocumentVoidRecord(draft.Id, stored.Id, DocumentVoidReason.AdministrativeVoid, VoidedAt);
 
         // Act
         var outcome = await scenario.Target.RestoreVoid(recorded, ct);

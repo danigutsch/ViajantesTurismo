@@ -1,14 +1,10 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Customers;
-using ViajantesTurismo.Admin.Application.Payments;
-using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 using ViajantesTurismo.Admin.Domain.Customers;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Staff;
@@ -27,7 +23,6 @@ internal sealed class RecordVersionScenario
     private const string BookingRecord = "booking";
     private const string TourAndBooking = TourRecord + ", " + BookingRecord;
     private const string CustomerRecord = "customer";
-    private const string DocumentRecord = "document";
     private const string StaffRecord = "staff directory";
     private const string AccountRecord = "payment account";
 
@@ -69,21 +64,6 @@ internal sealed class RecordVersionScenario
         [(CustomerRecord, "address")] = static context =>
             Revise(context, static definition => definition with { Address = definition.Address with { City = "Another" } }),
         [(CustomerRecord, "erasure")] = static context => context.Customers.Local.Single().Anonymize(Now).IsSuccess,
-        [(DocumentRecord, "field")] = static context =>
-            LineageOf(context).UpdateField(DraftOf(context).Id, "greeting", "Dear Ana", Now.UtcDateTime, DocumentAuditTestData.CreateContext()).IsSuccess,
-        [(DocumentRecord, "started review")] = static context =>
-            LineageOf(context).BeginReview(DraftOf(context).Id, Now.UtcDateTime, DocumentAuditTestData.CreateContext()).IsSuccess,
-        [(DocumentRecord, "new revision")] = static context =>
-            LineageOf(context).CreateRevision(DraftOf(context).Id, DocumentLineageTestData.CreateContent("2"), Now.UtcDateTime, DocumentAuditTestData.CreateContext()).IsSuccess,
-        [(DocumentRecord, "payment instruction")] = static context => IsAdded(context, new PaymentInstructionRow
-        {
-            DocumentId = DraftOf(context).Id,
-            BookingId = BookingIdOf(context),
-            AccountId = context.Set<PaymentAccountRow>().Local.Single().Id,
-            ProtectedSnapshot = [1]
-        }),
-        [(DocumentRecord, "accepted review")] = static context => Audit(context, PaymentInstructionAuditOperation.ReviewAccepted),
-        [(DocumentRecord, "review with requested changes")] = static context => Audit(context, PaymentInstructionAuditOperation.ReviewChangesRequested),
         [(StaffRecord, "new member")] = static context => IsAdded(
             context, StaffMember.Register(Guid.CreateVersion7(), "staff-0003", "Carla", ActorId, Now, ActiveStaff.Of([ActorId, "staff-0002"])).Value),
         [(StaffRecord, "deactivated member")] = static context => context.StaffMembers.Local.Single(static member => member.SubjectId != ActorId)
@@ -103,7 +83,6 @@ internal sealed class RecordVersionScenario
         context.AddRange(
             tour,
             EntityBuilders.BuildCustomer(null),
-            DocumentLineageTestData.Create(tour.Bookings.Min(static booking => booking.Id), Now.UtcDateTime),
             new PaymentAccountRow { Id = Guid.CreateVersion7(), Version = 1, ProtectedState = [1] },
             StaffDirectory.Create(),
             StaffMember.RegisterInitial(ActorId, "Ana", Now).Value,
@@ -115,9 +94,6 @@ internal sealed class RecordVersionScenario
     /// <summary>Applies one change in a context that tracks every record.</summary>
     public async Task Apply(string record, string change, CancellationToken ct) => await Save(Steps[(record, change)], ct);
 
-    /// <summary>Records a download of the document, which decides nothing about it.</summary>
-    public async Task RecordDownload(CancellationToken ct) => await Save(static context => Audit(context, PaymentInstructionAuditOperation.Downloaded), ct);
-
     /// <summary>Reads the stored version of each record.</summary>
     public async Task<IReadOnlyDictionary<string, long>> ReadVersions(CancellationToken ct)
     {
@@ -127,7 +103,6 @@ internal sealed class RecordVersionScenario
             [TourRecord] = await context.Tours.Select(static tour => tour.Version).SingleAsync(ct),
             [BookingRecord] = (await context.Set<Booking>().ToListAsync(ct)).MinBy(static booking => booking.Id)!.Version,
             [CustomerRecord] = await context.Customers.Select(static customer => customer.Version).SingleAsync(ct),
-            [DocumentRecord] = await context.DocumentLineages.Select(static lineage => lineage.Version).SingleAsync(ct),
             [StaffRecord] = await context.StaffDirectories.Select(static directory => directory.Version).SingleAsync(ct),
             [AccountRecord] = await context.Set<PaymentAccountRow>().Select(static account => account.Version).SingleAsync(ct),
         };
@@ -149,7 +124,6 @@ internal sealed class RecordVersionScenario
         await using var context = new AdminWriteDbContext(options);
         await context.Tours.Include(static tour => tour.Bookings).LoadAsync(ct);
         await context.Customers.LoadAsync(ct);
-        await context.DocumentLineages.Include(static lineage => lineage.Revisions).LoadAsync(ct);
         await context.StaffDirectories.LoadAsync(ct);
         await context.StaffMembers.LoadAsync(ct);
         await context.Set<PaymentAccountRow>().LoadAsync(ct);
@@ -161,10 +135,6 @@ internal sealed class RecordVersionScenario
 
     private static Guid BookingIdOf(AdminWriteDbContext context) => TourOf(context).Bookings.Min(static booking => booking.Id);
 
-    private static DocumentLineage LineageOf(AdminWriteDbContext context) => context.DocumentLineages.Local.Single();
-
-    private static DocumentDraft DraftOf(AdminWriteDbContext context) => LineageOf(context).Revisions[0];
-
     private static bool IsAdded(AdminWriteDbContext context, object part) => context.Add(part).State == EntityState.Added;
 
     private static bool DraftSchedule(AdminWriteDbContext context)
@@ -174,14 +144,6 @@ internal sealed class RecordVersionScenario
             BookingIdOf(context), 0, 100m, [PaymentInstallment.Create(100m, DateOnly.FromDateTime(Now.UtcDateTime)).Value], ActorId, Now);
         new PaymentHistoryStore(context, protection).Save(TourOf(context), BookingIdOf(context));
         return drafted.IsSuccess;
-    }
-
-    private static bool Audit(AdminWriteDbContext context, PaymentInstructionAuditOperation operation)
-    {
-        using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
-        new PaymentInstructionStore(context, protection).AddAudit(BookingIdOf(context), new PaymentInstructionAuditMetadata(
-            DraftOf(context).Id, 1, ActorId, Now, operation, FinancialReason.ReviewAccepted, false));
-        return true;
     }
 
     private static bool Revise(AdminWriteDbContext context, Func<CustomerDefinition, CustomerDefinition> change)

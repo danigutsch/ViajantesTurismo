@@ -78,10 +78,8 @@ internal static class SubjectRequestMappings
                         Type = document.Type.ToString(),
                         Status = document.Status.ToString(),
                         Revision = document.Revision,
-                        CreatedAt = new DateTimeOffset(DateTime.SpecifyKind(document.CreatedAt, DateTimeKind.Utc)),
-                        FinalizedAt = document.FinalizedAt is { } finalizedAt
-                            ? new DateTimeOffset(DateTime.SpecifyKind(finalizedAt, DateTimeKind.Utc))
-                            : null,
+                        CreatedAt = document.CreatedAt,
+                        FinalizedAt = document.FinalizedAt,
                     }),
             ],
         };

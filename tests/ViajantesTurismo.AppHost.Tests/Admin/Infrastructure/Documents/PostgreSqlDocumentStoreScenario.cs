@@ -12,6 +12,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.DocumentWorkflow;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Idempotency;
@@ -36,6 +38,7 @@ using ViajantesTurismo.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Admin.Infrastructure.Branding;
 using ViajantesTurismo.Admin.Infrastructure.Payments;
 using ViajantesTurismo.Admin.Testing.Behavior;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Resources;
 using ViajantesTurismo.Admin.Infrastructure;
@@ -198,32 +201,17 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .ToArrayAsync(ct);
     }
 
-    /// <summary>Migrates the database, seeds confirmed bookings and stores the drafts grouped into lineages.</summary>
-    public async ValueTask Seed(params DocumentDraft[] documents)
+    /// <summary>Migrates the database, seeds confirmed bookings and stores the documents, whatever point of their lifecycle they reached.</summary>
+    public async ValueTask Seed(params TravelDocument[] documents)
     {
+        var ct = TestContext.Current.CancellationToken;
         await using var dbContext = CreateDbContext();
-        await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        await SeedBookings(
-            dbContext,
-            documents.Select(document => document.BookingId!.Value),
-            BookingStatus.Confirmed,
-            TestContext.Current.CancellationToken);
-        dbContext.DocumentLineages.AddRange(CreateLineages(documents));
-        _ = await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-    }
-
-    /// <summary>Migrates the database, seeds confirmed bookings and stores the lineages.</summary>
-    public async ValueTask Seed(params DocumentLineage[] lineages)
-    {
-        await using var dbContext = CreateDbContext();
-        await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        await SeedBookings(
-            dbContext,
-            lineages.Select(lineage => lineage.BookingId!.Value),
-            BookingStatus.Confirmed,
-            TestContext.Current.CancellationToken);
-        dbContext.DocumentLineages.AddRange(lineages);
-        _ = await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await dbContext.Database.MigrateAsync(ct);
+        await SeedBookings(dbContext, documents.Select(document => document.BookingId!.Value), BookingStatus.Confirmed, ct);
+        foreach (var document in documents)
+        {
+            await DocumentInfrastructureTestData.Store(dbContext, document, ct);
+        }
     }
 
     /// <summary>Runs the review command through the Admin transaction behavior and registered audit hook.</summary>
@@ -268,12 +256,20 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     private async ValueTask<TResponse> RunDocumentCommand<TCommand, THandler, TResponse>(
         TCommand command,
         ILogger<AdminTransactionBehavior<TCommand, TResponse>>? logger,
-        CancellationToken ct)
+        CancellationToken ct,
+        IInterceptor? interceptor = null)
         where TCommand : DocumentRejectionAuditedCommand<TResponse>
         where THandler : class, ICommandHandler<TCommand, TResponse>
         where TResponse : struct, IResultLike<TResponse>
     {
-        using var host = CreateDocumentCommandHost(static services => services.AddScoped<THandler>());
+        using var host = CreateDocumentCommandHost(services =>
+        {
+            services.AddScoped<THandler>();
+            if (interceptor is not null)
+            {
+                services.ConfigureDbContext<AdminWriteDbContext>(options => options.AddInterceptors(interceptor));
+            }
+        });
         await using var scope = host.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
         var handler = services.GetRequiredService<THandler>();
@@ -353,19 +349,19 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         deleted.ShouldBe(1);
     }
 
-    /// <summary>Seeds a reviewed draft using the current version computed from its PostgreSQL booking and tour.</summary>
-    public async ValueTask<DocumentDraft> SeedReviewedDraft(DateTime createdAt, CancellationToken ct)
+    /// <summary>Seeds a document in review that records the current version of its PostgreSQL booking and tour.</summary>
+    public async ValueTask<TravelDocument> SeedReviewedDocument(DateTimeOffset createdAt, CancellationToken ct)
     {
-        var bookingId = await SeedConfirmedBooking(createdAt, ct);
+        var bookingId = await SeedConfirmedBooking(createdAt.UtcDateTime, ct);
         await using var dbContext = CreateDbContext();
         using var host = CreateDocumentCommandHost();
         await using var scope = host.Services.CreateAsyncScope();
         var reader = scope.ServiceProvider.GetRequiredService<IDocumentSourceVersionReader>();
         var source = await reader.Read(bookingId, ct);
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(createdAt, bookingId, source.Result.Value);
-        document.BeginReview(createdAt).IsSuccess.ShouldBeTrue();
-        dbContext.DocumentLineages.AddRange(CreateLineages([document]));
-        _ = await dbContext.SaveChangesAsync(ct);
+        var document = DocumentInfrastructureTestData.CreateDocument(createdAt, bookingId, sourceVersion: source.Result.Value);
+        document.BeginReview(document.Latest().Id, createdAt).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        await DocumentInfrastructureTestData.Store(dbContext, document, ct);
         return document;
     }
 
@@ -375,14 +371,15 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         Guid resourceId,
         DocumentAuditContext auditContext,
         IdempotencyKey key,
-        CancellationToken ct) => operation switch
+        CancellationToken ct,
+        IInterceptor? interceptor = null) => operation switch
         {
             DocumentAuditOperation.Generate =>
                 await RunDocumentCommand<GenerateContractDraftCommand, GenerateContractDraftCommandHandler, Result<Guid>>(
-                    new GenerateContractDraftCommand(resourceId, auditContext, key), null, ct),
+                    new GenerateContractDraftCommand(resourceId, auditContext, key), null, ct, interceptor),
             DocumentAuditOperation.Regenerate =>
                 await RunDocumentCommand<RegenerateDocumentDraftCommand, RegenerateDocumentDraftCommandHandler, Result<Guid>>(
-                    new RegenerateDocumentDraftCommand(resourceId, auditContext, key), null, ct),
+                    new RegenerateDocumentDraftCommand(resourceId, auditContext, key), null, ct, interceptor),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
@@ -430,20 +427,19 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask SeedAudit(DocumentAuditRecord record) => await SeedAudits(record);
 
     /// <summary>Purges drafts expired at the given time and returns how many were removed.</summary>
-    public async ValueTask<int> PurgeExpiredDrafts(DateTime now, CancellationToken ct) =>
+    public async ValueTask<int> PurgeExpiredDrafts(DateTimeOffset now, CancellationToken ct) =>
         await RunMaintenanceBatch(DocumentMaintenanceJob.Drafts, now, ct);
 
     /// <summary>Adds a revision in an open transaction, which the returned action commits, and returns the identifier of the revision.</summary>
-    public async Task<(Guid RevisionId, Func<Task> Commit)> AddRevisionWithoutCommitting(Guid documentId, DateTime now, CancellationToken ct)
+    public async Task<(Guid RevisionId, Func<Task> Commit)> AddRevisionWithoutCommitting(Guid documentId, DateTimeOffset now, CancellationToken ct)
     {
         var dbContext = CreateDbContext();
         var transaction = await dbContext.Database.BeginTransactionAsync(ct);
-        var lineage = await new DocumentStore(dbContext).GetByDocumentId(documentId, ct);
-        var revision = lineage.ShouldNotBeNull().CreateRevision(
-            documentId, DocumentDraftInfrastructureTestData.CreateContent("2"), now, DocumentDraftInfrastructureTestData.CreateAuditContext());
-        revision.IsSuccess.ShouldBeTrue();
-        await dbContext.SaveEntities(ct);
-        return (revision.Value.Id, Commit);
+        var store = DocumentInfrastructureTestData.CreateStore(dbContext);
+        var document = (await store.GetByDocumentId(documentId, ct)).ShouldNotBeNull();
+        var revision = Regenerate(document, documentId, "2", now);
+        await store.Save(document, ct);
+        return (revision.Id, Commit);
 
         async Task Commit()
         {
@@ -468,8 +464,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             END;
             $$;
 
-            CREATE TRIGGER "TR_DocumentLineages_FailDelete"
-            BEFORE DELETE ON "DocumentLineages"
+            CREATE TRIGGER "TR_lineages_FailDelete"
+            BEFORE DELETE ON document_workflow.lineages
             FOR EACH ROW EXECUTE FUNCTION "FailDocumentLineageDelete"();
             """,
             ct);
@@ -534,25 +530,21 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// <summary>Returns whether a purge invalidated a stale loaded lineage so that saving an update to it fails with a concurrency conflict.</summary>
     public async ValueTask<bool> HasPurgeInvalidatedStaleLineage(
         Guid documentId,
-        DateTime now,
+        DateTimeOffset now,
         CancellationToken ct)
     {
         await using var staleContext = CreateDbContext();
-        var staleLineage = await new DocumentStore(staleContext).GetByDocumentId(documentId, ct);
+        var staleStore = DocumentInfrastructureTestData.CreateStore(staleContext);
+        var stale = (await staleStore.GetByDocumentId(documentId, ct)).ShouldNotBeNull();
 
         _ = await PurgeExpiredDrafts(now, ct);
 
-        staleLineage.ShouldNotBeNull().UpdateField(
-                documentId,
-                "greeting",
-                "Stale update",
-                now.AddMinutes(1),
-                DocumentDraftInfrastructureTestData.CreateAuditContext())
+        stale.EditField(documentId, "greeting", "Stale update", now.AddMinutes(1), DocumentInfrastructureTestData.CreateAuditContext())
             .IsSuccess.ShouldBeTrue();
 
         try
         {
-            await staleContext.SaveEntities(ct);
+            await staleStore.Save(stale, ct);
             return false;
         }
         catch (ConcurrencyConflictException)
@@ -561,49 +553,45 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         }
     }
 
-    /// <summary>Loads all drafts with their fields ordered by creation time.</summary>
-    public async ValueTask<DocumentDraft[]> GetDocuments(CancellationToken ct)
+    /// <summary>Loads every revision of every document ordered by creation time.</summary>
+    public async ValueTask<DocumentRevision[]> GetRevisions(CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.DocumentDrafts
-            .Include(document => document.Fields)
-            .OrderBy(document => document.CreatedAt)
-            .ToArrayAsync(ct);
-    }
-
-    /// <summary>Counts the stored document lineages.</summary>
-    public async ValueTask<int> GetLineageCount(CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        return await dbContext.DocumentLineages.CountAsync(ct);
-    }
-
-    /// <summary>Loads one revision and its sealed artifact for persistence assertions.</summary>
-    public async ValueTask<DocumentDraft?> GetDocumentById(Guid id, CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        var lineage = await new DocumentStore(dbContext).GetByDocumentId(id, ct);
-        var revision = lineage?.GetRevision(id);
-        if (revision is not null)
+        var reader = new DocumentWorkflowReader<AdminWriteDbContext>(dbContext);
+        var revisions = new List<DocumentRevision>();
+        foreach (var lineageId in await reader.Lineages.Select(lineage => lineage.Id).ToArrayAsync(ct))
         {
-            await dbContext.Entry(revision).Reference(DocumentDraftConfiguration.FinalizedArtifactNavigation).LoadAsync(ct);
+            revisions.AddRange((await reader.Load(lineageId, ct)).Value.Lineage.Revisions);
         }
 
-        return revision;
+        return [.. revisions.OrderBy(revision => revision.CreatedAt)];
     }
 
-    /// <summary>Loads the lineage that contains the given document id.</summary>
-    public async ValueTask<DocumentLineage?> GetLineageByDocumentId(Guid id, CancellationToken ct)
+    /// <summary>Counts the stored documents, each of which must own exactly one workflow lineage.</summary>
+    public async ValueTask<int> GetDocumentCount(CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        return await new DocumentStore(dbContext).GetByDocumentId(id, ct);
+        var documents = await dbContext.TravelDocuments.CountAsync(ct);
+        var lineages = await new DocumentWorkflowReader<AdminWriteDbContext>(dbContext).Lineages.CountAsync(ct);
+        lineages.ShouldBe(documents);
+        return documents;
+    }
+
+    /// <summary>Loads one revision, or <see langword="null" /> when it is not stored.</summary>
+    public async ValueTask<DocumentRevision?> GetRevision(Guid id, CancellationToken ct) => (await GetDocument(id, ct))?.Lineage.GetRevision(id);
+
+    /// <summary>Loads the document that contains the given revision.</summary>
+    public async ValueTask<TravelDocument?> GetDocument(Guid revisionId, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        return await DocumentInfrastructureTestData.CreateStore(dbContext).GetByDocumentId(revisionId, ct);
     }
 
     /// <summary>Reads the bytes for one currently finalized revision.</summary>
     public async ValueTask<ReadOnlyMemory<byte>?> ReadFinalizedArtifactContent(Guid id, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        return await new DocumentStore(dbContext).ReadFinalizedArtifactContent(id, ct);
+        return await DocumentInfrastructureTestData.CreateStore(dbContext).ReadFinalizedArtifactContent(id, ct);
     }
 
     /// <summary>Runs the artifact report from its real local operator entry point.</summary>
@@ -641,51 +629,44 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask<GetDocumentDto?> GetDocumentProjectionById(Guid id, CancellationToken ct) =>
         await WithDocumentReadServices((documents, _) => documents.GetById(id, ct));
 
+    /// <summary>Reads the document query projection for a document id while a purge commits between the two queries of the read.</summary>
+    public async ValueTask<GetDocumentDto?> GetDocumentProjectionDuringPurge(Guid id, DateTimeOffset now, CancellationToken ct) =>
+        await WithDocumentReadServices(
+            (documents, _) => documents.GetById(id, ct),
+            new BeforeFirstReadInterceptor(TravelDocumentSchema.DocumentsTable, async ct => _ = await PurgeExpiredDrafts(now, ct)));
+
     /// <summary>Reads the current source version from the seeded booking and tour.</summary>
     public async ValueTask<DocumentSourceVersionRead> GetDocumentSourceVersion(Guid bookingId, CancellationToken ct) =>
         await WithDocumentReadServices((_, sources) => sources.Read(bookingId, ct));
 
     private async ValueTask<T> WithDocumentReadServices<T>(
-        Func<DocumentQueryService, IDocumentSourceVersionReader, Task<T>> action)
+        Func<DocumentQueryService, IDocumentSourceVersionReader, Task<T>> action, IInterceptor? interceptor = null)
     {
-        await using var readContext = CreateReadDbContext();
+        await using var readContext = CreateReadDbContext(interceptor);
         await using var writeContext = CreateDbContext();
         using var protection = new PaymentProtection(new ConfigurationBuilder().Build());
         var queries = new QueryService(readContext, new PaymentHistoryStore(writeContext, protection));
         var sources = new DocumentSourceVersionReader(queries);
-        return await action(new DocumentQueryService(readContext, sources), sources);
+        return await action(new DocumentQueryService(readContext, new DocumentWorkflowReader<AdminReadDbContext>(readContext), sources), sources);
     }
 
-    /// <summary>Returns whether a lineage update loaded concurrently by two contexts fails with a concurrency conflict.</summary>
-    public async ValueTask<bool> HasConcurrentLineageUpdateConflict(Guid documentId, DateTime now, CancellationToken ct)
+    /// <summary>Returns whether a document update loaded concurrently by two contexts fails with a concurrency conflict.</summary>
+    public async ValueTask<bool> HasConcurrentUpdateConflict(Guid documentId, DateTimeOffset now, CancellationToken ct)
     {
         await using var firstContext = CreateDbContext();
         await using var secondContext = CreateDbContext();
-        var firstLineage = await new DocumentStore(firstContext).GetByDocumentId(documentId, ct);
-        var secondLineage = await new DocumentStore(secondContext).GetByDocumentId(documentId, ct);
-        var auditContext = DocumentAuditContext.Create(
-            "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            "9a3ca841b4354928861c660a6e4e1b99").Value;
-
-        firstLineage.ShouldNotBeNull().UpdateField(
-                documentId,
-                "greeting",
-                "First update",
-                now.AddMinutes(1),
-                auditContext)
-            .IsSuccess.ShouldBeTrue();
-        secondLineage.ShouldNotBeNull().UpdateField(
-                documentId,
-                "greeting",
-                "Second update",
-                now.AddMinutes(2),
-                auditContext)
-            .IsSuccess.ShouldBeTrue();
-        await firstContext.SaveEntities(ct);
+        var firstStore = DocumentInfrastructureTestData.CreateStore(firstContext);
+        var secondStore = DocumentInfrastructureTestData.CreateStore(secondContext);
+        var first = (await firstStore.GetByDocumentId(documentId, ct)).ShouldNotBeNull();
+        var second = (await secondStore.GetByDocumentId(documentId, ct)).ShouldNotBeNull();
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
+        first.EditField(documentId, "greeting", "First update", now.AddMinutes(1), auditContext).IsSuccess.ShouldBeTrue();
+        second.EditField(documentId, "greeting", "Second update", now.AddMinutes(2), auditContext).IsSuccess.ShouldBeTrue();
+        await firstStore.Save(first, ct);
 
         try
         {
-            await secondContext.SaveEntities(ct);
+            await secondStore.Save(second, ct);
             return false;
         }
         catch (ConcurrencyConflictException)
@@ -696,8 +677,8 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
     /// <summary>Races the initial saves of two drafts and returns the conflict each save captured, or <see langword="null" /> when it succeeded.</summary>
     public async Task<Exception?[]> SaveInitialRevisionsConcurrently(
-        DocumentDraft first,
-        DocumentDraft second,
+        TravelDocument first,
+        TravelDocument second,
         CancellationToken ct)
     {
         await using (var setupContext = CreateDbContext())
@@ -728,7 +709,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     /// <summary>Races two replacement revisions of one document and returns the conflict each save captured, or <see langword="null" /> when it succeeded.</summary>
     public async Task<Exception?[]> SaveReplacementRevisionsConcurrently(
         Guid documentId,
-        DateTime createdAt,
+        DateTimeOffset createdAt,
         CancellationToken ct)
     {
         var barrier = new DocumentSaveBarrierInterceptor();
@@ -746,16 +727,16 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return await Task.WhenAll(firstSave, secondSave);
     }
 
-    /// <summary>Races two mutations of one lineage and returns the conflict each save captured, or <see langword="null" /> when it succeeded.</summary>
-    public async Task<Exception?[]> SaveLineageMutationsConcurrently(
+    /// <summary>Races two mutations of one document and returns the conflict each save captured, or <see langword="null" /> when it succeeded.</summary>
+    public async Task<Exception?[]> SaveMutationsConcurrently(
         Guid documentId,
-        Func<DocumentLineage, Result> firstMutation,
-        Func<DocumentLineage, Result> secondMutation,
+        Func<TravelDocument, Result> firstMutation,
+        Func<TravelDocument, Result> secondMutation,
         CancellationToken ct)
     {
         var barrier = new DocumentSaveBarrierInterceptor();
-        var firstSave = CaptureConcurrentLineageMutation(documentId, firstMutation, barrier, ct);
-        var secondSave = CaptureConcurrentLineageMutation(documentId, secondMutation, barrier, ct);
+        var firstSave = CaptureConcurrentMutation(documentId, firstMutation, barrier, ct);
+        var secondSave = CaptureConcurrentMutation(documentId, secondMutation, barrier, ct);
         try
         {
             await barrier.BothSaving.WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -769,28 +750,28 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     }
 
     /// <summary>
-    /// Saves two mutations of one lineage loaded at the same version, overlapping their transactions in a fixed order:
+    /// Saves two mutations of one document loaded at the same version, overlapping their transactions in a fixed order:
     /// the first save executes and holds its commit, the second save starts and blocks on the first save's row locks,
     /// then the first commits. Returns the conflict each save captured, or <see langword="null" /> when it succeeded.
     /// </summary>
-    public async Task<Exception?[]> SaveOverlappingLineageMutations(
+    public async Task<Exception?[]> SaveOverlappingMutations(
         Guid documentId,
-        Func<DocumentLineage, Result> committingMutation,
-        Func<DocumentLineage, Result> blockedMutation,
+        Func<TravelDocument, Result> committingMutation,
+        Func<TravelDocument, Result> blockedMutation,
         CancellationToken ct)
     {
         var commitGate = new DocumentCommitGateInterceptor();
         await using var committingContext = CreateDbContext(interceptor: commitGate);
         await using var blockedContext = CreateDbContext();
-        await LoadAndMutateLineage(committingContext, documentId, committingMutation, ct);
-        await LoadAndMutateLineage(blockedContext, documentId, blockedMutation, ct);
+        var committing = await LoadAndMutate(committingContext, documentId, committingMutation, ct);
+        var blocked = await LoadAndMutate(blockedContext, documentId, blockedMutation, ct);
 
-        var committingSave = CaptureExpectedConflict(() => committingContext.SaveEntities(ct));
+        var committingSave = CaptureExpectedConflict(() => DocumentInfrastructureTestData.CreateStore(committingContext).Save(committing, ct));
         Task<Exception?> blockedSave;
         try
         {
             await commitGate.ReadyToCommit.WaitAsync(TimeSpan.FromSeconds(10), ct);
-            blockedSave = CaptureExpectedConflict(() => blockedContext.SaveEntities(ct));
+            blockedSave = CaptureExpectedConflict(() => DocumentInfrastructureTestData.CreateStore(blockedContext).Save(blocked, ct));
             await WaitForBlockedSession(ct);
         }
         finally
@@ -801,82 +782,30 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return [await committingSave, await blockedSave];
     }
 
-    /// <summary>Races two generation attempts on the same idempotency key and returns both outcomes plus the replayed result.</summary>
+    /// <summary>
+    /// Overlaps two generation requests with the same idempotency key in a fixed order: the first holds its commit, the second
+    /// waits for the key, then the first commits. Returns both outcomes and the outcome of a later repeat.
+    /// </summary>
     public async Task<(Result<Guid>[] Attempts, Result<Guid> Replay)> GenerateWithSameKeyConcurrently(
-        DocumentDraft first,
-        DocumentDraft second,
-        IdempotencyKey key,
-        string requestFingerprint,
-        CancellationToken ct)
+        Guid bookingId, IdempotencyKey key, CancellationToken ct)
     {
-        await using (var setupContext = CreateDbContext())
-        {
-            await setupContext.Database.MigrateAsync(ct);
-            await SeedBookings(
-                setupContext,
-                [first.BookingId!.Value, second.BookingId!.Value],
-                BookingStatus.Confirmed,
-                ct);
-        }
-
-        var barrier = new DocumentSaveBarrierInterceptor();
-        var services = new ServiceCollection();
-        services.AddSingleton(barrier);
-        services.AddDomainEventDispatch<AdminWriteDbContext>();
-        services.AddIdempotencyStore<AdminWriteDbContext>();
-        services.AddAdminDispositionHolds();
-        services.AddIntegrationEvents<AdminWriteDbContext>()
-            .WithOutbox()
-            .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
-        services.AddDbContext<AdminWriteDbContext>((serviceProvider, options) =>
-        {
-            options.UseNpgsql(connectionString);
-            options.AddInterceptors(serviceProvider.GetRequiredService<DocumentSaveBarrierInterceptor>());
-            options.UseRecordVersions();
-        });
-        await using var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true,
-        });
-        var scope = IdempotencyScope.From($"admin.documents.generate-contract-draft:{first.BookingId:N}");
-        var storedKey = DocumentCommandIdempotency.DigestKey(key);
-        var competingAttemptCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var firstOperationScope = serviceProvider.CreateAsyncScope();
-        await using var secondOperationScope = serviceProvider.CreateAsyncScope();
-        var firstAttempt = CaptureSameKeyGeneration(
-            first,
-            scope,
-            storedKey,
-            requestFingerprint,
-            competingAttemptCompleted,
-            firstOperationScope.ServiceProvider,
-            ct);
-        var secondAttempt = CaptureSameKeyGeneration(
-            second,
-            scope,
-            storedKey,
-            requestFingerprint,
-            competingAttemptCompleted,
-            secondOperationScope.ServiceProvider,
-            ct);
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
+        var commitGate = new DocumentCommitGateInterceptor();
+        var first = GenerateDocument(DocumentAuditOperation.Generate, bookingId, auditContext, key, ct, commitGate).AsTask();
+        Task<Result<Guid>> second;
         try
         {
-            await barrier.BothSaving.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            await commitGate.ReadyToCommit.WaitAsync(TimeSpan.FromSeconds(30), ct);
+            second = GenerateDocument(DocumentAuditOperation.Generate, bookingId, auditContext, key, ct).AsTask();
+            await WaitForBlockedSession(ct);
         }
         finally
         {
-            barrier.Release();
+            commitGate.Release();
         }
 
-        var attempts = await Task.WhenAll(firstAttempt, secondAttempt);
-        await using var replayScope = serviceProvider.CreateAsyncScope();
-        var replayStore = replayScope.ServiceProvider.GetRequiredService<IIdempotencyStore>();
-        var replayContext = replayScope.ServiceProvider.GetRequiredService<AdminWriteDbContext>();
-        var replayCoordinator = new DocumentCommandIdempotency(replayStore, replayContext, TimeProvider.System);
-        var replay = await replayCoordinator.GetExistingResult(scope, storedKey, requestFingerprint, ct)
-            ?? throw new InvalidOperationException("The completed document idempotency key did not produce a replay.");
-        return (attempts, replay);
+        var attempts = await Task.WhenAll(first, second);
+        return (attempts, await GenerateDocument(DocumentAuditOperation.Generate, bookingId, auditContext, key, ct));
     }
 
     /// <summary>Reads the audit records of a booking ordered by occurrence time.</summary>
@@ -934,52 +863,32 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             .SingleOrDefaultAsync(ct);
     }
 
-    /// <summary>Saves two drafts as lineages to provoke a duplicate revision violation.</summary>
-    public async Task SaveDuplicateRevisions(
-        DocumentDraft first,
-        DocumentDraft second,
-        CancellationToken ct)
+    /// <summary>Changes a stored document, saves it without evidence and returns it.</summary>
+    public async Task<TravelDocument> Change(Guid documentId, Func<TravelDocument, Result> change, CancellationToken ct)
+    {
+        await using var dbContext = CreateDbContext();
+        var document = await LoadAndMutate(dbContext, documentId, change, ct);
+        await DocumentInfrastructureTestData.CreateStore(dbContext).Save(document, ct);
+        return document;
+    }
+
+    /// <summary>Saves two documents one after the other, such as two contracts for one booking.</summary>
+    public async Task SaveDocuments(TravelDocument first, TravelDocument second, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(ct);
         await SeedBookings(dbContext, [first.BookingId!.Value, second.BookingId!.Value], BookingStatus.Confirmed, ct);
-        dbContext.DocumentLineages.AddRange(CreateLineages([first, second]));
-        await dbContext.SaveEntities(ct);
+        var store = DocumentInfrastructureTestData.CreateStore(dbContext);
+        await store.Save(first, ct);
+        await store.Save(second, ct);
     }
 
-    /// <summary>Saves a draft forced into an existing lineage to provoke a duplicate revision violation.</summary>
-    public async Task SaveDuplicateRevision(
-        Guid documentLineageId,
-        DocumentDraft duplicate,
-        CancellationToken ct)
+    /// <summary>Marks a revision as finalized with raw SQL, bypassing the workflow.</summary>
+    public async Task ForceFinalizedStatus(Guid revisionId, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        await SeedBookings(dbContext, [duplicate.BookingId!.Value], BookingStatus.Confirmed, ct);
-        _ = await dbContext.DocumentLineages.SingleAsync(lineage => lineage.Id == documentLineageId, ct);
-        dbContext.DocumentDrafts.Add(duplicate);
-        dbContext.Entry(duplicate)
-            .Property(document => document.DocumentLineageId)
-            .CurrentValue = documentLineageId;
-
-        await dbContext.SaveEntities(ct);
-    }
-
-    /// <summary>Saves two drafts whose booking id is made identical to provoke a duplicate booking-and-type violation.</summary>
-    public async Task SaveDuplicateBookingTypeRevision(
-        DocumentDraft first,
-        DocumentDraft second,
-        CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext();
-        await dbContext.Database.MigrateAsync(ct);
-        await SeedBookings(dbContext, [first.BookingId!.Value, second.BookingId!.Value], BookingStatus.Confirmed, ct);
-        var lineages = CreateLineages([first, second]);
-        dbContext.DocumentLineages.AddRange(lineages);
-        dbContext.Entry(second)
-            .Property(document => document.BookingId)
-            .CurrentValue = first.BookingId;
-
-        await dbContext.SaveEntities(ct);
+        _ = await dbContext.Database.ExecuteSqlAsync(
+            $"""UPDATE document_workflow.revisions SET "Status" = 'Finalized' WHERE "Id" = {revisionId}""", ct);
     }
 
     /// <summary>Saves two tours that share one identifier to provoke a uniqueness violation.</summary>
@@ -997,7 +906,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
 
     /// <summary>Saves a document for a booking seeded with the given status, or with no booking when the status is <see langword="null" />.</summary>
     public async Task SaveDocumentForBookingStatus(
-        DocumentDraft document,
+        TravelDocument document,
         BookingStatus? bookingStatus,
         CancellationToken ct)
     {
@@ -1008,8 +917,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
             await SeedBookings(dbContext, [document.BookingId!.Value], bookingStatus.Value, ct);
         }
 
-        dbContext.DocumentLineages.Add(DocumentLineage.Restore([document]));
-        await dbContext.SaveEntities(ct);
+        await DocumentInfrastructureTestData.CreateStore(dbContext).Save(document, ct);
     }
 
     /// <summary>Reads one document audit record by id, or <see langword="null" /> when absent.</summary>
@@ -1347,13 +1255,12 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return await store.Apply(command, reason, ct);
     }
 
-    /// <summary>Stages removal history on a write context that is never saved and counts the staged entries.</summary>
-    public int StageRemovalHistory(
-        IEnumerable<(Guid RecordId, Guid? LineageId)> removed, Func<Guid, Guid?, DateTimeOffset, Result<DocumentDispositionEntry>> create)
+    /// <summary>Stages audit removal history on a write context that is never saved and returns the lineages the entries name.</summary>
+    public Guid?[] StageAuditPurgeHistory(IEnumerable<(Guid RecordId, Guid? LineageId)> purged)
     {
         using var dbContext = CreateDbContext();
-        DocumentDispositionHistoryLog.RecordRemovals(dbContext, removed, create, TimeProvider.System.GetUtcNow().UtcDateTime);
-        return dbContext.ChangeTracker.Entries<DocumentDispositionEntry>().Count();
+        DocumentDispositionHistoryLog.RecordAuditPurges(dbContext, purged, TimeProvider.System.GetUtcNow());
+        return [.. dbContext.ChangeTracker.Entries<DocumentDispositionEntry>().Select(entry => entry.Entity.DocumentLineageId)];
     }
 
     /// <summary>Stages idempotency purge history on a write context that is never saved and counts the staged entries.</summary>
@@ -1426,42 +1333,37 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await PostgreSqlPublicSchemaReset.Reset(connection, ["DocumentAuditRecords"], ct);
+        await AdminDocumentWorkflowReset.Reset(connection, ct);
     }
 
     /// <summary>Attempts to clear the captured Branding revision of a stored document.</summary>
-    public async Task ClearBrandingSourceRevision(Guid documentId, CancellationToken ct)
+    public async Task ClearBrandingSourceRevision(Guid revisionId, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
         _ = await dbContext.Database.ExecuteSqlAsync(
-            $"""UPDATE "DocumentDrafts" SET "BrandingSourceRevision" = NULL WHERE "Id" = {documentId}""",
+            $"""UPDATE "TravelDocumentRevisions" SET "BrandingSourceRevision" = NULL WHERE "Id" = {revisionId}""",
             ct);
     }
 
-    /// <summary>Migrates the database and stores a tour document lineage without seeding any booking.</summary>
-    public async Task SaveTourDocument(DocumentLineage lineage, CancellationToken ct)
+    /// <summary>Migrates the database and stores a tour document without seeding any booking.</summary>
+    public async Task SaveTourDocument(TravelDocument document, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(ct);
-        dbContext.DocumentLineages.Add(lineage);
-        await dbContext.SaveEntities(ct);
+        await DocumentInfrastructureTestData.CreateStore(dbContext).Save(document, ct);
     }
 
-    /// <summary>Overwrites the booking and tour of one stored lineage or revision with raw SQL.</summary>
-    /// <param name="lineage">Whether to update the lineage row; otherwise the revision row is updated.</param>
-    /// <param name="id">The lineage or revision identifier.</param>
+    /// <summary>Overwrites the booking and tour of one stored document with raw SQL.</summary>
+    /// <param name="id">The document identifier.</param>
     /// <param name="bookingId">The booking to store.</param>
     /// <param name="tourId">The tour to store.</param>
     /// <param name="ct">A token that can cancel the operation.</param>
-    public async Task UpdateDocumentSource(bool lineage, Guid id, Guid? bookingId, Guid? tourId, CancellationToken ct)
+    public async Task UpdateDocumentSource(Guid id, Guid? bookingId, Guid? tourId, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        _ = lineage
-            ? await dbContext.Database.ExecuteSqlAsync(
-                $"""UPDATE "DocumentLineages" SET "BookingId" = {bookingId}, "TourId" = {tourId} WHERE "Id" = {id}""",
-                ct)
-            : await dbContext.Database.ExecuteSqlAsync(
-                $"""UPDATE "DocumentDrafts" SET "BookingId" = {bookingId}, "TourId" = {tourId} WHERE "Id" = {id}""",
-                ct);
+        _ = await dbContext.Database.ExecuteSqlAsync(
+            $"""UPDATE "TravelDocuments" SET "BookingId" = {bookingId}, "TourId" = {tourId} WHERE "Id" = {id}""",
+            ct);
     }
 
     /// <summary>Overwrites the actor id of one document audit record with raw SQL.</summary>
@@ -1532,9 +1434,9 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 """
                 SELECT COUNT(*)::int AS "Value"
                 FROM pg_indexes
-                WHERE schemaname = 'public'
-                  AND tablename = 'DocumentDrafts'
-                  AND indexname = 'IX_DocumentDrafts_RetentionExpiresAt_Unfinalized'
+                WHERE schemaname = 'document_workflow'
+                  AND tablename = 'revisions'
+                  AND indexname = 'IX_revisions_RetentionExpiresAt'
                   AND indexdef LIKE '%WHERE ("FinalizedAt" IS NULL)%'
                 """)
             .SingleAsync(ct);
@@ -1656,59 +1558,55 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
     public async ValueTask DisposeAsync() => await database.DisposeAsync();
 
     private async Task<Exception?> CaptureConcurrentInitialSave(
-        DocumentDraft document,
+        TravelDocument document,
         DocumentSaveBarrierInterceptor barrier,
         CancellationToken ct)
     {
         await using var dbContext = CreateDbContext(interceptor: barrier);
-        dbContext.DocumentLineages.Add(DocumentLineage.Restore([document]));
-        return await CaptureExpectedConflict(() => dbContext.SaveEntities(ct));
+        return await CaptureExpectedConflict(() => DocumentInfrastructureTestData.CreateStore(dbContext).Save(document, ct));
     }
 
     private async Task<Exception?> CaptureConcurrentReplacementSave(
         Guid documentId,
-        DateTime createdAt,
+        DateTimeOffset createdAt,
         DocumentSaveBarrierInterceptor barrier,
-        CancellationToken ct)
-    {
-        await using var dbContext = CreateDbContext(interceptor: barrier);
-        var lineage = await new DocumentStore(dbContext).GetByDocumentId(documentId, ct);
-        var loadedLineage = lineage.ShouldNotBeNull();
-        var replacement = loadedLineage.CreateRevision(
+        CancellationToken ct) =>
+        await CaptureConcurrentMutation(
             documentId,
-            DocumentDraftInfrastructureTestData.CreateContent("2"),
-            createdAt,
-            DocumentDraftInfrastructureTestData.CreateAuditContext());
-        replacement.IsSuccess.ShouldBeTrue();
-        loadedLineage.ClearDomainEvents();
-        return await CaptureExpectedConflict(() => dbContext.SaveEntities(ct));
-    }
+            document =>
+            {
+                _ = Regenerate(document, documentId, "2", createdAt);
+                return Result.Ok();
+            },
+            barrier,
+            ct);
 
-    private async Task<Exception?> CaptureConcurrentLineageMutation(
+    private async Task<Exception?> CaptureConcurrentMutation(
         Guid documentId,
-        Func<DocumentLineage, Result> mutation,
+        Func<TravelDocument, Result> mutation,
         DocumentSaveBarrierInterceptor barrier,
         CancellationToken ct)
     {
         await using var dbContext = CreateDbContext(interceptor: barrier);
-        var lineage = await new DocumentStore(dbContext).GetByDocumentId(documentId, ct);
-        var loadedLineage = lineage.ShouldNotBeNull();
-        mutation(loadedLineage).IsSuccess.ShouldBeTrue();
-        loadedLineage.ClearDomainEvents();
-        return await CaptureExpectedConflict(() => dbContext.SaveEntities(ct));
+        var document = await LoadAndMutate(dbContext, documentId, mutation, ct);
+        return await CaptureExpectedConflict(() => DocumentInfrastructureTestData.CreateStore(dbContext).Save(document, ct));
     }
 
-    private static async Task LoadAndMutateLineage(
+    private static async Task<TravelDocument> LoadAndMutate(
         AdminWriteDbContext dbContext,
         Guid documentId,
-        Func<DocumentLineage, Result> mutation,
+        Func<TravelDocument, Result> mutation,
         CancellationToken ct)
     {
-        var lineage = await new DocumentStore(dbContext).GetByDocumentId(documentId, ct);
-        var loadedLineage = lineage.ShouldNotBeNull();
-        mutation(loadedLineage).IsSuccess.ShouldBeTrue();
-        loadedLineage.ClearDomainEvents();
+        var document = (await DocumentInfrastructureTestData.CreateStore(dbContext).GetByDocumentId(documentId, ct)).ShouldNotBeNull();
+        mutation(document).IsSuccess.ShouldBeTrue();
+        document.Lineage.ClearPendingAuditEntries();
+        return document;
     }
+
+    private static DocumentRevision Regenerate(TravelDocument document, Guid replacesRevisionId, string templateVersion, DateTimeOffset at) =>
+        document.Regenerated(
+            replacesRevisionId, at, DocumentInfrastructureTestData.CreateDraft(document.Lineage.SourceId, templateVersion));
 
     private static async Task<Exception?> CaptureExpectedConflict(Func<Task> save)
     {
@@ -1724,87 +1622,6 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         }
     }
 
-    private static async Task<Result<Guid>> CaptureSameKeyGeneration(
-        DocumentDraft document,
-        IdempotencyScope scope,
-        IdempotencyKey key,
-        string requestFingerprint,
-        TaskCompletionSource competingAttemptCompleted,
-        IServiceProvider serviceProvider,
-        CancellationToken ct)
-    {
-        var idempotencyStore = serviceProvider.GetRequiredService<IIdempotencyStore>();
-        var dbContext = serviceProvider.GetRequiredService<AdminWriteDbContext>();
-        var coordinator = new DocumentCommandIdempotency(idempotencyStore, dbContext, TimeProvider.System);
-        var existing = await coordinator.GetExistingResult(scope, key, requestFingerprint, ct);
-        if (existing is { } replay)
-        {
-            return replay;
-        }
-
-        var operationWasInvoked = false;
-        var result = await coordinator.Execute(
-            scope,
-            key,
-            requestFingerprint,
-            Guid.CreateVersion7(),
-            async () =>
-            {
-                operationWasInvoked = true;
-                await competingAttemptCompleted.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
-                var lineage = DocumentLineage.Restore([document]);
-                dbContext.DocumentLineages.Add(lineage);
-                var audit = DocumentAuditRecord.Create(
-                    Guid.CreateVersion7().ToString("N"),
-                    document.Id,
-                    document.BookingId,
-                    document.Revision,
-                    DocumentAuditOperation.Generate,
-                    DocumentAuditOutcome.Succeeded,
-                    DocumentAuditReasonCode.ManualOperation,
-                    Guid.CreateVersion7().ToString("N"),
-                    document.CreatedAt).Value;
-                dbContext.DocumentAuditRecords.Add(audit);
-                return Result.Ok(document.Id);
-            },
-            ct);
-
-        if (operationWasInvoked)
-        {
-            return result;
-        }
-
-        try
-        {
-            if (result.IsSuccess)
-            {
-                return result;
-            }
-
-            var auditContext = DocumentAuditContext.Create(
-                Guid.CreateVersion7().ToString("N"),
-                Guid.CreateVersion7().ToString("N")).Value;
-            var auditWriter = new DocumentAuditWriter(
-                new DocumentAuditStore(dbContext),
-                dbContext,
-                TimeProvider.System);
-            var auditResult = await auditWriter.Add(
-                auditContext,
-                DocumentAuditOperation.Generate,
-                null,
-                document.BookingId,
-                null,
-                DocumentAuditOutcome.Rejected,
-                DocumentAuditReasonCode.StateConflict,
-                ct);
-            return auditResult.IsFailure ? auditResult.ConvertError<Guid>() : result;
-        }
-        finally
-        {
-            competingAttemptCompleted.TrySetResult();
-        }
-    }
-
     /// <summary>Gets the connection string of the scenario database.</summary>
     internal string ConnectionString => connectionString;
 
@@ -1817,6 +1634,7 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
             .WithPostgreSqlTransportProducer(IntegrationEventConsumerNames.Catalog);
+        services.AddDocumentPersistence();
         using var provider = services.BuildServiceProvider();
         var configurations = provider.GetServices<IDbContextConfiguration<AdminWriteDbContext>>().ToArray();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>().UseNpgsql(connectionString);
@@ -1828,13 +1646,18 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
         return new AdminWriteDbContext(options.UseRecordVersions().Options, configurations);
     }
 
-    private AdminReadDbContext CreateReadDbContext()
+    private AdminReadDbContext CreateReadDbContext(IInterceptor? interceptor = null)
     {
-        var options = new DbContextOptionsBuilder<AdminReadDbContext>()
-            .UseNpgsql(connectionString)
-            .Options;
+        var services = new ServiceCollection();
+        services.AddDocumentWorkflowReader<AdminReadDbContext>();
+        using var provider = services.BuildServiceProvider();
+        var options = new DbContextOptionsBuilder<AdminReadDbContext>().UseNpgsql(connectionString);
+        if (interceptor is not null)
+        {
+            options.AddInterceptors(interceptor);
+        }
 
-        return new AdminReadDbContext(options);
+        return new AdminReadDbContext(options.Options, [.. provider.GetServices<IDbContextConfiguration<AdminReadDbContext>>()]);
     }
 
     private static async Task SeedBookings(
@@ -1877,9 +1700,4 @@ internal sealed class PostgreSqlDocumentStoreScenario : IAsyncDisposable
                 ct);
         }
     }
-
-    private static DocumentLineage[] CreateLineages(IEnumerable<DocumentDraft> documents) =>
-        [.. documents
-            .GroupBy(document => document.DocumentLineageId)
-            .Select(group => DocumentLineage.Restore(group))];
 }

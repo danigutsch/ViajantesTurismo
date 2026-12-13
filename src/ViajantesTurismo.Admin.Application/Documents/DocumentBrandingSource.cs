@@ -15,12 +15,12 @@ public sealed class DocumentBrandingSource(IBrandingProjectionStore projectionSt
 
     /// <summary>Captures the current branding snapshot, or an unavailable failure when the projection is missing or recovering.</summary>
     /// <remarks>A recovering projection is fenced: documents fail closed instead of capturing a stale or partial snapshot.</remarks>
-    internal async Task<Result<DocumentBrandingSnapshotValues>> Capture(CancellationToken ct)
+    internal async Task<Result<CapturedBranding>> Capture(CancellationToken ct)
     {
         var recovery = await projectionStore.GetRecovery(ct);
         var current = recovery.IsReady ? await projectionStore.GetCurrent(ct) : null;
         return current is null
-            ? Result.Unavailable<DocumentBrandingSnapshotValues>(UnavailableDetail)
+            ? Result.Unavailable<CapturedBranding>(UnavailableDetail)
             : Result.Ok(DocumentBrandingSnapshotFactory.FromProjection(current));
     }
 }

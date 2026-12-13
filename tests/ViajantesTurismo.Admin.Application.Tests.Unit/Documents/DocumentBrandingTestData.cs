@@ -8,6 +8,18 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 /// <summary>Test data for document branding sources backed by a fake branding projection store.</summary>
 internal static class DocumentBrandingTestData
 {
+    /// <summary>Creates valid branding settings for the Viajantes brand.</summary>
+    public static BrandingSettingsDto CreateSettings() => new()
+    {
+        BrandName = "Viajantes",
+        PrimaryColor = "#102030",
+        AccentColor = "#405060",
+        BackgroundColor = "#fdfdfd",
+        TextColor = "#111111",
+        HeadingFontFamily = "Montserrat",
+        BodyFontFamily = "Inter"
+    };
+
     /// <summary>Creates a branding source whose projection matches the settings at revision 1.</summary>
     public static DocumentBrandingSource From(BrandingSettingsDto settings) => Projection(ProjectionMatching(settings, 1));
 

@@ -25,23 +25,18 @@ public sealed class PaymentCommandIdempotency(IdempotentCommandRunner runner, IU
         return await runner.Execute(operation, fingerprint, retentionOwner: null, _ => ChangeAndSave(mutate, ct), ct);
     }
 
-    private async ValueTask<Result<Guid>> ChangeAndSave(Func<Task<Result<Guid>>> mutate, CancellationToken ct)
-    {
-        var result = await mutate();
-        if (result.IsSuccess)
-        {
-            await Save(ct);
-        }
-
-        return result;
-    }
-
     // The change checked the booking and its documents before the save, so a refusal here means that they changed in between.
-    private async Task Save(CancellationToken ct)
+    private async ValueTask<Result<Guid>> ChangeAndSave(Func<Task<Result<Guid>>> mutate, CancellationToken ct)
     {
         try
         {
-            await unitOfWork.SaveEntities(ct);
+            var result = await mutate();
+            if (result.IsSuccess)
+            {
+                await unitOfWork.SaveEntities(ct);
+            }
+
+            return result;
         }
         catch (DocumentRevisionConflictException exception)
         {

@@ -1,4 +1,5 @@
 using Npgsql;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Npgsql;
 using ViajantesTurismo.Admin.Domain.Documents;
 
@@ -7,16 +8,16 @@ namespace ViajantesTurismo.Admin.Infrastructure.Documents;
 /// <summary>Reads integrity outcomes for retained Admin document artifacts.</summary>
 public static class FinalizedArtifactIntegrityReader
 {
-    private const string SchemaName = "public";
+    private const string BodySchemaName = "public";
 
     private static readonly PostgreSqlArtifactIntegrityMapping Mapping = new(
-        SchemaName,
-        nameof(AdminWriteDbContext.DocumentDrafts),
-        nameof(DocumentDraft.Id),
-        nameof(DocumentDraft.FinalizedAt),
-        nameof(DocumentDraft.FinalizedArtifactLength),
-        nameof(DocumentDraft.FinalizedArtifactSha256),
-        SchemaName,
+        DocumentWorkflowSchema.Schema,
+        DocumentWorkflowSchema.RevisionsTable,
+        DocumentWorkflowSchema.RevisionIdColumn,
+        DocumentWorkflowSchema.FinalizedAtColumn,
+        DocumentWorkflowSchema.ArtifactLengthColumn,
+        DocumentWorkflowSchema.ArtifactSha256Column,
+        BodySchemaName,
         DocumentArtifactBodyConfiguration.TableName,
         nameof(DocumentArtifactBody.DocumentId),
         DocumentArtifactBodyConfiguration.ContentColumn);

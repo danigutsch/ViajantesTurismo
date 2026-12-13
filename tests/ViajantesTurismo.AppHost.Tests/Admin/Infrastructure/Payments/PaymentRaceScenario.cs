@@ -14,8 +14,8 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
     private const string Operations = "messaging.idempotency_keys";
     private const string Accounts = "\"PaymentAccounts\"";
     private const string Tours = "\"Tours\", \"BookingPaymentHistories\"";
-    private const string Documents = "\"DocumentLineages\", \"DocumentDrafts\"";
-    private const string Instructions = Documents + ", \"PaymentAudits\"";
+    private const string Instructions =
+        "document_workflow.lineages, document_workflow.revisions, \"TravelDocuments\", \"TravelDocumentRevisions\", \"PaymentAudits\"";
 
     private readonly PostgreSqlPaymentScenario database;
     private readonly PaymentInstructionDraftScenario instructions;
@@ -92,7 +92,7 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
 
     /// <summary>Retires the recipient account while the generation of instructions for it waits to be written, and returns both errors.</summary>
     public async Task<(ResultError? Retirement, ResultError? Generation)> RetireBeforeInstructionsAreWritten(CancellationToken ct) =>
-        await RetireBefore(async () => (await first.Send(instructions.Generation("retired"), ct)).ErrorDetails, ct);
+        await RetireBefore(async session => (await session.Send(instructions.Generation("retired"), ct)).ErrorDetails, ct);
 
     /// <summary>Retires the recipient account while the finalization of approved instructions waits to be written, and returns both errors.</summary>
     public async Task<(ResultError? Retirement, ResultError? Finalization)> RetireBeforeFinalizationIsWritten(CancellationToken ct)
@@ -101,7 +101,7 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
         (await PaymentInstructionDraftScenario.ApproveAsOwner(first, documentId, ct)).IsSuccess.ShouldBeTrue();
         var version = (await first.Instructions.GetById(documentId, ct)).ShouldNotBeNull().DocumentVersion;
         return await RetireBefore(
-            async () => (await first.Instructions.Change(documentId, Change(version, FinancialReasonDto.InstructionFinalized),
+            async session => (await session.Instructions.Change(documentId, Change(version, FinancialReasonDto.InstructionFinalized),
                 PaymentInstructionDraftScenario.Owner, IdempotencyKey.From("race-finalize"), PaymentInstructionAuditOperation.Finalized, ct)).ErrorDetails,
             ct);
     }
@@ -147,15 +147,10 @@ internal sealed class PaymentRaceScenario : IAsyncDisposable
         PaymentInstructionDraftScenario.Owner,
         IdempotencyKey.From("race-draft-" + key));
 
-    private async Task<(ResultError? Retirement, ResultError? Overtaken)> RetireBefore(Func<Task<ResultError?>> overtaken, CancellationToken ct)
-    {
-        await using var writes = await TableInsertLock.Take(database.ConnectionString, Documents, ct);
-        var waiting = overtaken();
-        await writes.WaitForWaiters(1, ct);
-        var retirement = await second.Send(Retire(instructions.AccountId, instructions.AccountVersion), ct);
-        await writes.Commit(ct);
-        return (retirement.ErrorDetails, await waiting);
-    }
+    private async Task<(ResultError? Retirement, ResultError? Overtaken)> RetireBefore(
+        Func<PaymentTestSession, Task<ResultError?>> overtaken, CancellationToken ct) =>
+        await database.Overtake(
+            async () => (await second.Send(Retire(instructions.AccountId, instructions.AccountVersion), ct)).ErrorDetails, overtaken, ct);
 
     private async Task<Result<Guid>[]> Race(string heldTables, Func<Task<Result<Guid>>> one, Func<Task<Result<Guid>>> other, CancellationToken ct)
     {

@@ -1,8 +1,10 @@
 using System.Text.Json;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -19,19 +21,19 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTe
         const string field = "synthetic-traveler@example.test";
         const string value = "SYNTHETIC_DOCUMENT_MEDICAL_NOTE";
         var ct = TestContext.Current.CancellationToken;
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var context = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var document = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var context = DocumentInfrastructureTestData.CreateAuditContext();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
 
         // Act
-        var result = await scenario.UpdateField(new UpdateDocumentFieldCommand(document.Id, field, value, context), ct);
+        var result = await scenario.UpdateField(new UpdateDocumentFieldCommand(document.Latest().Id, field, value, context), ct);
         var audits = await scenario.GetDocumentAuditsForCorrelation(context.CorrelationId, ct);
 
         // Assert
         result.Status.ShouldBe(ResultStatus.NotFound);
         var rejection = audits.ShouldHaveSingleItem();
-        rejection.DocumentId.ShouldBe(document.Id);
+        rejection.DocumentId.ShouldBe(document.Latest().Id);
         rejection.Operation.ShouldBe(DocumentAuditOperation.UpdateField);
         rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
         rejection.ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
@@ -51,26 +53,26 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var document = DocumentDraftInfrastructureTestData.CreateFinalizedDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var document = DocumentInfrastructureTestData.CreateFinalizedDocument(TimeProvider.System.GetUtcNow());
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
 
         // Act
-        var result = await scenario.MutateDocument(operation, document.Id, auditContext, (DocumentVoidReason)99, ct);
+        var result = await scenario.MutateDocument(operation, document.Latest().Id, auditContext, (DocumentVoidReason)99, ct);
 
         // Assert
         result.Status.ShouldBe(expectedStatus);
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
-        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var rejection = audits.ShouldHaveSingleItem();
         rejection.Operation.ShouldBe(operation);
         rejection.Outcome.ShouldBe(DocumentAuditOutcome.Rejected);
         rejection.ReasonCode.ShouldBe(expectedReasonCode);
-        rejection.DocumentId.ShouldBe(document.Id);
+        rejection.DocumentId.ShouldBe(document.Latest().Id);
         rejection.BookingId.ShouldBe(document.BookingId);
-        rejection.DocumentRevision.ShouldBe(document.Revision);
+        rejection.DocumentRevision.ShouldBe(1);
         JsonSerializer.Serialize(rejection).ShouldNotContain(PostgreSqlDocumentStoreScenario.StaffOverride, StringComparison.Ordinal);
     }
 
@@ -82,8 +84,8 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var existing = DocumentDraftInfrastructureTestData.CreateDraft(TimeProvider.System.GetUtcNow().UtcDateTime);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var existing = DocumentInfrastructureTestData.CreateDocument(TimeProvider.System.GetUtcNow());
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         var missingId = Guid.CreateVersion7();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(existing);
@@ -105,36 +107,42 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTe
     }
 
     [Theory]
-    [InlineData(DocumentAuditOperation.UpdateField, DocumentStatus.InReview, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.Void, DocumentStatus.Voided, DocumentAuditReasonCode.ManualVoid)]
+    [InlineData(DocumentAuditOperation.UpdateField, DocumentLifecycleStatus.InReview, DocumentAuditReasonCode.ManualOperation)]
+    [InlineData(DocumentAuditOperation.Void, DocumentLifecycleStatus.Voided, DocumentAuditReasonCode.ManualVoid)]
     public async Task Successful_staff_mutation_commits_the_status_and_audit(
         DocumentAuditOperation operation,
-        DocumentStatus expectedStatus,
+        DocumentLifecycleStatus expectedStatus,
         DocumentAuditReasonCode expectedReason)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var now = TimeProvider.System.GetUtcNow();
         var document = operation == DocumentAuditOperation.Void
-            ? DocumentDraftInfrastructureTestData.CreateFinalizedDraft(now)
-            : DocumentDraftInfrastructureTestData.CreateDraft(now);
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+            ? DocumentInfrastructureTestData.CreateFinalizedDocument(now)
+            : DocumentInfrastructureTestData.CreateDocument(now);
+        if (operation == DocumentAuditOperation.UpdateField)
+        {
+            document.BeginReview(document.Latest().Id, now).IsSuccess.ShouldBeTrue();
+            document.Lineage.ClearPendingAuditEntries();
+        }
+
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
         await scenario.Seed(document);
 
         // Act
-        var result = await scenario.MutateDocument(operation, document.Id, auditContext, DocumentVoidReason.AdministrativeVoid, ct);
+        var result = await scenario.MutateDocument(operation, document.Latest().Id, auditContext, DocumentVoidReason.AdministrativeVoid, ct);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
         persisted.ShouldNotBeNull().Status.ShouldBe(expectedStatus);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
         audit.Operation.ShouldBe(operation);
         audit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
         audit.ReasonCode.ShouldBe(expectedReason);
-        audit.DocumentId.ShouldBe(document.Id);
+        audit.DocumentId.ShouldBe(document.Latest().Id);
     }
 
     [Fact]
@@ -142,18 +150,18 @@ public sealed class DocumentStaffMutationTransactionPostgreSqlTests(PostgreSqlTe
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var auditContext = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var auditContext = DocumentInfrastructureTestData.CreateAuditContext();
         await using var scenario = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var document = await scenario.SeedReviewedDraft(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
+        var document = await scenario.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
 
         // Act
         var result = await scenario.MutateDocument(
-            DocumentAuditOperation.Approve, document.Id, auditContext, DocumentVoidReason.AdministrativeVoid, ct);
+            DocumentAuditOperation.Approve, document.Latest().Id, auditContext, DocumentVoidReason.AdministrativeVoid, ct);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var persisted = await scenario.GetDocumentById(document.Id, ct);
-        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Approved);
+        var persisted = await scenario.GetRevision(document.Latest().Id, ct);
+        persisted.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Approved);
         var audits = await scenario.GetDocumentAuditsForCorrelation(auditContext.CorrelationId, ct);
         var audit = audits.ShouldHaveSingleItem();
         audit.Operation.ShouldBe(DocumentAuditOperation.Approve);

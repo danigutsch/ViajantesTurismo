@@ -192,27 +192,7 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
         DocumentAuditOutcome outcome,
         DocumentAuditReasonCode reasonCode) => outcome switch
         {
-            DocumentAuditOutcome.Succeeded => operation switch
-            {
-                DocumentAuditOperation.Generate or
-                    DocumentAuditOperation.BeginReview or
-                    DocumentAuditOperation.RequestChanges or
-                    DocumentAuditOperation.UpdateField or
-                    DocumentAuditOperation.Approve => reasonCode == DocumentAuditReasonCode.ManualOperation,
-                DocumentAuditOperation.Finalize => reasonCode == DocumentAuditReasonCode.ManualFinalize,
-                DocumentAuditOperation.Regenerate => reasonCode == DocumentAuditReasonCode.ManualRegeneration,
-                DocumentAuditOperation.Void => reasonCode == DocumentAuditReasonCode.ManualVoid,
-                DocumentAuditOperation.PlaceHold => reasonCode == DocumentAuditReasonCode.ManualHoldPlacement,
-                DocumentAuditOperation.ReleaseHold => reasonCode == DocumentAuditReasonCode.ManualHoldRelease,
-                DocumentAuditOperation.ProposeHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseProposal,
-                DocumentAuditOperation.WithdrawHoldRelease => reasonCode == DocumentAuditReasonCode.ManualHoldReleaseWithdrawal,
-                DocumentAuditOperation.AcknowledgeChanges => reasonCode == DocumentAuditReasonCode.ManualAcknowledgement,
-                DocumentAuditOperation.ReplayDispositionHistory => reasonCode == DocumentAuditReasonCode.ManualOperation,
-                DocumentAuditOperation.Read or
-                    DocumentAuditOperation.Download or
-                    DocumentAuditOperation.ExportDispositionHistory => reasonCode == DocumentAuditReasonCode.None,
-                _ => false,
-            },
+            DocumentAuditOutcome.Succeeded => reasonCode == FindSucceededReason(operation),
             DocumentAuditOutcome.Rejected => operation switch
             {
                 DocumentAuditOperation.Generate => reasonCode is
@@ -268,6 +248,29 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
             },
             _ => false,
         };
+
+    /// <summary>Returns the only reason a successful operation may record, or null when the operation cannot succeed.</summary>
+    private static DocumentAuditReasonCode? FindSucceededReason(DocumentAuditOperation operation) => operation switch
+    {
+        DocumentAuditOperation.Generate or
+            DocumentAuditOperation.BeginReview or
+            DocumentAuditOperation.RequestChanges or
+            DocumentAuditOperation.UpdateField or
+            DocumentAuditOperation.Approve or
+            DocumentAuditOperation.ReplayDispositionHistory => DocumentAuditReasonCode.ManualOperation,
+        DocumentAuditOperation.Finalize or DocumentAuditOperation.Supersede => DocumentAuditReasonCode.ManualFinalize,
+        DocumentAuditOperation.Regenerate => DocumentAuditReasonCode.ManualRegeneration,
+        DocumentAuditOperation.Void => DocumentAuditReasonCode.ManualVoid,
+        DocumentAuditOperation.PlaceHold => DocumentAuditReasonCode.ManualHoldPlacement,
+        DocumentAuditOperation.ReleaseHold => DocumentAuditReasonCode.ManualHoldRelease,
+        DocumentAuditOperation.ProposeHoldRelease => DocumentAuditReasonCode.ManualHoldReleaseProposal,
+        DocumentAuditOperation.WithdrawHoldRelease => DocumentAuditReasonCode.ManualHoldReleaseWithdrawal,
+        DocumentAuditOperation.AcknowledgeChanges => DocumentAuditReasonCode.ManualAcknowledgement,
+        DocumentAuditOperation.Read or
+            DocumentAuditOperation.Download or
+            DocumentAuditOperation.ExportDispositionHistory => DocumentAuditReasonCode.None,
+        _ => null,
+    };
 
     /// <summary>
     /// Checks the resource identifiers. <paramref name="sourceId"/> is the booking of a booking document or the tour of a

@@ -1,8 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Staff;
@@ -39,7 +39,7 @@ public sealed class PaymentInstructionApprovalTests
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["confirmation"]);
         scenario.Sender.Sent.ShouldBeEmpty();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class PaymentInstructionApprovalTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(documentId);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Approved);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         var audit = scenario.Instructions.Audits[^1];
         audit.Operation.ShouldBe(PaymentInstructionAuditOperation.Approved);
         audit.Reason.ShouldBe(FinancialReason.InstructionApproved);
@@ -97,7 +97,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 
@@ -117,7 +117,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.Approved);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.Approved);
         var audit = scenario.Instructions.Audits[^1];
         audit.Operation.ShouldBe(PaymentInstructionAuditOperation.Approved);
         audit.SelfApproved.ShouldBeTrue();
@@ -140,7 +140,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.Instructions.Audits.ShouldHaveSingleItem().Operation.ShouldBe(PaymentInstructionAuditOperation.Generated);
     }
 
@@ -197,7 +197,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         scenario.StaffDirectory.Members.ShouldBeEmpty();
     }
 
@@ -275,7 +275,7 @@ public sealed class PaymentInstructionApprovalTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
     }
 
     [Fact]
@@ -311,6 +311,6 @@ public sealed class PaymentInstructionApprovalTests
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().Keys.ShouldBe(["confirmation"]);
-        scenario.Document(documentId).Status.ShouldBe(DocumentStatus.DraftGenerated);
+        scenario.Revision(documentId).Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
     }
 }

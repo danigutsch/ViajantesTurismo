@@ -37,7 +37,7 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
     }
 
     /// <summary>
-    /// Gets the fake document store holding the seeded draft.
+    /// Gets the fake document store holding one expired draft.
     /// </summary>
     public FakeDocumentStore DocumentStore
     {
@@ -57,12 +57,11 @@ internal sealed class DocumentDraftRetentionDrainFixture : IAsyncDisposable, IDi
     }
 
     /// <summary>
-    /// Creates a fixture whose fake store contains <paramref name="draft"/> and whose clock is fixed at <paramref name="now"/>.
+    /// Creates a fixture whose fake store holds one expired draft and whose clock is fixed at <paramref name="now"/>.
     /// </summary>
-    public static DocumentDraftRetentionDrainFixture Create(DateTimeOffset now, DocumentDraft draft, Exception? purgeFailure = null)
+    public static DocumentDraftRetentionDrainFixture Create(DateTimeOffset now, Exception? purgeFailure = null)
     {
-        var store = new FakeDocumentStore(purgeFailure);
-        store.Documents.Add(draft.Id, draft);
+        var store = new FakeDocumentStore(purgeFailure) { ExpiredDrafts = 1 };
         var services = new ServiceCollection();
         services.AddMetrics();
         services.AddSingleton<DocumentOperationTelemetry>();

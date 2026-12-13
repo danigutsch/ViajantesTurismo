@@ -4,6 +4,7 @@ using SharedKernel.Mediator;
 using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Privacy;
 
@@ -95,9 +96,9 @@ internal sealed class CommandRaceScenario : IAsyncDisposable
     public async Task<(Guid DocumentId, Guid HoldId)> PlaceHold(CancellationToken ct)
     {
         var now = TimeProvider.System.GetUtcNow();
-        var lineage = DocumentDraftInfrastructureTestData.CreateLineage(now.UtcDateTime);
+        var lineage = DocumentInfrastructureTestData.CreateDocument(now);
         await Database.Seed(lineage);
-        var documentId = lineage.Revisions.ShouldHaveSingleItem().Id;
+        var documentId = lineage.Latest().Id;
         var placed = await Session.Send(
             new PlaceDocumentHoldCommand(documentId, Guid.CreateVersion7(), HoldBasis.LegalClaim, "purpose.claim", "authority:case", now.AddDays(90), null, Actor("ana")), ct);
         placed.IsSuccess.ShouldBeTrue();

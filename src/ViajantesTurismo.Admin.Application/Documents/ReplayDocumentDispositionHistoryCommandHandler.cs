@@ -16,7 +16,7 @@ public sealed class ReplayDocumentDispositionHistoryCommandHandler(
     IUnitOfWork unitOfWork) : ICommandHandler<ReplayDocumentDispositionHistoryCommand, Result<DocumentRestoreReplayReport>>
 {
     /// <summary>
-    /// Applies the pending entries in the order they occurred and saves them with the watermark in one save. A refused plan
+    /// Applies the pending entries in the order they occurred and saves them with the watermark in one transaction. A refused plan
     /// or a restore that lacks a released hold changes and saves nothing.
     /// </summary>
     public async ValueTask<Result<DocumentRestoreReplayReport>> Handle(ReplayDocumentDispositionHistoryCommand command, CancellationToken ct)

@@ -17,7 +17,7 @@ public sealed class DocumentBrandingSourceTests
     public async Task Capture_reads_the_projection_and_records_its_revision()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var source = DocumentBrandingTestData.Projection(DocumentBrandingTestData.ProjectionMatching(settings, 9));
 
         // Act
@@ -26,7 +26,7 @@ public sealed class DocumentBrandingSourceTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.SourceRevision.ShouldBe(9);
-        result.Value.BrandName.ShouldBe(settings.BrandName);
+        result.Value.Snapshot.BrandName.ShouldBe(settings.BrandName);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class DocumentBrandingSourceTests
     public async Task Capture_fails_closed_while_the_projection_is_recovering()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var source = DocumentBrandingTestData.Projection(
             DocumentBrandingTestData.ProjectionMatching(settings, 9),
             BrandingProjectionRecovery.Start("source-restore", DateTimeOffset.UnixEpoch));
@@ -63,7 +63,7 @@ public sealed class DocumentBrandingSourceTests
     public async Task Capture_embeds_the_projection_logo_as_a_webp_data_URI()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var source = DocumentBrandingTestData.Projection(
             DocumentBrandingTestData.ProjectionMatching(settings, 4, DocumentLogoTestData.Logo));
 
@@ -72,7 +72,7 @@ public sealed class DocumentBrandingSourceTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var logoUri = result.Value.LogoUri.ShouldNotBeNull();
+        var logoUri = result.Value.Snapshot.LogoUri.ShouldNotBeNull();
         logoUri.OriginalString.ShouldBe(DocumentLogoTestData.DataUri.OriginalString);
         logoUri.OriginalString.ShouldStartWith("data:image/webp;base64,", StringComparison.Ordinal);
     }
@@ -84,16 +84,15 @@ public sealed class DocumentBrandingSourceTests
         using var transparent = new MagickImage(MagickColors.Transparent, 32, 16);
         transparent.Format = MagickFormat.WebP;
         var webp = transparent.ToByteArray();
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var source = DocumentBrandingTestData.Projection(
             DocumentBrandingTestData.ProjectionMatching(settings, 4, DocumentLogoTestData.LogoFor(webp)));
         var capture = await source.Capture(CancellationToken.None);
-        var logoUri = capture.Value.LogoUri.ShouldNotBeNull();
-        var draft = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime, logoUri);
+        var logoUri = capture.Value.Snapshot.LogoUri.ShouldNotBeNull();
 
         // Act
-        var artifact = DocumentArtifactRenderer.Render(draft, TestContext.Current.CancellationToken);
-        var html = Encoding.UTF8.GetString(artifact.Value);
+        var artifact = DocumentArtifactRenderer.Render(TravelDocumentBuilder.Content(branding: capture.Value.Snapshot), TestContext.Current.CancellationToken);
+        var html = Encoding.UTF8.GetString(artifact.Value.Content);
         var embedded = Convert.FromBase64String(logoUri.OriginalString["data:image/webp;base64,".Length..]);
         using var decoded = new MagickImage(embedded);
 
@@ -107,7 +106,7 @@ public sealed class DocumentBrandingSourceTests
     public async Task Capture_without_a_projection_logo_yields_no_logo_even_with_a_stored_route()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         settings.LogoUri = "/api/v1/public/branding/logo/" + DocumentLogoTestData.Sha256;
         var source = DocumentBrandingTestData.Projection(DocumentBrandingTestData.ProjectionMatching(settings, 4));
 
@@ -116,14 +115,14 @@ public sealed class DocumentBrandingSourceTests
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        result.Value.LogoUri.ShouldBeNull();
+        result.Value.Snapshot.LogoUri.ShouldBeNull();
     }
 
     [Fact]
     public async Task Capture_records_the_logo_hash_in_the_version_not_the_URI()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var first = DocumentBrandingTestData.Projection(DocumentBrandingTestData.ProjectionMatching(settings, 1, DocumentLogoTestData.Logo));
         var same = DocumentBrandingTestData.Projection(DocumentBrandingTestData.ProjectionMatching(settings, 2, DocumentLogoTestData.Logo));
         var other = DocumentBrandingTestData.Projection(
@@ -132,13 +131,13 @@ public sealed class DocumentBrandingSourceTests
 
         // Act
         var firstResult = await first.Capture(CancellationToken.None);
-        var firstVersion = firstResult.Value.Version;
+        var firstVersion = firstResult.Value.Snapshot.Version;
         var sameResult = await same.Capture(CancellationToken.None);
-        var sameVersion = sameResult.Value.Version;
+        var sameVersion = sameResult.Value.Snapshot.Version;
         var otherResult = await other.Capture(CancellationToken.None);
-        var otherVersion = otherResult.Value.Version;
+        var otherVersion = otherResult.Value.Snapshot.Version;
         var noneResult = await none.Capture(CancellationToken.None);
-        var noneVersion = noneResult.Value.Version;
+        var noneVersion = noneResult.Value.Snapshot.Version;
 
         // Assert
         sameVersion.ShouldBe(firstVersion);
@@ -150,31 +149,33 @@ public sealed class DocumentBrandingSourceTests
     public async Task Replacing_then_deleting_the_projection_logo_does_not_change_a_finalized_artifact()
     {
         // Arrange
-        var settings = DocumentDraftTestData.CreateBrandingSettings();
+        var settings = DocumentBrandingTestData.CreateSettings();
         var store = new FakeBrandingProjectionStore
         {
             Current = DocumentBrandingTestData.ProjectionMatching(settings, 1, DocumentLogoTestData.Logo)
         };
         var capture = await new DocumentBrandingSource(store).Capture(CancellationToken.None);
         var captured = capture.Value;
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftTestData.Create(now, captured.LogoUri);
-        document.BeginReview(now).IsSuccess.ShouldBeTrue();
-        document.Approve(now).IsSuccess.ShouldBeTrue();
+        var now = TimeProvider.System.GetUtcNow();
+        var document = TravelDocumentBuilder.Create(
+            createdAt: now,
+            draft: TravelDocumentBuilder.Draft(Guid.CreateVersion7(), content: TravelDocumentBuilder.Content(branding: captured.Snapshot)));
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
+        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
         var documents = new FakeDocumentStore();
-        documents.Documents.Add(document.Id, document);
-        var unitOfWork = new FakeUnitOfWork();
-        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), documents, unitOfWork, TimeProvider.System, new FakeDocumentSourceVersionReader());
-        var finalization = await handler.Handle(new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
+        documents.Add(document);
+        var handler = new FinalizeDocumentCommandHandler(new FakeDocumentDispositionHistoryStore(), documents, TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var finalization = await handler.Handle(new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), CancellationToken.None);
         finalization.IsSuccess.ShouldBeTrue();
-        var before = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
+        var before = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray();
 
         // Act
         store.Current = DocumentBrandingTestData.ProjectionMatching(
             settings, 2, DocumentLogoTestData.LogoFor(DocumentLogoTestData.OtherContent));
-        var replaced = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
+        var replaced = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray();
         store.Current = DocumentBrandingTestData.ProjectionMatching(settings, 3);
-        var deleted = document.CopyFinalizedArtifactContent().ShouldNotBeNull().ToArray();
+        var deleted = document.GetFacts(revision.Id).ShouldNotBeNull().CopyArtifactContent().ShouldNotBeNull().ToArray();
 
         // Assert
         replaced.ShouldBe(before);

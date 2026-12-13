@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.AuditTrail;
+using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 using SharedKernel.Domain;
 using SharedKernel.Domain.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore;
@@ -31,6 +32,7 @@ internal static class AdminWriteDbContextTestFactory
         {
             services.AddSingleton(enqueuingDispatcher.TimeProvider);
         }
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(
@@ -73,6 +75,7 @@ internal static class AdminWriteDbContextTestFactory
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, TourRetirementAuditRecord>();
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, StaffDirectoryAuditRecord>();
         services.AddSaveChangesAuditTrailSink<AdminWriteDbContext, SubjectRequestAuditRecord>();
+        services.AddDocumentWorkflowReader<AdminWriteDbContext>();
         services.AddDomainEventDispatch<AdminWriteDbContext>();
         services.AddIntegrationEvents<AdminWriteDbContext>().WithOutbox();
         services.AddDbContextPool<AdminWriteDbContext>(

@@ -5,6 +5,7 @@ using Npgsql;
 using SharedKernel.IntegrationTesting;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.AppHost.Tests.Admin.System.PublicVisitors;
+using ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 using ViajantesTurismo.Resources;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.System.Infrastructure.Fixtures;
@@ -103,6 +104,7 @@ public sealed class AspireSystemTestFixture(HostedTestFixture shared) : IAspireS
 
         await using var connection = new NpgsqlConnection(_databaseConnectionString);
         await PostgreSqlPublicSchemaReset.Reset(connection, ["DocumentAuditRecords"], ct);
+        await AdminDocumentWorkflowReset.Reset(connection, ct);
 
         await using var catalogConnection = new NpgsqlConnection(_catalogDatabaseConnectionString);
         await PostgreSqlPublicSchemaReset.Reset(catalogConnection, ct);

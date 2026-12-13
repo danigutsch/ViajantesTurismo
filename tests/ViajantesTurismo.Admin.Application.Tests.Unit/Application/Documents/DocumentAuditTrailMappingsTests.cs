@@ -7,62 +7,31 @@ namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
 [Trait(TestTraitNames.CapabilityName, Testing.AdminTestTraitValues.GeneratedDocumentsCapability)]
 public sealed class DocumentAuditTrailMappingsTests
 {
-    [Theory]
-    [InlineData(DocumentAuditOperation.Generate, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.BeginReview, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.RequestChanges, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.UpdateField, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.Approve, DocumentAuditReasonCode.ManualOperation)]
-    [InlineData(DocumentAuditOperation.Finalize, DocumentAuditReasonCode.ManualFinalize)]
-    [InlineData(DocumentAuditOperation.Regenerate, DocumentAuditReasonCode.ManualRegeneration)]
-    [InlineData(DocumentAuditOperation.Void, DocumentAuditReasonCode.ManualVoid)]
-    [InlineData(DocumentAuditOperation.AcknowledgeChanges, DocumentAuditReasonCode.ManualAcknowledgement)]
-    public void Map_uses_the_supported_lifecycle_reason_code(
-        DocumentAuditOperation operation,
-        DocumentAuditReasonCode expectedReasonCode)
+    [Fact]
+    public void Map_records_the_acknowledgement_with_its_actor_document_and_time()
     {
         // Arrange
-        var domainEvent = new DocumentLifecycleAuditDomainEvent(
-            "actor",
-            "correlation",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            operation);
+        var domainEvent = new DocumentChangesAcknowledgedDomainEvent(
+            "actor", "correlation", Guid.CreateVersion7(), Guid.CreateVersion7(), null, 2);
+        var occurredAt = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
         // Act
-        var record = DocumentAuditTrailMappings.Map(domainEvent, TimeProvider.System.GetUtcNow());
+        var record = DocumentAuditTrailMappings.Map(domainEvent, occurredAt);
 
         // Assert
-        record.ReasonCode.ShouldBe(expectedReasonCode);
-    }
-
-    [Theory]
-    [InlineData(DocumentAuditOperation.Read)]
-    [InlineData(DocumentAuditOperation.Download)]
-    [InlineData(DocumentAuditOperation.PlaceHold)]
-    [InlineData(DocumentAuditOperation.ReleaseHold)]
-    [InlineData((DocumentAuditOperation)int.MaxValue)]
-    public void Map_rejects_non_lifecycle_operations(DocumentAuditOperation operation)
-    {
-        // Arrange
-        var domainEvent = new DocumentLifecycleAuditDomainEvent(
-            "actor",
-            "correlation",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            operation);
-
-        // Act
-        Func<object?> map = () => DocumentAuditTrailMappings.Map(domainEvent, TimeProvider.System.GetUtcNow());
-
-        // Assert
-        _ = map.ShouldThrow<ArgumentOutOfRangeException>();
+        record.Operation.ShouldBe(DocumentAuditOperation.AcknowledgeChanges);
+        record.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
+        record.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualAcknowledgement);
+        record.ActorId.ShouldBe("actor");
+        record.CorrelationId.ShouldBe("correlation");
+        record.DocumentId.ShouldBe(domainEvent.DocumentId);
+        record.BookingId.ShouldBe(domainEvent.BookingId);
+        record.DocumentRevision.ShouldBe(2);
+        record.OccurredAtUtc.ShouldBe(occurredAt.UtcDateTime);
     }
 
     [Fact]
-    public void Map_rejects_a_missing_lifecycle_event()
+    public void Map_rejects_a_missing_acknowledgement()
     {
         // Arrange
         Func<object?> map = () => DocumentAuditTrailMappings.Map(null!, TimeProvider.System.GetUtcNow());
@@ -75,43 +44,17 @@ public sealed class DocumentAuditTrailMappingsTests
     }
 
     [Fact]
-    public void Map_names_the_unsupported_operation_in_its_rejection()
+    public void Map_rejects_an_acknowledgement_whose_metadata_cannot_form_an_audit_record()
     {
         // Arrange
-        var domainEvent = new DocumentLifecycleAuditDomainEvent(
-            "actor",
-            "correlation",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Read);
-        Func<object?> map = () => DocumentAuditTrailMappings.Map(domainEvent, TimeProvider.System.GetUtcNow());
-
-        // Act
-        var exception = map.ShouldThrow<ArgumentOutOfRangeException>();
-
-        // Assert
-        exception.ParamName.ShouldBe("operation");
-        exception.Message.ShouldStartWith("Unsupported lifecycle audit operation.", StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Map_rejects_a_lifecycle_event_whose_metadata_cannot_form_an_audit_record()
-    {
-        // Arrange
-        var domainEvent = new DocumentLifecycleAuditDomainEvent(
-            string.Empty,
-            "correlation",
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            1,
-            DocumentAuditOperation.Generate);
+        var domainEvent = new DocumentChangesAcknowledgedDomainEvent(
+            string.Empty, "correlation", Guid.CreateVersion7(), Guid.CreateVersion7(), null, 1);
         Func<object?> map = () => DocumentAuditTrailMappings.Map(domainEvent, TimeProvider.System.GetUtcNow());
 
         // Act
         var exception = map.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldBe("A successful document lifecycle event produced invalid audit metadata.");
+        exception.Message.ShouldBe("An acknowledgement of document changes produced invalid audit metadata.");
     }
 }

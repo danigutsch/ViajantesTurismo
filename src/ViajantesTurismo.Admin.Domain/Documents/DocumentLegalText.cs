@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.DocumentRendering;
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 
 namespace ViajantesTurismo.Admin.Domain.Documents;
@@ -22,6 +24,11 @@ public sealed class DocumentLegalText
     public const string CounselApprovedStatus = "Counsel approved";
 
     private const int JurisdictionLength = 2;
+
+    // The evidence labels are English until counsel supplies translated text for another locale.
+    private const string EvidenceHeading = "Legal text evidence";
+
+    private const string EvidenceFieldIdPrefix = "legal-evidence-";
 
     private DocumentLegalText(
         string jurisdiction,
@@ -157,6 +164,33 @@ public sealed class DocumentLegalText
     /// <returns><see langword="true"/> when the field carries one of the clauses.</returns>
     public bool DeclaresField(string fieldId) =>
         Clauses.Any(clause => string.Equals(clause.FieldId, fieldId, StringComparison.Ordinal));
+
+    /// <summary>Checks whether a field records which legal text a document used, rather than a part of the document staff review.</summary>
+    /// <param name="fieldId">The document field identifier.</param>
+    /// <returns>Whether the field is legal text evidence.</returns>
+    public static bool IsEvidenceField(string fieldId)
+    {
+        ArgumentNullException.ThrowIfNull(fieldId);
+        return fieldId.StartsWith(EvidenceFieldIdPrefix, StringComparison.Ordinal);
+    }
+
+    /// <summary>Creates the section with the clauses in order.</summary>
+    internal DocumentContentSection CreateTerms() => new(SectionHeading, Clauses.Select(static clause => clause.CreateField()));
+
+    /// <summary>Creates the section that names the template and the exact legal text of a document.</summary>
+    internal DocumentContentSection CreateEvidence(string templateId, string templateVersion) => new(
+        EvidenceHeading,
+        [
+            Evidence("template", "Template", $"{templateId} version {templateVersion}"),
+            Evidence("jurisdiction", "Jurisdiction", Jurisdiction),
+            Evidence("version", "Legal text version", Version),
+            Evidence("review-status", "Legal review status", ReviewStatus),
+            Evidence("clause-set", "Clause set", string.Join(", ", Clauses.Select(static clause => clause.Id))),
+            Evidence("clause-set-sha256", "Clause set SHA-256", ClauseSetSha256),
+        ]);
+
+    private static DocumentContentField Evidence(string name, string label, string value) =>
+        new(EvidenceFieldIdPrefix + name, label, value, DocumentPrivacyClassification.Operational, IsEditable: false);
 
     private static string ComputeClauseSetSha256(DocumentLegalClause[] clauses)
     {

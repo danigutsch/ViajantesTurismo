@@ -1,6 +1,8 @@
+using SharedKernel.DocumentWorkflow;
 using SharedKernel.Results;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
@@ -20,9 +22,10 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var audit = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var audit = DocumentInfrastructureTestData.CreateAuditContext();
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var draft = await source.SeedReviewedDraft(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
+        var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
+        var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
         var approved = await source.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
@@ -35,12 +38,12 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         await using var replayHarness = DocumentHoldPostgreSqlHarness.Create(replayed.ConnectionString, timeProvider: recoveryClock);
 
         // Act
-        var restored = await replayed.GetDocumentById(draft.Id, ct);
+        var restored = await replayed.GetRevision(draft.Id, ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var afterReplay = await replayed.GetDocumentById(draft.Id, ct);
+        var afterReplay = await replayed.GetRevision(draft.Id, ct);
         var replayedArtifact = await replayed.ReadFinalizedArtifactContent(draft.Id, ct);
         var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var sourceRevision = await source.GetDocumentById(draft.Id, ct);
+        var sourceRevision = await source.GetRevision(draft.Id, ct);
         var sourceArtifact = await source.ReadFinalizedArtifactContent(draft.Id, ct);
 
         // Assert
@@ -53,20 +56,19 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         var entry = authoritative.Entries.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionFinalized);
         entry.TargetId.ShouldBe(draft.Id);
-        entry.DocumentLineageId.ShouldBe(draft.DocumentLineageId);
-        entry.ContentSha256.ShouldBe(sourceRevision.FinalizedArtifactSha256);
+        entry.DocumentLineageId.ShouldBe(document.Id);
+        entry.ContentSha256.ShouldBe(sourceRevision.Artifact.ShouldNotBeNull().Sha256);
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
         entry.ActorId.ShouldBeNull();
 
         // The restore taken before the finalization brings the revision back unfinalized.
-        restored.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.InReview);
+        restored.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.InReview);
 
         // The replay seals the same bytes with the recorded time, so the restore presents the artifact the source finalized.
         replay.IsSuccess.ShouldBeTrue();
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((1, 0));
-        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentStatus.Finalized);
-        (afterReplay.FinalizedAt, afterReplay.FinalizedArtifactSha256, afterReplay.FinalizedArtifactName, afterReplay.FinalizedArtifactLength)
-            .ShouldBe((sourceRevision.FinalizedAt, sourceRevision.FinalizedArtifactSha256, sourceRevision.FinalizedArtifactName, sourceRevision.FinalizedArtifactLength));
+        afterReplay.ShouldNotBeNull().Status.ShouldBe(DocumentLifecycleStatus.Finalized);
+        (afterReplay.FinalizedAt, afterReplay.Artifact).ShouldBe((sourceRevision.FinalizedAt, sourceRevision.Artifact));
         replayedArtifact.ShouldNotBeNull().ToArray().ShouldBe(sourceArtifact.ShouldNotBeNull().ToArray());
         rerun.IsSuccess.ShouldBeTrue();
         rerun.Value.Applied.ShouldBe(0);
@@ -77,9 +79,10 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var audit = DocumentDraftInfrastructureTestData.CreateAuditContext();
+        var audit = DocumentInfrastructureTestData.CreateAuditContext();
         await using var source = await PostgreSqlDocumentStoreScenario.Create(fixture, ct);
-        var draft = await source.SeedReviewedDraft(TimeProvider.System.GetUtcNow().UtcDateTime, ct);
+        var document = await source.SeedReviewedDocument(TimeProvider.System.GetUtcNow(), ct);
+        var draft = document.Latest();
         await using var replayed = await source.CaptureBackup(fixture, ct);
         var backupPoint = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
         var edited = await source.MutateDocument(DocumentAuditOperation.UpdateField, draft.Id, audit, default, ct);
@@ -95,14 +98,14 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         // Act
         var readModelBeforeReplay = await replayed.GetDocumentProjectionById(draft.Id, ct);
         var replay = await replayHarness.Replay(backupPoint, authoritative, ct);
-        var afterReplay = await replayed.GetDocumentById(draft.Id, ct);
-        var markedLineage = await replayed.GetLineageByDocumentId(draft.Id, ct);
+        var afterReplay = await replayed.GetRevision(draft.Id, ct);
+        var marked = await replayed.GetDocument(draft.Id, ct);
         var readModelAfterReplay = await replayed.GetDocumentProjectionById(draft.Id, ct);
         var sourceReadModel = await source.GetDocumentProjectionById(draft.Id, ct);
         var rerun = await replayHarness.Replay(backupPoint, authoritative, ct);
         var approvedOnRestore = await replayed.MutateDocument(DocumentAuditOperation.Approve, draft.Id, audit, default, ct);
         var finalizedOnRestore = await replayed.MutateDocument(DocumentAuditOperation.Finalize, draft.Id, audit, default, ct);
-        var afterAttempt = await replayed.GetDocumentById(draft.Id, ct);
+        var afterAttempt = await replayed.GetRevision(draft.Id, ct);
 
         // Assert
         edited.IsSuccess.ShouldBeTrue();
@@ -115,7 +118,7 @@ public sealed class DocumentFinalizationReplayPostgreSqlTests(PostgreSqlTestServ
         (replay.Value.Applied, replay.Value.RegenerationRequired).ShouldBe((0, 1));
         afterReplay.ShouldNotBeNull().IsFinalized.ShouldBeFalse();
         afterReplay.FinalizedAt.ShouldBeNull();
-        markedLineage.ShouldNotBeNull().RegenerationRequiredRevisionId.ShouldBe(draft.Id);
+        marked.ShouldNotBeNull().Lineage.RegenerationRequiredRevisionId.ShouldBe(draft.Id);
 
         // The document read model tells staff to regenerate, on the restore only and only after the replay marked the lineage.
         readModelBeforeReplay.ShouldNotBeNull().RequiresRegeneration.ShouldBeFalse();

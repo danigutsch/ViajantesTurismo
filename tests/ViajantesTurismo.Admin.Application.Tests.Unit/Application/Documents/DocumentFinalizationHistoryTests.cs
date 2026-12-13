@@ -1,3 +1,4 @@
+using ViajantesTurismo.Admin.Testing.Builders;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -17,28 +18,29 @@ public sealed class DocumentFinalizationHistoryTests
     public async Task Finalization_records_the_revision_its_lineage_and_the_digest_of_the_sealed_artifact()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftTestData.Create(now);
-        document.BeginReview(now).IsSuccess.ShouldBeTrue();
-        document.Approve(now).IsSuccess.ShouldBeTrue();
+        var now = TimeProvider.System.GetUtcNow();
+        var document = TravelDocumentBuilder.Create(createdAt: now);
+        var revision = document.Latest();
+        document.BeginReview(revision.Id, now).IsSuccess.ShouldBeTrue();
+        document.Approve(revision.Id, now).IsSuccess.ShouldBeTrue();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
+        store.Add(document);
         var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new FinalizeDocumentCommandHandler(history, store, new FakeUnitOfWork(), TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(history, store, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(
-            new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
+            new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var entry = history.Entries.ShouldHaveSingleItem();
         entry.Kind.ShouldBe(DocumentDispositionKind.RevisionFinalized);
-        entry.TargetId.ShouldBe(document.Id);
-        entry.DocumentLineageId.ShouldBe(document.DocumentLineageId);
-        entry.ContentSha256.ShouldBe(document.FinalizedArtifactSha256);
+        entry.TargetId.ShouldBe(revision.Id);
+        entry.DocumentLineageId.ShouldBe(document.Id);
+        entry.ContentSha256.ShouldBe(revision.Artifact.ShouldNotBeNull().Sha256);
         entry.ReasonCode.ShouldBe(DocumentDispositionEntry.FinalizationReasonCode);
-        entry.OccurredAt.UtcDateTime.ShouldBe(document.FinalizedAt.ShouldNotBeNull());
+        entry.OccurredAt.ShouldBe(revision.FinalizedAt.ShouldNotBeNull());
         entry.ActorId.ShouldBeNull();
     }
 
@@ -46,16 +48,17 @@ public sealed class DocumentFinalizationHistoryTests
     public async Task A_refused_finalization_records_nothing()
     {
         // Arrange
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var document = DocumentDraftTestData.Create(now);
+        var now = TimeProvider.System.GetUtcNow();
+        var document = TravelDocumentBuilder.Create(createdAt: now);
+        var revision = document.Latest();
         var store = new FakeDocumentStore();
-        store.Documents.Add(document.Id, document);
+        store.Add(document);
         var history = new FakeDocumentDispositionHistoryStore();
-        var handler = new FinalizeDocumentCommandHandler(history, store, new FakeUnitOfWork(), TimeProvider.System, new FakeDocumentSourceVersionReader());
+        var handler = new FinalizeDocumentCommandHandler(history, store, TimeProvider.System, new FakeDocumentSourceVersionReader());
 
         // Act
         var result = await handler.Handle(
-            new FinalizeDocumentCommand(document.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
+            new FinalizeDocumentCommand(revision.Id, DocumentAuditTestData.CreateContext()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -66,9 +69,8 @@ public sealed class DocumentFinalizationHistoryTests
     public void A_revision_that_is_not_finalized_cannot_form_a_finalization_entry()
     {
         // Arrange
-        var lineage = DocumentLineageTestData.Create();
-        var revisionId = lineage.Revisions.ShouldHaveSingleItem().Id;
-        Action record = () => DocumentDispositionHistoryRecords.Finalized(lineage, revisionId);
+        var document = TravelDocumentBuilder.Create();
+        Action record = () => DocumentDispositionHistoryRecords.Finalized(document, document.Latest().Id);
 
         // Act
         var exception = record.ShouldThrow<InvalidOperationException>();
@@ -104,32 +106,31 @@ public sealed class DocumentFinalizationHistoryTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var draft = DocumentDraftTestData.Create(TimeProvider.System.GetUtcNow().UtcDateTime);
+        var draft = TravelDocumentBuilder.Create(createdAt: TimeProvider.System.GetUtcNow());
 
         // Act
-        var reproduced = DocumentFinalizationReproduction.Render(draft, DocumentTemplates.Registry, ct);
+        var reproduced = DocumentFinalizationReproduction.Render(draft, draft.Latest().Id, ct);
 
         // Assert
         var artifact = reproduced.ShouldNotBeNull();
-        artifact.Content.ShouldBe(DocumentArtifactRenderer.Render(draft, ct).Value);
+        artifact.Content.ShouldBe(DocumentArtifactRenderer.Render(draft.Latest().Content, ct).Value.Content);
         artifact.RendererVersion.ShouldBe(DocumentArtifactRendererVersion.Current);
     }
 
     [Fact]
-    public void Reproduction_renders_nothing_for_a_payment_instruction_or_an_unregistered_template_version()
+    public void Reproduction_renders_nothing_for_a_payment_instruction_or_an_absent_revision()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var now = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var paymentInstruction = DocumentDraftTestData.Create(now, type: DocumentType.PaymentInstructions);
-        var unregistered = DocumentDraftTestData.Create(now, templateVersion: "999");
+        var paymentInstruction = TravelDocumentBuilder.Create(type: DocumentType.PaymentInstructions);
+        var contract = TravelDocumentBuilder.Create();
 
         // Act
-        var encrypted = DocumentFinalizationReproduction.Render(paymentInstruction, DocumentTemplates.Registry, ct);
-        var unknownTemplate = DocumentFinalizationReproduction.Render(unregistered, DocumentTemplates.Registry, ct);
+        var encrypted = DocumentFinalizationReproduction.Render(paymentInstruction, paymentInstruction.Latest().Id, ct);
+        var absent = DocumentFinalizationReproduction.Render(contract, Guid.CreateVersion7(), ct);
 
         // Assert
         encrypted.ShouldBeNull();
-        unknownTemplate.ShouldBeNull();
+        absent.ShouldBeNull();
     }
 }

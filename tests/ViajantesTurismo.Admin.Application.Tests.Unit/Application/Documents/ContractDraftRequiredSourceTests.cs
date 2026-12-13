@@ -39,7 +39,7 @@ public sealed class ContractDraftRequiredSourceTests
             _ => DocumentBookingSourceRead.Found(booking),
         };
         var sources = new ScriptedDocumentSourceQuery(bookingRead, missingSource == DocumentSourceKind.Tour ? null : tour);
-        var (handler, store, unitOfWork) = ContractDraftRequiredSourceTestData.CreateHandler(sources, tourData);
+        var (handler, store) = ContractDraftRequiredSourceTestData.CreateHandler(sources, tourData);
         var command = ContractDraftRequiredSourceTestData.CreateCommand(tourData.BookingId);
 
         // Act
@@ -47,8 +47,8 @@ public sealed class ContractDraftRequiredSourceTests
 
         // Assert
         result.Status.ShouldBe(expectedStatus);
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         var audit = command.TakeRejectionAudit().ShouldNotBeNull();
         audit.ReasonCode.ShouldBe(expectedReason);
         audit.BookingId.ShouldBe(tourData.BookingId);
@@ -84,7 +84,7 @@ public sealed class ContractDraftRequiredSourceTests
             "tour-name-too-long" => (booking, tour with { Name = oversized }),
             _ => throw new ArgumentOutOfRangeException(nameof(variation), variation, "Unsupported source variation."),
         };
-        var (handler, store, unitOfWork) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
+        var (handler, store) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
         var command = ContractDraftRequiredSourceTestData.CreateCommand(tourData.BookingId);
 
         // Act
@@ -97,8 +97,8 @@ public sealed class ContractDraftRequiredSourceTests
         errors.Keys.ShouldBe([expectedField]);
         details.Detail.ShouldNotBeNull().ShouldNotContain(PersonalDataMarker, StringComparison.Ordinal);
         errors[expectedField].Any(message => message.Contains(PersonalDataMarker, StringComparison.Ordinal)).ShouldBeFalse();
-        store.AddedLineages.ShouldBeEmpty();
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+        store.AddedDocuments.ShouldBeEmpty();
+        store.SaveCount.ShouldBe(0);
         command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.ValidationRejected);
     }
 
@@ -117,7 +117,7 @@ public sealed class ContractDraftRequiredSourceTests
             TotalPrice = (decimal)totalPrice,
         };
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
-        var (handler, store, unitOfWork) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
+        var (handler, store) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
 
         // Act
         var result = await handler.Handle(ContractDraftRequiredSourceTestData.CreateCommand(tourData.BookingId), TestContext.Current.CancellationToken);
@@ -125,13 +125,13 @@ public sealed class ContractDraftRequiredSourceTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        var price = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "total-price");
+        var price = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "total-price");
         price.IsEditable.ShouldBeFalse();
         price.Value.ShouldEndWith(((decimal)totalPrice).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        var payment = draft.Fields.ShouldHaveSingleItem(field => field.FieldId == "payment-status");
+        var payment = draft.ReviewedFields().ShouldHaveSingleItem(field => field.Id == "payment-status");
         payment.IsEditable.ShouldBeFalse();
         payment.Value.ShouldBe(paymentStatus.ToString());
-        unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+        store.SaveCount.ShouldBe(1);
     }
 
     [Fact]
@@ -145,14 +145,14 @@ public sealed class ContractDraftRequiredSourceTests
             CompanionBikeType = null,
         };
         var tour = DtoBuilders.BuildTourDto(id: tourData.TourId);
-        var (handler, store, _) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
+        var (handler, store) = ContractDraftRequiredSourceTestData.CreateHandler(new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), tour), tourData);
 
         // Act
         var result = await handler.Handle(ContractDraftRequiredSourceTestData.CreateCommand(tourData.BookingId), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        store.AddedDocuments.ShouldHaveSingleItem().Fields
-            .ShouldNotContain(field => field.FieldId.StartsWith("companion-", StringComparison.Ordinal));
+        store.AddedDocuments.ShouldHaveSingleItem().ReviewedFields()
+            .ShouldNotContain(field => field.Id.StartsWith("companion-", StringComparison.Ordinal));
     }
 }

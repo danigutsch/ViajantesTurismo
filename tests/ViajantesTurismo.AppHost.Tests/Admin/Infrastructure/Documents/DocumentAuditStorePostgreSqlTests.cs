@@ -3,6 +3,7 @@ using Npgsql;
 using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Testing;
 using ViajantesTurismo.Admin.Domain.Documents;
+using ViajantesTurismo.Admin.Testing.Builders;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Documents;
 
@@ -60,18 +61,18 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
     public async Task Sink_appended_audit_record_is_stamped_with_the_lineage_of_its_document()
     {
         // Arrange
-        var draft = DocumentDraftInfrastructureTestData.CreateDraft(new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc));
+        var draft = DocumentInfrastructureTestData.CreateDocument(new DateTimeOffset(2026, 7, 16, 9, 0, 0, TimeSpan.Zero));
         await Scenario.Seed(draft);
         var record = DocumentAuditInfrastructureTestData.CreateRecord(
             new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc),
-            draft.Id,
+            draft.Latest().Id,
             draft.BookingId);
 
         // Act
         var lineageId = await Scenario.AppendAuditThroughSinkAndReadLineage(record, TestContext.Current.CancellationToken);
 
         // Assert
-        lineageId.ShouldBe(draft.DocumentLineageId);
+        lineageId.ShouldBe(draft.Id);
     }
 
     [Fact]
@@ -315,13 +316,14 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
         // Arrange
         var now = TimeProvider.System.GetUtcNow().UtcDateTime;
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(
-            now.AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var document = DocumentInfrastructureTestData.CreateDocument(
+            new DateTimeOffset(now).AddDays(-DocumentLimits.DraftRetentionDays - 1));
+        var documentId = document.Latest().Id;
         var auditResult = DocumentAuditRecord.Create(
             "9c5ff2e6-8b35-4f78-9df3-ef15af8e92a4",
-            document.Id,
+            documentId,
             document.BookingId,
-            document.Revision,
+            1,
             DocumentAuditOperation.Generate,
             DocumentAuditOutcome.Succeeded,
             DocumentAuditReasonCode.ManualOperation,
@@ -339,19 +341,19 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
 
         // Assert
         removedCount.ShouldBe(1);
-        var persistedDocument = await Scenario.GetDocumentById(
-            document.Id,
+        var persistedRevision = await Scenario.GetRevision(
+            documentId,
             TestContext.Current.CancellationToken);
-        persistedDocument.ShouldBeNull();
-        var lineageCount = await Scenario.GetLineageCount(TestContext.Current.CancellationToken);
-        lineageCount.ShouldBe(0);
+        persistedRevision.ShouldBeNull();
+        var documentCount = await Scenario.GetDocumentCount(TestContext.Current.CancellationToken);
+        documentCount.ShouldBe(0);
         var persistedAudit = await Scenario.GetAuditRecord(
             audit.Id,
             TestContext.Current.CancellationToken);
         var retainedAudit = persistedAudit.ShouldNotBeNull();
-        retainedAudit.DocumentId.ShouldBe(document.Id);
+        retainedAudit.DocumentId.ShouldBe(documentId);
         retainedAudit.BookingId.ShouldBe(document.BookingId);
-        retainedAudit.DocumentRevision.ShouldBe(document.Revision);
+        retainedAudit.DocumentRevision.ShouldBe(1);
         retainedAudit.Operation.ShouldBe(DocumentAuditOperation.Generate);
         retainedAudit.Outcome.ShouldBe(DocumentAuditOutcome.Succeeded);
         retainedAudit.ReasonCode.ShouldBe(DocumentAuditReasonCode.ManualOperation);
@@ -363,27 +365,28 @@ public sealed class DocumentAuditStorePostgreSqlTests(PostgreSqlTestServerFixtur
     {
         // Arrange
         var now = new DateTime(2026, 7, 21, 12, 0, 0, DateTimeKind.Utc);
-        var document = DocumentDraftInfrastructureTestData.CreateDraft(now);
+        var document = DocumentInfrastructureTestData.CreateDocument(new DateTimeOffset(now));
+        var documentId = document.Latest().Id;
         var audit = DocumentAuditInfrastructureTestData.CreateRecord(
             now,
-            document.Id,
+            documentId,
             document.BookingId,
-            document.Revision);
+            1);
         await Scenario.Seed(document);
         await Scenario.SeedAudit(audit);
 
         // Act
         await Scenario.ResetMutableDataPreservingDocumentAudits(TestContext.Current.CancellationToken);
-        var remainingDocuments = await Scenario.GetDocuments(TestContext.Current.CancellationToken);
-        var remainingLineageCount = await Scenario.GetLineageCount(TestContext.Current.CancellationToken);
+        var remainingRevisions = await Scenario.GetRevisions(TestContext.Current.CancellationToken);
+        var remainingDocumentCount = await Scenario.GetDocumentCount(TestContext.Current.CancellationToken);
         var persistedAudit = await Scenario.GetAuditRecord(audit.Id, TestContext.Current.CancellationToken);
 
         // Assert
-        remainingDocuments.ShouldBeEmpty();
-        remainingLineageCount.ShouldBe(0);
+        remainingRevisions.ShouldBeEmpty();
+        remainingDocumentCount.ShouldBe(0);
         var retainedAudit = persistedAudit.ShouldNotBeNull();
         retainedAudit.ActorId.ShouldBe(audit.ActorId);
-        retainedAudit.DocumentId.ShouldBe(document.Id);
+        retainedAudit.DocumentId.ShouldBe(documentId);
         retainedAudit.BookingId.ShouldBe(document.BookingId);
     }
 }

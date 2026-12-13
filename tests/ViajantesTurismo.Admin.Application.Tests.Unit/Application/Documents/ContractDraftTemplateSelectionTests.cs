@@ -5,7 +5,6 @@ using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Documents;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Testing.Builders;
-using ViajantesTurismo.Admin.Testing.Fakes;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Documents;
@@ -23,14 +22,13 @@ public sealed class ContractDraftTemplateSelectionTests
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId));
         var store = new FakeDocumentStore();
-        var unitOfWork = new FakeUnitOfWork();
         var handler = new GenerateContractDraftCommandHandler(
             sources,
             tourData.TourStore,
             store,
-            DocumentBrandingTestData.From(DocumentDraftTestData.CreateBrandingSettings()),
+            DocumentBrandingTestData.From(DocumentBrandingTestData.CreateSettings()),
             TimeProvider.System,
-            DocumentIdempotencyTestData.Create(unitOfWork),
+            DocumentIdempotencyTestData.Create(),
             DocumentTemplateTestData.BumpedRegistry);
         var command = new GenerateContractDraftCommand(
             tourData.BookingId,
@@ -46,15 +44,15 @@ public sealed class ContractDraftTemplateSelectionTests
         if (accepted)
         {
             result.IsSuccess.ShouldBeTrue();
-            store.AddedDocuments.ShouldHaveSingleItem().TemplateVersion.ShouldBe("2");
-            unitOfWork.SaveEntitiesCallCount.ShouldBe(1);
+            store.AddedDocuments.ShouldHaveSingleItem().Latest().Origin.TemplateVersion.ShouldBe("2");
+            store.SaveCount.ShouldBe(1);
         }
         else
         {
             result.Status.ShouldBe(ResultStatus.Conflict);
             result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe(DocumentErrors.TemplateNotApproved().ErrorDetails?.Detail);
-            store.AddedLineages.ShouldBeEmpty();
-            unitOfWork.SaveEntitiesCallCount.ShouldBe(0);
+            store.AddedDocuments.ShouldBeEmpty();
+            store.SaveCount.ShouldBe(0);
             command.TakeRejectionAudit().ShouldNotBeNull().ReasonCode.ShouldBe(DocumentAuditReasonCode.StateConflict);
         }
     }
@@ -66,7 +64,7 @@ public sealed class ContractDraftTemplateSelectionTests
         var tourData = DocumentTourTestData.WithBooking(BookingStatus.Confirmed);
         var booking = ContractDraftRequiredSourceTestData.CompanionBooking(tourData);
         var sources = new ScriptedDocumentSourceQuery(DocumentBookingSourceRead.Found(booking), DtoBuilders.BuildTourDto(id: tourData.TourId));
-        var (handler, store, _) = ContractDraftRequiredSourceTestData.CreateHandler(sources, tourData);
+        var (handler, store) = ContractDraftRequiredSourceTestData.CreateHandler(sources, tourData);
 
         // Act
         var result = await handler.Handle(ContractDraftRequiredSourceTestData.CreateCommand(tourData.BookingId), TestContext.Current.CancellationToken);
@@ -74,8 +72,8 @@ public sealed class ContractDraftTemplateSelectionTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         var draft = store.AddedDocuments.ShouldHaveSingleItem();
-        draft.TemplateId.ShouldBe(DocumentTemplates.TourServiceContract.Id);
-        draft.TemplateVersion.ShouldBe(DocumentTemplates.TourServiceContract.Version);
+        draft.Latest().Origin.TemplateId.ShouldBe(DocumentTemplates.TourServiceContract.Id);
+        draft.Latest().Origin.TemplateVersion.ShouldBe(DocumentTemplates.TourServiceContract.Version);
         draft.Audience.ShouldBe(DocumentTemplates.TourServiceContract.Audience);
     }
 }

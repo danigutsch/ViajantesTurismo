@@ -27,9 +27,9 @@ public sealed class DocumentDispositionExportReplayPostgreSqlTests(PostgreSqlTes
         var laterHoldAt = purgedAt.AddMinutes(1);
         var recoveryAt = laterHoldAt + DocumentDispositionLimits.WatermarkSettlingPeriod + TimeSpan.FromMinutes(1);
         var expired = backupPoint.UtcDateTime.AddMonths(-DocumentAuditLimits.RetentionMonths - 1);
-        var first = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
-        var second = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
-        var third = DocumentDraftInfrastructureTestData.CreateLineage(expired.AddDays(-1));
+        var first = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
+        var second = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
+        var third = DocumentInfrastructureTestData.CreateDocument(backupPoint.AddMonths(-DocumentAuditLimits.RetentionMonths - 1).AddDays(-1));
         var firstDocument = first.Revisions.ShouldHaveSingleItem().Id;
         var secondDocument = second.Revisions.ShouldHaveSingleItem().Id;
         var thirdDocument = third.Revisions.ShouldHaveSingleItem().Id;
