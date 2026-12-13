@@ -13,8 +13,8 @@ jobs:
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
     permissions:
       contents: read
-    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/pr-metadata-reusable.yml@1f42894353b32fafb8809aa5fdc574084ffc8cb2
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/pr-metadata-reusable.yml@2695a303303c1e1dc698706de722d1383186c4a1
     with:
       runner: ${{ vars.CI_UBUNTU_RUNNER }}
       source-repository: danigutsch/PandaBear.SharedKernel
-      source-ref: 1f42894353b32fafb8809aa5fdc574084ffc8cb2
+      source-ref: 2695a303303c1e1dc698706de722d1383186c4a1
