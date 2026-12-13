@@ -1,6 +1,7 @@
 using SharedKernel.Testing;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Domain.PublicContent;
+using ViajantesTurismo.Catalog.Testing.Infrastructure;
 
 namespace ViajantesTurismo.Catalog.Application.Tests.Unit.Gallery;
 

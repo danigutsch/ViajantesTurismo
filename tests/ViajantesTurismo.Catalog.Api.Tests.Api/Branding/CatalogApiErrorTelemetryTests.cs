@@ -16,7 +16,7 @@ public sealed class CatalogApiErrorTelemetryTests
         store.SaveException = new IOException(secret);
         await using var factory = BrandingApiTestHost.Create(store);
         using var client = factory.CreateClient();
-        using var recorder = BrandingApiTestHost.RecordApiMetrics(factory);
+        using var recorder = BrandingApiTestHost.RecordMetrics(factory);
 
         // Act
         using var response = await BrandingManagementRequests.PutSettings(client, BrandingSettingsTestData.CreateDto(), "*");

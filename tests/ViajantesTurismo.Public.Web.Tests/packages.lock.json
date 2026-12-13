@@ -852,6 +852,12 @@
           "ViajantesTurismo.Resources": "[0.1.0-alpha.0, )"
         }
       },
+      "viajantesturismo.testing": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.MalwareScanning": "[0.1.0-alpha.1430.1, )"
+        }
+      },
       "JetBrains.Annotations": {
         "type": "CentralTransitive",
         "requested": "[2026.2.0, )",
@@ -1091,6 +1097,12 @@
         "requested": "[0.1.0-alpha.1430.1, )",
         "resolved": "0.1.0-alpha.1430.1",
         "contentHash": "mSJGltU/Er/iuWBUfBpQJQ6bZ1Gn7TLsSsJ/gZ3a9NQzTZIiuiuF6vBJABAZstzazK18w4pQmwm+fbBkFA//Uw=="
+      },
+      "PandaBear.SharedKernel.MalwareScanning": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-alpha.1430.1, )",
+        "resolved": "0.1.0-alpha.1430.1",
+        "contentHash": "E+gOLO1SXfDrVJsovElqrTSQduCVGeOMAkpFVRimcBc5WvpFLDyMg7FYsMC8uUD2OOsEY35u1I+iTW1roWsgLw=="
       },
       "PandaBear.SharedKernel.Observability": {
         "type": "CentralTransitive",

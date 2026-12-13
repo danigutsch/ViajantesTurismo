@@ -10,6 +10,7 @@ using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Contracts.IntegrationEvents.Tours;
 using ViajantesTurismo.Admin.Infrastructure;
 using ViajantesTurismo.Admin.Infrastructure.Operations;
+using ViajantesTurismo.Admin.Testing.Fakes;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure.Operations;
 
@@ -30,7 +31,7 @@ internal sealed class MessagingControlStoreScenario : IAsyncDisposable
     internal static MessagingControlStoreScenario Create()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now));
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         services.AddAdminIntegrationEventContract();
         services.AddIntegrationEvents<AdminWriteDbContext>()
             .WithOutbox()
@@ -91,9 +92,4 @@ internal sealed class MessagingControlStoreScenario : IAsyncDisposable
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await provider.DisposeAsync();
-
-    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

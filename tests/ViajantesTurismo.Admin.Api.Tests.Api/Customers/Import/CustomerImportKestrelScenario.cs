@@ -5,6 +5,7 @@ using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Testing.Fakes;
+using ViajantesTurismo.Testing;
 using ViajantesTurismo.UploadWire.Testing;
 
 namespace ViajantesTurismo.Admin.Api.Tests.Api.Customers.Import;

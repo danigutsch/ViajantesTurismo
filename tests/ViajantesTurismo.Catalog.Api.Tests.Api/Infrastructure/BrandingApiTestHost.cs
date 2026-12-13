@@ -18,12 +18,8 @@ internal static class BrandingApiTestHost
     private const string UntrustedIssuer = "https://untrusted.test";
     private const string WrongAudience = "wrong-audience";
 
-    /// <summary>Records Branding cache metrics from this test host's meter factory.</summary>
-    internal static BrandingMetricRecorder RecordBrandingMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
-        new(factory.Services.GetRequiredService<IMeterFactory>());
-
-    /// <summary>Records API metrics from this test host's meter factory.</summary>
-    internal static MeterFactoryRecorder RecordApiMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
+    /// <summary>Records measurements from this test host's meter factory.</summary>
+    internal static MeterFactoryRecorder RecordMetrics(WebApplicationFactory<CatalogApiMarker> factory) =>
         new(factory.Services.GetRequiredService<IMeterFactory>());
 
     /// <summary>Reads the routed endpoints recognized by the Catalog host.</summary>

@@ -12,7 +12,7 @@ public sealed class BrandingTests : BunitContext
 {
     private const string GeneratedLogoUri = "/api/v1/public/branding/logo/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-    private readonly FakeBrandingApiClient brandingApi = new();
+    private readonly FakeBrandingManagementClient brandingApi = new();
 
     public BrandingTests()
     {
