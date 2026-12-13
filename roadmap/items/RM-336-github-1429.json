@@ -1,0 +1,35 @@
+{
+  "$schema": "../schema/roadmap-item.schema.json",
+  "id": "RM-336",
+  "title": "Alerts: portable rule files and real routing once the stack has a production target",
+  "type": "issue",
+  "status": "proposed",
+  "order": 169,
+  "theme": "repo-operations",
+  "outcome": "GitHub issue #1429 is canonically represented from the reconciliation manifest.",
+  "scoring": {
+    "reach": 1,
+    "impact": 1,
+    "confidence": 0.1,
+    "effort": 3
+  },
+  "blockedBy": [],
+  "blocks": [],
+  "dependencies": [],
+  "tags": [],
+  "labels": [
+    "observability"
+  ],
+  "sources": [
+    {
+      "kind": "github-issue",
+      "reference": "#1429"
+    }
+  ],
+  "integrations": {
+    "github": {
+      "issue": 1429,
+      "nodeId": "I_kwDOQAEVW88AAAABbTTKRA"
+    }
+  }
+}

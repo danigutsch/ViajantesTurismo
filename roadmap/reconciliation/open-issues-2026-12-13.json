@@ -1,0 +1,79 @@
+{
+  "repository": "danigutsch/ViajantesTurismo",
+  "retrievedOn": "2026-12-13",
+  "repositoryCommit": "9bda4e7933daf072259c7ab50eb994c93614c87e",
+  "source": "GitHub GraphQL repository.issues snapshot with parent, subissue, label, and blocker metadata.",
+  "ruleVersion": "structural-parent-subissue-blocker-v1",
+  "mechanicalPriorityOverride": {
+    "approvedOn": "2026-07-16",
+    "scope": "Open issues without reviewed priority evidence.",
+    "idAllocation": "New items use the next free ID, in ascending issue-number order. An ID is never used for another item.",
+    "firstItemNumber": 332,
+    "reach": 1,
+    "impact": "1 plus direct open blockers, capped at impactCap.",
+    "impactCap": 5,
+    "confidence": 0.1,
+    "effort": {
+      "type: epic": 8,
+      "type: feature": 5,
+      "type: enabler": 3,
+      "type: docs": 2,
+      "type: chore": 2,
+      "default": 3
+    },
+    "order": "Existing reviewed orders remain first; imported work uses topological order, score descending, then canonical ID."
+  },
+  "rules": [
+    "Only an exact integrations.github.issue mapping is canonical.",
+    "A child reaches a canonical item only when its open parent chain reaches that primary issue.",
+    "An unmapped root with the type: epic label or at least two subissues requires review.",
+    "All remaining issues require human review; titles and bodies never create mappings or blockers.",
+    "Only exact GitHub blocker relationships may become canonical blockedBy and blocks links.",
+    "Only an explicit closedItemTransitions entry can move an imported open item to closed support."
+  ],
+  "snapshotDigest": "198b0b559cc21e547536e529087ad75d88947841501161e8c7c303c99097f82b",
+  "blockerEdges": [],
+  "externalBlockerEdges": [],
+  "closedItemTransitions": [],
+  "directCanonicalPrimaries": [
+    {
+      "issue": 997,
+      "roadmapItem": "RM-001"
+    },
+    {
+      "issue": 1060,
+      "roadmapItem": "RM-009"
+    }
+  ],
+  "childrenOfCanonicalPrimaries": [
+    1032,
+    1035,
+    1144,
+    1145
+  ],
+  "unmappedStructuralRoots": [
+    1113,
+    1330
+  ],
+  "needsHuman": [
+    955,
+    1090,
+    1115,
+    1118,
+    1314,
+    1320,
+    1324,
+    1429
+  ],
+  "integrity": {
+    "expectedIssueCount": 16,
+    "expectedDirectCanonicalPrimaryCount": 2,
+    "expectedChildrenOfCanonicalPrimaryCount": 4,
+    "expectedUnmappedStructuralRootCount": 2,
+    "expectedNeedsHumanCount": 8,
+    "expectedBlockerEdgeCount": 0,
+    "expectedExternalBlockerEdgeCount": 0,
+    "dispositionsAreDisjoint": true,
+    "dispositionsCoverSnapshot": true
+  }
+}

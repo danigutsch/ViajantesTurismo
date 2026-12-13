@@ -1,0 +1,38 @@
+{
+  "$schema": "../schema/roadmap-item.schema.json",
+  "id": "RM-334",
+  "parent": "RM-335",
+  "title": "FOSS compliance follow-ups: artifact attestations, code of conduct, NuGet audit level",
+  "type": "issue",
+  "status": "proposed",
+  "order": 168,
+  "theme": "repo-operations",
+  "outcome": "GitHub issue #1324 is canonically represented from the reconciliation manifest.",
+  "scoring": {
+    "reach": 1,
+    "impact": 1,
+    "confidence": 0.1,
+    "effort": 3
+  },
+  "blockedBy": [],
+  "blocks": [],
+  "dependencies": [],
+  "tags": [],
+  "labels": [
+    "deferred",
+    "documentation",
+    "security"
+  ],
+  "sources": [
+    {
+      "kind": "github-issue",
+      "reference": "#1324"
+    }
+  ],
+  "integrations": {
+    "github": {
+      "issue": 1324,
+      "nodeId": "I_kwDOQAEVW88AAAABaWMKfQ"
+    }
+  }
+}

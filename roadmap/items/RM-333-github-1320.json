@@ -1,0 +1,38 @@
+{
+  "$schema": "../schema/roadmap-item.schema.json",
+  "id": "RM-333",
+  "parent": "RM-335",
+  "title": "Select a PDF renderer and extend generated document templates",
+  "type": "feature",
+  "status": "proposed",
+  "order": 170,
+  "theme": "repo-operations",
+  "outcome": "GitHub issue #1320 is canonically represented from the reconciliation manifest.",
+  "scoring": {
+    "reach": 1,
+    "impact": 1,
+    "confidence": 0.1,
+    "effort": 5
+  },
+  "blockedBy": [],
+  "blocks": [],
+  "dependencies": [],
+  "tags": [],
+  "labels": [
+    "deferred",
+    "documentation",
+    "type: feature"
+  ],
+  "sources": [
+    {
+      "kind": "github-issue",
+      "reference": "#1320"
+    }
+  ],
+  "integrations": {
+    "github": {
+      "issue": 1320,
+      "nodeId": "I_kwDOQAEVW88AAAABaWL_Ig"
+    }
+  }
+}

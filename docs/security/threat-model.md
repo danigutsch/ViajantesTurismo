@@ -148,7 +148,8 @@ provide their own evidence.
 
 Uploaded files pass through the scanner described in the
 [upload and binary data guidelines](../UPLOAD_AND_BINARY_DATA_GUIDELINES.md).
-[Durable audit functionality](../../roadmap/items/RM-036-github-575.json) is separate from the baseline.
+Durable audit records are separate from the baseline; see the
+[records of processing](../operations/records-of-processing.md).
 Direct-API rate-limit tests alone do not prove visitor isolation through Public Web; that boundary needs
 malicious and legitimate controls across frontend replicas.
 
