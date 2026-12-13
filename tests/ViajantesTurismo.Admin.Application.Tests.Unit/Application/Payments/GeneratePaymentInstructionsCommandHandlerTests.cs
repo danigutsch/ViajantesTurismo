@@ -39,7 +39,7 @@ public sealed class GeneratePaymentInstructionsCommandHandlerTests
         revision.Id.ShouldBe(result.Value);
         revision.Status.ShouldBe(DocumentLifecycleStatus.DraftGenerated);
         var snapshot = await scenario.Snapshot(result.Value, ct);
-        snapshot.Terms.EuroAmount.ShouldBe(100m);
+        snapshot.Terms.ObligationAmount.ShouldBe(100m);
         snapshot.Terms.SettlementAmount.ShouldBe(100m);
         snapshot.Terms.AccountId.ShouldBe(account.Id);
         snapshot.Terms.AccountRevisionId.ShouldBe(account.Current.Id);

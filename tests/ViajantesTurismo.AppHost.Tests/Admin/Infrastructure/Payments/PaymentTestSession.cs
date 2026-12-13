@@ -257,8 +257,8 @@ internal sealed class PaymentTestSession : IAsyncDisposable
         var schedule = new CreatePaymentScheduleDto
         {
             ExpectedVersion = 0,
-            ObligationEuro = 100m,
-            Installments = [new PaymentInstallmentDto { EuroAmount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
+            Obligation = 100m,
+            Installments = [new PaymentInstallmentDto { Amount = 100m, DueDate = new DateOnly(2030, 1, 10) }]
         };
         var drafted = await Send(new DraftBookingPaymentScheduleCommand(bookingId, schedule, "owner", IdempotencyKey.From(name + "-draft")), ct);
         var approval = new ApproveFinancialRecordDto { ExpectedVersion = 1, Reason = FinancialReasonDto.InitialObligation, Confirmed = true };

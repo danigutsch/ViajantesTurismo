@@ -111,9 +111,9 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
         history.Version.ShouldBe(0);
         history.ObligationCurrency.ShouldBe("EUR");
         history.TermsStale.ShouldBeTrue();
-        history.ApprovedObligationEuro.ShouldBe(0m);
-        history.OutstandingEuro.ShouldBe(0m);
-        history.UnallocatedEuroCredit.ShouldBe(0m);
+        history.ApprovedObligation.ShouldBe(0m);
+        history.Outstanding.ShouldBe(0m);
+        history.UnallocatedCredit.ShouldBe(0m);
         history.Overdue.ShouldBeFalse();
         history.Schedules.ShouldBeEmpty();
         history.Receipts.ShouldBeEmpty();
@@ -140,8 +140,8 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
         // Assert
         summary.Receipts.ShouldHaveSingleItem().Reference.ShouldNotBe("receipt");
         details.Receipts.ShouldHaveSingleItem().Reference.ShouldBe("receipt");
-        details.OutstandingEuro.ShouldBe(summary.OutstandingEuro);
-        details.UnallocatedEuroCredit.ShouldBe(120m);
+        details.Outstanding.ShouldBe(summary.Outstanding);
+        details.UnallocatedCredit.ShouldBe(120m);
         await using var restarted = scenario.Open();
         var persistedAudits = await restarted.AuditCount(ct);
         persistedAudits.ShouldBe(originalAudits + 1);
@@ -164,6 +164,6 @@ public sealed class PaymentQueryPostgreSqlTests(PostgreSqlTestServerFixture fixt
         string[] operations = [.. reversals.Select(reversal => reversal.Operation).Order(StringComparer.Ordinal)];
         operations.ShouldBe(["AllocationReleased", "ApprovalWithdrawn", "ReceiptReversed", "RefundRecordCorrected"]);
         reversals.Select(reversal => reversal.ApprovedBy).Distinct().ShouldHaveSingleItem().ShouldBe("owner");
-        reversals.ShouldHaveSingleItem(reversal => reversal.Operation == "AllocationReleased").EuroAmount.ShouldBe(5m);
+        reversals.ShouldHaveSingleItem(reversal => reversal.Operation == "AllocationReleased").Amount.ShouldBe(5m);
     }
 }

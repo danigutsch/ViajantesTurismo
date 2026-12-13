@@ -34,7 +34,7 @@ public sealed class PaymentInstructionProjectionTests
         dto.MaskedRecipient.ShouldBe(account.Current.Recipient.MaskedIdentifier);
         dto.MaskedRecipient.ShouldNotContain("DE89370400440532013000", StringComparison.Ordinal);
         dto.Eligible.ShouldBeTrue();
-        dto.EuroAmount.ShouldBe(100m);
+        dto.ObligationAmount.ShouldBe(100m);
         dto.SettlementAmount.ShouldBe(100m);
         dto.SettlementCurrency.ShouldBe("EUR");
         dto.PaymentReference.ShouldBe(snapshot.Terms.Reference);

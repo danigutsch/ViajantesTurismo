@@ -37,11 +37,11 @@ internal static class PaymentCommandExamples
             nameof(RecordBookingReceiptCommand) => new RecordBookingReceiptCommand(resourceId,
                 PaymentApplicationInputs.Receipt(1, 100m, Reference, PaymentScenario.Now, []), "actor", key),
             nameof(DraftBookingPaymentScheduleCommand) => new DraftBookingPaymentScheduleCommand(resourceId,
-                new CreatePaymentScheduleDto { ExpectedVersion = 0, ObligationEuro = 100m, Installments = [] }, "actor", key),
+                new CreatePaymentScheduleDto { ExpectedVersion = 0, Obligation = 100m, Installments = [] }, "actor", key),
             nameof(DraftBookingPaymentQuoteCommand) => new DraftBookingPaymentQuoteCommand(resourceId, new CreatePaymentQuoteDto
             {
                 ExpectedVersion = 1,
-                BrlPerEuro = 6m,
+                Rate = 6m,
                 Source = "bank",
                 Reference = Reference,
                 AgreedAt = PaymentScenario.Now,
@@ -53,14 +53,14 @@ internal static class PaymentCommandExamples
                 ExpectedVersion = 1,
                 ActualSettlement = 50m,
                 OriginalCashBasis = 50m,
-                EuroCreditReversed = 0m,
-                EuroCashPayable = 50m,
+                CreditReversed = 0m,
+                AmountPayable = 50m,
                 ReversedAllocations = [],
                 Reference = Reference,
                 PerformedAt = PaymentScenario.Now
             }, "actor", key),
             nameof(DraftBookingReceiptReconciliationCommand) => new DraftBookingReceiptReconciliationCommand(resourceId, target,
-                new CreateReceiptReconciliationDto { ExpectedVersion = 1, EuroCredit = 100m, Allocations = [] }, "actor", key),
+                new CreateReceiptReconciliationDto { ExpectedVersion = 1, Credit = 100m, Allocations = [] }, "actor", key),
             nameof(UpdatePaymentAccountCommand) => new UpdatePaymentAccountCommand(resourceId,
                 new UpdatePaymentAccountDto { ExpectedVersion = 1, Label = "label", Recipient = recipient }, "actor", key),
             nameof(VerifyPaymentAccountCommand) => new VerifyPaymentAccountCommand(resourceId, new VerifyPaymentAccountDto

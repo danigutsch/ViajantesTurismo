@@ -18,13 +18,13 @@ public sealed record GetPaymentRefundDto
     {
         get; init;
     }
-    /// <summary>Gets EuroCreditReversed.</summary>
-    public required decimal EuroCreditReversed
+    /// <summary>Gets CreditReversed.</summary>
+    public required decimal CreditReversed
     {
         get; init;
     }
-    /// <summary>Gets EuroCashPayable.</summary>
-    public required decimal EuroCashPayable
+    /// <summary>Gets AmountPayable.</summary>
+    public required decimal AmountPayable
     {
         get; init;
     }

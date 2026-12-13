@@ -18,7 +18,7 @@ internal static class FinancialHistoryTestData
         FinancialApproval.Create(actorId, PaymentScenario.Now, reason, true).Value;
 
     /// <summary>Selects an exact EUR amount for an installment or allocation.</summary>
-    public static InstallmentAllocation Select(Guid targetId, decimal euroAmount) => InstallmentAllocation.Create(targetId, euroAmount).Value;
+    public static InstallmentAllocation Select(Guid targetId, decimal amount) => InstallmentAllocation.Create(targetId, amount).Value;
 
     /// <summary>Drafts and approves first terms with one installment per amount, due on consecutive days.</summary>
     public static PaymentInstallment[] ApproveSchedule(PaymentScenario scenario, params decimal[] amounts)
@@ -30,25 +30,25 @@ internal static class FinancialHistoryTestData
     }
 
     /// <summary>Drafts a quote agreed at the scenario instant and valid for one hour.</summary>
-    public static Guid DraftQuote(PaymentScenario scenario, decimal brlPerEuro, bool forRefund) =>
-        DraftQuote(scenario, brlPerEuro, forRefund, PaymentScenario.Now, PaymentScenario.Now.AddHours(1));
+    public static Guid DraftQuote(PaymentScenario scenario, decimal rate, bool forRefund) =>
+        DraftQuote(scenario, rate, forRefund, PaymentScenario.Now, PaymentScenario.Now.AddHours(1));
 
     /// <summary>Drafts a quote with explicit agreement and expiry instants, recorded at the scenario instant.</summary>
-    public static Guid DraftQuote(PaymentScenario scenario, decimal brlPerEuro, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
+    public static Guid DraftQuote(PaymentScenario scenario, decimal rate, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
     {
         var now = PaymentScenario.Now;
-        var terms = AgreedFxQuote.Create(brlPerEuro, "bank", "agreement", agreedAt, expiresAt, now).Value;
+        var terms = AgreedFxQuote.Create(rate, "bank", "agreement", agreedAt, expiresAt, now).Value;
         return scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.Booking.FinancialHistory?.Version ?? 0, terms, forRefund, "owner", now).Value;
     }
 
     /// <summary>Drafts and approves a quote agreed at the scenario instant and valid for one hour.</summary>
-    public static Guid ApproveQuote(PaymentScenario scenario, decimal brlPerEuro, bool forRefund) =>
-        ApproveQuote(scenario, brlPerEuro, forRefund, PaymentScenario.Now, PaymentScenario.Now.AddHours(1));
+    public static Guid ApproveQuote(PaymentScenario scenario, decimal rate, bool forRefund) =>
+        ApproveQuote(scenario, rate, forRefund, PaymentScenario.Now, PaymentScenario.Now.AddHours(1));
 
     /// <summary>Drafts and approves a quote with explicit agreement and expiry instants.</summary>
-    public static Guid ApproveQuote(PaymentScenario scenario, decimal brlPerEuro, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
+    public static Guid ApproveQuote(PaymentScenario scenario, decimal rate, bool forRefund, DateTimeOffset agreedAt, DateTimeOffset expiresAt)
     {
-        var quote = DraftQuote(scenario, brlPerEuro, forRefund, agreedAt, expiresAt);
+        var quote = DraftQuote(scenario, rate, forRefund, agreedAt, expiresAt);
         scenario.Tour.ApproveBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, quote, Approval(FinancialReason.QuoteAgreed), TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return quote;
     }
@@ -63,22 +63,22 @@ internal static class FinancialHistoryTestData
             BusinessDate, settledAt, PaymentMethod.BankTransfer, "brl-receipt", [Select(installment.Id, proposedEuro)], "owner", PaymentScenario.Now, BusinessDate).Value;
 
     /// <summary>Drafts a reconciliation crediting EUR to a receipt with the given allocations.</summary>
-    public static Guid DraftReconciliation(PaymentScenario scenario, Guid receipt, decimal euroCredit, Guid? quote, params InstallmentAllocation[] allocations) =>
-        scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, euroCredit, quote, allocations, "owner", PaymentScenario.Now).Value;
+    public static Guid DraftReconciliation(PaymentScenario scenario, Guid receipt, decimal credit, Guid? quote, params InstallmentAllocation[] allocations) =>
+        scenario.Tour.DraftBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, receipt, credit, quote, allocations, "owner", PaymentScenario.Now).Value;
 
     /// <summary>Drafts and approves a reconciliation as a mismatched receipt.</summary>
-    public static Guid Reconcile(PaymentScenario scenario, Guid receipt, decimal euroCredit, Guid? quote, params InstallmentAllocation[] allocations)
+    public static Guid Reconcile(PaymentScenario scenario, Guid receipt, decimal credit, Guid? quote, params InstallmentAllocation[] allocations)
     {
-        var reconciliation = DraftReconciliation(scenario, receipt, euroCredit, quote, allocations);
+        var reconciliation = DraftReconciliation(scenario, receipt, credit, quote, allocations);
         scenario.Tour.ApproveBookingReceiptReconciliation(scenario.Booking.Id, scenario.History.Version, reconciliation,
             Approval(FinancialReason.MismatchedReceipt), TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return reconciliation;
     }
 
     /// <summary>Drafts and approves a EUR refund of a receipt without reversing allocations.</summary>
-    public static Guid ApproveEuroRefund(PaymentScenario scenario, Guid receipt, decimal cash, decimal euroCreditReversed, params InstallmentAllocation[] reversed)
+    public static Guid ApproveEuroRefund(PaymentScenario scenario, Guid receipt, decimal cash, decimal creditReversed, params InstallmentAllocation[] reversed)
     {
-        var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, cash, euroCreditReversed, cash, null,
+        var refund = scenario.Tour.DraftBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, receipt, cash, creditReversed, cash, null,
             reversed, "refund", PaymentScenario.Now, "owner", PaymentScenario.Now).Value;
         scenario.Tour.ApproveBookingPaymentRefund(scenario.Booking.Id, scenario.History.Version, refund, Approval(FinancialReason.RefundPerformed), TestStaffing.SoleAdmin).IsSuccess.ShouldBeTrue();
         return refund;

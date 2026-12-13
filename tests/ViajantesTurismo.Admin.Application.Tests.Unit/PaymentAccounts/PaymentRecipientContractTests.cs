@@ -194,8 +194,8 @@ public sealed class PaymentRecipientContractTests
         var missingInstallments = FinancialMappings.Installments(null);
         var nullAllocation = FinancialMappings.Allocations([null!]);
         var nullInstallment = FinancialMappings.Installments([null!]);
-        var invalidAllocation = FinancialMappings.Allocations([new InstallmentAllocationDto { TargetId = Guid.Empty, EuroAmount = 10m }]);
-        var invalidInstallment = FinancialMappings.Installments([new PaymentInstallmentDto { EuroAmount = -1m, DueDate = new DateOnly(2030, 1, 5) }]);
+        var invalidAllocation = FinancialMappings.Allocations([new InstallmentAllocationDto { TargetId = Guid.Empty, Amount = 10m }]);
+        var invalidInstallment = FinancialMappings.Installments([new PaymentInstallmentDto { Amount = -1m, DueDate = new DateOnly(2030, 1, 5) }]);
 
         // Assert
         missingAllocations.IsFailure.ShouldBeTrue();

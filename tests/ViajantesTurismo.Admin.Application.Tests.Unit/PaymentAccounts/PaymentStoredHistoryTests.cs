@@ -18,8 +18,8 @@ public sealed class PaymentStoredHistoryTests
 
         // Assert
         restored.IsSuccess.ShouldBeTrue();
-        restored.Value.OutstandingEuro.ShouldBe(45m);
-        restored.Value.UnallocatedEuroCredit.ShouldBe(65m);
+        restored.Value.Outstanding.ShouldBe(45m);
+        restored.Value.UnallocatedCredit.ShouldBe(65m);
         restored.Value.IsReceiptReversed(state.Receipts[1].Id).ShouldBeTrue();
         restored.Value.IsRefundCorrected(state.Refunds[0].Id).ShouldBeTrue();
     }
@@ -98,7 +98,7 @@ public sealed class PaymentStoredHistoryTests
             "duplicate-id" => state with { Quotes = [state.Quotes[0] with { Id = state.Schedules[0].Id }] },
             "schedule-order" => state with { Schedules = [state.Schedules[0] with { Number = 2 }] },
             "schedule-approval-reason" => state with { Schedules = [state.Schedules[0] with { Approval = state.Schedules[0].Approval.ShouldNotBeNull() with { Reason = FinancialReason.QuoteAgreed } }] },
-            "quote-rate" => state with { Quotes = [state.Quotes[0] with { BrlPerEuro = -1m }] },
+            "quote-rate" => state with { Quotes = [state.Quotes[0] with { Rate = -1m }] },
             "quote-creator" => state with { Quotes = [state.Quotes[0] with { CreatedBy = "" }] },
             "quote-approval" => state with { Quotes = [state.Quotes[0] with { Approval = state.Quotes[0].Approval.ShouldNotBeNull() with { Reason = FinancialReason.InitialObligation } }] },
             "receipt-fees" => state with { Receipts = [state.Receipts[0] with { Fees = 121m }, state.Receipts[1]] },
@@ -106,17 +106,17 @@ public sealed class PaymentStoredHistoryTests
             "receipt-time" => state with { Receipts = [state.Receipts[0] with { SettledAt = PaymentScenario.Now.AddHours(1) }, state.Receipts[1]] },
             "receipt-reference" => state with { Receipts = [state.Receipts[0] with { Reference = "" }, state.Receipts[1]] },
             "reconciliation-receipt" => state with { Reconciliations = [state.Reconciliations[0] with { ReceiptId = Guid.CreateVersion7() }] },
-            "reconciliation-credit" => state with { Reconciliations = [state.Reconciliations[0] with { EuroCredit = 10m }] },
+            "reconciliation-credit" => state with { Reconciliations = [state.Reconciliations[0] with { Credit = 10m }] },
             "reconciliation-target" => state with { Reconciliations = [state.Reconciliations[0] with { Allocations = [new PaymentSelectionState(Guid.CreateVersion7(), 10m)] }] },
             "reconciliation-currency" => state with { Reconciliations = [state.Reconciliations[0] with { QuoteId = state.Quotes[0].Id }] },
-            "allocation-credit" => state with { Allocations = [state.Allocations[0] with { EuroAmount = -1m }] },
+            "allocation-credit" => state with { Allocations = [state.Allocations[0] with { Amount = -1m }] },
             "allocation-target" => state with { Allocations = [state.Allocations[0] with { InstallmentId = Guid.CreateVersion7() }] },
             "release-target" => state with { Releases = [state.Releases[0] with { AllocationId = Guid.CreateVersion7() }] },
-            "release-credit" => state with { Releases = [state.Releases[0] with { EuroAmount = 1000m }] },
+            "release-credit" => state with { Releases = [state.Releases[0] with { Amount = 1000m }] },
             "refund-receipt" => state with { Refunds = [state.Refunds[0] with { ReceiptId = Guid.CreateVersion7() }] },
             "refund-fx" => state with { Refunds = [state.Refunds[0] with { FxDifference = 1m }] },
             "refund-date" => state with { Refunds = [state.Refunds[0] with { PerformedAt = PaymentScenario.Now.AddHours(1) }] },
-            "refund-credit" => state with { Refunds = [state.Refunds[0] with { EuroCreditReversed = 1m }] },
+            "refund-credit" => state with { Refunds = [state.Refunds[0] with { CreditReversed = 1m }] },
             "refund-currency" => state with { Refunds = [state.Refunds[0] with { QuoteId = state.Quotes[0].Id }] },
             "refund-target" => state with { Refunds = [state.Refunds[0] with { ReversedAllocations = [new PaymentSelectionState(Guid.CreateVersion7(), 10m)] }] },
             "correction-target" => state with { RefundCorrections = [state.RefundCorrections[0] with { RefundId = Guid.CreateVersion7() }] },

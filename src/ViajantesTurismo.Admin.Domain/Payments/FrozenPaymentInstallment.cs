@@ -12,7 +12,7 @@ public sealed class FrozenPaymentInstallment : ValueObject
     /// <summary>Gets the civil calendar due date.</summary>
     public DateOnly DueDate => _state.DueDate;
     /// <summary>Gets the selected outstanding EUR amount.</summary>
-    public decimal EuroAmount => _state.EuroAmount;
+    public decimal ObligationAmount => _state.ObligationAmount;
     /// <summary>Gets the exact settlement cents assigned to this installment.</summary>
     public decimal SettlementAmount => _state.SettlementAmount;
     /// <summary>Gets the explicit difference from independently rounding this installment away from zero.</summary>

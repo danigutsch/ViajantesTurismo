@@ -17,11 +17,11 @@ public sealed partial class Finances
     private IReadOnlyList<GetPaymentQuoteDto> SettlementQuotes => _choices?.SettlementQuoteChoices ?? [];
     private IReadOnlyList<GetPaymentQuoteDto> RefundQuotes => _choices?.RefundQuoteChoices ?? [];
     private IReadOnlyList<PaymentTargetChoice> InstallmentChoices => _choices?.ApprovedInstallmentChoices
-        .Select(item => new PaymentTargetChoice(item.Id, $"{item.DueDate}: {item.OutstandingEuro} EUR outstanding ({item.Id})")).ToArray() ?? [];
+        .Select(item => new PaymentTargetChoice(item.Id, $"{item.DueDate}: {item.Outstanding} EUR outstanding ({item.Id})")).ToArray() ?? [];
     private IReadOnlyList<PaymentTargetChoice> ReceiptInstallmentChoices => _choices?.ProposedInstallmentChoices
-        .Select(item => new PaymentTargetChoice(item.Id, $"{item.DueDate}: {item.EuroAmount} EUR proposed terms ({item.Id})")).ToArray() ?? [];
+        .Select(item => new PaymentTargetChoice(item.Id, $"{item.DueDate}: {item.Amount} EUR proposed terms ({item.Id})")).ToArray() ?? [];
     private IReadOnlyList<PaymentTargetChoice> AllocationChoices => _choices?.ActiveAllocationChoices
-        .Select(item => new PaymentTargetChoice(item.Id, $"Receipt {item.ReceiptId}: {item.ActiveEuroCredit} EUR ({item.Id})")).ToArray() ?? [];
+        .Select(item => new PaymentTargetChoice(item.Id, $"Receipt {item.ReceiptId}: {item.ActiveCredit} EUR ({item.Id})")).ToArray() ?? [];
     private bool RequiresAttention(Guid id) => _attention.Contains(id);
 
     private BookingFinancialPageWindowDto? Window(BookingFinancialSection section, Guid? parentId = null) =>

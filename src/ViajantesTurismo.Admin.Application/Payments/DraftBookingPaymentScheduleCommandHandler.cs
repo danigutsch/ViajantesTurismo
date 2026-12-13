@@ -23,7 +23,7 @@ public sealed class DraftBookingPaymentScheduleCommandHandler(BookingPaymentOper
         return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
-            return Task.FromResult(tour.DraftBookingPaymentSchedule(command.BookingId, input.ExpectedVersion, input.ObligationEuro, installments.Value, command.ActorId, now));
+            return Task.FromResult(tour.DraftBookingPaymentSchedule(command.BookingId, input.ExpectedVersion, input.Obligation, installments.Value, command.ActorId, now));
         }, ct);
     }
 }

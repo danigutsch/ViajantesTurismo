@@ -3011,7 +3011,7 @@
           "accountRevisionId",
           "maskedRecipient",
           "eligible",
-          "euroAmount",
+          "obligationAmount",
           "settlementAmount",
           "settlementCurrency",
           "paymentReference",
@@ -3045,7 +3045,7 @@
           "eligible": {
             "type": "boolean"
           },
-          "euroAmount": {
+          "obligationAmount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",

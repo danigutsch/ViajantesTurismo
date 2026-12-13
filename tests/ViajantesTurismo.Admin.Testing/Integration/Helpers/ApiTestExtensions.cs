@@ -284,8 +284,8 @@ public static class ApiTestExtensions
         var draft = Confirm(await payments.DraftSchedule(bookingId, new CreatePaymentScheduleDto
         {
             ExpectedVersion = history.Version,
-            ObligationEuro = booking.TotalPrice,
-            Installments = [new PaymentInstallmentDto { EuroAmount = booking.TotalPrice, DueDate = today }]
+            Obligation = booking.TotalPrice,
+            Installments = [new PaymentInstallmentDto { Amount = booking.TotalPrice, DueDate = today }]
         }, Guid.CreateVersion7().ToString("N"), CancellationToken.None));
         history = await Read();
         Confirm(await payments.ApproveSchedule(bookingId, draft.ResourceId, new ApproveFinancialRecordDto
@@ -296,7 +296,7 @@ public static class ApiTestExtensions
         }, Guid.CreateVersion7().ToString("N"), CancellationToken.None));
         history = await Read();
         var installment = history.Schedules.Single(schedule => schedule.Id == draft.ResourceId).Installments.Single();
-        InstallmentAllocationDto[] allocations = [new() { TargetId = installment.Id, EuroAmount = amount }];
+        InstallmentAllocationDto[] allocations = [new() { TargetId = installment.Id, Amount = amount }];
         var receipt = Confirm(await payments.RecordReceipt(bookingId, new CreateBookingReceiptDto
         {
             ExpectedVersion = history.Version,
@@ -312,7 +312,7 @@ public static class ApiTestExtensions
         var reconciliation = Confirm(await payments.DraftReconciliation(bookingId, receipt.ResourceId, new CreateReceiptReconciliationDto
         {
             ExpectedVersion = history.Version,
-            EuroCredit = amount,
+            Credit = amount,
             Allocations = allocations
         }, Guid.CreateVersion7().ToString("N"), CancellationToken.None));
         history = await Read();

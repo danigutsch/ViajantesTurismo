@@ -4,7 +4,7 @@ namespace ViajantesTurismo.Management.Web.Components.Pages.Payments;
 internal sealed class PaymentScheduleFormModel
 {
     /// <summary>Total amount owed, in euros.</summary>
-    public decimal ObligationEuro
+    public decimal Obligation
     {
         get; set;
     }

@@ -34,7 +34,7 @@ public sealed record GetPaymentInstructionDto
         get; init;
     }
     /// <summary>Gets the selected EUR amount.</summary>
-    public required decimal EuroAmount
+    public required decimal ObligationAmount
     {
         get; init;
     }

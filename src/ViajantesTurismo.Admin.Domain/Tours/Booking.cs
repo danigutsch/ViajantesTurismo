@@ -204,12 +204,12 @@ public sealed partial class Booking : IEntity<Guid>
     /// <summary>
     /// The total amount paid so far.
     /// </summary>
-    public decimal AmountPaid => FinancialHistory?.AllocatedEuroCredit ?? 0m;
+    public decimal AmountPaid => FinancialHistory?.AllocatedCredit ?? 0m;
 
     /// <summary>
     /// The remaining balance to be paid.
     /// </summary>
-    public decimal RemainingBalance => FinancialHistory?.OutstandingEuro ?? 0m;
+    public decimal RemainingBalance => FinancialHistory?.Outstanding ?? 0m;
 
     /// <summary>Gets protected, immutable financial history loaded through the Tour aggregate.</summary>
     public BookingFinancialHistory? FinancialHistory

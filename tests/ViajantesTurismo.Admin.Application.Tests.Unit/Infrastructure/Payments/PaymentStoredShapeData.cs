@@ -51,7 +51,7 @@ internal static class PaymentStoredShapeData
           "Quotes": [
             {
               "Id": "00000000-0000-0000-0000-000000000020",
-              "BrlPerEuro": 6.25,
+              "Rate": 6.25,
               "Source": "bank",
               "Reference": "quote-ref",
               "AgreedAt": "2026-08-01T12:30:00+00:00",
@@ -74,17 +74,17 @@ internal static class PaymentStoredShapeData
               "Reference": "receipt-ref",
               "CreatedBy": "creator",
               "CreatedAt": "2026-08-01T12:30:00+00:00",
-              "ProposedAllocations": [ { "TargetId": "00000000-0000-0000-0000-000000000011", "EuroAmount": 100.50 } ]
+              "ProposedAllocations": [ { "TargetId": "00000000-0000-0000-0000-000000000011", "Amount": 100.50 } ]
             }
           ],
           "Reconciliations": [
             {
               "Id": "00000000-0000-0000-0000-000000000040",
               "ReceiptId": "00000000-0000-0000-0000-000000000030",
-              "EuroCredit": 100.50,
+              "Credit": 100.50,
               "QuoteId": "00000000-0000-0000-0000-000000000020",
               "InstructionId": "00000000-0000-0000-0000-000000000041",
-              "Allocations": [ { "TargetId": "00000000-0000-0000-0000-000000000011", "EuroAmount": 90 } ],
+              "Allocations": [ { "TargetId": "00000000-0000-0000-0000-000000000011", "Amount": 90 } ],
               "CreatedBy": "creator",
               "CreatedAt": "2026-08-01T12:30:00+00:00",
               "Approval": null
@@ -95,7 +95,7 @@ internal static class PaymentStoredShapeData
               "Id": "00000000-0000-0000-0000-000000000050",
               "ReceiptId": "00000000-0000-0000-0000-000000000030",
               "InstallmentId": "00000000-0000-0000-0000-000000000011",
-              "EuroAmount": 90,
+              "Amount": 90,
               "CreatedBy": "creator",
               "CreatedAt": "2026-08-01T12:30:00+00:00"
             }
@@ -104,7 +104,7 @@ internal static class PaymentStoredShapeData
             {
               "Id": "00000000-0000-0000-0000-000000000060",
               "AllocationId": "00000000-0000-0000-0000-000000000050",
-              "EuroAmount": 5,
+              "Amount": 5,
               "Approval": { "ActorId": "approver", "ApprovedAt": "2026-08-01T12:30:00+00:00", "Reason": 4, "ActiveStaffCount": 2 }
             }
           ],
@@ -113,12 +113,12 @@ internal static class PaymentStoredShapeData
               "Id": "00000000-0000-0000-0000-000000000070",
               "ReceiptId": "00000000-0000-0000-0000-000000000030",
               "OriginalCashBasis": 62.50,
-              "EuroCreditReversed": 10,
-              "EuroCashPayable": 10,
+              "CreditReversed": 10,
+              "AmountPayable": 10,
               "ActualSettlement": 62.51,
               "FxDifference": 0.01,
               "QuoteId": "00000000-0000-0000-0000-000000000020",
-              "ReversedAllocations": [ { "TargetId": "00000000-0000-0000-0000-000000000050", "EuroAmount": 10 } ],
+              "ReversedAllocations": [ { "TargetId": "00000000-0000-0000-0000-000000000050", "Amount": 10 } ],
               "Reference": "refund-ref",
               "PerformedAt": "2026-08-01T12:30:00+00:00",
               "CreatedBy": "creator",
@@ -229,7 +229,7 @@ internal static class PaymentStoredShapeData
             "QuoteId": "00000000-0000-0000-0000-000000000020",
             "Quote": {
               "Id": "00000000-0000-0000-0000-000000000020",
-              "BrlPerEuro": 6.25,
+              "Rate": 6.25,
               "Source": "bank",
               "Reference": "quote-ref",
               "AgreedAt": "2026-08-01T12:30:00+00:00",
@@ -243,12 +243,12 @@ internal static class PaymentStoredShapeData
               {
                 "InstallmentId": "00000000-0000-0000-0000-000000000011",
                 "DueDate": "2026-09-15",
-                "EuroAmount": 100.50,
+                "ObligationAmount": 100.50,
                 "SettlementAmount": 628.13,
                 "RoundingAdjustment": 0.01
               }
             ],
-            "EuroAmount": 100.50,
+            "ObligationAmount": 100.50,
             "SettlementAmount": 628.13,
             "Reference": "instruction-ref",
             "CreatedAt": "2026-08-01T12:30:00+00:00"

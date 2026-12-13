@@ -85,9 +85,9 @@ internal static class PaymentPageData
             {
                 ["id"] = FormattableString.Invariant($"{index:X8}-5555-5555-5555-555555555555"),
                 ["dueDate"] = "2030-01-10",
-                ["euroAmount"] = 5,
-                ["allocatedEuro"] = eligible ? 0 : 5,
-                ["outstandingEuro"] = eligible ? 5 : 0,
+                ["amount"] = 5,
+                ["allocated"] = eligible ? 0 : 5,
+                ["outstanding"] = eligible ? 5 : 0,
             });
         }
 
@@ -271,17 +271,17 @@ internal static class PaymentPageData
           "version": 12,
           "obligationCurrency": "EUR",
           "termsStale": false,
-          "approvedObligationEuro": 100,
-          "outstandingEuro": 50,
-          "unallocatedEuroCredit": 70,
+          "approvedObligation": 100,
+          "outstanding": 50,
+          "unallocatedCredit": 70,
           "businessDate": "2030-01-05",
           "overdue": false,
           "schedules": [
             {
               "id": "00000006-1111-1111-1111-111111111111",
               "revision": 1,
-              "obligationEuro": 100,
-              "bookingPriceEuro": 100,
+              "obligation": 100,
+              "bookingPrice": 100,
               "status": 1,
               "approvalWithdrawn": false,
               "approval": {
@@ -295,18 +295,18 @@ internal static class PaymentPageData
               "installments": [
                 {
                   "id": "00000005-1111-1111-1111-111111111111",
-                  "euroAmount": 100,
+                  "amount": 100,
                   "dueDate": "2030-01-10",
-                  "allocatedEuro": 50,
-                  "outstandingEuro": 50
+                  "allocated": 50,
+                  "outstanding": 50
                 }
               ]
             },
             {
               "id": "00000007-1111-1111-1111-111111111111",
               "revision": 2,
-              "obligationEuro": 100,
-              "bookingPriceEuro": 100,
+              "obligation": 100,
+              "bookingPrice": 100,
               "status": 0,
               "approvalWithdrawn": false,
               "approval": {
@@ -320,10 +320,10 @@ internal static class PaymentPageData
               "installments": [
                 {
                   "id": "00000021-1111-1111-1111-111111111111",
-                  "euroAmount": 100,
+                  "amount": 100,
                   "dueDate": "2030-01-10",
-                  "allocatedEuro": 50,
-                  "outstandingEuro": 50
+                  "allocated": 50,
+                  "outstanding": 50
                 }
               ]
             }
@@ -331,7 +331,7 @@ internal static class PaymentPageData
           "quotes": [
             {
               "id": "00000008-1111-1111-1111-111111111111",
-              "brlPerEuro": 5,
+              "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
               "agreedAt": "2030-01-05T12:00:00Z",
@@ -349,7 +349,7 @@ internal static class PaymentPageData
             },
             {
               "id": "00000009-1111-1111-1111-111111111111",
-              "brlPerEuro": 5,
+              "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
               "agreedAt": "2030-01-05T12:00:00Z",
@@ -367,7 +367,7 @@ internal static class PaymentPageData
             },
             {
               "id": "00000010-1111-1111-1111-111111111111",
-              "brlPerEuro": 5,
+              "rate": 5,
               "source": "Agreed bank quote",
               "reference": "masked",
               "agreedAt": "2030-01-05T12:00:00Z",
@@ -399,8 +399,8 @@ internal static class PaymentPageData
               "method": 3,
               "reversed": false,
               "pendingReconciliation": false,
-              "approvedEuroCredit": 120,
-              "unallocatedEuroCredit": 70,
+              "approvedCredit": 120,
+              "unallocatedCredit": 70,
               "unallocatedCashCredit": 0,
               "refundableCashBasis": 120,
               "settlementDifference": 0
@@ -419,8 +419,8 @@ internal static class PaymentPageData
               "method": 3,
               "reversed": false,
               "pendingReconciliation": true,
-              "approvedEuroCredit": 120,
-              "unallocatedEuroCredit": 70,
+              "approvedCredit": 120,
+              "unallocatedCredit": 70,
               "unallocatedCashCredit": 0,
               "refundableCashBasis": 120,
               "settlementDifference": 0
@@ -430,7 +430,7 @@ internal static class PaymentPageData
             {
               "id": "00000013-1111-1111-1111-111111111111",
               "receiptId": "00000011-1111-1111-1111-111111111111",
-              "euroCredit": 120,
+              "credit": 120,
               "allocations": [],
               "approval": {
                 "createdBy": "other-admin",
@@ -447,8 +447,8 @@ internal static class PaymentPageData
               "id": "00000016-1111-1111-1111-111111111111",
               "receiptId": "00000011-1111-1111-1111-111111111111",
               "installmentId": "00000005-1111-1111-1111-111111111111",
-              "originalEuroCredit": 50,
-              "activeEuroCredit": 50
+              "originalCredit": 50,
+              "activeCredit": 50
             }
           ],
           "refunds": [
@@ -456,8 +456,8 @@ internal static class PaymentPageData
               "id": "00000014-1111-1111-1111-111111111111",
               "receiptId": "00000011-1111-1111-1111-111111111111",
               "originalCashBasis": 10,
-              "euroCreditReversed": 10,
-              "euroCashPayable": 10,
+              "creditReversed": 10,
+              "amountPayable": 10,
               "actualSettlement": 10,
               "fxDifference": 0,
               "reference": "masked",
@@ -477,8 +477,8 @@ internal static class PaymentPageData
               "id": "00000015-1111-1111-1111-111111111111",
               "receiptId": "00000011-1111-1111-1111-111111111111",
               "originalCashBasis": 10,
-              "euroCreditReversed": 10,
-              "euroCashPayable": 10,
+              "creditReversed": 10,
+              "amountPayable": 10,
               "actualSettlement": 10,
               "fxDifference": 0,
               "reference": "masked",
@@ -506,7 +506,7 @@ internal static class PaymentPageData
               "allocationIds": [
                 "00000016-1111-1111-1111-111111111111"
               ],
-              "euroAmount": 10
+              "amount": 10
             }
           ],
           "reviews": [
@@ -542,7 +542,7 @@ internal static class PaymentPageData
           "accountRevisionId": "00000002-1111-1111-1111-111111111111",
           "maskedRecipient": "DE…3000",
           "eligible": true,
-          "euroAmount": 50,
+          "obligationAmount": 50,
           "settlementAmount": 50,
           "settlementCurrency": "EUR",
           "paymentReference": "VT-EVIDENCE",

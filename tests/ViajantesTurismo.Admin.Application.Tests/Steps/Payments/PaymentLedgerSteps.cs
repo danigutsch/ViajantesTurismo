@@ -84,7 +84,7 @@ public sealed class PaymentLedgerSteps(TourContext tourContext, BookingContext b
     public void ThenTheApprovedCreditIs(decimal amount) => bookingContext.Booking.AmountPaid.ShouldBe(amount);
 
     [Then("the unapplied EUR customer credit is {decimal}")]
-    public void ThenTheUnappliedCreditIs(decimal amount) => History.UnallocatedEuroCredit.ShouldBe(amount);
+    public void ThenTheUnappliedCreditIs(decimal amount) => History.UnallocatedCredit.ShouldBe(amount);
 
     [Then("the schedule is visibly self approved")]
     public void ThenTheScheduleIsSelfApproved()

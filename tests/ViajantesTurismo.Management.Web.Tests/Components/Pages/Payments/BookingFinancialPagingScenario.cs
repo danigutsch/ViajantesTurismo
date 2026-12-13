@@ -172,12 +172,12 @@ internal sealed class BookingFinancialPagingScenario : IDisposable
                     ? new JsonArray([.. Enumerable.Range(1, ReconciliationSelectionPageSize).Select(index => new JsonObject
                     {
                         ["targetId"] = new Guid(index, 0, 0, new byte[8]),
-                        ["euroAmount"] = 2
+                        ["amount"] = 2
                     })])
-                    : new JsonArray(new JsonObject { ["targetId"] = id, ["euroAmount"] = 2 });
+                    : new JsonArray(new JsonObject { ["targetId"] = id, ["amount"] = 2 });
                 break;
             case BookingFinancialSection.RefundSelections:
-                item["reversedAllocations"] = new JsonArray(new JsonObject { ["targetId"] = id, ["euroAmount"] = 2 });
+                item["reversedAllocations"] = new JsonArray(new JsonObject { ["targetId"] = id, ["amount"] = 2 });
                 break;
             case BookingFinancialSection.ReversalLinks:
                 item["allocationIds"] = new JsonArray(JsonValue.Create(id));

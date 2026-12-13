@@ -21,7 +21,7 @@ public sealed record GetBookingDto
         get; init;
     }
     /// <summary>Gets the approved EUR obligation independently of the booking-price snapshot.</summary>
-    public decimal? ApprovedObligationEuro
+    public decimal? ApprovedObligation
     {
         get; init;
     }

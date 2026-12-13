@@ -150,7 +150,7 @@ public sealed partial class Finances : IDisposable
 
     private void SelectReconciliation(GetReceiptReconciliationDto reconciliation)
     {
-        var summary = $"Approve the full reconciliation for receipt {reconciliation.ReceiptId}, crediting {reconciliation.EuroCredit} EUR";
+        var summary = $"Approve the full reconciliation for receipt {reconciliation.ReceiptId}, crediting {reconciliation.Credit} EUR";
         if (Window(BookingFinancialSection.ReconciliationSelections, reconciliation.Id) is { } window)
         {
             summary += $". The total number of allocations across all pages is {window.TotalCount}";
@@ -178,14 +178,14 @@ public sealed partial class Finances : IDisposable
         _confirmed = false;
     }
     private static DateTimeOffset Utc(DateTime? value) => value is { } date ? new(DateTime.SpecifyKind(date, DateTimeKind.Utc)) : default;
-    private static InstallmentAllocationDto[] Selections(IEnumerable<PaymentAllocationFormRow> rows) => [.. rows.Select(row => new InstallmentAllocationDto { TargetId = row.TargetId, EuroAmount = row.EuroAmount })];
+    private static InstallmentAllocationDto[] Selections(IEnumerable<PaymentAllocationFormRow> rows) => [.. rows.Select(row => new InstallmentAllocationDto { TargetId = row.TargetId, Amount = row.Amount })];
     private async Task SaveSchedule()
     {
         var input = new CreatePaymentScheduleDto
         {
             ExpectedVersion = Version,
-            ObligationEuro = _schedule.ObligationEuro,
-            Installments = [.. _schedule.Installments.Select(row => new PaymentInstallmentDto { EuroAmount = row.EuroAmount, DueDate = row.DueDate })]
+            Obligation = _schedule.Obligation,
+            Installments = [.. _schedule.Installments.Select(row => new PaymentInstallmentDto { Amount = row.Amount, DueDate = row.DueDate })]
         };
         await Submit("saving schedule draft", new("The schedule draft was saved. It is not approved yet.", () => _schedule = new()), (key, ct) => PaymentsApi.DraftSchedule(BookingId, input, key, ct));
     }
@@ -194,7 +194,7 @@ public sealed partial class Finances : IDisposable
         var input = new CreatePaymentQuoteDto
         {
             ExpectedVersion = Version,
-            BrlPerEuro = _quote.BrlPerEuro,
+            Rate = _quote.Rate,
             Source = _quote.Source,
             Reference = _quote.Reference,
             AgreedAt = Utc(_quote.AgreedAtUtc),
@@ -230,7 +230,7 @@ public sealed partial class Finances : IDisposable
         var input = new CreateReceiptReconciliationDto
         {
             ExpectedVersion = Version,
-            EuroCredit = _reconciliation.EuroCredit,
+            Credit = _reconciliation.Credit,
             QuoteId = _reconciliation.QuoteId,
             InstructionId = _instructionId.Length == 0 ? null : Guid.Parse(_instructionId),
             Allocations = Selections(_reconciliation.Allocations)
@@ -249,8 +249,8 @@ public sealed partial class Finances : IDisposable
             ExpectedVersion = Version,
             ActualSettlement = _refund.ActualSettlement,
             OriginalCashBasis = _refund.OriginalCashBasis,
-            EuroCreditReversed = _refund.EuroCreditReversed,
-            EuroCashPayable = _refund.EuroCashPayable,
+            CreditReversed = _refund.CreditReversed,
+            AmountPayable = _refund.AmountPayable,
             RefundQuoteId = _refund.RefundQuoteId,
             ReversedAllocations = Selections(_refund.Allocations),
             Reference = _refund.Reference,

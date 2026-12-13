@@ -18,13 +18,13 @@ public sealed record GetPaymentAllocationDto
     {
         get; init;
     }
-    /// <summary>Gets OriginalEuroCredit.</summary>
-    public required decimal OriginalEuroCredit
+    /// <summary>Gets OriginalCredit.</summary>
+    public required decimal OriginalCredit
     {
         get; init;
     }
-    /// <summary>Gets ActiveEuroCredit.</summary>
-    public required decimal ActiveEuroCredit
+    /// <summary>Gets ActiveCredit.</summary>
+    public required decimal ActiveCredit
     {
         get; init;
     }

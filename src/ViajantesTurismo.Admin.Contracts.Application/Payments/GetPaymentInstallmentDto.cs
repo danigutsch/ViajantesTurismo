@@ -8,8 +8,8 @@ public sealed record GetPaymentInstallmentDto
     {
         get; init;
     }
-    /// <summary>Gets EuroAmount.</summary>
-    public required decimal EuroAmount
+    /// <summary>Gets Amount.</summary>
+    public required decimal Amount
     {
         get; init;
     }
@@ -18,13 +18,13 @@ public sealed record GetPaymentInstallmentDto
     {
         get; init;
     }
-    /// <summary>Gets AllocatedEuro.</summary>
-    public required decimal AllocatedEuro
+    /// <summary>Gets Allocated.</summary>
+    public required decimal Allocated
     {
         get; init;
     }
-    /// <summary>Gets OutstandingEuro.</summary>
-    public required decimal OutstandingEuro
+    /// <summary>Gets Outstanding.</summary>
+    public required decimal Outstanding
     {
         get; init;
     }

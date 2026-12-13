@@ -333,7 +333,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             AccountRevisionId = snapshot.Terms.AccountRevisionId,
             MaskedRecipient = snapshot.Recipient.MaskedIdentifier,
             Eligible = !instruction.IsRetired && await Eligible(snapshot, await tours.GetByBookingId(snapshot.Terms.BookingId, ct), ct),
-            EuroAmount = snapshot.Terms.EuroAmount,
+            ObligationAmount = snapshot.Terms.ObligationAmount,
             SettlementAmount = snapshot.Terms.SettlementAmount,
             SettlementCurrency = snapshot.Terms.Currency.Code,
             PaymentReference = snapshot.Terms.Reference,

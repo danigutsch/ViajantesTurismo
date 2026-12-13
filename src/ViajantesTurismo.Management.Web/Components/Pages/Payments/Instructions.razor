@@ -18,7 +18,7 @@
 @foreach (var item in _instructionPage?.Items ?? [])
 {
     <section class="card p-3 my-2" @key="item.Document.Id"><h2>Revision @item.Document.Revision — @item.Document.Status</h2>
-        <p>@item.Document.Id; @item.EuroAmount EUR obligation, @item.SettlementAmount @item.SettlementCurrency settlement; recipient @item.MaskedRecipient; account revision @item.AccountRevisionId.</p>
+        <p>@item.Document.Id; @item.ObligationAmount EUR obligation, @item.SettlementAmount @item.SettlementCurrency settlement; recipient @item.MaskedRecipient; account revision @item.AccountRevisionId.</p>
         <p>Reference: @item.PaymentReference. Quote expiry: @item.QuoteExpiresAt. Currently eligible: @item.Eligible.</p>
         <p>Creator @item.Approval.CreatedBy at @item.Approval.CreatedAt; approver @item.Approval.ApprovedBy at @item.Approval.ApprovedAt. @if (item.Approval.SelfApproved) { <strong>Self-approved</strong> <span data-staff-count>@PaymentStaffing.Describe(item.Approval.ActiveStaffCount)</span> }</p>
         @if (item.Document.RequiresRegeneration) { <p id="@($"regeneration-{item.Document.Id:N}")" role="status" class="alert alert-warning" data-regeneration-required>A database restore could not reproduce the finalized instructions, so this revision cannot be finalized. Use Select for regeneration, then approve and finalize the new revision.</p> }
@@ -82,11 +82,11 @@
             <option value="">EUR, no quote</option>
             @if (_selectedQuote is { } selectedQuote && QuoteChoices.All(item => item.Id != selectedQuote.Id))
             {
-                <option value="@selectedQuote.Id">@selectedQuote.BrlPerEuro BRL/EUR — expires @selectedQuote.ExpiresAt</option>
+                <option value="@selectedQuote.Id">@selectedQuote.Rate BRL/EUR — expires @selectedQuote.ExpiresAt</option>
             }
             @foreach (var quote in QuoteChoices)
             {
-                <option value="@quote.Id">@quote.BrlPerEuro BRL/EUR — expires @quote.ExpiresAt</option>
+                <option value="@quote.Id">@quote.Rate BRL/EUR — expires @quote.ExpiresAt</option>
             }
         </InputSelect>
         <BookingFinancialPager Label="Approved quote pages" Window="QuoteWindow" Disabled="Blocked"
@@ -95,7 +95,7 @@
             <legend>Outstanding installments</legend>
             @foreach (var installment in InstallmentChoices)
             {
-                <label class="d-block"><input type="checkbox" checked="@_selectedInstallments.Contains(installment.Id)" @onchange="args => Toggle(installment.Id, args)" /> @installment.DueDate — @installment.OutstandingEuro EUR — @installment.Id</label>
+                <label class="d-block"><input type="checkbox" checked="@_selectedInstallments.Contains(installment.Id)" @onchange="args => Toggle(installment.Id, args)" /> @installment.DueDate — @installment.Outstanding EUR — @installment.Id</label>
             }
             @if (_selectedInstallments.Count > 0)
             {
@@ -111,7 +111,7 @@
 @if (_selected is not null)
 {
     <section class="card p-3" aria-labelledby="instruction-confirm"><h2 id="instruction-confirm">Confirm @_action</h2>
-        <p>Booking @BookingId, revision @_selected.Document.Revision, concurrency version @_selected.DocumentVersion. @_selected.EuroAmount EUR, @_selected.SettlementAmount @_selected.SettlementCurrency to @_selected.MaskedRecipient. Reference @_selected.PaymentReference. Quote expires @_selected.QuoteExpiresAt.</p>
+        <p>Booking @BookingId, revision @_selected.Document.Revision, concurrency version @_selected.DocumentVersion. @_selected.ObligationAmount EUR, @_selected.SettlementAmount @_selected.SettlementCurrency to @_selected.MaskedRecipient. Reference @_selected.PaymentReference. Quote expires @_selected.QuoteExpiresAt.</p>
         <fieldset disabled="@Blocked"><legend>Explicit confirmation</legend>
             @if (_action == "review") { <label><input type="checkbox" @bind="_changesRequested" /> Request attention without withdrawing approval</label> }
             <label><input type="checkbox" @bind="_confirmed" /> I confirm the displayed immutable summary.</label><button type="button" disabled="@(!_confirmed)" @onclick="Confirm">Confirm @_action</button><button type="button" @onclick="Cancel">Cancel</button>

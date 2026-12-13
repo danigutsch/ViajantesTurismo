@@ -17,7 +17,7 @@ public sealed class DraftBookingPaymentQuoteCommandHandler(BookingPaymentOperati
         return await executor.Execute(command.BookingId, command.OperationScope, command.IdempotencyKey, fingerprint, tour =>
         {
             var now = clock.GetUtcNow();
-            var quote = AgreedFxQuote.Create(input.BrlPerEuro, input.Source, input.Reference, input.AgreedAt, input.ExpiresAt, now);
+            var quote = AgreedFxQuote.Create(input.Rate, input.Source, input.Reference, input.AgreedAt, input.ExpiresAt, now);
             if (quote.IsFailure)
             {
                 return Task.FromResult(quote.ConvertError<AgreedFxQuote, Guid>());

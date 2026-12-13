@@ -21,10 +21,10 @@ internal static class PaymentApplicationInputs
     };
 
     /// <summary>Builds one EUR selection against an installment or an existing allocation.</summary>
-    public static InstallmentAllocationDto Allocation(Guid targetId, decimal euroAmount) => new()
+    public static InstallmentAllocationDto Allocation(Guid targetId, decimal amount) => new()
     {
         TargetId = targetId,
-        EuroAmount = euroAmount
+        Amount = amount
     };
 
     /// <summary>Builds a confirmed allocation or release request.</summary>

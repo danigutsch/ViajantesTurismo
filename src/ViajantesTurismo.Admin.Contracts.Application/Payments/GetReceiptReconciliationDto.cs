@@ -13,8 +13,8 @@ public sealed record GetReceiptReconciliationDto
     {
         get; init;
     }
-    /// <summary>Gets EuroCredit.</summary>
-    public required decimal EuroCredit
+    /// <summary>Gets Credit.</summary>
+    public required decimal Credit
     {
         get; init;
     }

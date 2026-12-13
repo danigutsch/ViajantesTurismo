@@ -992,7 +992,7 @@ public sealed class PaymentPagesTests : BunitContext
         instants.ShouldBe(expectedInstants);
         if (suffix == "/schedules")
         {
-            payload.RootElement.GetProperty("obligationEuro").GetDecimal().ShouldBe(100m);
+            payload.RootElement.GetProperty("obligation").GetDecimal().ShouldBe(100m);
         }
     }
 
@@ -1248,7 +1248,7 @@ public sealed class PaymentPagesTests : BunitContext
         page.WaitForAssertion(() => Handler.Keys.Count.ShouldBe(1));
         using var payload = JsonDocument.Parse(Handler.Payloads[0]);
         payload.RootElement.GetProperty("instructionId").GetGuid().ShouldBe(Guid.Parse("00000022-1111-1111-1111-111111111111"));
-        payload.RootElement.GetProperty("euroCredit").GetDecimal().ShouldBe(50m);
+        payload.RootElement.GetProperty("credit").GetDecimal().ShouldBe(50m);
         payload.RootElement.TryGetProperty("confirmed", out _).ShouldBeFalse();
     }
 

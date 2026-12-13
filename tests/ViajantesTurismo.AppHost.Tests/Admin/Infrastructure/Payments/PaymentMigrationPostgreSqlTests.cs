@@ -42,7 +42,7 @@ public sealed class PaymentMigrationPostgreSqlTests(PostgreSqlTestServerFixture 
         receipt.PaymentDate.ShouldBe(date);
         receipt.Method.ShouldBe(ViajantesTurismo.Admin.Contracts.Application.PaymentMethodDto.Cash);
         receipt.CreatedBy.ShouldBe("operator");
-        receipt.ApprovedEuroCredit.ShouldBe(0m);
+        receipt.ApprovedCredit.ShouldBe(0m);
         receipt.PendingReconciliation.ShouldBeTrue();
     }
 

@@ -22,8 +22,8 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreatePaymentScheduleDto
         {
             ExpectedVersion = 0,
-            ObligationEuro = 100m,
-            Installments = [new PaymentInstallmentDto { EuroAmount = 100m, DueDate = PaymentScenario.DueDate }]
+            Obligation = 100m,
+            Installments = [new PaymentInstallmentDto { Amount = 100m, DueDate = PaymentScenario.DueDate }]
         };
         var command = new DraftBookingPaymentScheduleCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
@@ -49,8 +49,8 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreatePaymentScheduleDto
         {
             ExpectedVersion = 0,
-            ObligationEuro = 100m,
-            Installments = [new PaymentInstallmentDto { EuroAmount = 0m, DueDate = PaymentScenario.DueDate }]
+            Obligation = 100m,
+            Installments = [new PaymentInstallmentDto { Amount = 0m, DueDate = PaymentScenario.DueDate }]
         };
         var command = new DraftBookingPaymentScheduleCommand(scenario.BookingId, input, "owner", PaymentApplicationInputs.Key());
 
@@ -74,7 +74,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreatePaymentQuoteDto
         {
             ExpectedVersion = scenario.HistoryVersion,
-            BrlPerEuro = 6m,
+            Rate = 6m,
             Source = "bank",
             Reference = "quote-1",
             AgreedAt = PaymentScenario.Now,
@@ -105,7 +105,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreatePaymentQuoteDto
         {
             ExpectedVersion = scenario.HistoryVersion,
-            BrlPerEuro = 6m,
+            Rate = 6m,
             Source = "bank",
             Reference = "quote-1",
             AgreedAt = PaymentScenario.Now.AddMinutes(1),
@@ -208,7 +208,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreateReceiptReconciliationDto
         {
             ExpectedVersion = scenario.HistoryVersion,
-            EuroCredit = 120m,
+            Credit = 120m,
             Allocations = [PaymentApplicationInputs.Allocation(installment.Id, 100m)]
         };
         var command = new DraftBookingReceiptReconciliationCommand(scenario.BookingId, receipt, input, "owner", PaymentApplicationInputs.Key());
@@ -221,7 +221,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var reconciliation = scenario.Payments.History.ExportState().Reconciliations.ShouldHaveSingleItem();
         reconciliation.Id.ShouldBe(result.Value);
         reconciliation.ReceiptId.ShouldBe(receipt);
-        reconciliation.EuroCredit.ShouldBe(120m);
+        reconciliation.Credit.ShouldBe(120m);
         scenario.Payments.Booking.AmountPaid.ShouldBe(0m);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(100m);
         scenario.Histories.SavedBookingIds.ShouldBe([scenario.BookingId]);
@@ -238,7 +238,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         var input = new CreateReceiptReconciliationDto
         {
             ExpectedVersion = scenario.HistoryVersion,
-            EuroCredit = 120m,
+            Credit = 120m,
             Allocations = [PaymentApplicationInputs.Allocation(Guid.Empty, 100m)]
         };
         var command = new DraftBookingReceiptReconciliationCommand(scenario.BookingId, receipt, input, "owner", PaymentApplicationInputs.Key());
@@ -265,8 +265,8 @@ public sealed class BookingPaymentDraftCommandHandlerTests
             ExpectedVersion = scenario.HistoryVersion,
             ActualSettlement = 50m,
             OriginalCashBasis = 50m,
-            EuroCreditReversed = 0m,
-            EuroCashPayable = 50m,
+            CreditReversed = 0m,
+            AmountPayable = 50m,
             ReversedAllocations = [],
             Reference = "return",
             PerformedAt = PaymentScenario.Now
@@ -298,8 +298,8 @@ public sealed class BookingPaymentDraftCommandHandlerTests
             ExpectedVersion = scenario.HistoryVersion,
             ActualSettlement = 100m,
             OriginalCashBasis = 100m,
-            EuroCreditReversed = 95m,
-            EuroCashPayable = 100m,
+            CreditReversed = 95m,
+            AmountPayable = 100m,
             ReversedAllocations = [PaymentApplicationInputs.Allocation(allocation.Id, 95m)],
             Reference = "full refund",
             PerformedAt = PaymentScenario.Now
@@ -313,7 +313,7 @@ public sealed class BookingPaymentDraftCommandHandlerTests
         result.IsSuccess.ShouldBeTrue();
         var refund = scenario.Payments.History.ExportState().Refunds.ShouldHaveSingleItem();
         refund.Id.ShouldBe(result.Value);
-        refund.EuroCreditReversed.ShouldBe(95m);
+        refund.CreditReversed.ShouldBe(95m);
         refund.ReversedAllocations.ShouldHaveSingleItem().TargetId.ShouldBe(allocation.Id);
         scenario.Payments.Booking.RemainingBalance.ShouldBe(5m);
     }
@@ -330,8 +330,8 @@ public sealed class BookingPaymentDraftCommandHandlerTests
             ExpectedVersion = scenario.HistoryVersion,
             ActualSettlement = 50m,
             OriginalCashBasis = 50m,
-            EuroCreditReversed = 50m,
-            EuroCashPayable = 50m,
+            CreditReversed = 50m,
+            AmountPayable = 50m,
             ReversedAllocations = [PaymentApplicationInputs.Allocation(Guid.CreateVersion7(), 0m)],
             Reference = "return",
             PerformedAt = PaymentScenario.Now

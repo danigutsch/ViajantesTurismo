@@ -112,26 +112,26 @@ public sealed class FinancialStoredHistoryRuleTests
             "receipt-with-an-undefined-method" => state with { Receipts = [receipt with { Method = (PaymentMethod)999 }, reversedReceipt] },
             "receipt-settled-at-a-local-instant" => state with { Receipts = [receipt with { SettledAt = local }, reversedReceipt] },
             "receipt-without-proposals" => state with { Receipts = [receipt with { ProposedAllocations = default }, reversedReceipt] },
-            "receipt-proposing-nothing" => state with { Receipts = [receipt with { ProposedAllocations = [receipt.ProposedAllocations[0] with { EuroAmount = 0m }] }, reversedReceipt] },
+            "receipt-proposing-nothing" => state with { Receipts = [receipt with { ProposedAllocations = [receipt.ProposedAllocations[0] with { Amount = 0m }] }, reversedReceipt] },
             "receipt-proposing-an-installment-twice" => state with { Receipts = [receipt with { ProposedAllocations = [receipt.ProposedAllocations[0], receipt.ProposedAllocations[0]] }, reversedReceipt] },
-            "reconciliation-with-sub-cent-credit" => state with { Reconciliations = [reconciliation with { EuroCredit = 120.001m }] },
+            "reconciliation-with-sub-cent-credit" => state with { Reconciliations = [reconciliation with { Credit = 120.001m }] },
             "reconciliation-without-a-creator" => state with { Reconciliations = [reconciliation with { CreatedBy = " " }] },
             "real-receipt-reconciled-without-a-quote" => state with { Receipts = [receipt with { Currency = Currency.Brl }, reversedReceipt] },
             "reconciliation-approved-before-it-was-drafted" => state with { Reconciliations = [reconciliation with { Approval = reconciliationApproval with { ApprovedAt = reconciliation.CreatedAt.AddSeconds(-1) } }] },
             "reconciliation-approved-for-another-reason" => state with { Reconciliations = [reconciliation with { Approval = reconciliationApproval with { Reason = FinancialReason.QuoteAgreed } }] },
             "reconciliation-self-approved-while-two-staff-were-active" => state with { Reconciliations = [reconciliation with { Approval = reconciliationApproval with { ActiveStaffCount = 2 } }] },
-            "allocation-of-nothing" => state with { Allocations = [allocation with { EuroAmount = 0m }] },
+            "allocation-of-nothing" => state with { Allocations = [allocation with { Amount = 0m }] },
             "allocation-without-a-creator" => state with { Allocations = [allocation with { CreatedBy = " " }] },
             "allocation-from-a-pending-receipt" => state with { Allocations = [allocation with { ReceiptId = reversedReceipt.Id }] },
-            "release-of-nothing" => state with { Releases = [release with { EuroAmount = 0m }] },
-            "release-of-a-sub-cent-amount" => state with { Releases = [release with { EuroAmount = 0.001m }] },
+            "release-of-nothing" => state with { Releases = [release with { Amount = 0m }] },
+            "release-of-a-sub-cent-amount" => state with { Releases = [release with { Amount = 0.001m }] },
             "release-approved-before-the-allocation" => state with { Releases = [release with { Approval = release.Approval with { ApprovedAt = allocation.CreatedAt.AddSeconds(-1) } }] },
             "release-approved-for-another-reason" => state with { Releases = [release with { Approval = release.Approval with { Reason = FinancialReason.ReceiptError } }] },
-            "euro-refund-paying-more-than-its-basis" => state with { Refunds = [refund with { EuroCashPayable = 21m }] },
+            "euro-refund-paying-more-than-its-basis" => state with { Refunds = [refund with { AmountPayable = 21m }] },
             "euro-refund-settled-for-more-than-its-basis" => state with { Refunds = [refund with { ActualSettlement = 21m, FxDifference = 1m }] },
             "refund-without-a-reference" => state with { Refunds = [refund with { Reference = " " }] },
             "refund-performed-before-the-receipt-settled" => state with { Refunds = [refund with { PerformedAt = PaymentScenario.Now.AddSeconds(-1) }] },
-            "refund-reversing-more-allocation-than-credit" => state with { Refunds = [refund with { ReversedAllocations = [refund.ReversedAllocations[0] with { EuroAmount = 20.01m }] }] },
+            "refund-reversing-more-allocation-than-credit" => state with { Refunds = [refund with { ReversedAllocations = [refund.ReversedAllocations[0] with { Amount = 20.01m }] }] },
             "refund-approved-for-another-reason" => state with { Refunds = [refund with { Approval = refundApproval with { Reason = FinancialReason.ReceiptError } }] },
             "correction-approved-before-the-refund" => state with { RefundCorrections = [correction with { Approval = correction.Approval with { ApprovedAt = refundApproval.ApprovedAt.AddSeconds(-1) } }] },
             "correction-approved-for-another-reason" => state with { RefundCorrections = [correction with { Approval = correction.Approval with { Reason = FinancialReason.RefundPerformed } }] },
@@ -143,10 +143,10 @@ public sealed class FinancialStoredHistoryRuleTests
             "review-at-a-local-instant" => state with { Reviews = [review with { ReviewedAt = local }] },
             "review-after-the-last-change" => state with { Reviews = [review with { ReviewedAt = later }] },
             "review-without-a-reviewer" => state with { Reviews = [review with { ReviewerId = " " }] },
-            "refunds-above-the-received-cash" => state with { RefundCorrections = [], Refunds = [refund with { OriginalCashBasis = 121m, EuroCashPayable = 121m, ActualSettlement = 121m }] },
-            "refund-reversing-more-credit-than-approved" => state with { RefundCorrections = [], Reconciliations = [reconciliation with { EuroCredit = 100m }], Refunds = [refund with { OriginalCashBasis = 110m, EuroCashPayable = 110m, ActualSettlement = 110m, EuroCreditReversed = 110m }] },
-            "allocations-above-the-approved-credit" => state with { Reconciliations = [reconciliation with { EuroCredit = 60m }], Allocations = [allocation with { EuroAmount = 100m }] },
-            "installment-paid-beyond-its-amount" => state with { Allocations = [allocation, allocation with { Id = Guid.CreateVersion7(), EuroAmount = 60m }] },
+            "refunds-above-the-received-cash" => state with { RefundCorrections = [], Refunds = [refund with { OriginalCashBasis = 121m, AmountPayable = 121m, ActualSettlement = 121m }] },
+            "refund-reversing-more-credit-than-approved" => state with { RefundCorrections = [], Reconciliations = [reconciliation with { Credit = 100m }], Refunds = [refund with { OriginalCashBasis = 110m, AmountPayable = 110m, ActualSettlement = 110m, CreditReversed = 110m }] },
+            "allocations-above-the-approved-credit" => state with { Reconciliations = [reconciliation with { Credit = 60m }], Allocations = [allocation with { Amount = 100m }] },
+            "installment-paid-beyond-its-amount" => state with { Allocations = [allocation, allocation with { Id = Guid.CreateVersion7(), Amount = 60m }] },
             _ => throw new ArgumentOutOfRangeException(nameof(corruption))
         };
 
@@ -166,7 +166,7 @@ public sealed class FinancialStoredHistoryRuleTests
         var reconciliation = state.Reconciliations[0];
         var corrupt = state with
         {
-            Reconciliations = [reconciliation with { EuroCredit = decimal.MaxValue }, reconciliation with { Id = Guid.CreateVersion7(), EuroCredit = decimal.MaxValue }]
+            Reconciliations = [reconciliation with { Credit = decimal.MaxValue }, reconciliation with { Id = Guid.CreateVersion7(), Credit = decimal.MaxValue }]
         };
 
         // Act
@@ -202,7 +202,7 @@ public sealed class FinancialStoredHistoryRuleTests
         restored.Value.ExportState().Reviews.Length.ShouldBe(3);
         restored.Value.IsApprovalWithdrawn(terms).ShouldBeTrue();
         restored.Value.TermsAreStale(100m).ShouldBeTrue();
-        restored.Value.OutstandingEuro.ShouldBe(0m);
+        restored.Value.Outstanding.ShouldBe(0m);
         restored.Value.GetDomainEvents().ShouldBeEmpty();
     }
 

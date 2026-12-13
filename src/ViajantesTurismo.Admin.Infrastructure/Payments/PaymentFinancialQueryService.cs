@@ -80,9 +80,9 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
                 Version = 0,
                 ObligationCurrency = currency.Code,
                 TermsStale = true,
-                ApprovedObligationEuro = 0,
-                OutstandingEuro = 0,
-                UnallocatedEuroCredit = 0,
+                ApprovedObligation = 0,
+                Outstanding = 0,
+                UnallocatedCredit = 0,
                 BusinessDate = businessDate,
                 Overdue = false,
                 Schedules = [],
@@ -102,17 +102,17 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
             Version = history.Version,
             ObligationCurrency = Currency.Eur.Code,
             TermsStale = history.TermsAreStale(booking.TotalPrice),
-            ApprovedObligationEuro = history.ApprovedSchedule?.Obligation.Amount ?? 0,
-            OutstandingEuro = history.OutstandingEuro,
-            UnallocatedEuroCredit = history.UnallocatedEuroCredit,
+            ApprovedObligation = history.ApprovedSchedule?.Obligation.Amount ?? 0,
+            Outstanding = history.Outstanding,
+            UnallocatedCredit = history.UnallocatedCredit,
             BusinessDate = businessDate,
             Overdue = history.IsOverdue(businessDate),
             Schedules = [.. (projection?.Parents(state.Schedules, BookingFinancialSection.Schedules, BookingFinancialSection.ScheduleInstallments, item => item.Id) ?? state.Schedules).Select(item => new GetPaymentScheduleDto
             {
                 Id = item.Id,
                 Revision = item.Number,
-                ObligationEuro = item.Obligation,
-                BookingPriceEuro = item.BookingPrice,
+                Obligation = item.Obligation,
+                BookingPrice = item.BookingPrice,
                 Status = item.Approval is null ? PaymentScheduleStatusDto.Draft : item.Superseded ? PaymentScheduleStatusDto.Superseded : PaymentScheduleStatusDto.Approved,
                 ApprovalWithdrawn = history.IsApprovalWithdrawn(item.Id),
                 Approval = Approval(item.CreatedBy, item.CreatedAt, item.Approval),
@@ -124,7 +124,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
             {
                 Id = item.Id,
                 ReceiptId = item.ReceiptId,
-                EuroCredit = item.EuroCredit,
+                Credit = item.Credit,
                 QuoteId = item.QuoteId,
                 InstructionId = item.InstructionId,
                 Allocations = Selections(projection?.Children(item.Allocations, BookingFinancialSection.ReconciliationSelections, item.Id) ?? item.Allocations),
@@ -136,8 +136,8 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
                 Id = item.Id,
                 ReceiptId = item.ReceiptId,
                 OriginalCashBasis = item.OriginalCashBasis,
-                EuroCreditReversed = item.EuroCreditReversed,
-                EuroCashPayable = item.EuroCashPayable,
+                CreditReversed = item.CreditReversed,
+                AmountPayable = item.AmountPayable,
                 ActualSettlement = item.ActualSettlement,
                 FxDifference = item.FxDifference,
                 QuoteId = item.QuoteId,
@@ -180,7 +180,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
             ApprovedInstallmentChoices = [.. MapInstallmentChoices(installmentChoices)],
             ProposedInstallmentChoices = [.. projection.Items(state.Schedules.LastOrDefault()?.Installments ?? [], BookingFinancialSection.ProposedInstallmentChoices).Select(item => MapInstallment(history, item))],
             ActiveAllocationChoices = projection.Includes(BookingFinancialSection.ActiveAllocationChoices)
-                ? [.. projection.Items(state.Allocations.Where(item => history.GetAllocationActiveEuro(item.Id) > 0).ToArray(), BookingFinancialSection.ActiveAllocationChoices).Select(item => MapAllocation(history, item))]
+                ? [.. projection.Items(state.Allocations.Where(item => history.GetAllocationActiveCredit(item.Id) > 0).ToArray(), BookingFinancialSection.ActiveAllocationChoices).Select(item => MapAllocation(history, item))]
                 : []
         };
 
@@ -201,7 +201,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
             var installments = state.Schedules.LastOrDefault(item => item.Approval is not null && !item.Superseded)?.Installments ?? [];
             if (section == BookingFinancialSection.InstructionOutstandingInstallmentChoices)
             {
-                installments = [.. installments.Where(item => item.Amount > history.GetInstallmentAllocatedEuro(item.Id))];
+                installments = [.. installments.Where(item => item.Amount > history.GetInstallmentAllocatedCredit(item.Id))];
             }
 
             return projection.Items(installments, section).Select(item => MapInstallment(history, item));
@@ -239,7 +239,7 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
             var release = state.Releases[index - state.Withdrawals.Length];
             return Reversal(release.Id, release.AllocationId, "AllocationReleased", release.Approval) with
             {
-                EuroAmount = release.EuroAmount
+                Amount = release.Amount
             };
         }
 
@@ -261,21 +261,21 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
 
     private static GetPaymentInstallmentDto MapInstallment(BookingFinancialHistory history, PaymentInstallmentState item)
     {
-        var allocated = history.GetInstallmentAllocatedEuro(item.Id);
+        var allocated = history.GetInstallmentAllocatedCredit(item.Id);
         return new GetPaymentInstallmentDto
         {
             Id = item.Id,
-            EuroAmount = item.Amount,
+            Amount = item.Amount,
             DueDate = item.DueDate,
-            AllocatedEuro = allocated,
-            OutstandingEuro = item.Amount - allocated
+            Allocated = allocated,
+            Outstanding = item.Amount - allocated
         };
     }
 
     private static GetPaymentQuoteDto MapQuote(BookingFinancialHistory history, BookingQuoteState item, bool sensitive) => new()
     {
         Id = item.Id,
-        BrlPerEuro = item.BrlPerEuro,
+        Rate = item.Rate,
         Source = Display(item.Source, sensitive),
         Reference = Display(item.Reference, sensitive),
         AgreedAt = item.AgreedAt,
@@ -300,8 +300,8 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         Method = BookingMapper.MapToPaymentMethodDto(item.Method),
         Reversed = history.IsReceiptReversed(item.Id),
         PendingReconciliation = history.IsReceiptPending(item.Id),
-        ApprovedEuroCredit = history.GetReceiptApprovedEuro(item.Id),
-        UnallocatedEuroCredit = history.GetReceiptUnallocatedEuro(item.Id),
+        ApprovedCredit = history.GetReceiptApprovedCredit(item.Id),
+        UnallocatedCredit = history.GetReceiptUnallocatedCredit(item.Id),
         UnallocatedCashCredit = history.UnallocatedCashCredit(item.Id),
         RefundableCashBasis = history.GetReceiptRefundableCash(item.Id),
         SettlementDifference = history.GetReceiptSettlementDifference(item.Id)
@@ -312,8 +312,8 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         Id = item.Id,
         ReceiptId = item.ReceiptId,
         InstallmentId = item.InstallmentId,
-        OriginalEuroCredit = item.EuroAmount,
-        ActiveEuroCredit = history.GetAllocationActiveEuro(item.Id)
+        OriginalCredit = item.Amount,
+        ActiveCredit = history.GetAllocationActiveCredit(item.Id)
     };
 
     private static FinancialApprovalDto Approval(string createdBy, DateTimeOffset createdAt, FinancialApprovalState? approval) => new()
@@ -326,6 +326,6 @@ internal sealed class PaymentFinancialQueryService(AdminReadDbContext reads, Adm
         SelfApproved = approval?.ActorId == createdBy,
         ActiveStaffCount = approval?.ActiveStaffCount
     };
-    private static InstallmentAllocationDto[] Selections(IEnumerable<PaymentSelectionState> selections) => [.. selections.Select(item => new InstallmentAllocationDto { TargetId = item.TargetId, EuroAmount = item.EuroAmount })];
+    private static InstallmentAllocationDto[] Selections(IEnumerable<PaymentSelectionState> selections) => [.. selections.Select(item => new InstallmentAllocationDto { TargetId = item.TargetId, Amount = item.Amount })];
     private static string Display(string value, bool sensitive) => sensitive ? value : value.Length > 4 ? "…" + value[^4..] : new string('*', value.Length);
 }

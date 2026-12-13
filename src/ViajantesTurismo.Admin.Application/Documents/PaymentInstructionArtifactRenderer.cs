@@ -18,14 +18,14 @@ internal static class PaymentInstructionArtifactRenderer
         var fields = new List<DocumentField>
         {
             new("Payment reference", terms.Reference, DocumentPrivacyClassification.Operational),
-            new("EUR obligation selected", Money(terms.EuroAmount) + " EUR", DocumentPrivacyClassification.PersonalData),
+            new("EUR obligation selected", Money(terms.ObligationAmount) + " EUR", DocumentPrivacyClassification.PersonalData),
             new("Settlement currency", currency, DocumentPrivacyClassification.Operational),
             new("Amount to transfer", Money(terms.SettlementAmount) + " " + currency, DocumentPrivacyClassification.PersonalData),
             new("Recipient", snapshot.Recipient.RecipientName, DocumentPrivacyClassification.PersonalData)
         };
         if (terms.Quote is { } quote)
         {
-            fields.Add(new DocumentField("Agreed BRL per EUR", quote.BrlPerEuro.ToString("0.########", CultureInfo.InvariantCulture), DocumentPrivacyClassification.PersonalData));
+            fields.Add(new DocumentField("Agreed BRL per EUR", quote.Rate.ToString("0.########", CultureInfo.InvariantCulture), DocumentPrivacyClassification.PersonalData));
             fields.Add(new DocumentField("Quote reference", quote.Source + " / " + quote.Reference, DocumentPrivacyClassification.PersonalData));
             fields.Add(new DocumentField("Quote expires (UTC)", quote.ExpiresAt.ToString("O", CultureInfo.InvariantCulture), DocumentPrivacyClassification.Operational));
         }
@@ -55,7 +55,7 @@ internal static class PaymentInstructionArtifactRenderer
         {
             sections.Add(new DocumentSection("Installment due " + installment.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             [
-                new DocumentField("EUR credit", Money(installment.EuroAmount) + " EUR", DocumentPrivacyClassification.PersonalData),
+                new DocumentField("EUR credit", Money(installment.ObligationAmount) + " EUR", DocumentPrivacyClassification.PersonalData),
                 new DocumentField("Settlement amount", Money(installment.SettlementAmount) + " " + currency, DocumentPrivacyClassification.PersonalData),
                 new DocumentField("Rounding adjustment", Money(installment.RoundingAdjustment) + " " + currency, DocumentPrivacyClassification.Operational)
             ]));

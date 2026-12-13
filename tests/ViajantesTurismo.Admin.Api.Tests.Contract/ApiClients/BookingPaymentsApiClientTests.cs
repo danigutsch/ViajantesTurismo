@@ -15,9 +15,9 @@ public sealed class BookingPaymentsApiClientTests
           "version":7,
           "obligationCurrency":"EUR",
           "termsStale":false,
-          "approvedObligationEuro":1200,
-          "outstandingEuro":800,
-          "unallocatedEuroCredit":0,
+          "approvedObligation":1200,
+          "outstanding":800,
+          "unallocatedCredit":0,
           "businessDate":"2026-12-09",
           "overdue":true,
           "schedules":[],
@@ -196,7 +196,7 @@ public sealed class BookingPaymentsApiClientTests
     {
         // Arrange
         using var httpClient = ContractHttp.CreateClient(_ => ContractHttp.JsonResponse(
-            """{"errors":{"ObligationEuro":["The obligation must be positive."]}}""",
+            """{"errors":{"Obligation":["The obligation must be positive."]}}""",
             HttpStatusCode.BadRequest));
         var sut = new BookingPaymentsApiClient(httpClient);
 
@@ -205,7 +205,7 @@ public sealed class BookingPaymentsApiClientTests
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
-        outcome.ValidationErrors.ShouldNotBeNull()["ObligationEuro"].ShouldHaveSingleItem().ShouldBe("The obligation must be positive.");
+        outcome.ValidationErrors.ShouldNotBeNull()["Obligation"].ShouldHaveSingleItem().ShouldBe("The obligation must be positive.");
     }
 
     [Theory]

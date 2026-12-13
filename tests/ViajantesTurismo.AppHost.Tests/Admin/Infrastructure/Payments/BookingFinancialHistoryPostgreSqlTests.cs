@@ -35,7 +35,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         summary.Receipts.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => "…" + receipt.Reference[^4..]));
         details.Receipts.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => receipt.Reference));
         details.Version.ShouldBe(summary.Version);
-        details.OutstandingEuro.ShouldBe(summary.OutstandingEuro);
+        details.Outstanding.ShouldBe(summary.Outstanding);
         other.ShouldNotBeNull().Receipts.ShouldHaveSingleItem().Id.ShouldBe(otherReceiptId);
         afterMasked.ShouldBe(initialAudits);
         afterSensitive.ShouldBe(initialAudits + 1);
@@ -87,9 +87,9 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         visible.Select(receipt => receipt.Id).ShouldBe(receipts.Select(receipt => receipt.Id));
         visible.Select(receipt => receipt.Reference).ShouldBe(receipts.Select(receipt => "…" + receipt.Reference[^4..]));
         pages.All(page => page.History.Version == summary.Version
-            && page.History.ApprovedObligationEuro == summary.ApprovedObligationEuro
-            && page.History.OutstandingEuro == summary.OutstandingEuro
-            && page.History.UnallocatedEuroCredit == summary.UnallocatedEuroCredit).ShouldBeTrue();
+            && page.History.ApprovedObligation == summary.ApprovedObligation
+            && page.History.Outstanding == summary.Outstanding
+            && page.History.UnallocatedCredit == summary.UnallocatedCredit).ShouldBeTrue();
         var choicePage = choices.ShouldNotBeNull();
         choicePage.Windows.ShouldHaveSingleItem(window => window.Section == BookingFinancialSection.ReceiptChoices).Page.ShouldBe(2);
         var expectedChoices = receipts.Skip(25).Take(25).ToArray();
@@ -227,13 +227,13 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         reversal.TargetId.ShouldBe(reversedReceipt.Id);
         first.History.Reversals[1].TargetId.ShouldBe(history.Refunds.ShouldHaveSingleItem().Id);
         next.History.Reversals[0].TargetId.ShouldBe(history.Quotes.ShouldHaveSingleItem().Id);
-        next.History.Reversals[1].EuroAmount.ShouldBe(5m);
+        next.History.Reversals[1].Amount.ShouldBe(5m);
         var linkPage = links.ShouldNotBeNull();
         linkPage.Windows.ShouldHaveSingleItem().ShouldBe(new BookingFinancialPageWindowDto(BookingFinancialSection.ReversalLinks, reversal.Id, 1, 1, 1, 1));
         var matched = linkPage.History.Reversals.ShouldHaveSingleItem();
         matched.Id.ShouldBe(reversal.Id);
         matched.AllocationIds.ShouldHaveSingleItem().ShouldBe(revokedAllocation.Id);
-        revokedAllocation.ActiveEuroCredit.ShouldBe(0m);
+        revokedAllocation.ActiveCredit.ShouldBe(0m);
         wrongParent.ShouldBeNull();
     }
 
@@ -247,7 +247,7 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         await using var reader = scenario.Open();
         var retained = await reader.Financials.GetByBookingId(bookingId, ct);
         var history = retained.ShouldNotBeNull();
-        var original = history.Allocations.ShouldHaveSingleItem(allocation => allocation.OriginalEuroCredit == 60m);
+        var original = history.Allocations.ShouldHaveSingleItem(allocation => allocation.OriginalCredit == 60m);
         var reconciliation = history.Reconciliations.ShouldHaveSingleItem(record => record.ReceiptId == original.ReceiptId);
         var refund = history.Refunds.ShouldHaveSingleItem();
         var reconciliationRequest = new BookingFinancialPageRequestDto
@@ -275,9 +275,9 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
             .ShouldBe(new BookingFinancialPageWindowDto(BookingFinancialSection.ReconciliationSelections, reconciliation.Id, 1, 1, 1, 1));
         var selectedReconciliation = reconciliationWindow.History.Reconciliations.ShouldHaveSingleItem();
         selectedReconciliation.Id.ShouldBe(reconciliation.Id);
-        selectedReconciliation.EuroCredit.ShouldBe(120m);
+        selectedReconciliation.Credit.ShouldBe(120m);
         var selectedInstallment = selectedReconciliation.Allocations.ShouldHaveSingleItem();
-        (selectedInstallment.TargetId, selectedInstallment.EuroAmount).ShouldBe((original.InstallmentId, 60m));
+        (selectedInstallment.TargetId, selectedInstallment.Amount).ShouldBe((original.InstallmentId, 60m));
         var refundWindow = refundPage.ShouldNotBeNull();
         refundWindow.Windows.ShouldHaveSingleItem()
             .ShouldBe(new BookingFinancialPageWindowDto(BookingFinancialSection.RefundSelections, refund.Id, 1, 1, 1, 1));
@@ -286,13 +286,13 @@ public sealed class BookingFinancialHistoryPostgreSqlTests(PostgreSqlTestServerF
         selectedRefund.Corrected.ShouldBeTrue();
         selectedRefund.Reference.ShouldBe("…fund");
         var selectedAllocation = selectedRefund.ReversedAllocations.ShouldHaveSingleItem();
-        (selectedAllocation.TargetId, selectedAllocation.EuroAmount).ShouldBe((original.Id, 10m));
+        (selectedAllocation.TargetId, selectedAllocation.Amount).ShouldBe((original.Id, 10m));
         var choices = activeChoices.ShouldNotBeNull();
         choices.Windows.ShouldHaveSingleItem()
             .ShouldBe(new BookingFinancialPageWindowDto(BookingFinancialSection.ActiveAllocationChoices, null, 1, 1, 1, 1));
         var active = choices.ActiveAllocationChoices.ShouldHaveSingleItem();
-        (active.Id, active.OriginalEuroCredit, active.ActiveEuroCredit).ShouldBe((original.Id, 60m, 55m));
+        (active.Id, active.OriginalCredit, active.ActiveCredit).ShouldBe((original.Id, 60m, 55m));
         choices.History.Version.ShouldBe(history.Version);
-        choices.History.OutstandingEuro.ShouldBe(history.OutstandingEuro);
+        choices.History.Outstanding.ShouldBe(history.Outstanding);
     }
 }

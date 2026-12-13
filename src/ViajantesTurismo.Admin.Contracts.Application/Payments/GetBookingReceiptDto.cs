@@ -68,13 +68,13 @@ public sealed record GetBookingReceiptDto
     {
         get; init;
     }
-    /// <summary>Gets ApprovedEuroCredit.</summary>
-    public required decimal ApprovedEuroCredit
+    /// <summary>Gets ApprovedCredit.</summary>
+    public required decimal ApprovedCredit
     {
         get; init;
     }
-    /// <summary>Gets UnallocatedEuroCredit.</summary>
-    public required decimal UnallocatedEuroCredit
+    /// <summary>Gets UnallocatedCredit.</summary>
+    public required decimal UnallocatedCredit
     {
         get; init;
     }

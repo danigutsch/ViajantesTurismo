@@ -8,8 +8,8 @@ public sealed record InstallmentAllocationDto
     {
         get; init;
     }
-    /// <summary>Gets EuroAmount.</summary>
-    public required decimal EuroAmount
+    /// <summary>Gets Amount.</summary>
+    public required decimal Amount
     {
         get; init;
     }

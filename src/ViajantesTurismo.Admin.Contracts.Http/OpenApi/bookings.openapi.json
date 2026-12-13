@@ -2721,7 +2721,7 @@
       "CreatePaymentQuoteDto": {
         "required": [
           "expectedVersion",
-          "brlPerEuro",
+          "rate",
           "source",
           "reference",
           "agreedAt",
@@ -2740,7 +2740,7 @@
             ],
             "format": "int64"
           },
-          "brlPerEuro": {
+          "rate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -2776,8 +2776,8 @@
           "expectedVersion",
           "actualSettlement",
           "originalCashBasis",
-          "euroCreditReversed",
-          "euroCashPayable",
+          "creditReversed",
+          "amountPayable",
           "reversedAllocations",
           "reference",
           "performedAt"
@@ -2810,7 +2810,7 @@
             ],
             "format": "double"
           },
-          "euroCreditReversed": {
+          "creditReversed": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -2818,7 +2818,7 @@
             ],
             "format": "double"
           },
-          "euroCashPayable": {
+          "amountPayable": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -2853,7 +2853,7 @@
       "CreatePaymentScheduleDto": {
         "required": [
           "expectedVersion",
-          "obligationEuro",
+          "obligation",
           "installments"
         ],
         "type": "object",
@@ -2868,7 +2868,7 @@
             ],
             "format": "int64"
           },
-          "obligationEuro": {
+          "obligation": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -2887,7 +2887,7 @@
       "CreateReceiptReconciliationDto": {
         "required": [
           "expectedVersion",
-          "euroCredit",
+          "credit",
           "allocations"
         ],
         "type": "object",
@@ -2902,7 +2902,7 @@
             ],
             "format": "int64"
           },
-          "euroCredit": {
+          "credit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3030,7 +3030,7 @@
             ],
             "format": "int64"
           },
-          "approvedObligationEuro": {
+          "approvedObligation": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",
@@ -3172,9 +3172,9 @@
           "version",
           "obligationCurrency",
           "termsStale",
-          "approvedObligationEuro",
-          "outstandingEuro",
-          "unallocatedEuroCredit",
+          "approvedObligation",
+          "outstanding",
+          "unallocatedCredit",
           "businessDate",
           "overdue",
           "schedules",
@@ -3206,7 +3206,7 @@
           "termsStale": {
             "type": "boolean"
           },
-          "approvedObligationEuro": {
+          "approvedObligation": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3214,7 +3214,7 @@
             ],
             "format": "double"
           },
-          "outstandingEuro": {
+          "outstanding": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3222,7 +3222,7 @@
             ],
             "format": "double"
           },
-          "unallocatedEuroCredit": {
+          "unallocatedCredit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3403,8 +3403,8 @@
           "method",
           "reversed",
           "pendingReconciliation",
-          "approvedEuroCredit",
-          "unallocatedEuroCredit",
+          "approvedCredit",
+          "unallocatedCredit",
           "unallocatedCashCredit",
           "refundableCashBasis",
           "settlementDifference"
@@ -3472,7 +3472,7 @@
           "pendingReconciliation": {
             "type": "boolean"
           },
-          "approvedEuroCredit": {
+          "approvedCredit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3480,7 +3480,7 @@
             ],
             "format": "double"
           },
-          "unallocatedEuroCredit": {
+          "unallocatedCredit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3532,7 +3532,7 @@
               "format": "uuid"
             }
           },
-          "euroAmount": {
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",
@@ -3603,8 +3603,8 @@
           "id",
           "receiptId",
           "installmentId",
-          "originalEuroCredit",
-          "activeEuroCredit"
+          "originalCredit",
+          "activeCredit"
         ],
         "type": "object",
         "properties": {
@@ -3620,7 +3620,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "originalEuroCredit": {
+          "originalCredit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3628,7 +3628,7 @@
             ],
             "format": "double"
           },
-          "activeEuroCredit": {
+          "activeCredit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3658,10 +3658,10 @@
       "GetPaymentInstallmentDto": {
         "required": [
           "id",
-          "euroAmount",
+          "amount",
           "dueDate",
-          "allocatedEuro",
-          "outstandingEuro"
+          "allocated",
+          "outstanding"
         ],
         "type": "object",
         "properties": {
@@ -3669,7 +3669,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "euroAmount": {
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3681,7 +3681,7 @@
             "type": "string",
             "format": "date"
           },
-          "allocatedEuro": {
+          "allocated": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3689,7 +3689,7 @@
             ],
             "format": "double"
           },
-          "outstandingEuro": {
+          "outstanding": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3702,7 +3702,7 @@
       "GetPaymentQuoteDto": {
         "required": [
           "id",
-          "brlPerEuro",
+          "rate",
           "source",
           "reference",
           "agreedAt",
@@ -3717,7 +3717,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "brlPerEuro": {
+          "rate": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3755,8 +3755,8 @@
           "id",
           "receiptId",
           "originalCashBasis",
-          "euroCreditReversed",
-          "euroCashPayable",
+          "creditReversed",
+          "amountPayable",
           "actualSettlement",
           "fxDifference",
           "reference",
@@ -3783,7 +3783,7 @@
             ],
             "format": "double"
           },
-          "euroCreditReversed": {
+          "creditReversed": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3791,7 +3791,7 @@
             ],
             "format": "double"
           },
-          "euroCashPayable": {
+          "amountPayable": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3847,8 +3847,8 @@
         "required": [
           "id",
           "revision",
-          "obligationEuro",
-          "bookingPriceEuro",
+          "obligation",
+          "bookingPrice",
           "status",
           "approvalWithdrawn",
           "approval",
@@ -3868,7 +3868,7 @@
             ],
             "format": "int32"
           },
-          "obligationEuro": {
+          "obligation": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3876,7 +3876,7 @@
             ],
             "format": "double"
           },
-          "bookingPriceEuro": {
+          "bookingPrice": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -3905,7 +3905,7 @@
         "required": [
           "id",
           "receiptId",
-          "euroCredit",
+          "credit",
           "allocations",
           "approval"
         ],
@@ -3919,7 +3919,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "euroCredit": {
+          "credit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -4021,7 +4021,7 @@
       "InstallmentAllocationDto": {
         "required": [
           "targetId",
-          "euroAmount"
+          "amount"
         ],
         "type": "object",
         "properties": {
@@ -4029,7 +4029,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "euroAmount": {
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -4041,12 +4041,12 @@
       },
       "PaymentInstallmentDto": {
         "required": [
-          "euroAmount",
+          "amount",
           "dueDate"
         ],
         "type": "object",
         "properties": {
-          "euroAmount": {
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",

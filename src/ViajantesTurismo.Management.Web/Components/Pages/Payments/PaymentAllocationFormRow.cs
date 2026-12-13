@@ -6,7 +6,7 @@ public sealed class PaymentAllocationFormRow
     /// <summary>Gets or sets the selected target.</summary>
     public Guid TargetId { get; set; } = Guid.Empty;
     /// <summary>Gets or sets the exact EUR amount entered by staff.</summary>
-    public decimal EuroAmount
+    public decimal Amount
     {
         get; set;
     }

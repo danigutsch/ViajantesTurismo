@@ -448,7 +448,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
                     Notes = b.Notes,
 
                     FinancialVersion = b.FinancialHistory?.Version,
-                    ApprovedObligationEuro = b.FinancialHistory?.ApprovedSchedule?.Obligation.Amount,
+                    ApprovedObligation = b.FinancialHistory?.ApprovedSchedule?.Obligation.Amount,
                     AmountPaid = b.AmountPaid,
                     RemainingBalance = b.RemainingBalance,
                     Currency = tour.Pricing.Currency.Code
@@ -544,7 +544,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             Notes = booking.Notes,
 
             FinancialVersion = booking.FinancialHistory?.Version,
-            ApprovedObligationEuro = booking.FinancialHistory?.ApprovedSchedule?.Obligation.Amount,
+            ApprovedObligation = booking.FinancialHistory?.ApprovedSchedule?.Obligation.Amount,
             AmountPaid = booking.AmountPaid,
             RemainingBalance = booking.RemainingBalance,
             Currency = tour.Pricing.Currency.Code
