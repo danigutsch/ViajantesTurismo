@@ -444,7 +444,8 @@ partial class _20261212200927_InitialCatalog
                     .HasColumnType("text[]")
                     .HasColumnName("Tags");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.media-image-id");
 
                 b.HasIndex("UploadFingerprint")
                     .IsUnique()
@@ -473,11 +474,13 @@ partial class _20261212200927_InitialCatalog
                     .HasMaxLength(35)
                     .HasColumnType("character varying(35)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.public-content-id");
 
                 b.HasIndex("ContentKey")
                     .IsUnique()
-                    .HasDatabaseName("IX_PublicContent_Key");
+                    .HasDatabaseName("IX_PublicContent_Key")
+                    .HasAnnotation("SharedKernel:UniqueRule", "catalog.public-content-key");
 
                 b.ToTable("PublicContent");
             });

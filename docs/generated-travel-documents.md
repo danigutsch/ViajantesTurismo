@@ -26,9 +26,9 @@ these source and test owners before widening the scope:
 
 | Boundary | Evidence | Open delivery gate |
 | --- | --- | --- |
-| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.UnitTests/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
-| Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.UnitTests/Application/Documents/`; `Admin.UnitTests/Documents/DocumentLineageLifecycleTests.cs` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
-| Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.UnitTests/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
+| Draft creation, source/template identity, approved editable fields | `Admin.Application/Documents/ContractDocumentDraftFactory.cs`; `Admin.Application.Tests.Unit/Documents/DocumentDraftTests.cs` | Template versions live in the in-code registry (`Admin.Domain/Documents/DocumentTemplates.cs`); a governed, persisted template store and full source freshness enforcement remain separate work |
+| Draft idempotency, review/finalization commands, lineage | `Admin.Application/Documents/`; `Admin.Application.Tests.Unit/Application/Documents/`; `Admin.Application.Tests.Unit/Documents/DocumentLineageLifecycleTests.cs` | Verify reviewer identity, reasons, stale-source behavior, and denied transitions against these tests |
+| Legal contract text | `Admin.Domain/Documents/DocumentLegalTexts.cs`; `Admin.Application.Tests.Unit/Documents/ContractTemplateLegalTextTests.cs` | Counsel-approved Portuguese text, the final clause list and jurisdiction confirmation are external; see [Legal contract text](#legal-contract-text) |
 | Rendering | `Admin.Application/Documents/DocumentArtifactRenderer.cs` maps to semantic HTML | PDF renderer selection, tagged PDF output, and assistive-technology verification are pending; HTML structure does not prove PDF conformance |
 | Branding snapshot | `Admin.Application/Documents/DocumentBrandingSnapshotFactory.cs` captures values from the Admin-local Branding projection; `Admin.Application/Branding/BrandingProjectionRecovery.cs` fences generation during recovery | None beyond [ADR-040](adr/20260724-branding-module-co-hosting-and-state-distribution.md) |
 | Delivery | Admin document endpoints, contract-owned client, Management download proxy | Storage and legal hold follow the [retention policy](operations/document-retention-and-legal-hold.md) |
@@ -186,7 +186,7 @@ booking identifier and correlation. Staff correct the owning source record and g
 document edits never write back to source records.
 
 `ContractDraftRequiredSourceTests`, `ContractDocumentDraftFactoryTests` and
-`GenerateContractDraftCommandHandlerTests` in `Admin.UnitTests/Application/Documents/` cover the
+`GenerateContractDraftCommandHandlerTests` in `Admin.Application.Tests.Unit/Application/Documents/` cover the
 eligible, ineligible and missing-source paths of each field group.
 
 ## Editable intermediate format

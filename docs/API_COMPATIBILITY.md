@@ -97,7 +97,7 @@ writer between `PUT` and `GET` must be surfaced through the later representation
 Then run:
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj --filter-class "*OpenApi*"
-dotnet test --project tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj --filter-class "*OpenApi*"
-dotnet test --project tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj --filter-class "*OpenApi*"
+dotnet test --project tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj --filter-class "*OpenApi*"
+dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Contract/ViajantesTurismo.Catalog.Api.Tests.Contract.csproj --filter-class "*OpenApi*"
+dotnet test --project tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj --filter-class "*OpenApi*"
 ```

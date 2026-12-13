@@ -246,7 +246,7 @@ else if (_tour != null)
 
             if (outcome.Kind != HttpOutcomeKind.Succeeded)
             {
-                _toast?.ShowError(BookingFailureMessages.ForCreate(outcome.Kind));
+                _toast?.ShowError(BookingFailureMessages.ForCreate(outcome));
                 return;
             }
 

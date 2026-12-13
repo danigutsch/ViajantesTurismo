@@ -49,14 +49,7 @@ internal sealed class EfPublicMediaImageStore(
             await RequireObservedPublications(permit, ct).ConfigureAwait(false);
         }
 
-        try
-        {
-            await SaveChanges(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
-        {
-            throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
-        }
+        await SaveChanges(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -286,6 +279,10 @@ internal sealed class EfPublicMediaImageStore(
         try
         {
             _ = await dbContext.SaveChangesTranslatingConflicts(UniqueViolationParser, ct).ConfigureAwait(false);
+        }
+        catch (UniqueConstraintViolationException exception) when (exception.Rule == PublicMediaImageSchema.IdRule)
+        {
+            throw new MediaImageAlreadyStoredException("An image with this identifier is already stored.", exception);
         }
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {

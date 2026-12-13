@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Domain.Staff;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Staff;
@@ -11,7 +12,7 @@ internal sealed class StaffMemberConfiguration : IEntityTypeConfiguration<StaffM
     public void Configure(EntityTypeBuilder<StaffMember> entity)
     {
         entity.ToTable(StaffSchema.MembersTable, StaffSchema.Name);
-        entity.HasKey(member => member.Id);
+        entity.HasKey(member => member.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(member => member.Id).ValueGeneratedNever();
         entity.Property(member => member.SubjectId).HasMaxLength(StaffDirectoryLimits.MaxSubjectIdLength).IsRequired();
         entity.Property(member => member.DisplayName).HasMaxLength(StaffDirectoryLimits.MaxDisplayNameLength).IsRequired();

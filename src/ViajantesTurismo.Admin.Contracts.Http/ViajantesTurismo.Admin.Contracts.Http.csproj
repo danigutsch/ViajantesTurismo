@@ -9,7 +9,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.Admin.ContractTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Admin.Api.Tests.Contract" />
     </ItemGroup>
 
     <ItemGroup>

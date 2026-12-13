@@ -86,7 +86,7 @@ serialized report bytes and the evidence attached to each candidate. Alter one r
 alias to a resolved type, and move a fixture into a test project. Check that the reference change
 affects only its direct candidate and that aliases and candidate ownership remain stable.
 [Catalog slug policy](../../src/ViajantesTurismo.Catalog.Domain/Tours/CatalogTourSlug.cs) ·
-[Catalog test double](../../tests/ViajantesTurismo.Catalog.UnitTests/Tours/InMemoryCatalogGalleryPlacementIntentStore.cs) ·
+[Catalog test double](../../tests/ViajantesTurismo.Catalog.Application.Tests.Unit/Tours/InMemoryCatalogGalleryPlacementIntentStore.cs) ·
 [AppHost composition](../../src/ViajantesTurismo.AppHost/AppHostComposition.cs)
 
 Start with an opt-in report. A placement analyzer can advise on explicit helper candidates once
@@ -119,5 +119,5 @@ The metric definitions and measurement cautions were reviewed against
 It documents class coupling, maintainability, complexity, and inheritance signals; this proposal's
 project graph, cohesion proxy, and rollout are repository-specific choices.
 The [boundary diagrams](boundaries-and-dependencies.md)
-and [architecture tests](../../tests/ViajantesTurismo.ArchitectureTests/README.md) supply ownership
+and [architecture tests](../../tests/ViajantesTurismo.AppHost.Tests.Architecture/README.md) supply ownership
 context.

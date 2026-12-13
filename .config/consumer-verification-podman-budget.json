@@ -26,7 +26,7 @@
     "--network-helper", "pasta", "--timeout-seconds", "180",
     "--log-directory", {"input": "storage-results"}, "--max-log-bytes", "67108864", "--",
     "env", "UseSharedCompilation=false", "MSBUILDDISABLENODEREUSE=1", "DOTNET_CLI_USE_MSBUILD_SERVER=false",
-    "dotnet", "test", "--project", "tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj",
+    "dotnet", "test", "--project", "tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj",
     "-c", "Release", "--no-build", "--no-restore", "--no-launch-profile",
     "--environment", {"input": "cgroup-parent-environment"}, "--",
     "--filter-class", "*MediaInfrastructureContainerTests", "*SeaweedFsWebIdentityTests",

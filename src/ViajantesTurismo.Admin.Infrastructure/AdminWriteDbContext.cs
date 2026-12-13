@@ -7,7 +7,6 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.EntityFrameworkCore;
 using SharedKernel.EntityFrameworkCore.Npgsql;
 using ViajantesTurismo.Admin.Application;
-using ViajantesTurismo.Admin.Application.Customers;
 using ViajantesTurismo.Admin.Application.Documents;
 using ViajantesTurismo.Admin.Domain.Customers;
 using ViajantesTurismo.Admin.Domain.Documents;
@@ -79,7 +78,7 @@ internal sealed class AdminWriteDbContext(
 
     /// <summary>
     /// Saves tracked changes whichever store starts the save: raises the version of each changed tour and customer, and reports a lost
-    /// race for a version or an identifier.
+    /// race for a version or for the initial staff member.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -96,23 +95,15 @@ internal sealed class AdminWriteDbContext(
         {
             throw new ConcurrencyConflictException(exception);
         }
-        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
-        {
-            throw new UniqueConstraintViolationException(CallerSentIds.Rule, exception);
-        }
     }
 
-    /// <summary>Saves tracked changes, translating unique-constraint and revision conflicts into domain conflict exceptions.</summary>
+    /// <summary>Saves tracked changes, translating violated unique rules and document conflicts into exceptions that name them.</summary>
     public async Task SaveEntities(CancellationToken ct)
     {
         try
         {
             await DocumentAuditLineage.StampAddedRecords(this, ct);
             _ = await this.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct);
-        }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule == CustomerSchema.EmailUniqueRule)
-        {
-            throw new CustomerEmailConflictException(exception);
         }
         catch (UniqueConstraintViolationException exception) when (exception.Rule == DocumentDraftSchema.RevisionUniqueRule)
         {

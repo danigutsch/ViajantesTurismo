@@ -18,12 +18,14 @@ public static class PublicContentErrors
     /// <summary>Indicates that another content entry already owns the key.</summary>
     /// <returns>A conflict result.</returns>
     public static Result KeyAlreadyUsed() => Result.Conflict(
-        detail: "Another public content entry already uses this key. Open that entry to change it.");
+        detail: "Another public content entry already uses this key. Open that entry to change it.",
+        code: "content_key_in_use");
 
     /// <summary>Indicates that the entry with this identifier is stored under another key.</summary>
     /// <returns>A conflict result.</returns>
     public static Result KeyCannotChange() => Result.Conflict(
-        detail: "A public content entry keeps its key. Create a new entry for another key.");
+        detail: "A public content entry keeps its key. Create a new entry for another key.",
+        code: "content_key_cannot_change");
 
     /// <summary>
     /// Indicates that a content key is missing.

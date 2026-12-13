@@ -73,7 +73,7 @@ public sealed class CatalogRepeatedCreateEndpointTests
         // Assert
         created.StatusCode.ShouldBe(HttpStatusCode.OK);
         conflict.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe("conflict");
+        problem.GetProperty(ApiProblemCodes.ExtensionName).GetString().ShouldBe(ApiProblemCodes.ContentKeyInUse);
         stored.ShouldNotBeNull().Id.ShouldBe(original.Id);
         stored.Variants.Select(variant => variant.Title).ShouldContain("Original");
     }

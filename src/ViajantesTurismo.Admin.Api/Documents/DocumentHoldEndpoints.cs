@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application.Documents.Holds;
 using ViajantesTurismo.Admin.Application.Mappings;
 using ViajantesTurismo.Admin.Contracts.Application;
@@ -24,7 +25,8 @@ internal static class DocumentHoldEndpoints
             .Produces<GetDocumentHoldDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
-            .WithAdminMetadata("PlaceDocumentHold", "Places a disposition hold on the lineage of a document so purges skip it. The 201 Location is the created hold.", "Places a document hold.");
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict)
+            .WithAdminMetadata("PlaceDocumentHold", "Places a disposition hold on the lineage of a document so purges skip it. The caller chooses the identifier of the hold; using it again is a conflict with the code already_created. The 201 Location is the created hold.", "Places a document hold.");
 
         documentsGroup.MapGet("/{id:guid}/holds", ListHolds)
             .RequireAuthorization(AdminAuthorization.DocumentHold)
@@ -45,6 +47,11 @@ internal static class DocumentHoldEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
             .WithAdminMetadata("ListDocumentHoldOverview", "Lists holds oldest placement first, one bounded page at a time. Filters: state (the states are disjoint: Active is unreleased with a review date at or after now, OverdueReview is unreleased with a review date before now, Released is released), basis, and releasedSince (an ISO 8601 round-trip instant, inclusive). Supply documentId to limit the page to that document's lineage and report whether any hold restrains the lineage. Page defaults to 1 and pageSize to 25, at most 100.", "Lists holds across documents or for one lineage.");
 
+        MapReleaseEndpoints(documentsGroup);
+    }
+
+    private static void MapReleaseEndpoints(RouteGroupBuilder documentsGroup)
+    {
         documentsGroup.MapPost("/{id:guid}/holds/{holdId:guid}/release", ReleaseHold)
             .RequireRateLimiting(AdminSecurityBaseline.MutationRateLimitPolicy)
             .RequireAuthorization(AdminAuthorization.DocumentHold)
@@ -89,7 +96,7 @@ internal static class DocumentHoldEndpoints
         }
 
         var result = await sender.Send(
-            new PlaceDocumentHoldCommand(id, basis, dto.PurposeCode, dto.AuthorityReference, dto.ReviewDueAt, dto.ExpiresAt, DocumentEndpoints.CreateAuditContext(httpContext)),
+            new PlaceDocumentHoldCommand(id, dto.Id, basis, dto.PurposeCode, dto.AuthorityReference, dto.ReviewDueAt, dto.ExpiresAt, DocumentEndpoints.CreateAuditContext(httpContext)),
             ct);
         return result.IsFailure
             ? ToError(result.ConvertError())

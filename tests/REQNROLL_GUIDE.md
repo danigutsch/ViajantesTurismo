@@ -88,7 +88,7 @@ public MySteps(ScenarioContext scenarioContext)
 ## Project Structure
 
 ```text
-ViajantesTurismo.Admin.BehaviorTests/
+ViajantesTurismo.Admin.Application.Tests/
 ├── Context/              # Custom context classes (POCO)
 │   ├── BookingContext.cs
 │   └── TourContext.cs
@@ -160,16 +160,16 @@ public void ThenTheBookingShouldBeConfirmed()
 
 ```powershell
 # All behavior tests
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests
 
 # Filter by aggregate tag (Reqnroll maps @tags to xUnit Category traits)
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=Agg:Booking"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Booking"
 
 # Filter by custom tag
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests --filter-trait "Category=critical"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=critical"
 
 # Disable parallelization
-dotnet test --project tests/ViajantesTurismo.Admin.BehaviorTests -- xUnit.parallelizeTestCollections=false
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests -- xUnit.parallelizeTestCollections=false
 ```
 
 > **MTP note:** This repository uses xUnit v3 on Microsoft Testing Platform. Do **not** use

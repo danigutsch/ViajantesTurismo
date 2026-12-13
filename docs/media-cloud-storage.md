@@ -130,7 +130,7 @@ public CA bundle. Supply certificates with the real service host names.
 Run the evaluation with the pinned containers and the repository's .NET S3 SDK.
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.HostedTests -- --filter-class '*SeaweedFsWebIdentityTests'
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests -- --filter-class '*SeaweedFsWebIdentityTests'
 ```
 
 The application adapter currently uses configured credentials. Enabling workload identity in a
@@ -251,11 +251,11 @@ semantics, not proof SeaweedFS supports every AWS option.
 
 Existing coverage to preserve:
 
-- [Local object store tests](../tests/ViajantesTurismo.HostedTests/Catalog/Infrastructure/LocalMediaObjectStoreTests.cs):
+- [Local object store tests](../tests/ViajantesTurismo.AppHost.Tests/Catalog/Infrastructure/LocalMediaObjectStoreTests.cs):
   existing-reader stability across replacements.
 - [S3 adapter tests](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tests/SharedKernel.ObjectStorage.S3.Tests/S3ObjectStoreTests.cs)
   (SharedKernel): checksum metadata, not-found, pagination, key safety, and provisioning behavior.
-- [Reconciliation tests](../tests/ViajantesTurismo.Catalog.UnitTests/Media/MediaObjectReconciliationServiceTests.cs):
+- [Reconciliation tests](../tests/ViajantesTurismo.Catalog.Application.Tests.Unit/Media/MediaObjectReconciliationServiceTests.cs):
   missing/orphan reports, explicit deletion, grace, and retryable failures.
 
 Required conformance follow-ups: byte/hash round-trip, create-only conflict and identical retry,
@@ -294,7 +294,7 @@ for rollback until the new configuration and its object inventory are verified. 
 the deployment environment and use operation names and counts in routine telemetry.
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class '*MediaInfrastructureContainerTests'
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-class '*MediaInfrastructureContainerTests'
 dotnet test --project tests/ViajantesTurismo.Catalog.Api.Tests.Api --filter-class '*MediaUploadOverKestrelTests'
 ```
 

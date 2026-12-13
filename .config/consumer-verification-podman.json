@@ -23,7 +23,7 @@
     "--network-helper", "pasta", "--timeout-seconds", "180",
     "--log-directory", {"input": "storage-results"}, "--max-log-bytes", "67108864", "--",
     "env", "UseSharedCompilation=false", "MSBUILDDISABLENODEREUSE=1", "DOTNET_CLI_USE_MSBUILD_SERVER=false",
-    "dotnet", "tests/ViajantesTurismo.HostedTests/bin/Release/net11.0/ViajantesTurismo.HostedTests.dll",
+    "dotnet", "tests/ViajantesTurismo.AppHost.Tests/bin/Release/net11.0/ViajantesTurismo.AppHost.Tests.dll",
     "--filter-class", "*MediaInfrastructureContainerTests", "*SeaweedFsWebIdentityTests",
     "--minimum-expected-tests", "6", "--max-threads", "1", "--fail-skips", "on",
     "--report-xunit-xml", "--report-xunit-xml-filename", "storage.xml",

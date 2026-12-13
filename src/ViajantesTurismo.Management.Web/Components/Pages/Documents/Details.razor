@@ -160,6 +160,7 @@
                     {
                         <div class="alert alert-danger" role="alert">@_holdErrorMessage</div>
                     }
+                    <RepeatedCreateNotice Status="_placement.Status" RecordName="hold" RecordHref="@($"/documents/{CurrentDocumentId}#document-holds-title")" OpensNewTab="false" />
                     @if (_holdsLoading)
                     {
                         <p role="status">Loading holds…</p>
@@ -374,7 +375,8 @@
 
     private GetDocumentHoldOverviewPageDto? _holdPage;
     private bool _holdsLoading;
-    private readonly PlaceHoldFormModel _form = new();
+    private PlaceHoldFormModel _form = new();
+    private RepeatedCreate<CreateDocumentHoldDto> _placement = new();
     private readonly Dictionary<string, string> _placeErrors = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, ElementReference> _releaseButtons = [];
     private ElementReference _holdsHeading;
@@ -546,8 +548,8 @@
     private void ClearPlaceForm()
     {
         _confirmingPlacement = false;
-        _form.Basis = _form.PurposeCode = _form.AuthorityReference = string.Empty;
-        _form.ReviewDueDate = _form.ExpiryDate = null;
+        _form = new PlaceHoldFormModel();
+        _placement = new RepeatedCreate<CreateDocumentHoldDto>();
     }
 
     private async Task ConfirmPlaceHold()
@@ -562,6 +564,7 @@
         _holdErrorMessage = null;
         var dto = new CreateDocumentHoldDto
         {
+            Id = _form.HoldId,
             Basis = _form.Basis,
             PurposeCode = _form.PurposeCode.Trim(),
             AuthorityReference = _form.AuthorityReference.Trim(),
@@ -570,13 +573,20 @@
         };
         try
         {
-            var outcome = await DocumentsApi.PlaceHold(CurrentDocumentId, dto, CancellationToken.None);
+            var record = new HoldRecord(DocumentsApi, CurrentDocumentId);
+            var outcome = await _placement.Submit(dto, record, CancellationToken.None);
             if (visitVersion != _documentVisitVersion)
             {
                 return;
             }
 
-            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } hold })
+            if (outcome.AlreadyExisted())
+            {
+                await LoadHolds();
+                return;
+            }
+
+            if (outcome.Kind == HttpOutcomeKind.Succeeded && record.Hold is { } hold)
             {
                 _holdStatusMessage = $"Hold {hold.Id} placed by {hold.PlacedBy} on {FormatDate(hold.PlacedAt)} and recorded in the audit trail.";
                 ClearPlaceForm();

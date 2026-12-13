@@ -5,6 +5,7 @@ using ViajantesTurismo.Admin.Application;
 using ViajantesTurismo.Admin.Application.Tours.CreateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Domain.Tours;
 
 namespace ViajantesTurismo.Admin.Api.Tours.CreateTour;

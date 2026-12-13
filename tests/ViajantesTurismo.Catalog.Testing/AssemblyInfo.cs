@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("ViajantesTurismo.Catalog.Api.Tests.Api")]
-[assembly: InternalsVisibleTo("ViajantesTurismo.Catalog.BehaviorTests")]
-[assembly: InternalsVisibleTo("ViajantesTurismo.Catalog.UnitTests")]
-[assembly: InternalsVisibleTo("ViajantesTurismo.HostedTests")]
+[assembly: InternalsVisibleTo("ViajantesTurismo.Catalog.Application.Tests")]
+[assembly: InternalsVisibleTo("ViajantesTurismo.Catalog.Application.Tests.Unit")]
+[assembly: InternalsVisibleTo("ViajantesTurismo.AppHost.Tests")]

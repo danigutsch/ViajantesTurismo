@@ -6,10 +6,10 @@ and library tooling belong to the separate SharedKernel repository. ViajantesTur
 Generic documentation and repository-configuration tooling belongs to SharedKernel. Application
 documentation configuration, CI and coverage policy, setup scripts, and compatibility orchestration stay here.
 
-The app pins [`0.1.0-alpha.1406.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1406.1)
-from clean library revision `f575b723b0fd8f8e31d21cda8f068f5495406325`. The pin records Linux and Windows package
+The app pins [`0.1.0-alpha.1413.1`](https://github.com/danigutsch/PandaBear.SharedKernel/releases/tag/v0.1.0-alpha.1413.1)
+from clean library revision `1f42894353b32fafb8809aa5fdc574084ffc8cb2`. The pin records Linux and Windows package
 consumption and NativeAOT for `net11.0` as `passed`, merged with `dotnet release merge-evidence`.
-[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/49003987453)
+[Published candidate validation](https://github.com/danigutsch/PandaBear.SharedKernel/actions/runs/49027823929)
 
 The library repository keeps only its newest prereleases and the versions that consumers pin; a pruned release keeps its
 tag but cannot be staged again.
@@ -128,7 +128,7 @@ the solution. OpenAPI generation runs in the verification clone.
 When adopting a candidate that adds or updates the isolated Podman runner, run the full solution
 and focused Hosted storage checks in two sequential private engines from the same verified clone.
 The Linux recipe binds the caller's image store, runtime parent, and separate retained output
-directories. [Isolated consumer validation](../../tests/ViajantesTurismo.HostedTests/README.md#verify-a-consumer-candidate-with-podman)
+directories. [Isolated consumer validation](../../tests/ViajantesTurismo.AppHost.Tests/README.md#verify-a-consumer-candidate-with-podman)
 
 Compatibility records both committed repository revisions and package hashes in
 `TestResults/consumer-compatibility.json` as `passed`, `failed`, or `pending` (uncommitted changes run
@@ -168,7 +168,7 @@ systemd-run --user --scope \
 ```
 
 For the Linux Podman recipe, pass the recipe path and the same caller inputs shown in the
-[isolated validation instructions](../../tests/ViajantesTurismo.HostedTests/README.md#verify-a-consumer-candidate-with-podman).
+[isolated validation instructions](../../tests/ViajantesTurismo.AppHost.Tests/README.md#verify-a-consumer-candidate-with-podman).
 The guard stops its observed owned child process tree when a limit is crossed. Podman may put
 containers in separate scopes. Keep the host OOM, swap and shared-memory monitor active and
 check each private engine and its cleanup through the isolated runner.

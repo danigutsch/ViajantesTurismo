@@ -6,12 +6,12 @@ using SharedKernel.BuildingBlocks;
 using SharedKernel.EventSourcing;
 using SharedKernel.HttpCaching.AspNetCore;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Api.Media;
 using ViajantesTurismo.Catalog.Application.Gallery;
 using ViajantesTurismo.Catalog.Application.Tours;
 using ViajantesTurismo.Catalog.Contracts.Application;
 using ViajantesTurismo.Catalog.Domain;
-using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
 
 namespace ViajantesTurismo.Catalog.Api.Tours;
 
@@ -206,11 +206,11 @@ internal static class CatalogTourEndpoints
             case ResultStatus.NotFound:
                 return TypedResults.NotFound();
             case ResultStatus.Conflict:
-                return TypedResults.Problem(queued.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict);
+                return queued.ToProblem();
             case ResultStatus.Forbidden:
                 return TypedResults.Forbid();
             case ResultStatus.Invalid:
-                return ToValidationProblem(queued.ErrorDetails ?? throw new InvalidOperationException("Invalid gallery placement results must include validation details."));
+                return queued.ToValidationProblem();
             case ResultStatus.Ok:
                 break;
             default:
@@ -338,7 +338,7 @@ internal static class CatalogTourEndpoints
             request.SeoDescription);
         if (presentation.IsFailure)
         {
-            return ToValidationProblem(presentation.ErrorDetails);
+            return presentation.ToValidationProblem();
         }
 
         Result<CatalogTourDraftReadModel> updated;
@@ -372,9 +372,8 @@ internal static class CatalogTourEndpoints
         {
             ResultStatus.Ok => TypedResults.Ok(MapManagementTour(updated.Value, routes, context)),
             ResultStatus.NotFound => TypedResults.NotFound(),
-            ResultStatus.Conflict => TypedResults.Problem(updated.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict),
-            ResultStatus.Invalid => ToValidationProblem(updated.ErrorDetails
-                ?? throw new InvalidOperationException("Invalid presentation results must include validation details.")),
+            ResultStatus.Conflict => updated.ToProblem(),
+            ResultStatus.Invalid => updated.ToValidationProblem(),
             _ => throw new InvalidOperationException($"Unexpected Catalog tour presentation result status '{updated.Status}'.")
         };
 
@@ -403,9 +402,9 @@ internal static class CatalogTourEndpoints
                 case ResultStatus.NotFound:
                     return TypedResults.NotFound();
                 case ResultStatus.Conflict:
-                    return TypedResults.Problem(published.ErrorDetails?.Detail, statusCode: StatusCodes.Status409Conflict);
+                    return published.ToProblem();
                 case ResultStatus.Invalid:
-                    return TypedResults.ValidationProblem(ToValidationProblemDictionary(published.ErrorDetails?.ValidationErrors));
+                    return published.ToValidationProblem();
                 case ResultStatus.Ok:
                     break;
                 default:

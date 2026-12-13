@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SharedKernel.Mediator;
 using SharedKernel.OpenApi;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Admin.Application.Customers.UpdateCustomer;
 using ViajantesTurismo.Admin.Contracts.Application;
 

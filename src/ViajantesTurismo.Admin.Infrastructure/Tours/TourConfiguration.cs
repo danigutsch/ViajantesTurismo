@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.BuildingBlocks;
 using ViajantesTurismo.Admin.Domain.Tours;
 using ViajantesTurismo.Admin.Domain;
@@ -12,7 +13,7 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
     /// <summary>Configures the tour key, unique identifier and name, owned value objects and bookings.</summary>
     public void Configure(EntityTypeBuilder<Tour> entity)
     {
-        entity.HasKey(tour => tour.Id);
+        entity.HasKey(tour => tour.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(tour => tour.Id).ValueGeneratedNever();
         entity.Property(tour => tour.Version).IsConcurrencyToken();
 

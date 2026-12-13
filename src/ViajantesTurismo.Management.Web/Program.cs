@@ -31,8 +31,6 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddCountryService();
 OperationsDashboardThresholds.AddOptions(builder.Services);
 
-builder.Services.AddTransient<ConflictCodeHandler>();
-builder.Services.ConfigureHttpClientDefaults(static http => http.AddHttpMessageHandler<ConflictCodeHandler>());
 builder.Services.AddHttpClient<IToursApiClient, ToursApiClient>(client => client.BaseAddress = new Uri($"https+http://{ResourceNames.Api}"))
     .AddTokenExchangeHandler(ApiAudienceNames.Admin, scope: ApiAudienceNames.Admin);
 builder.Services.AddCustomerWorkflows();

@@ -7,7 +7,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ViajantesTurismo.Catalog.Api.Tests.Api" />
-        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.UnitTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.Catalog.Application.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

@@ -236,10 +236,11 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                     DocumentAuditReasonCode.DocumentNotFound or
                     DocumentAuditReasonCode.ValidationRejected or
                     DocumentAuditReasonCode.StateConflict,
-                DocumentAuditOperation.UpdateField => reasonCode is
-                    DocumentAuditReasonCode.DocumentNotFound or
-                    DocumentAuditReasonCode.ValidationRejected or
-                    DocumentAuditReasonCode.StateConflict,
+                DocumentAuditOperation.UpdateField or
+                    DocumentAuditOperation.PlaceHold => reasonCode is
+                        DocumentAuditReasonCode.DocumentNotFound or
+                        DocumentAuditReasonCode.ValidationRejected or
+                        DocumentAuditReasonCode.StateConflict,
                 DocumentAuditOperation.Regenerate => reasonCode is
                     DocumentAuditReasonCode.DocumentNotFound or
                     DocumentAuditReasonCode.BookingNotFound or
@@ -249,8 +250,6 @@ public sealed class DocumentAuditRecord : IEntity<Guid>, IAuditTrailEntry
                     DocumentAuditReasonCode.BrandingUnavailable,
                 DocumentAuditOperation.Download => reasonCode is
                     DocumentAuditReasonCode.DocumentNotFound or DocumentAuditReasonCode.ArtifactUnavailable,
-                DocumentAuditOperation.PlaceHold => reasonCode is
-                    DocumentAuditReasonCode.DocumentNotFound or DocumentAuditReasonCode.ValidationRejected,
                 DocumentAuditOperation.ReleaseHold => reasonCode is
                     DocumentAuditReasonCode.DocumentNotFound or
                     DocumentAuditReasonCode.HoldNotFound or

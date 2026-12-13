@@ -5,6 +5,7 @@ using SharedKernel.OpenApi;
 using ViajantesTurismo.Admin.Application.Tours.UpdateTour;
 using ViajantesTurismo.Admin.Contracts.Application;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 
 namespace ViajantesTurismo.Admin.Api.Tours.UpdateTour;
 

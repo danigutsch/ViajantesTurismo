@@ -133,8 +133,8 @@ or shared project fixtures that pay the dependency startup cost once.
 Follow the [assembly fixture guidance](../tests/ASSEMBLY_FIXTURE_GUIDANCE.md) when sharing a provider
 server; keep mutable state and GUID-owned databases isolated per test.
 
-`ViajantesTurismo.HostedTests` starts each container the first time a selected test needs it, so a focused run pays only for
-the services its tests use (see the [README](../tests/ViajantesTurismo.HostedTests/README.md#demand-driven-infrastructure)).
+`ViajantesTurismo.AppHost.Tests` starts each container the first time a selected test needs it, so a focused run pays only for
+the services its tests use (see the [README](../tests/ViajantesTurismo.AppHost.Tests/README.md#demand-driven-infrastructure)).
 
 Current external guidance behind this policy:
 
@@ -153,7 +153,7 @@ See [Slice membership](ci/main-workflow.md#slice-membership) before adding or mo
 Example — run system tests in headed mode:
 
 ```powershell
-dotnet test --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj -- Playwright.LaunchOptions.Headless=false
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj -- Playwright.LaunchOptions.Headless=false
 ```
 
 Official references:
@@ -224,16 +224,16 @@ See [xUnit v3 MTP docs](https://xunit.net/docs/getting-started/v3/microsoft-test
 
 #### xUnit v3 filter switches
 
-| Switch                   | Purpose                                           | Example                                                              |
-| ------------------------ | ------------------------------------------------- | -------------------------------------------------------------------- |
-| `--filter-method`        | Run a given test method (wildcards `*` supported) | `--filter-method "*BookingApi*"`                                     |
-| `--filter-not-method`    | Exclude a method                                  | `--filter-not-method "SlowTest"`                                     |
-| `--filter-class`         | Run all tests in a class (fully-qualified name)   | `--filter-class "Namespace.TourCreationTests"`                       |
-| `--filter-not-class`     | Exclude a class                                   | `--filter-not-class "SlowTests"`                                     |
-| `--filter-namespace`     | Run all tests in a namespace                      | `--filter-namespace "ViajantesTurismo.Admin.UnitTests.Tours"`        |
-| `--filter-not-namespace` | Exclude a namespace                               | `--filter-not-namespace "ViajantesTurismo.HostedTests.Admin.System"` |
-| `--filter-trait`         | Run tests matching a trait, such as a seam        | `--filter-trait "Scope=unit"`                                        |
-| `--filter-not-trait`     | Exclude tests with a trait                        | `--filter-not-trait "Scope=system"`                                  |
+| Switch                   | Purpose                                           | Example                                                                    |
+| ------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `--filter-method`        | Run a given test method (wildcards `*` supported) | `--filter-method "*BookingApi*"`                                           |
+| `--filter-not-method`    | Exclude a method                                  | `--filter-not-method "SlowTest"`                                           |
+| `--filter-class`         | Run all tests in a class (fully-qualified name)   | `--filter-class "Namespace.TourCreationTests"`                             |
+| `--filter-not-class`     | Exclude a class                                   | `--filter-not-class "SlowTests"`                                           |
+| `--filter-namespace`     | Run all tests in a namespace                      | `--filter-namespace "ViajantesTurismo.Admin.Application.Tests.Unit.Tours"` |
+| `--filter-not-namespace` | Exclude a namespace                               | `--filter-not-namespace "ViajantesTurismo.AppHost.Tests.Admin.System"`     |
+| `--filter-trait`         | Run tests matching a trait, such as a seam        | `--filter-trait "Scope=unit"`                                              |
+| `--filter-not-trait`     | Exclude tests with a trait                        | `--filter-not-trait "Scope=system"`                                        |
 
 > **Seams:** select a lane by seam with `--filter-trait "Scope=<value>"` (see `tests/README.md`) instead of by project,
 > folder, or namespace name.
@@ -243,19 +243,19 @@ See [xUnit v3 MTP docs](https://xunit.net/docs/getting-started/v3/microsoft-test
 
 ```powershell
 # Run a single test method (wildcards supported)
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --filter-method "*TourCreation*"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --filter-method "*TourCreation*"
 
 # Run all tests in a specific class (fully-qualified name)
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --filter-class "ViajantesTurismo.Admin.UnitTests.Tours.TourCreationTests"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --filter-class "ViajantesTurismo.Admin.Application.Tests.Unit.Tours.TourCreationTests"
 
 # Run multiple test classes at once
-dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class "ViajantesTurismo.HostedTests.Admin.System.Bookings.ConditionalStateTests" "ViajantesTurismo.HostedTests.Admin.System.Bookings.BookingDeleteAndDialogTests"
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-class "ViajantesTurismo.AppHost.Tests.Admin.System.Bookings.ConditionalStateTests" "ViajantesTurismo.AppHost.Tests.Admin.System.Bookings.BookingDeleteAndDialogTests"
 
 # Run all tests in a namespace
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --filter-namespace "ViajantesTurismo.Admin.UnitTests.Tours"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --filter-namespace "ViajantesTurismo.Admin.Application.Tests.Unit.Tours"
 
 # Exclude browser-driven system tests by seam
-dotnet test --project tests/ViajantesTurismo.HostedTests --filter-not-trait "Scope=system"
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-not-trait "Scope=system"
 ```
 
 #### Useful MTP platform options
@@ -274,13 +274,13 @@ These are built-in MTP options available on all test projects:
 
 ```powershell
 # List all tests in a project without executing them
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --list-tests
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --list-tests
 
 # Run with a 10-minute timeout
-dotnet test --project tests/ViajantesTurismo.HostedTests --timeout 10m
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --timeout 10m
 
 # See all available options (including xUnit and extension switches)
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --help
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --help
 ```
 
 ## Test Project Structure
@@ -772,13 +772,13 @@ CI runs split test lanes and coverage collection through GitHub Actions. See
 dotnet test --solution ViajantesTurismo.slnx
 
 # Single project
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj
 
 # Filter to specific methods (MTP/xUnit v3 syntax — see "Filtering Tests" above)
-dotnet test --project tests/ViajantesTurismo.Admin.UnitTests --filter-method "*Mapper*"
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --filter-method "*Mapper*"
 
 # Run specific test classes
-dotnet test --project tests/ViajantesTurismo.HostedTests --filter-class ConditionalStateTests BookingDeleteAndDialogTests
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-class ConditionalStateTests BookingDeleteAndDialogTests
 ```
 
 > **Reminder:** Do NOT use `--filter "FullyQualifiedName~..."` — that is VSTest syntax and

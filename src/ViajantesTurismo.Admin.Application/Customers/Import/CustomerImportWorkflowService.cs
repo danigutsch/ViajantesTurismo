@@ -95,27 +95,24 @@ public sealed class CustomerImportWorkflowService(
     {
         var summary = await AnalyzeRowsForSummary(parsed, conflictResolutions, today, ct);
 
-        Result<ImportResult> result;
-        try
-        {
-            result = parsed.IsFailure
-                ? Result.Ok(new ImportResult(0, 0))
-                : await sender.Send(
-                    new CustomerImportCommand(string.Empty, DryRun: false)
-                    {
-                        Today = today,
-                        Document = parsed.Value,
-                        ConflictResolutions = conflictResolutions
-                    },
-                    ct);
-        }
-        catch (CustomerEmailConflictException)
-        {
-            return await CreatePersistenceConflictResult(parsed, summary.SuccessCandidates, ct);
-        }
+        var result = parsed.IsFailure
+            ? Result.Ok(new ImportResult(0, 0))
+            : await sender.Send(
+                new CustomerImportCommand(string.Empty, DryRun: false)
+                {
+                    Today = today,
+                    Document = parsed.Value,
+                    ConflictResolutions = conflictResolutions
+                },
+                ct);
 
         if (result.IsFailure)
         {
+            if (string.Equals(result.ErrorDetails.Code, CustomerErrors.EmailAlreadyExistsCode, StringComparison.Ordinal))
+            {
+                return await CreatePersistenceConflictResult(parsed, summary.SuccessCandidates, ct);
+            }
+
             var (field, message) = GetValidationFieldAndMessage(result.ErrorDetails);
             ImportErrorRowDto[] errors = [.. summary.ErrorRows, new(1, field ?? "Csv", message)];
             return new ImportResultDto(0, errors.Length, null, [], errors);

@@ -99,8 +99,8 @@ If any item is false, keep the client app-local until the contract boundary is c
 
 Admin, Catalog, and Branding JSON clients use the shared contract outcome shape for caller-visible HTTP branches:
 
-- `HttpOutcome` carries `Kind`, `StatusCode`, optional `Location`, optional `ValidationErrors`, and an optional
-  diagnostic `Message`.
+- `HttpOutcome` carries `Kind`, `StatusCode`, optional `Location`, optional `ValidationErrors`, the `ProblemCode` of a
+  problem response, and an optional diagnostic `Message`.
 - `HttpOutcomeKind` models success, validation problem, not found, unauthorized, forbidden, conflict, empty
   body, malformed body, unsupported content type, unexpected status, timeout, and transport failure.
 - The Web app maps non-success outcomes to user-focused UI errors and keeps navigation fallback local to the component.
@@ -117,24 +117,20 @@ with the problem code `already_created`.
 
 - A page chooses the identifier when its form opens and sends the same one for every submit of that form. A new form
   gets a new identifier.
-- `ConflictCodeHandler` runs on every outbound client of Management Web. It copies the `code` of a `409` problem to the
-  request option `ApiProblemCodes.ConflictCode`, because `HttpOutcome` has no member for it.
+- The API clients and the pages compare `HttpOutcome.ProblemCode` with the constants of `ApiProblemCodes`.
 - On `already_created` a contract client returns `HttpOutcomeKind.Conflict` with the `Location` of the existing record.
-  A hold release and an image upload also return the record itself, read again. No other conflict has a location.
+  A hold, a hold release and an image upload also return the record itself, read again. No other conflict has a location.
 - Every other `409` stays `HttpOutcomeKind.Conflict` without a location, and the page shows its own message.
 
 A repeat does not prove that the latest values are stored: the person can edit the form after a lost reply. Every create
-form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`. The public
-content editor is not such a form: a save under the same identifier updates the entry. Two saves that create one entry at
-the same moment give one success and one conflict, also when two editors chose the same key. The page then keeps the text
-and says whether to save again or to use another key.
+form therefore submits through `RepeatedCreate<TRequest>` of Management Web, and shows `RepeatedCreateNotice`.
 
 | What the API has | What the page does |
 | --- | --- |
 | The current values | Follows its normal success path |
 | Earlier values of this form, and the update endpoint takes every value of the form (tour, customer) | Keeps the form, says that the latest changes are not saved yet, and offers **Save changes**, which calls the update endpoint |
 | Values that this form never sent (tour, customer) | Updates nothing, says that someone else changed the record, and links to it |
-| Other values, and no such update endpoint (booking, staff member, subject request, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
+| Other values, and no such update endpoint (booking, staff member, subject request, hold, hold release, image description) | Keeps the form, says that the latest changes are not saved, and links to the record |
 
 - When every attempt sent the same values, those are the stored ones. Otherwise `RepeatedCreate` reads the record, and
   treats the values as not saved when the read fails.
@@ -143,6 +139,17 @@ and says whether to save again or to use another key.
 - The comparison applies the cleanup of the domain, such as trimmed text and rounded prices. `RepeatedCreateApiTests`
   checks it against the real API. A new create form implements `ICreatedRecord<TRequest>`, or
   `IUpdatableRecord<TRequest>` when an update endpoint takes every value of the form.
+
+The public content editor is not such a form: a save under the same identifier updates the entry. Two saves that create
+one entry at the same moment give one success and one conflict, also when two editors chose the same key. The page
+keeps the text, reads the list of entries again, and says what happened by the problem code:
+
+- `already_created`: an earlier save of the form created the entry at the same moment. Saving again stores the text.
+- `content_key_in_use`: another entry uses the key.
+- `content_key_cannot_change`: an earlier save stored the entry with another key, and an entry keeps its key.
+
+The booking pages also decide by the code. `concurrency_conflict` means that another change was stored first, so the person
+can send the same values again. Any other conflict of a booking is a rule that refuses it, so the page says what to check.
 
 ### Edits of tours and customers
 

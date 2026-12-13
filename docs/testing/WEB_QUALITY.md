@@ -25,7 +25,7 @@ review of a trusted local page in an approved pinned environment. Browser settin
 affect its scores. [Chrome Lighthouse documentation](https://developer.chrome.com/docs/lighthouse/overview).
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj
+dotnet test --project tests/ViajantesTurismo.Public.Web.Tests/ViajantesTurismo.Public.Web.Tests.csproj
 ```
 
 Published tour detail pages emit one Schema.org `TouristTrip` JSON-LD data block with the visible
@@ -45,8 +45,8 @@ The Public Web suite guards language, navigation labels, skip link targets and c
 on its server-rendered pages.
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
-  --filter-namespace ViajantesTurismo.HostedTests.Management.Browser
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
+  --filter-namespace ViajantesTurismo.AppHost.Tests.Management.Browser
 ```
 
 The Management browser tests check that the skip link reaches the current form, that customer
@@ -97,7 +97,7 @@ existing hosted harness.
     | sha256sum --check --strict
   tar -xOzf "$archive" package/ace.js > "$bundle"
   VT_WCAG_ENGINE_PATH="$bundle" dotnet test \
-    --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj \
+    --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
     --filter-class '*BrowserAccessibilitySmokeTests'
 )
 ```

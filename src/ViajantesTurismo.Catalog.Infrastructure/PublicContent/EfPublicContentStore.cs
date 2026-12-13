@@ -16,6 +16,9 @@ namespace ViajantesTurismo.Catalog.Infrastructure.PublicContent;
 /// <param name="dbContext">The Catalog context.</param>
 internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublicContentStore
 {
+    /// <summary>The unique rule of the primary key, reported when a first save is repeated with its own identifier.</summary>
+    internal const string IdRule = "catalog.public-content-id";
+
     /// <summary>The unique rule of the content key.</summary>
     internal const string KeyRule = "catalog.public-content-key";
 
@@ -85,18 +88,9 @@ internal sealed class EfPublicContentStore(CatalogDbContext dbContext) : IPublic
         }
 
         dbContext.PublicContent.Add(content);
-        try
-        {
-            await dbContext.SaveChangesTranslatingUniqueViolations(UniqueViolationParser, ct).ConfigureAwait(false);
-            return Result.Ok();
-        }
-        catch (UniqueConstraintViolationException exception) when (exception.Rule == KeyRule)
-        {
-            return PublicContentErrors.KeyAlreadyUsed();
-        }
-        catch (DbUpdateException exception) when (CallerSentIds.IsRepeatedCreate(exception))
-        {
-            return CreationErrors.AlreadyCreated();
-        }
+        return await dbContext.SaveChangesAsResult(
+            UniqueViolationParser,
+            static rule => rule == IdRule ? CreationErrors.AlreadyCreated() : PublicContentErrors.KeyAlreadyUsed(),
+            ct).ConfigureAwait(false);
     }
 }

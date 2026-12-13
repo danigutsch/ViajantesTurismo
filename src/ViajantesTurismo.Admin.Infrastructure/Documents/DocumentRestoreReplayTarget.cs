@@ -38,7 +38,9 @@ internal sealed class DocumentRestoreReplayTarget(
             throw new InvalidOperationException("A replayed hold placement names an unknown hold basis.");
         }
 
-        var hold = Hold.Place(
+        // The restored hold keeps its recorded identifier so later release entries and audit records still name it.
+        _ = dbContext.Set<Hold>().Add(Hold.Place(
+            placement.HoldId,
             DocumentHoldScopes.ForLineage(placement.DocumentLineageId),
             basis,
             placement.PurposeCode,
@@ -47,12 +49,7 @@ internal sealed class DocumentRestoreReplayTarget(
             placement.PlacedAt,
             placement.EffectiveFrom,
             placement.ReviewDueAt,
-            placement.ExpiresAt);
-
-        // The restored hold keeps its recorded identifier so later release entries and audit records still name it.
-        var entry = dbContext.Entry(hold);
-        entry.Property(restored => restored.Id).CurrentValue = placement.HoldId;
-        entry.State = EntityState.Added;
+            placement.ExpiresAt));
         return DocumentReplayOutcome.Applied;
     }
 

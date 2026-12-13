@@ -46,11 +46,11 @@ themselves live in `docs/domain/RICH_DOMAIN_MODEL.md`; this skill is the workflo
    enum, explicit transition, application-level invariant (needs persistence or another aggregate), or no change (display,
    mapping, query projection, seed data, input guard).
 4. **Prove** each actionable production gap with a failing test before changing production code: a unit test in
-   `tests/ViajantesTurismo.<Context>.UnitTests`, a behavior specification, or an architecture test.
+   `tests/ViajantesTurismo.<Context>.Application.Tests.Unit`, a behavior specification, or an architecture test.
 5. **Change** the smallest thing: move the rule into the aggregate or value object, update callers to use it, and delete
    duplicated checks. Keep EF mapping changes in Infrastructure and keep display facts public.
 6. **Verify** with the commands in the guide's refactoring workflow, including the architecture tests:
-   `dotnet test --project tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj`.
+   `dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj`.
 7. **Record** a new recurring check under `Audit checks` and a new or reclassified enum under `Domain enum inventory`
    in `docs/DDD_ANALYZER_RULE_CATALOG.md`. The fix, its failing-first test, and the pull request describe the
    individual finding.

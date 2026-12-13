@@ -28,7 +28,7 @@ public sealed class DocumentHoldSecondPersonApprovalTests
         using var approver = approverHost.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(approver, "Admin");
         using var placeContent = new StringContent(
-            """{"basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""",
+            """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""",
             System.Text.Encoding.UTF8, "application/json");
         using var placed = await requester.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, ct);
         var holdId = hosts.Holds.Holds.ShouldHaveSingleItem().Id;

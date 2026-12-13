@@ -7,6 +7,9 @@ namespace ViajantesTurismo.Admin.Domain.Customers;
 /// </summary>
 public static class CustomerErrors
 {
+    /// <summary>The code of <see cref="EmailAlreadyExists"/>.</summary>
+    public const string EmailAlreadyExistsCode = "customer_email_exists";
+
     /// <summary>Indicates that a supplied key cannot identify a customer.</summary>
     public static Result InvalidCustomerId() => Result.Invalid(
         detail: "The customer identifier must not be empty.",
@@ -434,7 +437,8 @@ public static class CustomerErrors
     /// </summary>
     /// <returns>A Result representing the error.</returns>
     public static Result EmailAlreadyExists() => Result.Conflict(
-        detail: "A customer with this email already exists.");
+        detail: "A customer with this email already exists.",
+        code: EmailAlreadyExistsCode);
 
     /// <summary>Rejects a second anonymization of a customer.</summary>
     /// <returns>A conflict.</returns>

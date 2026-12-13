@@ -129,7 +129,7 @@ findings belong in maintained security or threat-model docs rather than this ove
 The diagrams above stop at the runtime containers. Each integration and system test project has a zoomed seam diagram
 next to its seam register, showing the test project, its fixture, the SUTs and the dependencies the fixture supplies.
 
-- [Hosted integration and system tests](../../tests/ViajantesTurismo.HostedTests/README.md#hosted-seam-diagram):
+- [Hosted integration and system tests](../../tests/ViajantesTurismo.AppHost.Tests/README.md#hosted-seam-diagram):
   Aspire stacks, PostgreSQL, object storage and browser seams.
 - [Branding infrastructure tests](../../tests/TEST_FIXTURE_SEAM.md#branding-infrastructure-seam-diagram)
 - [Management Web tests](../../tests/TEST_FIXTURE_SEAM.md#management-web-test-host-seam-diagram)

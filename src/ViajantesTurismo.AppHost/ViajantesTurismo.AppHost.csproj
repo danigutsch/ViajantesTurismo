@@ -42,8 +42,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ViajantesTurismo.ArchitectureTests" />
-        <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.AppHost.Tests.Architecture" />
+        <InternalsVisibleTo Include="ViajantesTurismo.AppHost.Tests" />
         <Content Include="Keycloak\**\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

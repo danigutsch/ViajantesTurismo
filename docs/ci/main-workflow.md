@@ -71,7 +71,7 @@ their artifacts and diagnostics. The matrix does not set `max-parallel`, and `ru
 module scheduling with no module-parallelism cap.
 
 The two Fast Validation rows form one logical no-host/no-container lane. The `hosted-tests` row runs
-`ViajantesTurismo.HostedTests`, the one assembly that starts containers, AppHosts and browsers. The
+`ViajantesTurismo.AppHost.Tests`, the one assembly that starts containers, AppHosts and browsers. The
 matrix is an execution mechanism; [Slice membership](#slice-membership) owns the lane-selection policy.
 
 ### Build and Test
@@ -122,13 +122,13 @@ patterns (Markdown and images under `docs`, the root `README.md`, `AGENTS.md`, `
 test guides under `tests`, `tests/performance`, the documentation conformance and mediator topology
 configurations, and editor settings) select nothing while every tracked build file is inert.
 `testPaths` rules send the roadmap configuration, schemas and reconciliation to
-`ViajantesTurismo.ArchitectureTests`, `observability` configuration to the architecture and hosted tests, and
-`tests/fixtures/media-accessibility` to `ViajantesTurismo.Catalog.UnitTests`; any other path selects the test projects
+`ViajantesTurismo.AppHost.Tests.Architecture`, `observability` configuration to the architecture and hosted tests, and
+`tests/fixtures/media-accessibility` to `ViajantesTurismo.Catalog.Application.Tests.Unit`; any other path selects the test projects
 that depend on its owning project through `ProjectReference`. A path without an owning project, an unreadable or
 uncertain project graph, a missing or non-ancestor base,
 and a changed project that no selected test project covers (`requireCoveringTests`) select every test project.
 
-`alwaysSelected` adds `ViajantesTurismo.ArchitectureTests` whenever a change selects any project.
+`alwaysSelected` adds `ViajantesTurismo.AppHost.Tests.Architecture` whenever a change selects any project.
 The `fast-validation-1` slice generates the three OpenAPI targets. The Admin, Branding, and Catalog
 contract projects restore the API projects for that generation.
 

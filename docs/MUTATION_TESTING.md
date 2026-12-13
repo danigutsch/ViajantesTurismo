@@ -42,9 +42,9 @@ The three targets together take under four minutes:
 
 | Config | `thresholds.break` |
 | --- | --- |
-| Catalog domain (`tests/ViajantesTurismo.Catalog.UnitTests/stryker-domain-config.json`) | 95 |
-| Catalog application (`tests/ViajantesTurismo.Catalog.UnitTests/stryker-application-config.json`) | 85 |
-| Admin application (`tests/ViajantesTurismo.Admin.UnitTests/stryker-application-config.json`) | 90 |
+| Catalog domain (`tests/ViajantesTurismo.Catalog.Application.Tests.Unit/stryker-domain-config.json`) | 95 |
+| Catalog application (`tests/ViajantesTurismo.Catalog.Application.Tests.Unit/stryker-application-config.json`) | 85 |
+| Admin application (`tests/ViajantesTurismo.Admin.Application.Tests.Unit/stryker-application-config.json`) | 90 |
 
 Every floor is at or above the aim of this document (at least 80 percent, 90 for domain code) and just below the
 target's measured score. The Catalog application target mutates four files and only about 18 of its mutants are in

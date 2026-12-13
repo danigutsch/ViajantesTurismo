@@ -9,6 +9,12 @@ public static class ApiProblemCodes
     /// <summary>The identifier the caller chose already names a record, so the create request is a repeat (409).</summary>
     public const string AlreadyCreated = "already_created";
 
+    /// <summary>Another public content entry uses the key of the save (409).</summary>
+    public const string ContentKeyInUse = "content_key_in_use";
+
+    /// <summary>The public content entry of the save is stored with another key, and an entry keeps its key (409).</summary>
+    public const string ContentKeyCannotChange = "content_key_cannot_change";
+
     /// <summary>Another command changed the record after this one read it, so nothing is stored (409).</summary>
     public const string ConcurrencyConflict = "concurrency_conflict";
 
@@ -20,16 +26,4 @@ public static class ApiProblemCodes
 
     /// <summary>The <c>If-Match</c> of an edit names an earlier version of the record (412).</summary>
     public const string PreconditionFailed = "precondition_failed";
-
-    /// <summary>The option of a sent request that holds the code of its conflict answer.</summary>
-    public static HttpRequestOptionsKey<string> ConflictCode { get; } = new("ViajantesTurismo.ConflictCode");
-
-    /// <summary>Returns whether the API answered the sent request with the already-created conflict.</summary>
-    /// <param name="request">The sent request.</param>
-    public static bool IsAlreadyCreated(HttpRequestMessage request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        return request.Options.TryGetValue(ConflictCode, out var code) && string.Equals(code, AlreadyCreated, StringComparison.Ordinal);
-    }
 }

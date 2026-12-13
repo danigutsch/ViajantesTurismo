@@ -269,12 +269,12 @@ distinguishes key-ring and cache checks.
 
 ## Drift guard
 
-`ObservabilityAssetsTests` in `tests/ViajantesTurismo.ArchitectureTests` fails when the meters in the Meters table differ
+`ObservabilityAssetsTests` in `tests/ViajantesTurismo.AppHost.Tests.Architecture` fails when the meters in the Meters table differ
 from the registered names and patterns, when an ActivitySource or a stable application log event lacks
 a catalog key, when a signal row lacks a verdict, or when a dashboard or alert uses a repository metric
 the catalog does not list. The checks read explicit registrations in ServiceDefaults and
 DatabaseObservability, plus the pinned SharedKernel registration patterns. They run in CI:
 
 ```bash
-dotnet test --project tests/ViajantesTurismo.ArchitectureTests -- --filter-class "*ObservabilityAssetsTests"
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests.Architecture -- --filter-class "*ObservabilityAssetsTests"
 ```

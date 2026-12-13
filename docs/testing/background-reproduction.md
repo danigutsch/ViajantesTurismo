@@ -6,11 +6,11 @@ The test creates both disposable databases on the existing hosted fixture and re
 on disposal. It uses a fixed clock for delivery eligibility and test-owned Branding revisions.
 [Reproduction contract](reproduction-contract.md)
 
-Use the [hosted test prerequisites](../../tests/ViajantesTurismo.HostedTests/README.md). With
+Use the [hosted test prerequisites](../../tests/ViajantesTurismo.AppHost.Tests/README.md). With
 the repository SDK and a local Docker or Podman runtime, run the fixture from the repository root.
 
 ```sh
-dotnet test --project tests/ViajantesTurismo.HostedTests -c Release -- \
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests -c Release -- \
   --filter-class '*.BrandingWorkerReproductionTests'
 ```
 

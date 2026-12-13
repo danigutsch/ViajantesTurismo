@@ -80,7 +80,8 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(193)
                     .HasColumnType("character varying(193)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "disposition-hold.id");
 
                 b.HasIndex("Scope");
 
@@ -353,7 +354,8 @@ partial class _20261212194124_InitialAdmin
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.ToTable("Customers");
             });
@@ -821,7 +823,8 @@ partial class _20261212194124_InitialAdmin
                 b.Property<int>("RequestActiveStaffCount")
                     .HasColumnType("integer");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("DocumentLineageId");
 
@@ -1065,7 +1068,8 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("OpenedAt");
 
@@ -1129,7 +1133,8 @@ partial class _20261212194124_InitialAdmin
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("IsActive");
 
@@ -1168,7 +1173,8 @@ partial class _20261212194124_InitialAdmin
                 b.Property<Guid>("TourId")
                     .HasColumnType("uuid");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("TourId");
 
@@ -1208,7 +1214,8 @@ partial class _20261212194124_InitialAdmin
                     .HasColumnType("text[]")
                     .HasColumnName("IncludedServices");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("Identifier")
                     .IsUnique();

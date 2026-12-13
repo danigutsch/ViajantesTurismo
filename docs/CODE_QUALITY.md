@@ -310,7 +310,7 @@ conventions.
 
 ### Analyzer suppressions
 
-`ViajantesTurismo.ArchitectureTests` guards analyzer suppressions. It fails on:
+`ViajantesTurismo.AppHost.Tests.Architecture` guards analyzer suppressions. It fails on:
 
 - any project or props `NoWarn` entry;
 - a `#pragma warning` suppression in hand-written source that is not an approved exact-site entry;

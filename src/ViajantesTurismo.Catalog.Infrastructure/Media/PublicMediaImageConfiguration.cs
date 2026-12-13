@@ -14,7 +14,7 @@ internal sealed class PublicMediaImageConfiguration : IEntityTypeConfiguration<P
     public void Configure(EntityTypeBuilder<PublicMediaImage> entity)
     {
         entity.ToTable("PublicMediaImages");
-        entity.HasKey(image => image.Id);
+        entity.HasKey(image => image.Id).HasUniqueRule(PublicMediaImageSchema.IdRule);
         entity.Property(image => image.Id).ValueGeneratedNever();
         entity.Property(image => image.Version).IsConcurrencyToken();
         entity.Property<string?>(PublicMediaImageSchema.UploadFingerprint).HasMaxLength(64);

@@ -81,14 +81,14 @@ Use tag dimensions such as `Scope`, `Surface`, `Area`, `Category`, and `Host` so
 ## Integration and system test seams
 
 Each entry links to an existing test exercising the suite's declared entrypoint and dependency mode.
-See the [hosted register](ViajantesTurismo.HostedTests/README.md#integration-and-system-test-seams)
+See the [hosted register](ViajantesTurismo.AppHost.Tests/README.md#integration-and-system-test-seams)
 for the browser, Aspire, and database lanes.
 
 | Suite | SUT | Type | Dependency mode | Tested entry point |
 | --- | --- | --- | --- | --- |
 | `ViajantesTurismo.Branding.Infrastructure.Tests.Integration` | `ViajantesTurismo.Branding.Infrastructure` | `Integration` | `storage-and-database-fixtures` | [Branding settings store through the persistence scenario](ViajantesTurismo.Branding.Infrastructure.Tests.Integration/BrandingSettingsRevisionTests.cs) |
-| `ViajantesTurismo.Management.WebTests` | `ViajantesTurismo.Management.Web` | `Integration` | `test-server` | [HTTP requests through the Management Web test host](ViajantesTurismo.Management.WebTests/ForwardedHeadersHostTests.cs) |
-| `ViajantesTurismo.Public.WebTests` | `ViajantesTurismo.Public.Web` | `Integration` | `test-server` | [HTTP requests through the Public Web test host](ViajantesTurismo.Public.WebTests/Hosting/PublicWebEndpointTests.cs) |
+| `ViajantesTurismo.Management.Web.Tests` | `ViajantesTurismo.Management.Web` | `Integration` | `test-server` | [HTTP requests through the Management Web test host](ViajantesTurismo.Management.Web.Tests/ForwardedHeadersHostTests.cs) |
+| `ViajantesTurismo.Public.Web.Tests` | `ViajantesTurismo.Public.Web` | `Integration` | `test-server` | [HTTP requests through the Public Web test host](ViajantesTurismo.Public.Web.Tests/Hosting/PublicWebEndpointTests.cs) |
 | `ViajantesTurismo.ServiceDefaults.Tests.Integration` | `ViajantesTurismo.ServiceDefaults` | `Integration` | `in-process-host` | [Host defaults with test-owned telemetry exporters](ViajantesTurismo.ServiceDefaults.Tests.Integration/ServiceDefaultsTelemetryTests.cs) |
 
 ### Seam diagrams
@@ -115,7 +115,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    suite["ViajantesTurismo.Management.WebTests"]
+    suite["ViajantesTurismo.Management.Web.Tests"]
     host["WebApplicationTestHost and ManagementWebEndpointTestHost<br/>ASP.NET Core TestServer"]
     sut["ViajantesTurismo.Management.Web"]
     doubles["Test-supplied API clients and authentication handlers"]
@@ -128,7 +128,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    suite["ViajantesTurismo.Public.WebTests"]
+    suite["ViajantesTurismo.Public.Web.Tests"]
     host["PublicWebTestHost<br/>WebApplicationFactory on ASP.NET Core TestServer"]
     sut["ViajantesTurismo.Public.Web"]
     doubles["FakePublicCatalogApiClient and FakeBrandingApiClient"]

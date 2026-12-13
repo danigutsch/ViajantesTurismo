@@ -1,0 +1,28 @@
+namespace ViajantesTurismo.Admin.Application.Tests.Unit.Infrastructure;
+
+/// <summary>
+/// Trait names and values used to categorize unit tests.
+/// </summary>
+internal static class TestTraits
+{
+    /// <summary>
+    /// Trait value for outbox tests.
+    /// </summary>
+    public const string OutboxCategory = "outbox";
+
+    /// <summary>
+    /// Trait value for persistence tests.
+    /// </summary>
+    public const string PersistenceCategory = "persistence";
+
+    /// <summary>
+    /// Trait value for the integration event relay capability.
+    /// </summary>
+    public const string IntegrationEventRelayCapability = "integration-event-relay";
+
+    /// <summary>
+    /// Trait value for core behavior tests.
+    /// </summary>
+    public const string CoreBehaviorCategory = "core-behavior";
+
+}

@@ -8,7 +8,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ViajantesTurismo.Branding.Infrastructure.Tests.Integration" />
-        <InternalsVisibleTo Include="ViajantesTurismo.HostedTests" />
+        <InternalsVisibleTo Include="ViajantesTurismo.AppHost.Tests" />
     </ItemGroup>
 
     <ItemGroup>

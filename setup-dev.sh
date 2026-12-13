@@ -223,7 +223,7 @@ check_powershell() {
             printf "%b" "   ${CYAN}💡 Install it only if you plan to lint PowerShell scripts:${NC}\n"
             printf "%b" "   ${CYAN}   pwsh -Command 'Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force'${NC}\n"
         fi
-        printf "%b" "   ${CYAN}💡 After dotnet build, install Playwright browsers with: ${NC}dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj --browser chromium\n"
+        printf "%b" "   ${CYAN}💡 After dotnet build, install Playwright browsers with: ${NC}dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium\n"
     else
         printf "%b" "   ${YELLOW}⚠️ pwsh (PowerShell 7+) not available - PowerShell script linting and Playwright browser installation will be skipped${NC}\n"
         printf "%b" "   ${CYAN}💡 Install pwsh (PowerShell 7+) from: https://github.com/PowerShell/PowerShell${NC}\n"
@@ -258,7 +258,7 @@ print_summary() {
     printf "%b" "  1. Run the application: ${NC}dotnet tool run aspire run\n"
     printf "%b" "  2. Generate OpenAPI artifacts (once per clone or worktree, needed by contract tests): ${NC}dotnet ci openapi generate\n"
     printf "%b" "  3. Run tests: ${NC}dotnet test\n"
-    printf "%b" "  4. Install Playwright browsers after build: ${NC}dotnet ci install-playwright --project tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj --browser chromium\n"
+    printf "%b" "  4. Install Playwright browsers after build: ${NC}dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium\n"
     printf "%b" "  5. Optional performance smoke run: ${NC}VT_API_BASE_URL=<admin-api-url> dotnet loadtest run --scenario admin-smoke\n"
     printf "%b" "  6. Validate a commit message: ${NC}dotnet ci verify-commit-message --file /path/to/message.txt\n"
     printf "%b" "     ${CYAN}(If Aspire CLI is installed globally or via the official install script, 'aspire run' also works.)${NC}\n"

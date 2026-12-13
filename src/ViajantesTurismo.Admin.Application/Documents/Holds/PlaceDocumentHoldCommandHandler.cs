@@ -1,6 +1,7 @@
 using SharedKernel.DispositionHold;
 using SharedKernel.Mediator;
 using SharedKernel.Results;
+using ViajantesTurismo.Admin.Domain;
 using ViajantesTurismo.Admin.Domain.Documents;
 
 namespace ViajantesTurismo.Admin.Application.Documents.Holds;
@@ -19,7 +20,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
 {
     private const string PlacingActorParameter = "placedBy";
 
-    /// <summary>Places the hold and returns it, or a not-found or validation failure that stores nothing.</summary>
+    /// <summary>Places the hold and returns it, or a not-found, already-created or validation failure that stores nothing.</summary>
     public async ValueTask<Result<Hold>> Handle(PlaceDocumentHoldCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -33,6 +34,11 @@ public sealed class PlaceDocumentHoldCommandHandler(
         if (lineageId is null)
         {
             return DeferRejection(DocumentErrors.DocumentNotFound().ConvertError<Hold>(), command, DocumentAuditReasonCode.DocumentNotFound);
+        }
+
+        if (await holdStore.Find(command.HoldId, ct) is not null)
+        {
+            return DeferRejection(CreationErrors.AlreadyCreated().ConvertError<Hold>(), command, DocumentAuditReasonCode.StateConflict, lineageId);
         }
 
         var placed = TryPlace(command, lineageId.Value);
@@ -83,6 +89,7 @@ public sealed class PlaceDocumentHoldCommandHandler(
         try
         {
             return Result.Ok(Hold.Place(
+                command.HoldId,
                 DocumentHoldScopes.ForLineage(lineageId),
                 command.Basis,
                 command.PurposeCode,

@@ -6,8 +6,8 @@ on:
       - src/ViajantesTurismo.Catalog.Domain/**
       - src/ViajantesTurismo.Catalog.Application/**
       - src/ViajantesTurismo.Admin.Application/**
-      - tests/ViajantesTurismo.Catalog.UnitTests/**
-      - tests/ViajantesTurismo.Admin.UnitTests/**
+      - tests/ViajantesTurismo.Catalog.Application.Tests.Unit/**
+      - tests/ViajantesTurismo.Admin.Application.Tests.Unit/**
       - .config/sharedkernel-ci.json
       - .config/sharedkernel-candidate.json
       - .github/workflows/mutation-testing.yml

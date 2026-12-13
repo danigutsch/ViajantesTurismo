@@ -39,7 +39,7 @@ endpoints, authentication callbacks, and the framework mappings in each host.
 
 Use the pinned SDK and solution test runner. Build and run the chosen class through
 `dotnet test --project <project> --filter-class <class>`. Select the documented
-[hosted-test prerequisites](../../tests/ViajantesTurismo.HostedTests/README.md) for any
+[hosted-test prerequisites](../../tests/ViajantesTurismo.AppHost.Tests/README.md) for any
 PostgreSQL, container or browser case. Let each fixture own and dispose its records or database
 lease. Seed dates, resources, permissions and delivery order explicitly. Await a real application
 state or a bounded synchronization signal when work spans hosts.
@@ -49,10 +49,10 @@ state or a bounded synchronization signal when work spans hosts.
 | Admin Tour retirement | Synthetic staff with each relevant role, one tour with a chosen booking state, fresh API state per scenario | `TourRetirementEndpointTests` in Admin.Api.Tests.Api exercises denied and accepted transitions through HTTP. |
 | Catalog management update and public read | Seed one synthetic tour for successive edits or one published content record with a fixed locale. Recreate the host and store for each attempt. | `CatalogReproductionTests` in Catalog.Api.Tests.Api verifies the stale-write conflict and the approved localized response through HTTP. |
 | Public localized browsing and admission | One synthetic published tour, fixed locale and independent in-process hosts. Recreate hosts to reset quotas. | `PublicCatalogDeploymentTrustTests` in Catalog.Api.Tests.Api proves visitor isolation with controlled addresses. |
-| Management document proxy | A synthetic Admin or unauthorized operator and an in-memory downstream outcome. Create a fresh host per test. | `DocumentArtifactProxyEndpointTests` in Management.WebTests checks access and the safe download envelope. |
+| Management document proxy | A synthetic Admin or unauthorized operator and an in-memory downstream outcome. Create a fresh host per test. | `DocumentArtifactProxyEndpointTests` in Management.Web.Tests checks access and the safe download envelope. |
 | Management browser form | A synthetic role and one owned booking or tour. Start the System stack with its conformance realm, use a fresh browser context and a unique scenario record. | Existing `Admin/System` tests provide accessible selectors and bounded UI waits. Verify the named validation or workflow status. |
-| Catalog projection retry | One synthetic tour event, the known projection checkpoint and a controlled retry outcome. Recreate the runner fixture each time. | `CatalogProjectionRunnerTests` in Catalog.UnitTests inspects projection progress against the known state. |
-| Branding duplicate delivery | One synthetic, versioned Branding event, an owned PostgreSQL database and a repeat delivery with the same synthetic identity. | `BrandingProjectionPostgreSqlTests` in HostedTests verifies the stored projection outcome. |
+| Catalog projection retry | One synthetic tour event, the known projection checkpoint and a controlled retry outcome. Recreate the runner fixture each time. | `CatalogProjectionRunnerTests` in Catalog.Application.Tests.Unit inspects projection progress against the known state. |
+| Branding duplicate delivery | One synthetic, versioned Branding event, an owned PostgreSQL database and a repeat delivery with the same synthetic identity. | `BrandingProjectionPostgreSqlTests` in AppHost.Tests verifies the stored projection outcome. |
 
 ## Run the Admin Tour retirement fixture
 

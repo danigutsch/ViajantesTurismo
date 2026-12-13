@@ -82,7 +82,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(193)
                     .HasColumnType("character varying(193)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "disposition-hold.id");
 
                 b.HasIndex("Scope");
 
@@ -355,7 +356,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.ToTable("Customers");
             });
@@ -823,7 +825,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("RequestActiveStaffCount")
                     .HasColumnType("integer");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("DocumentLineageId");
 
@@ -1067,7 +1070,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("OpenedAt");
 
@@ -1131,7 +1135,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(128)
                     .HasColumnType("character varying(128)");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("IsActive");
 
@@ -1170,7 +1175,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TourId")
                     .HasColumnType("uuid");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("TourId");
 
@@ -1210,7 +1216,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text[]")
                     .HasColumnName("IncludedServices");
 
-                b.HasKey("Id");
+                b.HasKey("Id")
+                    .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
 
                 b.HasIndex("Identifier")
                     .IsUnique();

@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using SharedKernel.AspNetCore.Authentication;
 using SharedKernel.Results;
+using SharedKernel.Results.AspNet;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Contracts.Application;
-using static ViajantesTurismo.Catalog.Api.CatalogValidationProblems;
 
 namespace ViajantesTurismo.Catalog.Api.Media;
 
@@ -59,7 +59,7 @@ internal static class CatalogPhotoCreditEndpoints
         var fields = PhotoCreditContract.ToFields(credit);
         if (fields.IsFailure)
         {
-            return ToValidationProblem(fields.ErrorDetails ?? throw new InvalidOperationException("Invalid credit fields must include validation details."));
+            return fields.ToValidationProblem();
         }
 
         return ToResponse(await credits.Record(id, fields.Value, actorId, ct).ConfigureAwait(false));
@@ -94,7 +94,7 @@ internal static class CatalogPhotoCreditEndpoints
             ResultStatus.Ok => TypedResults.Ok(PhotoCreditContract.ToReviewDto(result.Value)),
             ResultStatus.NotFound => TypedResults.NotFound(),
             ResultStatus.Conflict => TypedResults.Conflict(),
-            ResultStatus.Invalid => ToValidationProblem(result.ErrorDetails ?? throw new InvalidOperationException("Invalid credits must include validation details.")),
+            ResultStatus.Invalid => result.ToValidationProblem(),
             _ => throw new InvalidOperationException($"Unexpected photo credit result status {result.Status}."),
         };
 }

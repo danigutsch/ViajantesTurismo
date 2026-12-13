@@ -55,26 +55,26 @@
         <Project Path="src/ViajantesTurismo.Public.Web/ViajantesTurismo.Public.Web.csproj" />
     </Folder>
     <Folder Name="/tests/">
-    <Project Path="tests/ViajantesTurismo.HostedTests/ViajantesTurismo.HostedTests.csproj" />
+    <Project Path="tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj" />
         <Project Path="tests/ViajantesTurismo.ServiceDefaults.Tests.Integration/ViajantesTurismo.ServiceDefaults.Tests.Integration.csproj" />
-        <Project Path="tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj" />
         <Project Path="tests/ViajantesTurismo.Admin.Testing/ViajantesTurismo.Admin.Testing.csproj" />
         <Project Path="tests/ViajantesTurismo.DatabaseObservability.Tests.Component/ViajantesTurismo.DatabaseObservability.Tests.Component.csproj" />
-        <Project Path="tests/ViajantesTurismo.Management.WebTests/ViajantesTurismo.Management.WebTests.csproj" />
-        <Project Path="tests/ViajantesTurismo.Public.WebTests/ViajantesTurismo.Public.WebTests.csproj" />
-        <Project Path="tests/ViajantesTurismo.ArchitectureTests/ViajantesTurismo.ArchitectureTests.csproj" />
-        <Project Path="tests/ViajantesTurismo.Admin.BehaviorTests/ViajantesTurismo.Admin.BehaviorTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Management.Web.Tests/ViajantesTurismo.Management.Web.Tests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Public.Web.Tests/ViajantesTurismo.Public.Web.Tests.csproj" />
+        <Project Path="tests/ViajantesTurismo.AppHost.Tests.Architecture/ViajantesTurismo.AppHost.Tests.Architecture.csproj" />
+        <Project Path="tests/ViajantesTurismo.Admin.Application.Tests/ViajantesTurismo.Admin.Application.Tests.csproj" />
         <Project Path="tests/ViajantesTurismo.Admin.Api.Tests.Api/ViajantesTurismo.Admin.Api.Tests.Api.csproj" />
-        <Project Path="tests/ViajantesTurismo.Admin.UnitTests/ViajantesTurismo.Admin.UnitTests.csproj" />
-        <Project Path="tests/ViajantesTurismo.Catalog.UnitTests/ViajantesTurismo.Catalog.UnitTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Admin.Application.Tests.Unit/ViajantesTurismo.Admin.Application.Tests.Unit.csproj" />
+        <Project Path="tests/ViajantesTurismo.Catalog.Application.Tests.Unit/ViajantesTurismo.Catalog.Application.Tests.Unit.csproj" />
         <Project Path="tests/ViajantesTurismo.Catalog.Testing/ViajantesTurismo.Catalog.Testing.csproj" />
         <Project Path="tests/ViajantesTurismo.Testing/ViajantesTurismo.Testing.csproj" />
         <Project Path="tests/ViajantesTurismo.UploadWire.Testing/ViajantesTurismo.UploadWire.Testing.csproj" />
-        <Project Path="tests/ViajantesTurismo.Catalog.BehaviorTests/ViajantesTurismo.Catalog.BehaviorTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Catalog.Application.Tests/ViajantesTurismo.Catalog.Application.Tests.csproj" />
         <Project Path="tests/ViajantesTurismo.Catalog.Api.Tests.Api/ViajantesTurismo.Catalog.Api.Tests.Api.csproj" />
-        <Project Path="tests/ViajantesTurismo.Catalog.ContractTests/ViajantesTurismo.Catalog.ContractTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Catalog.Api.Tests.Contract/ViajantesTurismo.Catalog.Api.Tests.Contract.csproj" />
         <Project Path="tests/ViajantesTurismo.Branding.Infrastructure.Tests.Integration/ViajantesTurismo.Branding.Infrastructure.Tests.Integration.csproj" />
-        <Project Path="tests/ViajantesTurismo.Branding.ContractTests/ViajantesTurismo.Branding.ContractTests.csproj" />
+        <Project Path="tests/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract/ViajantesTurismo.Branding.Contracts.Http.Tests.Contract.csproj" />
     </Folder>
     <Folder Name="/benchmarks/">
         <Project Path="benchmarks/ViajantesTurismo.FileScanning.Benchmarks/ViajantesTurismo.FileScanning.Benchmarks.csproj" />

@@ -10,7 +10,7 @@ namespace ViajantesTurismo.Admin.Api.Tests.Api.Documents;
 [Trait(TestTraitNames.CategoryName, TestTraitValues.SecurityCategory)]
 public sealed class DocumentHoldEndpointTests
 {
-    private const string ValidBody = """{"basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
+    private const string ValidBody = """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
 
     [Theory]
     [InlineData("Admin", HttpStatusCode.Created)]
@@ -119,7 +119,7 @@ public sealed class DocumentHoldEndpointTests
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        const string forged = """{"basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z","placedBy":"forged-actor"}""";
+        const string forged = """{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z","placedBy":"forged-actor"}""";
         using var placeContent = new StringContent(forged, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var holdId = holds.Holds.ShouldHaveSingleItem().Id;
@@ -174,7 +174,7 @@ public sealed class DocumentHoldEndpointTests
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        var body = $$"""{"basis":"{{basis}}","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
+        var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"{{basis}}","purposeCode":"purpose.claim-001","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
 
         // Act
@@ -195,7 +195,7 @@ public sealed class DocumentHoldEndpointTests
         await using var factory = DocumentHoldTestHost.Create(documentId, holds);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        var body = $$"""{"basis":"LegalClaim","purposeCode":"{{marker}}","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
+        var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"{{marker}}","authorityReference":"authority:case-0001","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
 
         // Act
@@ -220,7 +220,7 @@ public sealed class DocumentHoldEndpointTests
         await using var factory = DocumentHoldTestHost.Create(documentId, holds, auditStore);
         using var client = factory.CreateClient();
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
-        var body = $$"""{"basis":"LegalClaim","purposeCode":"purpose.{{marker}}","authorityReference":"authority:{{marker}}","reviewDueAt":"2999-01-01T00:00:00Z"}""";
+        var body = $$"""{"id":"01980000-0000-7000-8000-000000000003","basis":"LegalClaim","purposeCode":"purpose.{{marker}}","authorityReference":"authority:{{marker}}","reviewDueAt":"2999-01-01T00:00:00Z"}""";
         using var placeContent = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
         using var placeResponse = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), placeContent, TestContext.Current.CancellationToken);
         var holdId = holds.Holds.ShouldHaveSingleItem().Id;
@@ -360,7 +360,10 @@ public sealed class DocumentHoldEndpointTests
         AdminApiTestHost.ConfigureAuthenticatedClient(client, "Admin");
         using var legalBody = new StringContent(ValidBody, System.Text.Encoding.UTF8, "application/json");
         using var legal = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), legalBody, TestContext.Current.CancellationToken);
-        using var investigationBody = new StringContent(ValidBody.Replace("LegalClaim", "Investigation", StringComparison.Ordinal), System.Text.Encoding.UTF8, "application/json");
+        using var investigationBody = new StringContent(
+            ValidBody.Replace("LegalClaim", "Investigation", StringComparison.Ordinal).Replace("000000000003", "000000000004", StringComparison.Ordinal),
+            System.Text.Encoding.UTF8,
+            "application/json");
         using var investigation = await client.PostAsync(new Uri($"/api/v1/documents/{documentId}/holds", UriKind.Relative), investigationBody, TestContext.Current.CancellationToken);
 
         // Act

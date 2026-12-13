@@ -57,7 +57,7 @@ Follow the [generated output metadata policy](DOCUMENTATION_GOVERNANCE.md#genera
 
 Local and CI validation path:
 
-- `dotnet test --project tests/ViajantesTurismo.Admin.ContractTests/ViajantesTurismo.Admin.ContractTests.csproj`
+- `dotnet test --project tests/ViajantesTurismo.Admin.Api.Tests.Contract/ViajantesTurismo.Admin.Api.Tests.Contract.csproj`
   checks that the checked-in artifact exactly matches the generated document and that the registered
   serializer contexts are covered. CI runs the same tests.
 - The CI Lint job validates documentation links (`dotnet repo verify-links`) and Markdown

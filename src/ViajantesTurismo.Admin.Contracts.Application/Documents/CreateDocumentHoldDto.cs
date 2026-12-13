@@ -9,6 +9,13 @@ namespace ViajantesTurismo.Admin.Contracts.Application;
 /// </summary>
 public sealed record CreateDocumentHoldDto
 {
+    /// <summary>Gets the identifier the caller chose for the new hold. Sending it again is a conflict, never a second hold.</summary>
+    [Required]
+    public required Guid Id
+    {
+        get; init;
+    }
+
     /// <summary>Gets why the hold exists: <c>LegalClaim</c>, <c>LegalObligation</c>, <c>DataSubjectRestriction</c>, <c>RegulatoryInquiry</c> or <c>Investigation</c>.</summary>
     [Required]
     [AllowedValues(
