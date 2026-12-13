@@ -13407,6 +13407,9 @@
             ],
             "format": "int32"
           },
+          "hasBookings": {
+            "type": "boolean"
+          },
           "availableSpots": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

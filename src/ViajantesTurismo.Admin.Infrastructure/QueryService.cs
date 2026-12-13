@@ -102,11 +102,12 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         var row = await tours.Select(tour => new
         {
             Tour = tour,
+            HasBookings = tour.Bookings.Any(),
             // Match Tour.CurrentCustomerCount without materializing the booking history.
             CurrentCustomerCount = tour.Bookings.Where(booking => booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed)
                 .Sum(booking => booking.CompanionCustomer == null ? 1 : 2)
         }).SingleOrDefaultAsync(ct);
-        return row is null ? null : new Versioned<GetTourDto>(MapTour(row.Tour, row.CurrentCustomerCount), row.Tour.Version);
+        return row is null ? null : new Versioned<GetTourDto>(MapTour(row.Tour, row.CurrentCustomerCount, row.HasBookings), row.Tour.Version);
     }
 
     /// <inheritdoc />
@@ -123,7 +124,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
             .SingleOrDefaultAsync(ct);
     }
 
-    private static GetTourDto MapTour(Tour tour, int currentCustomerCount) => new()
+    private static GetTourDto MapTour(Tour tour, int currentCustomerCount, bool hasBookings) => new()
     {
         Id = tour.Id,
         Identifier = tour.Identifier,
@@ -139,6 +140,7 @@ internal sealed class QueryService(AdminReadDbContext dbContext, PaymentHistoryS
         MinCustomers = tour.Capacity.MinCustomers,
         MaxCustomers = tour.Capacity.MaxCustomers,
         CurrentCustomerCount = currentCustomerCount,
+        HasBookings = hasBookings,
         AvailableSpots = tour.Capacity.AvailableSpotsAt(currentCustomerCount),
         IsFullyBooked = tour.Capacity.IsFullAt(currentCustomerCount),
         IsAtMinimumCapacity = tour.Capacity.HasReachedMinimum(currentCustomerCount)

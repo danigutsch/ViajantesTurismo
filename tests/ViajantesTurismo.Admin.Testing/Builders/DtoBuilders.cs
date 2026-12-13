@@ -66,6 +66,7 @@ public static class DtoBuilders
 
         return tour with
         {
+            HasBookings = tour.HasBookings || tour.CurrentCustomerCount > 0,
             AvailableSpots = tour.MaxCustomers - tour.CurrentCustomerCount,
             IsFullyBooked = tour.CurrentCustomerCount >= tour.MaxCustomers,
             IsAtMinimumCapacity = tour.CurrentCustomerCount >= tour.MinCustomers

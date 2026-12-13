@@ -80,7 +80,7 @@ else
         @if (_hasBookings)
         {
             <div class="alert alert-warning" role="alert">
-                This tour has existing bookings. Changing the schedule may affect booked customers.
+                This tour has existing bookings, so its identifier and currency cannot change. A new schedule may affect booked customers.
             </div>
         }
 
@@ -215,7 +215,7 @@ Bike rental" @attributes="context"/>
         var outcome = await ToursApi.GetTourById(Id, CancellationToken.None);
         if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
         {
-            _hasBookings = tour.CurrentCustomerCount > 0;
+            _hasBookings = tour.HasBookings;
             _edit = new RecordEdit<CreateTourDto>(TourRecord.ToRequest(tour), outcome.ETag);
 
             _model = new TourFormModel

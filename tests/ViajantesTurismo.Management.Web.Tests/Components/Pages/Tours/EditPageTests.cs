@@ -50,6 +50,27 @@ public class EditPageTests : BunitContext
         cut.Find("input#name").GetAttribute("value").ShouldBe("Cuba Adventure");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Any_booking_locks_the_identifier_and_the_currency(bool hasBookings)
+    {
+        // Arrange
+        var tour = BuildTourDto(currentCustomerCount: 0) with
+        {
+            HasBookings = hasBookings
+        };
+        _fakeToursApi.AddTour(tour);
+
+        // Act
+        var cut = Render<Edit>(parameters => parameters.Add(page => page.Id, tour.Id));
+
+        // Assert
+        cut.Find("#identifier").HasAttribute("disabled").ShouldBe(hasBookings);
+        cut.Find("#currency").HasAttribute("disabled").ShouldBe(hasBookings);
+        cut.FindAll(".alert-warning").Count.ShouldBe(hasBookings ? 1 : 0);
+    }
+
     [Fact]
     public async Task Renders_page_title()
     {

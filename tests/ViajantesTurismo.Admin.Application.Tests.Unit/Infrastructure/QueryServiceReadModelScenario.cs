@@ -52,6 +52,13 @@ internal sealed class QueryServiceReadModelScenario : IAsyncDisposable
     /// </summary>
     public static QueryServiceReadModelScenario Create() => new();
 
+    /// <summary>Persists a tour, along with every pending change.</summary>
+    public async Task AddTour(Tour tour, CancellationToken ct)
+    {
+        writeContext.Tours.Add(tour);
+        await writeContext.SaveChangesAsync(ct);
+    }
+
     /// <summary>
     /// Persists a customer, <paramref name="tour"/> and a single-customer booking, and returns the booking.
     /// </summary>
