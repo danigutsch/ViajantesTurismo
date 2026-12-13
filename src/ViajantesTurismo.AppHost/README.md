@@ -109,8 +109,8 @@ service-reference and completion annotations.
 Run mode starts every project in Development, so the database initializer also seeds the synthetic
 Admin data. The published model leaves the environment to the deployment.
 
-`DatabaseMigrationExtensions` declares the EF Core migrations of every context with
-`Aspire.Hosting.EntityFrameworkCore`. Run mode applies them before the database initializer starts; the
+`AddDatabaseInitializer` declares the EF Core migrations of every context with `WithEFMigrations` from
+`PandaBear.SharedKernel.Aspire.Hosting.EntityFrameworkCore`. Run mode applies them before the database initializer starts; the
 dashboard shows each as a child of the initializer, with commands to add, list or reset migrations.
 Publish mode applies nothing and writes a migration bundle and an idempotent SQL script per context to
 `efmigrations/` in the output folder:

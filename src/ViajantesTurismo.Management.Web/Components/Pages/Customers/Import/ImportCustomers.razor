@@ -204,7 +204,7 @@
                             var effective = GetEffectiveMappingValue(fieldName, mapping.MatchedCsvHeader);
                             var suggestions = _state.HeaderSuggestions.GetValueOrDefault(fieldName);
                             var helpId = $"{fieldName}-mapping-help";
-                            <tr>
+                            <tr @key="fieldName">
                                 <td>@mapping.Field.DisplayName</td>
                                 <td>
                                     @if (mapping.Field.IsRequired)

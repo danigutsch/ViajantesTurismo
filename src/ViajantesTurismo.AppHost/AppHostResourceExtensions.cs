@@ -264,7 +264,26 @@ internal static class AppHostResourceExtensions
                 "../ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj")
             .WithReference(adminDatabase)
             .WithReference(catalogDatabase)
-            .WithDatabaseMigrations(adminDatabase, catalogDatabase, securityDatabase);
+            .WithEFMigrations(
+                ResourceNames.AdminMigrations,
+                "../ViajantesTurismo.Admin.Infrastructure/ViajantesTurismo.Admin.Infrastructure.csproj",
+                "ViajantesTurismo.Admin.Infrastructure.AdminWriteDbContext",
+                adminDatabase)
+            .WithEFMigrations(
+                ResourceNames.CatalogMigrations,
+                "../ViajantesTurismo.Catalog.Infrastructure/ViajantesTurismo.Catalog.Infrastructure.csproj",
+                "ViajantesTurismo.Catalog.Infrastructure.CatalogDbContext",
+                catalogDatabase)
+            .WithEFMigrations(
+                ResourceNames.BrandingMigrations,
+                "../ViajantesTurismo.Branding.Infrastructure/ViajantesTurismo.Branding.Infrastructure.csproj",
+                "ViajantesTurismo.Branding.Infrastructure.BrandingDbContext",
+                catalogDatabase)
+            .WithEFMigrations(
+                ResourceNames.SecurityMigrations,
+                "../ViajantesTurismo.Management.Security/ViajantesTurismo.Management.Security.csproj",
+                "ViajantesTurismo.Management.Security.ManagementSecurityDbContext",
+                securityDatabase);
     }
 
     /// <summary>

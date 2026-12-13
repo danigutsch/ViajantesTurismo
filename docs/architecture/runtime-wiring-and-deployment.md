@@ -70,8 +70,7 @@ flowchart LR
 <!-- generated:apphost-resources:end -->
 
 The relationship view records service discovery and database readiness declared in
-[AppHost resource extensions](../../src/ViajantesTurismo.AppHost/AppHostResourceExtensions.cs) and
-[database migration extensions](../../src/ViajantesTurismo.AppHost/DatabaseMigrationExtensions.cs).
+[AppHost resource extensions](../../src/ViajantesTurismo.AppHost/AppHostResourceExtensions.cs).
 Service discovery makes internal APIs addressable by the web projects. Completion of the migrations and
 then of the database initializer gates projects that require an initialized database.
 

@@ -37,6 +37,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.Grafana" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.K6" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.ClamAv" />
+        <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Hosting.SeaweedFs" />
         <PackageReference Include="PandaBear.SharedKernel.Aspire.Analyzers" PrivateAssets="all" />
     </ItemGroup>
@@ -50,7 +51,6 @@
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.AppHost"/>
         <PackageReference Include="Aspire.Hosting.Dotnet"/>
-        <PackageReference Include="Aspire.Hosting.EntityFrameworkCore"/>
         <PackageReference Include="Aspire.Hosting.PostgreSQL"/>
         <PackageReference Include="Aspire.Hosting.Redis"/>
     </ItemGroup>
