@@ -18,9 +18,9 @@
     else
     {
         <ul aria-label="Independent reviews">
-            @foreach (var review in page.Items)
+            @foreach (var (index, review) in page.Items.Index())
             {
-                <li>@review.ReviewerId reviewed revision @review.TargetRevision at @review.ReviewedAt. Changes requested: @review.ChangesRequested. Approval remains until explicitly withdrawn.</li>
+                <li @key="index">@review.ReviewerId reviewed revision @review.TargetRevision at @review.ReviewedAt. Changes requested: @review.ChangesRequested. Approval remains until explicitly withdrawn.</li>
             }
         </ul>
     }

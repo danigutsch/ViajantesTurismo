@@ -78,9 +78,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var row in successRows)
+                                @foreach (var (index, row) in successRows.Index())
                                 {
-                                    <tr>
+                                    <tr @key="index">
                                         <td>@row.Email</td>
                                         <td>@row.Outcome</td>
                                         <td>
@@ -118,9 +118,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var row in errorRows)
+                                @foreach (var (index, row) in errorRows.Index())
                                 {
-                                    <tr>
+                                    <tr @key="index">
                                         <td>@row.LineNumber</td>
                                         <td>@(row.Field ?? "-")</td>
                                         <td>@row.Message</td>
@@ -237,9 +237,9 @@
                                         <div id="@helpId" class="small">
                                             <p class="mb-1">Multiple possible columns. Choose one.</p>
                                             <ul class="mb-1">
-                                                @foreach (var suggestion in suggestions)
+                                                @foreach (var (index, suggestion) in suggestions.Index())
                                                 {
-                                                    <li>@(suggestion.Header). @suggestion.Reason</li>
+                                                    <li @key="index">@(suggestion.Header). @suggestion.Reason</li>
                                                 }
                                             </ul>
                                             @if (!mapping.Field.IsRequired && !_state.UserMappings.ContainsKey(fieldName))
@@ -313,12 +313,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var row in _state.PreviewRows)
+                            @foreach (var (index, row) in _state.PreviewRows.Index())
                             {
                                 var hasWarning = mappedFields
                                     .Where(field => field.IsRequired)
                                     .Any(field => !row.TryGetValue(field.Name, out var value) || string.IsNullOrEmpty(value));
-                                <tr class="@(hasWarning ? "table-warning" : "")">
+                                <tr @key="index" class="@(hasWarning ? "table-warning" : "")">
                                     @foreach (var mapping in mappedFields)
                                     {
                                         <td>@row.GetValueOrDefault(mapping.Name, "")</td>

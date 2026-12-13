@@ -62,8 +62,10 @@ else
         {
             _defaultCurrency = null;
         }
-
-        _loading = false;
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private async Task Save()
@@ -84,8 +86,11 @@ else
         {
             _failed = true;
         }
+        finally
+        {
+            _saving = false;
+        }
 
         _message = _failed ? "The tour settings could not be saved. Try again." : "The tour settings were saved.";
-        _saving = false;
     }
 }

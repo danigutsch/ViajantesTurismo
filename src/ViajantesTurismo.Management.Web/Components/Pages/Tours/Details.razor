@@ -114,9 +114,9 @@ else if (_tour != null)
                     <div class="col-12">
                         <h5>Included Services</h5>
                         <ul class="list-group">
-                            @foreach (var service in _tour.IncludedServices)
+                            @foreach (var (index, service) in _tour.IncludedServices.Index())
                             {
-                                <li class="list-group-item">@service</li>
+                                <li @key="index" class="list-group-item">@service</li>
                             }
                         </ul>
                     </div>
@@ -192,26 +192,34 @@ else if (_tour != null)
         _notFound = false;
         _errorMessage = null;
         _showCreateForm = false;
-        var outcome = await ToursApi.GetTourById(Id, CancellationToken.None);
-        if (version != _loadVersion)
+        try
         {
-            return;
-        }
+            var outcome = await ToursApi.GetTourById(Id, CancellationToken.None);
+            if (version != _loadVersion)
+            {
+                return;
+            }
 
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
-        {
-            _tour = tour;
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } tour })
+            {
+                _tour = tour;
+            }
+            else if (outcome.Kind == HttpOutcomeKind.NotFound)
+            {
+                _notFound = true;
+            }
+            else
+            {
+                _errorMessage = new HttpOutcomeMessages("The tour could not be loaded.").For(outcome.Kind);
+            }
         }
-        else if (outcome.Kind == HttpOutcomeKind.NotFound)
+        finally
         {
-            _notFound = true;
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
-        else
-        {
-            _errorMessage = new HttpOutcomeMessages("The tour could not be loaded.").For(outcome.Kind);
-        }
-
-        _loading = false;
     }
 
     private void ShowCreateBookingForm()

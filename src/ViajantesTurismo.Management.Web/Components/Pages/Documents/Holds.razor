@@ -64,7 +64,7 @@
                 <tbody>
                     @foreach (var item in _result.Items)
                     {
-                        <tr>
+                        <tr @key="item.Hold.Id">
                             <td><code>@item.LineageId</code></td>
                             <td>
                                 @if (item.DocumentId is { } documentId)
@@ -163,23 +163,28 @@
     {
         _loading = true;
         _errorMessage = null;
-        DateTimeOffset? releasedSince = _state == ReleasedState
-            ? TimeProvider.System.GetUtcNow().AddDays(-RecentReleaseDays)
-            : null;
-
-        var outcome = await DocumentsApi.ListHoldOverview(
-            new DocumentHoldOverviewQuery(_state, _basis, releasedSince, _page, PageSize),
-            CancellationToken.None);
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
+        try
         {
-            _result = page;
-        }
-        else
-        {
-            _result = null;
-            _errorMessage = new HttpOutcomeMessages("The holds could not be loaded. Please try again.").For(outcome.Kind);
-        }
+            DateTimeOffset? releasedSince = _state == ReleasedState
+                ? TimeProvider.System.GetUtcNow().AddDays(-RecentReleaseDays)
+                : null;
 
-        _loading = false;
+            var outcome = await DocumentsApi.ListHoldOverview(
+                new DocumentHoldOverviewQuery(_state, _basis, releasedSince, _page, PageSize),
+                CancellationToken.None);
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } page })
+            {
+                _result = page;
+            }
+            else
+            {
+                _result = null;
+                _errorMessage = new HttpOutcomeMessages("The holds could not be loaded. Please try again.").For(outcome.Kind);
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 }

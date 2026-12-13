@@ -344,32 +344,32 @@ else
     private async Task SaveBranding()
     {
         _summaryItems = [];
-        _saving = true;
         _errorMessage = null;
         _successMessage = null;
 
         if (_entityTag is null)
         {
             _errorMessage = UserFacingErrorMessage.ForOperation("save branding");
-            _saving = false;
             return;
         }
 
-        var saved = await BrandingApi.SaveSettings(_model.ToDto(), _entityTag, CancellationToken.None);
-        if (saved.Kind != HttpOutcomeKind.Succeeded)
+        _saving = true;
+        try
         {
-            if (saved.Kind != HttpOutcomeKind.ValidationProblem || !ShowServerFieldErrors(saved.ValidationErrors))
+            var saved = await BrandingApi.SaveSettings(_model.ToDto(), _entityTag, CancellationToken.None);
+            if (saved.Kind == HttpOutcomeKind.Succeeded)
+            {
+                await ReloadDocumentAndEntityTag();
+            }
+            else if (saved.Kind != HttpOutcomeKind.ValidationProblem || !ShowServerFieldErrors(saved.ValidationErrors))
             {
                 _errorMessage = SaveErrorMessage(saved);
             }
-
-            _saving = false;
-            return;
         }
-
-        await ReloadDocumentAndEntityTag();
-
-        _saving = false;
+        finally
+        {
+            _saving = false;
+        }
     }
 
     /// <summary>The write response carries no validator; one fresh read replaces the document and its entity tag together.</summary>

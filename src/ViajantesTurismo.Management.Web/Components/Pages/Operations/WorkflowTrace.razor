@@ -68,9 +68,9 @@ else if (_trace is { } trace)
         {
             <p>Candidates need review. Operations never repairs them automatically.</p>
             <ul>
-                @foreach (var candidate in trace.Candidates)
+                @foreach (var (index, candidate) in trace.Candidates.Index())
                 {
-                    <li>@candidate</li>
+                    <li @key="index">@candidate</li>
                 }
             </ul>
         }
@@ -100,9 +100,9 @@ else if (_trace is { } trace)
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var entry in trace.Timeline)
+                        @foreach (var (index, entry) in trace.Timeline.Index())
                         {
-                            <tr>
+                            <tr @key="index">
                                 <td>@WorkflowTraceDisplay.FormatTime(entry.OccurredAt)</td>
                                 <td>@entry.Source</td>
                                 <td>@entry.Description</td>

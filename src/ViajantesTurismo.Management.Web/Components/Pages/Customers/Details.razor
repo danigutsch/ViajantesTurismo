@@ -324,26 +324,34 @@ else if (_customer != null)
         _notFound = false;
         _errorMessage = null;
         _showBookingForm = false;
-        var outcome = await CustomersApi.GetCustomerById(Id, CancellationToken.None);
-        if (version != _loadVersion)
+        try
         {
-            return;
-        }
+            var outcome = await CustomersApi.GetCustomerById(Id, CancellationToken.None);
+            if (version != _loadVersion)
+            {
+                return;
+            }
 
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } customer })
-        {
-            _customer = customer;
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } customer })
+            {
+                _customer = customer;
+            }
+            else if (outcome.Kind == HttpOutcomeKind.NotFound)
+            {
+                _notFound = true;
+            }
+            else
+            {
+                _errorMessage = new HttpOutcomeMessages("The customer could not be loaded.").For(outcome.Kind);
+            }
         }
-        else if (outcome.Kind == HttpOutcomeKind.NotFound)
+        finally
         {
-            _notFound = true;
+            if (version == _loadVersion)
+            {
+                _loading = false;
+            }
         }
-        else
-        {
-            _errorMessage = new HttpOutcomeMessages("The customer could not be loaded.").For(outcome.Kind);
-        }
-
-        _loading = false;
     }
 
     private void ShowCreateBookingForm()

@@ -304,6 +304,7 @@ The adopted high-value rules:
 | Domain encapsulation and naming | `SKDOM001`, `SKDOM002`, `SKDOM004` | `SharedKernel.Domain.Analyzers` and `.CodeFixes` | `warning` | Referenced only by domain projects; see the [DDD analyzer rule catalog](DDD_ANALYZER_RULE_CATALOG.md) |
 | Mediator cancellation and CQRS | `SKMED006`, `SKMED007`, `SKMED008`, `SKMED500` | `SharedKernel.Mediator.Analyzers` | `warning` | `.editorconfig` raises `SKMED008` and `SKMED500` from `info`; referenced by the Admin projects that use the mediator |
 | Ignored results | `SKRES001`, `SKRES002` | `SharedKernel.Results.Analyzers` | `warning` | None; referenced by every production project that calls code returning `Result` |
+| Component state and loops | `SKBLZ001` to `SKBLZ004` | `SharedKernel.Blazor.Analyzers` | `warning` | None; referenced by the web applications |
 | Unique indexes name their rule | `SKEF001` | `SharedKernel.EntityFrameworkCore.Analyzers` | `warning` | None; referenced by the infrastructure projects |
 | Built-in code style | selected `IDE*` rules such as `IDE0005`, `IDE0028` | Built-in Roslyn style analyzers | `.editorconfig`-owned | `.editorconfig`-owned |
 

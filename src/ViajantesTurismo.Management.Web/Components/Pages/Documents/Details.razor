@@ -206,7 +206,7 @@
                                         @foreach (var item in holdPage.Items)
                                         {
                                             var hold = item.Hold;
-                                            <tr data-hold-id="@hold.Id">
+                                            <tr @key="hold.Id" data-hold-id="@hold.Id">
                                                 <td><HoldStatusBadge Hold="hold" /></td>
                                                 <td>@hold.Basis</td>
                                                 <td>@hold.PurposeCode</td>
@@ -424,30 +424,39 @@
         _errorMessage = null;
         _loadErrorMessage = null;
 
-        var outcome = await DocumentsApi.GetDocumentById(Id, CancellationToken.None);
-        if (loadVersion != _documentLoadVersion)
+        try
         {
-            return;
-        }
-
-        _document = outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } document }
-            ? document
-            : null;
-        _notFound = outcome.Kind == HttpOutcomeKind.NotFound;
-        _fieldValues.Clear();
-        if (_document is not null)
-        {
-            foreach (var field in _document.Fields)
+            var outcome = await DocumentsApi.GetDocumentById(Id, CancellationToken.None);
+            if (loadVersion != _documentLoadVersion)
             {
-                _fieldValues[field.FieldId] = field.RenderedValue;
+                return;
+            }
+
+            _document = outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } document }
+                ? document
+                : null;
+            _notFound = outcome.Kind == HttpOutcomeKind.NotFound;
+            _fieldValues.Clear();
+            if (_document is not null)
+            {
+                foreach (var field in _document.Fields)
+                {
+                    _fieldValues[field.FieldId] = field.RenderedValue;
+                }
+            }
+            else if (!_notFound)
+            {
+                _loadErrorMessage = new HttpOutcomeMessages("The document could not be loaded. Please try again.").For(outcome.Kind);
             }
         }
-        else if (!_notFound)
+        finally
         {
-            _loadErrorMessage = new HttpOutcomeMessages("The document could not be loaded. Please try again.").For(outcome.Kind);
+            if (loadVersion == _documentLoadVersion)
+            {
+                _loading = false;
+            }
         }
 
-        _loading = false;
         await LoadHolds(1);
     }
 

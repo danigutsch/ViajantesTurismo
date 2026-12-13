@@ -130,7 +130,7 @@ else if (_placement is { } placement)
                     <tbody>
                         @foreach (var pendingWake in pendingWakes)
                         {
-                            <tr>
+                            <tr @key="pendingWake.EventId">
                                 <td><code>@pendingWake.EventId</code></td>
                                 <td>@GalleryWakeDeliveryDetails.PendingDeliveryState(pendingWake.NextAttemptAt, _loadedAt)</td>
                                 <td>@FormatTime(pendingWake.RecordedAt)</td>

@@ -261,24 +261,32 @@
         _loading = true;
         _errorMessage = null;
 
-        var outcome = await PublicContentApi.GetContentPage(page, CancellationToken.None);
-        if (revision != _listRequest)
+        try
         {
-            return;
-        }
+            var outcome = await PublicContentApi.GetContentPage(page, CancellationToken.None);
+            if (revision != _listRequest)
+            {
+                return;
+            }
 
-        if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } content })
-        {
-            _content = content.Items;
-            _window = PageWindow.Create(page, PublicContentOverviewPageDto.ItemsPerPage, content.Total);
+            if (outcome is { Kind: HttpOutcomeKind.Succeeded, Value: { } content })
+            {
+                _content = content.Items;
+                _window = PageWindow.Create(page, PublicContentOverviewPageDto.ItemsPerPage, content.Total);
+            }
+            else
+            {
+                _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load public content")).For(outcome.Kind);
+                _content = [];
+            }
         }
-        else
+        finally
         {
-            _errorMessage = new HttpOutcomeMessages(UserFacingErrorMessage.ForOperation("load public content")).For(outcome.Kind);
-            _content = [];
+            if (revision == _listRequest)
+            {
+                _loading = false;
+            }
         }
-
-        _loading = false;
     }
 
     private static LinkTarget ContentPageHref(int page) => LinkTarget.Create(page == 1

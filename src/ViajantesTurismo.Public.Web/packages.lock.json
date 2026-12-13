@@ -45,6 +45,12 @@
           "PandaBear.SharedKernel.ContentRights": "0.1.0-alpha.1453.1"
         }
       },
+      "PandaBear.SharedKernel.Blazor.Analyzers": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1453.1, )",
+        "resolved": "0.1.0-alpha.1453.1",
+        "contentHash": "CmlKyBgL8hrrq5NntJXb8PCipBCe0MlJnKxYgmg7nEvWm9VMMpx83Fdnb9+05sTscGTN0rf38osRsGILt/pZmA=="
+      },
       "PandaBear.SharedKernel.Blazor.Site": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1453.1, )",

@@ -131,7 +131,7 @@ else
                     <tbody>
                         @foreach (var kind in summary.Kinds)
                         {
-                            <tr>
+                            <tr @key="kind.Kind">
                                 <th scope="row">@kind.Kind</th>
                                 <td>@Count(kind.Applied)</td>
                                 <td>@Count(kind.AlreadyApplied)</td>
@@ -151,7 +151,7 @@ else
                 <ul>
                     @foreach (var lineage in summary.RegenerationLineageIds)
                     {
-                        <li><code>@lineage.ToString("D")</code></li>
+                        <li @key="lineage"><code>@lineage.ToString("D")</code></li>
                     }
                 </ul>
             }

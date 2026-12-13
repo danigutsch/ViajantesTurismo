@@ -82,7 +82,7 @@
             <tbody>
                 @foreach (var item in _cases)
                 {
-                    <tr id="subject-request-@item.Id" tabindex="-1">
+                    <tr @key="item.Id" id="subject-request-@item.Id" tabindex="-1">
                         <td>@Timestamp(item.OpenedAt)</td>
                         <td>@item.Kind</td>
                         <td>@item.SubjectCustomerId.ToString("D")</td>

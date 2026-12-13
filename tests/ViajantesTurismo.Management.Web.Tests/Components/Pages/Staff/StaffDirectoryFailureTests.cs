@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.AspNetCore.Components;
+using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.Testing;
 using ViajantesTurismo.Management.Web.Components.Pages.Staff;
 
@@ -46,6 +48,25 @@ public sealed class StaffDirectoryFailureTests : BunitContext
         // Assert
         component.WaitForAssertion(() => component.Find("[role=alert]").TextContent.ShouldBe("The staff directory is unavailable."));
         component.FindAll("table").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_change_that_fails_unexpectedly_leaves_the_form_usable()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this);
+        var component = Render<StaffDirectory>();
+        await component.WaitForElement("#staff-subject").ChangeAsync(new ChangeEventArgs { Value = "staff-0002" });
+        await component.Find("#staff-name").ChangeAsync(new ChangeEventArgs { Value = "Bruno" });
+        scenario.SessionExpired = true;
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => component.Find("form").SubmitAsync());
+        component.Render();
+
+        // Assert
+        failure.ShouldBeOfType<UserTokenUnavailableException>();
+        component.Find("button[type=submit]").HasAttribute("disabled").ShouldBeFalse();
     }
 
     [Fact]
