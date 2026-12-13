@@ -86,7 +86,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
 
         var services = new ServiceCollection();
         services.AddMetrics();
-        services.AddDbContext<CatalogDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        services.AddDbContext<CatalogDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()).UseRecordVersions());
         var environment = new TestHostEnvironment("ViajantesTurismo.MigrationService.Tests")
         {
             EnvironmentName = environmentName,
@@ -111,6 +111,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         var probe = new MigrationStoreResolutionProbe();
         var catalogOptions = new DbContextOptionsBuilder<CatalogDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .UseRecordVersions()
             .Options;
         var brandingOptions = new DbContextOptionsBuilder<BrandingDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -144,6 +145,7 @@ internal sealed class DatabaseInitializationWorkerHarness : IDisposable
         {
             options.UseInMemoryDatabase(adminDatabaseName, adminDatabaseRoot);
             services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddSingleton(TimeProvider.System);
         services.AddScoped(sp => new DevelopmentDataInitializer(

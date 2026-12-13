@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.AuditTrail;
 using SharedKernel.Domain.EntityFrameworkCore;
+using SharedKernel.EntityFrameworkCore;
 using SharedKernel.Mediator;
 using SharedKernel.Messaging.IntegrationEvents;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
@@ -139,7 +140,7 @@ internal static class AdminInfrastructureModuleTestServices
         builder.Services.AddSingleton<IAuditTrailSink<TourRetirementAuditRecord>, TourRetirementAuditTrailSink>();
         builder.Services.AddSingleton<IAuditTrailSink<StaffDirectoryAuditRecord>, StaffDirectoryAuditTrailSink>();
         builder.Services.AddSingleton<IAuditTrailSink<SubjectRequestAuditRecord>, SubjectRequestAuditTrailSink>();
-        builder.Services.AddDbContext<AdminWriteDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")));
+        builder.Services.AddDbContext<AdminWriteDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString("N")).UseRecordVersions());
 
         return builder;
     }

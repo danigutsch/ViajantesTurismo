@@ -32,6 +32,7 @@ internal sealed class AdminWriteDbContextDesignTimeFactory : IDesignTimeDbContex
         using var serviceProvider = services.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<AdminWriteDbContext>()
             .UseNpgsql("Host=localhost;Database=admin-design-time")
+            .UseRecordVersions()
             .Options;
 
         return new AdminWriteDbContext(

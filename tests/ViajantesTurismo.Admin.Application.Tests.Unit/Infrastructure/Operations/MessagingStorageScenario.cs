@@ -39,6 +39,7 @@ internal sealed class MessagingStorageScenario : IAsyncDisposable
         {
             options.UseInMemoryDatabase(name, root).EnableServiceProviderCaching(false);
             services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddDbContext<AdminReadDbContext>(options =>
             options.UseInMemoryDatabase(name, root).EnableServiceProviderCaching(false));

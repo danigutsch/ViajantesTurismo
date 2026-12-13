@@ -66,6 +66,7 @@ internal sealed class SubjectRequestPostgreSqlSession : IAsyncDisposable
         {
             options.UseNpgsql(connectionString);
             services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<AdminWriteDbContext>());
         services.AddDbContext<AdminReadDbContext>(options => options

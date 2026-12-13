@@ -40,6 +40,7 @@ internal sealed class DevelopmentDataInitializerScenario : IAsyncDisposable
         {
             options.UseInMemoryDatabase(Guid.CreateVersion7().ToString("N"));
             services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(CurrentTime));
         services.AddScoped(sp => new DevelopmentDataInitializer(

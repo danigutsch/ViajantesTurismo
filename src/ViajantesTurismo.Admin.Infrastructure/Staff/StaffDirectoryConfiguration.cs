@@ -14,6 +14,6 @@ internal sealed class StaffDirectoryConfiguration : IEntityTypeConfiguration<Sta
         entity.ToTable(StaffSchema.DirectoryTable, StaffSchema.Name);
         entity.HasKey(directory => directory.Id).HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(directory => directory.Id).ValueGeneratedNever();
-        entity.Property(directory => directory.Version).IsConcurrencyToken();
+        entity.Property(directory => directory.Version).IsRecordVersion();
     }
 }

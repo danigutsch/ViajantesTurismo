@@ -14,7 +14,7 @@ internal sealed class DocumentHoldReleaseRequestConfiguration : IEntityTypeConfi
         entity.ToTable(DispositionHoldSchema.ReleaseRequestsTable, DispositionHoldSchema.Name);
         entity.HasKey(request => request.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(request => request.Id).ValueGeneratedNever();
-        entity.Property(request => request.Version).IsConcurrencyToken();
+        entity.Property(request => request.Version).IsRecordVersion();
         entity.Property(request => request.ProposedBy).HasMaxLength(DocumentHoldReleaseRequest.MaxActorIdLength).IsRequired();
         entity.Property(request => request.ReasonCode).HasMaxLength(DocumentHoldReleaseRequest.MaxReasonCodeLength).IsRequired();
         entity.Property(request => request.ApprovedBy).HasMaxLength(DocumentHoldReleaseRequest.MaxActorIdLength);

@@ -238,7 +238,7 @@ public sealed class DevelopmentDataInitializer
                 return;
             }
             catch (Exception exception) when (
-                exception is DbUpdateException or ConcurrencyConflictException
+                exception is DbUpdateException or ConcurrencyConflictException or UniqueConstraintViolationException
                 or InvalidOperationException { InnerException: DbUpdateException })
             {
                 dbContext.ChangeTracker.Clear();
@@ -331,7 +331,7 @@ public sealed class DevelopmentDataInitializer
         if (!hasBaselineBookings)
         {
             SeedBookings(baselineTours, baselineCustomers);
-            await dbContext.SaveChangesAsync(ct);
+            await dbContext.SaveEntities(ct);
             return true;
         }
 
@@ -353,7 +353,7 @@ public sealed class DevelopmentDataInitializer
             return false;
         }
 
-        await dbContext.SaveChangesAsync(ct);
+        await dbContext.SaveEntities(ct);
         return true;
     }
 

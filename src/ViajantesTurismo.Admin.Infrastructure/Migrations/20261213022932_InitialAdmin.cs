@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213000201_InitialAdmin : Migration
+public partial class _20261213022932_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -276,23 +276,6 @@ public partial class _20261213000201_InitialAdmin : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_inbox_messages", x => x.EventId);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "members",
-            schema: "staff",
-            columns: table => new
-            {
-                Id = table.Column<Guid>(type: "uuid", nullable: false),
-                SubjectId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                DisplayName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                IsActive = table.Column<bool>(type: "boolean", nullable: false),
-                RegisteredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                DeactivatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_members", x => x.Id);
             });
 
         migrationBuilder.CreateTable(
@@ -821,6 +804,31 @@ public partial class _20261213000201_InitialAdmin : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "members",
+            schema: "staff",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                DirectoryId = table.Column<Guid>(type: "uuid", nullable: false),
+                SubjectId = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                DisplayName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                RegisteredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                DeactivatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_members", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_members_directory_DirectoryId",
+                    column: x => x.DirectoryId,
+                    principalSchema: "staff",
+                    principalTable: "directory",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateTable(
             name: "DocumentDrafts",
             columns: table => new
             {
@@ -1092,6 +1100,12 @@ public partial class _20261213000201_InitialAdmin : Migration
             column: "Outcome");
 
         migrationBuilder.CreateIndex(
+            name: "IX_members_DirectoryId",
+            schema: "staff",
+            table: "members",
+            column: "DirectoryId");
+
+        migrationBuilder.CreateIndex(
             name: "IX_members_IsActive",
             schema: "staff",
             table: "members",
@@ -1301,10 +1315,6 @@ public partial class _20261213000201_InitialAdmin : Migration
             name: "CustomerPhysicalInfo");
 
         migrationBuilder.DropTable(
-            name: "directory",
-            schema: "staff");
-
-        migrationBuilder.DropTable(
             name: "directory_audit",
             schema: "staff");
 
@@ -1398,6 +1408,10 @@ public partial class _20261213000201_InitialAdmin : Migration
 
         migrationBuilder.DropTable(
             name: "Customers");
+
+        migrationBuilder.DropTable(
+            name: "directory",
+            schema: "staff");
 
         migrationBuilder.DropTable(
             name: "Booking");

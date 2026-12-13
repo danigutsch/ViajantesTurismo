@@ -28,6 +28,9 @@ public sealed class StaffMember : IAggregateRoot<Guid>
         get; private init;
     }
 
+    /// <summary>Gets the directory that the member belongs to.</summary>
+    public Guid DirectoryId { get; private init; } = StaffDirectory.DirectoryId;
+
     /// <summary>Gets the authenticated opaque subject identifier.</summary>
     public string SubjectId
     {

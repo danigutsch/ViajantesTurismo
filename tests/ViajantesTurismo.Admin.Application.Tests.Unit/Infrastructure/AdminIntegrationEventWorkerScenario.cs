@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Branding;
 using ViajantesTurismo.Admin.Infrastructure;
 using SharedKernel.Messaging;
@@ -53,7 +54,8 @@ internal sealed class AdminIntegrationEventWorkerScenario : IDisposable
         services.AddSingleton(TimeProvider.System);
         services.AddDbContext<AdminWriteDbContext>(options => options
             .UseInMemoryDatabase(databaseName, root)
-            .EnableServiceProviderCaching(false));
+            .EnableServiceProviderCaching(false)
+            .UseRecordVersions());
         services.AddScoped<IBrandingProjectionStore, EfBrandingProjectionStore>();
         services.AddAdminBrandingProjection();
         AdminWorker::ViajantesTurismo.Admin.IntegrationEventWorker.AdminWorkerIntegrationEvents.AddAdminWorkerIntegrationEventDelivery(services);

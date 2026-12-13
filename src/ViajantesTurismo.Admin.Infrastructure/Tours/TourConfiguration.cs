@@ -15,7 +15,7 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
     {
         entity.HasKey(tour => tour.Id).HasUniqueRule(AdminUniqueRules.CallerSentId);
         entity.Property(tour => tour.Id).ValueGeneratedNever();
-        entity.Property(tour => tour.Version).IsConcurrencyToken();
+        entity.Property(tour => tour.Version).IsRecordVersion();
 
         entity.HasIndex(tour => tour.Identifier).IsUnique();
         entity.HasIndex(tour => tour.Name).IsUnique();

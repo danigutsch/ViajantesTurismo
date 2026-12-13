@@ -12,8 +12,8 @@ using ViajantesTurismo.Admin.Infrastructure;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 [DbContext(typeof(AdminWriteDbContext))]
-[Migration("20261213000201_InitialAdmin")]
-partial class _20261213000201_InitialAdmin
+[Migration("20261213022932_InitialAdmin")]
+partial class _20261213022932_InitialAdmin
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -352,7 +352,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -826,7 +827,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -870,7 +872,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id");
 
@@ -1074,7 +1077,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -1093,7 +1097,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
@@ -1140,6 +1145,9 @@ partial class _20261213000201_InitialAdmin
                 b.Property<DateTimeOffset?>("DeactivatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid>("DirectoryId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("DisplayName")
                     .IsRequired()
                     .HasMaxLength(128)
@@ -1158,6 +1166,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
+
+                b.HasIndex("DirectoryId");
 
                 b.HasIndex("IsActive");
 
@@ -1231,9 +1241,10 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
-                b.Property<string[]>("_includedServices")
+                b.PrimitiveCollection<string[]>("_includedServices")
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("IncludedServices");
@@ -1526,7 +1537,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
@@ -1629,7 +1641,8 @@ partial class _20261213000201_InitialAdmin
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id");
 
@@ -2045,6 +2058,15 @@ partial class _20261213000201_InitialAdmin
                 b.Navigation("Fields");
             });
 
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffMember", b =>
+            {
+                b.HasOne("ViajantesTurismo.Admin.Domain.Staff.StaffDirectory", null)
+                    .WithMany()
+                    .HasForeignKey("DirectoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.Booking", b =>
             {
                 b.HasOne("ViajantesTurismo.Admin.Domain.Tours.Tour", null)
@@ -2236,13 +2258,15 @@ partial class _20261213000201_InitialAdmin
                     .WithMany()
                     .HasForeignKey("AccountId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
 
                 b.HasOne("ViajantesTurismo.Admin.Domain.Tours.Booking", null)
                     .WithMany()
                     .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
 
                 b.HasOne("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", null)
                     .WithOne()

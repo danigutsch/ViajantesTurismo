@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SharedKernel.BuildingBlocks;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Domain.PaymentAccounts;
 
@@ -39,7 +40,7 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
     /// <inheritdoc />
     public void Add(PaymentAccount account)
     {
-        var row = new PaymentAccountRow { Id = account.Id };
+        var row = new PaymentAccountRow { Id = account.Id, Version = account.Version };
         Write(account, row, account.Version);
         context.Add(row);
     }
@@ -48,12 +49,12 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
     public void Save(PaymentAccount account)
     {
         var entry = TrackAsRead(account);
-        Write(account, entry.Entity, account.Version + 1);
+        Write(account, entry.Entity, account.Version + 1); // The save raises the version of the row to the same number.
         entry.State = EntityState.Modified;
     }
 
     /// <inheritdoc />
-    public void RequireUnchanged(PaymentAccount account) => AggregateVersions.RequireUnchanged(TrackAsRead(account));
+    public void RequireUnchanged(PaymentAccount account) => TrackAsRead(account).RequireUnchanged();
 
     // The account was read without tracking, so the save compares the stored version with the version of the account itself.
     private EntityEntry<PaymentAccountRow> TrackAsRead(PaymentAccount account)
@@ -68,7 +69,6 @@ internal sealed class PaymentAccountStore(AdminWriteDbContext context, PaymentPr
     // The protected state repeats the version of its row, so an older state copied into a newer row is refused when it is read.
     private void Write(PaymentAccount account, PaymentAccountRow row, long version)
     {
-        row.Version = version;
         row.Revision = account.Current.Number;
         row.Status = account.Status;
         var state = account.ExportState() with

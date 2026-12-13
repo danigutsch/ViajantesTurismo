@@ -16,7 +16,7 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213000201_InitialAdmin";
+    public override string LastMigrationId => "20261213022932_InitialAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -354,7 +354,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -828,7 +829,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -872,7 +874,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id");
 
@@ -1076,7 +1079,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
@@ -1095,7 +1099,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
@@ -1142,6 +1147,9 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("DeactivatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid>("DirectoryId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("DisplayName")
                     .IsRequired()
                     .HasMaxLength(128)
@@ -1160,6 +1168,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.caller-sent-id");
+
+                b.HasIndex("DirectoryId");
 
                 b.HasIndex("IsActive");
 
@@ -1233,9 +1243,10 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
-                b.Property<string[]>("_includedServices")
+                b.PrimitiveCollection<string[]>("_includedServices")
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("IncludedServices");
@@ -1528,7 +1539,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id")
                     .HasAnnotation("SharedKernel:UniqueRule", "admin.lost-race");
@@ -1631,7 +1643,8 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("bigint");
+                    .HasColumnType("bigint")
+                    .HasAnnotation("SharedKernel:RecordVersion", true);
 
                 b.HasKey("Id");
 
@@ -2047,6 +2060,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Fields");
             });
 
+        modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Staff.StaffMember", b =>
+            {
+                b.HasOne("ViajantesTurismo.Admin.Domain.Staff.StaffDirectory", null)
+                    .WithMany()
+                    .HasForeignKey("DirectoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("ViajantesTurismo.Admin.Domain.Tours.Booking", b =>
             {
                 b.HasOne("ViajantesTurismo.Admin.Domain.Tours.Tour", null)
@@ -2238,13 +2260,15 @@ partial class AdminWriteDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("AccountId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
 
                 b.HasOne("ViajantesTurismo.Admin.Domain.Tours.Booking", null)
                     .WithMany()
                     .HasForeignKey("BookingId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .IsRequired()
+                    .HasAnnotation("SharedKernel:RaisesRecordVersion", false);
 
                 b.HasOne("ViajantesTurismo.Admin.Domain.Documents.DocumentDraft", null)
                     .WithOne()

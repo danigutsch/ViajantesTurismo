@@ -48,7 +48,7 @@ internal sealed class DocumentIdempotencyRetentionStore(
     {
         DocumentDispositionHistoryLog.RecordIdempotencyPurges(
             dbContext, purged.Select(entry => (entry.Scope, entry.Key, ParseOwner(entry.RetentionOwner))), timeProvider.GetUtcNow());
-        _ = await dbContext.SaveChangesAsync(ct);
+        await dbContext.SaveEntities(ct);
     }
 
     private static Func<IReadOnlyCollection<string>, CancellationToken, ValueTask<IReadOnlySet<string>>> CreateHoldGuard(

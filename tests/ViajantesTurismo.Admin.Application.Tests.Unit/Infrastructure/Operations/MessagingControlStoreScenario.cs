@@ -41,6 +41,7 @@ internal sealed class MessagingControlStoreScenario : IAsyncDisposable
         {
             options.UseInMemoryDatabase(databaseName, databaseRoot).EnableServiceProviderCaching(false);
             services.ApplyDbContextOptionConfigurations<AdminWriteDbContext>(options, enableDevelopmentDiagnostics: false);
+            options.UseRecordVersions();
         });
         services.AddScoped<IMessagingControlStore, MessagingControlStore>();
         return new MessagingControlStoreScenario(services.BuildServiceProvider());
