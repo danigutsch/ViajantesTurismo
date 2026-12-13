@@ -24,7 +24,7 @@ internal sealed class PublicMediaImageConfiguration : IEntityTypeConfiguration<P
         entity.Property(image => image.Checksum).HasMaxLength(CatalogDomainLimits.MaxChecksumLength).IsRequired();
         entity.Property(image => image.ContentType).HasMaxLength(CatalogDomainLimits.MaxContentTypeLength).IsRequired();
         entity.Property(image => image.ProcessingStatus).HasConversion<string>().IsRequired();
-        entity.Property<List<string>>("_tags").HasColumnName("Tags").IsRequired();
+        entity.PrimitiveCollection<List<string>>("_tags").HasColumnName("Tags").IsRequired();
         entity.Property(image => image.AltText).HasMaxLength(CatalogDomainLimits.MaxAltTextLength).IsRequired();
         entity.Property(image => image.Caption).HasMaxLength(CatalogDomainLimits.MaxCaptionLength);
         entity.Property(image => image.IsDecorative).IsRequired();

@@ -51,7 +51,7 @@ internal sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
             capacity.Property(c => c.MaxCustomers).HasColumnName("MaxCustomers").IsRequired();
         });
 
-        entity.Property<string[]>("_includedServices")
+        entity.PrimitiveCollection<string[]>("_includedServices")
             .HasColumnName("IncludedServices")
             .IsRequired();
 
