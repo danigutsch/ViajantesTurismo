@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ViajantesTurismo.Admin.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213190308_InitialAdmin : Migration
+public partial class _20261213190551_InitialAdmin : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

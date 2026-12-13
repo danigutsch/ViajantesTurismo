@@ -462,11 +462,11 @@ public sealed class DevelopmentDataInitializer
             customers[8].PhysicalInfo.BikeType,
             RoomType.DoubleOccupancy,
             notes: "Special dietary requirements noted"), timeProvider.GetUtcNow().UtcDateTime).Value;
-        tours[3].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
+        _ = tours[3].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[9].Id,
             customers[9].PhysicalInfo.BikeType,
             customers[9].AccommodationPreferences.RoomType,
-            notes: "Interested in photography opportunities"), timeProvider.GetUtcNow().UtcDateTime);
+            notes: "Interested in photography opportunities"), timeProvider.GetUtcNow().UtcDateTime).Value;
         _ = tours[0].AddBooking(Guid.CreateVersion7(), TourBookingRequest.CreateSingle(
             customers[4].Id,
             customers[4].PhysicalInfo.BikeType,

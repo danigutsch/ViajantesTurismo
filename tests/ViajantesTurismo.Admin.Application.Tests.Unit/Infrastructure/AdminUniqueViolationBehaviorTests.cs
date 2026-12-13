@@ -82,6 +82,6 @@ public sealed class AdminUniqueViolationBehaviorTests
             ["BookingPaymentHistories", "DocumentArtifactBodies", "TourSettings", "control_audit", "directory", "inbox_messages", "messaging_control_audit",
             "recovery", "recovery_actions", "settings"]);
         indexes.Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            ["IX_Tours_Identifier", "IX_members_SubjectId", "IX_messaging_control_audit_EventId_ReleasedFailureAt", "IX_release_requests_HoldId"]);
+            ["IX_PaymentAudits_Sequence", "IX_Tours_Identifier", "IX_members_SubjectId", "IX_messaging_control_audit_EventId_ReleasedFailureAt", "IX_release_requests_HoldId"]);
     }
 }

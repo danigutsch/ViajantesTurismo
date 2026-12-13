@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 
 namespace ViajantesTurismo.Admin.Infrastructure.Payments;
 
@@ -12,7 +13,7 @@ internal sealed class PaymentAuditConfiguration : IEntityTypeConfiguration<Payme
         entity.ToTable("PaymentAudits");
         entity.HasKey(row => row.Id);
         entity.Property(row => row.Sequence).UseIdentityAlwaysColumn();
-        entity.HasIndex(row => row.Sequence).IsUnique();
+        entity.HasIndex(row => row.Sequence).IsUnique().HasUniqueRule(AdminUniqueRules.LostRace);
         entity.Property(row => row.Id).ValueGeneratedNever();
         entity.Property(row => row.ActorId).HasMaxLength(256).IsRequired();
         entity.Property(row => row.Operation).HasMaxLength(64).IsRequired();

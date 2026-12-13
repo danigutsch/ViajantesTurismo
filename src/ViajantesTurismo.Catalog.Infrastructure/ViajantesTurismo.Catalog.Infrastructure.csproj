@@ -25,6 +25,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.Abstractions" />
         <PackageReference Include="PandaBear.SharedKernel.AI" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore" />
+        <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.EventSourcing.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
@@ -37,6 +38,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.ObjectStorage.FileSystem" />
         <PackageReference Include="PandaBear.SharedKernel.ObjectStorage.S3" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
         <ProjectReference Include="..\ViajantesTurismo.Catalog.Application\ViajantesTurismo.Catalog.Application.csproj" />
         <ProjectReference Include="..\ViajantesTurismo.Catalog.Domain\ViajantesTurismo.Catalog.Domain.csproj" />
         <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />

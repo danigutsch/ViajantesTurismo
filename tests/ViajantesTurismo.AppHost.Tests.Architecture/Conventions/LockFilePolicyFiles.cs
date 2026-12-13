@@ -47,6 +47,34 @@ internal static class LockFilePolicyFiles
         ];
     }
 
+    /// <summary>Indicates whether the lock file of <paramref name="project"/> covers a restore for <paramref name="runtime"/>.</summary>
+    public static bool LocksRuntime(string project, string runtime)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, Path.GetDirectoryName(project)!, "packages.lock.json")));
+        return document.RootElement.GetProperty("dependencies").EnumerateObject()
+            .Any(target => target.Name.EndsWith("/" + runtime, StringComparison.Ordinal));
+    }
+
+    /// <summary>Gets <paramref name="project"/> and every project that it references, directly or through another project.</summary>
+    public static string[] ReadProjectClosure(string project)
+    {
+        HashSet<string> closure = [project];
+        Queue<string> pending = new([project]);
+        while (pending.TryDequeue(out var current))
+        {
+            var directory = Path.Combine(Root, Path.GetDirectoryName(current)!);
+            var references = XDocument.Load(Path.Combine(Root, current)).Descendants("ProjectReference")
+                .Select(reference => Path.GetFullPath(Path.Combine(directory, reference.Attribute("Include")!.Value.Replace('\\', '/'))))
+                .Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'));
+            foreach (var reference in references.Where(closure.Add))
+            {
+                pending.Enqueue(reference);
+            }
+        }
+
+        return [.. closure.Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>Gets the <c>name/version</c> libraries that the restored assets of <paramref name="project"/> resolve.</summary>
     public static string[] ReadResolvedPackages(string project)
     {

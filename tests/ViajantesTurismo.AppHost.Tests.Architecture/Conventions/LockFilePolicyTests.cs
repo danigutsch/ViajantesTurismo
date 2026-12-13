@@ -108,6 +108,25 @@ public static class LockFilePolicyTests
             "A library lock file that every other lock covers adds nothing: list the project in lockExemptProjects, opt it out and delete the lock. Remove one redundant library at a time in sorted order and check again.");
     }
 
+    [Fact]
+    public static void Every_lock_file_of_a_migration_bundle_covers_the_runtime_of_the_bundle()
+    {
+        // Arrange
+        var bundled = LockFilePolicyFiles
+            .ReadProjectClosure("src/ViajantesTurismo.DatabaseInitializer/ViajantesTurismo.DatabaseInitializer.csproj")
+            .Where(project => LockFilePolicyFiles.HasLockFile(project))
+            .ToArray();
+
+        // Act
+        var withoutRuntime = bundled.Where(project => !LockFilePolicyFiles.LocksRuntime(project, "linux-x64")).ToArray();
+
+        // Assert
+        bundled.Length.ShouldBeGreaterThan(1);
+        string.Join(", ", withoutRuntime).ShouldBe(
+            string.Empty,
+            "EF Core restores a migration bundle for linux-x64 in locked mode: set RuntimeIdentifiers to linux-x64 and restore with --force-evaluate.");
+    }
+
     [Theory]
     [InlineData("src/Demo.Library/obj/project.assets.json")]
     [InlineData(".build/obj/Demo.Library/project.assets.json")]

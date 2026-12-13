@@ -88,6 +88,12 @@
         "resolved": "0.1.0-alpha.1453.1",
         "contentHash": "UuiEzvXmC7eihkErB02iY+CEZYf/un7eXWZlZCcLHgRrdvSBMHBJAiGZq2H5tEZpWw2hXXWIANrL+XVcbzu20A=="
       },
+      "PandaBear.SharedKernel.Results.Analyzers": {
+        "type": "Direct",
+        "requested": "[0.1.0-alpha.1453.1, )",
+        "resolved": "0.1.0-alpha.1453.1",
+        "contentHash": "HIv9Gcef3Hk/DJTSGxxazPiIoK2U7Z4xs7HJJzo61HNdef/rvJ2nBk5KHf+EtEVwY0TKHkBDZN6qozSPEgQ4/w=="
+      },
       "PandaBear.SharedKernel.Style.Analyzers": {
         "type": "Direct",
         "requested": "[0.1.0-alpha.1453.1, )",

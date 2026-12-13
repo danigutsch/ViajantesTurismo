@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SharedKernel.EntityFrameworkCore;
 using ViajantesTurismo.Catalog.Domain;
 
 namespace ViajantesTurismo.Catalog.Infrastructure.Tours;
@@ -10,13 +11,16 @@ internal sealed class CatalogTourReadModelEntityConfiguration : IEntityTypeConfi
     /// <summary>The projected Catalog tour table.</summary>
     internal const string TableName = "CatalogTourReadModels";
 
+    /// <summary>The rule that one Admin tour has one Catalog tour.</summary>
+    private const string AdminTourRule = "catalog.admin-tour";
+
     /// <summary>Maps the table, indexes, column limits and concurrency tokens.</summary>
     public void Configure(EntityTypeBuilder<CatalogTourReadModelEntity> entity)
     {
         entity.ToTable(TableName);
         entity.HasKey(tour => tour.CatalogTourId);
         entity.Property(tour => tour.CatalogTourId).ValueGeneratedNever();
-        entity.HasIndex(tour => tour.AdminTourId).IsUnique();
+        entity.HasIndex(tour => tour.AdminTourId).IsUnique().HasUniqueRule(AdminTourRule);
         // The committed streams decide who has a slug. Rows can share one while a projection is behind.
         entity.HasIndex(tour => tour.Slug);
 

@@ -302,7 +302,9 @@ The adopted high-value rules:
 | Test naming | `SKTEST002` | `SharedKernel.Testing.Analyzers` | `warning` | Test-only |
 | Test trait constants | `SKTEST009` | `SharedKernel.Testing.Analyzers` | `warning` | Reports only when one safe replacement exists |
 | Domain encapsulation and naming | `SKDOM001`, `SKDOM002`, `SKDOM004` | `SharedKernel.Domain.Analyzers` and `.CodeFixes` | `warning` | Referenced only by domain projects; see the [DDD analyzer rule catalog](DDD_ANALYZER_RULE_CATALOG.md) |
-| Mediator cancellation and CQRS | `SKMED006`, `SKMED007`, `SKMED008`, `SKMED500` | `SharedKernel.Mediator.Analyzers` | `warning` | `.editorconfig`-tunable |
+| Mediator cancellation and CQRS | `SKMED006`, `SKMED007`, `SKMED008`, `SKMED500` | `SharedKernel.Mediator.Analyzers` | `warning` | `.editorconfig` raises `SKMED008` and `SKMED500` from `info`; referenced by the Admin projects that use the mediator |
+| Ignored results | `SKRES001`, `SKRES002` | `SharedKernel.Results.Analyzers` | `warning` | None; referenced by every production project that calls code returning `Result` |
+| Unique indexes name their rule | `SKEF001` | `SharedKernel.EntityFrameworkCore.Analyzers` | `warning` | None; referenced by the infrastructure projects |
 | Built-in code style | selected `IDE*` rules such as `IDE0005`, `IDE0028` | Built-in Roslyn style analyzers | `.editorconfig`-owned | `.editorconfig`-owned |
 
 `IDE0008` and `IDE0058` stay off because they contradict the repository's `var` and fluent-call

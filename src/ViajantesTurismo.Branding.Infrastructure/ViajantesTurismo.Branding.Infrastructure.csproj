@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <!-- EF Core restores a migration bundle for Linux, so the lock file has to cover that runtime. -->
+        <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
         <!-- EF Core DbContext is not Native AOT-compatible. -->
         <IsAotCompatible>false</IsAotCompatible>
     </PropertyGroup>
@@ -25,6 +26,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Branding" />
         <PackageReference Include="PandaBear.SharedKernel.BuildingBlocks" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore" />
+        <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.ImageProcessing" />
         <PackageReference Include="PandaBear.SharedKernel.IO" />
@@ -34,6 +36,7 @@
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.UploadSanitizing" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
         <ProjectReference Include="..\ViajantesTurismo.Branding.Contracts.IntegrationEvents\ViajantesTurismo.Branding.Contracts.IntegrationEvents.csproj" />
         <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />
     </ItemGroup>

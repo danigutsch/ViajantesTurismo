@@ -30,10 +30,12 @@
         <PackageReference Include="PandaBear.SharedKernel.DocumentWorkflow.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Domain.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore" />
+        <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.EntityFrameworkCore.Npgsql" />
         <PackageReference Include="PandaBear.SharedKernel.Idempotency.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.InputNormalization" />
         <PackageReference Include="PandaBear.SharedKernel.Mediator.EntityFrameworkCore" />
+        <PackageReference Include="PandaBear.SharedKernel.Mediator.Analyzers" PrivateAssets="all" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents" />
         <PackageReference Include="PandaBear.SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore" />
         <PackageReference Include="PandaBear.SharedKernel.Npgsql" />
@@ -41,6 +43,7 @@
         <ProjectReference Include="..\ViajantesTurismo.Resources\ViajantesTurismo.Resources.csproj" />
         <PackageReference Include="PandaBear.SharedKernel.Domain" />
         <PackageReference Include="PandaBear.SharedKernel.Scheduling" />
+        <PackageReference Include="PandaBear.SharedKernel.Results.Analyzers" PrivateAssets="all" />
     </ItemGroup>
 
 </Project>
