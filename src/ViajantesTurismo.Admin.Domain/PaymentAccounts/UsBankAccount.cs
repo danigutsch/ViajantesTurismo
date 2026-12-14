@@ -33,9 +33,9 @@ public sealed class UsBankAccount : ValueObject
     /// <summary>Gets the account type.</summary>
     public UsAccountType AccountType => _state.AccountType;
     /// <summary>Gets the routing number for ACH transfers, or null when the account receives none.</summary>
-    public UsRoutingNumber? AchRoutingNumber => _state.AchRoutingNumber is { } value ? UsRoutingNumber.Create(value).Value : null;
+    public UsRoutingNumber? AchRoutingNumber => _state.AchRoutingNumber is { } value ? UsRoutingNumber.Restore(value) : null;
     /// <summary>Gets the routing number for domestic wire transfers, or null when the account receives none.</summary>
-    public UsRoutingNumber? WireRoutingNumber => _state.WireRoutingNumber is { } value ? UsRoutingNumber.Create(value).Value : null;
+    public UsRoutingNumber? WireRoutingNumber => _state.WireRoutingNumber is { } value ? UsRoutingNumber.Restore(value) : null;
     /// <summary>Gets the BIC for transfers from outside the United States, or null when the bank has none.</summary>
     public Bic? Bic => _state.Bic is { } value ? Bic.Create(value).Value : null;
     /// <summary>Gets the name of the bank.</summary>
