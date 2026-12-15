@@ -150,14 +150,25 @@ read_archive_record() {
 
 channel="${required_version%.*}"
 rid="$(detect_rid)"
-metadata_url="https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/${channel}/releases.json"
+metadata_url="https://builds.dotnet.microsoft.com/dotnet/release-metadata/${channel}/releases.json"
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "${temp_dir}"' EXIT
 metadata_file="${temp_dir}/releases.json"
 archive_file="${temp_dir}/dotnet-sdk.tar.gz"
 payload_dir="${temp_dir}/payload"
 
-curl --fail --location --silent --show-error --output "${metadata_file}" "${metadata_url}"
+download() {
+    local url="$1"
+    local output="$2"
+    local host="${url#https://}"
+    host="${host%%/*}"
+
+    if ! curl --fail --location --silent --show-error --output "${output}" "${url}"; then
+        fail "Failed to download ${url} (host ${host}); the SDK bootstrap needs outbound HTTPS to builds.dotnet.microsoft.com."
+    fi
+}
+
+download "${metadata_url}" "${metadata_file}"
 set +e
 archive_record="$(read_archive_record "${metadata_file}" "${rid}")"
 archive_record_status=$?
@@ -171,7 +182,7 @@ case "${archive_url}" in
 esac
 
 [[ "${expected_hash}" =~ ^[0-9A-Fa-f]{128}$ ]] || fail "Official release metadata returned an invalid SHA-512 hash."
-curl --fail --location --silent --show-error --output "${archive_file}" "${archive_url}"
+download "${archive_url}" "${archive_file}"
 
 if command -v sha512sum > /dev/null 2>&1; then
     hash_output="$(sha512sum "${archive_file}")"
