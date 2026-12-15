@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+#requires -Version 7.0
 # ViajantesTurismo Development Environment Setup Script
 # This script verifies required tooling and points to optional local tools
 
@@ -169,9 +170,9 @@ function Test-AspNetCoreDevelopmentCertificateTrust {
         Write-Host "   ⚠️ SSL_CERT_DIR does not include $devCertTrustDir" -ForegroundColor Yellow
         Write-Host "   💡 Add this to ~/.zshrc or ~/.bashrc:" -ForegroundColor Cyan
         Write-Host '      if [ -z "$SSL_CERT_DIR" ]; then' -ForegroundColor Cyan
-        Write-Host "        export SSL_CERT_DIR=\"/usr/lib/ssl/certs:$devCertTrustDir\"" -ForegroundColor Cyan
+        Write-Host "        export SSL_CERT_DIR=`"/usr/lib/ssl/certs:$devCertTrustDir`"" -ForegroundColor Cyan
         Write-Host '      else' -ForegroundColor Cyan
-        Write-Host "        export SSL_CERT_DIR=\"`$SSL_CERT_DIR:$devCertTrustDir\"" -ForegroundColor Cyan
+        Write-Host "        export SSL_CERT_DIR=`"`$SSL_CERT_DIR:$devCertTrustDir`"" -ForegroundColor Cyan
         Write-Host '      fi' -ForegroundColor Cyan
         Write-Host "      Then restart your shell before running Aspire or E2E tests." -ForegroundColor Cyan
     }
@@ -207,8 +208,8 @@ function Test-K6Prerequisites {
 
     if ($k6Command) {
         Write-Host "   ✅ k6 installed: $($k6Command.Source)" -ForegroundColor Green
-        Write-Host "   💡 Run the Admin smoke scenario with:" -ForegroundColor Cyan
-        Write-Host "      `$env:VT_API_BASE_URL = '<admin-api-url>'; dotnet loadtest run --scenario admin-smoke" -ForegroundColor Cyan
+        Write-Host "   💡 Run the file upload scan scenario with:" -ForegroundColor Cyan
+        Write-Host "      dotnet loadtest run --scenario file-upload-scan" -ForegroundColor Cyan
     }
     else {
         Write-Host "   ⚠️ k6 not available - performance/load testing will be skipped locally" -ForegroundColor Yellow
@@ -228,7 +229,7 @@ function Write-SetupSummary {
     Write-Host "  2. Generate OpenAPI artifacts (once per clone or worktree, needed by contract tests): dotnet ci openapi generate" -ForegroundColor White
     Write-Host "  3. Run tests: dotnet test" -ForegroundColor White
     Write-Host "  4. Install Playwright browsers after build: dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium" -ForegroundColor White
-    Write-Host "  5. Optional performance smoke run: `$env:VT_API_BASE_URL = '<admin-api-url>'; dotnet loadtest run --scenario admin-smoke" -ForegroundColor White
+    Write-Host "  5. Optional performance run (see tests/performance/README.md): dotnet loadtest run --scenario file-upload-scan" -ForegroundColor White
     Write-Host "  6. Validate a commit message: dotnet ci verify-commit-message --file /path/to/message.txt" -ForegroundColor White
     Write-Host "     (If Aspire CLI is installed globally or via the official install script, 'aspire run' also works.)" -ForegroundColor DarkGray
     Write-Host "  7. Tool inventory reference: README.md (required local, optional local, CI-only, and devcontainer-provided tools)" -ForegroundColor White

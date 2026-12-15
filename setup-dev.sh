@@ -148,7 +148,7 @@ stage_sharedkernel_candidate() {
 
 restore_dotnet_dependencies() {
     printf "\n%b" "${YELLOW}📦 Restoring .NET dependencies...${NC}\n"
-    if dotnet restore --locked-mode > /dev/null 2>&1; then
+    if dotnet restore --locked-mode; then
         printf "%b" "   ${GREEN}✅ .NET dependencies restored${NC}\n"
     else
         printf "%b" "   ${RED}❌ Failed to restore .NET dependencies in locked mode${NC}\n"
@@ -160,7 +160,7 @@ restore_dotnet_dependencies() {
 
 restore_dotnet_local_tools() {
     printf "\n%b" "${YELLOW}🔧 Restoring .NET local tools...${NC}\n"
-    if dotnet tool restore > /dev/null 2>&1; then
+    if dotnet tool restore; then
         printf "%b" "   ${GREEN}✅ .NET tools restored (dotnet-ef, reportgenerator, Aspire CLI)${NC}\n"
         printf "%b" "   ${CYAN}💡 Run the repo-pinned Aspire CLI with: dotnet tool run aspire run${NC}\n"
     else
@@ -237,8 +237,8 @@ check_k6() {
 
     if command -v k6 > /dev/null 2>&1; then
         printf "%b" "   ${GREEN}✅ k6 installed${NC}\n"
-        printf "%b" "   ${CYAN}💡 Run the Admin smoke scenario with:${NC}\n"
-        printf "%b" "   ${CYAN}   VT_API_BASE_URL=<admin-api-url> dotnet loadtest run --scenario admin-smoke${NC}\n"
+        printf "%b" "   ${CYAN}💡 Run the file upload scan scenario with:${NC}\n"
+        printf "%b" "   ${CYAN}   dotnet loadtest run --scenario file-upload-scan${NC}\n"
     else
         printf "%b" "   ${YELLOW}⚠️ k6 not available - performance/load testing will be skipped locally${NC}\n"
         printf "%b" "   ${CYAN}💡 Install k6 only if you plan to run tests under tests/performance/:${NC}\n"
@@ -259,7 +259,7 @@ print_summary() {
     printf "%b" "  2. Generate OpenAPI artifacts (once per clone or worktree, needed by contract tests): ${NC}dotnet ci openapi generate\n"
     printf "%b" "  3. Run tests: ${NC}dotnet test\n"
     printf "%b" "  4. Install Playwright browsers after build: ${NC}dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj --browser chromium\n"
-    printf "%b" "  5. Optional performance smoke run: ${NC}VT_API_BASE_URL=<admin-api-url> dotnet loadtest run --scenario admin-smoke\n"
+    printf "%b" "  5. Optional performance run (see tests/performance/README.md): ${NC}dotnet loadtest run --scenario file-upload-scan\n"
     printf "%b" "  6. Validate a commit message: ${NC}dotnet ci verify-commit-message --file /path/to/message.txt\n"
     printf "%b" "     ${CYAN}(If Aspire CLI is installed globally or via the official install script, 'aspire run' also works.)${NC}\n"
     printf "%b" "  7. Tool inventory reference: ${NC}README.md (required local, optional local, CI-only, and devcontainer-provided tools)\n"

@@ -27,7 +27,7 @@
 
 		"files.trimTrailingWhitespace": true,
 		"files.insertFinalNewline": true,
-		"files.eol": "\r\n",
+		"files.eol": "\n",
 
 		"markdownlint.config": {
 			"extends": "${workspaceFolder}/.markdownlint.json"
@@ -128,7 +128,7 @@
 			{
 				"label": "setup dev environment (PowerShell)",
 				"type": "shell",
-				"command": "powershell",
+				"command": "pwsh",
 				"args": ["-File", "${workspaceFolder}/setup-dev.ps1"],
 				"problemMatcher": [],
 				"group": {
@@ -136,7 +136,7 @@
 					"isDefault": false
 				},
 				"windows": {
-					"command": "powershell"
+					"command": "pwsh"
 				}
 			},
 			{
@@ -149,29 +149,6 @@
 					"kind": "build",
 					"isDefault": false
 				},
-				"linux": {
-					"command": "bash"
-				},
-				"osx": {
-					"command": "bash"
-				}
-			},
-			{
-				"label": "run pre-commit checks (PowerShell)",
-				"type": "shell",
-				"command": "powershell",
-				"args": ["-File", "${workspaceFolder}/scripts/pre-commit.ps1"],
-				"problemMatcher": [],
-				"windows": {
-					"command": "powershell"
-				}
-			},
-			{
-				"label": "run pre-commit checks (Bash)",
-				"type": "shell",
-				"command": "bash",
-				"args": ["${workspaceFolder}/scripts/pre-commit"],
-				"problemMatcher": [],
 				"linux": {
 					"command": "bash"
 				},
