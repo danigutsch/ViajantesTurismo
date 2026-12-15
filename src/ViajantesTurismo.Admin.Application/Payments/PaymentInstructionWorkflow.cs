@@ -104,6 +104,16 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                             return result.ConvertError<Guid>();
                         }
                     }
+                    if (current.Document.GetFacts(documentId) is { RequiresManualReview: true })
+                    {
+                        // The confirmed approval accepts the changes of a regenerated revision: the document acknowledgement route
+                        // refuses payment instructions, so nobody else could clear the pending review.
+                        result = current.Document.AcknowledgeChanges(documentId, audit.Value);
+                        if (result.IsFailure)
+                        {
+                            return result.ConvertError<Guid>();
+                        }
+                    }
                     result = current.Document.Approve(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:

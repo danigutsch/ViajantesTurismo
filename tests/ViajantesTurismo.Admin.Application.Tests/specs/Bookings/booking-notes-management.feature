@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Booking
+@regression
 Feature: Booking Notes Management
 As a tour operator
 I want to manage booking notes

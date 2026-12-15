@@ -1,7 +1,7 @@
 using SharedKernel.ObjectStorage;
+using SharedKernel.Testing.Logging;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using ViajantesTurismo.Catalog.Application.Media;
 using ViajantesTurismo.Catalog.Domain.Media;
 using ViajantesTurismo.Catalog.Testing.Infrastructure;
@@ -24,8 +24,14 @@ internal sealed class MediaObjectReconciliationHostedServiceScenario : IAsyncDis
         service = new MediaObjectReconciliationHostedService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             provider.GetRequiredService<IMeterFactory>(),
-            NullLogger<MediaObjectReconciliationHostedService>.Instance);
+            Logger);
     }
+
+    /// <summary>Gets the logger the hosted service reports through.</summary>
+    public RecordingLogger<MediaObjectReconciliationHostedService> Logger
+    {
+        get;
+    } = new();
 
     /// <summary>Gets the in-memory object store the scenario runs against.</summary>
     public InMemoryObjectStore ObjectStore

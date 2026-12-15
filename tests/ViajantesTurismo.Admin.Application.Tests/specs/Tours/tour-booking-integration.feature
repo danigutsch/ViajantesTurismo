@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour-Booking Integration
 As a tour operator
 I want to manage bookings within tours

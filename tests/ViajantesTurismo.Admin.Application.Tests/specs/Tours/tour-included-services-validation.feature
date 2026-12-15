@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Included Services Validation
 As a system administrator
 I want tour included services to be validated

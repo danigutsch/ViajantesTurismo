@@ -38,4 +38,8 @@ internal static class StaffingAwareReviewTestData
         var terms = AgreedFxQuote.Create(Currency.Brl, 6m, "bank", "quote-1", PaymentScenario.Now, PaymentScenario.Now.AddDays(1), PaymentScenario.Now).Value;
         return scenario.Tour.DraftBookingPaymentQuote(scenario.Booking.Id, scenario.History.Version, terms, false, "owner", PaymentScenario.Now).Value;
     }
+
+    /// <summary>Creates the terms of a second FX quote agreed at the instant.</summary>
+    public static AgreedFxQuote QuoteTermsAt(DateTimeOffset at) =>
+        AgreedFxQuote.Create(Currency.Brl, 6m, "bank", "quote-2", at, at.AddDays(1), at).Value;
 }

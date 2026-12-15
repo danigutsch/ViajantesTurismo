@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Update Base Price
 As a tour operator
 I want to update the tour base price independently
