@@ -86,34 +86,12 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             switch (operation)
             {
                 case PaymentInstructionAuditOperation.Approved:
-                    var activeStaff = await staffing.ForDecision(actorId, ct);
-                    var latestReview = await instructions.GetLatestAudit(documentId,
-                        [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
-                    var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
-                        ? review.ActorId : null;
-                    if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
+                    var prepared = await PrepareApproval(current, documentId, actorId, audit.Value, now, ct);
+                    if (prepared.IsFailure)
                     {
-                        return FinancialErrors.IndependentReviewRequired().ConvertError<Guid>();
+                        return prepared.ConvertError<int, Guid>();
                     }
-                    activeStaffCount = activeStaff.Count;
-                    if (TravelDocument.CanBeginReview(current.Revision))
-                    {
-                        result = current.Document.Lineage.BeginReview(documentId, audit.Value.At(now));
-                        if (result.IsFailure)
-                        {
-                            return result.ConvertError<Guid>();
-                        }
-                    }
-                    if (current.Document.GetFacts(documentId) is { RequiresManualReview: true })
-                    {
-                        // The confirmed approval accepts the changes of a regenerated revision: the document acknowledgement route
-                        // refuses payment instructions, so nobody else could clear the pending review.
-                        result = current.Document.AcknowledgeChanges(documentId, audit.Value);
-                        if (result.IsFailure)
-                        {
-                            return result.ConvertError<Guid>();
-                        }
-                    }
+                    activeStaffCount = prepared.Value;
                     result = current.Document.Approve(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:
@@ -167,6 +145,41 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             await documents.Save(current.Document, ct);
             return Result.Ok(documentId);
         }, ct);
+    }
+
+    /// <summary>
+    /// Checks the independent review rule, starts the review and acknowledges the pending changes of a regenerated revision, so the
+    /// confirmed approval is the acknowledgement that the acknowledgement route refuses for payment instructions.
+    /// </summary>
+    private async ValueTask<Result<int>> PrepareApproval(PaymentInstructionSources current, Guid documentId, string actorId,
+        DocumentAuditContext audit, DateTimeOffset now, CancellationToken ct)
+    {
+        var activeStaff = await staffing.ForDecision(actorId, ct);
+        var latestReview = await instructions.GetLatestAudit(documentId,
+            [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
+        var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
+            ? review.ActorId : null;
+        if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
+        {
+            return FinancialErrors.IndependentReviewRequired().ConvertError<int>();
+        }
+        if (TravelDocument.CanBeginReview(current.Revision))
+        {
+            var begun = current.Document.Lineage.BeginReview(documentId, audit.At(now));
+            if (begun.IsFailure)
+            {
+                return begun.ConvertError<int>();
+            }
+        }
+        if (current.Document.GetFacts(documentId) is { RequiresManualReview: true })
+        {
+            var acknowledged = current.Document.AcknowledgeChanges(documentId, audit);
+            if (acknowledged.IsFailure)
+            {
+                return acknowledged.ConvertError<int>();
+            }
+        }
+        return Result.Ok(activeStaff.Count);
     }
 
     /// <summary>Records an independent review, which a different active member must accept before approval while two or more staff are active.</summary>
