@@ -92,7 +92,8 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
                         return prepared.ConvertError<int, Guid>();
                     }
                     activeStaffCount = prepared.Value;
-                    result = current.Document.Approve(documentId, current.Revision.Origin, now, audit.Value);
+                    // The confirmed approval also acknowledges the changes of a regenerated revision, which the acknowledgement route refuses for payment instructions.
+                    result = current.Document.ApproveAcknowledgingChanges(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:
                     var approvalDecision = await instructions.GetLatestAudit(documentId,
@@ -148,8 +149,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
     }
 
     /// <summary>
-    /// Checks the independent review rule, starts the review and acknowledges the pending changes of a regenerated revision, so the
-    /// confirmed approval is the acknowledgement that the acknowledgement route refuses for payment instructions.
+    /// Checks the independent review rule and starts the review.
     /// </summary>
     private async ValueTask<Result<int>> PrepareApproval(PaymentInstructionSources current, Guid documentId, string actorId,
         DocumentAuditContext audit, DateTimeOffset now, CancellationToken ct)
@@ -159,7 +159,7 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
         var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
             ? review.ActorId : null;
-        if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
+        if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer))
         {
             return FinancialErrors.IndependentReviewRequired().ConvertError<int>();
         }
@@ -169,14 +169,6 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             if (begun.IsFailure)
             {
                 return begun.ConvertError<int>();
-            }
-        }
-        if (current.Document.GetFacts(documentId) is { RequiresManualReview: true })
-        {
-            var acknowledged = current.Document.AcknowledgeChanges(documentId, audit);
-            if (acknowledged.IsFailure)
-            {
-                return acknowledged.ConvertError<int>();
             }
         }
         return Result.Ok(activeStaff.Count);

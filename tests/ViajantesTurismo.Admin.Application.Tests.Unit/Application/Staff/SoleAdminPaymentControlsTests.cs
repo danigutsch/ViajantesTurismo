@@ -1,4 +1,3 @@
-using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
 using ViajantesTurismo.Admin.Application.Tests.Unit.Application.Payments;
@@ -128,7 +127,7 @@ public sealed class SoleAdminPaymentControlsTests
     }
 
     [Fact]
-    public async Task A_quote_drafted_while_two_members_were_active_stays_unapprovable_by_the_sole_remaining_admin()
+    public async Task A_quote_drafted_while_two_members_were_active_is_approved_alone_once_one_member_is_left()
     {
         // Arrange
         var staff = PendingApprovalStaffingTestData.TwoMembers(PaymentScenario.Now.AddDays(-1));
@@ -143,12 +142,12 @@ public sealed class SoleAdminPaymentControlsTests
         var result = await handler.Handle(new ApproveBookingPaymentQuoteCommand(scenario.BookingId, quote, input, "owner", PaymentApplicationInputs.Key()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Payments.History.ApprovedQuote(quote).ShouldBeNull();
+        result.IsSuccess.ShouldBeTrue();
+        scenario.Payments.History.ApprovedQuote(quote).ShouldNotBeNull();
     }
 
     [Fact]
-    public async Task A_refund_drafted_while_two_members_were_active_stays_unapprovable_by_the_sole_remaining_admin()
+    public async Task A_refund_drafted_while_two_members_were_active_is_approved_alone_once_one_member_is_left()
     {
         // Arrange
         var staff = PendingApprovalStaffingTestData.TwoMembers(PaymentScenario.Now.AddDays(-1));
@@ -163,12 +162,12 @@ public sealed class SoleAdminPaymentControlsTests
         var result = await handler.Handle(new ApproveBookingPaymentRefundCommand(scenario.BookingId, refund, input, "owner", PaymentApplicationInputs.Key()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
-        scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(100m);
+        result.IsSuccess.ShouldBeTrue();
+        scenario.Payments.History.GetReceiptRefundableCash(receipt).ShouldBe(50m);
     }
 
     [Fact]
-    public async Task A_reconciliation_drafted_while_two_members_were_active_stays_unapprovable_by_the_sole_remaining_admin()
+    public async Task A_reconciliation_drafted_while_two_members_were_active_is_approved_alone_once_one_member_is_left()
     {
         // Arrange
         var staff = PendingApprovalStaffingTestData.TwoMembers(PaymentScenario.Now.AddDays(-1));
@@ -182,11 +181,11 @@ public sealed class SoleAdminPaymentControlsTests
         var result = await handler.Handle(new ApproveBookingReceiptReconciliationCommand(scenario.BookingId, reconciliation, input, "owner", PaymentApplicationInputs.Key()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
-    public async Task An_instruction_generated_while_two_members_were_active_stays_unapprovable_by_the_sole_remaining_admin()
+    public async Task An_instruction_generated_while_two_members_were_active_is_approved_alone_once_one_member_is_left()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -200,6 +199,7 @@ public sealed class SoleAdminPaymentControlsTests
             PaymentApplicationInputs.Key(), PaymentInstructionAuditOperation.Approved, ct);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.IsSuccess.ShouldBeTrue();
+        scenario.Instructions.Audits[^1].ActiveStaffCount.ShouldBe(1);
     }
 }

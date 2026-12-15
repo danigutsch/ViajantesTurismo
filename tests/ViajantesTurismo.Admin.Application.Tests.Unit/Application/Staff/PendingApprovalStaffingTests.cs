@@ -1,8 +1,5 @@
-using SharedKernel.Results;
 using ViajantesTurismo.Admin.Application.Privacy;
 using ViajantesTurismo.Admin.Application.Staff;
-using ViajantesTurismo.Admin.Domain.Documents;
-using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Domain.Privacy;
 using ViajantesTurismo.Admin.Testing;
 using ViajantesTurismo.Admin.Testing.Fakes;
@@ -12,11 +9,11 @@ using ViajantesTurismo.Admin.Application.Tests.Unit.PaymentAccounts;
 
 namespace ViajantesTurismo.Admin.Application.Tests.Unit.Application.Staff;
 
-/// <summary>A request made while two members were active keeps its second-person requirement when the directory shrinks.</summary>
+/// <summary>Only the current active staff decides: a request made while two members were active is completed alone once one member is left.</summary>
 public sealed class PendingApprovalStaffingTests
 {
     [Fact]
-    public async Task An_erasure_requested_with_two_active_members_still_needs_a_second_person_after_a_deactivation()
+    public async Task An_erasure_requested_with_two_active_members_is_approved_alone_after_a_deactivation()
     {
         // Arrange
         var harness = new SubjectRequestHarness();
@@ -31,12 +28,15 @@ public sealed class PendingApprovalStaffingTests
         var approved = await harness.ApproveErasure.Handle(new ApproveSubjectErasureCommand(caseId, SubjectRequestTestData.AdminId), ct);
 
         // Assert
-        approved.ShouldBe(SubjectRequestErrors.IndependentApproverRequired());
-        harness.Cases.Cases.ShouldHaveSingleItem().Status.ShouldBe(SubjectRequestStatus.AwaitingErasureApproval);
+        approved.IsSuccess.ShouldBeTrue();
+        var subjectCase = harness.Cases.Cases.ShouldHaveSingleItem();
+        subjectCase.Status.ShouldBe(SubjectRequestStatus.Completed);
+        subjectCase.ErasureRequestActiveStaffCount.ShouldBe(2);
+        subjectCase.ErasureApprovalActiveStaffCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task A_hold_release_proposed_with_two_active_members_still_needs_a_second_person_after_a_deactivation()
+    public async Task A_hold_release_proposed_with_two_active_members_is_approved_alone_after_a_deactivation()
     {
         // Arrange
         var harness = DocumentHoldHarness.Create();
@@ -51,12 +51,13 @@ public sealed class PendingApprovalStaffingTests
         var result = await harness.ApproveRelease.Handle(harness.CreateApproveReleaseCommand(placed.Value.Id, DocumentHoldHarness.ActorId), ct);
 
         // Assert
-        result.ShouldBe(DocumentHoldReleaseErrors.IndependentApproverRequired().ConvertError<SharedKernel.DispositionHold.Hold>());
-        harness.Store.Holds.ShouldHaveSingleItem().IsReleased.ShouldBeFalse();
+        result.IsSuccess.ShouldBeTrue();
+        harness.Store.Holds.ShouldHaveSingleItem().IsReleased.ShouldBeTrue();
+        harness.Releases.Requests.ShouldHaveSingleItem().ApprovalActiveStaffCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task A_payment_account_created_with_two_active_members_still_needs_a_second_person_after_a_deactivation()
+    public async Task A_payment_account_created_with_two_active_members_is_verified_alone_after_a_deactivation()
     {
         // Arrange
         var staffing = await PendingApprovalStaffingTestData.StaffingAfterTheReviewerLeft(TestContext.Current.CancellationToken);
@@ -67,11 +68,12 @@ public sealed class PendingApprovalStaffingTests
 
         // Assert
         staffing.Count.ShouldBe(1);
-        verified.Status.ShouldBe(ResultStatus.Conflict);
+        verified.IsSuccess.ShouldBeTrue();
+        account.Current.VerifiedActiveStaffCount.ShouldBe(1);
     }
 
     [Fact]
-    public async Task A_schedule_drafted_with_two_active_members_still_needs_a_second_person_after_a_deactivation()
+    public async Task A_schedule_drafted_with_two_active_members_is_approved_alone_after_a_deactivation()
     {
         // Arrange
         var staffing = await PendingApprovalStaffingTestData.StaffingAfterTheReviewerLeft(TestContext.Current.CancellationToken);
@@ -82,7 +84,8 @@ public sealed class PendingApprovalStaffingTests
         var approved = StaffingAwareReviewTestData.ApproveSchedule(scenario, schedule, "owner", staffing);
 
         // Assert
-        approved.ShouldBe(FinancialErrors.IndependentReviewRequired().ConvertError<Guid>());
+        approved.IsSuccess.ShouldBeTrue();
+        scenario.History.ApprovedSchedule.ShouldNotBeNull().Approval.ShouldNotBeNull().ActiveStaffCount.ShouldBe(1);
     }
 
     [Fact]

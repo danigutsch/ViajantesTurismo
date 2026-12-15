@@ -8,10 +8,10 @@ public interface IStaffDirectoryStore
     /// <returns>The directory, or <see langword="null" /> when no member was ever registered.</returns>
     Task<StaffDirectory?> GetDirectory(CancellationToken ct);
 
-    /// <summary>Returns the tenure of every member, active or not.</summary>
+    /// <summary>Returns the subjects of the active members.</summary>
     /// <param name="ct">A token that can cancel the operation.</param>
-    /// <returns>The tenures.</returns>
-    Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct);
+    /// <returns>The authenticated opaque subjects of the active members.</returns>
+    Task<IReadOnlyList<string>> GetActiveSubjects(CancellationToken ct);
 
     /// <summary>Loads a member for a change.</summary>
     /// <param name="id">The member identifier.</param>

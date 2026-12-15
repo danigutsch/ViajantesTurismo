@@ -85,7 +85,7 @@ public sealed partial class BookingFinancialHistory
         {
             return FinancialErrors.Unavailable().ConvertError<Guid>();
         }
-        var staffed = StaffedApproval(refundId, 1, draft.CreatedBy, draft.CreatedAt, approval, staffing);
+        var staffed = StaffedApproval(refundId, 1, draft.CreatedBy, approval, staffing);
         if (staffed.IsFailure)
         {
             return staffed.ConvertError<FinancialApproval, Guid>();

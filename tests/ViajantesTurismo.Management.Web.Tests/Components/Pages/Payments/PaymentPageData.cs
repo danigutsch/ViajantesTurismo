@@ -24,6 +24,16 @@ internal static class PaymentPageData
         return revisions.ToJsonString();
     }
 
+    /// <summary>Builds one unapproved instruction revision whose source or template changed and awaits acceptance by the approval.</summary>
+    public static string InstructionAwaitingChangeAcceptance(Guid bookingId, int reasons, bool requiresManualReview = true)
+    {
+        var revisions = JsonNode.Parse(InstructionRevisions(bookingId, 1)).ShouldNotBeNull().AsArray();
+        var document = revisions[0].ShouldNotBeNull().AsObject()["document"].ShouldNotBeNull().AsObject();
+        document["requiresManualReview"] = requiresManualReview;
+        document["manualReviewReasons"] = reasons;
+        return revisions.ToJsonString();
+    }
+
     /// <summary>Builds retained synthetic instruction revisions in newest-first order.</summary>
     public static string InstructionRevisions(Guid bookingId, int count)
     {
