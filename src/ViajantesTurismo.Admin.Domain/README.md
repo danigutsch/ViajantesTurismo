@@ -8,17 +8,18 @@ Core business logic for tours, bookings, and customers with domain rule enforcem
 
 Manages tour definitions (dates, pricing, services) and owns all Booking operations.
 
-**Operations**: `Create`, `UpdateBasicInfo`, `UpdateSchedule`, `UpdatePricing`, `UpdateIncludedServices`,
-`AddBooking`, `ConfirmBooking`, `CancelBooking`, `CompleteBooking`,
-`UpdateBookingNotes`, `UpdateBookingDiscount`, `UpdateBookingDetails`, `RecordPayment`
+**Operations**: `Create`, `Revise`, `UpdateDetails`, `UpdateSchedule`, `UpdatePricing`, `UpdateBasePrice`, `UpdateCurrency`,
+`UpdateCapacity`, `UpdateIncludedServices`, `Retire`, `RecordCatalogRetirement`,
+`AddBooking`, `ConfirmBooking`, `CancelBooking`, `CompleteBooking`, `RemoveBooking`,
+`UpdateBookingNotes`, `UpdateBookingDiscount`, `UpdateBookingDetails`, `EraseBookingStaffText`.
+The booking financial workflow (`DraftBookingPaymentSchedule`, `RecordBookingReceipt`, `AllocateBookingPayment`,
+`DraftBookingPaymentRefund` and the related approve, reverse, and review operations) also goes through `Tour`.
 
 ### Customer (Aggregate Root)
 
 Customer profiles with personal, contact, medical, and accommodation information.
 
-**Operations**: `Create`, `UpdatePersonalInfo`, `UpdateContactInfo`, `UpdateAddress`,
-`UpdatePhysicalInfo`, `UpdateMedicalInfo`, `UpdateIdentificationInfo`,
-`UpdateEmergencyContact`, `UpdateAccommodationPreferences`, `UpdateOccupation`
+**Operations**: `Create`, `Revise` (replaces all details from a `CustomerDefinition`), `Anonymize`, `CheckBookable`
 
 ### Booking (Entity, internal)
 
@@ -46,7 +47,8 @@ Cancelled ←───┘
 
 - **Result pattern**: All operations return `Result<T>` / `Result` — no exceptions for business rules.
 - **Factory methods**: Static `Create(...)` methods enforce valid state from construction.
-- **Calculated properties**: `Subtotal`, `TotalPrice`, `AmountPaid`, `RemainingBalance` — always derived, never stored.
+- **Calculated properties**: `Subtotal`, `TotalPrice`, `AmountPaid`, `RemainingBalance` — always derived, never stored. The last
+  two come from the booking's financial history.
 - **Dedicated error classes**: `BookingErrors`, `TourErrors`, `CustomerErrors` with typed factory methods.
 
 ## Pricing Model
@@ -60,8 +62,10 @@ Cancelled ←───┘
 ## Dependencies
 
 - **SharedKernel.Results** — Result pattern and option primitives
-- **SharedKernel.BuildingBlocks** — Base value-object types and date ranges
+- **SharedKernel.BuildingBlocks** — Base value-object types, `Currency`, and shared value objects
 - **SharedKernel.InputNormalization** — Shared input normalization helpers
+- **SharedKernel.AuditTrail**, **SharedKernel.DocumentRendering**, **SharedKernel.DocumentWorkflow**, and
+  **SharedKernel.Domain** — audit, travel-document, and domain-event building blocks
 - Domain-owned limits in `AdminDomainLimits` — validation and persistence constraints
 
 ## See Also

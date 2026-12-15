@@ -143,8 +143,15 @@ lineage linked to a data subject also refuses that subject's erasure; see [Data-
 #### Release follows the company's staffing
 
 Release can enable the next scheduled purge. Whether it needs a second person depends on how many people the Admin-managed
-**Staff** directory lists as active at decision time. The first Admin sign-in, or the first decision that reads the count,
-registers the initial member, so a fresh installation counts one.
+**Staff** directory lists as active at decision time. The initial member is registered when an Admin opens the **Staff**
+page or makes the first decision that reads the count, not at sign-in, so a fresh installation counts one.
+
+Register only people who hold the `Admin` role as staff. The directory cannot see roles, and every active member counts. An
+`Operator` or `Reader` registered as staff turns on the second-person requirement, and nobody can satisfy it because only an
+`Admin` holds `document.hold`. To recover, deactivate the member who cannot act. New releases then follow the remaining
+staffing and a sole Admin releases alone. A release already requested keeps its requirement: withdraw it and request a new one.
+A sole Admin can place, request, withdraw and release holds alone, and can deactivate any member except the last; a sole Admin
+cannot obtain a second person's approval, because none exists.
 
 - **One active staff member:** the sole Admin places and releases holds alone. A release still requires an opaque reason
   code and writes the full audit trail. A self-approval ban isn't applied because no second person exists. The release

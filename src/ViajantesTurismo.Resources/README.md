@@ -11,8 +11,11 @@ in Aspire orchestration.
 
 - **Cache**: Redis cache resource (`"cache"`)
 - **DatabaseServer**: PostgreSQL server (`"database-server"`)
-- **Database**: Application database (`"database"`)
+- **AdminDatabase**, **CatalogDatabase**, **SecurityDatabase**: Application databases (`"admin-database"`,
+  `"catalog-database"`, `"security-database"`)
 - **Api**: Admin API service (`"api"`)
+- **CatalogApi**, **CatalogIntegrationEventWorker**, **AdminIntegrationEventWorker**: Catalog API and the two workers
+  (`"catalog-api"`, `"catalog-integration-event-worker"`, `"admin-integration-event-worker"`)
 - **WebApp**: Blazor web application (`"web-app"`)
 - **PublicWebApp**: Public Blazor web application (`"public-web-app"`)
 - **DatabaseInitializer**: One-shot database initializer (`"database-initializer"`)

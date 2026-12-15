@@ -56,7 +56,7 @@ The canonical seams for hosted Admin tests are:
     - may be backed by a narrow host contract when a hosted fixture must expose shared client/base-address metadata
     - baseline control stays inside fixture or base-class infrastructure, not in test bodies
 - UI integration and system browser SUT seam:
-    - browser-visible web entrypoint only, such as `Uri WebAppUri`
+    - browser-visible web entrypoint only, such as the base address of the web application
     - no generic API or DI reach-through as part of the browser SUT seam
 - UI support seam for deterministic setup:
     - fixture-created, test-owned typed contract clients and infrastructure-owned baseline control

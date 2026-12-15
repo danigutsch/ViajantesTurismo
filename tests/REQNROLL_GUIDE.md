@@ -92,12 +92,12 @@ ViajantesTurismo.Admin.Application.Tests/
 ├── Context/              # Custom context classes (POCO)
 │   ├── BookingContext.cs
 │   └── TourContext.cs
-├── Features/             # Gherkin feature files
-│   ├── Booking/
-│   └── Tour/
-├── Steps/                # Step definition classes
-│   ├── BookingSteps.cs
-│   └── TourSteps.cs
+├── specs/                # Gherkin feature files, one folder per aggregate group
+│   ├── Bookings/
+│   └── Tours/
+├── Steps/                # Step definition classes, one folder per aggregate group
+│   ├── Bookings/
+│   └── Tours/
 └── reqnroll.json
 ```
 
@@ -143,14 +143,16 @@ public void GivenABookingWithStatusExists(string status)
 }
 ```
 
-### FluentAssertions
+### Assertions
+
+Use the repository `Should*` assertion extensions from `SharedKernel.Testing.Assertions`; FluentAssertions is not used.
 
 ```csharp
 [Then(@"the booking should be confirmed")]
 public void ThenTheBookingShouldBeConfirmed()
 {
-    _bookingContext.Result.IsSuccess.Should().BeTrue();
-    _bookingContext.Result.Value.Status.Should().Be(BookingStatus.Confirmed);
+    _bookingContext.Result.IsSuccess.ShouldBeTrue();
+    _bookingContext.Result.Value.Status.ShouldBe(BookingStatus.Confirmed);
 }
 ```
 
@@ -169,7 +171,7 @@ dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-tr
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=critical"
 
 # Disable parallelization
-dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests -- xUnit.parallelizeTestCollections=false
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests -- --parallel none
 ```
 
 > **MTP note:** This repository uses xUnit v3 on Microsoft Testing Platform. Do **not** use

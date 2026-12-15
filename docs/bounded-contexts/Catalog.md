@@ -39,7 +39,7 @@ presentation model.
 ### Upstream Dependencies
 
 - **Admin** - Publishes integration events for selected operational tour changes such as tour
-  creation, schedule updates, and archival.
+  creation and retirement. The Admin worker applies the Branding settings that Catalog.Api publishes.
 
 ### Downstream Consumers
 
@@ -118,7 +118,8 @@ Expected invariants:
 Current implementation:
 
 - `CatalogTour` creates and applies `CatalogTourDraftCreated`, `CatalogTourPresentationChanged`,
-  `CatalogTourPublished`, and `CatalogTourUnpublished`.
+  `CatalogTourPublished`, `CatalogTourUnpublished`, `CatalogTourGalleryChanged`,
+  `CatalogTourGalleryIntentRejected`, and `CatalogTourRetired`.
 - Unpublished management presentation edits and explicit publish/unpublish transitions append to the
   tour stream; projections update `CatalogTourReadModels` for management and public reads.
 - Mutations attempt inline projection. A committed mutation whose projection is deferred returns
@@ -284,10 +285,9 @@ administrators see its link.
 
 Planned/evolving:
 
-- Gallery changes should move behind event-sourced Catalog commands before image read models are
-  treated as rebuildable projections.
 - Binary storage/upload remains an adapter concern outside the Catalog aggregate.
-- Upload processing remains asynchronous future work after original storage.
+- Upload processing runs asynchronously after original storage: `MediaImageOriginalStoredIntegrationHandler`
+  creates the public variants from the stored original.
 - Quality evaluation remains future work; the Catalog model already enforces review-required generated
   drafts before publication.
 - Grafana-visible observability for generation, evaluation, review outcomes, and publication blockers
@@ -340,10 +340,12 @@ Implemented domain events:
 - `CatalogTourPresentationChanged`.
 - `CatalogTourPublished`.
 - `CatalogTourUnpublished`.
+- `CatalogTourRetired`, which closes the stream of a retired tour.
+- `CatalogTourGalleryChanged` and `CatalogTourGalleryIntentRejected`, described below.
 
-Planned/evolving domain events:
+Gallery events:
 
-- `CatalogTourGalleryChanged` can be committed by the revision-guarded application command and
+- `CatalogTourGalleryChanged` is committed by the revision-guarded application command and
   replayed into the tour read model. A new tour starts with an empty gallery, and public reads use
   the tour's applied authored snapshot.
 - The guarded placement queue saves the authored snapshot and its wake-up in the Catalog database
@@ -380,7 +382,6 @@ Planned/evolving domain events:
   processed and reviewed. A direct rendition is available if any visible tour still includes
   that photo. An explicitly empty authored album removes its public placement without deleting
   the media asset.
-- `CatalogTourArchived`.
 
 Projection types:
 
@@ -397,15 +398,14 @@ Projection consistency:
 
 ## Integration Events Consumed
 
-Current Admin event contract with Catalog consumer coverage:
+Current Admin event contracts with Catalog consumer coverage:
 
 - `AdminTourCreatedIntegrationEvent`.
+- `AdminTourRetiredIntegrationEvent`.
 
-Planned/evolving Admin event contracts:
-
-- `AdminTourDetailsChangedIntegrationEvent`.
-- `AdminTourScheduleChangedIntegrationEvent`.
-- `AdminTourArchivedIntegrationEvent`.
+Catalog also consumes its own `MediaImageOriginalStoredIntegrationEvent` and
+`CatalogGalleryPlacementQueuedIntegrationEvent` through the same worker. It publishes
+`CatalogTourRetirementAppliedIntegrationEvent` back to Admin.
 
 Catalog consumers must be idempotent. The consumer wrapper uses `IIdempotencyStore`; the
 `SharedKernel.Idempotency.EntityFrameworkCore` provider maps durable entries to Catalog's
@@ -421,9 +421,9 @@ but each bounded context owns its own schemas, tables, and migration history.
 
 Expected tables:
 
-- `catalog.event_streams`.
-- `catalog.events`.
-- `catalog.projection_checkpoints`.
+- `event_sourcing.event_streams`.
+- `event_sourcing.events`.
+- `event_sourcing.projection_checkpoints`.
 - `messaging.idempotency_keys` for integration-event delivery guards.
 - `messaging.outbox_messages` for Catalog media integration events and relay retry state.
 - Catalog read-model tables for management and public projections.

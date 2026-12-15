@@ -11,20 +11,21 @@ Implements repository patterns for domain entities.
 
 ### DbContext
 
-- **ApplicationDbContext**: EF Core context with Tour and Customer entities
-- Implements `IUnitOfWork` for transactional operations
-- Configures entity relationships and constraints
+- **AdminWriteDbContext**: EF Core write context for the Admin aggregates and their stores; it implements `IUnitOfWork` for
+  transactional operations
+- **AdminReadDbContext**: Read context behind `QueryService`
+- Entity configurations set up relationships and constraints
 
 ### Repositories
 
-- **TourStore**: Tour aggregate persistence
-- **CustomerStore**: Customer persistence
+- **TourStore** and **CustomerStore**: Implement the domain ports `ITourStore` and `ICustomerStore`
+- Stores for documents, payments and payment accounts, privacy requests, staff, Branding projection, and operations
 - **QueryService**: Read operations for API queries
 
 ### Development data initialization
 
 - `DevelopmentDataInitializer` atomically inserts the complete synthetic Admin data set.
-- `DatabaseInitializationWorker` invokes it only in Development after migrations complete.
+- The `ViajantesTurismo.DatabaseInitializer` host invokes it only in Development after migrations complete.
 
 ### Migrations
 
@@ -55,7 +56,7 @@ cannot express belongs in `AdminSchemaSql`; see the
 ## Dependencies
 
 - **ViajantesTurismo.Admin.Domain**: Domain entities
-- **ViajantesTurismo.Admin.Application**: Repository and query contracts implemented at the
+- **ViajantesTurismo.Admin.Application**: Query and unit-of-work contracts implemented at the
   infrastructure boundary
 - **Entity Framework Core**: ORM and migrations
 

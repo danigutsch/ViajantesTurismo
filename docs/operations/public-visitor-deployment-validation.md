@@ -85,7 +85,8 @@ The three visitor partitions therefore count in Redis:
 | `catalog-mutation`, `branding-mutation` | Catalog | 20, 20 per minute and peer | Process-local | Not affected |
 | `admin-mutation`, `admin-import` | Admin API | 300, 5 per minute and peer | Process-local | Not affected |
 
-The mutation and import limits are process-local. Only the Admin role reaches them, Admin API and
+The mutation and import limits are process-local. The Admin and Operator roles reach them (Operators
+hold Catalog write, media AI, branding write and booking, payment and tour write), Admin API and
 Catalog run one process each, and a single Admin is far below their limits. Public Web reads the
 Branding settings once for each page and stylesheet and forwards the visitor address, so one visitor
 cannot spend another's Branding allowance. A quota answer is final: Public Web does not retry it or

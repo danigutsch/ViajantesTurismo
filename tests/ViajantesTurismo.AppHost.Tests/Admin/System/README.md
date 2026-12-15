@@ -16,7 +16,7 @@ pwsh bin/Debug/net11.0/playwright.ps1 install
 
 On supported Ubuntu versions, `dotnet ci` installs browser OS dependencies too, as CI does.
 On Ubuntu 26.04, first set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64` (or `ubuntu24.04-arm64`),
-because Playwright 1.60 has no Ubuntu 26.04 manifests yet:
+as the repository's CI does:
 
 ```bash
 dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
@@ -48,7 +48,7 @@ dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "V
 dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "ViajantesTurismo.AppHost.Tests.Admin.System*" -- Playwright.LaunchOptions.Headless=false Playwright.LaunchOptions.SlowMo=500
 
 # Specific test
-dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-method "*TourCrudTests.CreateTour*"
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-method "*TourTests.Can_create_view_and_edit_tour"
 ```
 
 ## Notes

@@ -82,8 +82,18 @@ dotnet repo verify-json --root .
 dotnet repo verify-links --root .
 dotnet repo verify-references --root .
 dotnet repo verify-gherkin --root .
+dotnet repo verify-dependabot --root .
 dotnet repo verify-msbuild-overrides --root .
 dotnet repo verify --root .
+dotnet repo verify-test-taxonomy --root .
 dotnet docs verify --config docs/architecture/generated-diagrams.json
+dotnet docs verify --config docs/generated-tables-of-contents.json
 dotnet docs check --config docs/architecture/documentation-conformance.json
+dotnet restore src/ViajantesTurismo.Admin.Api --locked-mode
+dotnet build src/ViajantesTurismo.Admin.Api -c Release --no-restore -p:GenerateMediatorTopology=true
+dotnet docs verify --config docs/architecture/mediator-topology.json
 ```
+
+The job also runs markdownlint with `.markdownlint-cli2.jsonc` on the changed Markdown files of a pull request, or
+on the whole Markdown scope on other runs; see [Code quality](../CODE_QUALITY.md#markdown-linting) for the local
+command.

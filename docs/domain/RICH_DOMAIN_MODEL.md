@@ -37,9 +37,11 @@ Validation patterns stay in [Domain validation](../DOMAIN_VALIDATION.md). The en
 
 ## Purity
 
-- Domain projects reference only domain-facing SharedKernel packages (`Domain`, `BuildingBlocks`, `Results`,
-  `InputNormalization`, `AuditTrail`, `EventSourcing`, `Domain.SourceGenerator`, `Domain.Analyzers`, `Domain.CodeFixes`)
-  and `JetBrains.Annotations`.
+- Domain projects reference only SharedKernel packages and `JetBrains.Annotations`. Admin.Domain uses `Domain`,
+  `BuildingBlocks`, `Results`, `InputNormalization`, `AuditTrail`, `DocumentRendering`, `DocumentWorkflow`, and the
+  `Results.Analyzers`, `Domain.SourceGenerator`, `Domain.Analyzers`, and `Domain.CodeFixes` build-time packages.
+  Catalog.Domain uses `Domain`, `BuildingBlocks`, `Results`, `InputNormalization`, `EventSourcing`, `Galleries`,
+  `ContentRights`, `ObjectStorage`, and the same build-time packages. Their `.csproj` files are the source of truth.
 - Domain projects never reference EF Core, ASP.NET Core, `System.Text.Json`, DataAnnotations, logging, HTTP, Roslyn, or
   `ViajantesTurismo.*.Contracts.*` projects.
 - Store interfaces such as `ITourStore` and `ICustomerStore` are domain ports; their implementations live in Infrastructure.

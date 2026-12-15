@@ -165,7 +165,10 @@ Two update streams move only with a SharedKernel pin bump, so Dependabot ignores
 - `danigutsch/PandaBear.SharedKernel` references have two roots. The candidate and scanner action
   (`setup-security-scanner` in `secret-scan.yml`) equal the pinned `libraryRevision`. The reusable workflows,
   `setup-dotnet-tool`, and the `source-ref` and `revision` inputs use one shared-workflow SHA that moves together
-  with `libraryRevision` in the pin bump. `SharedKernelConsumerWorkflowTests` enforces both.
+  with `libraryRevision` in the pin bump. `SharedKernelConsumerWorkflowTests` enforces both. A documented exception is
+  a third revision: the `Solution Build` job checks out SharedKernel at its own pinned commit (`ref` of the code metrics
+  checkout in `ci.yml`) to build `SharedKernel.CodeMetrics.Tool`. It does not move with the pin bump; update it
+  deliberately when the metrics tool changes.
 
 See the [pin update review workflow](pin-update-review.md) for the pin bump steps.
 

@@ -166,9 +166,26 @@ and connection-resiliency guidance on transaction commit ambiguity:
   write, Admin-to-Catalog HTTP, or a cross-database transaction. Gate document generation during an
   audited atomic reseed or source-epoch rewind.
 
-### Admin customer, booking, tour, and import mutations
+### Tour retirement across Admin and Catalog
 
-- Trigger: Admin application command handlers except tour-create integration dispatch.
+- Trigger: `DeleteTourCommandHandler.Handle`, answered by `CatalogTourRetirementAppliedIntegrationHandler` in the
+  Admin worker.
+- Code: `src/ViajantesTurismo.Admin.Application/Tours/DeleteTour/DeleteTourCommandHandler.cs`,
+  `src/ViajantesTurismo.Catalog.Application/Tours/AdminTourRetiredIntegrationHandler.cs`, and
+  `src/ViajantesTurismo.Admin.IntegrationEventWorker/CatalogTourRetirementAppliedIntegrationHandler.cs`.
+- Systems touched: the Admin write database and its outbox, the Catalog event store with its retirement fence and
+  outbox, and the Admin database again when completion is recorded.
+- Failure window: the retirement commits in Admin while Catalog has not yet withdrawn the tour, or Catalog commits
+  the withdrawal while the answer has not reached Admin.
+- Existing mitigation: each side commits its state and its outbox row in one transaction, and the consumers are
+  idempotent. The retirement stays pending and retryable until Admin records completion, and
+  `GET /api/v1/tours/{id}/retirement` shows the state. See
+  [Tour retirement](../bounded-contexts/Admin.md#tour-retirement).
+- Recommendation: keep the two-way outbox exchange; do not call Catalog over HTTP from the Admin command.
+
+### Admin customer, booking, and import mutations
+
+- Trigger: Admin application command handlers except tour-create and tour-retirement integration dispatch.
 - Code: `src/ViajantesTurismo.Admin.Application/**`.
 - Systems touched: Admin write database only.
 - Failure window: single durable store.
@@ -179,11 +196,12 @@ and connection-resiliency guidance on transaction commit ambiguity:
 - Trigger: `DatabaseInitializationWorker.Run`.
 - Code: `src/ViajantesTurismo.DatabaseInitializer/DatabaseInitializationWorker.cs` and
   `src/ViajantesTurismo.Admin.Infrastructure/DevelopmentDataInitializer.cs`.
-- Systems touched: Admin, Catalog, Branding, and Management Security migrations; Catalog event-store
-  schema initialization; and Development-only Admin data initialization.
-- Failure window: migrations span independent stores and can complete before a later store fails.
+- Systems touched: the Branding settings revision and outbox row in the Catalog database, and Development-only Admin
+  data initialization. The initializer changes no schema: the EF migrations of Admin, Catalog, Branding, and
+  Management Security, including the Catalog event-store schema, run before it as separate AppHost resources.
+- Failure window: the migrations span independent stores and can complete before a later store fails.
   Development data initialization is atomic within the Admin database.
-- Existing mitigation: EF migrations and Catalog event-store schema initialization are rerunnable.
+- Existing mitigation: EF migrations are rerunnable.
   `DevelopmentDataInitializer.Initialize` inserts the complete synthetic data set in one transaction,
   tolerates one concurrent initializer, and runs only in Development.
 - Recommendation: no production outbox/inbox. Keep migrations rerunnable and preserve the atomic,

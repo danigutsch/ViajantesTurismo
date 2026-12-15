@@ -52,6 +52,12 @@ repeated, audited delivery.
 - Every route requires the `privacy.subject-request` permission. Only the `Admin` role holds it;
   `Operator`, `Reader` and `OperationsScheduleController` do not. The actor is always the authenticated
   subject, never a value from the request body.
+- **Register only Admins as staff.** The directory cannot see roles, and every active member counts. An `Operator` or
+  `Reader` registered as staff turns on the two-person control with nobody able to satisfy it. Deactivate that member and new
+  erasure requests proceed with the remaining staffing. The initial member is registered when an Admin opens the **Staff**
+  page or makes the first decision that reads the count, not at sign-in. A sole Admin can request and approve alone, and
+  can deactivate any member except the last. A case already waiting in `AwaitingErasureApproval` keeps its requirement:
+  reject it with a reason code, then open a new case, which follows the staffing at its own request time.
 - **One active staff member:** the sole Admin requests and approves an erasure alone. The case records
   the requester, the approver and the active staff count of one.
 - **Two or more active staff members:** the erasure waits in `AwaitingErasureApproval`. A different

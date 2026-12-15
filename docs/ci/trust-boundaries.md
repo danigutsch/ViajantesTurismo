@@ -18,8 +18,8 @@ write-scoped GitHub token permissions.
 
 | Workflow | Trigger classes | Code trust level | Token/secrets posture | Notes |
 | --- | --- | --- | --- | --- |
-| `ci.yml` validation slices | `pull_request`, `merge_group`, `push`, `workflow_dispatch` | Fork PRs untrusted; same-repo branches trusted | Read-only `contents`, plus `pull-requests: read` where needed; no write scopes in test jobs | Build/test jobs can execute PR code but should stay read-only. |
-| `ci.yml` Quality Gate | `pull_request`, `merge_group`, `push`, `workflow_dispatch` | Fork PRs untrusted; same-repo branches trusted | Read-only `contents`; no analysis secrets | Coverage validation runs for forks too; checkout does not persist credentials. |
+| `ci.yml` validation slices | `pull_request`, `merge_group`, `push`, `schedule`, `workflow_dispatch` | Fork PRs untrusted; same-repo branches trusted | Read-only `contents` in every job (the CI Run Manifest job requests no permissions); no write scopes in test jobs | Build/test jobs can execute PR code but should stay read-only. |
+| `ci.yml` Quality Gate | `pull_request`, `merge_group`, `push`, `schedule`, `workflow_dispatch` | Fork PRs untrusted; same-repo branches trusted | Read-only `contents`; no analysis secrets | Coverage validation runs for forks too; checkout does not persist credentials. |
 | `dependency-review.yml` | `pull_request`, `merge_group`, `push main`, `workflow_dispatch` | Snapshots run for same-repository non-Dependabot PRs and repository-owned events; forks and Dependabot retain read-only review | `contents: write` only for the guarded snapshot job; `GH_TOKEN` only on its `dependency submit --force` step; review stays read-only | Builds `SharedKernel.RepoConfig.Tool` from the pinned SharedKernel source, reads committed lock files for exact base/head SHAs without restoring them, submits the snapshots, then reviews the graph; see dependency/license evidence. |
 | `pr-metadata.yml` | `pull_request` (including title and body edits) | Fork PRs untrusted; same-repo branches trusted | Read-only `contents`; no secrets or token | Builds `SharedKernel.CI.Tool` from the pinned SharedKernel source; PR text reaches it only through `--event "$GITHUB_EVENT_PATH"`. |
 | `actionlint.yml` | PRs touching workflow files, `push main`, `workflow_dispatch` | Fork PRs untrusted; same-repo branches trusted | Read-only `contents`; no secrets | Downloads pinned tooling but does not mutate repo state. |
@@ -63,7 +63,9 @@ package version, and package SHA-256 hashes.
   private may be written under that path.
 - `danigutsch/PandaBear.SharedKernel` action references have two roots: the scanner action equals the pinned
   `libraryRevision`; reusable workflows, `setup-dotnet-tool`, `source-ref` and `revision` use one shared-workflow SHA
-  that moves with it in the pin bump.
+  that moves with it in the pin bump. One documented exception is a third revision: the `Solution Build` job checks
+  out `src` and `tools` of SharedKernel at its own pinned commit (`ref` in `ci.yml`), without credentials, to build
+  `SharedKernel.CodeMetrics.Tool` for the production code metrics gate. It is not covered by the pin bump.
 - A pull request that changes the pin, the composite actions, or `.config/**` requires code-owner
   review; see [governance](governance.md#workflow-ownership).
 

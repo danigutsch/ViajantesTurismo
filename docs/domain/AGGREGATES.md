@@ -102,12 +102,11 @@ The Admin context manages tour operations, customer information, and booking lif
 - Cancelled → *: Blocked (terminal state)
 - Completed → *: Blocked (terminal state)
 
-**Payment Entity:**
+**Financial history (booking payments):**
 
-- Amount: Must be > 0
-- Amount: Cannot exceed remaining balance
-- Payment date: Cannot be in the future
-- Payment method: Must be valid enum value (Other, CreditCard, BankTransfer, Cash, Check, PayPal)
+- Money moves only through the approved financial workflow (`BookingFinancialHistory`), see [Payments](../payments.md)
+- Booking balance and `PaymentStatus` derive from the approved payment schedule and unreversed allocations
+- Without an approved schedule the booking is `Unpaid`; there is no inferred debt from the booking price
 
 #### Commands (Tour)
 
@@ -118,7 +117,8 @@ The Admin context manages tour operations, customer information, and booking lif
 - UpdateBasePrice — Change base price only
 - UpdateCapacity — Adjust minimum and maximum customer limits
 - UpdateIncludedServices — Modify list of included services
-- Delete — Remove tour from system (only if no confirmed bookings exist)
+- Retire — Retire the tour from active use while keeping its booking history (refused while a booking is pending or
+  confirmed)
 
 #### Commands (Booking Lifecycle via Tour)
 
@@ -131,26 +131,29 @@ The Admin context manages tour operations, customer information, and booking lif
 - UpdateBookingDetails — Modify room type, bike selections, companion
 - RemoveBooking — Delete a booking (only if Pending)
 
-#### Commands (Payment via Tour → Booking)
+#### Commands (Financial workflow via Tour → Booking)
 
-- RecordPayment — Record payment with amount, date, method, reference, notes
+- DraftBookingPaymentSchedule, ApproveBookingPaymentSchedule
+- DraftBookingPaymentQuote, ApproveBookingPaymentQuote
+- RecordBookingReceipt, DraftBookingReceiptReconciliation, ApproveBookingReceiptReconciliation
+- AllocateBookingPayment, ReleaseBookingPaymentAllocations, ReverseBookingReceipt
+- DraftBookingPaymentRefund, ApproveBookingPaymentRefund, CorrectBookingPaymentRefund
+- ReviewBookingFinancialRecord, WithdrawBookingFinancialApproval
 
 #### Events
 
-- TourCreated, TourDetailsUpdated, TourScheduleUpdated, TourPricingUpdated
-- BookingAdded, BookingConfirmed, BookingCancelled, BookingCompleted
-- BookingDiscountUpdated, BookingDetailsUpdated
-- PaymentRecorded, PaymentStatusChanged
+- `TourCreatedDomainEvent`, `TourRetiredDomainEvent`
+- `FinancialLifecycleDomainEvent` for the financial workflow
 
 #### Entities
 
 - Booking (state machine: Pending → Confirmed → Completed/Cancelled)
-- Payment (immutable financial records)
+- BookingFinancialHistory (protected, immutable financial records of a booking)
 - BookingCustomer (embedded entity for principal/companion)
 
 #### Value Objects
 
-- DateRange, TourPricing, TourCapacity, Discount
+- TourSchedule, TourPricing, TourCapacity, Discount
 
 #### Pricing, discounts, and editability
 
@@ -191,9 +194,9 @@ Changing a booking in place keeps its identifier and payment history, instead of
 
 #### Related
 
-- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Tour*.feature`
-- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Booking*.feature`
-- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Payment*.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Tours/`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Bookings/`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Payments/`
 - Guidelines: [Domain validation](../DOMAIN_VALIDATION.md)
 
 ### Customer
@@ -286,8 +289,8 @@ All value objects validated on creation and update.
 
 #### Related
 
-- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Customer*.feature`
-- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/*Validation.feature`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Customers/`
+- Features: `tests/ViajantesTurismo.Admin.Application.Tests/specs/Validation/`
 - Guidelines: [Domain validation](../DOMAIN_VALIDATION.md)
 
 ---
@@ -306,14 +309,11 @@ Current implementation:
 
 - Event-sourced aggregate root keyed by Catalog tour id.
 - Creates draft state from an Admin tour id, identifier, title, and source event id.
-- Applies `CatalogTourDraftCreated`, `CatalogTourPresentationChanged`, `CatalogTourPublished`, and
-  `CatalogTourUnpublished`.
+- Applies `CatalogTourDraftCreated`, `CatalogTourPresentationChanged`, `CatalogTourPublished`,
+  `CatalogTourUnpublished`, `CatalogTourGalleryChanged`, `CatalogTourGalleryIntentRejected`, and
+  `CatalogTourRetired`.
 - Uses optimistic versions for unpublished presentation edits and explicit publication transitions;
   read models remain rebuildable from the stream.
-
-Planned/evolving:
-
-- Gallery changes remain future event-sourced work.
 
 ### EditablePublicContent
 

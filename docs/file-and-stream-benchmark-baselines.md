@@ -93,7 +93,7 @@ Useful overrides:
 - `VT_K6_VUS=<count>`
 - `VT_K6_DURATION=<duration>`
 - `VT_UPLOAD_PAYLOAD_BYTES=<bytes>`
-- `VT_UPLOAD_MODE=streaming|buffered` (raw k6 usage; default `streaming`)
+- `VT_UPLOAD_MODE=streaming|buffered|seekable` (raw k6 usage; default `streaming`)
 - `--container` and `--image <ref@sha256:digest>` options of `dotnet loadtest run`
 
 Security defaults:

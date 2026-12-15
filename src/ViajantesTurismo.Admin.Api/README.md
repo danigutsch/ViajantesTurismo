@@ -21,7 +21,8 @@ customer routes, including import upload binding and authorization.
 - `GET /tours/{id}` - Get tour by ID
 - `POST /tours` - Create new tour
 - `PUT /tours/{id}` - Update tour
-- `DELETE /tours/{id}` - Delete tour
+- `DELETE /tours/{id}?retirementId={guid}` - Retire tour; keeps its booking history, answers `202` while Catalog withdraws it
+- `GET /tours/{id}/retirement` - Read the retirement status
 
 ### Customers
 
@@ -29,7 +30,6 @@ customer routes, including import upload binding and authorization.
 - `GET /customers/{id}` - Get customer by ID
 - `POST /customers` - Create new customer
 - `PUT /customers/{id}` - Update customer
-- `DELETE /customers/{id}` - Delete customer
 
 ### Bookings
 
@@ -44,7 +44,8 @@ customer routes, including import upload binding and authorization.
 - `POST /bookings/{id}/cancel` - Cancel booking
 - `POST /bookings/{id}/complete` - Complete booking
 - `PATCH /bookings/{id}/notes` - Update booking notes
-- `POST /bookings/{id}/payments` - Record payment
+- `/bookings/{bookingId}/finances/...` - Financial workflow: schedules, quotes, receipts, reconciliations, allocations,
+  reversals, and refunds; see the [payments documentation](../../docs/payments.md)
 - `DELETE /bookings/{id}` - Delete booking
 
 ## Features
@@ -56,7 +57,7 @@ customer routes, including import upload binding and authorization.
 
 ## Dependencies
 
-- **ViajantesTurismo.Admin.Domain**: Business logic
+- **ViajantesTurismo.Admin.Application**: Commands, queries, and handlers
 - **ViajantesTurismo.Admin.Infrastructure**: Data access
 - **ViajantesTurismo.Admin.Contracts.Application**: DTOs
 - **ViajantesTurismo.Admin.Contracts.Http**: HTTP contract artifacts

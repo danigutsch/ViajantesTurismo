@@ -6,17 +6,40 @@ orchestration values, and test/tooling settings.
 ## Production runtime configuration
 
 Production operators should start here. This table is the canonical list of app settings that may be
-overridden per environment.
+overridden per environment. Settings owned by SharedKernel packages (for example the S3 object store and ClamAV scanner
+options) are bound by those packages; this list names the sections and the keys the application documents.
 
 | Key | Default | Unit/range | Safe to log | Consumed by | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `AllowedHosts` | None outside Development; `*` in Development | Semicolon-separated host names without ports; `*.example.test` matches subdomains only | Yes | Admin API, Catalog API, Management Web, Public Web | Host names the ASP.NET Core host filter accepts in the `Host` header; other requests get `400`. Outside Development startup fails when it is missing, empty or contains `*`, `0.0.0.0` or `[::]`, unless `Security:HostFiltering:AllowAnyHost` is `true`. See the [security baseline](security/security-baseline.md#host-header-filtering). |
-| `Authentication:Authority` | None; required | Absolute HTTPS OIDC authority URI; HTTP only with the explicit Development override | Yes | `ViajantesTurismo.Management.Web` | Deployment-provided OIDC authority for the Management BFF and required token exchange. |
-| `Authentication:Issuer` | None; required | Absolute HTTPS issuer URI; HTTP only with the explicit Development override | Yes | `ViajantesTurismo.Management.Web` | Expected issuer for Management OIDC validation. |
+| `Authentication:Authority` | None; required | Absolute HTTPS OIDC authority URI; HTTP only with the explicit Development override | Yes | Management Web, Admin API, Catalog API | Deployment-provided OIDC authority. Management Web uses it for the BFF sign-in and token exchange; the APIs use it to validate bearer tokens. |
+| `Authentication:Issuer` | None; required | Absolute HTTPS issuer URI; HTTP only with the explicit Development override | Yes | Management Web, Admin API, Catalog API | Expected issuer for Management OIDC validation and for API bearer validation. |
 | `Authentication:ClientId` | None; required | Non-empty string | Yes | `ViajantesTurismo.Management.Web` | Confidential OIDC client identifier used for Management sign-in and token exchange. |
 | `Authentication:ClientSecret` | None; required secret | Non-empty string | No | `ViajantesTurismo.Management.Web` | Confidential OIDC client secret used for Management sign-in and token exchange. |
 | `Authentication:DataProtection:CertificatePath` | None; required outside Development | Path to the PKCS#12 certificate that encrypts the shared Data Protection key ring | No | `ViajantesTurismo.Management.Web` | Deployment-provided certificate path; startup fails outside Development when absent. |
 | `Authentication:DataProtection:CertificatePassword` | None; required secret outside Development | Non-empty string | No | `ViajantesTurismo.Management.Web` | Password for the Data Protection key-encryption certificate. |
+| `Authentication:AllowHttpDevelopmentAuthority` | `false` | Boolean; honored only in Development | Yes | Management Web, Admin API, Catalog API | Lets a Development host use an HTTP authority. The local AppHost sets it for its Keycloak container. |
+| `AI:ImageText:LiteLlm:Endpoint` | None | Absolute HTTPS URI; HTTP only in Development | Yes | Catalog API and worker | LiteLLM-compatible provider for accessibility drafts. The provider key travels to it. |
+| `AI:ImageText:LiteLlm:ApiKey` | None | Provider key | No | Catalog API and worker | Supply it from the deployment's secret store. |
+| `AI:ImageText:LiteLlm:Model` | None | Model name | Yes | Catalog API and worker | Requested model. |
+| `AI:ImageText:LiteLlm:ChatCompletionsPath` | `/v1/chat/completions` | Path relative to the endpoint root | Yes | Catalog API and worker | Chat-completions route on the provider. |
+| `Catalog:MediaObjectStorage:S3:*` | None; required outside Development | `Endpoint`, `AuthenticationRegion`, `ForcePathStyle`, `Bucket`, `AutoProvisionBucket`, `PublicBaseUri`, plus `AccessKey` and `SecretKey` as secrets | Not the keys | Catalog API and worker | Durable media object store. Without the section only Development and OpenAPI generation start, with local file storage. See [media cloud storage](media-cloud-storage.md#configuration). |
+| `Catalog:MediaStorage:RootPath` and `:PublicBaseUri` | `media` folder next to the application; `/media/` | Path; relative or absolute URI | Yes | Catalog API (Development and OpenAPI generation only) | Local file storage used when no S3 section exists. Not a production setting. |
+| `Catalog:MediaUploadValidation:MaxLengthBytes` | 5 MiB (`ContractConstants.MaxMediaUploadBytes`) | Bytes | Yes | Catalog API | Maximum media upload length. |
+| `Catalog:MediaUploadValidation:MaxDecodedWidth`, `:MaxDecodedHeight` | 8000, 8000 | Pixels | Yes | Catalog API | Maximum decoded image dimensions. |
+| `Catalog:MediaUploadValidation:MaxDecodedPixelCount` | 40000000 | Pixels | Yes | Catalog API | Maximum decoded pixel count. |
+| `Catalog:MediaUploadValidation:AllowedExtensionsByContentType` | `image/jpeg` (`.jpg`, `.jpeg`), `image/png` (`.png`), `image/webp` (`.webp`), `image/avif` (`.avif`) | Content type to extension list | Yes | Catalog API | Accepted upload types. |
+| `DatabaseObservability:PostgreSqlIndexHealth:Enabled` | `false` | Boolean | Yes | `ViajantesTurismo.DatabaseObservability` | Turns on index-health polling; it reads the `admin-index-health` and `catalog-index-health` connection strings. |
+| `DatabaseObservability:PostgreSqlIndexHealth:PollingInterval` | `01:00:00` | .NET `TimeSpan` | Yes | `ViajantesTurismo.DatabaseObservability` | How often index health is polled. |
+| `DatabaseObservability:PostgreSqlIndexHealth:CommandTimeout` | `00:00:30` | .NET `TimeSpan` | Yes | `ViajantesTurismo.DatabaseObservability` | Timeout of each index-health query. |
+| `Operations:Dashboard:MaximumCounts:{metric}` | None; no limit | Non-negative integer per metric key; startup fails on a negative value | Yes | `ViajantesTurismo.Management.Web` | Optional limits for the Operations dashboard. Metric keys are listed in [production readiness](operations/production-readiness.md#management-operations-overview). |
+| `Payments:Enabled` | `false` | Boolean | Yes | Admin API | Turns the payment workflows on. Needs the protection settings below. |
+| `Payments:BusinessTimeZone` | None | Time zone identifier | Yes | Admin API | Decides the business date of payment records. |
+| `Payments:Protection:KeyDirectory` | None | Existing absolute directory | No | Admin API | Persistent key ring of the payment data protection. Startup fails when payments are enabled and it is missing. |
+| `Payments:Protection:CertificatePath` | None | Absolute PKCS#12 path | No | Admin API | Certificate that protects the key ring. |
+| `Payments:Protection:CertificatePassword` | None | Password | No | Admin API | Password of that certificate. |
+| `Payments:Protection:PreviousCertificates:N:Path` and `:Password` | None | Path and password, one pair per index | No | Admin API | Earlier certificates retained so older keys can still be read. See [payments](payments.md). |
+| `Security:Cors:AllowedOrigins:N` | None; cross-origin browser access is denied | HTTPS origin, one per index | Yes | Admin API, Catalog API | Origins allowed to call the APIs from a browser. See the [security baseline](security/security-baseline.md#cors). |
 | `Documents:DispositionHistory:Signing:KeyId` | None; required outside Development | 1 to 64 letters, digits, dots, hyphens or underscores | Yes | `ViajantesTurismo.Admin.Api` | Names the key that signs disposition history exports; each export records it. Startup fails outside Development when the key is absent or malformed. See the [restore runbook](operations/document-retention-and-legal-hold.md#operator-surface). |
 | `Documents:DispositionHistory:Signing:Key` | None; required secret outside Development | Base64 of at least 32 random bytes | No | `ViajantesTurismo.Admin.Api` | HMAC-SHA-256 key for disposition history exports. Supply it from the deployment's secret store and keep it apart from the database, its backups and the export files. A restored environment needs the same key to replay an export. |
 | `Documents:DispositionHistory:Signing:VerificationKeys:{n}:KeyId` and `:Key` | None | Same formats as the signing key; identifiers must be distinct | `KeyId` yes, `Key` no | `ViajantesTurismo.Admin.Api` | Earlier keys that only verify exports, so the signing key can be rotated. |
@@ -44,6 +67,21 @@ Environment variable form:
 | `Authentication:ClientSecret` | `Authentication__ClientSecret` |
 | `Authentication:DataProtection:CertificatePath` | `Authentication__DataProtection__CertificatePath` |
 | `Authentication:DataProtection:CertificatePassword` | `Authentication__DataProtection__CertificatePassword` |
+| `Authentication:AllowHttpDevelopmentAuthority` | `Authentication__AllowHttpDevelopmentAuthority` |
+| `AI:ImageText:LiteLlm:Endpoint` | `AI__ImageText__LiteLlm__Endpoint` |
+| `AI:ImageText:LiteLlm:ApiKey` | `AI__ImageText__LiteLlm__ApiKey` |
+| `AI:ImageText:LiteLlm:Model` | `AI__ImageText__LiteLlm__Model` |
+| `AI:ImageText:LiteLlm:ChatCompletionsPath` | `AI__ImageText__LiteLlm__ChatCompletionsPath` |
+| `Catalog:MediaObjectStorage:S3:*` | `Catalog__MediaObjectStorage__S3__*` |
+| `Catalog:MediaUploadValidation:MaxLengthBytes` | `Catalog__MediaUploadValidation__MaxLengthBytes` |
+| `DatabaseObservability:PostgreSqlIndexHealth:Enabled` | `DatabaseObservability__PostgreSqlIndexHealth__Enabled` |
+| `Operations:Dashboard:MaximumCounts:{metric}` | `Operations__Dashboard__MaximumCounts__{metric}` |
+| `Payments:Enabled` | `Payments__Enabled` |
+| `Payments:BusinessTimeZone` | `Payments__BusinessTimeZone` |
+| `Payments:Protection:KeyDirectory` | `Payments__Protection__KeyDirectory` |
+| `Payments:Protection:CertificatePath` | `Payments__Protection__CertificatePath` |
+| `Payments:Protection:CertificatePassword` | `Payments__Protection__CertificatePassword` |
+| `Security:Cors:AllowedOrigins:N` | `Security__Cors__AllowedOrigins__N` |
 | `Documents:DispositionHistory:Signing:KeyId` | `Documents__DispositionHistory__Signing__KeyId` |
 | `Documents:DispositionHistory:Signing:Key` | `Documents__DispositionHistory__Signing__Key` |
 | `Documents:DispositionHistory:Signing:VerificationKeys:0:KeyId` | `Documents__DispositionHistory__Signing__VerificationKeys__0__KeyId` |

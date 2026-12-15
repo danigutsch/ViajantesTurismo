@@ -18,7 +18,7 @@ aggregate metadata with `Cache-Control: no-store`.
 | Catalog terminal failures | Terminal rows for Catalog in that transport. Oldest age starts at the transition to terminal failure. |
 | Pending outbox | Unpublished Admin outbox messages, including scheduled retries. Oldest age starts at enqueue time. |
 | Idempotency duplicates | Catalog retains completed duplicate counts and the latest observation per event. |
-| Stuck sagas | Candidate counts are unavailable. The Gallery link opens the read-only placement viewer, which links to the workflow trace. |
+| Stuck sagas | Pending Gallery placements with a due retry after repeated wake attempts, with the oldest due age. The Gallery link opens the read-only placement viewer, which links to the workflow trace. |
 
 A measured zero has its own empty state. Counts missing their data source or affected by a
 failed request are shown as unavailable. **Refresh** reads fresh maintenance and messaging snapshots.
@@ -468,7 +468,8 @@ Actions:
 Signals:
 
 - Management Web `/health` fails if cache is required.
-- Management UI cached data fails. Sessions and Data Protection keys stay in the Management security database.
+- Management Web registers the output cache but caches no page or data today, so no cached Management data is lost.
+  Sessions and Data Protection keys stay in the Management security database.
 - Public Web and Catalog stay healthy: their shared rate-limit store adds no health check. Visitor quotas fall back to
   each process's own allowance; `sharedkernel.aspnetcore.rate_limit.shared_store.fallbacks` rises and
   `SharedKernel.AspNetCore.RateLimiting/4402` is logged once per outage.

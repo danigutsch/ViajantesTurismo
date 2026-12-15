@@ -90,7 +90,7 @@ Dashboard design rules:
 - JSON/config validation must be wired into local scripts before dashboard assets become required CI
 
 The Aspire AppHost places a pinned OpenTelemetry Collector gateway in front of the built-in
-dashboard for every supported hosted profile. Set `ASPIRE_ENABLE_OBSERVABILITY_STACK=1` before
+dashboard for every supported hosted profile, unless `AppHost:External:Otlp:Endpoint` is set. Set `ASPIRE_ENABLE_OBSERVABILITY_STACK=1` before
 startup to add the optional Grafana, Loki, Tempo, and Prometheus resources behind the same gateway.
 Reusable resource wiring lives in `SharedKernel.Aspire.Hosting.Grafana`, an Aspire hosting library.
 The gateway and optional stack remain local-development infrastructure and stay out of
@@ -110,12 +110,13 @@ vendors.
 `SharedKernel.Observability` configures the OpenTelemetry logging provider for services that call
 the shared defaults path:
 
-- `src/SharedKernel/SharedKernel.Observability/ObservabilityBuilderExtensions.cs`
+- the `PandaBear.SharedKernel.Observability` package (SharedKernel repository)
 - `builder.Logging.AddOpenTelemetry(...)`
 
-`ServiceDefaultsExtensions` then calls `AddTelemetryPrivacy(TelemetryPrivacyAttributeClassifier.IsSensitive)`.
-The call excludes formatted messages and scopes from OpenTelemetry logs and registers `LogRecordPrivacyProcessor`
-and `ActivityPrivacyProcessor`, with the application attribute policy added to the shared baseline. Exported logs
+`AddViajantesTurismoTelemetry` then calls `AddTelemetryPrivacy` with the payment and financial attribute prefixes
+(`src/ViajantesTurismo.ServiceDefaults/ViajantesTurismoServiceDefaults.cs`). The SharedKernel call excludes formatted
+messages and scopes from OpenTelemetry logs and registers `LogRecordPrivacyProcessor` and `ActivityPrivacyProcessor`,
+with the application attribute policy added to the shared baseline. Exported logs
 therefore carry message templates and structured attributes only, without exception payloads.
 
 The .NET logging category remains the `ILogger<TCategoryName>` category, normally the fully
@@ -152,11 +153,15 @@ The database initializer adds its custom source explicitly:
 
 Exporter wiring remains service-default driven and exporter-neutral:
 
-- `src/ViajantesTurismo.ServiceDefaults/ServiceDefaultsExtensions.cs`
+- `src/ViajantesTurismo.ServiceDefaults/ViajantesTurismoServiceDefaults.cs`, on top of the `PandaBear.SharedKernel.ServiceDefaults` package
 - OTLP exporter is enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is configured.
 - AppHost's collector forwarding contract overwrites the standard OTLP endpoint for compatible
-  resources carrying Aspire's `OtlpExporterAnnotation`, for every hosted profile. It maps standard
-  `grpc`, `http/protobuf`, and `http/json` protocol values to the Collector's matching endpoint.
+  resources carrying Aspire's `OtlpExporterAnnotation`, for every hosted profile that starts the
+  gateway. It maps standard `grpc`, `http/protobuf`, and `http/json` protocol values to the Collector's
+  matching endpoint.
+- The gateway is not started when `AppHost:External:Otlp:Endpoint` is set. Every project then exports
+  OTLP over gRPC straight to that external collector, so the external collector must do the privacy
+  sanitizing that the gateway otherwise does.
 - The collector removes sensitive resource attributes from traces, logs, and metrics. It also drops
   every span event, clears status descriptions, and removes explicit sensitive or high-cardinality
   span attributes before forwarding telemetry to configured downstream backends.
@@ -377,14 +382,14 @@ least two production surfaces need the same lifecycle API and tag contract.
 
 ## Quick code map
 
-- Shared telemetry names: `src/SharedKernel/SharedKernel.Mediator.Abstractions/MediatorTelemetry.cs`
-- Shared telemetry runtime instrumentation: `src/SharedKernel/SharedKernel.Mediator/AppMediatorInstrumentation.cs`
-- Shared service registration: `src/ViajantesTurismo.ServiceDefaults/OpenTelemetryBuilderExtensions.cs`
-- Shared OTel pipeline setup: `src/ViajantesTurismo.ServiceDefaults/ServiceDefaultsExtensions.cs`
-- Shared OTel logging setup: `src/SharedKernel/SharedKernel.Observability/ObservabilityBuilderExtensions.cs`
+- Shared telemetry names and mediator instrumentation: the SharedKernel mediator packages (SharedKernel repository)
+- Application telemetry registration and sensitive attribute names:
+  `src/ViajantesTurismo.ServiceDefaults/ViajantesTurismoServiceDefaults.cs`
+- Shared OTel pipeline and logging setup: the `PandaBear.SharedKernel.ServiceDefaults` and
+  `PandaBear.SharedKernel.Observability` packages (SharedKernel repository)
 - Catalog telemetry names and instrumentation helpers: `src/ViajantesTurismo.Catalog.Application/CatalogTelemetry.cs`
 - PostgreSQL event-sourcing telemetry names and instrumentation helpers:
-  `src/SharedKernel/SharedKernel.EventSourcing.Npgsql/PostgreSqlEventSourcingTelemetry.cs`
+  `PostgreSqlEventSourcingTelemetry` in the SharedKernel event-sourcing Npgsql package (SharedKernel repository)
 - Database initialization custom source + span emission:
   `src/ViajantesTurismo.DatabaseInitializer/DatabaseInitializationWorker.cs`
 - Database initialization custom source registration:

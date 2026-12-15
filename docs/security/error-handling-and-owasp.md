@@ -63,7 +63,7 @@ Status from a read-only review of the code; runtime behavior is not exercised. E
 
 | OWASP recommendation | Status | Evidence |
 | --- | --- | --- |
-| Do not log sensitive data; sanitize log content | Implemented | `src/ViajantesTurismo.ServiceDefaults/ServiceDefaultsExtensions.cs` (`IncludeFormattedMessage=false`, `IncludeScopes=false`, `LogRecordPrivacyProcessor`, `ActivityPrivacyProcessor`, `RecordException=false`); `docs/security/security-baseline.md` forbids PII, tokens, and CSV rows in logs |
+| Do not log sensitive data; sanitize log content | Implemented | `src/ViajantesTurismo.ServiceDefaults/ViajantesTurismoServiceDefaults.cs` and the SharedKernel service-defaults and observability packages (`IncludeFormattedMessage=false`, `IncludeScopes=false`, `LogRecordPrivacyProcessor`, `ActivityPrivacyProcessor`, `RecordException=false`); `docs/security/security-baseline.md` forbids PII, tokens, and CSV rows in logs |
 | Fail closed on telemetry privacy | Implemented | `observability/otel-collector/privacy.yaml` |
 | Structured logs with stable identifiers | Implemented | `docs/OPEN_TELEMETRY.md` (stable `EventId` values and names) |
 | Rate limiting and input size limits | Implemented | `docs/security/security-baseline.md` (named rate-limit policies, import size caps) |

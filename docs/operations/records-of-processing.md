@@ -39,6 +39,7 @@ record, not here.
 | Customer CSV import | Load customer profiles in bulk | Every customer field class in the uploaded file and the error report | The upload is discarded after the request; the staff-downloaded error report is a staff copy | The Admin performing the import | Owner review pending |
 | Data-subject requests | Fulfil access and erasure requests | Opaque case references, decisions, actors and counts | `DSR-1.0` | Admin | `Pending legal review` |
 | Staff directory and sign-in | Authorize staff and apply the staffing rule | Staff subject identifiers, display names, roles, sessions and tokens | Active members are kept. Deactivated members are kept for the audit trail | Admin; the identity provider holds credentials | Owner review pending |
+| Visitor rate limiting | Limit public reads per visitor and protect the public sites | A truncated SHA-256 digest of the visitor's network address in Redis keys (`vt:rate-limit:{policy}:{digest}`); pseudonymous, because an unsalted IPv4 digest can be reversed by enumeration | Keys expire with their rate-limit window | Public Web, Catalog and the Redis cache, which stays private to the application | Owner review pending |
 | Telemetry | Operate and diagnose the system | Operational data with personal values redacted before export | Backend retention pending the platform choice | Operators of the chosen backend | Pending platform choice |
 | Catalog and Gallery media | Publish tours and gallery images | Images and captions, which can show identifiable people | Until withdrawn | Staff with Catalog permissions; published items are public | Owner review pending |
 | Backups and restored copies | Recover from loss or corruption | Copies of every activity above | Pending the backup and WAL expiry decision | Recovery operators | Pending platform choice |
@@ -57,7 +58,7 @@ the provider receives personal data.
 | Managed PostgreSQL for the Admin, Catalog and Management security databases | Every stored activity | Pending | Pending | Pending production platform choice |
 | Backup and WAL storage | Copies of every stored activity | Pending | Pending, including key custody | Pending production platform choice |
 | Object storage for media and artifacts | Catalog and Gallery media | Pending | Pending | Pending production platform choice |
-| Cache | Session state if promoted to durable state | Pending | Pending | Pending production platform choice |
+| Cache | Visitor address digests in rate-limit keys; session state if promoted to durable state | Pending | Pending | Pending production platform choice |
 | Identity provider | Staff identities and credentials | Pending | Pending | Pending production platform choice |
 | Observability backend | Redacted telemetry | Pending | Pending | Pending production platform choice |
 | Malware scanning | Uploaded files while scanned | Runs with the application | Not a separate transfer while self-hosted | Pending production platform choice |

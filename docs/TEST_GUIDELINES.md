@@ -415,7 +415,8 @@ public sealed class BookingStatusBadgeTests : BunitContext
 - **Use `Render<T>()`** - Renders component with parameters
 - **CSS Selectors** - Use `cut.Find()` to query rendered elements
 - **ClassList Assertions** - Check individual CSS classes, not combined strings
-- **No explicit Arrange** - Component rendering is the arrangement in bUnit tests
+- **No explicit Arrange** - Component rendering is the arrangement in bUnit tests, so a bUnit render test may omit the
+  `// Arrange` comment and keep `// Act` and `// Assert` (the exception is stated in `tests/AGENTS.md`)
 - **Semantic Comparison** - Use `cut.MarkupMatches()` for HTML comparison
 - **Waits without a timeout** - `ComponentWaits` sets one limit for every wait. Do not pass a shorter one: the first render of
   a state is compiled during the wait, which takes seconds on a busy machine. A wait ends as soon as its condition holds.
@@ -494,12 +495,12 @@ public static class TestHelpers
     public static Customer CreateTestCustomerWithNames(
         string firstName = "John",
         string lastName = "Doe",
-        DateTime? birthDate = null)
+        DateOnly? birthDate = null)
     {
         return Customer.Create(
             firstName,
             lastName,
-            birthDate ?? new DateTime(1990, 1, 1),
+            birthDate ?? new DateOnly(1990, 1, 1),
             "john.doe@example.com",
             "+1234567890",
             /* ... */).Value;
@@ -756,7 +757,7 @@ dotnet tool run reportgenerator "-reports:TestResults/selection/execution/result
     "-targetdir:TestResults/CoverageReport" "-reporttypes:Html;Cobertura"
 ```
 
-See [quality gates](ci/quality-gates.md) for the 80% changed-code policy, evidence validation,
+See [quality gates](ci/quality-gates.md) for the 90% changed-code policy, evidence validation,
 local verification command, and child-process instrumentation limitations.
 
 ### CI integration
@@ -777,7 +778,7 @@ dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit/Viajan
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests.Unit --filter-method "*Mapper*"
 
 # Run specific test classes
-dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-class ConditionalStateTests BookingDeleteAndDialogTests
+dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-class "ViajantesTurismo.AppHost.Tests.Admin.System.Bookings.ConditionalStateTests" "ViajantesTurismo.AppHost.Tests.Admin.System.Bookings.BookingDeleteAndDialogTests"
 ```
 
 > **Reminder:** Do NOT use `--filter "FullyQualifiedName~..."` — that is VSTest syntax and

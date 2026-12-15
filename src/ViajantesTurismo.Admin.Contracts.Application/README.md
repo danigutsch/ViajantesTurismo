@@ -11,14 +11,16 @@ with validation attributes for request/response serialization.
 
 ### DTOs
 
-- **Tour DTOs**: `CreateTourDto`, `UpdateTourDto`, `TourDto`
-- **Customer DTOs**: `CreateCustomerDto`, `UpdateCustomerDto`, `CustomerDto`
-- **Booking DTOs**: `CreateBookingDto`, `UpdateBookingDto`, `BookingDto`
+- **Tour DTOs**: `CreateTourDto`, `UpdateTourDto`, `GetTourDto`, `GetTourPageDto`, `GetTourRetirementDto`
+- **Customer DTOs**: `CreateCustomerDto`, `UpdateCustomerDto`, `GetCustomerDto`, `CustomerDetailsDto`, `GetCustomerPageDto`
+- **Booking DTOs** (in `Bookings/`): `CreateBookingDto`, `UpdateBookingDetailsDto`, `UpdateBookingDiscountDto`,
+  `UpdateBookingNotesDto`, `GetBookingDto`, `GetBookingPageDto`
 - **Supporting DTOs**: `AddressDto`, `ContactInfoDto`, `PersonalInfoDto`, `AccommodationPreferencesDto`
+- Further folders hold the payment, document, privacy, staff, and operations contracts
 
 ### Enumerations
 
-- `BookingStatusDto`, `PaymentStatusDto`, `BedTypeDto`, `BikeTypeDto`
+- `BookingStatusDto`, `PaymentStatusDto`, `PaymentMethodDto`, `DiscountTypeDto`, `BedTypeDto`, `BikeTypeDto`, `RoomTypeDto`
 
 ### Constants
 
@@ -35,4 +37,5 @@ DTOs include data annotations for:
 
 ## Dependencies
 
-Zero dependencies - pure application contract definitions for API boundary.
+Only the `PandaBear.SharedKernel.BuildingBlocks` package; no project references. Pure application contract definitions for
+the API boundary.

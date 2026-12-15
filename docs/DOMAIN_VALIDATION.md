@@ -67,19 +67,18 @@ and [Error Handling](CODING_GUIDELINES.md#error-handling).
 Entities use static factory methods instead of public constructors:
 
 ```csharp
-public sealed partial class Tour : IEntity<int>
+public sealed partial class Tour : IEntity<Guid>
 {
-    public int Id { get; private init; }
+    public Guid Id { get; private init; }
 
-    public static Result<Tour> Create(string identifier, string name, ...)
+    public static Result<Tour> Create(Guid id, TourDefinition definition)
     {
-        if (string.IsNullOrWhiteSpace(identifier))
-            return TourErrors.EmptyIdentifier();
+        // Validate the definition and return failures as Result values.
 
-        return new Tour(identifier, name, ...);
+        return new Tour(id, definition);
     }
 
-    private Tour(...) { }
+    private Tour(Guid id, TourDefinition definition) { }
 
     [UsedImplicitly]
     private Tour() { }
@@ -110,17 +109,14 @@ its own invariants.
 **Example validation in factory method:**
 
 ```csharp
-public static Result<Tour> Create(string identifier, string name, ...)
+public static Result<Tour> Create(Guid id, TourDefinition definition)
 {
-    if (string.IsNullOrWhiteSpace(identifier))
-        return TourErrors.EmptyIdentifier();
-
-    if (identifier.Length > AdminDomainLimits.MaxDefaultLength)
-        return TourErrors.IdentifierTooLong();
+    // Collect each failed rule, for example TourErrors.EmptyIdentifier() and
+    // TourErrors.IdentifierTooLong(maxLength, actualLength), then convert them with ToResult<Tour>().
 
     // Additional validations...
 
-    return new Tour(identifier, name, ...);
+    return new Tour(id, definition);
 }
 ```
 
@@ -129,16 +125,15 @@ public static Result<Tour> Create(string identifier, string name, ...)
 Update methods return `Result`:
 
 ```csharp
-public Result UpdateSchedule(DateTime newStartDate, DateTime newEndDate)
+public Result UpdateSchedule(DateOnly startDate, DateOnly endDate)
 {
-    newStartDate = DateTimeSanitizer.SanitizeDate(newStartDate);
-    newEndDate = DateTimeSanitizer.SanitizeDate(newEndDate);
+    var scheduleResult = TourSchedule.Create(startDate, endDate);
+    if (scheduleResult.IsFailure)
+    {
+        return scheduleResult.ConvertError();
+    }
 
-    if (newEndDate <= newStartDate)
-        return TourErrors.InvalidDateRangeForUpdate();
-
-    StartDate = newStartDate;
-    EndDate = newEndDate;
+    Schedule = scheduleResult.Value;
     return Result.Ok();
 }
 ```
@@ -165,8 +160,8 @@ Do not add a second `Result<T>` copy of an error. A factory that returns `Result
 
 Prefer whole values over primitives when they have domain meaning and business rules:
 
-- **Money**: Encapsulates amount and currency with proper equality
-- **DateRange**: Validates end date > start date
+- **PaymentMoney**: Encapsulates a nonnegative two-decimal amount and its currency
+- **TourSchedule**: Validates that the end date is after the start date
 - **Discount**: Encapsulates discount type, amount, and reason with validation
 - **BookingCustomer**: Groups customer ID, bike type, and bike price
 
@@ -174,20 +169,27 @@ Prefer whole values over primitives when they have domain meaning and business r
 
 - Immutable with factory methods returning `Result<T>`
 - Validation encapsulated inside the value object
-- Correct structural equality (override `Equals`/`GetHashCode` or use records)
+- Correct structural equality: derive from `ValueObject`, or use a `record` or readonly struct
 
 **Example:**
 
 ```csharp
-public sealed record Money(decimal Amount, Currency Currency)
+public sealed class PaymentMoney : ValueObject
 {
-    public static Result<Money> Create(decimal amount, Currency currency)
+    private PaymentMoney(decimal amount, Currency currency)
     {
-        if (amount < 0)
-            return Result<Money>.Invalid("Amount cannot be negative");
-
-        return new Money(amount, currency);
+        Amount = amount;
+        Currency = currency;
     }
+
+    public decimal Amount { get; }
+
+    public Currency Currency { get; }
+
+    public static Result<PaymentMoney> Create(decimal amount, Currency currency) =>
+        amount >= 0 && decimal.Round(amount, 2) == amount
+            ? Result.Ok(new PaymentMoney(amount, currency))
+            : FinancialErrors.Invalid("amount").ConvertError<PaymentMoney>();
 }
 ```
 
@@ -218,22 +220,26 @@ public interface ITourStore
 Handler example (Update Customer):
 
 ```csharp
-public async Task<Result> Handle(UpdateCustomerCommand command, CancellationToken ct)
+public async ValueTask<Result> Handle(UpdateCustomerCommand command, CancellationToken ct)
 {
-    var customer = await _store.FindByIdAsync(command.CustomerId, ct);
-    if (customer is null) return Result.NotFound($"Customer {command.CustomerId} not found");
+    var customer = await customerStore.GetById(command.CustomerId, ct);
+    if (customer is null)
+    {
+        return CustomerErrors.CustomerNotFound();
+    }
 
-    if (await _store.EmailExistsExcluding(command.ContactInfo.Email, command.CustomerId, ct))
-        return Result.Invalid(
-            detail: $"A customer with email '{command.ContactInfo.Email}' already exists.",
-            field: nameof(command.ContactInfo.Email),
-            message: "Email must be unique");
+    if (await customerStore.EmailExistsExcluding(sanitizedEmail, command.CustomerId, ct))
+    {
+        return CustomerErrors.EmailAlreadyExists();
+    }
 
-    var update = customer.Update(
-        /* map DTOs to value objects here */);
-    if (!update.IsSuccess) return update;
+    var revisionResult = customer.Revise(/* map DTOs to value objects here */);
+    if (revisionResult.IsFailure)
+    {
+        return revisionResult;
+    }
 
-    await _unitOfWork.SaveEntities(ct);
+    await unitOfWork.SaveEntities(ct);
     return Result.Ok();
 }
 ```
@@ -303,30 +309,29 @@ from reusable request-contract rules because their validation belongs to routing
 
 ### Tour Creation
 
-```csharp
-var result = Tour.Create(dto.Identifier, dto.Name, /* value objects */);
-if (!result.IsSuccess)
-    return result.ToValidationProblem();
+Endpoints dispatch commands through `ISender`; the handler owns the domain call and the save:
 
-var tour = result.Value;
-await unitOfWork.SaveEntities(ct);
+```csharp
+var result = await sender.Send(new CreateTourCommand(/* values from the DTO */), ct);
+if (result.IsFailure)
+{
+    return result.ToValidationProblem();
+}
+
+var tourId = result.Value;
 ```
 
-### Recording a Payment
+### Drafting a payment quote
+
+Payments run as explicit financial operations on the owning tour; each operation has its own command. The
+endpoint passes the idempotency key and the revision precondition, and the handler returns a `Result`:
 
 ```csharp
-var result = booking.RecordPayment(
-    amount,
-    paymentDate,
-    method,
-    TimeProvider.System,
-    referenceNumber,
-    notes);
-
-if (!result.IsSuccess)
+var result = await sender.Send(new DraftBookingPaymentQuoteCommand(bookingId, input, actorId, key.Value), ct);
+if (result.IsFailure)
+{
     return result.ToValidationProblem();
-
-await unitOfWork.SaveEntities(ct);
+}
 ```
 
 ## Calendar Dates and Current Time

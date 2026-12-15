@@ -74,16 +74,19 @@ Stop at the first rung that holds.
 
 - Failing test first (repository rule for audit findings), then the production change.
 - Use gated, counting, non-seekable, and slow streams. Use barriers and `TaskCompletionSource`, not sleeps or GC
-  thresholds. A non-seekable source exists in `tests/SharedKernel.ImageProcessing.Tests/NonSeekableStream.cs`.
+  thresholds. Reuse the SharedKernel stream test doubles (`BlockingReadStream`, `TrackingReadStream`,
+  `ThrowingReadStream`) listed in `docs/testing/TEST_HELPER_INVENTORY.md`.
 - Cover: exact limit, limit plus one byte, declared versus actual length mismatch, empty input, cancellation mid-read,
   scanner rejection and failure, disposal on every path, and partial-copy cleanup.
-- Real HTTP path: `tests/SharedKernel.IntegrationTesting/AspireTestApplication.cs` for disconnect and slow-client cases.
+- Real HTTP path: the SharedKernel `AspireTestApplication` and the `KestrelTestHost` scenarios under
+  `tests/ViajantesTurismo.Admin.Api.Tests.Api` and `tests/ViajantesTurismo.Catalog.Api.Tests.Api` for disconnect and
+  slow-client cases.
 - Hostile parser input: truncation at every offset; length fields 0, max, `int.MaxValue + 1`, `uint.MaxValue`; offset plus length
   overflow; flag set and cleared; trailing data; a stream returning one byte per `Read`; scanner down, timeout, oversize.
 
 Per-feature wire-test checklist (real Kestrel, `tests/ViajantesTurismo.UploadWire.Testing`; no TestServer, no `Task.Delay`):
 
-- `LoopbackKestrel.UseRandomLoopbackPort` and `Start` for a real socket.
+- `KestrelTestHost.StartFromFactory` (SharedKernel testing package) for a real loopback socket; see `CustomerImportKestrelScenario` for the pattern.
 - `SlowUpload` with `GatedChunkContent` for slow clients; the scan must start only after the last chunk.
 - `RawHttpUpload` for a client that declares a length, sends a prefix, and aborts.
 - `ScanRecorder` and `RecordedScan` to assert the exact bytes scanned, or that no scan happened.
@@ -91,7 +94,7 @@ Per-feature wire-test checklist (real Kestrel, `tests/ViajantesTurismo.UploadWir
 - Cover over-limit (`413`), over-file-limit, stalled client (`408`), and persistence not happening. Admin customer import and
   Catalog media upload have such tests; the Branding logo `PUT` has endpoint tests, and
   `BrandingLogoIntake.Process` has unit tests in `ViajantesTurismo.Branding.Infrastructure.Tests.Integration`.
-- Use `docs/TEST_GUIDELINES.md` and the `xunit-v3-mtp-test-stack` skill for runner details.
+- Use `docs/TEST_GUIDELINES.md` for runner details.
 
 ## Diagnostics to expect
 
@@ -117,7 +120,7 @@ without a written justification.
    and keep it.
 2. Choose a rung of the decision ladder from measurements.
 3. Write the failing test. Change one flow per slice.
-4. Run focused tests (`dotnet test --project <csproj>` with `--filter-class`), then the solution tests.
+4. Run focused tests (`dotnet test --project <csproj>` with a fully qualified or wildcard `--filter-class`), then the solution tests.
 5. Re-run the benchmark and record before and after. If the current design stays, say so in the docs.
 6. A reusable change belongs in SharedKernel and needs a new candidate and application compatibility validation
    before adoption (`docs/sharedkernel/development.md`).

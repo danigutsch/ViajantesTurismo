@@ -70,8 +70,9 @@ view of project relationships; avoid duplicating that volatile list in this READ
     - [Docker Desktop](https://www.docker.com/products/docker-desktop)
 - IDE:
     - [Visual Studio Code](https://code.visualstudio.com/) (recommended, open source) or
-    - [Visual Studio 2022](https://visualstudio.microsoft.com/) or
-    - [Visual Studio 2026 Preview](https://visualstudio.microsoft.com/vs/preview/) or
+    - [Visual Studio 2026](https://visualstudio.microsoft.com/) version 18.12 or later (Microsoft supports
+        targeting `net11.0` only from 18.12; see
+        [.NET SDK, MSBuild, and Visual Studio versioning](https://learn.microsoft.com/dotnet/core/porting/versioning-sdk-msbuild-vs)) or
     - [JetBrains Rider](https://www.jetbrains.com/rider/)
 
 **Note for VS Code users:** Open the workspace using `ViajantesTurismo.code-workspace`
@@ -107,7 +108,7 @@ This script will:
   `dotnet browsermcp`, `dotnet codefix`, and `dotnet loadtest`)
 - ✅ Verify PowerShell availability for Playwright browser installation
 - ✅ Explain the Playwright browser install step (`dotnet ci install-playwright` after build)
-- ✅ Detect optional PSScriptAnalyzer for PowerShell linting (PowerShell only)
+- ✅ Detect optional PSScriptAnalyzer for PowerShell linting (both scripts check for it; the Bash script needs `pwsh`)
 - ✅ Detect optional `k6` availability for `tests/performance/`
 - ✅ Explain CI-owned linting and optional local commit validation
 
@@ -118,7 +119,7 @@ Required local tools for normal development:
 
 Optional local tools by task:
 
-- `pwsh`: required for Playwright browser installation on Linux/macOS and useful for PowerShell script work
+- `pwsh` (PowerShell 7): required for `setup-dev.ps1 -InstallSdk`, `scripts/*.ps1` and Playwright browser installation on Linux/macOS
 - `PSScriptAnalyzer`: optional local PowerShell linting
 - `k6`: optional performance/load testing under `tests/performance/`
 - `shellcheck`: optional unless you want to lint the setup scripts locally
@@ -164,13 +165,13 @@ file that the `references` section selects; each exclusion there states why its 
 If you prefer manual setup or the automated script doesn't work:
 
 ```bash
-# 1. Verify or explicitly install the exact SDK pinned in global.json
-bash scripts/ensure-dotnet-sdk.sh
-bash scripts/ensure-dotnet-sdk.sh --install
-
-# 2. Clone and navigate to repository
+# 1. Clone and navigate to repository
 git clone https://github.com/danigutsch/ViajantesTurismo.git
 cd ViajantesTurismo
+
+# 2. Verify or explicitly install the exact SDK pinned in global.json
+bash scripts/ensure-dotnet-sdk.sh
+bash scripts/ensure-dotnet-sdk.sh --install
 
 # 3. Stage the pinned SharedKernel candidate (manual steps: docs/sharedkernel/development.md#stage-the-candidate),
 #    then restore .NET dependencies and tools
@@ -202,7 +203,7 @@ The setup scripts check both conditions.
 
 Playwright installs browser system dependencies only with `--with-dependencies` on the Ubuntu versions it
 supports. On Ubuntu 26.04, set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64` (or `ubuntu24.04-arm64`)
-because Playwright 1.60 has no Ubuntu 26.04 manifests yet. On other Linux
+as the repository's CI does for Playwright 1.65.2 (the version pinned in `Directory.Packages.props`). On other Linux
 distributions (for example Ubuntu 25.10), browser download alone is not enough. Install the runtime libraries
 manually before running system tests:
 

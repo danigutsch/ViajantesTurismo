@@ -1,11 +1,13 @@
 # Local Observability Stack
 
-This folder contains source-controlled configuration for the always-on local OpenTelemetry Collector
+This folder contains source-controlled configuration for the local OpenTelemetry Collector
 gateway and the optional Aspire AppHost observability backends.
 
 ## Trusted gateway and optional backends
 
-The pinned OpenTelemetry Collector gateway starts for every supported AppHost profile. Normal
+The pinned OpenTelemetry Collector gateway starts for every supported AppHost profile unless
+`AppHost:External:Otlp:Endpoint` is set. With that setting no gateway starts and every project exports
+OTLP straight to the external collector, which must then do the privacy sanitizing. Normal
 Aspire-annotated application OTLP traffic is routed through it and sanitized before reaching the
 built-in Aspire dashboard.
 
@@ -16,11 +18,11 @@ ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run
 ```
 
 Keep Grafana, Loki, Tempo, and Prometheus opt-in. They add startup time and resource use for dashboard
-work. The default AppHost profile still starts the Collector as its telemetry privacy boundary.
+work. The default AppHost profile still starts the Collector as its telemetry privacy boundary unless an external OTLP endpoint is set.
 
 ## Resources
 
-- Always present: `opentelemetry-collector` receives OTLP telemetry, removes sensitive resource
+- Present unless an external OTLP endpoint is configured: `opentelemetry-collector` receives OTLP telemetry, removes sensitive resource
   attributes from every signal, drops all span events, sanitizes trace status/attributes, and forwards
   signals to the Aspire dashboard.
 - Optional: `grafana` provides the provisioned local UI.

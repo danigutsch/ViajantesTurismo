@@ -10,11 +10,11 @@ Instructions for files under `tests/ViajantesTurismo.Admin.Application.Tests/`.
 ## File placement
 
 - Feature files belong under `specs/<Aggregate>/`.
-- Step definitions belong under `StepDefinitions/`.
+- Step definitions belong under `Steps/`.
 
 ## Feature structure
 
-- Include business-focused `Feature` and `Rule` blocks.
+- Include a business-focused `Feature`. New or significantly changed features also group scenarios under `Rule` blocks.
 - Keep scenarios concise and outcome-oriented.
 - Use `Background` only for truly shared setup.
 - Avoid assertions in `Background`.
@@ -23,9 +23,7 @@ Instructions for files under `tests/ViajantesTurismo.Admin.Application.Tests/`.
 
 Use consistent tags, including:
 
-- `@BC:<name>` for bounded context
-- `@Agg:<name>` for aggregate
-- `@regression` for suite inclusion
+- `@regression`, `@BC:<name>` (bounded context), and `@Agg:<name>` (aggregate) are required on every feature
 - Additional scenario tags like `@happy_path` and `@Entity:<name>` when relevant
 
 ## Step definition conventions

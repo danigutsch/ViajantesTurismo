@@ -42,8 +42,8 @@ dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests
 # By aggregate (Reqnroll maps @tags to xUnit "Category" trait)
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Booking"
 
-# By ADR
-dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=ADR:047"
+# By invariant
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Invariant:INV-TOUR-014"
 ```
 
 See [Test Guidelines](../docs/TEST_GUIDELINES.md) for general testing patterns.
@@ -54,16 +54,18 @@ See [Test Guidelines](../docs/TEST_GUIDELINES.md) for general testing patterns.
 
 ### Feature-Level Tags
 
-Every feature carries these tags by review convention; `verify-gherkin` checks that tags match the
-allowed patterns, not that these are present:
+Every feature carries `@regression`, `@BC:<BoundedContext>`, and `@Agg:<Aggregate>`. Reviewers require them;
+`verify-gherkin` checks that tags match the allowed patterns, not that these are present. New or significantly
+changed features also group their scenarios under `Rule` blocks.
 
+- `@regression` - Full regression suite
 - `@BC:<BoundedContext>` - e.g., `@BC:Admin`
 - `@Agg:<Aggregate>` - e.g., `@Agg:Tour`, `@Agg:Booking`, `@Agg:Customer`
 
 **Example:**
 
 ```gherkin
-@BC:Admin @Agg:Booking
+@regression @BC:Admin @Agg:Booking
 Feature: Booking Lifecycle Management
   Manage booking state transitions
 ```
@@ -78,7 +80,6 @@ Feature: Booking Lifecycle Management
 **Test Execution:**
 
 - `@smoke` - Critical happy paths
-- `@regression` - Full regression suite
 - `@critical` - Must pass before release
 
 **Scenario Type:**
@@ -89,7 +90,7 @@ Feature: Booking Lifecycle Management
 
 **Lifecycle:**
 
-- `@wip` - Work in progress (excluded from CI)
+- `@wip` - Work in progress (allowed by `verify-gherkin`; CI does not exclude it, so these scenarios run)
 
 ### Running Tests by Tag
 
@@ -103,7 +104,7 @@ dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-tr
 # Multiple tags (OR) — pass multiple values to one switch
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=smoke" "Category=critical"
 
-# Exclude tags
+# Exclude tags (a local filter; CI applies none)
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-not-trait "Category=wip"
 ```
 
@@ -121,17 +122,12 @@ See [Reqnroll: Executing Specific Scenarios][exec-scenarios] for advanced filter
 ### Organize by Domain Aggregate
 
 ```text
-Features/
-├── Booking/
-│   ├── booking-lifecycle.feature
-│   ├── booking-validation.feature
-│   └── booking-cancellation.feature
-├── Tour/
-│   ├── tour-creation.feature
-│   └── tour-capacity.feature
-└── Customer/
-    ├── customer-registration.feature
-    └── customer-validation.feature
+specs/
+├── Bookings/
+├── Customers/
+├── Payments/
+├── Tours/
+└── Validation/
 ```
 
 **Naming:** `<aggregate>-<capability>.feature` (lowercase-with-hyphens)
@@ -152,10 +148,12 @@ Features/
 
 ```text
 Steps/
-├── BookingSteps.cs       # All booking-related steps
-├── TourSteps.cs          # All tour-related steps
-├── CustomerSteps.cs      # All customer-related steps
-└── CommonSteps.cs        # Shared authentication/setup
+├── Bookings/             # Booking-related steps
+├── Tours/                # Tour-related steps
+├── Customers/            # Customer-related steps
+├── Payments/             # Payment-related steps
+├── Validation/           # Validation steps
+└── Shared/               # Shared setup steps
 ```
 
 **✅ DO:** Organize by domain aggregate (enables step reuse)
@@ -209,8 +207,8 @@ Track domain coverage by aggregate:
 # List all Tour tests
 dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Agg:Tour" --list-tests
 
-# Verify ADR coverage
-dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=ADR:047" --list-tests
+# Verify invariant coverage
+dotnet test --project tests/ViajantesTurismo.Admin.Application.Tests --filter-trait "Category=Invariant:INV-TOUR-014" --list-tests
 ```
 
 See [Reqnroll: Reporting][reporting] for advanced reporting options.

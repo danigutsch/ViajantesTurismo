@@ -7,8 +7,21 @@ A settlement in the tour's currency needs no quote; any other currency needs an 
 ## Staff workflow
 
 Independent review follows the company's staffing. The Admin-managed **Staff** directory decides how
-many active staff members exist. The first Admin sign-in, or the first decision that reads the
-count, registers the initial member, so a fresh installation counts one.
+many active staff members exist. The initial member is registered when an Admin opens the
+**Staff** page or makes the first decision that reads the count, so a fresh installation counts one.
+Signing in alone registers nobody.
+
+**Register only people who hold the Admin role.** The staff directory cannot see roles, and every
+active member counts. An Operator or Reader registered as staff turns on the two-person control, and
+nobody can satisfy it because only an Admin may approve or review. To recover, deactivate the member
+who cannot act: new records then follow the remaining staffing and proceed alone with a sole Admin.
+A record created while two or more members were active keeps its requirement. For a quote, refund
+or reconciliation, draft a new record after the deactivation and approve that one alone. For a payment
+instruction, regenerate the stale revision. For an account or schedule, revise or reject and reopen it
+as the record's state allows. Withdrawing an approval applies only to records that are already
+approved. A sole Admin can
+create and approve records alone, deactivate any member but the last, and use those routes. A sole
+Admin cannot obtain an independent review, because none exists.
 
 - **One active staff member:** independent review isn't possible and isn't required. The sole Admin
   creates and explicitly approves the same record. The record is marked self-approved and stores the

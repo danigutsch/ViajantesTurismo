@@ -54,7 +54,8 @@ that choice.
 
 | Entry point | Owner and reason to retain it | Revisit when |
 | --- | --- | --- |
-| `scripts/ensure-dotnet-sdk.sh`, `scripts/ensure-dotnet-sdk.ps1` | Build tooling. They find or optionally install the exact SDK pinned in `global.json`, even when that SDK is missing. | A cross-platform bootstrap outside .NET can verify the exact SDK archive and install it beside existing SDK versions. |
+| `scripts/ensure-dotnet-sdk.sh`, `scripts/ensure-dotnet-sdk.ps1` | Build tooling. They find or optionally install the exact SDK pinned in `global.json`, even when that SDK is missing. The PowerShell variant, like `setup-dev.ps1 -InstallSdk`, needs PowerShell 7 (`pwsh`). | A cross-platform bootstrap outside .NET can verify the exact SDK archive and install it beside existing SDK versions. |
+| `scripts/check-code-metrics.sh` | Build tooling. CI runs it with the built SharedKernel code-metrics tool; it lists the application and script projects and compares them with the policy and baseline under `.config/code-metrics`. | The same scan can run through a pinned .NET tool without a shell wrapper. |
 | `setup-dev.sh`, `setup-dev.ps1` | Build tooling. They select the SDK, bootstrap the pinned SharedKernel CLI from source, and stage the verified package feed before restored .NET tools can run. | The same bootstrap can be invoked on clean Windows and Unix installations through a supported SDK or tool entry point. |
 | `.devcontainer/on-create.sh` | Developer environment. The container hook prepares writable directories and SDK state before normal development commands run. | Dev Container features can establish the same ownership, cache directories, and pinned SDK for the non-root user. |
 | `.devcontainer/post-create.sh` | Developer environment. The lifecycle hook loads the SDK environment from on-create, runs locked restore, and preserves the optional build check. | The lifecycle configuration can provide the same SDK environment and build option through direct commands. |
@@ -76,7 +77,7 @@ produces application architecture metadata for the shared documentation generato
 | Test slices, timing, and diagnostics | `dotnet ci select` and `run` use `.config/sharedkernel-ci.json` and emit slice timing and diagnostic evidence. |
 | Coverage | `dotnet ci run --coverage`, `coverage record-symbols`, and `coverage verify` collect and gate changed-code coverage. |
 | Playwright browsers | `dotnet ci install-playwright` installs browsers for the hosted test project. |
-| Links, Gherkin, and line endings | `dotnet repo verify-links`, `verify-gherkin`, and `verify-line-endings` own the checks. |
+| Links, Gherkin, line endings, and Dependabot | `dotnet repo verify-links`, `verify-gherkin`, `verify-line-endings`, and `verify-dependabot` own the checks. |
 | Markdown and PowerShell | Digest-pinned Markdownlint and optional PSScriptAnalyzer cover their file types; CI Lint runs repository validation. |
 | Devcontainer and mutation checks | `dotnet repo verify-devcontainer` and `dotnet ci run-mutation-tests` run the targeted checks. |
 

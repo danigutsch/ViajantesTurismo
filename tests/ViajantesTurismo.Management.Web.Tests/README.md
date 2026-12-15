@@ -11,7 +11,7 @@ In-memory rendering tests for Razor components — fast, no browser required.
 - User interactions (clicks, form inputs)
 - Conditional rendering and edge cases (null, empty, all enum values)
 
-Business logic belongs in `Admin.Application.Tests.Unit`; full-stack flows in `Admin.SystemTests`.
+Business logic belongs in `Admin.Application.Tests.Unit`; full-stack flows in the `Admin/System` folder of `AppHost.Tests`.
 
 ## Reproduce the Management document download
 

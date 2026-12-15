@@ -30,6 +30,7 @@ flowchart LR
         adminApi[Admin.Api internal API]
         catalogApi[Catalog.Api internal API]
         worker[Catalog.IntegrationEventWorker]
+        adminWorker[Admin.IntegrationEventWorker]
         migrations[EF Core migration bundles]
         databaseInitializer[DatabaseInitializer]
         sharedKernel[SharedKernel reusable modules]
@@ -70,6 +71,10 @@ flowchart LR
     catalogOutbox -- belongs to --> catalogDatabase
     worker -- reads durable Catalog transport queue --> catalogTransport
     worker -- projects Catalog read models --> catalogDatabase
+    worker -- processes stored media originals --> mediaStorage
+    worker -- retirement fence and acknowledgement outbox --> catalogDatabase
+    adminWorker -- reads Branding and retirement events for consumer admin --> catalogDatabase
+    adminWorker -- Branding projection and tour retirement completion --> adminDatabase
     migrations -- Admin schema --> adminDatabase
     migrations -- Catalog, Branding and event store schemas --> catalogDatabase
     migrations -- Management security schema --> securityDatabase
@@ -82,6 +87,7 @@ flowchart LR
     adminApi -. uses .-> sharedKernel
     catalogApi -. uses .-> sharedKernel
     worker -. uses .-> sharedKernel
+    adminWorker -. uses .-> sharedKernel
     publicWeb -. telemetry .-> observability
     managementWeb -. telemetry .-> observability
     adminApi -. telemetry .-> observability
@@ -98,7 +104,7 @@ flowchart LR
     classDef external fill:#f8f9fa,stroke:#868e96,stroke-width:2px,stroke-dasharray: 5 5
     class publicWeb public
     class managementWeb management
-    class adminApi,catalogApi,worker,migrations,databaseInitializer,sharedKernel internal
+    class adminApi,catalogApi,worker,adminWorker,migrations,databaseInitializer,sharedKernel internal
     class databaseServer,adminDatabase,catalogDatabase,securityDatabase,adminOutbox,catalogTransport,catalogOutbox,cache,mediaStorage data
     class github,packageFeeds,observability external
 ```
@@ -108,7 +114,7 @@ flowchart LR
 
 - **Public trust boundary**: traveller-facing web entry point exposed through external HTTP.
 - **Management trust boundary**: staff-facing management entry point exposed through external HTTP.
-- **Internal service boundary**: APIs, worker, database initializer, and reusable SharedKernel modules
+- **Internal service boundary**: APIs, integration-event workers, database initializer, and reusable SharedKernel modules
   that stay behind service discovery.
 - **Data trust boundary**: PostgreSQL databases, durable outbox/event tables, Redis cache, and the
   media storage adapter boundary.

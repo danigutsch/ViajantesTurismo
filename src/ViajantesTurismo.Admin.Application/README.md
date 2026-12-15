@@ -13,38 +13,39 @@ in Clean Architecture, coordinating between domain entities and API/infrastructu
 ### Interfaces
 
 - **IQueryService**: Read-only query operations returning DTOs
-    - GetTourPage(), GetTourById(), GetCustomerPage(), GetCustomerDetailsById()
+    - GetTourPage(), GetTourById(), GetActiveTourById(), GetTourRetirement(), SearchTourOptions()
+    - GetCustomerPage(), GetCustomerDetailsById(), SearchCustomerOptions()
     - GetBookingPage(), GetBookingById(), GetTourBookingPage(), GetCustomerBookingPage()
     - Optimized for read operations with direct DTO projections
 
 - **IUnitOfWork**: Transaction management interface
     - SaveEntities(CancellationToken) - Commits all changes as a single transaction
-    - Implemented by ApplicationDbContext in Infrastructure layer
+    - Implemented by `AdminWriteDbContext` in the Infrastructure layer
 
-- **ITourStore**: Tour aggregate repository interface
-    - GetById(), GetAll(), Add(), Remove()
-    - GetByBookingId() - Retrieves tour by contained booking ID
+The store interfaces such as `ITourStore` and `ICustomerStore` are domain ports. They live in
+`ViajantesTurismo.Admin.Domain` (`Tours/ITourStore.cs`, `Customers/ICustomerStore.cs`) and are implemented in
+Infrastructure. Their members are `Add`, `GetById`, `GetByBookingId` (tours), `GetByEmail` and `Delete` (customers),
+and uniqueness checks such as `IdentifierExists` and `EmailExists`.
 
-- **ICustomerStore**: Customer aggregate repository interface
-    - GetById(), GetAll(), Add(), Remove()
+### Commands and handlers
+
+Each state change is a command with a handler in a feature folder (`Tours/CreateTour`, `Bookings/ConfirmBooking`,
+`Customers/UpdateCustomer`, `Payments`, and so on). Endpoints send the command through the generated mediator.
 
 ### Mappers
 
-Static mapper classes for domain ↔ DTO conversions:
+Static mapper classes for domain and DTO conversions:
 
-- **TourMapper**: Tour entity ↔ TourDto, CreateTourDto, UpdateTourDto
-    - Maps Currency enum, included services, pricing properties
+- **CustomerMapper**: Customer values and DTOs, including the nested value objects
+- **BookingMapper**: Booking enums (`BikeType`, `RoomType`, `BookingStatus`, `PaymentStatus`, `BedType`,
+  `DiscountType`) and their DTO counterparts
 
-- **CustomerMapper**: Customer entity ↔ CustomerDto, CreateCustomerDto, UpdateCustomerDto
-    - Maps complex value objects (PersonalInfo, ContactInfo, Address, etc.)
-
-- **BookingMapper**: Booking entity ↔ BookingDto, CreateBookingDto
-    - Maps BikeType, RoomType, BookingStatus, PaymentStatus enums
-    - Handles BookingCustomer value object mapping
+Other mapping classes in `Mappings/` cover documents, financial records, payment accounts, audit trails, and privacy
+requests. Tour and booking read DTOs are projected by `IQueryService`.
 
 ## CQRS Pattern
 
-This layer enforces **Command Query Responsibility Segregation**:
+This layer separates **Command Query Responsibility Segregation**:
 
 ### Queries (Reads)
 
@@ -55,25 +56,19 @@ This layer enforces **Command Query Responsibility Segregation**:
 
 ### Commands (Writes)
 
-- Use **Stores** (ITourStore, ICustomerStore) only
+- Run in command handlers that use the domain stores (`ITourStore`, `ICustomerStore`) and `IUnitOfWork`
 - Work with full aggregate roots
 - Enforce domain business rules
 - Used by POST, PUT, PATCH, DELETE endpoints
 
-**Important**: API layer should NEVER use both IQueryService and Stores in the same method. Queries are read-only;
-commands use stores.
+**Important**: An endpoint reads through `IQueryService` or writes by sending a command, and does not mix the two in
+one method.
 
 ## Mapping Strategy
 
 Mappers are static classes with static methods to avoid unnecessary instance creation:
 
 ```csharp
-// Domain → DTO
-var dto = TourMapper.MapToDto(tour);
-
-// DTO → Domain (via factory method)
-var result = Tour.Create(dto.Identifier, dto.Name, ...);
-
 // Enum mapping
 var bikeType = BookingMapper.MapToBikeType(dto.BikeType);
 var roomType = BookingMapper.MapToRoomType(dto.RoomType);
@@ -84,6 +79,7 @@ var roomType = BookingMapper.MapToRoomType(dto.RoomType);
 - **ViajantesTurismo.Admin.Domain**: Domain entities and business logic
 - **ViajantesTurismo.Admin.Contracts.Application**: DTOs and request-validation contracts
 - **ViajantesTurismo.Admin.Contracts.IntegrationEvents**: Admin integration-event contracts
+- **ViajantesTurismo.Branding.Contracts.IntegrationEvents**: Branding event contracts for the Admin projection
 
 ## Architecture Position
 
@@ -94,10 +90,10 @@ var roomType = BookingMapper.MapToRoomType(dto.RoomType);
                   │
 ┌─────────────────▼───────────────────┐
 │   Application Layer (THIS PROJECT)  │
+│   • Commands and handlers          │
 │   • Mappers (DTO ↔ Domain)         │
 │   • IQueryService (Read ops)       │
 │   • IUnitOfWork (Transactions)     │
-│   • Store Interfaces               │
 └─────────┬───────────────┬───────────┘
           │               │
 ┌─────────▼─────────┐ ┌──▼────────────┐
@@ -118,46 +114,14 @@ private static async Task<Ok<GetTourPageDto>> GetTourPage(
     var tours = await queryService.GetTourPage(page, TourPageSort.Default, descending: false, ct);
     return TypedResults.Ok(tours);
 }
-
-// Command operation (POST endpoint)
-private static async Task<Results<Created<GetTourDto>, ValidationProblem>> CreateTour(
-    CreateTourDto dto,
-    ITourStore tourStore,
-    IQueryService queryService,
-    IUnitOfWork unitOfWork,
-    CancellationToken ct)
-{
-    // 1. Map DTO to domain
-    var result = Tour.Create(
-        dto.Identifier,
-        dto.Name,
-        dto.StartDate,
-        dto.EndDate,
-        dto.Price,
-        dto.SingleRoomSupplementPrice,
-        dto.RegularBikePrice,
-        dto.EBikePrice,
-        currency.Value, // from Currency.Create(dto.Currency), validated by the command handler
-        dto.IncludedServices
-    );
-
-    if (result.IsFailure)
-        return result.ToValidationProblem();
-
-    // 2. Persist through store
-    var tour = result.Value;
-    tourStore.Add(tour);
-    await unitOfWork.SaveEntities(ct);
-
-    // 3. Return DTO via query service
-    var createdTourDto = await queryService.GetTourById(tour.Id, ct);
-    return TypedResults.Created($"/tours/{tour.Id}", createdTourDto);
-}
 ```
+
+A command endpoint builds the command from the request and sends it with `ISender`. The handler, for example
+`CreateTourCommandHandler`, creates the aggregate, adds it to the store, and calls `IUnitOfWork.SaveEntities`.
 
 ## Design Principles
 
-- **Single Responsibility**: Each mapper handles one aggregate type
+- **Single Responsibility**: Each mapper handles one kind of value
 - **Stateless**: All methods are static (no instance state)
 - **Explicit Conversions**: No implicit casting between domain and DTOs
 - **Type Safety**: Enum mappings prevent invalid values

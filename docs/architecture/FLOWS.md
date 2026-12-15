@@ -32,12 +32,13 @@ flowchart LR
 
 Implemented workflow groups:
 
-- Tours: create, update, list, get by id.
+- Tours: create, update, retire (`DELETE` with the caller's `retirementId`), read the retirement status, list, get by id.
 - Customers: create, update, list, get by id, import preview/commit flow.
 - Bookings: create, confirm, cancel, complete, delete pending bookings, update notes, update discount,
-  update details, record payments, and query by tour/customer.
-- Payments: recorded through the booking aggregate; payment status is calculated from payments and
-  booking total.
+  update details, and query by tour/customer.
+- Payments: the approved financial workflow under `/bookings/{bookingId}/finances` (schedules, quotes, receipts,
+  reconciliations, allocations, reversals, refunds); payment status is calculated from the approved schedule and
+  the allocations. See [Payments](../payments.md).
 
 Tour creation dispatches `CreateTourCommand` through the generated mediator. `SaveEntities(ct)` invokes
 the EF Core domain-event interceptor. The generated exhaustive mapper enqueues
@@ -104,6 +105,29 @@ publisher resolves the Catalog handler, whose idempotency wrapper writes Catalog
 - current-runtime: `AddAdminTourIntegrationEventContracts`
 - current-runtime: `CatalogProjectionHostedService`
 <!-- doc-fact:admin-catalog-runtime:end -->
+
+Tour retirement uses the same outbox in both directions. The retire command commits the tour marker and an
+`AdminTourRetiredIntegrationEvent` together. `Catalog.IntegrationEventWorker` withdraws the Catalog tour and writes
+`CatalogTourRetirementAppliedIntegrationEvent` to the Catalog outbox; the outbox relay in `Catalog.Api` delivers it to the transport
+rows of consumer `admin`, and `Admin.IntegrationEventWorker` records the completion on the Admin tour.
+
+```mermaid
+flowchart LR
+    retire[Retire tour command]
+    adminOutbox[(Admin outbox)]
+    catalogWorker[Catalog.IntegrationEventWorker]
+    catalogOutbox[(Catalog outbox)]
+    adminTransport[(Catalog database transport, consumer admin)]
+    adminWorker[Admin.IntegrationEventWorker]
+    adminTour[(Admin tour)]
+
+    retire --> adminOutbox
+    adminOutbox --> catalogWorker
+    catalogWorker --> catalogOutbox
+    catalogOutbox --> adminTransport
+    adminTransport --> adminWorker
+    adminWorker --> adminTour
+```
 
 These methods register SharedKernel messaging through `AddIntegrationEvents<TContext>()`. The Admin API chains
 `WithOutbox()`, `WithPostgreSqlTransportProducer(...)` and, with its background services, `WithPostgreSqlOutboxRelay()`.
@@ -265,7 +289,7 @@ flowchart TB
     edit[Management presentation edit]
     command[Catalog presentation service]
     aggregate[CatalogTour aggregate]
-    events[(catalog.events)]
+    events[(event_sourcing.events)]
     projector[Projection runner]
     managementRead[(Management read model)]
     publicRead[(Published public read model)]
