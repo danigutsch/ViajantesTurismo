@@ -11,17 +11,19 @@ many active staff members exist. The initial member is registered when an Admin 
 **Staff** page or makes the first decision that reads the count, so a fresh installation counts one.
 Signing in alone registers nobody.
 
-**Register only people who hold the Admin role.** The staff directory cannot see roles, and every
-active member counts. An Operator or Reader registered as staff turns on the two-person control, and
-nobody can satisfy it because only an Admin may approve or review. To recover, deactivate the member
-who cannot act: new records then follow the remaining staffing and proceed alone with a sole Admin.
-A record created while two or more members were active keeps its requirement. For a quote, refund
-or reconciliation, draft a new record after the deactivation and approve that one alone. For a payment
-instruction, regenerate the stale revision. For an account or schedule, revise or reject and reopen it
-as the record's state allows. Withdrawing an approval applies only to records that are already
-approved. A sole Admin can
-create and approve records alone, deactivate any member but the last, and use those routes. A sole
-Admin cannot obtain an independent review, because none exists.
+**Register only people who hold the Admin role.** The Staff page shows this warning above the
+registration form: the directory cannot check roles, and every active member counts toward the
+two-person control. An Operator or Reader registered as staff turns on the two-person control, and
+nobody can satisfy it because only an Admin may approve or review. To recover, deactivate that
+member: everything pending then completes with the sole Admin.
+
+The two-person control looks only at the staff active now. A record created or drafted while two or
+more members were active needs no second person once one member is active, so a sole Admin creates,
+approves and completes every quote, refund, reconciliation, payment instruction, payment account and
+schedule alone. This also means an Admin can bypass the control by deactivating the other member. The
+deactivation is audited in the staff directory audit, and the owner accepts the bypass because the
+company runs with one Admin. A sole Admin cannot obtain an independent review, because none exists,
+and cannot deactivate the last member.
 
 - **One active staff member:** independent review isn't possible and isn't required. The sole Admin
   creates and explicitly approves the same record. The record is marked self-approved and stores the
@@ -31,9 +33,6 @@ Admin cannot obtain an independent review, because none exists.
   approves the record or accepts an independent review of the current revision, after which the
   creator may approve. A creator's own review is rejected. A review by a member who has since been
   deactivated doesn't count.
-- **A record created while two or more members were active** keeps that requirement until it completes,
-  even when the directory later has one active member. Register a second member to complete it, or
-  create a new revision or record, which follows the staffing at its own creation.
 
 When Management can't read the staff directory, it hides independent review and shows a notice
 instead. The Admin API still applies the rule to every completion.
@@ -83,7 +82,11 @@ sensitive history API routes retain their existing response shapes.
    Historical quote evidence can be approved after expiry, but expired quotes cannot generate, finalize or deliver new instructions.
 4. Generate **Payment instructions** from selected outstanding installments and a verified recipient.
    Approve and finalize the immutable summary, then download printable HTML through the authenticated
-   proxy. Rounding uses midpoint away from zero; each installment carries an explicit cumulative
+   proxy. A regenerated instruction whose source data or template changed shows a notice next to
+   **Approve** naming the pending reasons (source data, template, or both). Approving it accepts those
+   changes in the same decision: the acknowledgement is recorded with the approval, attributed to the
+   approver, and saved atomically, so a failed approval saves nothing. The generic document
+   acknowledgement route still refuses payment instructions. Rounding uses midpoint away from zero; each installment carries an explicit cumulative
    rounding adjustment. Financial fields cannot be edited as document text.
 5. Record gross receipt, fees, actual settlement currency, calendar payment date, bank reference and,
    when evidenced, exact bank settlement instant. Select proposed installments from the latest schedule, including draft terms when still unapproved.

@@ -63,13 +63,16 @@ Use this documented path when working locally with Visual Studio Code.
 - Visual Studio Code
 - Dev Containers extension
 - A Docker-compatible container runtime available to the Dev Containers extension
-- Network access to `mcr.microsoft.com`, `ghcr.io`, `dot.net`, `builds.dotnet.microsoft.com`,
-  `dotnetcli.blob.core.windows.net`,
-  `github.com` and `release-assets.githubusercontent.com` (the pinned SharedKernel source and
+- Network access to `mcr.microsoft.com`, `ghcr.io`, `builds.dotnet.microsoft.com` (the SDK release metadata and
+  archive that `scripts/ensure-dotnet-sdk.sh` downloads, nothing else), `github.com` and
+  `release-assets.githubusercontent.com` (the pinned SharedKernel source and
   candidate packages), `api.nuget.org`, and the Ubuntu and Microsoft package feeds used by Dev
   Container Features; the smoke validation below also downloads its Dev Container CLI from
   `nodejs.org` and `registry.npmjs.org`
 - Enough local resources to satisfy the requested devcontainer host requirements
+
+The repository does not define a network allowlist (no firewall or proxy configuration exists in `.devcontainer/`); the list above
+is what a restricted network has to permit.
 
 ### Open the repository in the container
 

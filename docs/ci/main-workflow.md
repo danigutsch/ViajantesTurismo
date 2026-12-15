@@ -141,7 +141,7 @@ Fast Validation is split into two fixed execution shards that share setup cost a
 The `fast-validation-1` slice holds all three HTTP contract projects and generates the Admin,
 Branding, and Catalog OpenAPI artifacts after its build. The `hosted-tests` slice installs the
 Chromium headless shell. On the GitHub-hosted Ubuntu 26.04 image it uses the preinstalled browser
-libraries and sets `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE` to the Ubuntu 24.04 platform. The
+libraries; Playwright 1.65.2 supports Ubuntu 26.04 natively, so no platform override applies. The
 system-dependency install stays enabled for other runner labels. The [timed hosted job] documented
 several minutes downloading extra font packages from the Ubuntu mirror.
 

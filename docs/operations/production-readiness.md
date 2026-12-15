@@ -358,6 +358,12 @@ Hold release follows the same staffing rule: the sole Admin releases alone with 
 and with two or more active members a different member approves the request. The
 [legal-hold policy](document-retention-and-legal-hold.md#legal-hold) describes both modes.
 
+Register only people who hold the Admin role in the **Staff** directory: it cannot check roles, the **Staff** page warns
+about this above the registration form, and every active member counts toward the two-person control. The control looks only
+at the staff active now. If a member who cannot act was registered by mistake, deactivate that member and everything pending
+completes with the sole Admin. An Admin can also bypass the control by deactivating the other member. The deactivation is
+audited, and the owner accepts this because the company runs with one Admin.
+
 ## Management OIDC security store
 
 Configure the Management runtime with a dedicated credential in

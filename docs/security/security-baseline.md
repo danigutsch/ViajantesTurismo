@@ -59,13 +59,15 @@ the antiforgery-protected sign-out. The layout shows a **Sign out** control on e
 
 ### Staff members must be Admins
 
-Register only people who hold the `Admin` role in the **Staff** directory. The directory cannot see roles, and every active
-member counts toward the two-person controls for payments, document hold release and erasure approval. An `Operator` or
-`Reader` registered as staff turns the control on with nobody able to satisfy it. Recovery: deactivate the member who cannot
-act, so new records follow the remaining staffing and a sole Admin proceeds alone. A record created earlier keeps its
-requirement and is completed through its existing routes (a new revision, withdraw, or reject and reopen, as the workflow
-allows). The initial member is registered when an Admin opens the **Staff** page or makes the first decision that reads the
-count, not at sign-in. A sole Admin can deactivate any member except the last and cannot obtain an independent review.
+Register only people who hold the `Admin` role in the **Staff** directory. The directory cannot see roles, and every
+active member counts toward the two-person controls for payments, document hold release and erasure approval. An
+`Operator` or `Reader` registered as staff turns the control on with nobody able to satisfy it. The **Staff** page warns
+about this above the registration form. Recovery: deactivate the member who cannot act, and everything pending then
+completes with the sole Admin. The controls look only at the staff active now, so an Admin can also bypass them by
+deactivating the other member. The deactivation is audited, and the owner accepts this because the company runs with one
+Admin. The initial member is registered when an Admin opens the **Staff** page or makes the first decision that reads
+the count, not at sign-in. A sole Admin can deactivate any member except the last and cannot obtain an independent
+review.
 
 ## Browser session and API tokens
 

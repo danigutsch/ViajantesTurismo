@@ -567,6 +567,12 @@ While the revision is `InReview` and the requirement is pending, the Management 
 "Manual review required" notice with an **Acknowledge changes** button and disables **Approve**; a
 rejected acknowledgement shows the page's error alert.
 
+A payment instruction differs: its approval accepts the pending source and template changes in the
+same decision. The acknowledgement is recorded with the approval, attributed to the approver, and saved
+atomically, so a failed approval saves nothing. `POST /api/v1/documents/{id}/changes-acknowledged` still
+refuses payment instructions. The payment instructions page shows a notice next to **Approve** that names
+the pending reasons (source data, template, or both).
+
 A database restore can leave a lineage marked for regeneration when the replay of the disposition history
 cannot reproduce a recorded finalization; see
 [Replay after a restore](operations/document-retention-and-legal-hold.md#replay-after-a-restore). The

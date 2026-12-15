@@ -202,8 +202,7 @@ trust may also require `SSL_CERT_DIR` to include `$HOME/.aspnet/dev-certs/trust`
 The setup scripts check both conditions.
 
 Playwright installs browser system dependencies only with `--with-dependencies` on the Ubuntu versions it
-supports. On Ubuntu 26.04, set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64` (or `ubuntu24.04-arm64`)
-as the repository's CI does for Playwright 1.65.2 (the version pinned in `Directory.Packages.props`). On other Linux
+supports; Playwright 1.65.2 (the version pinned in `Directory.Packages.props`) supports Ubuntu 26.04. On other Linux
 distributions (for example Ubuntu 25.10), browser download alone is not enough. Install the runtime libraries
 manually before running system tests:
 

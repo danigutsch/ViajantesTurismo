@@ -14,9 +14,7 @@ dotnet build
 pwsh bin/Debug/net11.0/playwright.ps1 install
 ```
 
-On supported Ubuntu versions, `dotnet ci` installs browser OS dependencies too, as CI does.
-On Ubuntu 26.04, first set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64` (or `ubuntu24.04-arm64`),
-as the repository's CI does:
+On supported Ubuntu versions, `dotnet ci` installs browser OS dependencies too, as CI does:
 
 ```bash
 dotnet ci install-playwright --project tests/ViajantesTurismo.AppHost.Tests/ViajantesTurismo.AppHost.Tests.csproj \
@@ -37,15 +35,12 @@ sudo apt-get install -y libnspr4 libnss3 libasound2t64
 
 ## Running
 
-```powershell
+```bash
 # All system tests (headless)
 dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "ViajantesTurismo.AppHost.Tests.Admin.System*"
 
-# Visible browser
-dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "ViajantesTurismo.AppHost.Tests.Admin.System*" -- Playwright.LaunchOptions.Headless=false
-
-# Slow motion (500ms between actions)
-dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "ViajantesTurismo.AppHost.Tests.Admin.System*" -- Playwright.LaunchOptions.Headless=false Playwright.LaunchOptions.SlowMo=500
+# Visible browser (HEADED=1 is read by Microsoft.Playwright.Xunit.v3; needs a display)
+HEADED=1 dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-namespace "ViajantesTurismo.AppHost.Tests.Admin.System*"
 
 # Specific test
 dotnet test --project tests/ViajantesTurismo.AppHost.Tests --filter-method "*TourTests.Can_create_view_and_edit_tour"

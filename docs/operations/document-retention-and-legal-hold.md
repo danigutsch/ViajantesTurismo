@@ -148,10 +148,13 @@ page or makes the first decision that reads the count, not at sign-in, so a fres
 
 Register only people who hold the `Admin` role as staff. The directory cannot see roles, and every active member counts. An
 `Operator` or `Reader` registered as staff turns on the second-person requirement, and nobody can satisfy it because only an
-`Admin` holds `document.hold`. To recover, deactivate the member who cannot act. New releases then follow the remaining
-staffing and a sole Admin releases alone. A release already requested keeps its requirement: withdraw it and request a new one.
-A sole Admin can place, request, withdraw and release holds alone, and can deactivate any member except the last; a sole Admin
-cannot obtain a second person's approval, because none exists.
+`Admin` holds `document.hold`. The **Staff** page warns about this above the registration form. To recover, deactivate the
+member who cannot act: every pending release then completes with the sole Admin. The control looks only at the staff active
+now, so a release requested while two or more members were active needs no second person once one member is active. This also
+means an Admin can bypass the control by deactivating the other member. The deactivation is audited in
+`staff.directory_audit`, and the owner accepts the bypass because the company runs with one Admin. A sole Admin can place,
+request, withdraw and release holds alone, and can deactivate any member except the last; a sole Admin cannot obtain a second
+person's approval, because none exists.
 
 - **One active staff member:** the sole Admin places and releases holds alone. A release still requires an opaque reason
   code and writes the full audit trail. A self-approval ban isn't applied because no second person exists. The release
@@ -161,14 +164,10 @@ cannot obtain a second person's approval, because none exists.
   `POST /api/v1/documents/{id}/holds/{holdId}/release/approve`. The proposer's own approval, and an approval by a deactivated
   member, is `409 Conflict` with a `Rejected` `ReleaseHold` audit row and reason code `IndependentApprovalRequired`; the hold
   stays in effect.
-- **A release requested while two or more members were active** keeps that requirement until it is approved, even when the
-  directory later has one active member. A second active member must be registered to approve it, or the request is
-  withdrawn.
 - **Withdrawing a pending request:** the requester, or any other holder of `document.hold`, withdraws it through
   `POST /api/v1/documents/{id}/holds/{holdId}/release/withdraw`. The hold stays in effect. The request row is removed, and
   the `ProposeHoldRelease` and `WithdrawHoldRelease` audit rows keep the record of both steps. A new release can then be
-  requested, and the staffing at that later instant decides whether it needs a second person. A sole remaining member
-  withdraws the old request and releases alone.
+  requested, and the staffing at that later instant decides whether it needs a second person.
 
 A hold is released only in the transaction that also persists the approval and its `ReleaseHold` audit row. If the
 approval or the audit cannot be saved, the transaction rolls back and the hold keeps restraining purge. Existing holds keep

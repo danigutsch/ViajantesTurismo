@@ -11,7 +11,8 @@ For contributor-facing usage guidance, see [../docs/DEVCONTAINERS.md](../docs/DE
 - [Visual Studio Code](https://code.visualstudio.com/) with the
  [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
 - Network access to the container image registries, Dev Container Feature registry,
-  .NET install script and SDK download endpoints (including `dotnetcli.blob.core.windows.net`), `github.com` and
+  `builds.dotnet.microsoft.com` (the only host `scripts/ensure-dotnet-sdk.sh` downloads the SDK metadata and archive
+  from), `github.com` and
   `release-assets.githubusercontent.com` for the pinned SharedKernel source and candidate
   packages, `api.nuget.org`, and OS package feeds used by Dev Container Features
 
