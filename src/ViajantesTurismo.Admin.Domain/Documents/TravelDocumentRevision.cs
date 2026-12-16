@@ -62,6 +62,9 @@ public sealed class TravelDocumentRevision
     /// <summary>Records that staff acknowledged the source or template changes.</summary>
     internal void AcknowledgeChanges() => RequiresManualReview = false;
 
+    /// <summary>Undoes an acknowledgement that belonged to an approval which was then refused.</summary>
+    internal void ReinstateManualReview() => RequiresManualReview = true;
+
     /// <summary>Keeps the bytes of the finalized artifact.</summary>
     internal void KeepArtifact(byte[] content) => _artifactBody = new DocumentArtifactBody(Id, content);
 

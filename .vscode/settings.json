@@ -27,7 +27,7 @@
   // File settings
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
-  "files.eol": "\r\n",
+  "files.eol": "\n",
 
   // Markdown linting
   "markdownlint.config": {

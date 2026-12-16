@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Booking
+@regression
 Feature: Booking Entity Sanitization
 As a domain model
 I want booking data to be automatically sanitized at the entity level

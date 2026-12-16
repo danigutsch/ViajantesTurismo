@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Update Currency
 As a tour operator
 I want to update tour currency independently

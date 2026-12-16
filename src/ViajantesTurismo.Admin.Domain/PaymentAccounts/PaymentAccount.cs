@@ -106,7 +106,7 @@ public sealed class PaymentAccount : IAggregateRoot<Guid>
         {
             return PaymentAccountErrors.Invalid("attestation");
         }
-        if (!IndependentReview.IsSatisfied(staffing, Current.CreatedBy, actorId, CurrentReview is { Outcome: PaymentAccountReviewOutcome.Approved } review ? review.ReviewerId : null, Current.CreatedAt))
+        if (!IndependentReview.IsSatisfied(staffing, Current.CreatedBy, actorId, CurrentReview is { Outcome: PaymentAccountReviewOutcome.Approved } review ? review.ReviewerId : null))
         {
             return PaymentAccountErrors.IndependentReviewRequired();
         }

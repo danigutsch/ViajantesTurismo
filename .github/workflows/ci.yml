@@ -143,19 +143,6 @@ jobs:
         if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs['fast-validation-2_required'] == 'true' && matrix.id == 'fast-validation-2' }}
         run: dotnet restore ViajantesTurismo.slnx --locked-mode
 
-      # The pinned Playwright version uses the Ubuntu 24.04 browser builds on Ubuntu 26.04.
-      - name: Select the Playwright host platform
-        if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs[format('{0}_required', matrix.id)] == 'true' && matrix.id == 'hosted-tests' }}
-        shell: bash
-        run: |
-          . /etc/os-release
-          if [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 26.04 ]]; then
-            case "$(uname -m)" in
-              x86_64) echo "PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64" >> "$GITHUB_ENV" ;;
-              aarch64) echo "PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-arm64" >> "$GITHUB_ENV" ;;
-            esac
-          fi
-
       - name: Stage the pinned WCAG browser engine
         if: ${{ needs.detect-changes.result == 'success' && needs.detect-changes.outputs['hosted-tests_required'] == 'true' && matrix.id == 'hosted-tests' }}
         shell: bash

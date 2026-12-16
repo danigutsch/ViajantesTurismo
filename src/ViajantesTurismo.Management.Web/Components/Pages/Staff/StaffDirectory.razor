@@ -67,7 +67,10 @@ else
     </table>
 
     <h2 id="add-staff-title">Add a staff member</h2>
-    <form novalidate aria-labelledby="add-staff-title" @onsubmit="Register">
+    <p id="add-staff-warning" role="note" class="alert alert-warning" data-staff-role-warning>
+        Only register people who hold the Admin role: the directory cannot check roles, and every active member counts toward the two-person control.
+    </p>
+    <form novalidate aria-labelledby="add-staff-title" aria-describedby="add-staff-warning" @onsubmit="Register">
         <div class="mb-3">
             <label for="staff-subject" class="form-label">Subject identifier</label>
             <input id="staff-subject" class="form-control" required aria-required="true" autocomplete="off"

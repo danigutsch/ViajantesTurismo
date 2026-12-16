@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Customer
+@regression
 Feature: Customer Sanitization
 As a tour operator
 I want customer data to be automatically sanitized

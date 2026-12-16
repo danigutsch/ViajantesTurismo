@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+#requires -Version 7.0
 
 [CmdletBinding()]
 param(
@@ -108,7 +109,7 @@ function Merge-DirectoryWithoutOverwrite {
 $platform = Get-PlatformRid
 $versionParts = $requiredVersion.Split('.')
 $channel = "$($versionParts[0]).$($versionParts[1])"
-$metadataUri = [uri]"https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/$channel/releases.json"
+$metadataUri = [uri]"https://builds.dotnet.microsoft.com/dotnet/release-metadata/$channel/releases.json"
 $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dotnet-sdk-" + [guid]::NewGuid().ToString("N"))
 $metadataPath = Join-Path $tempDir "releases.json"
 $archivePath = Join-Path $tempDir ("dotnet-sdk" + $platform.ArchiveSuffix)
@@ -116,8 +117,24 @@ $payloadPath = Join-Path $tempDir "payload"
 
 New-Item -ItemType Directory -Path $tempDir | Out-Null
 
+function Save-Download {
+    param(
+        [Parameter(Mandatory)]
+        [uri]$Uri,
+        [Parameter(Mandatory)]
+        [string]$OutFile
+    )
+
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $OutFile
+    }
+    catch {
+        throw "Failed to download $($Uri.AbsoluteUri) (host $($Uri.Host)); the SDK bootstrap needs outbound HTTPS to builds.dotnet.microsoft.com. $($_.Exception.Message)"
+    }
+}
+
 try {
-    Invoke-WebRequest -UseBasicParsing -Uri $metadataUri -OutFile $metadataPath
+    Save-Download -Uri $metadataUri -OutFile $metadataPath
     $metadata = Get-Content -Path $metadataPath -Raw | ConvertFrom-Json
     $archiveRecord = $null
 
@@ -161,7 +178,7 @@ try {
         throw "Official release metadata returned an invalid SHA-512 hash."
     }
 
-    Invoke-WebRequest -UseBasicParsing -Uri $archiveUri -OutFile $archivePath
+    Save-Download -Uri $archiveUri -OutFile $archivePath
     $actualHash = (Get-FileHash -Path $archivePath -Algorithm SHA512).Hash
     if (-not $actualHash.Equals($expectedHash, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw "SHA-512 verification failed for .NET SDK $requiredVersion."

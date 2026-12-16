@@ -132,4 +132,10 @@ public static class ResourceNames
     /// The name of the Admin performance smoke test resource.
     /// </summary>
     public const string AdminPerformanceSmoke = "admin-performance-smoke";
+
+    /// <summary>The name of the secret parameter that holds the Admin index-health connection string.</summary>
+    public const string AdminIndexHealthConnectionStringParameter = "admin-index-health-connection-string";
+
+    /// <summary>The name of the secret parameter that holds the Catalog index-health connection string.</summary>
+    public const string CatalogIndexHealthConnectionStringParameter = "catalog-index-health-connection-string";
 }

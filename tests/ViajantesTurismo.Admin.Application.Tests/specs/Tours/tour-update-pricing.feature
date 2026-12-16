@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Update Pricing
 As a tour operator
 I want to update tour pricing components

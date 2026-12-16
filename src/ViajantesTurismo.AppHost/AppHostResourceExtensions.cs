@@ -58,8 +58,6 @@ internal static class AppHostResourceExtensions
     private const string KeycloakBootstrapAdminUsername = "admin";
     private const string LocalHttpAuthorityAllowed = "true";
     private const string DatabaseObservabilityEnabledEnvironmentVariable = "DatabaseObservability__PostgreSqlIndexHealth__Enabled";
-    private const string AdminIndexHealthConnectionStringParameterName = "admin-index-health-connection-string";
-    private const string CatalogIndexHealthConnectionStringParameterName = "catalog-index-health-connection-string";
     private const string AdminIndexHealthConnectionStringEnvironmentVariable = "ConnectionStrings__admin-index-health";
     private const string CatalogIndexHealthConnectionStringEnvironmentVariable = "ConnectionStrings__catalog-index-health";
 
@@ -300,8 +298,8 @@ internal static class AppHostResourceExtensions
         IResourceBuilder<IResourceWithConnectionString> catalogDatabase,
         IResourceBuilder<DotnetProjectResource> databaseInitializer)
     {
-        var adminConnectionString = builder.AddParameter(AdminIndexHealthConnectionStringParameterName, secret: true);
-        var catalogConnectionString = builder.AddParameter(CatalogIndexHealthConnectionStringParameterName, secret: true);
+        var adminConnectionString = builder.AddParameter(ResourceNames.AdminIndexHealthConnectionStringParameter, secret: true);
+        var catalogConnectionString = builder.AddParameter(ResourceNames.CatalogIndexHealthConnectionStringParameter, secret: true);
 
         var resource = builder.AddDevelopmentDotNetProject(
                 ResourceNames.DatabaseObservability,

@@ -11,10 +11,8 @@ internal sealed class StaffDirectoryStore(AdminWriteDbContext dbContext) : IStaf
     public async Task<StaffDirectory?> GetDirectory(CancellationToken ct) => await dbContext.StaffDirectories.SingleOrDefaultAsync(ct);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<StaffTenure>> GetTenures(CancellationToken ct) =>
-        await dbContext.StaffMembers.AsNoTracking()
-            .Select(member => new StaffTenure(member.SubjectId, member.RegisteredAt, member.IsActive ? null : member.DeactivatedAt))
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<string>> GetActiveSubjects(CancellationToken ct) =>
+        await dbContext.StaffMembers.AsNoTracking().Where(member => member.IsActive).Select(member => member.SubjectId).ToListAsync(ct);
 
     /// <inheritdoc />
     public async Task<StaffMember?> GetById(Guid id, CancellationToken ct) =>

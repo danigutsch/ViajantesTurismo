@@ -1,3 +1,7 @@
+@BC:Admin
+@Agg:Booking
+@Entity:Customer
+@regression
 Feature: Booking Customer Entity
 As a domain model
 I want to ensure BookingCustomer entity operations work correctly

@@ -207,6 +207,7 @@ group log records by application resource and severity. Use the owner and EventI
 | `DocumentRetentionLog/1` | Held documents skipped (information) | retention service, count held | Is an active disposition hold preventing expiry? | `logs`, Recent logs | keep |
 | `DocumentRetentionLog/2` | Unattributed entries kept (warning) | retention service, count unattributed | Is document lineage missing for expired entries? | `logs`, Recent warnings and errors | keep |
 | `DocumentOperationTelemetry/10` | Operation completed (information or error) | operation, outcome, server-generated correlation | Which trace and audit entry explain a failed document operation? | `logs`, Recent logs | keep |
+| `MediaObjectReconciliationHostedService/1` | Reconciliation reported missing or orphan objects (warning) | missing count, orphan count | Are stored objects missing or left without a record, with nothing deleted? | `logs`, Recent warnings and errors | keep |
 | `MediaObjectReconciliationService/1` | Orphan deletion failed (warning) | error type | Is a storage failure preventing orphan cleanup? | `logs`, Recent warnings and errors | keep |
 
 Retention events expose service names and aggregate counts. Document lineage and audit data stay

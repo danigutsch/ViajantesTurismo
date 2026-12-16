@@ -1,3 +1,7 @@
+@BC:Admin
+@Agg:Customer
+@VO:AccommodationPreferences
+@regression
 Feature: Accommodation Preferences Validation
 As a system administrator
 I want accommodation preferences to be validated

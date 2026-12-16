@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Sanitization
 As a tour operator
 I want tour data to be automatically sanitized

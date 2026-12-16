@@ -60,6 +60,26 @@ public sealed class DotnetSdkBootstrapTests
         host.ShouldBe("existing host");
         var requests = await File.ReadAllTextAsync(scope.PathFor("web.log"), TestContext.Current.CancellationToken);
         requests.ShouldContain("/Sdk/10.0.303/", StringComparison.Ordinal);
+        requests.ShouldContain("https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json", StringComparison.Ordinal);
+        requests.ShouldNotContain("blob.core.windows.net", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failed_download_names_the_host_and_URL_that_failed(bool powershell)
+    {
+        // Arrange
+        using var scope = new DotnetSdkBootstrapScope(powershell);
+
+        // Act
+        var result = await scope.Run(install: true, TestContext.Current.CancellationToken, failDownloads: true);
+
+        // Assert
+        result.ExitCode.ShouldNotBe(0);
+        result.StandardError.ShouldContain("https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json", StringComparison.Ordinal);
+        result.StandardError.ShouldContain("builds.dotnet.microsoft.com", StringComparison.Ordinal);
+        scope.FileExists("install/sdk/10.0.303/dotnet.dll").ShouldBeFalse();
     }
 
     [UnixFact]

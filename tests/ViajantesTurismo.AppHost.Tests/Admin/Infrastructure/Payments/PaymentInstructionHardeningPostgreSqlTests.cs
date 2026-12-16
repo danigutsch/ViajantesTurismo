@@ -1,15 +1,12 @@
-using SharedKernel.Results;
 using SharedKernel.Testing;
-using ViajantesTurismo.Admin.Application.Payments;
 using ViajantesTurismo.Admin.Contracts.Application;
-using ViajantesTurismo.Admin.Domain.Payments;
 using ViajantesTurismo.Admin.Testing;
 
 namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 
 /// <summary>
-/// Covers the payment-instruction path of two rules: an approval keeps the second-person requirement of the staffing at
-/// creation, and each generated or regenerated revision records the travelers of its booking.
+/// Covers the payment-instruction path of two rules: an approval looks only at the staff active now, and each generated or
+/// regenerated revision records the travelers of its booking.
 /// </summary>
 [Trait(TestTraitNames.CategoryName, SharedKernel.IntegrationTesting.IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, AdminTestTraitValues.PaymentsCapability)]
@@ -17,7 +14,7 @@ namespace ViajantesTurismo.AppHost.Tests.Admin.Infrastructure.Payments;
 public sealed class PaymentInstructionHardeningPostgreSqlTests(PostgreSqlTestServerFixture fixture) : IClassFixture<PostgreSqlTestServerFixture>
 {
     [Fact]
-    public async Task Instructions_created_with_two_active_members_still_need_a_second_person_after_the_other_member_is_deactivated()
+    public async Task Instructions_created_with_two_active_members_are_approved_by_the_sole_member_after_the_other_member_is_deactivated()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -35,12 +32,12 @@ public sealed class PaymentInstructionHardeningPostgreSqlTests(PostgreSqlTestSer
         var approved = await PaymentInstructionDraftScenario.ApproveAsOwner(session, documentId, ct);
 
         // Assert
-        approved.ShouldBe(FinancialErrors.IndependentReviewRequired().ConvertError<Guid>());
+        approved.IsSuccess.ShouldBeTrue();
         var read = await session.Instructions.GetById(documentId, ct);
         var instruction = read.ShouldNotBeNull();
-        instruction.Document.Status.ShouldBe(DocumentStatusDto.DraftGenerated);
-        var audits = await session.ReadInstructionAudits(documentId, ct);
-        audits.ShouldNotContain(item => item.Operation == PaymentInstructionAuditOperation.Approved);
+        instruction.Document.Status.ShouldBe(DocumentStatusDto.Approved);
+        instruction.Approval.SelfApproved.ShouldBeTrue();
+        instruction.Approval.ActiveStaffCount.ShouldBe(1);
     }
 
     [Fact]

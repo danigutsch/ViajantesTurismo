@@ -37,6 +37,23 @@ public sealed class StaffDirectoryTests : BunitContext
     }
 
     [Fact]
+    public void The_registration_form_warns_that_only_admins_may_be_registered()
+    {
+        // Arrange
+        using var scenario = new StaffDirectoryScenario(this);
+
+        // Act
+        var component = Render<StaffDirectory>();
+
+        // Assert
+        component.WaitForAssertion(() => component.Find("form"));
+        var warning = component.Find("[data-staff-role-warning]");
+        warning.TextContent.Trim().ShouldBe(
+            "Only register people who hold the Admin role: the directory cannot check roles, and every active member counts toward the two-person control.");
+        component.Find("form").GetAttribute("aria-describedby").ShouldBe(warning.Id);
+    }
+
+    [Fact]
     public void With_two_members_an_admin_can_deactivate_one()
     {
         // Arrange

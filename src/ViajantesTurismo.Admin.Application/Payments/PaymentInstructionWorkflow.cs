@@ -86,25 +86,14 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             switch (operation)
             {
                 case PaymentInstructionAuditOperation.Approved:
-                    var activeStaff = await staffing.ForDecision(actorId, ct);
-                    var latestReview = await instructions.GetLatestAudit(documentId,
-                        [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
-                    var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
-                        ? review.ActorId : null;
-                    if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer, current.Snapshot.CreatedAt))
+                    var prepared = await PrepareApproval(current, documentId, actorId, audit.Value, now, ct);
+                    if (prepared.IsFailure)
                     {
-                        return FinancialErrors.IndependentReviewRequired().ConvertError<Guid>();
+                        return prepared.ConvertError<int, Guid>();
                     }
-                    activeStaffCount = activeStaff.Count;
-                    if (TravelDocument.CanBeginReview(current.Revision))
-                    {
-                        result = current.Document.Lineage.BeginReview(documentId, audit.Value.At(now));
-                        if (result.IsFailure)
-                        {
-                            return result.ConvertError<Guid>();
-                        }
-                    }
-                    result = current.Document.Approve(documentId, current.Revision.Origin, now, audit.Value);
+                    activeStaffCount = prepared.Value;
+                    // The confirmed approval also acknowledges the changes of a regenerated revision, which the acknowledgement route refuses for payment instructions.
+                    result = current.Document.ApproveAcknowledgingChanges(documentId, current.Revision.Origin, now, audit.Value);
                     break;
                 case PaymentInstructionAuditOperation.Finalized:
                     var approvalDecision = await instructions.GetLatestAudit(documentId,
@@ -157,6 +146,32 @@ public sealed class PaymentInstructionWorkflow(ISender sender, PaymentCommandIde
             await documents.Save(current.Document, ct);
             return Result.Ok(documentId);
         }, ct);
+    }
+
+    /// <summary>
+    /// Checks the independent review rule and starts the review.
+    /// </summary>
+    private async ValueTask<Result<int>> PrepareApproval(PaymentInstructionSources current, Guid documentId, string actorId,
+        DocumentAuditContext audit, DateTimeOffset now, CancellationToken ct)
+    {
+        var activeStaff = await staffing.ForDecision(actorId, ct);
+        var latestReview = await instructions.GetLatestAudit(documentId,
+            [PaymentInstructionAuditOperation.ReviewAccepted, PaymentInstructionAuditOperation.ReviewChangesRequested], ct);
+        var acceptedReviewer = latestReview is { Operation: PaymentInstructionAuditOperation.ReviewAccepted } review && review.Revision == current.Revision.Number
+            ? review.ActorId : null;
+        if (!IndependentReview.IsSatisfied(activeStaff, current.Snapshot.CreatedBy, actorId, acceptedReviewer))
+        {
+            return FinancialErrors.IndependentReviewRequired().ConvertError<int>();
+        }
+        if (TravelDocument.CanBeginReview(current.Revision))
+        {
+            var begun = current.Document.Lineage.BeginReview(documentId, audit.At(now));
+            if (begun.IsFailure)
+            {
+                return begun.ConvertError<int>();
+            }
+        }
+        return Result.Ok(activeStaff.Count);
     }
 
     /// <summary>Records an independent review, which a different active member must accept before approval while two or more staff are active.</summary>

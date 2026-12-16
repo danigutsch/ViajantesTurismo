@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Booking
+@regression
 Feature: Booking Sanitization
 As a tour operator
 I want booking data to be automatically sanitized

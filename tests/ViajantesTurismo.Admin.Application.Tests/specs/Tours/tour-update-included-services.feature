@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Tour
+@regression
 Feature: Tour Update Included Services
 As a tour operator
 I want to update tour included services

@@ -629,6 +629,44 @@ public sealed class PaymentPagesTests : BunitContext
     }
 
     [Theory]
+    [InlineData(1, "The source data changed since the previous revision.")]
+    [InlineData(2, "The template changed since the previous revision.")]
+    [InlineData(3, "The source data and the template changed since the previous revision.")]
+    public void An_instruction_revision_with_pending_source_or_template_changes_says_that_approving_accepts_them(int reasons, string expected)
+    {
+        // Arrange
+        var bookingId = Guid.CreateVersion7();
+        Handler.Instructions = PaymentPageData.InstructionAwaitingChangeAcceptance(bookingId, reasons);
+
+        // Act
+        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
+        page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem());
+
+        // Assert
+        var notice = page.Find("section [role='status'][data-manual-review]");
+        notice.TextContent.ShouldContain(expected, StringComparison.Ordinal);
+        notice.TextContent.ShouldContain("Approving this revision accepts these changes", StringComparison.Ordinal);
+        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Approve summary")
+            .GetAttribute("aria-describedby").ShouldBe(notice.Id);
+    }
+
+    [Fact]
+    public void An_instruction_revision_without_pending_changes_shows_no_change_acceptance_notice()
+    {
+        // Arrange
+        var bookingId = Guid.CreateVersion7();
+        Handler.Instructions = PaymentPageData.InstructionAwaitingChangeAcceptance(bookingId, reasons: 0, requiresManualReview: false);
+
+        // Act
+        var page = Render<Instructions>(parameters => parameters.Add(value => value.BookingId, bookingId));
+        page.WaitForAssertion(() => page.FindAll("section h2").ShouldHaveSingleItem());
+
+        // Assert
+        page.FindAll("[data-manual-review]").ShouldBeEmpty();
+        page.FindAll("button").ShouldHaveSingleItem(button => button.TextContent == "Approve summary").HasAttribute("aria-describedby").ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void An_instruction_revision_that_a_restore_marked_says_it_must_be_regenerated_and_cannot_be_finalized(bool requiresRegeneration)

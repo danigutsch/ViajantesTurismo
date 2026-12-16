@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Booking
+@regression
 Feature: Booking Status Lifecycle
 As a tour operator
 I want to manage booking status transitions

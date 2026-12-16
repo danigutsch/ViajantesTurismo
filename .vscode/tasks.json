@@ -7,7 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/ViajantesTurismo.slnx",
+                "${workspaceFolder}/src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -19,7 +19,7 @@
             "type": "process",
             "args": [
                 "publish",
-                "${workspaceFolder}/ViajantesTurismo.slnx",
+                "${workspaceFolder}/src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -33,7 +33,7 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/ViajantesTurismo.slnx"
+                "${workspaceFolder}/src/ViajantesTurismo.AppHost/ViajantesTurismo.AppHost.csproj"
             ],
             "problemMatcher": "$msCompile"
         }

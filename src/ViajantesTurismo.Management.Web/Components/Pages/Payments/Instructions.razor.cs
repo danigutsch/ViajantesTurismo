@@ -231,6 +231,17 @@ public sealed partial class Instructions : IDisposable
             ? (key, ct) => InstructionsApi.Regenerate(bookingId, id, input, key, ct)
             : (key, ct) => InstructionsApi.Generate(bookingId, input, key, ct), CancellationToken.None));
     }
+    private static bool AwaitsChangeAcknowledgement(GetDocumentDto document) =>
+        document is { RequiresManualReview: true, Status: DocumentStatusDto.DraftGenerated or DocumentStatusDto.InReview or DocumentStatusDto.ChangesRequested };
+
+    private static string ManualReviewReasonText(DocumentManualReviewReasonsDto reasons) => reasons switch
+    {
+        DocumentManualReviewReasonsDto.SourceChanged => "The source data changed since the previous revision.",
+        DocumentManualReviewReasonsDto.TemplateChanged => "The template changed since the previous revision.",
+        DocumentManualReviewReasonsDto.SourceChanged | DocumentManualReviewReasonsDto.TemplateChanged => "The source data and the template changed since the previous revision.",
+        _ => "The source data or the template changed since the previous revision."
+    };
+
     private async Task Confirm()
     {
         if (!_confirmed || _selected is not { } selected || Blocked)

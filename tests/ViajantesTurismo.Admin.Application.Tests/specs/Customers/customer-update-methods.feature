@@ -1,3 +1,6 @@
+@BC:Admin
+@Agg:Customer
+@regression
 Feature: Customer Update Methods
 As a customer management system
 I want to update customer information sections independently

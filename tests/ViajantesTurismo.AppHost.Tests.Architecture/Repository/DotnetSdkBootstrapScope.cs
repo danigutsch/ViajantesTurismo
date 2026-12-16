@@ -41,9 +41,13 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
                 shift
             done
             printf '%s\n' "$url" >> "$FAKE_WEB_LOG"
+            if [[ "${FAKE_WEB_FAIL:-}" == "true" ]]; then
+                echo "curl: (22) The requested URL returned error: 403" >&2
+                exit 22
+            fi
             case "$url" in
-                https://dotnetcli.blob.core.windows.net/*) cp "$FAKE_METADATA_FILE" "$output" ;;
-                https://builds.dotnet.microsoft.com/*) cp "$FAKE_ARCHIVE_FILE" "$output" ;;
+                https://builds.dotnet.microsoft.com/dotnet/release-metadata/*) cp "$FAKE_METADATA_FILE" "$output" ;;
+                https://builds.dotnet.microsoft.com/dotnet/Sdk/*) cp "$FAKE_ARCHIVE_FILE" "$output" ;;
                 *) exit 65 ;;
             esac
             """);
@@ -60,9 +64,10 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
                 param([uri]$Uri, [string]$OutFile, [switch]$UseBasicParsing)
                 $null = $UseBasicParsing
                 Add-Content -Path $env:FAKE_WEB_LOG -Value $Uri.AbsoluteUri
-                if ($Uri.Host -eq "dotnetcli.blob.core.windows.net") {
+                if ($env:FAKE_WEB_FAIL -eq "true") { throw "403 (Forbidden)" }
+                if ($Uri.Host -eq "builds.dotnet.microsoft.com" -and $Uri.AbsolutePath.StartsWith("/dotnet/release-metadata/")) {
                     Copy-Item $env:FAKE_METADATA_FILE $OutFile
-                } elseif ($Uri.Host -eq "builds.dotnet.microsoft.com") {
+                } elseif ($Uri.Host -eq "builds.dotnet.microsoft.com" -and $Uri.AbsolutePath.StartsWith("/dotnet/Sdk/")) {
                     Copy-Item $env:FAKE_ARCHIVE_FILE $OutFile
                 } else { throw "Unexpected URI: $Uri" }
             }
@@ -149,8 +154,8 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
         _workspace.WriteFile("metadata.json", JsonSerializer.Serialize(metadata));
     }
 
-    /// <summary>Runs the bootstrap script with the fake tools first on PATH, optionally installing, and returns its process result.</summary>
-    public async Task<TestProcessResult> Run(bool install, CancellationToken ct, string globalJson = "global.json")
+    /// <summary>Runs the bootstrap script with the fake tools first on PATH, optionally installing or failing every download, and returns its process result.</summary>
+    public async Task<TestProcessResult> Run(bool install, CancellationToken ct, string globalJson = "global.json", bool failDownloads = false)
     {
         var subject = Path.Combine(_repositoryRoot, "scripts", _powershell ? "ensure-dotnet-sdk.ps1" : "ensure-dotnet-sdk.sh");
         var environment = new Dictionary<string, string?>
@@ -163,7 +168,8 @@ internal sealed class DotnetSdkBootstrapScope : IDisposable
             ["BOOTSTRAP_SUBJECT"] = subject,
             ["BOOTSTRAP_GLOBAL_JSON"] = PathFor(globalJson),
             ["BOOTSTRAP_INSTALL_DIR"] = PathFor("install"),
-            ["BOOTSTRAP_INSTALL"] = install ? "true" : "false"
+            ["BOOTSTRAP_INSTALL"] = install ? "true" : "false",
+            ["FAKE_WEB_FAIL"] = failDownloads ? "true" : "false"
         };
         if (_powershell)
         {

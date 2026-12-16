@@ -264,7 +264,22 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
     /// <param name="approvedAt">When the content was approved.</param>
     /// <param name="auditContext">Who approved it.</param>
     /// <returns>A success, or why the revision cannot be approved.</returns>
-    public Result Approve(Guid revisionId, DocumentOrigin currentOrigin, DateTimeOffset approvedAt, DocumentAuditContext auditContext)
+    public Result Approve(Guid revisionId, DocumentOrigin currentOrigin, DateTimeOffset approvedAt, DocumentAuditContext auditContext) =>
+        ApproveRevision(revisionId, currentOrigin, approvedAt, auditContext, acknowledgeChanges: false);
+
+    /// <summary>
+    /// Approves the content under review and, in the same step, acknowledges the source or template changes that a regenerated
+    /// revision carries, so that approval is the one decision on those changes. Nothing changes when the approval is refused.
+    /// </summary>
+    /// <param name="revisionId">The revision.</param>
+    /// <param name="currentOrigin">The source and template as they are now.</param>
+    /// <param name="approvedAt">When the content was approved.</param>
+    /// <param name="auditContext">Who approved and acknowledged it.</param>
+    /// <returns>A success, or why the revision cannot be approved.</returns>
+    public Result ApproveAcknowledgingChanges(Guid revisionId, DocumentOrigin currentOrigin, DateTimeOffset approvedAt, DocumentAuditContext auditContext) =>
+        ApproveRevision(revisionId, currentOrigin, approvedAt, auditContext, acknowledgeChanges: true);
+
+    private Result ApproveRevision(Guid revisionId, DocumentOrigin currentOrigin, DateTimeOffset approvedAt, DocumentAuditContext auditContext, bool acknowledgeChanges)
     {
         ArgumentNullException.ThrowIfNull(currentOrigin);
         ArgumentNullException.ThrowIfNull(auditContext);
@@ -286,10 +301,28 @@ public sealed class TravelDocument : IAggregateRoot<Guid>
             return freshness;
         }
 
-        return facts.RequiresManualReview
-            ? DocumentErrors.ManualReviewRequired()
-            : Lineage.Approve(
-                revisionId, revision.Review.Revision, DocumentReviewLanes.Approval, ReviewedReason, currentOrigin, auditContext.At(approvedAt));
+        var acknowledging = facts.RequiresManualReview && acknowledgeChanges;
+        if (facts.RequiresManualReview && !acknowledging)
+        {
+            return DocumentErrors.ManualReviewRequired();
+        }
+
+        if (acknowledging)
+        {
+            facts.AcknowledgeChanges();
+            _domainEvents.Add(new DocumentChangesAcknowledgedDomainEvent(
+                auditContext.ActorId, auditContext.CorrelationId, revisionId, BookingId, TourId, revision.Number));
+        }
+
+        var approved = Lineage.Approve(
+            revisionId, revision.Review.Revision, DocumentReviewLanes.Approval, ReviewedReason, currentOrigin, auditContext.At(approvedAt));
+        if (approved.IsFailure && acknowledging)
+        {
+            facts.ReinstateManualReview();
+            _domainEvents.RemoveAt(_domainEvents.Count - 1);
+        }
+
+        return approved;
     }
 
     /// <summary>Returns a revision in review, or an approved one, for changes.</summary>
