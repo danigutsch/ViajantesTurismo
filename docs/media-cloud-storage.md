@@ -170,7 +170,8 @@ Current implementation:
 - [S3ObjectStore](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.ObjectStorage.S3/S3ObjectStore.cs)
   (SharedKernel) sends content headers and optional checksum metadata; Put does not assert create-only semantics.
 - [Reconciliation](../src/ViajantesTurismo.Catalog.Application/Media/MediaObjectReconciliationService.cs)
-  compares referenced keys with inventory and supports optional orphan deletion with a grace period.
+  compares referenced keys with inventory and reports orphans. The hosted service runs it report-only and never
+  deletes; the service's optional orphan deletion with a grace period stays disabled until claim/recheck protection exists.
   Its scan is not a cross-store transaction or proof that a concurrent upload is inactive.
 
 ### Field ownership and deliberate duplication

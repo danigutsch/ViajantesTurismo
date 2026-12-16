@@ -7,7 +7,7 @@ Coding standards and conventions for C# development in ViajantesTurismo projects
 ### Language & Framework
 
 - **Target Framework:** .NET 11.0 (`net11.0`)
-- **Language Version:** Preview (latest C# features)
+- **Language Version:** the SDK default for `net11.0` (no `LangVersion` override)
 - **Nullable Reference Types:** Enabled (`<Nullable>enable</Nullable>`)
 - **Implicit Usings:** Enabled (`<ImplicitUsings>enable</ImplicitUsings>`)
 - **Warnings as Errors:** Enabled (`<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`)
@@ -18,7 +18,7 @@ Coding standards and conventions for C# development in ViajantesTurismo projects
 All projects use `.editorconfig` for consistent formatting. Key settings:
 
 - **Indentation:** 4 spaces, no tabs
-- **Line Endings:** CRLF (Windows)
+- **Line Endings:** LF
 - **Max Line Length:** 200 characters
 - **Final Newline:** Required in all files
 
@@ -30,7 +30,7 @@ All projects use `.editorconfig` for consistent formatting. Key settings:
 |-----------------------|----------------------------|--------------------------------------|
 | Namespace             | PascalCase                 | `ViajantesTurismo.Admin.Domain`      |
 | Class, Record, Struct | PascalCase                 | `Tour`, `BookingCustomer`            |
-| Interface             | PascalCase with `I` prefix | `ITourRepository`, `IUnitOfWork`     |
+| Interface             | PascalCase with `I` prefix | `ITourStore`, `IUnitOfWork`          |
 | Method                | PascalCase                 | `Create()`, `UpdateSchedule()`       |
 | Property              | PascalCase                 | `Identifier`, `CurrentCustomerCount` |
 | Public Field          | PascalCase                 | `MaxPrice` (constants)               |
@@ -91,8 +91,8 @@ public sealed record TourCreatedIntegrationEvent(Guid TourId, string Name);
 **Value Objects:** Descriptive noun, often compound
 
 ```csharp
-public sealed record DateRange(DateTime StartDate, DateTime EndDate);
-public sealed record TourPricing(Money BasePrice, Money RoomSupplement, Money BikePrice);
+public sealed record TourScheduleDefinition(DateOnly StartDate, DateOnly EndDate);
+public sealed class TourCapacity : ValueObject { }
 ```
 
 ## File Organization
@@ -131,11 +131,15 @@ types beside the primary type.
 
 ### Expression Bodies
 
-Use for simple properties and lambdas, not for methods or constructors:
+`.editorconfig` prefers expression bodies for properties, indexers, accessors, and lambdas, and block bodies for
+methods, constructors, operators, and local functions. The method and constructor preferences are `silent`, so the
+build does not enforce them; use an expression body for a short method that is one expression and a block body
+otherwise:
 
 ```csharp
-public int AvailableSpots => Capacity.MaxCustomers - CurrentCustomerCount;
-public bool IsFullyBooked => CurrentCustomerCount >= Capacity.MaxCustomers;
+public int AvailableSpots => Capacity.AvailableSpotsAt(CurrentCustomerCount);
+public bool IsFullyBooked => Capacity.IsFullAt(CurrentCustomerCount);
+public bool IsFullAt(int customerCount) => customerCount >= MaxCustomers;
 ```
 
 ### Pattern Matching
@@ -170,13 +174,11 @@ Guard public entry points and fail fast for invalid caller input.
 Guard once at the boundary. Use `Result` for expected business validation.
 
 ```csharp
-public TourCommandHandler(ITourRepository repository, IUnitOfWork unitOfWork)
+public async ValueTask<Result<Guid>> Handle(CreateTourCommand command, CancellationToken ct)
 {
-    ArgumentNullException.ThrowIfNull(repository);
-    ArgumentNullException.ThrowIfNull(unitOfWork);
+    ArgumentNullException.ThrowIfNull(command);
 
-    _repository = repository;
-    _unitOfWork = unitOfWork;
+    // ...
 }
 
 public static string NormalizeIdentifier(string value)
@@ -218,10 +220,15 @@ References:
 
 ### Primary Constructors
 
-Prefer primary constructors for simple classes:
+Prefer primary constructors for simple classes and for injected dependencies:
 
 ```csharp
-public sealed record Money(decimal Amount, Currency Currency);
+public sealed record TourScheduleDefinition(DateOnly StartDate, DateOnly EndDate);
+
+public sealed class CreateTourCommandHandler(ITourStore tourStore, IUnitOfWork unitOfWork)
+    : ICommandHandler<CreateTourCommand, Result<Guid>>
+{
+}
 ```
 
 ### Collection Expressions
@@ -252,8 +259,7 @@ var booking = tour.AddBooking(
 ### Braces
 
 Always use braces for control flow statements (EditorConfig enforces).
-Keep the opening brace on the same line as the declaration or control-flow statement unless
-the local formatter or surrounding code in that file clearly requires a different layout.
+Put the opening brace on a new line (`csharp_new_line_before_open_brace = all`); `dotnet format` enforces it.
 
 ### Type Declarations
 
@@ -286,7 +292,7 @@ and provider-specific failures; do not promise incidental implementation excepti
 /// <summary>Creates a new <see cref="Tour"/> with validation.</summary>
 /// <param name="identifier">Unique business identifier.</param>
 /// <returns>Result containing the tour or validation error.</returns>
-public static Result<Tour> Create(string identifier, string name) { }
+public static Result<Tour> Create(Guid id, TourDefinition definition) { }
 ```
 
 ### Code Comments
@@ -296,13 +302,13 @@ public static Result<Tour> Create(string identifier, string name) { }
 
 ## Immutability
 
-- **Value Objects:** Always immutable (`record` or readonly struct)
+- **Value Objects:** Always immutable: a `record`, a readonly struct, or a sealed class derived from `ValueObject`
 - **Entities:** Mutable via methods returning `Result`; setters stay private (`SKDOM001`)
 - **Collections:** Store as a private `List<T>`, expose as `IReadOnlyCollection<T>`, or `IReadOnlyList<T>` when order matters (`SKDOM002`)
 - **DTOs:** Use `init` and `required` for immutable initialization
 
 ```csharp
-public sealed record Money(decimal Amount, Currency Currency);
+public sealed record TourScheduleDefinition(DateOnly StartDate, DateOnly EndDate);
 
 public sealed partial class Tour : IEntity<Guid>
 {
@@ -331,12 +337,10 @@ for an exception.
 
 ```csharp
 // ✅ Return Result for validation
-public static Result<Tour> Create(string identifier, string name)
-{
-    if (string.IsNullOrWhiteSpace(identifier))
-        return TourErrors.EmptyIdentifier();
-    return new Tour(identifier, name);
-}
+public static Result<PaymentMoney> Create(decimal amount, Currency currency) =>
+    amount >= 0 && decimal.Round(amount, 2) == amount
+        ? Result.Ok(new PaymentMoney(amount, currency))
+        : FinancialErrors.Invalid("amount").ConvertError<PaymentMoney>();
 
 // ✅ Throw for invariant violations
 if (_bookings.Count > Capacity.MaxCustomers)
@@ -733,7 +737,10 @@ var builder = WebApplication.CreateBuilder(args);
 - Use `Span<T>` and `ReadOnlySpan<T>` for stack allocations
 - Use `async`/`await` for I/O-bound operations
 - Don't use `async void` except for event handlers
-- `ConfigureAwait(false)` is NOT needed (InvariantGlobalization enabled)
+- Use `ConfigureAwait(false)` in reusable library code: CA2007 is a warning, and warnings are errors. `.editorconfig`
+  sets CA2007 to `none` for the application and host paths (`Admin.Application`, `Catalog.Application`,
+  `Admin.Infrastructure`, `Admin.Api`, `Catalog.Api`, `Management.Web`, `Public.Web`, `DatabaseInitializer`,
+  `AppHost`) and for `tests/**`, so code there awaits without it
 
 ## Streams, uploads and binary data
 

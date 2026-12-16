@@ -12,7 +12,7 @@ Instructions for files under `src/ViajantesTurismo.AppHost/`.
 - Application resource names must come from `ResourceNames` in `src/ViajantesTurismo.Resources/`.
 - Optional reusable hosting libraries may provide their own resource-name defaults when AppHost does
   not need app-specific names, for example `SharedKernel.Aspire.Hosting.Grafana`.
-- Never hardcode resource name strings inline in AppHost orchestration code.
+- Never hardcode resource name strings inline in AppHost orchestration code; every resource and parameter name comes from `ResourceNames`.
 
 ## Resource declaration order
 
@@ -32,7 +32,9 @@ Declare resources in dependency order:
 ## Health checks and endpoints
 
 - Register `.WithHttpHealthCheck("/health")` for every HTTP project resource.
-- Only frontend web projects should expose external endpoints with `.WithExternalHttpEndpoints()`.
+- Only the frontend web projects (`ResourceNames.WebApp`, `ResourceNames.PublicWebApp`) and the Keycloak identity provider
+  container (`ResourceNames.IdentityProvider`, which browsers must reach for sign-in) expose external endpoints with
+  `.WithExternalHttpEndpoints()`.
 - Backend and infrastructure services should stay internal and use service discovery.
 
 ## Service references and dev tooling

@@ -76,9 +76,10 @@ that CI can combine `actions/setup-dotnet` built-in caching with locked-mode res
 keeps the dependency graph reproducible across pull requests and merge commits while giving
 the cache a stable key source.
 
-Documentation-only changes skip the entire test matrix and the solution build on
+Documentation-only changes do not start the `test-slices` job, `Solution Build`, or `Format` on
 both pull requests and `main` pushes; selection builds only the CI tool. Required `Build and Test` and
-`Quality Gate` still report successful results from validated selection evidence. `Lint` validates
+`Quality Gate` still report successful results from validated selection evidence (`Quality Gate` requires the
+test, build, and format results to be `skipped` in that case). `Lint` validates
 Markdown, links, line endings, and metadata, and secret scanning still runs. Package READMEs, scripts,
 unknown extensions, build inputs, and failed comparisons keep their full validation. Do not use
 trigger-level `paths` or `paths-ignore` filters or commit-message skip annotations for required checks:
@@ -131,14 +132,16 @@ projects.
 
 `.config/sharedkernel-ci.json` lists every test project of the solution in exactly one slice;
 `select` fails when a solution test project is unlisted or listed twice. A slice runs only its
-selected test projects. Keep the five slices; a slice that selects nothing for a change reports
-`<slice>_required=false`, and the matrix skip step reports success without restoring or running it.
+selected test projects. Keep the three slices (`fast-validation-1`, `fast-validation-2`, and `hosted-tests`). When a build-relevant
+change selects no project in a slice, that slice reports `<slice>_required=false` and its matrix row reports
+success without restoring or running it. When the change needs no build at all (`build_required` is `false`,
+for example a documentation-only change), the `test-slices` job does not start.
 
 Fast Validation is split into two fixed execution shards that share setup cost across two runners.
 The `fast-validation-1` slice holds all three HTTP contract projects and generates the Admin,
 Branding, and Catalog OpenAPI artifacts after its build. The `hosted-tests` slice installs the
 Chromium headless shell. On the GitHub-hosted Ubuntu 26.04 image it uses the preinstalled browser
-libraries and sets `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE` to the Ubuntu 24.04 platform. The
+libraries; Playwright 1.65.2 supports Ubuntu 26.04 natively, so no platform override applies. The
 system-dependency install stays enabled for other runner labels. The [timed hosted job] documented
 several minutes downloading extra font packages from the Ubuntu mirror.
 
@@ -175,7 +178,7 @@ must review regenerated locks and follow the canonical
 | Job name | `Quality Gate` |
 | Runner | Repository CI baseline |
 
-The job requires successful change detection, test slices, and solution build. For build-relevant
+The job requires successful change detection, test slices, solution build, and the `Format` job. For build-relevant
 pull requests and merge groups it builds the pinned CI tool from source, downloads the solution
 build evidence and every `ci-test-slice-*-results` artifact, and runs one check:
 
@@ -243,9 +246,11 @@ a recorded portable PDB maps no executable code to it.
 
 The job saves the locked restore output and runs `dotnet ci verify-restore-warnings` on it before the build.
 A high or critical NuGet vulnerability advisory (`NU1903`, `NU1904`) fails the job and names each package and version;
-lower severities and other NuGet warnings stay advisory. Findings covered by an unexpired record in
-`.github/ci-warning-exceptions.json` count as accepted instead. Restore itself is unchanged, so `--locked-mode`
-still rejects drift.
+lower severities and other NuGet warnings stay advisory. Because `Directory.Build.props` sets `TreatWarningsAsErrors`,
+restore itself reports these advisories as errors (see the [NuGet audit policy](../FOSS_COMPLIANCE.md#nuget-audit-policy)),
+and `--locked-mode` still rejects drift. An unexpired record in `.github/ci-warning-exceptions.json` changes only how
+`verify-restore-warnings` classifies a finding in the saved restore log. The file currently holds no records, and the
+repository does not use `NuGetAuditSuppress` or `WarningsNotAsErrors` to pass a restore with an advisory.
 
 ### Warning Summary
 

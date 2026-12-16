@@ -161,7 +161,8 @@ redaction. Npgsql does not enable parameter logging and suppresses its optional 
 
 Provider failure spans can contain immutable exception events that an application processor cannot
 remove after the activity stops. Every supported AppHost profile therefore routes normal
-Aspire-annotated OTLP traffic through the pinned trusted Collector. The Collector removes sensitive
+Aspire-annotated OTLP traffic through the pinned trusted Collector, unless `AppHost:External:Otlp:Endpoint` is set; then the
+external collector must do this sanitizing. The Collector removes sensitive
 resource attributes from traces, logs, and metrics. It also drops all span events, clears status
 descriptions, and removes explicit URL, header, body, query, parameter, identifier, and AWS span
 attributes before forwarding telemetry to the Aspire dashboard or optional backends. Raw

@@ -35,8 +35,8 @@ header, form, body, and stream inputs by the [API request shape policy](API_REQU
 The unversioned API routes are not part of the supported HTTP contract. Browser-facing Management and Public Web routes
 remain unversioned UI routes; typed API clients translate API calls to the versioned service endpoints.
 
-OpenAPI artifacts keep the existing logical boundary files (`tours`, `customers`, `bookings`, `catalog`,
-`public-catalog`, `branding`, and `public-branding`) plus their version-level review documents. A
+OpenAPI artifacts keep the existing logical boundary files (`tours`, `customers`, `bookings`, `documents`, `payment-accounts`,
+`catalog`, `public-catalog`, `branding`, and `public-branding`) plus their version-level review documents. A
 shared process may generate more than one logical `v1` artifact: ADR-040 preserves Branding's
 Branding-only canonical `v1` after Catalog.Api co-hosting rather than merging contract ownership.
 Refresh committed artifacts only when the HTTP contract changes intentionally.

@@ -114,8 +114,9 @@ the image itself changed, a draft or a review answers `412`. See [Changes by
 others](media-accessibility-review.md#changes-by-others). The processing handler fails, and the next delivery of the
 message processes the image as it is then. The variants of a failed delivery stay in the object store, because their
 keys depend only on the image and the processing version and another delivery can already have published them. The
-next delivery writes them again, and `MediaObjectReconciliationHostedService` deletes the ones that no image refers
-to.
+next delivery writes them again, and `MediaObjectReconciliationHostedService` reports the ones that no image refers
+to. It never deletes them: deleting orphans needs claim/recheck protection first (see
+[Media cloud storage](media-cloud-storage.md#order-of-the-open-work)), so unreferenced variants remain until then.
 
 ## Animated images
 

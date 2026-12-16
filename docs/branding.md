@@ -152,9 +152,10 @@ remove action; it has no logo address field.
 
 - `PUT /api/v1/branding/settings/logo` (`BrandingWrite`, `If-Match` required, 428 without it) takes the raw image
   with its content type. The intake checks the declared type against the file signature, refuses SVG and every
-  other type, refuses animated WebP and APNG (400 on `Content`, nothing stored; the check walks the container chunks
-  after the malware scan and before the decode), scans for malware (a hit is 400, an unavailable scanner is 503), decodes within 2048 x 2048 pixels and
-  4,000,000 pixels, and re-encodes to WebP of at most 40 KiB. Metadata is stripped by the re-encode.
+  other type, refuses animated WebP and APNG (400 on `Content`, nothing stored). The order is the size limit with a seekable lease, then
+  a structural check and sanitization of the image (`ImageSanitizer.Sanitize`, which also checks the signature against the declared
+  type and rejects animation), then the malware scan (a hit is 400, an unavailable scanner is 503), then a decode within 2048 x 2048
+  pixels and 4,000,000 pixels with a re-encode to WebP of at most 40 KiB. Metadata is stripped by the re-encode.
 - The result is stored once by lowercase SHA-256 in `branding."BrandingLogos"` and never updated. PostgreSQL checks
   that each blob contains 1 to 40,960 bytes. Concurrent uploads of the same image reuse the row through
   `INSERT ON CONFLICT DO NOTHING`. The logo row, new revision, and outbox entry commit in one transaction.

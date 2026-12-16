@@ -204,15 +204,15 @@ reading drops out once it has stopped advancing for the freshness window.
 
 The initial thresholds reflect the size and dependencies of one batch. The Catalog projection
 reads up to 100 events per batch and normally polls five seconds after a cycle drains. Media
-reconciliation lists references and objects before deleting eligible orphans. Branding
+reconciliation lists references and objects and reports orphans; it never deletes them. Branding
 reclamation runs hourly and deletes up to 128 unreferenced logos per batch. Admin retention
-workers run daily and each persistence batch selects at most 500 candidates. Fifteen minutes
-allows for object-store work and database transactions before investigation.
+workers run daily; each batch selects at most 50 draft candidates, or 500 audit or idempotency
+candidates. Fifteen minutes allows for object-store work and database transactions before investigation.
 
 | Worker | Batch age threshold | First check |
 | --- | --- | --- |
 | `catalog-projections` | 2 minutes | Catalog DB and event store health, then the checkpoint and projection backlog in Catalog Pipeline and Event Store |
-| `catalog-media-object-reconciliation` | 15 minutes | Object-store listing and delete latency, inventory size, then Admin and Catalog dependency health |
+| `catalog-media-object-reconciliation` | 15 minutes | Object-store listing latency, inventory size, then Admin and Catalog dependency health |
 | `branding-logo-reclamation` | 15 minutes | Branding PostgreSQL locks or timeouts, then the reclamation worker log |
 | `admin-document-draft-retention` | 15 minutes | Admin database locks or timeouts on draft retention, then the retention worker log |
 | `admin-document-audit-retention` | 15 minutes | Admin database locks or timeouts on audit retention, then the retention worker log |

@@ -11,7 +11,8 @@ For contributor-facing usage guidance, see [../docs/DEVCONTAINERS.md](../docs/DE
 - [Visual Studio Code](https://code.visualstudio.com/) with the
  [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
 - Network access to the container image registries, Dev Container Feature registry,
-  .NET install script and SDK download endpoints, `github.com` and
+  `builds.dotnet.microsoft.com` (the only host `scripts/ensure-dotnet-sdk.sh` downloads the SDK metadata and archive
+  from), `github.com` and
   `release-assets.githubusercontent.com` for the pinned SharedKernel source and candidate
   packages, `api.nuget.org`, and OS package feeds used by Dev Container Features
 
@@ -29,7 +30,7 @@ Ubuntu 26.04 LTS-based .NET container with the following tools installed via fea
 
 Essential extensions automatically installed:
 
-- **C# Dev Kit** (or ReSharper - see customization below)
+- **C# Dev Kit**
 - **C# Language Support**
 - **.NET Aspire**: For managing distributed applications
 - **Docker Tools**: Container management
@@ -140,18 +141,20 @@ Environment variables are pre-configured in `devcontainer.json`:
 
 ### NuGet Package Cache
 
-The dev container mounts your local NuGet packages folder to avoid re-downloading packages:
+The dev container keeps NuGet packages in a named Docker volume (`viajantesTurismo-nuget-packages`, mounted at
+`/home/vscode/.nuget/packages`), not in your host's NuGet folder, so packages survive a rebuild without re-downloading:
 
-- Windows: `C:\Users\<username>\.nuget\packages` → `/home/vscode/.nuget/packages`
-- Also mounts `.aspnet` folder for ASP.NET settings persistence
+- A second named volume (`viajantesTurismo-aspnet`) persists `/home/vscode/.aspnet`
+- A third (`viajantesTurismo-build-output`) holds the `.build` output
 
 ### Post-Create Script
 
 On first container creation, the `post-create.sh` script automatically:
 
-1. Restores .NET tools
-2. Restores NuGet packages
-3. Builds the solution to verify everything works
+1. Restores NuGet packages (`dotnet restore ViajantesTurismo.slnx --locked-mode`)
+2. Builds the solution to verify everything works (skip with `DEVCONTAINER_VERIFY_BUILD=0`)
+
+The .NET local tools are restored earlier, by `setup-dev.sh`, which `on-create.sh` runs.
 
 Before that happens, `.devcontainer/on-create.sh` verifies the exact SDK pinned in `global.json`.
 When the base image does not already provide it, the script installs that SDK under
@@ -175,7 +178,7 @@ local tools.
 ### Performance Issues on Windows
 
 - Allocate more resources to your container runtime
-- The NuGet package mount significantly improves restore performance
+- The NuGet package volume significantly improves restore performance
 
 ## Working Outside the Container
 

@@ -112,14 +112,14 @@ mitigations that exist in code:
 - Oversize or slow body: a 1 MiB request limit and a 1 MiB `SeekableContent` byte limit, with a 256 KiB memory spool threshold.
 - Malicious or polyglot image: malware scan (a hit is rejected, an unavailable scanner is `503`), decode limits of 2048 x 2048
   pixels and 4,000,000 pixels, and a re-encode to WebP of at most 40 KiB that strips metadata.
-- Animated image: refused by a bounded chunk walk.
+- Animated image: refused by the structural check (`ImageSanitizer.Sanitize` with animation rejected), which runs before the scan on the size-limited lease.
 - Hostile content address on read: the hash is validated with an anchored pattern before the store is read.
 - Browser sniffing of served bytes: `nosniff`, a fixed `image/webp` type, and a content-addressed immutable response.
 
-Residual risks: the animation chunk walk is hand-written parsing that runs before the scan and has a proven fault on a
-hostile length field; there is no Branding wire test over real Kestrel; stored logos are never garbage collected; the logo
-bytes ship in every revision's outbox payload. These are tracked in the I/O hardening epic. See
-[Upload and binary data guidelines](../UPLOAD_AND_BINARY_DATA_GUIDELINES.md) and [Branding](../branding.md#logo).
+Residual risks: the structural check parses the image before the malware scan, bounded by the 1 MiB limit; the logo bytes ship in
+every revision's outbox payload. Real-Kestrel wire tests cover the upload and serving, and hourly reclamation removes stored logos that
+no revision references. See [Upload and binary data guidelines](../UPLOAD_AND_BINARY_DATA_GUIDELINES.md) and
+[Branding](../branding.md#logo).
 
 ## AI-assisted accessibility abuse
 

@@ -50,8 +50,9 @@ Contract test projects also contain OpenAPI document clients that are test-local
 - Do not add Branding operations to Catalog contract clients merely because Catalog.Api hosts
   the target module. Branding keeps its ViajantesTurismo-owned HTTP contract and client boundary.
 - Keep one interface per cohesive API seam. Do not add broad gateway or facade clients just to group unrelated endpoints.
-- Put DTOs and response outcome shapes in `.Contracts.Application` when callers must handle stable API outcomes without
-  knowing HTTP implementation details.
+- Put response outcome shapes with their `I*ApiClient` interface in the owning `.Contracts.Http` project, as
+  [ADR-031](adr/20260702-contract-owned-api-clients.md) decides. DTOs that are not specific to one HTTP client belong in
+  `.Contracts.Application`.
 - Keep contract clients AOT-compatible. Use per-client `JsonSerializerContext` types and pass generated
   `JsonTypeInfo<T>` metadata to HTTP JSON calls.
 - Use source-generation-backed JSON for enum serialization too. Prefer `JsonStringEnumConverter<TEnum>` or
@@ -178,8 +179,9 @@ ordinary HTTP; the architecture analyzer test project guards that rule.
 
 | Family | Clients | Owner | Outcome handling |
 | --- | --- | --- | --- |
-| Admin command and query | `BookingsApiClient`, `CustomersApiClient`, `DocumentsApiClient`, `ToursApiClient`, `BookingPaymentsApiClient`, `PaymentAccountsApiClient`, `PaymentInstructionsApiClient` | `ViajantesTurismo.Admin.Contracts.Http` | Shared `HttpOutcome` |
-| Catalog management and public | `CatalogToursApiClient`, `PublicCatalogApiClient`, `PublicContentApiClient` | `ViajantesTurismo.Catalog.Contracts.Http` | Shared `HttpOutcome` |
+| Admin command and query | `BookingsApiClient`, `CustomersApiClient`, `DocumentsApiClient`, `ToursApiClient`, `BookingPaymentsApiClient`, `PaymentAccountsApiClient`, `PaymentInstructionsApiClient`, `SubjectRequestApiClient`, `StaffDirectoryApiClient` | `ViajantesTurismo.Admin.Contracts.Http` | Shared `HttpOutcome` |
+| Admin operations | `BrandingProjectionRecoveryApiClient`, `DispositionHistoryApiClient`, `DocumentMaintenanceApiClient`, `DocumentMaintenanceControlApiClient`, `MessagingControlApiClient`, `MessagingHealthApiClient` | `ViajantesTurismo.Admin.Contracts.Http` | Shared `HttpOutcome` |
+| Catalog management and public | `CatalogToursApiClient`, `CatalogGalleryEditorApiClient`, `CatalogGalleryOperationsApiClient`, `CatalogInboxOperationsApiClient`, `CatalogPhotoCreditsApiClient`, `PublicCatalogApiClient`, `PublicContentApiClient` | `ViajantesTurismo.Catalog.Contracts.Http` | Shared `HttpOutcome` |
 | Branding | `BrandingManagementClient` | `ViajantesTurismo.Branding.Contracts.Http` | Shared `HttpOutcome`, ETag from the outcome |
 | Media and document streams | Streaming members of the Admin and Catalog clients | Same projects as above | Owned async-disposable response; not wrapped in a buffered outcome |
 | Identity provider | Keycloak token exchange in `KeycloakAudienceTokenExchangeHandler` | `ViajantesTurismo.Management.Web` | Not migrated: the identity library owns the token response and error model, and the handler is an HTTP pipeline step, not a contract client |

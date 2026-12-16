@@ -14,7 +14,7 @@ management, customer relationship management, and booking lifecycle.
 - **Tour Operations Management** — Define and maintain cycling tour offerings with schedules, pricing, and capacity
 - **Customer Relationship Management** — Maintain comprehensive customer profiles and preferences
 - **Booking Lifecycle** — Handle reservations from creation through confirmation, payment, and completion
-- **Payment Tracking** — Record and track payments against bookings
+- **Payment Tracking** — Run the approved financial workflow (schedules, receipts, allocations, refunds) of each booking
 
 ## Bounded Context Map
 
@@ -31,6 +31,12 @@ None (Admin is a core context)
 ### Integration Events Published
 
 - `AdminTourCreatedIntegrationEvent` — durable Catalog draft creation.
+- `AdminTourRetiredIntegrationEvent` — durable Catalog withdrawal of a retired tour.
+
+### Integration Events Consumed
+
+- `CatalogTourRetirementAppliedIntegrationEvent` — Catalog confirms the withdrawal; the Admin worker records it on the tour.
+- `BrandingSettingsChangedIntegrationEvent` — the Admin worker applies the Branding settings to its local projection.
 
 The [generated event and message flow map](../architecture/generated-event-message-flow-map.md) is the
 current source-derived contract, producer, consumer, and handler inventory. Future event families stay
@@ -44,8 +50,8 @@ For detailed aggregate documentation (invariants, commands, events), see
 **Tour Aggregate:**
 
 - Root: `Tour`
-- Entities: `Booking`, `Payment`, `BookingCustomer`
-- Value Objects: `DateRange`, `TourPricing`, `TourCapacity`, `Discount`
+- Entities: `Booking`, `BookingCustomer`, and the protected `BookingFinancialHistory` of each booking
+- Value Objects: `TourSchedule`, `TourPricing`, `TourCapacity`, `Discount`
 
 **Customer Aggregate:**
 

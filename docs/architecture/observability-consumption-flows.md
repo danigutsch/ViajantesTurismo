@@ -35,7 +35,8 @@ flowchart LR
 
 Service defaults register shared ActivitySource and Meter names for application services. The
 database initializer registers its ActivitySource explicitly because it owns the worker span.
-For every supported AppHost profile, the repository-owned Collector forwarding contract routes
+For every supported AppHost profile except one with `AppHost:External:Otlp:Endpoint` set (the external collector
+must then do the sanitizing), the repository-owned Collector forwarding contract routes
 compatible Aspire-annotated resources through the Collector. The Collector removes span events and
 sensitive trace fields before the dashboard or optional backends receive them; it does not intercept
 manually constructed direct exporters.

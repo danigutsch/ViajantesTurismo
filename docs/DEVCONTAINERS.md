@@ -30,7 +30,8 @@ The current lifecycle flow is:
 
 1. `onCreateCommand` runs `.devcontainer/on-create.sh`, which installs the pinned SDK and runs
    `setup-dev.sh` to stage the pinned SharedKernel candidate
-2. `postCreateCommand` runs `.devcontainer/post-create.sh`
+   and restore the local .NET tools
+2. `postCreateCommand` runs `.devcontainer/post-create.sh`, which restores the solution's NuGet packages and builds it
 3. `postStartCommand` runs `.devcontainer/post-start.sh`, which trusts the development certificate
 
 `Directory.Build.props` moves `bin` and `obj` to `.build` when `REMOTE_CONTAINERS` is `true`. Builds that run with a
@@ -62,12 +63,16 @@ Use this documented path when working locally with Visual Studio Code.
 - Visual Studio Code
 - Dev Containers extension
 - A Docker-compatible container runtime available to the Dev Containers extension
-- Network access to `mcr.microsoft.com`, `ghcr.io`, `dot.net`, `builds.dotnet.microsoft.com`,
-  `github.com` and `release-assets.githubusercontent.com` (the pinned SharedKernel source and
+- Network access to `mcr.microsoft.com`, `ghcr.io`, `builds.dotnet.microsoft.com` (the SDK release metadata and
+  archive that `scripts/ensure-dotnet-sdk.sh` downloads, nothing else), `github.com` and
+  `release-assets.githubusercontent.com` (the pinned SharedKernel source and
   candidate packages), `api.nuget.org`, and the Ubuntu and Microsoft package feeds used by Dev
   Container Features; the smoke validation below also downloads its Dev Container CLI from
   `nodejs.org` and `registry.npmjs.org`
 - Enough local resources to satisfy the requested devcontainer host requirements
+
+The repository does not define a network allowlist (no firewall or proxy configuration exists in `.devcontainer/`); the list above
+is what a restricted network has to permit.
 
 ### Open the repository in the container
 

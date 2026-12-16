@@ -3,7 +3,7 @@
 Owner: repository maintainers. Scope: helper classes that live outside xUnit test classes (as SKTEST004
 requires), plus the shared test-support projects under `tests/`. Update this page when a helper gains
 or loses callers, or when a consolidation is accepted or rejected. Entries are curated; caller counts
-are the number of C# files under `tests/` that reference the type, checked with `grep -rlw`.
+are the number of C# files under `tests/` that reference the type, checked with `git grep -lw <name> -- 'tests/**/*.cs' | wc -l`.
 
 See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 
@@ -28,20 +28,19 @@ See [Test guidelines](../TEST_GUIDELINES.md) for how tests use these helpers.
 
 | Helper | Location | Callers | Classification |
 | --- | --- | --- | --- |
-| `AspireTestApplication` | SharedKernel package | 8 | Shared library (already consumed, not copied) |
+| `AspireTestApplication` | SharedKernel package | 11 | Shared library (already consumed, not copied) |
 | `PostgreSqlPublicSchemaReset` | SharedKernel package | 3 | Shared library (already consumed, not copied) |
 | `PostgreSqlTestDatabasePool` | `PandaBear.SharedKernel.Npgsql.Testing` package | wrapped by `PostgreSqlTestServerFixture` | Shared library (already consumed) |
-| `FakeTimeProvider` | `tests/ViajantesTurismo.Admin.Testing/Fakes` | 21 | Project-level reusable. Adds `AutoAdvance` and `ReadCount` beyond a plain fixed clock |
-| `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 36, 23, 13 | Project-level reusable. They implement Admin application ports |
+| `FakeTimeProvider` | `tests/ViajantesTurismo.Admin.Testing/Fakes` | 72 | Project-level reusable. Adds `AutoAdvance` and `ReadCount` beyond a plain fixed clock |
+| `FakeUnitOfWork`, `FakeCustomerStore`, `FakeTourStore` | `Admin.Testing/Fakes` | 81, 40, 41 | Project-level reusable. They implement Admin application ports |
 | `ThrowingUnitOfWork` | `Admin.Testing/Fakes` | 3 | Project-level reusable. Admin port, few callers |
 | `FakeBrandingProjectionStore`, `FakeBrandingRecoveryActionStore` | `Admin.Testing/Fakes` | Admin unit and API suites | Project-level reusable. Admin Branding projection ports |
 | `InMemorySubjectRequestCaseStore`, `InMemorySubjectRecordStore`, `SubjectRequestTestData` | `Admin.Testing` | Admin unit and API suites | Project-level reusable. Data-subject request ports and synthetic cases |
-| `EntityBuilders`, `DtoBuilders`, `BookingTestHelpers` | `Admin.Testing` | 46, 15, 20 | Project-level reusable. Domain-specific sample data |
-| `ApiTestExtensions`, `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper`, `PricingHelper` | `Admin.Testing/Integration/Helpers` | shared by Admin API, hosted and UI suites | Project-level reusable. Admin API surface only |
-| `DocumentNoStoreHeaders` | `Admin.Testing` | 5 | Project-level reusable |
-| `HostedTestFixture` | `AppHost.Tests/Infrastructure` | 22 | Project-level reusable inside `AppHost.Tests` |
-| `PostgreSqlTestServerFixture` and `PostgreSqlTestServerFixtureTestQueries` | `AppHost.Tests/Infrastructure` | 28 | Project-level reusable. Depends on `HostedTestFixture`, so it stays in this repository |
-| `HostedTestCleanup` | `AppHost.Tests/Infrastructure` | 8 | Local-only to `AppHost.Tests` |
+| `EntityBuilders`, `DtoBuilders`, `BookingTestHelpers` | `Admin.Testing` | 99, 51, 45 | Project-level reusable. Domain-specific sample data |
+| `ApiTestExtensions`, `ToursApiHelper`, `BookingsApiHelper`, `CustomersApiHelper`, `PricingHelper` | `Admin.Testing/Integration/Helpers` | defined in `Admin.Testing`; no other C# file under `tests/` references them today | Project-level reusable by design. Admin API surface only |
+| `DocumentNoStoreHeaders` | `Admin.Testing` | 10 | Project-level reusable |
+| `HostedTestFixture` | `AppHost.Tests/Infrastructure` | 69 | Project-level reusable inside `AppHost.Tests` |
+| `PostgreSqlTestServerFixture` and `PostgreSqlTestServerFixtureTestQueries` | `AppHost.Tests/Infrastructure` | 88, 3 | Project-level reusable. Depends on `HostedTestFixture`, so it stays in this repository |
 | `Catalog.Testing` stores and `CatalogApiTestHost` | `tests/ViajantesTurismo.Catalog.Testing/Infrastructure` | shared by Catalog unit, API and behavior suites | Project-level reusable. Catalog ports only |
 | `TestImageTextGenerator` | `PandaBear.SharedKernel.Testing.AI` | Catalog unit and API suites | Shared fixed-result and request-capture fake |
 | `GatedChunkContent`, `SlowUpload`, `RawHttpUpload` and related wire probes | `tests/ViajantesTurismo.UploadWire.Testing` | shared by upload wire tests | Project-level reusable. Upload wire behavior only |

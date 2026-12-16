@@ -91,10 +91,11 @@ Required order for an uploaded file:
 
 Exception rule: bounded header-only parsing that runs before the scan must be documented as an exception at the call site and
 in this page, and must stay bounded by the already limited upload size. The signature peek is the standing exception, because
-it reads a fixed 12 bytes and decodes nothing.
+it reads a fixed 12 bytes and decodes nothing. The Branding and Catalog container walks, described next, are the second.
 
 Branding and Catalog scan the original payload before decoding and persistence. Both currently walk the container before
-the scan. Branding calls `ImageSanitizer.Sanitize` in `BrandingLogoIntake.CheckStructure`. Catalog calls
+the scan. Branding's order is the size limit with a seekable lease, the structural check and sanitization, the scan, then the
+re-encode; it calls `ImageSanitizer.Sanitize` in `BrandingLogoIntake.CheckStructure`. Catalog calls
 `ImageSanitizer.SanitizeInPlace` on a separate copy in `MediaImageUploadIntake`. Moving these walks after scan approval
 remains part of the intake hardening.
 
@@ -225,8 +226,8 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
 
 - Prove transport behavior over real Kestrel with `tests/ViajantesTurismo.UploadWire.Testing`, not TestServer. TestServer is not
   evidence of buffering, disconnect, or data-rate behavior.
-- Helpers: `LoopbackKestrel` (random loopback port), `GatedChunkContent` and `SlowUpload` (chunks held until the test releases
-  them), `RawHttpUpload` (declare a length, send a prefix, abort the connection), `RawChunkedHttpUpload` (send a chunked body
+- Helpers: `KestrelTestHost` from the SharedKernel testing package (real loopback socket), `GatedChunkContent` and `SlowUpload` (chunks held until the test
+  releases them), `RawHttpUpload` (declare a length, send a prefix, abort the connection), `RawChunkedHttpUpload` (send a chunked body
   step by step and read the answer to a rejected body, which `HttpClient` reports as a broken pipe), `MultipartPayload`,
   `ScanRecorder` and `RecordedScan` (the exact bytes the scanner saw), `RequestLifetimeProbe` with `RequestProbeStartupFilter`
   (token firing and read sizes), and `WireTimeout` (the failure bound for waits).
@@ -238,8 +239,8 @@ The Branding intake bounds the body through the endpoint limit and the `Seekable
 
 - The browser may report an empty content type for a file; the server must not depend on it, and the client may use the extension
   only as a hint (project policy). The Branding server rejects an undeclared or unlisted type.
-- Pass a real `CancellationToken` tied to the component lifetime to the upload call. `Branding.razor` passes
-  `CancellationToken.None` today, which leaves a navigated-away upload running; this is a known gap.
+- Pass a real `CancellationToken` tied to the component lifetime to the upload call. `Branding.razor` passes its
+  component-lifetime token to the logo upload and removal, so a navigated-away upload is cancelled.
 - `IBrowserFile.OpenReadStream(maxAllowedSize)` throws `IOException` when the file is larger than the limit. `Branding.razor` catches
   `IOException` for that case and `InvalidOperationException` for the rest; catch the specific exceptions, not `Exception`.
 - Dispose the stream with `await using`, and keep the client limit equal to the server limit (1 MiB for the logo). The client limit

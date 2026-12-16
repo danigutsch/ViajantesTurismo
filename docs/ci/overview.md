@@ -14,14 +14,15 @@ The main CI workflow runs on:
 - pull requests targeting `main`
 - pushes to `main`
 - merge queue checks (`merge_group`)
+- a nightly `schedule` (03:17 UTC), which selects every test project
 - `workflow_dispatch`
 
 The workflow-level concurrency policy cancels stale runs for non-`main` refs while
 preserving in-flight `main` runs. This keeps pull request iteration responsive without
 interrupting post-merge validation on the protected branch.
 
-Dependabot version updates now cover GitHub Actions, Dev Container Features, and NuGet
-dependencies. See [Governance](governance.md#dependabot-configuration) for the
+Dependabot version updates cover four ecosystems: GitHub Actions, the .NET SDK pin (all updates ignored), NuGet
+packages, and Dev Container Features. See [Governance](governance.md#dependabot-configuration) for the
 current schedules and grouping rules.
 
 ## Documentation map

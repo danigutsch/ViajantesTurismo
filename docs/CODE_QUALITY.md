@@ -279,8 +279,9 @@ See [quality gates](ci/quality-gates.md) for the complexity limit, coverage poli
 - `Directory.Build.props` owns analyzer package references and build enforcement switches
   (`TreatWarningsAsErrors`, `CodeAnalysisTreatWarningsAsErrors`, `EnforceCodeStyleInBuild`,
   `AnalysisLevel=latest`, `AnalysisMode=All`), not diagnostic-specific suppressions.
-- Project and props files carry no `NoWarn` entries; `tests/Directory.Build.props` holds only the
-  test analyzer package references.
+- Project and props files carry no `NoWarn` entries; `tests/Directory.Build.props` holds the
+  test analyzer and xUnit package references, the Microsoft.Testing.Platform runner settings, and the shared
+  `testconfig.json` and `xunit.runner.json` copies.
 - Generated files, migrations, code-generation fixtures, and analyzer test fixtures are configured
   separately from hand-written source policy.
 - Repository-owned analyzer descriptors stay at `warning`; warnings-as-errors makes them blocking.
@@ -493,7 +494,11 @@ dotnet docs verify --config docs/architecture/generated-diagrams.json
 dotnet docs check --config docs/architecture/documentation-conformance.json
 ```
 
-The opencode `lint` command runs every check above in order, and `lint-fix` formats the shell scripts
+The opencode `lint` command runs a subset of the CI Lint checks (shellcheck, text encoding, line endings, JSON, links,
+references, Gherkin, generated-diagram verification, documentation conformance, and markdownlint); it omits
+`verify-dependabot`, `verify-msbuild-overrides`, `verify`, `verify-test-taxonomy`, and the table-of-contents and
+mediator-topology checks, so use the list in
+[artifacts and local reproduction](ci/artifacts-and-local-reproduction.md#lint-job) for the full set. `lint-fix` formats the shell scripts
 and Markdown and regenerates the architecture diagrams with
 `dotnet docs generate --config docs/architecture/generated-diagrams.json`.
 

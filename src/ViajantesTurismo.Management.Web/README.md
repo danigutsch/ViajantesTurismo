@@ -16,7 +16,7 @@ and real-time updates using Blazor Server components.
     - Create bookings with room type selection and bike preferences
     - Apply discounts (percentage or absolute amount)
     - Real-time price calculation display
-    - Record payments with multiple payment methods
+    - Run the booking financial workflow (payment schedules, receipts, allocations, refunds) on the payment pages
     - Update booking details (room, bikes, companion, discount)
     - Domain operations: Confirm, Cancel, Complete
 - **Validation**: Client and server-side validation with field-level error display
@@ -119,11 +119,12 @@ Use this checklist when reviewing `Management.Web` changes:
 
 ## Dependencies
 
-- **ViajantesTurismo.Admin.Api**: Backend API
 - **ViajantesTurismo.Admin.Contracts.Application**: Shared Admin DTOs
 - **ViajantesTurismo.Admin.Contracts.Http**: Admin typed HTTP clients
 - **ViajantesTurismo.Catalog.Contracts.Application**: Shared Catalog DTOs
 - **ViajantesTurismo.Catalog.Contracts.Http**: Catalog typed HTTP clients
+- **ViajantesTurismo.Branding.Contracts.Http**: Branding typed HTTP client
+- **ViajantesTurismo.Management.Security**: Security database and sign-in state
 - **ViajantesTurismo.Resources**: Shared resource names
 - **ViajantesTurismo.ServiceDefaults**: Service discovery and defaults
 - **Redis**: Output caching

@@ -12,14 +12,15 @@ scanning remain independent gates. `.editorconfig` owns scoped severity policy.
 
 Cyclomatic complexity is limited by `CA1502`: `CodeMetricsConfig.txt` sets the threshold (50) and
 `.editorconfig` enables the rule as a warning, so an over-limit method fails the build. A method above the
-limit needs a path-scoped `.editorconfig` exception that names its owner and removal condition;
-`BookingFinancialHistory.Persistence.cs` has the only one. Lower the threshold as exceptions are
-refactored; never raise it.
+limit has no path-scoped `.editorconfig` exception today: `CA1502` applies to every project without a
+path exception. Refactor the method; never raise the threshold.
 
 ## Production code metrics
 
 The required Solution Build job measures every tracked C# project under `src/` and `scripts/` after locked restore.
-It builds the SharedKernel metrics CLI from the immutable source revision in the workflow. The application owns the
+It builds the SharedKernel metrics CLI from the immutable source revision in the workflow. That revision is a
+documented third SharedKernel pin, separate from the package pin and the shared-workflow SHA (see
+[Governance](governance.md#dependabot-configuration)); move it deliberately and review the metrics output. The application owns the
 [targets and per-symbol allowances](../../.config/code-metrics/) and [project selection](../../scripts/check-code-metrics.sh).
 The complete per-project reports and failing measurements are in the `code-metrics` artifact for seven days.
 
@@ -65,16 +66,16 @@ silently discarded. Resolve instrumentation or add appropriate direct tests; do 
 with broader exclusions.
 
 The `Quality Gate` CI job downloads selected test-slice artifacts and runs without secrets,
-including on fork pull requests. Failed selection or tests fail the aggregate first. A locked
-restore and Release build of the full solution also cover benchmarks outside test
-dependency graphs. Each test project writes its Cobertura report into its own `results/<Project>/`
+including on fork pull requests. Failed selection, tests, build, or format fail the aggregate first.
+The separate `Solution Build` job runs a locked restore and Release build of the full solution, which also covers
+benchmarks outside test dependency graphs. Each test project writes its Cobertura report into its own `results/<Project>/`
 directory. ReportGenerator 5.6.1 merges the reports into HTML for local inspection.
 
 ## Changed-code policy
 
 Pull requests and merge groups require at least **90% combined coverage of changed executable
-lines and conditions**. This is not a whole-repository 90% threshold. Full runs publish coverage
-trends; selected slices do not represent repository-wide trends.
+lines and conditions**. This is not a whole-repository 90% threshold. CI publishes no coverage trend, and
+selected slices do not represent repository-wide coverage.
 
 `dotnet ci coverage verify` reads `.config/sharedkernel-ci.json`: `coverage.thresholdPercent` (90),
 the `coverage.include` patterns (`src/*.cs`, `src/*.razor`), and the `coverage.exclude` patterns

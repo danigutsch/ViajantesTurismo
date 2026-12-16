@@ -22,6 +22,8 @@ This file overrides root guidance where test-specific behavior is needed.
 - Use Arrange/Act/Assert structure in test methods.
 - Keep Arrange, Act, and Assert phases explicit in maintained tests. Do not collapse Act and Assert into
   one comment when the observable action is distinct from the verification.
+- Exception: a bUnit render test may omit the `// Arrange` comment when rendering the component is the
+  arrangement; it still keeps explicit `// Act` and `// Assert` phases.
 - Tag new maintained tests with the relevant repository traits for category, capability, scope, or area.
 - Before implementing multi-step logic that is **not** the core behavior under test,
   always look for an existing helper method or helper class first.

@@ -98,11 +98,12 @@ Current AppHost rules:
 - Infrastructure resources are declared before services.
 - Service-specific references and startup dependencies are shown in the generated graph above; do not
   maintain a second edge list here.
-- `Catalog.IntegrationEventWorker` reads Admin transport rows and writes Catalog idempotency/event-store state.
-- `Admin.IntegrationEventWorker` reads Catalog-database transport rows for consumer `admin` and writes only the
-  Admin `branding_projection` schema.
+- `Catalog.IntegrationEventWorker` reads Admin transport rows and writes Catalog idempotency/event-store state. It
+  also processes stored media originals into public variants in object storage and the Catalog database.
+- `Admin.IntegrationEventWorker` reads Catalog-database transport rows for consumer `admin`. It writes the Admin
+  `branding_projection` schema and records the Catalog acknowledgement of a tour retirement on the Admin tour.
 - The Admin-only profile also runs Catalog API and `Admin.IntegrationEventWorker` so the Admin Branding
-  projection is populated.
+  projection is populated and tour retirements complete.
 - Each worker host belongs to one bounded context and runs only that context's consumers and background
   services; `WorkerOwnershipTests` rejects a worker without an owning context or with another context's
   project references. Current consumers and owners:
@@ -113,7 +114,10 @@ Current AppHost rules:
   | `MediaImageOriginalStoredIntegrationHandler` | Catalog | `Catalog.IntegrationEventWorker` |
   | `CatalogProjectionHostedService` | Catalog | `Catalog.IntegrationEventWorker` |
   | `MediaObjectReconciliationHostedService` | Catalog | `Catalog.IntegrationEventWorker` |
+  | `AdminTourRetiredIntegrationHandler` (transport consumer `catalog`) | Catalog | `Catalog.IntegrationEventWorker` |
+  | `CatalogGalleryPlacementQueuedHandler` | Catalog | `Catalog.IntegrationEventWorker` |
   | `BrandingSettingsChangedIntegrationHandler` (transport consumer `admin`) | Admin | `Admin.IntegrationEventWorker` |
+  | `CatalogTourRetirementAppliedIntegrationHandler` (transport consumer `admin`) | Admin | `Admin.IntegrationEventWorker` |
 
 - API services stay internal; web frontends expose external HTTP endpoints.
 - ClamAV stays private on TCP; Admin API, Catalog API, and `Catalog.IntegrationEventWorker` receive its

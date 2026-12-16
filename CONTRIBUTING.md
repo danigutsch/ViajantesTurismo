@@ -8,7 +8,8 @@ vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 1. Install local tooling with `./setup-dev.ps1` on Windows or `bash ./setup-dev.sh` on Unix.
    Treat `README.md` as the canonical tooling inventory for required local tools,
    optional local tools, CI-only tools, and devcontainer-provided tools.
-2. Agents should always work from repository-local Git worktrees under `.worktrees/`; that directory is ignored and only meant for local workspace management.
+2. Agents should always work from repository-local Git worktrees under `.worktrees/` or, when the Claude Code tooling
+   creates them, `.claude/worktrees/`; both are ignored and only meant for local workspace management.
 3. Read the nearest applicable `AGENTS.md` file before making changes; repository customization guidance lives in the `AGENTS.md` hierarchy.
 4. Keep repository guidance in the `AGENTS.md` hierarchy. Do not add parallel guidance files such as `.github/copilot-instructions.md` or
    `.github/instructions/*.instructions.md` unless a clear scoped need cannot be expressed there.
@@ -134,10 +135,16 @@ Run the checks relevant to your changes:
   dotnet repo verify-links --root .
   dotnet repo verify-references --root .
   dotnet repo verify-gherkin --root .
+  dotnet repo verify-dependabot --root .
   dotnet repo verify-msbuild-overrides --root .
   dotnet repo verify --root .
+  dotnet repo verify-test-taxonomy --root .
   dotnet docs verify --config docs/architecture/generated-diagrams.json
+  dotnet docs verify --config docs/generated-tables-of-contents.json
   dotnet docs check --config docs/architecture/documentation-conformance.json
+  dotnet restore src/ViajantesTurismo.Admin.Api --locked-mode
+  dotnet build src/ViajantesTurismo.Admin.Api -c Release --no-restore -p:GenerateMediatorTopology=true
+  dotnet docs verify --config docs/architecture/mediator-topology.json
   ```
 
 - Documentation links: `dotnet repo verify-links --root .` for focused local relative

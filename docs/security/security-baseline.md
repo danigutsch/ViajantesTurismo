@@ -57,6 +57,18 @@ Management Web admits only an authenticated user who holds a staff role: `Admin`
 endpoints narrow access further by role. A signed-in user without a staff role receives `403` and can still post
 the antiforgery-protected sign-out. The layout shows a **Sign out** control on every page.
 
+### Staff members must be Admins
+
+Register only people who hold the `Admin` role in the **Staff** directory. The directory cannot see roles, and every
+active member counts toward the two-person controls for payments, document hold release and erasure approval. An
+`Operator` or `Reader` registered as staff turns the control on with nobody able to satisfy it. The **Staff** page warns
+about this above the registration form. Recovery: deactivate the member who cannot act, and everything pending then
+completes with the sole Admin. The controls look only at the staff active now, so an Admin can also bypass them by
+deactivating the other member. The deactivation is audited, and the owner accepts this because the company runs with one
+Admin. The initial member is registered when an Admin opens the **Staff** page or makes the first decision that reads
+the count, not at sign-in. A sole Admin can deactivate any member except the last and cannot obtain an independent
+review.
+
 ## Browser session and API tokens
 
 [ADR-049](../adr/20260711-provider-neutral-oidc-bff-authorization.md) decides the backend-for-frontend model. Its
@@ -242,7 +254,8 @@ rejection.
   types state `[redacted]` in place of it.
 - Rotation lists the previous key under `VerificationKeys`.
 - The control stops a file forged or altered without the key. An Admin who can also read the secret is
-  outside it; the second-member review of the replay summary covers that case as procedure.
+  outside it. With one Admin no second-member review of the replay summary exists, so that residual risk is accepted
+  until a second Admin is registered.
 
 See [Operator surface](../operations/document-retention-and-legal-hold.md#operator-surface).
 

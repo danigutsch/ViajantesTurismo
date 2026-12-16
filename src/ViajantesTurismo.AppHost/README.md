@@ -33,9 +33,10 @@ hardcode resource name strings in AppHost orchestration code.
 ## Container Images
 
 Infrastructure and companion tooling images are pinned by tag and digest to keep local runs
-reproducible. Core AppHost resource pins live in `AppHostResourceExtensions.cs`. Optional Grafana
-LGTM stack pins live in `SharedKernel.Aspire.Hosting.Grafana` so the local backend wiring can be
-reused by AppHosts without putting exporter choices into runtime observability packages.
+reproducible. The Keycloak, PgWeb and RedisInsight pins live in `AppHostResourceExtensions.cs`. The PostgreSQL and
+Redis pins (`PostgresContainerImageTags`, `RedisContainerImageTags`) come from the `SharedKernel.Aspire.Hosting` package, and
+the ClamAV, OpenTelemetry Collector and optional Grafana LGTM stack pins come from their SharedKernel hosting packages, so the
+local wiring can be reused by AppHosts without putting exporter choices into runtime observability packages.
 
 Do not commit placeholder digests. `WithImageSHA256(...)` must contain the verified 64-character
 digest without the `sha256:` prefix. The `SKASPIRE001` code fix may temporarily insert uncompilable
@@ -231,8 +232,8 @@ This repository pins `aspire.cli` in `.config/dotnet-tools.json`, so `dotnet too
 the reproducible command for contributors and CI. A global/script installation exposes `aspire`
 directly on `PATH`.
 
-Local credentials are fixed development values; see
-[Fixed local development credentials](#fixed-local-development-credentials).
+The two sign-in passwords for the local conformance users are fixed development values; every other local credential is
+generated. See [Fixed local development credentials](#fixed-local-development-credentials).
 
 The Aspire dashboard URL is printed when the AppHost starts. Use it to inspect services, logs,
 traces, metrics, endpoints, and health status.
@@ -279,7 +280,7 @@ Catalog and Branding remain in place. Invalid counts fail during AppHost model c
 The replicas spend one visitor admission allowance from the Redis `cache` resource, which Catalog
 also uses for its public-read allowance; see
 [shared visitor quotas](../../docs/operations/public-visitor-deployment-validation.md#shared-visitor-quotas).
-See the [Aspire replica API](https://github.com/microsoft/aspire/blob/v13.6.4/src/Aspire.Hosting/ProjectResourceBuilderExtensions.cs).
+See the [Aspire replica API](https://aspire.dev).
 
 Multiple processes on one machine provide process redundancy and a way to test scale-out. They do
 not provide host or availability-zone failover: the local proxy, backend services, and databases
@@ -324,7 +325,7 @@ remain deployment configuration and are never included in the publish model. Man
 enforced audience-token exchange requires a Keycloak-compatible RFC 8693 endpoint in every
 deployment.
 
-AppHost stores the following required values as local secrets. The two user passwords have fixed
+AppHost stores the following required values as local secrets. The two conformance user passwords have fixed
 development values (see [Fixed local development credentials](#fixed-local-development-credentials));
 the rest are generated:
 
@@ -332,6 +333,9 @@ the rest are generated:
   Management Web receives it as `Authentication__ClientSecret`.
 - `identity-provider-conformance-user-password`: Keycloak receives it as
   `LOCAL_CONFORMANCE_PASSWORD` for the `conformance` user.
+- `identity-provider-operator-conformance-user-password`: Keycloak receives it as
+  `LOCAL_OPERATOR_CONFORMANCE_PASSWORD` for the `operator-conformance` user.
+- `identity-provider-k6-client-secret`: Keycloak receives it as `LOCAL_K6_CLIENT_SECRET` for the k6 service account.
 - `identity-provider-admin-password`: Keycloak receives it as `KC_BOOTSTRAP_ADMIN_PASSWORD` for
   the `admin` bootstrap user.
 
@@ -417,7 +421,8 @@ defaults, and result output, see `tests/performance/README.md` and `tests/perfor
 
 Every supported AppHost profile starts the pinned OpenTelemetry Collector and uses the repository-owned
 forwarding contract to route compatible Aspire-annotated application telemetry through it before
-the Aspire dashboard. Add the local Grafana LGTM backends with:
+the Aspire dashboard, unless `AppHost:External:Otlp:Endpoint` is set. Then no gateway starts, every project exports OTLP over
+gRPC straight to that external collector, and the external collector must do the privacy sanitizing. Add the local Grafana LGTM backends with:
 
 ```bash
 ASPIRE_ENABLE_OBSERVABILITY_STACK=1 dotnet tool run aspire run
