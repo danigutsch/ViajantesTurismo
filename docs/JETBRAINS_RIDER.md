@@ -28,12 +28,13 @@ it. Use `ViajantesTurismo.sln.DotSettings` only for Rider/ReSharper team setting
 be expressed well in `.editorconfig`. Keep personal overrides in
 `ViajantesTurismo.sln.DotSettings.user`.
 
-The solution file is `ViajantesTurismo.slnx`, but the file keeps the `.sln.DotSettings` name: JetBrains documents
-only that name for the shared solution layer, and Rider and ReSharper still create it for a `.slnx` solution.
-Rename the files together if JetBrains changes the name.
+The solution file is `ViajantesTurismo.slnx`, but the shared settings file keeps the `.sln.DotSettings` name. JetBrains
+states that Rider and ReSharper read and write `SolutionName.sln.DotSettings` (and the `.user` file) for a `.slnx` solution
+and ignore a hand-made `SolutionName.slnx.DotSettings`.
 
 ## Sources
 
+- JetBrains support article on `.slnx` settings files: <https://youtrack.jetbrains.com/articles/SUPPORT-A-4172>
 - JetBrains project VCS guidance: <https://intellij-support.jetbrains.com/hc/en-us/articles/206544839-How-to-manage-projects-under-Version-Control-Systems>
 - JetBrains Rider layer-based settings: <https://www.jetbrains.com/help/rider/Sharing_Configuration_Options.html>
 - GitHub JetBrains ignore template: <https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore>

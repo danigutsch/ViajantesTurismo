@@ -37,10 +37,8 @@ jobs:
     timeout-minutes: 90
     env:
       VERIFY_TOOLCHAINS: dotnet --version && git --version && docker version --format "{{.Server.Version}}"
-      # The pinned Playwright 1.65.2 knows Ubuntu 26.04 natively (host platform ubuntu26.04 with its own dependency
-      # manifest), but this workflow does not run for pull requests, so dropping the Ubuntu 24.04 override below is
-      # not proven here. Until a run of this workflow proves it, the devcontainer installs Chromium's Ubuntu 26.04
-      # libraries itself and Playwright skips --with-deps.
+      # The pinned Playwright 1.65.2 knows Ubuntu 26.04 natively, so no host platform override is set. The devcontainer
+      # installs Chromium's Ubuntu 26.04 libraries itself and Playwright skips --with-deps.
       INSTALL_PLAYWRIGHT_DEPENDENCIES: |
         set -euo pipefail
         apt=(apt-get)
@@ -52,10 +50,6 @@ jobs:
           libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
       RUN_TEST_SLICES: |
         set -euo pipefail
-        case "$(uname -m)" in
-          x86_64) export PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 ;;
-          aarch64) export PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-arm64 ;;
-        esac
         selection=TestResults/devcontainer-selection
         dotnet ci select --selection "${selection}"
         for slice in $(pwsh -NoProfile -Command "(Get-Content .config/sharedkernel-ci.json -Raw | ConvertFrom-Json).slices.name"); do
