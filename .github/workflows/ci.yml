@@ -155,6 +155,7 @@ jobs:
         shell: bash
         env:
           SLICE: ${{ matrix.id }}
+          REQUIRE_HOST_CAPABILITIES: powershell
           VT_TEST_ATTEMPT_DIAGNOSTICS_DIR: ${{ runner.temp }}/vt-test-attempts
           PLAYWRIGHT_DEPENDENCIES: ${{ matrix.id != 'hosted-tests' || vars.CI_UBUNTU_RUNNER != 'ubuntu-26.04' }}
         run: |
