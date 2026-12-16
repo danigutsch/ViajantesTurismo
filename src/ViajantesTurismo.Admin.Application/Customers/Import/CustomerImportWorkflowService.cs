@@ -209,7 +209,7 @@ public sealed class CustomerImportWorkflowService(
         for (var rowIndex = 0; rowIndex < document.Rows.Count; rowIndex++)
         {
             var row = document.Rows[rowIndex];
-            var lineNumber = row.LineNumber > 0 ? row.LineNumber : rowIndex + 2;
+            var lineNumber = row.LineNumber;
 
             row.TryGetByHeader(document.Headers, EmailFieldName, out var rowEmail);
             var normalizedEmail = rowEmail?.Trim();

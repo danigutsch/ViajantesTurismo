@@ -16,6 +16,7 @@ public sealed class ImportGuardTests
             ("headers", () => CsvDocument.Create(null!, [])),
             ("rows", () => CsvDocument.Create(["Email"], null!)),
             ("document", () => DuplicateDetector.FindDuplicateEmailRows(null!)),
+            ("document", () => DuplicateDetector.FindDuplicateNameRows(null!)),
             ("document", () => RowToCustomerMapper.MapCustomer(null!, null!, new DateOnly(2026, 1, 1))),
             ("row", () => RowToCustomerMapper.MapCustomer(document, null!, new DateOnly(2026, 1, 1))),
         ];
@@ -25,6 +26,33 @@ public sealed class ImportGuardTests
         {
             call.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe(parameter);
         }
+    }
+
+    [Fact]
+    public async Task The_conflict_lookup_rejects_a_missing_email_list()
+    {
+        // Arrange
+        var detector = new CustomerImportConflictDetector(new FakeCustomerStore());
+        Func<Task> find = async () => await detector.FindExistingCustomerIds(null!, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await find.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("emails");
+    }
+
+    [Fact]
+    public void A_blank_line_stays_a_row_so_that_later_rows_keep_their_position()
+    {
+        // Arrange
+        const string csv = "Email\nana@example.com\n\nbia@example.com";
+
+        // Act
+        var document = CsvDocument.Parse(csv).Value;
+
+        // Assert
+        document.Rows.Select(row => row.LineNumber).ShouldBe([2, 3, 4]);
     }
 
     [Fact]
