@@ -133,9 +133,15 @@ public sealed partial class MediaImageUploadIntake(
             return Result.Invalid<MediaImageUploadIntakeResult>(InvalidUploadMessage, ContentField, ImageTooNarrowMessage);
         }
 
+        return await StoreAccepted(request, accepted, canonicalContentType, fingerprint, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Stores the cleaned original, records its metadata and event, and removes the object again when recording fails.</summary>
+    private async ValueTask<Result<MediaImageUploadIntakeResult>> StoreAccepted(
+        MediaImageUploadIntakeRequest request, AcceptedImage accepted, string canonicalContentType, string fingerprint, CancellationToken ct)
+    {
         var objectKey = CreateOriginalObjectKey(request.MediaImageId, Guid.CreateVersion7(), canonicalContentType);
-        var cleanedBytes = accepted.Bytes;
-        var buffer = MemoryMarshal.TryGetArray(cleanedBytes, out var segment) ? segment : new ArraySegment<byte>(cleanedBytes.ToArray());
+        var buffer = MemoryMarshal.TryGetArray(accepted.Bytes, out var segment) ? segment : new ArraySegment<byte>(accepted.Bytes.ToArray());
         using var cleaned = new MemoryStream(buffer.Array!, buffer.Offset, buffer.Count, writable: false);
         var checksum = ComputeChecksum(cleaned);
         cleaned.Position = 0;
